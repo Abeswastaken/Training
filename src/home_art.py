@@ -731,7 +731,47 @@ def a():
     s+=pipe('M266 150C250 162 230 156 226 126',2,'#c0392b')+pipe('M286 150C290 166 246 168 240 128',2,'#1d2226')
     return s
 ART['ecm']=a()
-ORDER=['refrigeration','ph-chart','mini-split','carlyle-06d','heating','airflow','psychrometrics','combustion','chiller','hx','hydronics','steam','steam-traps','controls','wiring','ladder','threephase','motors','ecm']
+def a():
+    # pneumatic control: a room thermostat on the wall, teal poly tubing with a branch gauge, and a diaphragm actuator on a brass globe valve
+    TL='#1f9e95';BR='#c9a240';CU='#c4733a'
+    s=bg('#e6eaed','#bcc3c7',150)
+    s+=shadow(112,153,70,4)+shadow(262,104,26,3,.18)
+    # copper pipe across, with the valve body in it
+    s+=pipe('M0 128L320 128',9,CU)
+    for xx in (40,182):s+=rect(xx,121,8,14,G('#b0663a','v'),1.5)
+    # globe valve body (brass) with flanged ends
+    s+=rect(70,119,16,18,G(BR,'v'),2)+rect(138,119,16,18,G(BR,'v'),2)
+    s+=ell(112,128,30,18,R('#d4ad4c'))+ell(112,124,26,13,F('#e3c46a'),'opacity=".55"')
+    s+=rect(100,98,24,16,G(BR,'v'),2)+hexnut(96,92,32,8,'#b88f2e')
+    # yoke and stem
+    s+=rect(98,60,5,34,G('#8d969c','v'),1)+rect(121,60,5,34,G('#8d969c','v'),1)+rect(109,58,6,36,G('#c9d0d4','v'),1)
+    s+=rect(104,76,16,6,G('#6f787e','h'),1)+line(106,79,118,79,'#3a4146',.6)
+    # diaphragm housing: two pressed steel shells and a bolted rim, in 3/4 view
+    s+=ell(112,58,44,9,F('#7d878e'))
+    s+=path('M68 56Q70 30 112 26Q154 30 156 56Z',F('#b7bfc4'))+path('M68 56Q70 30 112 26Q154 30 156 56Z','none','stroke="#5d666c" stroke-width=".7"')
+    s+=path('M82 40Q98 30 124 31','none','stroke="#f4f6f7" stroke-width="2" opacity=".6" stroke-linecap="round"')
+    s+=ell(112,56,44,8,'none','stroke="#4d565c" stroke-width="1.2"')+rect(68,54,88,5,G('#8f989e','h'),1)
+    s+=bolts([(74,57),(87,59.5),(100,60.6),(112,61),(124,60.6),(137,59.5),(150,57)],1.3)
+    s+=rect(108,18,8,9,G(BR,'v'),1)+hexnut(106,22,12,4,'#c9a240')
+    s+=rect(134,63,30,12,F('#eef0ee'),1.5)+txt(137,71.5,'NO 4-8',5,'#2b3236')
+    # wall thermostat (pneumatic, beige cover) in 3/4
+    s+=box(236,30,46,64,7,'#e3dccb',4)
+    s+=rect(242,38,34,24,F('#c9d6de'),2)
+    s+=path(arc(259,58,11,-160,-20),'none','stroke="#b5562a" stroke-width="2.4" stroke-linecap="round"')
+    s+=line(259,58,253,48,'#2b3236',.9)+circ(259,58,1.6,'#2b3236')
+    s+=rect(246,68,26,7,F('#f7f4ec'),1)+''.join(line(248+k*2.2,68,248+k*2.2,70.5+(k%5==0)*1.5,'#5b666d',.4) for k in range(11))
+    s+=circ(259,84,4,R('#d8d1bf'))+line(259,81,259,84,'#5b666d',.6)
+    # main and branch tubes leave the bottom of the thermostat
+    s+=pipe('M253 94C253 120 236 128 214 124S180 100 176 87',3.2,TL)
+    s+=pipe('M265 94C266 132 236 146 200 144S120 150 60 146',3.2,'#2fb9ae')
+    # branch line: tee with a gauge, then up and over to the actuator top
+    s+=pipe('M176 80C172 60 160 14 140 12S118 12 112 18',3.2,TL)
+    s+=rect(170,80,12,7,G(BR,'h'),1.5)+rect(173,72,6,9,G(BR,'v'),1)
+    s+=gauge(176,60,12,-125,'#f7f5ee','#2d3439',False,'#1f9e95')
+    s+=rect(14,20,44,14,F('#2b3236'),2)+txt(18,30,'20 PSI',6,'#7fe0d6')
+    return s
+ART['pneumatics']=a()
+ORDER=['refrigeration','ph-chart','mini-split','carlyle-06d','heating','airflow','psychrometrics','combustion','chiller','hx','hydronics','steam','steam-traps','controls','pneumatics','wiring','ladder','threephase','motors','ecm']
 DEFS='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+''.join(defs.values())+'</defs></svg>'
 def svg(k):return '<svg class="art" viewBox="0 0 320 180" aria-hidden="true">'+ART[k]+'</svg>'
 if __name__=='__main__':

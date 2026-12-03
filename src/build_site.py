@@ -9,7 +9,7 @@ def wrap(frag):
     head=frag[:j];body=frag[j:]
     return head,body
 SITES=[('refrigeration','refrigeration-trainer.html','Refrigeration'),('heating','heating-trainer.html','Heating'),('controls','controls-trainer.html','Controls'),
- ('wiring','wiring-trainer.html','Wiring Board'),('ladder','ladder-trainer.html','Ladder Builder'),('threephase','threephase-trainer.html','3-Phase Motor Control'),('motors','motors-trainer.html','Motors + VFD'),('boiler-trainer','boiler-trainer.html','Boiler'),('airflow','airflow-trainer.html','Airflow'),('combustion','combustion-trainer.html','Combustion and Gas'),('chiller','chiller-trainer.html','Chiller and Cooling Tower'),('hx','hx-trainer.html','Heat Exchangers')]
+ ('wiring','wiring-trainer.html','Wiring Board'),('pneumatics','pneumatics-trainer.html','Pneumatic Builder'),('ladder','ladder-trainer.html','Ladder Builder'),('threephase','threephase-trainer.html','3-Phase Motor Control'),('motors','motors-trainer.html','Motors + VFD'),('boiler-trainer','boiler-trainer.html','Boiler'),('airflow','airflow-trainer.html','Airflow'),('combustion','combustion-trainer.html','Combustion and Gas'),('chiller','chiller-trainer.html','Chiller and Cooling Tower'),('hx','hx-trainer.html','Heat Exchangers')]
 # Hydronics and Steam: the boiler trainer locked to one system (the combined page stays at /boiler-trainer/ for old links).
 ONLY={'hydronics':('hyd','Hydronic Boiler Trainer','#simSteam,#simSta'),'steam':('steam','Steam Boiler Trainer','#simHyd')}
 SITES+=[('hydronics','boiler-trainer.html','Hydronics'),('steam','boiler-trainer.html','Steam')]
@@ -69,6 +69,7 @@ EXTRA={'refrigeration':['Gauges, PT charts and six refrigerants','Service calls 
 EXTRA['hydronics']=['Hot water boiler: circulator, expansion tank, air separator, fill valve','Water-level and pressure readings, LWCO and 30 psi relief valve','Failures, service calls and explosion scenarios']
 EXTRA['steam']=['<b>Tabs:</b> Steam, Steam stations','Gauge glass, LWCOs, pressuretrol, 15 psi safety valve, Hartford loop','One-pipe (parallel flow or counterflow) and two-pipe steam','Steam stations: PRV, trap and drip, in 2D and isometric','Failures, service calls and explosion scenarios']
 EXTRA['steam-traps']=['<b>Tabs:</b> Cutaways, Compare, Choose, Test']
+EXTRA['pneumatics']=['Air supply to end device: compressor, dryer, PRV, thermostats, transmitters, receiver-controllers, relays, PE/EP switches','2-way and 3-way valves and dampers on water and duct, with Air off to show failsafe','Valve piping drill from the book figures, 8 examples, service calls, build checker, printable Diagram view']
 EXTRA['ecm']=['<b>Tabs:</b> How it works, Plugs and signals, Troubleshoot, Motor test']
 def tabs_of(d):
     if d in ONLY:return []
