@@ -30,7 +30,9 @@
 .btn.sm{font-size:13px;min-height:32px;padding:5px 9px;text-transform:none;text-align:left}
 .rdStrip .btn.sm{text-transform:uppercase}
 .boardWrap{background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;overflow:auto;max-height:80vh;touch-action:pan-x pan-y}
-#board{display:block;touch-action:none;user-select:none}
+#board{display:block;touch-action:pan-x pan-y;user-select:none}
+#board .pp:not(.rm),#board .port,#board .wh,#board .wadd,#board .lhit,#board .tag,#board .rmBar{touch-action:none}
+.rmBar{fill:transparent;cursor:grab}
 .pp{cursor:grab}
 .pp .hl{fill:none;stroke:transparent;stroke-width:2.5}
 .pp.sel .hl,.pp:hover .hl{stroke:var(--brass)}
