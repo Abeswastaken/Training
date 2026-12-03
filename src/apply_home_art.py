@@ -5,7 +5,7 @@ sys.path.insert(0,HERE)
 import home_art as A
 p=os.path.join(HERE,'home.html');s=open(p).read()
 hrefs=re.findall(r'<a class="card" href="/([^/"]+)/"',s)
-assert hrefs==['ph-chart','mini-split','carlyle-06d','psychrometrics','hydronics','steam','steam-traps','ecm'],hrefs
+assert hrefs==['ph-chart','mini-split','carlyle-06d','psychrometrics','hydronics','steam','steam-traps','pneumatics','ecm'],hrefs
 n=len(re.findall(r'<svg class="art" viewBox="0 0 320 180" aria-hidden="true">.*?</svg>',s,flags=re.S))
 assert n==len(A.ORDER),(n,len(A.ORDER))
 i=0

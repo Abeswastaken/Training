@@ -1,0 +1,73 @@
+<div class="wrap">
+<header>
+  <h1>Pneumatic Builder <small style="font-size:12px;color:var(--muted);letter-spacing:.08em">FB-Enable</small></h1>
+  <div class="tools">
+    <select id="exSel" class="exSel" aria-label="Example system"></select>
+    <button class="btn" id="loadEx">Load example</button>
+    <button class="btn" id="undo">Undo</button>
+    <button class="btn" id="clear">Clear</button>
+    <button class="btn" id="diagBtn" aria-pressed="false">Diagram view</button>
+    <button class="btn" id="theme">Theme</button>
+    <button class="btn" id="about">About</button>
+    <button class="btn" id="feedback">Feedback</button>
+  </div>
+</header>
+<div class="rdStrip" aria-live="off">
+  <span>Tank <b id="rTank">--</b></span><span>Main <b id="rMain">--</b></span><span>Outdoor <b id="rOut">--</b></span><span>Sim time <b id="rTime">--</b></span>
+  <label class="oaCtl">Outdoor <input type="range" id="outT" min="-10" max="95" step="1" value="30"> <b id="outTv">30°F</b></label>
+  <label class="oaCtl">Speed <select id="speed"><option value="1">1×</option><option value="10" selected>10×</option><option value="60">60×</option></select></label>
+  <button class="btn sm" id="run" aria-pressed="false">Pause</button>
+  <button class="btn sm red" id="airOff" aria-pressed="false">Air off</button>
+</div>
+<div class="wl">
+  <aside class="side">
+    <details class="group" open><summary><h3>How to</h3></summary><p class="note">Tap a part below to add it, then drag it. Tap a port, then another port of the same kind, to run control air tubing (round teal ports), water pipe (round red), duct (square grey) or a wire (black diamonds, electric out to in). Tap a part to set it up, read it, or break it. Tap a line to pin a reading, add a bend, or make it leak. <b>Air off</b> shows where every valve and damper fails.</p></details>
+    <div class="group"><h3>Parts</h3><div id="palette"></div></div>
+    <details class="group" open><summary><h3>Valve piping drill</h3></summary>
+      <p class="note">Book Figures 2-11 (mixing) and 2-12 (diverting). Pick the job, load it, pipe the valve and set the thermostat.</p>
+      <label class="fs">Equipment<select id="drEquip"><option value="boiler">HW boiler</option><option value="conv">HW converter</option><option value="chiller">CW chiller</option><option value="hwcoil">HW coil</option><option value="cwcoil">CW coil</option></select></label>
+      <label class="fs">Valve<select id="drValve"><option value="mixing">3-way mixing</option><option value="diverting">3-way diverting</option></select></label>
+      <label class="fs">Failsafe<select id="drGiven"><option value="load">To the load (heat or cooling)</option><option value="bypass">To bypass</option><option value="random">Surprise me</option></select></label>
+      <p id="drTask" class="task"></p>
+      <div class="btns"><button class="btn" id="drLoad">Load drill</button><button class="btn" id="drCheck">Check</button><button class="btn" id="drAns">Show answer</button></div>
+      <details class="figs"><summary>All 20 combinations (solved)</summary><div id="figList" class="figList"></div></details>
+    </details>
+    <details class="group"><summary><h3>Troubleshoot</h3></summary>
+      <p class="note">A service call: something is broken. Find it with gauges and part cards.</p>
+      <label class="fs">System<select id="tsSys"><option value="heat">Single zone heating</option><option value="cool">Single zone cooling</option><option value="seq">Sequenced heat/cool</option><option value="reset">Boiler outdoor reset</option><option value="ahu">Air handler</option><option value="dn">Day/night</option></select></label>
+      <div class="btns"><button class="btn" id="tsStart">New service call</button></div>
+      <div id="tsBox" hidden><div id="tsCall"></div><label class="fs">Cause<select id="tsAns"></select></label><div class="btns"><button class="btn" id="tsSubmit">Submit</button><button class="btn" id="tsGive">Give up</button></div><div id="tsRes"></div></div>
+    </details>
+  </aside>
+  <div class="mainCol">
+    <div class="boardWrap" id="boardWrap">
+      <svg id="board" viewBox="0 0 1600 1000" role="img" aria-label="Pneumatic controls board">
+        <defs><pattern id="pgrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="var(--line)" opacity=".5"/></pattern></defs>
+        <rect class="bgGrid" width="1600" height="1000" fill="url(#pgrid)"/>
+        <g id="gRooms"></g><g id="gLinks"></g><g id="gParts"></g><g id="gTubes"></g><g id="gPorts"></g><g id="gTags"></g><g id="gHandles"></g>
+      </svg>
+    </div>
+    <div class="under">
+      <div class="btns"><button class="btn" id="checkBtn">Check my build</button><button class="btn" id="printBtn">Print diagram</button><button class="btn" id="pngBtn">Save diagram (PNG)</button></div>
+      <div class="zoom"><button class="btn" id="zoomOut" aria-label="Zoom out">−</button><button class="btn" id="zoomIn" aria-label="Zoom in">+</button></div>
+    </div>
+    <div id="checkOut" class="group chkBox" aria-live="polite"></div>
+    <div class="group"><h3>Log</h3><div class="log" id="log" aria-live="polite"></div></div>
+  </div>
+</div>
+</div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-labelledby="sheetT"><button class="btn x" id="sheetX">Close</button><h2 id="sheetT"></h2><div id="sheetB"></div></div>
+<div class="modal" id="modal" hidden><div class="modalCard" role="alertdialog" aria-labelledby="mT"><h2 id="mT"></h2><div id="mB"></div><div class="modalRow"><button class="btn" id="mOk">Got it</button></div></div></div>
+<div class="modal" id="disc" hidden><div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="discT">
+  <h2 id="discT">Training aid only</h2>
+  <p>Pneumatic Builder is a simplified simulation for practicing pneumatic control piping and failsafe logic. It is not a design tool or a substitute for training, the manufacturer's instructions, or the job's control drawings.</p>
+  <ul><li>Air, water and airflow math is simplified. Pressures, ranges and settings follow manufacturer literature where it could be checked; anything else is marked typical.</li>
+  <li>Compressed air tanks store a lot of energy. Isolate and bleed down before you open a line or service a compressor.</li></ul>
+  <p class="note">Spot something wrong? Use Feedback (top bar) to report it.</p>
+  <div class="modalRow"><button class="btn" id="discOk">I understand</button></div></div></div>
+<div class="modal" id="fb" hidden><div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="fbT">
+  <h2 id="fbT">Feedback</h2><p>Report a bug, suggest an idea, or flag something that isn't accurate. <span id="fbTo">No sign-in needed.</span></p>
+  <label for="fbType">Type</label><select id="fbType"><option>Bug</option><option>Suggestion</option><option>Accuracy problem</option><option>Other</option></select>
+  <label for="fbMsg">What happened or what would you like?</label><textarea id="fbMsg" maxlength="3000"></textarea>
+  <label for="fbName">Name (optional)</label><input id="fbName" maxlength="80" autocomplete="name">
+  <p class="note" id="fbStatus"></p><div class="modalRow"><button class="btn" id="fbCancel">Cancel</button><button class="btn" id="fbSend">Send</button></div></div></div>
