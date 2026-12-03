@@ -706,7 +706,32 @@ def a():
     s+=path('M290 96q6 -10 0 -18q-6 -8 2 -16','none','stroke="#c9d1d6" stroke-width="3" stroke-linecap="round" opacity=".7"')
     return s
 ART['steam-traps']=a()
-ORDER=['refrigeration','ph-chart','mini-split','carlyle-06d','heating','airflow','psychrometrics','combustion','chiller','hx','hydronics','steam','steam-traps','controls','wiring','ladder','threephase','motors']
+def a():
+    s=bg('#e5e8eb','#bcc2c6',150)
+    s+=shadow(120,152,92,4)+shadow(272,154,34,3,.22)
+    # blower housing (scroll) seen from the side, wheel inside
+    s+=path('M40 146L40 70Q40 26 90 24Q146 24 150 78L150 146Z',F('#8f989e'))+path('M40 146L40 70Q40 26 90 24Q146 24 150 78L150 146Z','none','stroke="#4d565c" stroke-width="1"')
+    s+=path('M28 146L28 112L40 112L40 146Z',F('#6f787e'))
+    s+=circ(95,90,40,R('#2a3034'))+''.join(line(95+30*math.cos(k*math.pi/12),90+30*math.sin(k*math.pi/12),95+39*math.cos(k*math.pi/12+.2),90+39*math.sin(k*math.pi/12+.2),'#7d868c',1.4) for k in range(24))
+    s+=circ(95,90,30,R('#3a4248'))
+    # mounting arms
+    s+=line(120,62,138,74,'#2d3439',3)+line(120,118,138,106,'#2d3439',3)
+    # ECM: motor can then finned module, sticking out toward the viewer's right
+    s+=cylh(118,64,78,52,'#6f787e',False)
+    s+=cylh(196,64,58,52,'#c9d0d4',True)
+    s+=''.join(line(200+q*5.4,64.5,200+q*5.4,115.5,'#6f787e',.9)+line(201.4+q*5.4,64.5,201.4+q*5.4,115.5,'#f4f6f7',.5) for q in range(10))
+    s+=line(196,64,196,116,'#262b2f',1.2)
+    s+=bolts([(250,74),(250,106)],1.4)
+    # plugs pointing down, harness with drip loops up to the cabinet
+    s+=rect(204,114,16,8,F('#1d2226'),1.5)+rect(226,114,22,10,F('#1d2226'),1.5)
+    s+=pipe('M212 122C212 146 236 148 262 120S286 40 320 30',4,'#25292c')
+    s+=pipe('M237 124C237 142 256 144 276 116S296 52 320 46',3.5,'#9aa2a8')
+    # meter on the floor
+    s+=box(256,104,40,46,6,'#e2a91c',5)+rect(260,108,32,13,F('#b9c7a6'),1.5)+txt(262,118,'24.6V',7,'#1a2410')+circ(276,134,7,R('#444b50'))
+    s+=pipe('M266 150C250 162 230 156 226 126',2,'#c0392b')+pipe('M286 150C290 166 246 168 240 128',2,'#1d2226')
+    return s
+ART['ecm']=a()
+ORDER=['refrigeration','ph-chart','mini-split','carlyle-06d','heating','airflow','psychrometrics','combustion','chiller','hx','hydronics','steam','steam-traps','controls','wiring','ladder','threephase','motors','ecm']
 DEFS='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+''.join(defs.values())+'</defs></svg>'
 def svg(k):return '<svg class="art" viewBox="0 0 320 180" aria-hidden="true">'+ART[k]+'</svg>'
 if __name__=='__main__':

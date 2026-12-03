@@ -69,6 +69,7 @@ EXTRA={'refrigeration':['Gauges, PT charts and six refrigerants','Service calls 
 EXTRA['hydronics']=['Hot water boiler: circulator, expansion tank, air separator, fill valve','Water-level and pressure readings, LWCO and 30 psi relief valve','Failures, service calls and explosion scenarios']
 EXTRA['steam']=['<b>Tabs:</b> Steam, Steam stations','Gauge glass, LWCOs, pressuretrol, 15 psi safety valve, Hartford loop','One-pipe (parallel flow or counterflow) and two-pipe steam','Steam stations: PRV, trap and drip, in 2D and isometric','Failures, service calls and explosion scenarios']
 EXTRA['steam-traps']=['<b>Tabs:</b> Cutaways, Compare, Choose, Test']
+EXTRA['ecm']=['<b>Tabs:</b> How it works, Plugs and signals, Troubleshoot, Motor test']
 def tabs_of(d):
     if d in ONLY:return []
     f={'boiler-trainer':'boiler'}.get(d,d)
@@ -88,7 +89,7 @@ def lead_of(files):
         if m:return m.group(1)
     return ''
 NAMES={d:n for d,f,n in SITES}
-NAMES['chiller']='Chiller and cooling tower';NAMES['combustion']='Combustion and gas';NAMES['ph-chart']='P-H charts';NAMES['mini-split']='Mini-splits';NAMES['carlyle-06d']='Carlyle 06D compressor';NAMES['psychrometrics']='Psychrometrics';NAMES['steam-traps']='Steam traps'
+NAMES['chiller']='Chiller and cooling tower';NAMES['combustion']='Combustion and gas';NAMES['ph-chart']='P-H charts';NAMES['mini-split']='Mini-splits';NAMES['carlyle-06d']='Carlyle 06D compressor';NAMES['psychrometrics']='Psychrometrics';NAMES['steam-traps']='Steam traps';NAMES['ecm']='ECM blower motors'
 ALSO={'hydronics':['steam/low-water-cutoffs'],'steam':['hydronics/relief-valves']}  # lessons that cover both systems
 def sysblock(d,card):
     ls=[(t,p,fs) for sl,t,p,fs in LESSONS if p.split('/')[0]==d or p in ALSO.get(d,[])]
