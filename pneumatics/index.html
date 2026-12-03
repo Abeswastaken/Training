@@ -1276,6 +1276,10 @@ svg.addEventListener("pointermove",ev=>{if(!drag)return;const pt=svgPt(ev);
 let lrQueued=false;function lightRender(){if(lrQueued)return;lrQueued=true;requestAnimationFrame(()=>{lrQueued=false;
  $("gLinks").innerHTML=links.filter(l=>l.k==="duct").map(linkSvg).join("")+links.filter(l=>l.k==="water").map(linkSvg).join("");
  $("gTubes").innerHTML=links.filter(l=>l.k==="air"||l.k==="elec").map(linkSvg).join("");$("gPorts").innerHTML=portsSvg();$("gTags").innerHTML=links.map(tagSvg).join("");renderHandles()})}
+/* iPhone/iPad Safari does not honor touch-action on SVG parts, so a drag turns into a page scroll: block the browser's touch scrolling when a touch starts on something draggable, or while a drag is running */
+const DRAGGABLE=".pp:not(.rm),.port,.wh,.wadd,.lhit,.tag,.rmBar";
+svg.addEventListener("touchstart",e=>{if(e.target.closest&&e.target.closest(DRAGGABLE))e.preventDefault()},{passive:false});
+svg.addEventListener("touchmove",e=>{if(drag)e.preventDefault()},{passive:false});
 svg.addEventListener("pointercancel",()=>{if(drag&&drag.part&&drag.moved){snapDrop(drag);save()}drag=null;render()});
 const snapDrop=d=>{[d.part,...d.kids.map(k=>k[0])].forEach(q=>{q.x=Math.round(q.x/10)*10;q.y=Math.round(q.y/10)*10});roomCache=new Map()};
 svg.addEventListener("pointerup",()=>{if(!drag)return;const d=drag;drag=null;if(d.lh){save();render();return}if(!d.moved)openSheet(d.part);else{snapDrop(d);save();render()}});
