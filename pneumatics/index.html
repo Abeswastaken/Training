@@ -1268,11 +1268,17 @@ svg.addEventListener("pointerdown",ev=>{const hd=ev.target.closest(".wh,.wadd");
  const pp=ev.target.closest(".pp");if(pp){const p=byId(pp.dataset.id);const pt=svgPt(ev);drag={part:p,dx:pt.x-p.x,dy:pt.y-p.y,moved:false,start:pt,kids:p.type==="room"?parts.filter(q=>q!==p&&roomOf(q)===p).map(q=>[q,q.x-p.x,q.y-p.y]):[]};svg.setPointerCapture(ev.pointerId);ev.preventDefault();return}
  sel=null;pending=null;$("sheet").hidden=true;render()});
 svg.addEventListener("pointermove",ev=>{if(!drag)return;const pt=svgPt(ev);
- if(drag.lh){drag.lh.pts[drag.i]={x:Math.max(0,Math.min(BW,Math.round(pt.x/5)*5)),y:Math.max(0,Math.min(BH,Math.round(pt.y/5)*5))};render();return}
+ if(drag.lh){drag.lh.pts[drag.i]={x:Math.max(0,Math.min(BW,Math.round(pt.x/5)*5)),y:Math.max(0,Math.min(BH,Math.round(pt.y/5)*5))};lightRender();return}
  if(Math.hypot(pt.x-drag.start.x,pt.y-drag.start.y)>4){if(!drag.moved)snapshot();drag.moved=true}
- if(drag.moved){const p=drag.part;p.x=Math.max(0,Math.min(BW-40,Math.round((pt.x-drag.dx)/10)*10));p.y=Math.max(10,Math.min(BH-30,Math.round((pt.y-drag.dy)/10)*10));drag.kids.forEach(([q,dx,dy])=>{q.x=p.x+dx;q.y=p.y+dy});roomCache=new Map();render()}});
-svg.addEventListener("pointercancel",()=>{drag=null});
-svg.addEventListener("pointerup",()=>{if(!drag)return;const d=drag;drag=null;if(d.lh){save();render();return}if(!d.moved)openSheet(d.part);else save()});
+ if(drag.moved){const p=drag.part;p.x=Math.max(0,Math.min(BW-40,pt.x-drag.dx));p.y=Math.max(10,Math.min(BH-30,pt.y-drag.dy));drag.kids.forEach(([q,dx,dy])=>{q.x=p.x+dx;q.y=p.y+dy});
+  /* move only the dragged groups now; redraw the lines once per frame */
+  [p,...drag.kids.map(k=>k[0])].forEach(q=>{const g=svg.querySelector(`.pp[data-id="${q.id}"]`);if(g)g.setAttribute("transform",`translate(${q.x} ${q.y})`)});lightRender()}});
+let lrQueued=false;function lightRender(){if(lrQueued)return;lrQueued=true;requestAnimationFrame(()=>{lrQueued=false;
+ $("gLinks").innerHTML=links.filter(l=>l.k==="duct").map(linkSvg).join("")+links.filter(l=>l.k==="water").map(linkSvg).join("");
+ $("gTubes").innerHTML=links.filter(l=>l.k==="air"||l.k==="elec").map(linkSvg).join("");$("gPorts").innerHTML=portsSvg();$("gTags").innerHTML=links.map(tagSvg).join("");renderHandles()})}
+svg.addEventListener("pointercancel",()=>{if(drag&&drag.part&&drag.moved){snapDrop(drag);save()}drag=null;render()});
+const snapDrop=d=>{[d.part,...d.kids.map(k=>k[0])].forEach(q=>{q.x=Math.round(q.x/10)*10;q.y=Math.round(q.y/10)*10});roomCache=new Map()};
+svg.addEventListener("pointerup",()=>{if(!drag)return;const d=drag;drag=null;if(d.lh){save();render();return}if(!d.moved)openSheet(d.part);else{snapDrop(d);save();render()}});
 function portTap(pid,port){if(!pending){pending={p:pid,t:port};render();return}
  if(pending.p===pid&&pending.t===port){pending=null;render();return}
  const a=byId(pending.p),b=byId(pid);const k=linkKind(kindOf(a,pending.t),kindOf(b,port));
