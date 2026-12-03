@@ -199,7 +199,7 @@ details .group{gap:10px}
 #board .pp:not(.rm),#board .port,#board .wh,#board .wadd,#board .lhit,#board .tag,#board .rmBar{touch-action:none}
 .rmBar{fill:transparent;cursor:grab}
 .pp{cursor:grab}
-.pp .hl{fill:none;stroke:transparent;stroke-width:2.5}
+.pp .hl{fill:transparent;stroke:transparent;stroke-width:2.5}
 .pp.sel .hl,.pp:hover .hl{stroke:var(--brass)}
 .pp.faulty .hl{stroke:var(--bad);stroke-dasharray:5 4}
 .plab{font:700 11px var(--display);letter-spacing:.05em;text-transform:uppercase;fill:var(--muted);paint-order:stroke;stroke:var(--paper);stroke-width:3px;pointer-events:none}
@@ -1276,6 +1276,10 @@ svg.addEventListener("pointermove",ev=>{if(!drag)return;const pt=svgPt(ev);
 let lrQueued=false;function lightRender(){if(lrQueued)return;lrQueued=true;requestAnimationFrame(()=>{lrQueued=false;
  $("gLinks").innerHTML=links.filter(l=>l.k==="duct").map(linkSvg).join("")+links.filter(l=>l.k==="water").map(linkSvg).join("");
  $("gTubes").innerHTML=links.filter(l=>l.k==="air"||l.k==="elec").map(linkSvg).join("");$("gPorts").innerHTML=portsSvg();$("gTags").innerHTML=links.map(tagSvg).join("");renderHandles()})}
+/* iPhone/iPad Safari does not honor touch-action on SVG parts, so a drag turns into a page scroll: block the browser's touch scrolling when a touch starts on something draggable, or while a drag is running */
+const DRAGGABLE=".pp:not(.rm),.port,.wh,.wadd,.lhit,.tag,.rmBar";
+svg.addEventListener("touchstart",e=>{if(e.target.closest&&e.target.closest(DRAGGABLE))e.preventDefault()},{passive:false});
+svg.addEventListener("touchmove",e=>{if(drag)e.preventDefault()},{passive:false});
 svg.addEventListener("pointercancel",()=>{if(drag&&drag.part&&drag.moved){snapDrop(drag);save()}drag=null;render()});
 const snapDrop=d=>{[d.part,...d.kids.map(k=>k[0])].forEach(q=>{q.x=Math.round(q.x/10)*10;q.y=Math.round(q.y/10)*10});roomCache=new Map()};
 svg.addEventListener("pointerup",()=>{if(!drag)return;const d=drag;drag=null;if(d.lh){save();render();return}if(!d.moved)openSheet(d.part);else{snapDrop(d);save();render()}});
