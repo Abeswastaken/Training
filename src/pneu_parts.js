@@ -90,7 +90,7 @@ comp:{name:"Control air compressor (tank mounted)",cat:"Air supply",w:180,h:120,
  diag(p){return `<rect x="10" y="60" width="160" height="46" rx="23" fill="#fff" stroke="#000" stroke-width="1.5"/><circle cx="56" cy="40" r="20" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M44 50 L56 26 L68 50" fill="none" stroke="#000"/>`+dTx(90,88,"AIR COMPRESSOR + TANK",10,"middle","#000",700)+dTx(150,40,"PS",9,"middle","#000",700)+`<circle cx="150" cy="36" r="10" fill="none" stroke="#000"/>`}},
 dryer:{name:"Refrigerated air dryer",cat:"Air supply",w:80,h:100,ports:[["IN",0,30,"IN","air"],["OUT",80,30,"OUT","air"]],init:()=>({}),
  air(p,A){A.g("IN","OUT",p.st.fault==="dryer"?120:120)},
- draw(p){const f=p.st.fault==="dryer";return zShade(40,98,38,4)+dBox(6,8,68,86,"url(#zCab)",4)+`<rect x="14" y="16" width="52" height="22" fill="url(#zGrille)"/>`+dLcd(20,46,40,16,f?"FAULT":"38°F",f?"#a8461a":"#1f2a22",10)+dTx(40,82,"DRYER",9,"middle","#e9ecee",700)},
+ draw(p){const f=p.st.fault==="dryer";return zShade(40,98,38,4)+dBox(6,8,68,86,"url(#zCab)",4)+`<rect x="14" y="16" width="52" height="22" fill="url(#zGrille)"/>`+dLcd(20,46,40,16,f?"FAULT":"DRY",f?"#a8461a":"#1f2a22",10)+dTx(40,82,"DRYER",9,"middle","#1d2327",700)},
  diag(){return `<rect x="6" y="8" width="68" height="86" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(40,56,"DRYER",11,"middle","#000",700)}},
 filter:{name:"Air filter (particulate / coalescing)",cat:"Air supply",w:50,h:100,ports:[["IN",0,22,"IN","air"],["OUT",50,22,"OUT","air"]],init:()=>({kind:"Particulate",clog:0}),
  settings:[["kind","Type","sel",[["Particulate","Particulate (dirt)"],["Coalescing","Coalescing (oil)"]]]],
@@ -104,8 +104,8 @@ prv:{name:"Pressure reducing valve (PRV) station",cat:"Air supply",w:90,h:110,po
  step(p,S){p.st.pin=S.P("IN");p.st.pout=S.P("OUT")},
  draw(p){const s=p.st;return zShade(45,108,42,4)+`<rect x="0" y="66" width="90" height="8" fill="url(#zCuH)"/>`+dGauge(18,28,15,s.pin||0,160)+dGauge(72,28,15,s.pout||0,30)+
   `<rect x="30" y="54" width="30" height="32" rx="4" fill="url(#zBrass)" stroke="#5e400e"/><rect x="38" y="30" width="14" height="24" fill="url(#zBrass)" stroke="#5e400e"/><rect x="34" y="18" width="22" height="12" rx="3" fill="url(#zPlasticDk)" stroke="#111"/>`+
-  `<path d="M18 44 V66 M72 44 V66" stroke="url(#zCuV)" stroke-width="3"/>`+dTx(45,102,`SET ${s.set} psi`,9,"middle","#1d2327",700)},
- diag(p){return `<rect x="30" y="50" width="30" height="40" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M45 50 V30 M37 30 H53" stroke="#000" stroke-width="1.5"/><path d="M0 70 H30 M60 70 H90" stroke="#000"/>`+dTx(45,104,"PRV "+p.st.set+" PSI",9,"middle","#000",700)}},
+  `<path d="M18 44 V66 M72 44 V66" stroke="url(#zCuV)" stroke-width="3"/>`+dTag(45,102,`SET ${s.set} psig`,8)},
+ diag(p){return `<rect x="30" y="50" width="30" height="40" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M45 50 V30 M37 30 H53" stroke="#000" stroke-width="1.5"/><path d="M0 70 H30 M60 70 H90" stroke="#000"/>`+dTx(45,104,"PRV "+p.st.set+" PSIG",9,"middle","#000",700)}},
 prv2:{name:"Two-pressure (day/night) PRV",cat:"Air supply",w:100,h:120,ports:[["IN",0,74,"IN","air"],["OUT",100,74,"OUT","air"],["E",50,120,"NIGHT","ei"]],vol:{OUT:4},init:()=>({day:13,night:18}),
  settings:[["day","Day pressure (psig)","num",5,25,0.5],["night","Night pressure (psig)","num",5,25,0.5]],
  air(p,A){const pin=A.P("IN");const set=window.__airOff?0:(p.st.ein?p.st.night:p.st.day);A.src("OUT",clampv(set,0,Math.max(0,pin-0.5)),300,"IN")},
@@ -113,18 +113,18 @@ prv2:{name:"Two-pressure (day/night) PRV",cat:"Air supply",w:100,h:120,ports:[["
  draw(p){const s=p.st;return zShade(50,116,46,4)+`<rect x="0" y="70" width="100" height="8" fill="url(#zCuH)"/>`+dGauge(20,28,15,s.pin||0,160)+dGauge(80,28,15,s.pout||0,30)+
   `<rect x="22" y="56" width="22" height="30" rx="3" fill="url(#zBrass)" stroke="#5e400e"/><rect x="56" y="56" width="22" height="30" rx="3" fill="url(#zBrass)" stroke="#5e400e"/><rect x="40" y="90" width="20" height="14" rx="2" fill="url(#zPlasticDk)"/>`+
   dTx(50,52,s.ein?"NIGHT":"DAY",10,"middle",s.ein?"#2f6fd6":"#a8461a",700)},
- diag(p){return `<rect x="15" y="50" width="70" height="40" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(50,74,"PRV D/N",11,"middle","#000",700)+dTx(50,104,p.st.day+"/"+p.st.night+" PSI",9,"middle","#000",700)}},
+ diag(p){return `<rect x="15" y="50" width="70" height="40" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(50,74,"PRV D/N",11,"middle","#000",700)+dTx(50,104,p.st.day+"/"+p.st.night+" PSIG",9,"middle","#000",700)}},
 gauge:{name:"Test gauge (0 to 30 psi)",cat:"Air supply",w:50,h:60,ports:[["P",25,60,"","air"]],init:()=>({}),
- step(p,S){p.st.P=S.P("P")},draw(p){return dGauge(25,26,21,p.st.P||0,30)+`<rect x="21" y="48" width="8" height="10" fill="url(#zBrass)"/>`+dTx(25,10,(p.st.P||0).toFixed(1),9,"middle","#1d2327",700)},
+ step(p,S){p.st.P=S.P("P")},draw(p){return dGauge(25,26,21,p.st.P||0,30)+`<rect x="21" y="48" width="8" height="10" fill="url(#zBrass)"/>`+dTag(25,8,(p.st.P||0).toFixed(1)+" psig",7)},
  diag(p){return `<circle cx="25" cy="28" r="18" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(25,32,"PI",11,"middle","#000",700)}},
 restrictor:{name:"Restrictor (orifice)",cat:"Air supply",w:50,h:24,ports:[["A",0,12,"","air"],["B",50,12,"","air"]],init:()=>({size:"0.005"}),
  settings:[["size","Orifice","sel",[["0.005","0.005 in. (red)"],["0.007","0.007 in. (aqua)"]]]],
  air(p,A){const g=p.st.size==="0.007"?G_R7:G_R5;A.g("A","B",p.st.fault==="plug"?g*0.02:g*(1-0.85*(p.st.wet||0)))},
- draw(p){return `<rect x="4" y="6" width="42" height="12" rx="6" fill="${p.st.size==="0.007"?"#5fc4c0":"#d23a26"}" stroke="#333"/><rect x="0" y="9" width="8" height="6" fill="url(#zBrass)"/><rect x="42" y="9" width="8" height="6" fill="url(#zBrass)"/>`+dTx(25,30,p.st.size,7,"middle","#3b4449",700)},
- diag(p){return `<path d="M0 12 H18 M32 12 H50 M18 4 V20 M32 4 V20" stroke="#000" stroke-width="1.5"/><path d="M18 12 H32" stroke="#000" stroke-width="1" stroke-dasharray="2 2"/>`+dTx(25,32,"R "+p.st.size,8,"middle","#000",700)}},
+ draw(p){return `<rect x="4" y="6" width="42" height="12" rx="6" fill="${p.st.size==="0.007"?"#5fc4c0":"#d23a26"}" stroke="#333"/><rect x="0" y="9" width="8" height="6" fill="url(#zBrass)"/><rect x="42" y="9" width="8" height="6" fill="url(#zBrass)"/>`+dTag(25,31,p.st.size+" in.",6)},
+ diag(p){return `<path d="M0 12 H18 M32 12 H50 M18 4 V20 M32 4 V20" stroke="#000" stroke-width="1.5"/><path d="M18 12 H32" stroke="#000" stroke-width="1" stroke-dasharray="2 2"/>`+dTx(25,32,"R "+p.st.size+" IN.",8,"middle","#000",700)}},
 needle:{name:"Needle valve (adjustable bleed)",cat:"Air supply",w:50,h:40,ports:[["A",0,28,"","air"],["B",50,28,"","air"]],init:()=>({open:0.3}),
  settings:[["open","Opening (0 to 1)","num",0,1,0.05]],air(p,A){A.g("A","B",0.01+p.st.open*20);if(!A.linked("B"))A.g("B","atm",400)},/* B left open bleeds to the room */
- draw(p){return `<rect x="10" y="20" width="30" height="16" rx="3" fill="url(#zBrass)" stroke="#5e400e"/><rect x="21" y="6" width="8" height="14" fill="url(#zSteel)"/><rect x="15" y="0" width="20" height="8" rx="3" fill="#c0392b"/>`+dTx(25,46,pct(p.st.open),7,"middle","#3b4449",700)},
+ draw(p){return `<rect x="10" y="20" width="30" height="16" rx="3" fill="url(#zBrass)" stroke="#5e400e"/><rect x="21" y="6" width="8" height="14" fill="url(#zSteel)"/><rect x="15" y="0" width="20" height="8" rx="3" fill="#c0392b"/>`+dTag(25,48,pct(p.st.open)+" open",6)},
  diag(){return `<path d="M5 18 L25 28 L5 38 Z M45 18 L25 28 L45 38 Z" fill="#fff" stroke="#000"/><path d="M25 28 V8" stroke="#000"/>`}},
 shutoff:{name:"Shutoff valve",cat:"Air supply",w:50,h:36,ports:[["A",0,24,"","air"],["B",50,24,"","air"]],init:()=>({open:true}),
  settings:[["open","Handle","sel",[[true,"Open"],[false,"Closed"]]]],air(p,A){if(p.st.open)A.g("A","B",400)},
@@ -151,28 +151,28 @@ tstat:{name:"Room thermostat (pneumatic)",cat:"Controllers",w:80,h:110,ports:[["
   if(s.fault==="rupt"||(pm>25&&s.over>30))A.g(s.pipes===1?"B":"M","atm",25)},
  step(p,S,dt){const s=p.st;s.P=S.P("B");const pm=S.P("M");if(pm>25)s.over=(s.over||0)+dt;},
  draw(p){const s=p.st,on=s.pipes===2;return zShade(40,104,34,4)+dBox(8,6,64,96,"url(#zPlastic)",10,"#8f887a")+`<rect x="14" y="12" width="52" height="34" rx="4" fill="#efece4" stroke="#b9b2a2"/>`+
-  `<path d="M22 40 q8 -26 36 -18" stroke="#b5651d" stroke-width="3" fill="none"/><circle cx="40" cy="28" r="3" fill="#8b949a"/>`+dTx(40,60,(s._tr??72).toFixed(1)+"°",14,"middle","#1d2327",700)+
-  dTx(40,74,`SP ${s._sp??s.sp}° ${s._act||s.act}`,8,"middle","#5b666d",700)+dTx(40,86,(on?"2-PIPE":"1-PIPE")+(s.mode==="dn"?" D/N":s.mode==="hc"?" H/C":""),7,"middle","#5b666d",700)+dTx(40,98,(s.P||0).toFixed(1)+" psi",8,"middle","#0b6e69",700)+(on?"":`<rect x="12" y="104" width="20" height="6" fill="#cfcfcf"/>`)},
+  `<path d="M22 40 q8 -26 36 -18" stroke="#b5651d" stroke-width="3" fill="none"/><circle cx="40" cy="28" r="3" fill="#8b949a"/>`+dTx(40,60,(s._tr??72).toFixed(1)+"°F",14,"middle","#1d2327",700)+
+  dTx(40,74,`SP ${s._sp??s.sp}°F ${s._act||s.act}`,8,"middle","#5b666d",700)+dTx(40,86,(on?"2-PIPE":"1-PIPE")+(s.mode==="dn"?" D/N":s.mode==="hc"?" H/C":""),7,"middle","#5b666d",700)+dTx(40,98,(s.P||0).toFixed(1)+" psig",8,"middle","#0b6e69",700)+(on?"":`<rect x="12" y="104" width="20" height="6" fill="#cfcfcf"/>`)},
  diag(p){return `<rect x="10" y="20" width="60" height="70" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(40,58,"T",22,"middle","#000",700)+dTx(40,80,p.st.act+(p.st.pipes===1?" 1P":""),9,"middle","#000",700)}},
 xroom:{name:"Room temperature transmitter (50 to 100°F)",cat:"Controllers",w:60,h:80,ports:[["B",30,80,"B","air"]],init:()=>({rng:"50-100"}),
  settings:[["rng","Range (°F)","sel",[["50-100","50 to 100°F"],["0-100","0 to 100°F"]]]],
  air(p,A){xmtrAir(p,A,A.room(p)??70)},step(p,S){p.st.P=S.P("B")},
- draw(p){return zShade(30,76,24,3)+dBox(6,6,48,66,"url(#zPlastic)",6,"#8f887a")+`<rect x="12" y="14" width="36" height="20" fill="url(#zGrille)"/>`+dTx(30,48,(p.st.tv??70).toFixed(1)+"°",11,"middle","#1d2327",700)+dTx(30,62,"3-15 PSI",7,"middle","#5b666d",700)},
+ draw(p){return zShade(30,76,24,3)+dBox(6,6,48,66,"url(#zPlastic)",6,"#8f887a")+`<rect x="12" y="14" width="36" height="20" fill="url(#zGrille)"/>`+dTx(30,48,(p.st.tv??70).toFixed(1)+"°F",11,"middle","#1d2327",700)+dTx(30,62,"3-15 PSIG",7,"middle","#5b666d",700)},
  diag(){return `<circle cx="30" cy="36" r="22" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(30,40,"TT",12,"middle","#000",700)}},
 xduct:{name:"Duct temperature transmitter (averaging)",cat:"Controllers",w:90,h:70,ports:[["D1",0,48,"","duct"],["D2",90,48,"","duct"],["B",45,0,"B","air"]],init:()=>({rng:"50-150"}),
  settings:[["rng","Range (°F)","sel",[["50-150","50 to 150°F"],["0-100","0 to 100°F"],["40-240","40 to 240°F"]]]],
  duct(p,D){D.g("D1","D2",6000)},air(p,A){xmtrAir(p,A,A.Ta("D1"))},step(p,S){p.st.P=S.P("B")},
- draw(p){return `<rect x="0" y="32" width="90" height="32" fill="url(#zSteelH)" stroke="#6f787e"/><path d="M8 48 q10 -10 20 0 t20 0 t20 0 t16 0" stroke="url(#zCuH)" stroke-width="3" fill="none"/>`+dBox(28,4,34,24,"url(#zPlastic)",3,"#8f887a")+dTx(45,20,(p.st.tv??0).toFixed(0)+"°",9,"middle","#1d2327",700)},
+ draw(p){return `<rect x="0" y="32" width="90" height="32" fill="url(#zSteelH)" stroke="#6f787e"/><path d="M8 48 q10 -10 20 0 t20 0 t20 0 t16 0" stroke="url(#zCuH)" stroke-width="3" fill="none"/>`+dBox(28,4,34,24,"url(#zPlastic)",3,"#8f887a")+dTx(45,20,(p.st.tv??0).toFixed(0)+"°F",9,"middle","#1d2327",700)},
  diag(){return `<rect x="0" y="34" width="90" height="28" fill="#fff" stroke="#000"/><circle cx="45" cy="18" r="14" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(45,22,"TT",9,"middle","#000",700)}},
 xwell:{name:"Immersion temperature transmitter (water)",cat:"Controllers",w:80,h:70,ports:[["W1",0,52,"","water"],["W2",80,52,"","water"],["B",40,0,"B","air"]],init:()=>({rng:"40-240"}),
  settings:[["rng","Range (°F)","sel",[["40-240","40 to 240°F"],["0-100","0 to 100°F"]]]],
  water(p,W){W.g("W1","W2",8)},air(p,A){xmtrAir(p,A,A.Tw("W1"))},step(p,S){p.st.P=S.P("B")},
- draw(p){return `<rect x="0" y="44" width="80" height="16" fill="url(#zSteelH)" stroke="#6f787e"/>`+dHex(40,40,8)+dBox(24,4,32,26,"url(#zPlastic)",3,"#8f887a")+dTx(40,21,(p.st.tv??0).toFixed(0)+"°",9,"middle","#1d2327",700)+dStub(p)},
+ draw(p){return `<rect x="0" y="44" width="80" height="16" fill="url(#zSteelH)" stroke="#6f787e"/>`+dHex(40,40,8)+dBox(24,4,32,26,"url(#zPlastic)",3,"#8f887a")+dTx(40,21,(p.st.tv??0).toFixed(0)+"°F",9,"middle","#1d2327",700)+dStub(p)},
  diag(){return `<path d="M0 52 H80" stroke="#000" stroke-width="3"/><circle cx="40" cy="20" r="14" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(40,24,"TT",9,"middle","#000",700)}},
 xout:{name:"Outdoor air temperature transmitter",cat:"Controllers",w:70,h:80,ports:[["B",35,80,"B","air"]],init:()=>({rng:"-40-160"}),
  settings:[["rng","Range (°F)","sel",[["-40-160","-40 to 160°F"]]]],
  air(p,A){xmtrAir(p,A,A.Tout())},step(p,S){p.st.P=S.P("B")},
- draw(p){return zShade(35,76,28,3)+`<path d="M8 20 L35 4 L62 20 Z" fill="url(#zSteel)" stroke="#5f686d"/>`+dBox(12,20,46,50,"url(#zCab)",3)+`<rect x="18" y="26" width="34" height="18" fill="url(#zGrille)"/>`+dTx(35,60,(p.st.tv??0).toFixed(0)+"°F",10,"middle","#e9ecee",700)},
+ draw(p){return zShade(35,76,28,3)+`<path d="M8 20 L35 4 L62 20 Z" fill="url(#zSteel)" stroke="#5f686d"/>`+dBox(12,20,46,50,"url(#zCab)",3)+`<rect x="18" y="26" width="34" height="18" fill="url(#zGrille)"/>`+dTx(35,60,(p.st.tv??0).toFixed(0)+"°F",10,"middle","#1d2327",700)},
  diag(){return `<circle cx="35" cy="40" r="22" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(35,44,"TT OA",10,"middle","#000",700)}},
 rc:{name:"Receiver-controller",cat:"Controllers",w:120,h:110,ports:[["M",20,110,"M","air"],["CV",50,110,"CV","air"],["MA",80,110,"MA","air"],["B",110,110,"B","air"]],vol:{B:2},
  init:()=>({rng:"40-240",sp:180,tr:20,act:"DA",pi:false,I:0,maRng:"-40-160",oaLo:0,spLo:180,oaHi:60,spHi:130}),
@@ -184,8 +184,8 @@ rc:{name:"Receiver-controller",cat:"Controllers",w:120,h:110,ports:[["M",20,110,
   const e=(cv-sp)*(s.act==="DA"?1:-1);const out=clampv(8+12*e/s.tr+(s.pi?s.I:0),0,30);s.cv=cv;s.spE=sp;s.e=e;A.src("B",Math.min(out,Math.max(0,A.P("M")-0.2)),40,"M")},
  step(p,S,dt){const s=p.st;s.P=S.P("B");if(s.pi&&s.e!=null){s.I=clampv(s.I+12*s.e/s.tr*dt/180,-10,10)}else s.I=0},
  draw(p){const s=p.st;return zShade(60,106,56,4)+dBox(4,4,112,96,"url(#zPlastic)",6,"#8f887a")+`<rect x="10" y="10" width="100" height="44" rx="4" fill="rgba(210,225,235,.6)" stroke="#9aa5ab"/>`+dGauge(32,32,16,s.P||0,30)+
-  `<circle cx="80" cy="32" r="16" fill="#f7f5ee" stroke="#5f686d"/>`+dTx(80,30,"SP",7,"middle","#5b666d",700)+dTx(80,41,Math.round(s.spE??s.sp)+"°",9,"middle","#1d2327",700)+
-  dTx(60,68,"CV "+(s.cv==null?"--":s.cv.toFixed(0)+"°F"),10,"middle","#1d2327",700)+dTx(60,82,(s.act)+(s.pi?" PI":" P")+(s.reset?" · RESET":""),8,"middle","#5b666d",700)+dTx(60,95,"OUT "+(s.P||0).toFixed(1)+" psi",8,"middle","#0b6e69",700)},
+  `<circle cx="80" cy="32" r="16" fill="#f7f5ee" stroke="#5f686d"/>`+dTx(80,30,"SP",7,"middle","#5b666d",700)+dTx(80,41,Math.round(s.spE??s.sp)+"°F",9,"middle","#1d2327",700)+
+  dTx(60,68,"CV "+(s.cv==null?"--":s.cv.toFixed(0)+"°F"),10,"middle","#1d2327",700)+dTx(60,82,(s.act)+(s.pi?" PI":" P")+(s.reset?" · RESET":""),8,"middle","#5b666d",700)+dTx(60,95,"OUT "+(s.P||0).toFixed(1)+" psig",8,"middle","#0b6e69",700)},
  diag(p){return `<rect x="10" y="20" width="100" height="70" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(60,52,"RC",18,"middle","#000",700)+dTx(60,74,p.st.act+(p.st.pi?" PI":""),9,"middle","#000",700)}},
 
 /* ------------------------------ RELAYS AND SWITCHES ------------------------------ */
@@ -210,19 +210,19 @@ swr:{name:"Switching (diverting) relay",cat:"Relays and switches",w:90,h:70,port
 grad:{name:"Gradual switch (minimum position)",cat:"Relays and switches",w:70,h:80,ports:[["M",15,80,"M","air"],["B",55,80,"B","air"]],init:()=>({set:6}),
  settings:[["set","Output (psig)","num",0,20,0.5]],
  air(p,A){relay(p,A,p.st.set)},step:relStep,
- draw(p){return zShade(35,78,30,3)+dBox(6,6,58,66,"url(#zSteelH)",4)+`<circle cx="35" cy="34" r="20" fill="#f7f5ee" stroke="#5f686d"/><path d="M35 34 L${35+16*Math.sin((-135+270*p.st.set/20)*Math.PI/180)} ${34-16*Math.cos((-135+270*p.st.set/20)*Math.PI/180)}" stroke="#1d2327" stroke-width="4" stroke-linecap="round"/><circle cx="35" cy="34" r="6" fill="url(#zPlasticDk)"/>`+dTx(35,66,p.st.set+" psi",9,"middle","#1d2327",700)+dBarbs(p)},
+ draw(p){return zShade(35,78,30,3)+dBox(6,6,58,66,"url(#zSteelH)",4)+`<circle cx="35" cy="34" r="20" fill="#f7f5ee" stroke="#5f686d"/><path d="M35 34 L${35+16*Math.sin((-135+270*p.st.set/20)*Math.PI/180)} ${34-16*Math.cos((-135+270*p.st.set/20)*Math.PI/180)}" stroke="#1d2327" stroke-width="4" stroke-linecap="round"/><circle cx="35" cy="34" r="6" fill="url(#zPlasticDk)"/>`+dTx(35,66,p.st.set+" psig",9,"middle","#1d2327",700)+dBarbs(p)},
  diag(p){return `<circle cx="35" cy="38" r="22" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M20 50 L50 24" stroke="#000" stroke-width="1.5"/>`+dTx(35,74,"MIN POS",8,"middle","#000",700)}},
 ip:{name:"I/P transducer (4-20 mA to 3-15 psi)",cat:"Relays and switches",w:80,h:80,ports:[["M",20,80,"M","air"],["B",60,80,"B","air"]],init:()=>({ma:12}),
  settings:[["ma","DDC signal (mA)","num",0,20,0.5]],
  air(p,A){relay(p,A,p.st.ma<3.5?0:clampv(3+12*(p.st.ma-4)/16,0,30))},step:relStep,
- draw(p){return zShade(40,78,34,3)+dBox(6,6,68,66,"url(#zCab)",4)+dLcd(14,14,52,20,p.st.ma.toFixed(1)+" mA","#1f2a22",11)+dTx(40,52,"I/P",12,"middle","#e9ecee",700)+dTx(40,66,(p.st.P||0).toFixed(1)+" psi",8,"middle","#9fe0b0",700)+dBarbs(p)},
+ draw(p){return zShade(40,78,34,3)+dBox(6,6,68,66,"url(#zCab)",4)+dLcd(14,14,52,20,p.st.ma.toFixed(1)+" mA","#1f2a22",11)+dTx(40,52,"I/P",12,"middle","#1d2327",700)+dTx(40,66,(p.st.P||0).toFixed(1)+" psig",8,"middle","#0b6e69",700)+dBarbs(p)},
  diag(){return `<rect x="10" y="14" width="60" height="50" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(40,44,"I/P",14,"middle","#000",700)}},
 pe:{name:"PE switch (pneumatic-electric)",cat:"Relays and switches",w:80,h:90,ports:[["P",40,90,"AIR","air"],["W",20,0,"NO (R-W)","eo"],["Bk",60,0,"NC (R-B)","eo"]],init:()=>({sp:10,diff:2,on:false}),
  settings:[["sp","Setpoint: breaks R-W on fall to (psi)","num",2,20,0.5],["diff","Differential (psi)","num",1,24,0.5]],
  step(p,S){const s=p.st;const P=S.P("P");let sp=s.sp;if(s.fault==="peSet")sp=s.sp+8;if(P>=sp+s.diff)s.on=true;else if(P<=sp)s.on=false;s.P=P},
  eo(p){return {W:p.st.on,Bk:!p.st.on}},
  draw(p){const s=p.st;return zShade(40,88,34,3)+dBox(8,8,64,72,"url(#zSteel)",3,"#4d555a")+`<rect x="14" y="14" width="52" height="26" rx="2" fill="#2a2f33"/>`+dTx(40,31,s.on?"R-W MADE":"R-B MADE",9,"middle",s.on?"#9fe0b0":"#f2c84a",700)+
-  dTx(40,54,"SET "+s.sp+" +"+s.diff,8,"middle","#1d2327",700)+dTx(40,68,(s.P||0).toFixed(1)+" psi",8,"middle","#0b6e69",700)+`<rect x="36" y="80" width="8" height="10" fill="url(#zBrass)"/>`},
+  dTx(40,54,"SET "+s.sp+" +"+s.diff+" psi",8,"middle","#1d2327",700)+dTx(40,68,(s.P||0).toFixed(1)+" psig",8,"middle","#0b6e69",700)+`<rect x="36" y="80" width="8" height="10" fill="url(#zBrass)"/>`},
  diag(p){return `<rect x="10" y="14" width="60" height="62" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(40,48,"PE",16,"middle","#000",700)}},
 ep:{name:"EP valve (3-way solenoid air valve)",cat:"Relays and switches",w:80,h:80,ports:[["E",40,0,"COIL","ei"],["NC",12,80,"NC","air"],["C",40,80,"COM","air"],["NO",68,80,"NO/EXH","air"]],init:()=>({}),
  air(p,A){const on=p.st.ein&&p.st.fault!=="epCoil";if(on)A.g("C","NC",60);else{A.g("C","NO",60);if(!A.linked("NO"))A.g("NO","atm",60)}},
@@ -242,7 +242,7 @@ v2:{name:"2-way valve with pneumatic actuator",cat:"Valves and dampers",w:90,h:1
  air(p,A){actAir(p,A)},step:actStep,
  water(p,W){W.g("W1","W2",0.002+1.6*Math.pow(p.st.open??1,1.2))},
  draw(p){const s=p.st;return zShade(45,106,40,4)+dGlobe(45,90,90,false)+dActuator(45,6,62,s.x,{pos:s.pos,bon:67,tx:s.normal})+dTag(61,52,s.spring+" psig",7,"start")+dTag(61,63,pct(s.open??1)+" open",7,"start",(s.open??1)>.02?"#a8461a":"#3b4449")+dStub(p)},
- diag(p){return `<path d="M15 76 L45 90 L15 104 Z M75 76 L45 90 L75 104 Z" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M45 90 V36" stroke="#000" stroke-width="1.5"/><path d="M20 36 Q45 6 70 36 Z" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(45,30,p.st.normal,9,"middle","#000",700)+dTx(45,60,p.st.spring,8,"middle","#000",700)}},
+ diag(p){return `<path d="M15 76 L45 90 L15 104 Z M75 76 L45 90 L75 104 Z" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M45 90 V36" stroke="#000" stroke-width="1.5"/><path d="M20 36 Q45 6 70 36 Z" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(45,30,p.st.normal,9,"middle","#000",700)+dTx(45,60,p.st.spring+" PSIG",8,"middle","#000",700)}},
 v3:{name:"3-way valve (mixing or diverting)",cat:"Valves and dampers",w:110,h:130,ports:[["A",55,0,"A","air"],["M",100,22,"M (pos.)","air"],["CH",null,null,"","air"],["NC",0,96,"NC","water"],["COM",110,96,"COM","water"],["NO",55,130,"NO","water"]],vol:{A:30,CH:30},
  init:()=>({body:"mixing",lay:"std",spring:"4-8",pos:false,pstart:3,pspan:12,x:0,open:0}),
  settings:[["body","Body","sel",[["mixing","Mixing (2 in, 1 out at COM)"],["diverting","Diverting (1 in at COM, 2 out)"]]],["spring","Spring range (psi)","sel",Object.keys(SPRINGS).map(k=>[k,k.replace("-"," to ")])],["lay","Port layout","sel",[["std","NC left, COM right, NO bottom"],["swap","NO left, COM right, NC bottom"],["mir","COM left, NC right, NO bottom"],["mirswap","COM left, NO right, NC bottom"]]],["pos","Positioner","sel",[[false,"None"],[true,"Pilot positioner fitted"]]],["pstart","Positioner start (psi)","num",0,12,0.5],["pspan","Positioner span (psi)","sel",[[3,"3 psi"],[4,"4 psi"],[5,"5 psi"],[10,"10 psi"],[12,"12 psi"]]]],
@@ -269,7 +269,7 @@ boiler:{name:"Hot water boiler",cat:"Hydronic",w:120,h:140,ports:[["S",120,30,"S
   if(!en||s.lock)s.fire=false;else if(s.Tb<=s.sp-s.diff/2)s.fire=true;else if(s.Tb>=s.sp+s.diff/2)s.fire=false;
   const Qw=S.Qsrc(p);s.Tb+=((s.fire?s.cap:0)-Qw-40*(s.Tb-70))/400*dt/3600;s.en=en},
  draw(p){const s=p.st;return zShade(60,136,58,5)+dBox(6,10,100,122,"url(#zCab)",4)+`<rect x="16" y="22" width="80" height="40" rx="2" fill="#1d2327"/>`+(s.fire?`<path d="M30 60 q6 -24 12 -6 q4 -18 10 -2 q6 -22 12 0 q4 -16 10 0 q6 -20 8 4 Z" fill="url(#zFlame)"/>`:"")+
-  dLcd(26,72,60,18,Math.round(s.Tb)+"°F",s.lock?"#a8461a":"#1f2a22",11)+dTx(56,104,s.lock?"LOCKOUT":s.fire?"FIRING":s.en?"STANDBY":"OFF",9,"middle",s.lock?"#ff8a7a":s.fire?"#f2a53a":"#c4cacf",700)+dTx(56,120,"BOILER",9,"middle","#e9ecee",700)+dStub(p)},
+  dLcd(26,72,60,18,Math.round(s.Tb)+"°F",s.lock?"#a8461a":"#1f2a22",11)+dTx(56,104,s.lock?"LOCKOUT":s.fire?"FIRING":s.en?"STANDBY":"OFF",9,"middle",s.lock?"#b0281a":s.fire?"#a8461a":"#3b4449",700)+dTx(56,120,"BOILER",9,"middle","#1d2327",700)+dStub(p)},
  diag(p){return `<rect x="10" y="12" width="96" height="118" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(58,70,"HW",14,"middle","#000",700)+dTx(58,88,"BOILER",12,"middle","#000",700)+dTx(116,24,"S",9,"end","#000",700)+dTx(116,106,"R",9,"end","#000",700)}},
 conv:{name:"HW converter (steam to water)",cat:"Hydronic",w:150,h:90,ports:[["S",150,24,"SUPPLY","water"],["R",150,70,"RETURN","water"]],init:()=>({sp:180,cap:300000,Tb:70}),
  settings:[["sp","Steam valve holds (°F)","num",100,220,1]],
@@ -283,14 +283,14 @@ chiller:{name:"Chiller (chilled water)",cat:"Hydronic",w:160,h:100,ports:[["S",1
  water(p,W){W.g("S","R",2,{src:p})},
  step(p,S,dt){const s=p.st;const en=s.hoa==="hand"||(s.hoa==="auto"&&S.E("E"));const fl=S.flow(p)>0.5;s.run=en&&fl&&s.Tb>s.sp-1;const Q=s.run?-s.cap*clampv((s.Tb-s.sp)/4,0,1):0;s.Tb+=(Q-S.Qsrc(p)-20*(s.Tb-75))/400*dt/3600;s.en=en;s.fl=fl},
  draw(p){const s=p.st;return zShade(80,98,78,4)+dBox(6,8,148,84,"url(#zCab)",4)+`<rect x="16" y="18" width="70" height="40" fill="url(#zGrille)"/><rect x="96" y="18" width="48" height="28" rx="2" fill="#1d2327"/>`+dTx(120,37,Math.round(s.Tb)+"°F",11,"middle","#8fc3ff",700)+
-  dTx(120,70,s.run?"RUNNING":s.en&&!s.fl?"NO FLOW":s.en?"SATISFIED":"OFF",9,"middle",s.run?"#9fe0b0":"#c4cacf",700)+dTx(50,80,"CHILLER",9,"middle","#e9ecee",700)+dStub(p)},
+  dTx(120,70,s.run?"RUNNING":s.en&&!s.fl?"NO FLOW":s.en?"SATISFIED":"OFF",9,"middle",s.run?"#1e7a3a":s.en&&!s.fl?"#a8461a":"#3b4449",700)+dTx(50,80,"CHILLER",9,"middle","#1d2327",700)+dStub(p)},
  diag(){return `<rect x="8" y="10" width="144" height="80" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(80,46,"CW",13,"middle","#000",700)+dTx(80,64,"CHILLER",11,"middle","#000",700)}},
 pump:{name:"Circulator pump",cat:"Hydronic",w:80,h:70,ports:[["IN",0,46,"IN","water"],["OUT",80,46,"OUT","water"],["E",40,0,"ENABLE","ei"]],init:()=>({hoa:"hand",run:false,ang:0}),
  settings:[["hoa","Pump switch","sel",[["hand","Hand (always on)"],["auto","Auto (ENABLE input)"],["off","Off"]]]],
  water(p,W){if(p.st.run)W.pump("IN","OUT",20,0.6);else W.g("IN","OUT",0.02)},
  step(p,S){const s=p.st;s.run=(s.hoa==="hand"||(s.hoa==="auto"&&S.E("E")))&&s.fault!=="pump";if(s.run)s.ang=(s.ang+30)%360},
  draw(p){const s=p.st;return zShade(40,68,34,3)+`<rect x="0" y="40" width="80" height="12" fill="url(#zSteelH)"/><circle cx="40" cy="46" r="20" fill="url(#zBlue)" stroke="#1a2c3d"/><g transform="rotate(${s.ang||0} 40 46)"><path d="M40 32 V60 M26 46 H54" stroke="#9fc3e6" stroke-width="3"/></g>`+
-  `<rect x="26" y="8" width="28" height="18" rx="3" fill="url(#zMotor)" stroke="#2b3236"/>`+dTx(40,66,s.run?"RUN":"OFF",8,"middle",s.run?"#1e7a3a":"#5b666d",700)},
+  `<rect x="26" y="8" width="28" height="18" rx="3" fill="url(#zMotor)" stroke="#2b3236"/>`+dTag(40,66,s.run?"RUN":"OFF",7,"middle",s.run?"#1e7a3a":"#5b666d")},
  diag(){return `<circle cx="40" cy="46" r="20" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M30 34 L58 46 L30 58" fill="none" stroke="#000" stroke-width="1.5"/>`}},
 fcoil:{name:"Fan coil / coil in the room",cat:"Hydronic",w:120,h:70,ports:[["W1",0,50,"IN","water"],["W2",120,50,"OUT","water"]],init:()=>({ua:500,Q:0}),
  water(p,W){W.g("W1","W2",1.2,{room:p,ua:p.st.ua})},
@@ -304,7 +304,7 @@ baseboard:{name:"Baseboard / radiator",cat:"Hydronic",w:140,h:40,ports:[["W1",0,
 coil:{name:"Duct coil (hot or chilled water)",cat:"Hydronic",w:90,h:110,ports:[["D1",0,60,"","duct"],["D2",90,60,"","duct"],["W1",30,110,"IN","water"],["W2",60,110,"OUT","water"]],init:()=>({Q:0}),
  duct(p,D){D.g("D1","D2",3000,{coilA:p})},water(p,W){W.g("W1","W2",1.2,{coilW:p})},
  draw(p){const Q=p.st.Q||0;return `<rect x="0" y="30" width="90" height="60" fill="url(#zSteelH)" stroke="#6f787e"/><rect x="18" y="26" width="54" height="68" fill="url(#zFins)" stroke="#5f686d"/>`+
-  `<path d="M30 94 V104 M60 94 V104" stroke="url(#zCuV)" stroke-width="6"/>`+dTx(45,20,(Q>=0?"+":"")+Math.round(Q/1000)+"k",9,"middle",Q>500?"#a8461a":Q<-500?"#1d4f9a":"#3b4449",700)+dStub(p)},
+  `<path d="M30 94 V104 M60 94 V104" stroke="url(#zCuV)" stroke-width="6"/>`+dTag(45,20,(Q>=0?"+":"")+Math.round(Q/1000)+"k Btu/h",7,"middle",Q>500?"#a8461a":Q<-500?"#1d4f9a":"#3b4449",700)+dStub(p)},
  diag(){return `<rect x="0" y="34" width="90" height="52" fill="#fff" stroke="#000"/><path d="M45 30 V90 M30 36 L60 84" stroke="#000" stroke-width="1.5"/>`}},
 tee:{name:"Pipe tee",cat:"Hydronic",w:40,h:40,ports:[["A",0,20,"","water"],["B",40,20,"","water"],["C",20,40,"","water"]],init:()=>({up:false}),
  settings:[["up","Branch","sel",[[false,"Down"],[true,"Up"]]]],
@@ -316,7 +316,7 @@ exptank:{name:"Expansion tank",cat:"Hydronic",w:50,h:80,ports:[["W",25,80,"","wa
  draw(){return zShade(25,62,20,3)+`<rect x="6" y="4" width="38" height="56" rx="16" fill="#c9cfd4" stroke="#5f686d"/><rect x="20" y="60" width="10" height="20" fill="url(#zSteel)"/>`},
  diag(){return `<rect x="6" y="4" width="38" height="56" rx="16" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(25,36,"ET",10,"middle","#000",700)}},
 thermo:{name:"Pipe thermometer",cat:"Hydronic",w:40,h:60,ports:[["W",20,60,"","water"]],init:()=>({}),
- step(p,S){p.st.T=S.Tw("W")},draw(p){return dGauge(20,22,16,(p.st.T||0)-0,240,"°F")+`<rect x="17" y="40" width="6" height="20" fill="url(#zSteel)"/>`+dTx(20,4,Math.round(p.st.T||0)+"°",8,"middle","#1d2327",700)},
+ step(p,S){p.st.T=S.Tw("W")},draw(p){return dGauge(20,22,16,(p.st.T||0)-0,240,"°F")+`<rect x="17" y="40" width="6" height="20" fill="url(#zSteel)"/>`+dTag(20,4,Math.round(p.st.T||0)+"°F",7)},
  diag(){return `<circle cx="20" cy="24" r="14" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(20,28,"TI",9,"middle","#000",700)}},
 
 /* ------------------------------ AIR SIDE ------------------------------ */
@@ -336,7 +336,7 @@ afilter:{name:"Duct filter",cat:"Air side",w:60,h:90,ports:[["D1",0,48,"","duct"
  draw(){return `<rect x="0" y="18" width="60" height="60" fill="url(#zSteelH)" stroke="#6f787e"/><rect x="18" y="12" width="24" height="72" fill="url(#zPleat)" stroke="#7d6b45"/>`},
  diag(){return `<rect x="0" y="22" width="60" height="52" fill="#fff" stroke="#000"/><path d="M20 22 L30 74 L40 22" fill="none" stroke="#000"/>`}},
 dthermo:{name:"Duct thermometer",cat:"Air side",w:40,h:60,ports:[["D",20,60,"","duct"]],init:()=>({}),
- step(p,S){p.st.T=S.Ta("D")},draw(p){return dGauge(20,22,16,p.st.T||0,140,"°F")+`<rect x="17" y="40" width="6" height="20" fill="url(#zSteel)"/>`+dTx(20,4,Math.round(p.st.T||0)+"°",8,"middle","#1d2327",700)},
+ step(p,S){p.st.T=S.Ta("D")},draw(p){return dGauge(20,22,16,p.st.T||0,140,"°F")+`<rect x="17" y="40" width="6" height="20" fill="url(#zSteel)"/>`+dTag(20,4,Math.round(p.st.T||0)+"°F",7)},
  diag(){return `<circle cx="20" cy="24" r="14" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(20,28,"TI",9,"middle","#000",700)}},
 room:{name:"Room (zone)",cat:"Air side",w:320,h:220,ports:[["SA",0,60,"SUPPLY AIR","duct"],["RA",0,170,"RETURN","duct"],["RM",null,null,"","duct"]],init:()=>({T:66,loss:400,gain:2000}),
  settings:[["loss","Heat loss to outdoors (Btu/h per °F)","num",0,2000,25],["gain","People, lights, sun (Btu/h)","num",0,40000,500],["T","Room temperature now (°F)","num",40,100,0.5]],
@@ -352,6 +352,6 @@ function xmtrAir(p,A,tv){const r=XRANGES[p.st.rng]||[50,100];p.st.tv=tv;let want
 function relay(p,A,want){p.st.want=want;A.src("B",Math.min(Math.max(0,want),Math.max(0,A.P("M")-0.2)),67,"M")}
 function relStep(p,S){p.st.P=S.P("B")}
 const relBody=w=>zShade(w/2,62,w/2-6,3)+`<rect x="6" y="6" width="${w-12}" height="52" rx="10" fill="url(#zPlasticDk)" stroke="#000" filter="url(#zShadow)"/><rect x="10" y="10" width="${w-20}" height="8" rx="4" fill="rgba(255,255,255,.12)"/>`;
-function relDraw(p,t,s){const w=T[p.type].w;return relBody(w)+dTx(w/2,28,t,11,"middle","#e9ecee",700)+dTx(w/2,41,s,8,"middle","#c4cacf",600)+dTx(w/2,53,(p.st.P||0).toFixed(1)+" psi",8,"middle","#9fe0b0",700)+dBarbs(p)}
+function relDraw(p,t,s){const w=T[p.type].w;return relBody(w)+dTx(w/2,28,t,11,"middle","#e9ecee",700)+dTx(w/2,41,s,8,"middle","#c4cacf",600)+dTx(w/2,53,(p.st.P||0).toFixed(1)+" psig",8,"middle","#9fe0b0",700)+dBarbs(p)}
 function relDiag(p,t){const w=T[p.type].w;return `<circle cx="${w/2}" cy="32" r="24" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(w/2,36,t,10,"middle","#000",700)}
 const CATS=["Air supply","Controllers","Relays and switches","Valves and dampers","Hydronic","Air side"];

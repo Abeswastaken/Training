@@ -118,6 +118,8 @@ function tickStep(dt){roomCache=new Map();portQ.clear();elecSolve();
  temps(Wt,dt,{});const Qsrc=new Map(),flows=new Map();
  Wt.el.forEach(e=>{const h=e.heat;const q=Math.abs(e.q);flows.set(e.part.id,Math.max(flows.get(e.part.id)||0,q));if(!h)return;
   if(h.src)Qsrc.set(h.src.id,500*q*(e.Tout-e.Tin));if(h.room){h.room.st.Q=500*q*(e.Tin-e.Tout)}if(h.coilW){h.coilW.st.wIn=e.Tin}});lastW=Wt;
+ {const n=Wt.N.n,par=Array.from({length:n},(_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));Wt.el.forEach(e=>{if(e.a>0&&e.b>0)par[f(e.a)]=f(e.b)});const kd=new Map();
+  Wt.el.forEach(e=>{const t=e.part.type,r=f(e.a||e.b);if(t==="boiler"||t==="conv")kd.set(r,"hw");else if(t==="chiller"&&!kd.has(r))kd.set(r,"chw")});wCirc=new Map();Wt.N.net.forEach((i,k)=>{const c=kd.get(f(i));if(c)wCirc.set(k,c)})}
  /* rooms */
  parts.forEach(p=>{if(p.type!=="room")return;let Q=(p.st.Qair||0)+p.st.gain-p.st.loss*(p.st.T-Tout);parts.forEach(q=>{if((q.type==="fcoil"||q.type==="baseboard")&&roomOf(q)===p)Q+=q.st.Q||0});p.st.Qnet=Q;p.st.T+=Q/400*dt/3600;p.st.T=Math.max(-20,Math.min(130,p.st.T))});
  /* part states */
@@ -130,7 +132,10 @@ function tickStep(dt){roomCache=new Map();portQ.clear();elecSolve();
 /* ---------- drawing ---------- */
 const svg=$("board");
 const airCol=P=>P<0.4?"#8fa5a3":P>26?"#063f3c":`hsl(176,${55+P}%,${Math.max(22,62-P*1.6)}%)`;
-const tCol=Tt=>Tt>=120?"#c0281c":Tt>=95?"#d9824a":Tt<=55?"#2f6fd6":Tt<=68?"#5a9bd4":"#8b949a";
+/* pipe colors follow STYLE.md: a loop with a boiler or converter is hot water (red supply, darker red as it cools), a loop with a chiller is chilled water (blue supply, purple return) */
+let wCirc=new Map();
+const wCol=(k,Tt)=>k==="hw"?(Tt>=140?"#c0392b":Tt>=100?"#a5281b":"#7d1d14"):k==="chw"?(Tt<=52?"#2f6fd6":"#7a5cd0"):"#8b949a";
+const aCol=Tt=>Tt>=80?"#e0662a":Tt<=62?"#3d8fe0":"#8b949a";
 function stub(p,q){const t=T[p.type];const lx=q.x-p.x,ly=q.y-p.y,d=14;return ly<=2?{x:q.x,y:q.y-d}:ly>=t.h-2?{x:q.x,y:q.y+d}:lx<=2?{x:q.x-d,y:q.y}:lx>=t.w-2?{x:q.x+d,y:q.y}:{x:q.x,y:q.y+d}}
 function route(l){const pa=byId(l.a.p),pb=byId(l.b.p);if(!pa||!pb)return null;const a=ppos(pa,l.a.t),b=ppos(pb,l.b.t),sa=stub(pa,a),sb=stub(pb,b);return {a,b,sa,sb,pts:l.pts||[]}}
 function linkD(l,r){const f=v=>Math.round(v*10)/10;const {a,b,sa,sb,pts}=r;
@@ -153,19 +158,22 @@ function linkSvg(l){const r=route(l);if(!r)return "";const d=linkD(l,r),v=linkVa
  if(l.k==="air"){const P=Math.max(v.P,v.Pb);let o=`<path d="${d}" class="lk${s}" fill="none" stroke="#0d2e2c" stroke-width="5.5" stroke-linecap="round" opacity=".55"/><path d="${d}" class="lk${s}" fill="none" stroke="${airCol(P)}" stroke-width="3.5" stroke-linecap="round"/>`;
   if((l.leak||l.kink)&&!ts){const pa=r.sa,pb=r.sb;const mx=(pa.x+pb.x)/2,my=(pa.y+pb.y)/2;o+=l.leak?`<g class="flash2"><path d="M${mx} ${my} q8 -10 0 -18 M${mx+6} ${my} q10 -12 2 -22" stroke="#9fb7b5" stroke-width="2" fill="none"/></g><circle cx="${mx}" cy="${my}" r="4" fill="#d23a26"/>`:`<path d="M${mx-8} ${my} l4 -6 l4 12 l4 -12 l4 6" stroke="#d23a26" stroke-width="2.5" fill="none"/>`}
   return o+hit}
- if(l.k==="water"){const c=tCol(v.T),q=v.q;return `<path d="${d}" class="lk${s}" fill="none" stroke="#4d555a" stroke-width="10" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="6.5" stroke-linejoin="round"/>`+(Math.abs(q)>0.05?`<path d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 10" stroke-dashoffset="${(-(q>0?1:-1)*dashOff*Math.min(3,Math.abs(q))).toFixed(1)}" opacity=".85"/>`:"")+hit}
- if(l.k==="duct"){const c=tCol(v.T),q=v.q;return `<path d="${d}" class="lk${s}" fill="none" stroke="#6f787e" stroke-width="22" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#c9cfd4" stroke-width="18" stroke-linejoin="round"/>`+(Math.abs(q)>20?`<path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="10 14" stroke-dashoffset="${(-(q>0?1:-1)*dashOff*Math.min(3,Math.abs(q)/600)).toFixed(1)}"/>`:"")+hit}
+ if(l.k==="water"){const c=wCol(wCirc.get(K(l.a.p,l.a.t)),v.T),q=v.q;return `<path d="${d}" class="lk${s}" fill="none" stroke="#4d555a" stroke-width="10" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="6.5" stroke-linejoin="round"/>`+(Math.abs(q)>0.05?`<path d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 10" stroke-dashoffset="${(-(q>0?1:-1)*dashOff*Math.min(3,Math.abs(q))).toFixed(1)}" opacity=".85"/>`:"")+hit}
+ if(l.k==="duct"){const c=aCol(v.T),q=v.q;return `<path d="${d}" class="lk${s}" fill="none" stroke="#6f787e" stroke-width="22" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#c9cfd4" stroke-width="18" stroke-linejoin="round"/>`+(Math.abs(q)>20?`<path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="10 14" stroke-dashoffset="${(-(q>0?1:-1)*dashOff*Math.min(3,Math.abs(q)/600)).toFixed(1)}"/>`:"")+hit}
  return `<path d="${d}" class="lk${s}" fill="none" stroke="${v.live?"#d23a26":"#1d2327"}" stroke-width="2" stroke-dasharray="${v.live?"none":"6 4"}"/>`+hit}
 function tagSvg(l){if(!l.tag)return "";const r=route(l);if(!r)return "";const v=linkVal(l);const x=(r.sa.x+r.sb.x)/2,y=(r.sa.y+r.sb.y)/2-14;
- const s=l.k==="air"?`${Math.max(v.P,v.Pb).toFixed(1)} psi`:l.k==="water"?`${Math.round(v.T)}°F ${Math.abs(v.q).toFixed(1)} gpm`:l.k==="duct"?`${Math.round(v.T)}°F ${Math.round(Math.abs(v.q))} cfm`:(v.live?"LIVE":"dead");
+ const s=l.k==="air"?`${Math.max(v.P,v.Pb).toFixed(1)} psig`:l.k==="water"?`${Math.round(v.T)}°F ${Math.abs(v.q).toFixed(1)} gpm`:l.k==="duct"?`${Math.round(v.T)}°F ${Math.round(Math.abs(v.q))} cfm`:(v.live?"LIVE":"dead");
  const w=s.length*6.2+12;return `<g class="tag" data-l="${l.id}"><rect x="${x-w/2}" y="${y-10}" width="${w}" height="18" rx="9" fill="#1d2327" opacity=".88"/><text x="${x}" y="${y+3}" text-anchor="middle" font-size="11" font-family="var(--mono)" fill="#e9ecee">${s}</text></g>`}
 const KC={air:"#0b8f88",water:"#c0392b",duct:"#6f787e",eo:"#1d2327",ei:"#1d2327"};
 function portsSvg(){const L=linkedPorts();return parts.map(p=>portsOf(p).filter(q=>q[1]!=null).map(q=>{const x=p.x+q[1],y=p.y+q[2];const pend=pending&&pending.p===p.id&&pending.t===q[0];const ln=L.has(K(p.id,q[0]));
  const shape=q[4]==="duct"?`<rect x="${x-6}" y="${y-6}" width="12" height="12" rx="2" class="pt" fill="${pend?"#ffd84a":ln?"#9aa5ab":"#fff"}" stroke="${KC[q[4]]}" stroke-width="2"/>`:q[4]==="eo"||q[4]==="ei"?`<rect x="${x-5}" y="${y-5}" width="10" height="10" class="pt" fill="${pend?"#ffd84a":ln?"#1d2327":"#fff"}" stroke="#1d2327" stroke-width="1.6" transform="rotate(45 ${x} ${y})"/>`:`<circle cx="${x}" cy="${y}" r="5.5" class="pt" fill="${pend?"#ffd84a":ln?KC[q[4]]:"#fff"}" stroke="${KC[q[4]]}" stroke-width="2"/>`;
- return `<g class="port${pend?" pend":""}" data-p="${p.id}" data-t="${q[0]}"><circle cx="${x}" cy="${y}" r="11" fill="transparent"/>${shape}${q[3]?`<text x="${x}" y="${y+(q[2]===0?-9:q[2]>=T[p.type].h-2?17:4)}" dx="${q[1]<=2?-9:q[1]>=T[p.type].w-2?9:0}" text-anchor="${q[1]<=2?"end":q[1]>=T[p.type].w-2?"start":"middle"}" class="plbl">${q[3]}</text>`:""}</g>`}).join("")).join("")}
+ return `<g class="port${pend?" pend":""}" data-p="${p.id}" data-t="${q[0]}" tabindex="0" role="button" aria-label="${esc(p.label)} port ${esc(q[3]||q[0])}, ${kName(q[4])}"><circle cx="${x}" cy="${y}" r="${HIT}" fill="transparent"/>${shape}${q[3]?`<text x="${x}" y="${y+(q[2]===0?-9:q[2]>=T[p.type].h-2?17:4)}" dx="${q[1]<=2?-9:q[1]>=T[p.type].w-2?9:0}" text-anchor="${q[1]<=2?"end":q[1]>=T[p.type].w-2?"start":"middle"}" class="plbl">${q[3]}</text>`:""}</g>`}).join("")).join("")}
 function partSvg(p){const t=T[p.type];const body=diagram&&t.diag?t.diag(p):t.draw(p);const ly=p.type==="room"?-8:-8-(t.ports.some(q=>q[2]===0&&q[3])?12:0);
- return `<g class="pp${p.type==="room"?" rm":""}${sel===p.id?" sel":""}${p.st.fault&&!diagram&&!ts?" faulty":""}" data-id="${p.id}" transform="translate(${p.x} ${p.y})">${p.type==="room"?"":`<rect class="hl" x="-4" y="-4" width="${t.w+8}" height="${t.h+8}" rx="6"/>`}${body}${p.type==="room"?`<rect class="rmBar" x="0" y="0" width="${t.w}" height="30"/>`:""}<text x="${p.type==="room"?8:t.w/2}" y="${p.type==="room"?18:ly}" text-anchor="${p.type==="room"?"start":"middle"}" class="plab${diagram?" dg":""}">${esc(p.label)}</text></g>`}
-function render(){const rooms=parts.filter(p=>p.type==="room"),rest=parts.filter(p=>p.type!=="room");
+ return `<g class="pp${p.type==="room"?" rm":""}${sel===p.id?" sel":""}${p.st.fault&&!diagram&&!ts?" faulty":""}" data-id="${p.id}" transform="translate(${p.x} ${p.y})" tabindex="0" role="button" aria-label="${esc(p.label)}: ${esc(t.name)}. Enter opens its card, arrow keys move it.">${p.type==="room"?"":`<rect class="hl" x="-4" y="-4" width="${t.w+8}" height="${t.h+8}" rx="6"/>`}${body}${p.type==="room"?`<rect class="rmBar" x="0" y="0" width="${t.w}" height="30"/>`:""}<text x="${p.type==="room"?8:t.w/2}" y="${p.type==="room"?18:ly}" text-anchor="${p.type==="room"?"start":"middle"}" class="plab${diagram?" dg":""}">${esc(p.label)}</text></g>`}
+/* the board is redrawn several times a second: remember which part or port has keyboard focus and put it back */
+function focusKey(){const a=document.activeElement;if(!a||!svg.contains(a))return null;return a.classList.contains("port")?`.port[data-p="${a.dataset.p}"][data-t="${a.dataset.t}"]`:a.dataset.id?`.pp[data-id="${a.dataset.id}"]`:null}
+function render(){const fk=focusKey();renderBoard();if(fk){const e=svg.querySelector(fk);if(e)e.focus({preventScroll:true})}}
+function renderBoard(){const rooms=parts.filter(p=>p.type==="room"),rest=parts.filter(p=>p.type!=="room");
  svg.classList.toggle("diagram",diagram);
  $("gRooms").innerHTML=rooms.map(partSvg).join("");$("gLinks").innerHTML=links.filter(l=>l.k==="duct").map(linkSvg).join("")+links.filter(l=>l.k==="water").map(linkSvg).join("");
  $("gParts").innerHTML=rest.map(partSvg).join("");$("gTubes").innerHTML=links.filter(l=>l.k==="air"||l.k==="elec").map(linkSvg).join("");
@@ -184,16 +192,16 @@ function svgPt(ev){const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY
 function setVal(p,k,v){const o=(T[p.type].settings||[]).find(s=>s[0]===k);if(!o)return false;if(o[2]==="num"){if(String(v).trim()===""||!isFinite(+v))return false;v=clampv(+v,o[3],o[4])}else{const opt=o[3].find(x=>String(x[0])===v);v=opt?opt[0]:v}p.st[k]=v;return true}
 function srcList(keys){return keys&&keys.length?`<h4>Sources</h4><ul>${keys.map(k=>PSRC[k]).filter(Boolean).map(s=>s[1]?`<li><a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a></li>`:`<li>${esc(s[0])}</li>`).join("")}</ul>`:""}
 function readLine(p){const s=p.st,t=p.type;const r=[];
- if(["v2","v3","damper"].includes(t))r.push(`Actuator ${(s.P||0).toFixed(1)} psi, stroke ${Math.round((s.x||0)*100)}%`+(t==="v3"?`, NO port ${Math.round((1-(s.open||0))*100)}% open, NC ${Math.round((s.open||0)*100)}%`:`, ${Math.round((s.open||0)*100)}% open`));
- if(t==="tstat")r.push(`Room ${(s._tr??70).toFixed(1)}°F, setpoint ${s._sp??s.sp}°F, acting ${s._act||s.act}, branch ${(s.P||0).toFixed(1)} psi`);
- if(t==="rc")r.push(`CV ${s.cv==null?"--":s.cv.toFixed(1)+"°F"}, setpoint ${s.spE==null?s.sp:s.spE.toFixed(1)}°F${s.reset?` (reset, outdoor ${s.oa.toFixed(0)}°F)`:""}, output ${(s.P||0).toFixed(1)} psi`);
- if(/^x/.test(t))r.push(`Reads ${(s.tv??0).toFixed(1)}°F, output ${(s.P||0).toFixed(1)} psi`);
+ if(["v2","v3","damper"].includes(t))r.push(`Actuator ${(s.P||0).toFixed(1)} psig, stroke ${Math.round((s.x||0)*100)}%`+(t==="v3"?`, NO port ${Math.round((1-(s.open||0))*100)}% open, NC ${Math.round((s.open||0)*100)}%`:`, ${Math.round((s.open||0)*100)}% open`));
+ if(t==="tstat")r.push(`Room ${(s._tr??70).toFixed(1)}°F, setpoint ${s._sp??s.sp}°F, acting ${s._act||s.act}, branch ${(s.P||0).toFixed(1)} psig`);
+ if(t==="rc")r.push(`CV ${s.cv==null?"--":s.cv.toFixed(1)+"°F"}, setpoint ${s.spE==null?s.sp:s.spE.toFixed(1)}°F${s.reset?` (reset, outdoor ${s.oa.toFixed(0)}°F)`:""}, output ${(s.P||0).toFixed(1)} psig`);
+ if(/^x/.test(t))r.push(`Reads ${(s.tv??0).toFixed(1)}°F, output ${(s.P||0).toFixed(1)} psig`);
  if(t==="comp")r.push(`Tank ${Math.round(s.P||0)} psig, ${s.run?"running":"stopped"}, ran ${s.hrs?Math.round(100*s.on/s.hrs):0}% of the time${s.relief?", RELIEF VALVE OPEN":""}`);
  if(t==="prv"||t==="prv2")r.push(`In ${Math.round(s.pin||0)} psig, out ${(s.pout||0).toFixed(1)} psig`);
- if(t==="pe")r.push(`Air ${(s.P||0).toFixed(1)} psi: ${s.on?"R-W made (NO live)":"R-B made (NC live)"}`);
+ if(t==="pe")r.push(`Air ${(s.P||0).toFixed(1)} psig: ${s.on?"R-W made (NO live)":"R-B made (NC live)"}`);
  if(t==="room")r.push(`${s.T.toFixed(1)}°F, net heat ${Math.round((s.Qnet||0)/100)/10}k Btu/h`);
  if(t==="boiler"||t==="conv"||t==="chiller")r.push(`Water ${Math.round(s.Tb)}°F`);
- if(["rev","avg","hisel","losel","booster","ratio","grad","ip"].includes(t))r.push(`Output ${(s.P||0).toFixed(1)} psi`);
+ if(["rev","avg","hisel","losel","booster","ratio","grad","ip"].includes(t))r.push(`Output ${(s.P||0).toFixed(1)} psig`);
  return r.join(" · ")}
 function openSheet(p){sel=p.id;pending=null;const t=T[p.type],c=CARD[p.type]||{};
  const set=(t.settings||[]).map(([k,lab,ty,a,b,stp])=>ty==="sel"?`<label class="fs">${esc(lab)}<select data-set="${k}">${a.map(o=>`<option value="${esc(o[0])}"${String(p.st[k])===String(o[0])?" selected":""}>${esc(o[1])}</option>`).join("")}</select></label>`:`<label class="fs">${esc(lab)}<input type="number" data-set="${k}" min="${a}" max="${b}" step="${stp}" value="${p.st[k]}"></label>`).join("");
@@ -211,7 +219,7 @@ function openLink(l){sel=l.id;pending=null;const v=linkVal(l);const nm={air:"Con
  $("sheetB").innerHTML=`<p class="sub">${esc(a.label)} ${esc(l.a.t)} to ${esc(b.label)} ${esc(l.b.t)}</p><p class="rd" id="sheetRd">${esc(linkRead(l))}</p>
   <div class="btns"><button class="btn" data-lact="tag">${l.tag?"Remove gauge tag":"Pin a reading"}</button>${l.k==="air"&&!ts?`<button class="btn" data-lact="leak">${l.leak?"Fix the leak":"Make it leak"}</button><button class="btn" data-lact="kink">${l.kink?"Unkink":"Kink it"}</button>`:""}<button class="btn" data-lact="reset">Reset route</button><button class="btn red" data-lact="del">Delete</button></div>
   <p class="note">Drag the small dots on the line to add bends; drag a white handle to move one.</p>`;$("sheet").hidden=false;render()}
-function linkRead(l){const v=linkVal(l);return l.k==="air"?`${Math.max(v.P,v.Pb).toFixed(2)} psi${Math.abs(v.P-v.Pb)>0.3?` (${v.P.toFixed(1)} at one end, ${v.Pb.toFixed(1)} at the other)`:""}`:l.k==="water"?`${v.T.toFixed(1)}°F, ${Math.abs(v.q).toFixed(2)} gpm`:l.k==="duct"?`${v.T.toFixed(1)}°F, ${Math.round(Math.abs(v.q))} cfm`:(v.live?"Live":"Dead")}
+function linkRead(l){const v=linkVal(l);return l.k==="air"?`${Math.max(v.P,v.Pb).toFixed(2)} psig${Math.abs(v.P-v.Pb)>0.3?` (${v.P.toFixed(1)} at one end, ${v.Pb.toFixed(1)} at the other)`:""}`:l.k==="water"?`${v.T.toFixed(1)}°F, ${Math.abs(v.q).toFixed(2)} gpm`:l.k==="duct"?`${v.T.toFixed(1)}°F, ${Math.round(Math.abs(v.q))} cfm`:(v.live?"Live":"Dead")}
 
 /* ---------- interaction ---------- */
 let drag=null;
@@ -226,7 +234,7 @@ svg.addEventListener("pointerdown",ev=>{const hd=ev.target.closest(".wh,.wadd");
 svg.addEventListener("pointermove",ev=>{if(!drag)return;const pt=svgPt(ev);
  if(drag.lh){drag.lh.pts[drag.i]={x:Math.max(0,Math.min(BW,Math.round(pt.x/5)*5)),y:Math.max(0,Math.min(BH,Math.round(pt.y/5)*5))};lightRender();return}
  if(Math.hypot(pt.x-drag.start.x,pt.y-drag.start.y)>4){if(!drag.moved)snapshot();drag.moved=true}
- if(drag.moved){const p=drag.part;p.x=Math.max(0,Math.min(BW-40,pt.x-drag.dx));p.y=Math.max(10,Math.min(BH-30,pt.y-drag.dy));drag.kids.forEach(([q,dx,dy])=>{q.x=p.x+dx;q.y=p.y+dy});
+ if(drag.moved){const p=drag.part;p.x=Math.max(0,Math.min(BW-T[p.type].w,pt.x-drag.dx));p.y=Math.max(10,Math.min(BH-T[p.type].h,pt.y-drag.dy));drag.kids.forEach(([q,dx,dy])=>{q.x=p.x+dx;q.y=p.y+dy});
   /* move only the dragged groups now; redraw the lines once per frame */
   [p,...drag.kids.map(k=>k[0])].forEach(q=>{const g=svg.querySelector(`.pp[data-id="${q.id}"]`);if(g)g.setAttribute("transform",`translate(${q.x} ${q.y})`)});lightRender()}});
 let lrQueued=false;function lightRender(){if(lrQueued)return;lrQueued=true;requestAnimationFrame(()=>{lrQueued=false;
@@ -283,8 +291,11 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b
   case "tsStart":tsStart();break;case "tsSubmit":tsSubmit();break;case "tsGive":tsGive();break;
   case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("wt-theme",r.dataset.theme)}catch(e){}break}
  }});
-document.addEventListener("keydown",e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if((e.key==="Delete"||e.key==="Backspace")&&sel){const l=links.find(x=>x.id===sel),p=byId(sel);if(l){snapshot();links=links.filter(x=>x!==l)}else if(p){snapshot();links=links.filter(x=>x.a.p!==p.id&&x.b.p!==p.id);parts=parts.filter(x=>x!==p);say(`Deleted ${p.label}.`)}sel=null;$("sheet").hidden=true;save();render()}if(e.key==="Escape"){pending=null;sel=null;$("sheet").hidden=true;render()}});
+document.addEventListener("keydown",e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if((e.key==="Delete"||e.key==="Backspace")&&sel){const l=links.find(x=>x.id===sel),p=byId(sel);if(l){snapshot();links=links.filter(x=>x!==l)}else if(p){snapshot();links=links.filter(x=>x.a.p!==p.id&&x.b.p!==p.id);parts=parts.filter(x=>x!==p);say(`Deleted ${p.label}.`)}sel=null;$("sheet").hidden=true;save();render()}if(e.key==="Escape"){pending=null;sel=null;$("sheet").hidden=true;render()}
+ const f=document.activeElement;if(f&&svg.contains(f)&&(e.key==="Enter"||e.key===" ")){e.preventDefault();if(f.classList.contains("port"))portTap(f.dataset.p,f.dataset.t);else if(f.dataset.id){const p=byId(f.dataset.id);if(p)openSheet(p)}return}
+ const mv={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];const fp=f&&f.dataset&&f.dataset.id&&byId(f.dataset.id);if(mv&&fp){e.preventDefault();snapshot();const kids=fp.type==="room"?parts.filter(q=>q!==fp&&roomOf(q)===fp):[];[fp,...kids].forEach(q=>{q.x=clampv(q.x+mv[0],0,BW-T[q.type].w);q.y=clampv(q.y+mv[1],10,BH-T[q.type].h)});roomCache=new Map();save();render()}});
 function renderPalette(){$("palette").innerHTML=CATS.map(c=>`<details class="pcat"${c==="Air supply"||c==="Controllers"?" open":""}><summary>${c}</summary><div class="pal">${Object.entries(T).filter(([k,t])=>t.cat===c).map(([k,t])=>`<button class="palItem" data-add="${k}" title="${esc((CARD[k]||{}).s||"")}">${esc(t.name)}</button>`).join("")}</div></details>`).join("")}
+const HIT=matchMedia("(pointer:coarse)").matches?24:11;
 let zoom=1;function applyZoom(){svg.style.width=Math.round(BW*zoom)+"px";svg.style.height=Math.round(BH*zoom)+"px"}
 function savePng(){const was=diagram;diagram=true;render();const clone=svg.cloneNode(true);clone.setAttribute("width",BW);clone.setAttribute("height",BH);clone.style.width=BW+"px";clone.style.height=BH+"px";
  clone.querySelectorAll(".port,.lhit,#gHandles *,.hl,.rmBar,.bgGrid,defs pattern").forEach(e=>e.remove());const st=document.createElementNS(NS,"style");st.textContent=`text{font-family:Arial Narrow,Arial,sans-serif}.plab{font-size:11px;font-weight:700;fill:#000}.plbl{font-size:9px;font-weight:600;fill:#000}`;clone.insertBefore(st,clone.firstChild);
@@ -346,7 +357,7 @@ const EX={
   L(xm,"B",rc1,"CV",[{x:460,y:430},{x:610,y:360}]);L(rc1,"B",hs,"A",[{x:780,y:360}]);L(gs,"B",hs,"C",[{x:840,y:330}]);L(hs,"B",ep,"NC",[{x:980,y:330}]);
   L(ep,"C",oa,"A",[{x:1040,y:420},{x:600,y:470},{x:160,y:470}]);L(ep,"C",ra,"A",[{x:1040,y:420},{x:600,y:470},{x:360,y:640}]);L(ep,"C",ea,"A",[{x:1040,y:420},{x:930,y:500},{x:850,y:730}]);
   L(fa,"AUX",ep,"E",[{x:780,y:470},{x:1080,y:150}]);L(xd,"B",rc2,"CV",[{x:1000,y:470},{x:1210,y:380}]);L(rc2,"B",vh,"A",[{x:1320,y:420},{x:1320,y:880},{x:620,y:830},{x:425,y:830}])}},
- dn:{n:"Day/night: two-pressure main air",m:"A two-pressure PRV supplies 13 psi by day and 18 psi at night (Honeywell TP970). The day/night thermostat sees the higher main air and drops to its night setpoint (64°F). Close the timer's contact to switch to night.",f(){
+ dn:{n:"Day/night: two-pressure main air",m:"A two-pressure PRV supplies 13 psi by day and 18 psi at night (Honeywell TP971, TP970 series). The day/night thermostat sees the higher main air and drops to its night setpoint (64°F). Close the timer's contact to switch to night.",f(){
   const c=A("comp",20,60,"Compressor"),d=A("dryer",230,70,"Dryer"),f=A("filter",340,78,"Filter"),r=A("prv2",420,30,"Day/night PRV");L(c,"OUT",d,"IN");L(d,"OUT",f,"IN");L(f,"OUT",r,"IN");c.st.P=80;portP.set(K(c.id,"T"),80);
   const ck=A("clock",560,180,"Night setback timer",{occ:false});L(ck,"O",r,"E");
   const rm=A("room",760,300,"Office",{T:70});const ts=A("tstat",800,330,"Day/night thermostat",{mode:"dn",sp:72,spN:64});const fc=A("fcoil",900,430,"Fan coil");
@@ -512,7 +523,7 @@ function frame(now){try{const dt=Math.min(0.25,(now-last)/1000);last=now;acc+=dt
  catch(e){console.error(e)}finally{requestAnimationFrame(frame)}}
 
 /* ---------- start ---------- */
-speed=+$("speed").value||1;zoom=innerWidth<700?0.45:innerWidth<1100?0.7:0.9;applyZoom();
+speed=+$("speed").value||1;zoom=innerWidth<700?0.7:innerWidth<1100?0.7:0.9;applyZoom();
 try{const t=localStorage.getItem("wt-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
 renderPalette();
 $("exSel").innerHTML=Object.entries(EX).map(([k,e])=>`<option value="${k}">${esc(e.n)}</option>`).join("");
@@ -527,6 +538,7 @@ let loaded=false;try{const s=validSave(JSON.parse(localStorage.getItem("pn-board
 if(!loaded){EX.heat.f();settle()}
 $("outT").value=Tout;$("outTv").textContent=Tout+"°F";drillPrompt();
 render();requestAnimationFrame(frame);
+if(innerWidth<700){const w=$("boardWrap");w.scrollLeft=420*zoom;w.scrollTop=250*zoom}/* phones: start on the thermostat and valve */
 window.__pn={tsStart,FAULTS,get ts(){return ts},get drill(){return drill},validSave,setVal,T,EX,FIGS,get parts(){return parts},get links(){return links},tick,loadEx,figLoad,runCheck,failAnalysis,portP,portT,addPart,L,reset,render,figBuild,drillLoad,drillCheck,failsafeOf,setTout:v=>{Tout=v},byId,signalTargets};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */
