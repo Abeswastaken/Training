@@ -152,7 +152,7 @@ ${duct("M164 441 H200",30)}
 ${flow("M235 362 V314 H484","fPl",4)}
 <!-- test ports -->
 <g class="part" data-p="ports" tabindex="0">
- ${[[134,448,"P1"],[184,441,"P2"],[276,366,"P3"],[276,322,"P4"]].map(([x,y,l])=>`<circle class="hl" cx="${x}" cy="${y}" r="4" fill="#ffd34d" stroke="#6b5200"/><text class="cht" x="${x+ (x>200?7:-2)}" y="${y-7}" ${x>200?"":'text-anchor="end"'} font-weight="600">${l}</text>`).join("")}
+ ${[[134,448,"P1"],[184,441,"P2"],[276,366,"P3"],[276,322,"P4"]].map(([x,y,l])=>`<circle class="hl" cx="${x}" cy="${y}" r="4" fill="#ffd34d" stroke="#6b5200"/><text class="cht${l!=="P3"?" onm":""}" x="${x+ (x>200?7:-2)}" y="${y-7}" ${x>200?"":'text-anchor="end"'} font-weight="600">${l}</text>`).join("")}
  <text id="${p}pv1" class="cht" x="128" y="430" text-anchor="middle"></text><text id="${p}pv2" class="cht" x="186" y="420" text-anchor="middle"></text>
  <text id="${p}pv3" class="cht" x="282" y="378"></text><text id="${p}pv4" class="cht" x="282" y="334"></text>
  <rect x="40" y="336" width="92" height="64" rx="7" fill="#f2b632" stroke="#7a5600"/><rect x="48" y="344" width="76" height="28" rx="3" fill="url(#zLcd)" stroke="#6e7f71"/>
