@@ -27,7 +27,7 @@ function plant(v0){const v={load:1,lchw:44,wb:78,tset:85,cdwFlow:1,chwFlow:1,con
  const appE=1.8*plr*(0.45+0.55*Math.pow(PL.gchw/Math.max(150,gchw),0.8))*(1+1.7*v.evapFoul)+(v.lowCharge?1.2+7*plr:0);
  const Te=v.lchw-appE,Pe=ptP(Te),ewt=v.lchw+Q*24/Math.max(1,gchw);
  const liftMax=36+28*plr,surge=TcE-Te>liftMax;
- const E=0.0008*gcdw*range,D=0.00005*gcdw*0+0.0002*gcdw,B=E/Math.max(0.3,v.cycles-1),M=E+D+B;
+ const E=0.0008*gcdw*range,D=0.00005*gcdw,B=E/Math.max(0.3,v.cycles-1),M=E+D+B;
  const trips=[];if(Te<33)trips.push("Low evaporator refrigerant temperature (under 33°F)");if(v.lchw<36)trips.push("Low leaving chilled water (under 36°F)");if(Pc>=180)trips.push("High condenser pressure (180 psig)");if(v.cdwFlow<0.5)trips.push("Loss of condenser water flow");if(v.chwFlow<0.5)trips.push("Loss of chilled water flow");
  return {v,nc,plr,Q,kW,kwt:Q>1?kW/Q:0,lim,Qrej,gchw,gcdw,lchw:v.lchw,ewt,Te,Pe,appE,Tb,Tlc,range,appT:Tb-v.wb,fan,Tc:TcE,Pc,appC:TcE-Tlc,liq:Tc-1.2,sub:TcE-(Tc-1.2),lift:TcE-Te,liftMax,surge,E,D,B,M,trips,dTcdw:range}}
 /* ---------- drawings ---------- */
