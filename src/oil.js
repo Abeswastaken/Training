@@ -6,6 +6,7 @@ SRC.nora=["NORA combustion analysis chart: smoke 0, CO2 12–13%, O2 3–5%, CO 
 SRC.testoOil=["Testo 300 manual: flue gas loss qA = (flue − air temp) × (A2 ÷ (21 − O2) + B); light fuel oil A2 0.68, B 0.007, CO2max 15.4%","https://www.manualslib.com/manual/1286672/Testo-300-Xxl.html?page=77"];
 SRC.puff=["InspectAPedia: oil burner puffbacks (unburned oil in the chamber, repeated resets, dripping nozzle, failing pump cutoff, draft)","https://inspectapedia.com/heat/Oil_Burner_Puffbacks.htm"];
 SRC.l4064=["Resideo L4064B fan and limit control: fan on 125°F, fan off 100°F, limit 200°F","https://www.supplyhouse.com/Resideo-L4064B2236-Fan-and-Limit-Controller-w-125-F-Fan-on-100-F-Fan-off-200-F-High-Limit-8-Insertion-L4064B2236"];
+SRC.l4064i=["Honeywell L4064 fan and limit control instructions (limit factory set 200°F; fan on/off set to the furnace maker's values)","https://inspectapedia.com/heat/Honeywell_L4064_Fan_Limit_Switch.pdf"];
 SRC.baro=["InspectAPedia: draft regulators (barometric dampers) on oil-fired equipment","https://inspectapedia.com/heat/Draft_Regulators.php"];
 
 PHOTOS.oil={primary:[gimg("Honeywell R7184 oil primary control")],cad:[gimg("oil burner cad cell")],igniter:[gimg("Beckett oil burner electronic igniter")],nozzle:[gimg("oil burner nozzle 0.65 80 A")],
@@ -262,7 +263,7 @@ const OIL={id:"oil",p:"o_",name:"Oil furnace",svg:oSvg("o_"),lamps:OLAMP,txvOnly
    f:"Stuck open: weak draft over the fire, smoke and puffs. Spilling flue gas past it on startup means a draft or chimney problem.",src:["baro","nora"],faults:["baro"]},
   chimney:{n:"Chimney",s:"Creates the draft that pulls flue gas out.",w:"Hot flue gas rises; a lined masonry chimney here.",y:"A warm chimney pulls harder than a cold one.",f:"Blocked (debris, collapsed liner, animal nest): positive pressure over the fire, heavy smoke and carbon monoxide pushed back into the basement.",src:["baro","nora"],faults:["chimney"]},
   fanlimit:{n:"Fan and limit control",s:"Starts the blower when the furnace is hot and stops the burner if it overheats.",w:"A bimetal coil probe in the plenum with a dial (Honeywell L4064 style).",
-   y:"Fan on at about 125°F, fan off at about 100°F, limit opens at about 200°F and cuts the burner. The blower keeps running while the limit is open.",f:"Repeated limit trips mean low airflow (filter, blower, capacitor) or overfiring. A limit that fails closed removes the last protection.",src:["l4064"],faults:["limitFail"]},
+   y:"Fan on at about 125°F, fan off at about 100°F, limit opens at about 200°F and cuts the burner. The blower keeps running while the limit is open.",f:"Repeated limit trips mean low airflow (filter, blower, capacitor) or overfiring. A limit that fails closed removes the last protection.",src:["l4064","l4064i"],faults:["limitFail"]},
   blower:{n:"Blower",s:"Moves house air across the heat exchanger.",w:"A squirrel-cage wheel and PSC motor.",y:"",f:"No blower: the limit trips over and over.",src:["l4064"],faults:["blower"]},
   bcap:{n:"Blower run capacitor",s:"Helps the PSC blower motor run.",w:"",y:"",f:"Weak: the blower runs slow and the limit trips.",src:[],faults:[]},
   afilter:{n:"Air filter",s:"Cleans the return air.",w:"",y:"",f:"Dirty: low airflow, high temperature rise, limit trips.",src:[],faults:["afilter"]},
@@ -270,7 +271,7 @@ const OIL={id:"oil",p:"o_",name:"Oil furnace",svg:oSvg("o_"),lamps:OLAMP,txvOnly
    y:"Targets for a modern flame-retention burner (NORA): smoke 0, CO2 about 11.5–13%, O2 about 3–5%, CO under 50 ppm (ideally under 10), net stack 350–500°F, efficiency about 84–88% (82–90% acceptable; US analyzers report it on the oil's higher heating value). Check smoke first, then set air for the CO2.",
    f:"High smoke: not enough air, poor atomization (low pressure, bad nozzle) or poor draft. High CO with low smoke: too little air or flame impingement.",src:["nora","oilsys","testoOil"],faults:[]},
   tstat:{n:"Thermostat",s:"Calls for heat when the house is cool.",w:"",y:"",f:"",src:[],faults:[]},
-  coalarm:{n:"CO alarm",s:"Warns the people in the house about carbon monoxide.",w:"A UL 2034 listed alarm.",y:"",f:"A dead battery means no warning.",src:[],faults:["coDead"]},
+  coalarm:{n:"CO alarm",s:"Warns the people in the house about carbon monoxide.",w:"A UL 2034 listed alarm: it must sound within 1 to 4 hours at 70 ppm and within 4 to 15 minutes at 400 ppm.",y:"",f:"A dead battery means no warning.",src:["ul2034"],faults:["coDead"]},
   house:{n:"House",s:"Where the heat goes.",w:"",y:"Colder outdoors means longer burner run times.",f:"",src:[],faults:[]}},
  init(){const V=this.V;return {t:0,dead:null,Troom:V.set-2,mode:"heat",fan:"auto",calling:false,st:"idle",tm:0,lockCount:0,lock:false,rlock:false,recycles:0,
   mot:false,ign:false,valve:false,flame:false,gph:0,pumpP:0,vac:0,cadR:50000,proven:false,pool:0,soot:0,tank:120,air:false,emptied:false,motorTripped:false,ignDelay:0,
