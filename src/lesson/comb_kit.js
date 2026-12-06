@@ -97,8 +97,8 @@ CK.minDraft=t=>t<10?-2.5:t>90?-0.5:t/40-2.75;      // Pa, Vermont RBES Table RA3
 CK.LIMITS=[["Atmospheric water heater (Cat I, draft hood)",-2],["Furnace or boiler common-vented with an atmospheric water heater",-3],["Furnace or boiler alone (Cat I or II)",-5],["Fan-assisted furnace common-vented with a water heater",-5],["Induced-draft or power-vented appliance alone",-15],["Sealed combustion / direct vent (Cat IV)",-50]];
 CK.cazPa=(exh,cfm50)=>exh<=0?0:Math.pow(exh/(cfm50/Math.pow(50,0.65)),1/0.65);
 /* bar scale of CAZ pressure vs limit */
-CK.paScale=(x,y,w,pa,lim,o={})=>{const mn=o.min??-16,X=v=>x+(v-mn)/(0-mn)*w;let g=`<rect x="${x}" y="${y}" width="${w}" height="22" rx="4" fill="var(--paper)" stroke="var(--panel-edge)"/><rect x="${X(lim)}" y="${y}" width="${x+w-X(lim)}" height="22" rx="4" fill="var(--ok)" opacity=".25"/><rect x="${x}" y="${y}" width="${X(lim)-x}" height="22" rx="4" fill="var(--bad)" opacity=".18"/>`;
+CK.paScale=(x,y,w,pa,lim,o={})=>{const mn=o.min??-16,X=v=>x+(v-mn)/(0-mn)*w,off=lim<mn,XL=X(Math.max(lim,mn));let g=`<rect x="${x}" y="${y}" width="${w}" height="22" rx="4" fill="var(--paper)" stroke="var(--panel-edge)"/><rect x="${XL}" y="${y}" width="${x+w-XL}" height="22" rx="4" fill="var(--ok)" opacity=".25"/><rect x="${x}" y="${y}" width="${XL-x}" height="22" rx="4" fill="var(--bad)" opacity=".18"/>`;
  for(let v=mn;v<=0;v+=o.step||2)g+=`<path d="M${X(v)} ${y+22} v6" stroke="var(--muted)"/>`+K.txt(X(v),y+44,v);
- g+=`<path d="M${X(lim)} ${y-8} V${y+30}" stroke="var(--bad)" stroke-width="2.4" stroke-dasharray="4 3"/>`+CK.L(X(lim),y+64,"LIMIT "+lim+" PA",{fill:"var(--bad)",size:12});
+ if(!off)g+=`<path d="M${X(lim)} ${y-8} V${y+30}" stroke="var(--bad)" stroke-width="2.4" stroke-dasharray="4 3"/>`+CK.L(X(lim),y+64,"LIMIT "+lim+" PA",{fill:"var(--bad)",size:12});else g+=CK.L(x,y+64,"LIMIT "+lim+" PA, OFF THIS SCALE",{a:"start",fill:"var(--bad)",size:12});
  const pv=Math.max(mn,Math.min(0,pa));g+=`<path d="M${X(pv)} ${y-2} l-8 -14 h16 z" fill="var(--ink)"/>`+(o.lbl!==false?CK.L(X(pv),y-22,(pa<=mn?"< ":"")+K.f1(pa)+" PA",{size:13}):"");
  return g};
