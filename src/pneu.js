@@ -104,7 +104,9 @@ function temps(sol,dt,fixed){const {N,el}=sol,n=N.n;const T0=new Float64Array(n)
 
 /* ---------- one simulation tick ---------- */
 let lastW=null,lastD=null,lastAir=null;
-function tick(dt){roomCache=new Map();portQ.clear();elecSolve();
+/* one frame at 60x is 7 to 15 simulated seconds; the duct and water temperatures settle with 2 and 6 s time constants, so split it into steps of 2 s or less (bigger steps go unstable) */
+function tick(dt){const n=Math.max(1,Math.ceil(dt/2-1e-9));for(let i=0;i<n;i++)tickStep(dt/n)}
+function tickStep(dt){roomCache=new Map();portQ.clear();elecSolve();
  lastAir=airTick(dt);
  const S={P:null};
  /* ducts */
@@ -116,6 +118,8 @@ function tick(dt){roomCache=new Map();portQ.clear();elecSolve();
  temps(Wt,dt,{});const Qsrc=new Map(),flows=new Map();
  Wt.el.forEach(e=>{const h=e.heat;const q=Math.abs(e.q);flows.set(e.part.id,Math.max(flows.get(e.part.id)||0,q));if(!h)return;
   if(h.src)Qsrc.set(h.src.id,500*q*(e.Tout-e.Tin));if(h.room){h.room.st.Q=500*q*(e.Tin-e.Tout)}if(h.coilW){h.coilW.st.wIn=e.Tin}});lastW=Wt;
+ {const n=Wt.N.n,par=Array.from({length:n},(_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));Wt.el.forEach(e=>{if(e.a>0&&e.b>0)par[f(e.a)]=f(e.b)});const kd=new Map();
+  Wt.el.forEach(e=>{const t=e.part.type,r=f(e.a||e.b);if(t==="boiler"||t==="conv")kd.set(r,"hw");else if(t==="chiller"&&!kd.has(r))kd.set(r,"chw")});wCirc=new Map();Wt.N.net.forEach((i,k)=>{const c=kd.get(f(i));if(c)wCirc.set(k,c)})}
  /* rooms */
  parts.forEach(p=>{if(p.type!=="room")return;let Q=(p.st.Qair||0)+p.st.gain-p.st.loss*(p.st.T-Tout);parts.forEach(q=>{if((q.type==="fcoil"||q.type==="baseboard")&&roomOf(q)===p)Q+=q.st.Q||0});p.st.Qnet=Q;p.st.T+=Q/400*dt/3600;p.st.T=Math.max(-20,Math.min(130,p.st.T))});
  /* part states */
@@ -128,7 +132,10 @@ function tick(dt){roomCache=new Map();portQ.clear();elecSolve();
 /* ---------- drawing ---------- */
 const svg=$("board");
 const airCol=P=>P<0.4?"#8fa5a3":P>26?"#063f3c":`hsl(176,${55+P}%,${Math.max(22,62-P*1.6)}%)`;
-const tCol=Tt=>Tt>=120?"#c0281c":Tt>=95?"#d9824a":Tt<=55?"#2f6fd6":Tt<=68?"#5a9bd4":"#8b949a";
+/* pipe colors follow STYLE.md: a loop with a boiler or converter is hot water (red supply, darker red as it cools), a loop with a chiller is chilled water (blue supply, purple return) */
+let wCirc=new Map();
+const wCol=(k,Tt)=>k==="hw"?(Tt>=140?"#c0392b":Tt>=100?"#a5281b":"#7d1d14"):k==="chw"?(Tt<=52?"#2f6fd6":"#7a5cd0"):"#8b949a";
+const aCol=Tt=>Tt>=80?"#e0662a":Tt<=62?"#3d8fe0":"#8b949a";
 function stub(p,q){const t=T[p.type];const lx=q.x-p.x,ly=q.y-p.y,d=14;return ly<=2?{x:q.x,y:q.y-d}:ly>=t.h-2?{x:q.x,y:q.y+d}:lx<=2?{x:q.x-d,y:q.y}:lx>=t.w-2?{x:q.x+d,y:q.y}:{x:q.x,y:q.y+d}}
 function route(l){const pa=byId(l.a.p),pb=byId(l.b.p);if(!pa||!pb)return null;const a=ppos(pa,l.a.t),b=ppos(pb,l.b.t),sa=stub(pa,a),sb=stub(pb,b);return {a,b,sa,sb,pts:l.pts||[]}}
 function linkD(l,r){const f=v=>Math.round(v*10)/10;const {a,b,sa,sb,pts}=r;
@@ -149,21 +156,24 @@ function linkSvg(l){const r=route(l);if(!r)return "";const d=linkD(l,r),v=linkVa
  if(diagram){if(l.k==="air")return `<path d="${d}" fill="none" stroke="#000" stroke-width="1.3"/>`+hit;if(l.k==="water")return `<path d="${d}" fill="none" stroke="#000" stroke-width="3.2"/>`+hit;
   if(l.k==="duct")return `<path d="${d}" fill="none" stroke="#000" stroke-width="16"/><path d="${d}" fill="none" stroke="#fff" stroke-width="13"/>`+hit;return `<path d="${d}" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="2 3"/>`+hit}
  if(l.k==="air"){const P=Math.max(v.P,v.Pb);let o=`<path d="${d}" class="lk${s}" fill="none" stroke="#0d2e2c" stroke-width="5.5" stroke-linecap="round" opacity=".55"/><path d="${d}" class="lk${s}" fill="none" stroke="${airCol(P)}" stroke-width="3.5" stroke-linecap="round"/>`;
-  if(l.leak||l.kink){const pa=r.sa,pb=r.sb;const mx=(pa.x+pb.x)/2,my=(pa.y+pb.y)/2;o+=l.leak?`<g class="flash2"><path d="M${mx} ${my} q8 -10 0 -18 M${mx+6} ${my} q10 -12 2 -22" stroke="#9fb7b5" stroke-width="2" fill="none"/></g><circle cx="${mx}" cy="${my}" r="4" fill="#d23a26"/>`:`<path d="M${mx-8} ${my} l4 -6 l4 12 l4 -12 l4 6" stroke="#d23a26" stroke-width="2.5" fill="none"/>`}
+  if((l.leak||l.kink)&&!ts){const pa=r.sa,pb=r.sb;const mx=(pa.x+pb.x)/2,my=(pa.y+pb.y)/2;o+=l.leak?`<g class="flash2"><path d="M${mx} ${my} q8 -10 0 -18 M${mx+6} ${my} q10 -12 2 -22" stroke="#9fb7b5" stroke-width="2" fill="none"/></g><circle cx="${mx}" cy="${my}" r="4" fill="#d23a26"/>`:`<path d="M${mx-8} ${my} l4 -6 l4 12 l4 -12 l4 6" stroke="#d23a26" stroke-width="2.5" fill="none"/>`}
   return o+hit}
- if(l.k==="water"){const c=tCol(v.T),q=v.q;return `<path d="${d}" class="lk${s}" fill="none" stroke="#4d555a" stroke-width="10" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="6.5" stroke-linejoin="round"/>`+(Math.abs(q)>0.05?`<path d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 10" stroke-dashoffset="${(-(q>0?1:-1)*dashOff*Math.min(3,Math.abs(q))).toFixed(1)}" opacity=".85"/>`:"")+hit}
- if(l.k==="duct"){const c=tCol(v.T),q=v.q;return `<path d="${d}" class="lk${s}" fill="none" stroke="#6f787e" stroke-width="22" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#c9cfd4" stroke-width="18" stroke-linejoin="round"/>`+(Math.abs(q)>20?`<path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="10 14" stroke-dashoffset="${(-(q>0?1:-1)*dashOff*Math.min(3,Math.abs(q)/600)).toFixed(1)}"/>`:"")+hit}
+ if(l.k==="water"){const c=wCol(wCirc.get(K(l.a.p,l.a.t)),v.T),q=v.q;return `<path d="${d}" class="lk${s}" fill="none" stroke="#4d555a" stroke-width="10" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="6.5" stroke-linejoin="round"/>`+(Math.abs(q)>0.05?`<path d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 10" stroke-dashoffset="${(-(q>0?1:-1)*dashOff*Math.min(3,Math.abs(q))).toFixed(1)}" opacity=".85"/>`:"")+hit}
+ if(l.k==="duct"){const c=aCol(v.T),q=v.q;return `<path d="${d}" class="lk${s}" fill="none" stroke="#6f787e" stroke-width="22" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#c9cfd4" stroke-width="18" stroke-linejoin="round"/>`+(Math.abs(q)>20?`<path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="10 14" stroke-dashoffset="${(-(q>0?1:-1)*dashOff*Math.min(3,Math.abs(q)/600)).toFixed(1)}"/>`:"")+hit}
  return `<path d="${d}" class="lk${s}" fill="none" stroke="${v.live?"#d23a26":"#1d2327"}" stroke-width="2" stroke-dasharray="${v.live?"none":"6 4"}"/>`+hit}
 function tagSvg(l){if(!l.tag)return "";const r=route(l);if(!r)return "";const v=linkVal(l);const x=(r.sa.x+r.sb.x)/2,y=(r.sa.y+r.sb.y)/2-14;
- const s=l.k==="air"?`${Math.max(v.P,v.Pb).toFixed(1)} psi`:l.k==="water"?`${Math.round(v.T)}°F ${Math.abs(v.q).toFixed(1)} gpm`:l.k==="duct"?`${Math.round(v.T)}°F ${Math.round(Math.abs(v.q))} cfm`:(v.live?"LIVE":"dead");
+ const s=l.k==="air"?`${Math.max(v.P,v.Pb).toFixed(1)} psig`:l.k==="water"?`${Math.round(v.T)}°F ${Math.abs(v.q).toFixed(1)} gpm`:l.k==="duct"?`${Math.round(v.T)}°F ${Math.round(Math.abs(v.q))} cfm`:(v.live?"LIVE":"dead");
  const w=s.length*6.2+12;return `<g class="tag" data-l="${l.id}"><rect x="${x-w/2}" y="${y-10}" width="${w}" height="18" rx="9" fill="#1d2327" opacity=".88"/><text x="${x}" y="${y+3}" text-anchor="middle" font-size="11" font-family="var(--mono)" fill="#e9ecee">${s}</text></g>`}
 const KC={air:"#0b8f88",water:"#c0392b",duct:"#6f787e",eo:"#1d2327",ei:"#1d2327"};
 function portsSvg(){const L=linkedPorts();return parts.map(p=>portsOf(p).filter(q=>q[1]!=null).map(q=>{const x=p.x+q[1],y=p.y+q[2];const pend=pending&&pending.p===p.id&&pending.t===q[0];const ln=L.has(K(p.id,q[0]));
  const shape=q[4]==="duct"?`<rect x="${x-6}" y="${y-6}" width="12" height="12" rx="2" class="pt" fill="${pend?"#ffd84a":ln?"#9aa5ab":"#fff"}" stroke="${KC[q[4]]}" stroke-width="2"/>`:q[4]==="eo"||q[4]==="ei"?`<rect x="${x-5}" y="${y-5}" width="10" height="10" class="pt" fill="${pend?"#ffd84a":ln?"#1d2327":"#fff"}" stroke="#1d2327" stroke-width="1.6" transform="rotate(45 ${x} ${y})"/>`:`<circle cx="${x}" cy="${y}" r="5.5" class="pt" fill="${pend?"#ffd84a":ln?KC[q[4]]:"#fff"}" stroke="${KC[q[4]]}" stroke-width="2"/>`;
- return `<g class="port${pend?" pend":""}" data-p="${p.id}" data-t="${q[0]}"><circle cx="${x}" cy="${y}" r="11" fill="transparent"/>${shape}${q[3]?`<text x="${x}" y="${y+(q[2]===0?-9:q[2]>=T[p.type].h-2?17:4)}" dx="${q[1]<=2?-9:q[1]>=T[p.type].w-2?9:0}" text-anchor="${q[1]<=2?"end":q[1]>=T[p.type].w-2?"start":"middle"}" class="plbl">${q[3]}</text>`:""}</g>`}).join("")).join("")}
+ return `<g class="port${pend?" pend":""}" data-p="${p.id}" data-t="${q[0]}" tabindex="0" role="button" aria-label="${esc(p.label)} port ${esc(q[3]||q[0])}, ${kName(q[4])}"><circle cx="${x}" cy="${y}" r="${HIT}" fill="transparent"/>${shape}${q[3]?`<text x="${x}" y="${y+(q[2]===0?-9:q[2]>=T[p.type].h-2?17:4)}" dx="${q[1]<=2?-9:q[1]>=T[p.type].w-2?9:0}" text-anchor="${q[1]<=2?"end":q[1]>=T[p.type].w-2?"start":"middle"}" class="plbl">${q[3]}</text>`:""}</g>`}).join("")).join("")}
 function partSvg(p){const t=T[p.type];const body=diagram&&t.diag?t.diag(p):t.draw(p);const ly=p.type==="room"?-8:-8-(t.ports.some(q=>q[2]===0&&q[3])?12:0);
- return `<g class="pp${p.type==="room"?" rm":""}${sel===p.id?" sel":""}${p.st.fault&&!diagram?" faulty":""}" data-id="${p.id}" transform="translate(${p.x} ${p.y})">${p.type==="room"?"":`<rect class="hl" x="-4" y="-4" width="${t.w+8}" height="${t.h+8}" rx="6"/>`}${body}${p.type==="room"?`<rect class="rmBar" x="0" y="0" width="${t.w}" height="30"/>`:""}<text x="${p.type==="room"?8:t.w/2}" y="${p.type==="room"?18:ly}" text-anchor="${p.type==="room"?"start":"middle"}" class="plab${diagram?" dg":""}">${esc(p.label)}</text></g>`}
-function render(){const rooms=parts.filter(p=>p.type==="room"),rest=parts.filter(p=>p.type!=="room");
+ return `<g class="pp${p.type==="room"?" rm":""}${sel===p.id?" sel":""}${p.st.fault&&!diagram&&!ts?" faulty":""}" data-id="${p.id}" transform="translate(${p.x} ${p.y})" tabindex="0" role="button" aria-label="${esc(p.label)}: ${esc(t.name)}. Enter opens its card, arrow keys move it.">${p.type==="room"?"":`<rect class="hl" x="-4" y="-4" width="${t.w+8}" height="${t.h+8}" rx="6"/>`}${body}${p.type==="room"?`<rect class="rmBar" x="0" y="0" width="${t.w}" height="30"/>`:""}<text x="${p.type==="room"?8:t.w/2}" y="${p.type==="room"?18:ly}" text-anchor="${p.type==="room"?"start":"middle"}" class="plab${diagram?" dg":""}">${esc(p.label)}</text></g>`}
+/* the board is redrawn several times a second: remember which part or port has keyboard focus and put it back */
+function focusKey(){const a=document.activeElement;if(!a||!svg.contains(a))return null;return a.classList.contains("port")?`.port[data-p="${a.dataset.p}"][data-t="${a.dataset.t}"]`:a.dataset.id?`.pp[data-id="${a.dataset.id}"]`:null}
+function render(){const fk=focusKey();renderBoard();if(fk){const e=svg.querySelector(fk);if(e)e.focus({preventScroll:true})}}
+function renderBoard(){const rooms=parts.filter(p=>p.type==="room"),rest=parts.filter(p=>p.type!=="room");
  svg.classList.toggle("diagram",diagram);
  $("gRooms").innerHTML=rooms.map(partSvg).join("");$("gLinks").innerHTML=links.filter(l=>l.k==="duct").map(linkSvg).join("")+links.filter(l=>l.k==="water").map(linkSvg).join("");
  $("gParts").innerHTML=rest.map(partSvg).join("");$("gTubes").innerHTML=links.filter(l=>l.k==="air"||l.k==="elec").map(linkSvg).join("");
@@ -179,19 +189,19 @@ function say(msg,c=""){const d=document.createElement("div");d.innerHTML=`<span 
 function svgPt(ev){const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())}
 
 /* ---------- part and link sheets ---------- */
-function setVal(p,k,v){const o=(T[p.type].settings||[]).find(s=>s[0]===k);if(!o)return;if(o[2]==="num")v=+v;else{const opt=o[3].find(x=>String(x[0])===v);v=opt?opt[0]:v}p.st[k]=v}
+function setVal(p,k,v){const o=(T[p.type].settings||[]).find(s=>s[0]===k);if(!o)return false;if(o[2]==="num"){if(String(v).trim()===""||!isFinite(+v))return false;v=clampv(+v,o[3],o[4])}else{const opt=o[3].find(x=>String(x[0])===v);v=opt?opt[0]:v}p.st[k]=v;return true}
 function srcList(keys){return keys&&keys.length?`<h4>Sources</h4><ul>${keys.map(k=>PSRC[k]).filter(Boolean).map(s=>s[1]?`<li><a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a></li>`:`<li>${esc(s[0])}</li>`).join("")}</ul>`:""}
 function readLine(p){const s=p.st,t=p.type;const r=[];
- if(["v2","v3","damper"].includes(t))r.push(`Actuator ${(s.P||0).toFixed(1)} psi, stroke ${Math.round((s.x||0)*100)}%`+(t==="v3"?`, NO port ${Math.round((1-(s.open||0))*100)}% open, NC ${Math.round((s.open||0)*100)}%`:`, ${Math.round((s.open||0)*100)}% open`));
- if(t==="tstat")r.push(`Room ${(s._tr??70).toFixed(1)}°F, setpoint ${s._sp??s.sp}°F, acting ${s._act||s.act}, branch ${(s.P||0).toFixed(1)} psi`);
- if(t==="rc")r.push(`CV ${s.cv==null?"--":s.cv.toFixed(1)+"°F"}, setpoint ${s.spE==null?s.sp:s.spE.toFixed(1)}°F${s.reset?` (reset, outdoor ${s.oa.toFixed(0)}°F)`:""}, output ${(s.P||0).toFixed(1)} psi`);
- if(/^x/.test(t))r.push(`Reads ${(s.tv??0).toFixed(1)}°F, output ${(s.P||0).toFixed(1)} psi`);
+ if(["v2","v3","damper"].includes(t))r.push(`Actuator ${(s.P||0).toFixed(1)} psig, stroke ${Math.round((s.x||0)*100)}%`+(t==="v3"?`, NO port ${Math.round((1-(s.open||0))*100)}% open, NC ${Math.round((s.open||0)*100)}%`:`, ${Math.round((s.open||0)*100)}% open`));
+ if(t==="tstat")r.push(`Room ${(s._tr??70).toFixed(1)}°F, setpoint ${s._sp??s.sp}°F, acting ${s._act||s.act}, branch ${(s.P||0).toFixed(1)} psig`);
+ if(t==="rc")r.push(`CV ${s.cv==null?"--":s.cv.toFixed(1)+"°F"}, setpoint ${s.spE==null?s.sp:s.spE.toFixed(1)}°F${s.reset?` (reset, outdoor ${s.oa.toFixed(0)}°F)`:""}, output ${(s.P||0).toFixed(1)} psig`);
+ if(/^x/.test(t))r.push(`Reads ${(s.tv??0).toFixed(1)}°F, output ${(s.P||0).toFixed(1)} psig`);
  if(t==="comp")r.push(`Tank ${Math.round(s.P||0)} psig, ${s.run?"running":"stopped"}, ran ${s.hrs?Math.round(100*s.on/s.hrs):0}% of the time${s.relief?", RELIEF VALVE OPEN":""}`);
  if(t==="prv"||t==="prv2")r.push(`In ${Math.round(s.pin||0)} psig, out ${(s.pout||0).toFixed(1)} psig`);
- if(t==="pe")r.push(`Air ${(s.P||0).toFixed(1)} psi: ${s.on?"R-W made (NO live)":"R-B made (NC live)"}`);
+ if(t==="pe")r.push(`Air ${(s.P||0).toFixed(1)} psig: ${s.on?"R-W made (NO live)":"R-B made (NC live)"}`);
  if(t==="room")r.push(`${s.T.toFixed(1)}°F, net heat ${Math.round((s.Qnet||0)/100)/10}k Btu/h`);
  if(t==="boiler"||t==="conv"||t==="chiller")r.push(`Water ${Math.round(s.Tb)}°F`);
- if(["rev","avg","hisel","losel","booster","ratio","grad","ip"].includes(t))r.push(`Output ${(s.P||0).toFixed(1)} psi`);
+ if(["rev","avg","hisel","losel","booster","ratio","grad","ip"].includes(t))r.push(`Output ${(s.P||0).toFixed(1)} psig`);
  return r.join(" · ")}
 function openSheet(p){sel=p.id;pending=null;const t=T[p.type],c=CARD[p.type]||{};
  const set=(t.settings||[]).map(([k,lab,ty,a,b,stp])=>ty==="sel"?`<label class="fs">${esc(lab)}<select data-set="${k}">${a.map(o=>`<option value="${esc(o[0])}"${String(p.st[k])===String(o[0])?" selected":""}>${esc(o[1])}</option>`).join("")}</select></label>`:`<label class="fs">${esc(lab)}<input type="number" data-set="${k}" min="${a}" max="${b}" step="${stp}" value="${p.st[k]}"></label>`).join("");
@@ -200,16 +210,16 @@ function openSheet(p){sel=p.id;pending=null;const t=T[p.type],c=CARD[p.type]||{}
  $("sheetB").innerHTML=`<p class="sub">${esc(t.name)}</p><p class="rd" id="sheetRd">${esc(readLine(p))}</p>${set?`<div class="fset">${set}</div>`:""}
   ${c.s?`<h4>What it does</h4><p>${esc(c.s)} ${esc(c.w||"")}</p>`:""}${c.y?`<h4>Normal</h4><p>${esc(c.y)}</p>`:""}${c.f?`<h4>How it fails</h4><p>${esc(c.f)}</p>`:""}
   <p class="note">Ports: ${portsOf(p).filter(q=>q[1]!=null).map(q=>(q[3]||q[0])+" ("+({air:"control air",water:"water",duct:"duct",eo:"electric out",ei:"electric in"})[q[4]]+")").join(", ")}</p>
-  ${fl?`<h4>Break it</h4><label class="fs">Fault<select data-fault><option value="">None (working)</option>${fl}</select></label>`:""}
+  ${fl&&!ts?`<h4>Break it</h4><label class="fs">Fault<select data-fault><option value="">None (working)</option>${fl}</select></label>`:""}
   <div class="btns"><button class="btn" data-act="rename">Rename</button><button class="btn" data-act="dup">Duplicate</button><button class="btn red" data-act="del">Delete</button></div>
   <p><a href="${gimg(t.name)}" target="_blank" rel="noopener">Photo search: ${esc(t.name)}</a></p>${srcList(c.src)}`;
  $("sheet").hidden=false;render()}
 function openLink(l){sel=l.id;pending=null;const v=linkVal(l);const nm={air:"Control air tubing",water:"Water pipe",duct:"Duct",elec:"Electric wire"}[l.k];
  $("sheetT").textContent=nm;const a=byId(l.a.p),b=byId(l.b.p);
  $("sheetB").innerHTML=`<p class="sub">${esc(a.label)} ${esc(l.a.t)} to ${esc(b.label)} ${esc(l.b.t)}</p><p class="rd" id="sheetRd">${esc(linkRead(l))}</p>
-  <div class="btns"><button class="btn" data-lact="tag">${l.tag?"Remove gauge tag":"Pin a reading"}</button>${l.k==="air"?`<button class="btn" data-lact="leak">${l.leak?"Fix the leak":"Make it leak"}</button><button class="btn" data-lact="kink">${l.kink?"Unkink":"Kink it"}</button>`:""}<button class="btn" data-lact="reset">Reset route</button><button class="btn red" data-lact="del">Delete</button></div>
+  <div class="btns"><button class="btn" data-lact="tag">${l.tag?"Remove gauge tag":"Pin a reading"}</button>${l.k==="air"&&!ts?`<button class="btn" data-lact="leak">${l.leak?"Fix the leak":"Make it leak"}</button><button class="btn" data-lact="kink">${l.kink?"Unkink":"Kink it"}</button>`:""}<button class="btn" data-lact="reset">Reset route</button><button class="btn red" data-lact="del">Delete</button></div>
   <p class="note">Drag the small dots on the line to add bends; drag a white handle to move one.</p>`;$("sheet").hidden=false;render()}
-function linkRead(l){const v=linkVal(l);return l.k==="air"?`${Math.max(v.P,v.Pb).toFixed(2)} psi${Math.abs(v.P-v.Pb)>0.3?` (${v.P.toFixed(1)} at one end, ${v.Pb.toFixed(1)} at the other)`:""}`:l.k==="water"?`${v.T.toFixed(1)}°F, ${Math.abs(v.q).toFixed(2)} gpm`:l.k==="duct"?`${v.T.toFixed(1)}°F, ${Math.round(Math.abs(v.q))} cfm`:(v.live?"Live":"Dead")}
+function linkRead(l){const v=linkVal(l);return l.k==="air"?`${Math.max(v.P,v.Pb).toFixed(2)} psig${Math.abs(v.P-v.Pb)>0.3?` (${v.P.toFixed(1)} at one end, ${v.Pb.toFixed(1)} at the other)`:""}`:l.k==="water"?`${v.T.toFixed(1)}°F, ${Math.abs(v.q).toFixed(2)} gpm`:l.k==="duct"?`${v.T.toFixed(1)}°F, ${Math.round(Math.abs(v.q))} cfm`:(v.live?"Live":"Dead")}
 
 /* ---------- interaction ---------- */
 let drag=null;
@@ -224,7 +234,7 @@ svg.addEventListener("pointerdown",ev=>{const hd=ev.target.closest(".wh,.wadd");
 svg.addEventListener("pointermove",ev=>{if(!drag)return;const pt=svgPt(ev);
  if(drag.lh){drag.lh.pts[drag.i]={x:Math.max(0,Math.min(BW,Math.round(pt.x/5)*5)),y:Math.max(0,Math.min(BH,Math.round(pt.y/5)*5))};lightRender();return}
  if(Math.hypot(pt.x-drag.start.x,pt.y-drag.start.y)>4){if(!drag.moved)snapshot();drag.moved=true}
- if(drag.moved){const p=drag.part;p.x=Math.max(0,Math.min(BW-40,pt.x-drag.dx));p.y=Math.max(10,Math.min(BH-30,pt.y-drag.dy));drag.kids.forEach(([q,dx,dy])=>{q.x=p.x+dx;q.y=p.y+dy});
+ if(drag.moved){const p=drag.part;p.x=Math.max(0,Math.min(BW-T[p.type].w,pt.x-drag.dx));p.y=Math.max(10,Math.min(BH-T[p.type].h,pt.y-drag.dy));drag.kids.forEach(([q,dx,dy])=>{q.x=p.x+dx;q.y=p.y+dy});
   /* move only the dragged groups now; redraw the lines once per frame */
   [p,...drag.kids.map(k=>k[0])].forEach(q=>{const g=svg.querySelector(`.pp[data-id="${q.id}"]`);if(g)g.setAttribute("transform",`translate(${q.x} ${q.y})`)});lightRender()}});
 let lrQueued=false;function lightRender(){if(lrQueued)return;lrQueued=true;requestAnimationFrame(()=>{lrQueued=false;
@@ -237,7 +247,7 @@ svg.addEventListener("touchmove",e=>{if(drag)e.preventDefault()},{passive:false}
 svg.addEventListener("pointercancel",()=>{if(drag&&drag.part&&drag.moved){snapDrop(drag);save()}drag=null;render()});
 const snapDrop=d=>{[d.part,...d.kids.map(k=>k[0])].forEach(q=>{q.x=Math.round(q.x/10)*10;q.y=Math.round(q.y/10)*10});roomCache=new Map()};
 svg.addEventListener("pointerup",()=>{if(!drag)return;const d=drag;drag=null;if(d.lh){save();render();return}if(!d.moved)openSheet(d.part);else{snapDrop(d);save();render()}});
-function portTap(pid,port){if(!pending){pending={p:pid,t:port};render();return}
+function portTap(pid,port){if(pending&&!byId(pending.p))pending=null;if(!pending){pending={p:pid,t:port};render();return}
  if(pending.p===pid&&pending.t===port){pending=null;render();return}
  const a=byId(pending.p),b=byId(pid);const k=linkKind(kindOf(a,pending.t),kindOf(b,port));
  if(!k){say(`Can't join ${kName(kindOf(a,pending.t))} to ${kName(kindOf(b,port))}. Air goes to air, water to water, duct to duct, and electric out to electric in.`,"w");pending={p:pid,t:port};render();return}
@@ -245,7 +255,7 @@ function portTap(pid,port){if(!pending){pending={p:pid,t:port};render();return}
  links.push({id:"l"+(nid++),k,a:A,b:B});pending=null;say(`${({air:"Tube",water:"Pipe",duct:"Duct",elec:"Wire"})[k]}: ${byId(A.p).label} ${A.t} to ${byId(B.p).label} ${B.t}.`);save();render()}
 const kName=k=>({air:"control air",water:"water",duct:"duct",eo:"electric out",ei:"electric in"})[k]||k;
 document.addEventListener("change",ev=>{const t=ev.target;const p=byId(sel);
- if(t.dataset.set!=null&&p){snapshot();setVal(p,t.dataset.set,t.value);say(`${p.label}: ${t.closest("label").firstChild.textContent.trim()} set to ${t.options?t.options[t.selectedIndex].text:t.value}.`);save();render();return}
+ if(t.dataset.set!=null&&p){snapshot();if(!setVal(p,t.dataset.set,t.value)){hist.pop();t.value=p.st[t.dataset.set];return}if(t.type==="number")t.value=p.st[t.dataset.set];say(`${p.label}: ${t.closest("label").firstChild.textContent.trim()} set to ${t.options?t.options[t.selectedIndex].text:t.value}.`);save();render();return}
  if(t.dataset.fault!=null&&p){p.st.fault=t.value||undefined;if(t.value==="linkage")p.st.stuckAt=p.st.open||0;if(t.value==="stuck")p.st.x=p.st.x||0;if(!t.value){p.st.over=0;if(p.type==="boiler")p.st.lock=false}say(t.value?`${p.label}: fault added (${t.options[t.selectedIndex].text}).`:`${p.label} repaired.`,t.value?"w":"");save();render();return}
  if(t.id==="speed"){speed=+t.value;return}
  if(t.id==="outT"){Tout=+t.value;$("outTv").textContent=Tout+"°F";save();return}
@@ -264,7 +274,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b
  if(b.dataset.ex){loadEx(b.dataset.ex);return}
  if(b.dataset.fig!=null){figLoad(+b.dataset.fig,true);return}
  switch(b.id){
-  case "undo":if(hist.length){const s=JSON.parse(hist.pop());parts=s.parts;links=s.links;nid=s.nid;sel=null;save();render()}break;
+  case "undo":if(hist.length){const s=JSON.parse(hist.pop());parts=s.parts;links=s.links;nid=s.nid;sel=null;pending=null;$("sheet").hidden=true;save();render()}break;
   case "clear":if(confirm("Clear the whole board?")){snapshot();parts=[];links=[];sel=null;save();render()}break;
   case "loadEx":loadEx($("exSel").value);break;
   case "run":running=!running;b.textContent=running?"Pause":"Run";b.setAttribute("aria-pressed",!running);break;
@@ -281,11 +291,14 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b
   case "tsStart":tsStart();break;case "tsSubmit":tsSubmit();break;case "tsGive":tsGive();break;
   case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("wt-theme",r.dataset.theme)}catch(e){}break}
  }});
-document.addEventListener("keydown",e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if((e.key==="Delete"||e.key==="Backspace")&&sel){const l=links.find(x=>x.id===sel);if(l){snapshot();links=links.filter(x=>x!==l);sel=null;$("sheet").hidden=true;save();render()}}if(e.key==="Escape"){pending=null;sel=null;$("sheet").hidden=true;render()}});
+document.addEventListener("keydown",e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if((e.key==="Delete"||e.key==="Backspace")&&sel){const l=links.find(x=>x.id===sel),p=byId(sel);if(l){snapshot();links=links.filter(x=>x!==l)}else if(p){snapshot();links=links.filter(x=>x.a.p!==p.id&&x.b.p!==p.id);parts=parts.filter(x=>x!==p);say(`Deleted ${p.label}.`)}sel=null;$("sheet").hidden=true;save();render()}if(e.key==="Escape"){pending=null;sel=null;$("sheet").hidden=true;render()}
+ const f=document.activeElement;if(f&&svg.contains(f)&&(e.key==="Enter"||e.key===" ")){e.preventDefault();if(f.classList.contains("port"))portTap(f.dataset.p,f.dataset.t);else if(f.dataset.id){const p=byId(f.dataset.id);if(p)openSheet(p)}return}
+ const mv={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];const fp=f&&f.dataset&&f.dataset.id&&byId(f.dataset.id);if(mv&&fp){e.preventDefault();snapshot();const kids=fp.type==="room"?parts.filter(q=>q!==fp&&roomOf(q)===fp):[];[fp,...kids].forEach(q=>{q.x=clampv(q.x+mv[0],0,BW-T[q.type].w);q.y=clampv(q.y+mv[1],10,BH-T[q.type].h)});roomCache=new Map();save();render()}});
 function renderPalette(){$("palette").innerHTML=CATS.map(c=>`<details class="pcat"${c==="Air supply"||c==="Controllers"?" open":""}><summary>${c}</summary><div class="pal">${Object.entries(T).filter(([k,t])=>t.cat===c).map(([k,t])=>`<button class="palItem" data-add="${k}" title="${esc((CARD[k]||{}).s||"")}">${esc(t.name)}</button>`).join("")}</div></details>`).join("")}
+const HIT=matchMedia("(pointer:coarse)").matches?24:11;
 let zoom=1;function applyZoom(){svg.style.width=Math.round(BW*zoom)+"px";svg.style.height=Math.round(BH*zoom)+"px"}
 function savePng(){const was=diagram;diagram=true;render();const clone=svg.cloneNode(true);clone.setAttribute("width",BW);clone.setAttribute("height",BH);clone.style.width=BW+"px";clone.style.height=BH+"px";
- clone.querySelectorAll(".port,.lhit,#gHandles *,.hl").forEach(e=>e.remove());const st=document.createElementNS(NS,"style");st.textContent=`text{font-family:Arial Narrow,Arial,sans-serif}.plab{font-size:11px;font-weight:700;fill:#000}`;clone.insertBefore(st,clone.firstChild);
+ clone.querySelectorAll(".port,.lhit,#gHandles *,.hl,.rmBar,.bgGrid,defs pattern").forEach(e=>e.remove());const st=document.createElementNS(NS,"style");st.textContent=`text{font-family:Arial Narrow,Arial,sans-serif}.plab{font-size:11px;font-weight:700;fill:#000}.plbl{font-size:9px;font-weight:600;fill:#000}`;clone.insertBefore(st,clone.firstChild);
  const bg=document.createElementNS(NS,"rect");bg.setAttribute("width",BW);bg.setAttribute("height",BH);bg.setAttribute("fill","#fff");clone.insertBefore(bg,clone.firstChild);
  const s=new XMLSerializer().serializeToString(clone);const img=new Image();img.onload=()=>{const c=document.createElement("canvas");c.width=BW*1.5;c.height=BH*1.5;const x=c.getContext("2d");x.scale(1.5,1.5);x.drawImage(img,0,0);const a=document.createElement("a");a.download="pneumatic-diagram.png";a.href=c.toDataURL("image/png");a.click()};
  img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);diagram=was;render();say("Diagram saved as pneumatic-diagram.png.")}
@@ -294,19 +307,21 @@ function showModal(t,b){$("mT").textContent=t;$("mB").innerHTML=b;$("modal").hid
 /* ---------- builders for examples ---------- */
 const A=(t,x,y,l,st)=>addPart(t,x,y,l,st);
 function L(a,ap,b,bp,pts){const k=linkKind(kindOf(a,ap),kindOf(b,bp));if(!k)throw new Error("bad link "+a.type+ap+b.type+bp);let x={p:a.id,t:ap},y={p:b.id,t:bp};if(k==="elec"&&kindOf(a,ap)==="ei")[x,y]=[y,x];const l={id:"l"+(nid++),k,a:x,b:y};if(pts)l.pts=pts;links.push(l);return l}
-function reset(){parts=[];links=[];sel=null;pending=null;portP.clear();portT.clear();drawPrev=new Map();simT=0;window.__airOff=false}
+function reset(){parts=[];links=[];sel=null;pending=null;portP.clear();portT.clear();drawPrev=new Map();simT=0;window.__airOff=false;drill=null;ts=null;$("tsBox").hidden=true;$("sheet").hidden=true}
 function supply(x=20,y=60){const c=A("comp",x,y,"Compressor"),d=A("dryer",x+210,y+10,"Dryer"),f=A("filter",x+320,y+18,"Filter"),r=A("prv",x+400,y-30,"PRV");
  L(c,"OUT",d,"IN");L(d,"OUT",f,"IN");L(f,"OUT",r,"IN");c.st.P=80;portP.set(K(c.id,"T"),80);return r}
-function hwLoop(x,y,coilPart,valve,vin,vout){const bo=A("boiler",x,y,"Boiler",{Tb:175}),pu=A("pump",x+170,y-16,"Pump");L(bo,"S",pu,"IN");L(pu,"OUT",valve,vin);L(valve,vout,coilPart,"W1");L(coilPart,"W2",bo,"R");return {bo,pu}}
+/* boiler, pump and valve on the left; the return leaves the coil to the right, drops below everything and comes back under the pump to the boiler RETURN */
+function hwLoop(x,y,coilPart,valve,vin,vout,rx,spts){const bo=A("boiler",x,y,"Boiler",{Tb:175}),pu=A("pump",x+170,y-16,"Pump");L(bo,"S",pu,"IN");L(pu,"OUT",valve,vin);L(valve,vout,coilPart,"W1",spts);
+ const w2=ppos(coilPart,"W2");L(coilPart,"W2",bo,"R",[{x:rx??w2.x+30,y:y+180},{x:x+150,y:y+180}]);return {bo,pu}}
 const EX={
  heat:{n:"Single zone heating: DA thermostat, NO valve",m:"Two-pipe DA thermostat on a normally open hot water valve. Warm the room with the Room card (people, lights, sun) and watch the branch rise and the valve close. Press Air off: the NO valve fails open, to heat.",f(){
   const r=supply();const rm=A("room",760,300,"Office",{T:66});const ts=A("tstat",800,330,"Thermostat");const fc=A("fcoil",900,430,"Fan coil");
   const v=A("v2",560,470,"Heating valve",{normal:"NO",spring:"4-8"});const g=A("gauge",650,360,"Branch gauge");
-  hwLoop(160,560,fc,v,"W1","W2");L(r,"OUT",ts,"M",[{x:560,y:200},{x:760,y:260}]);L(ts,"B",v,"A",[{x:700,y:460}]);L(g,"P",v,"A")}},
+  hwLoop(160,560,fc,v,"W1","W2");L(r,"OUT",ts,"M",[{x:560,y:200},{x:760,y:260}]);L(ts,"B",v,"A",[{x:858,y:500},{x:700,y:500}]);L(g,"P",v,"A")}},
  cool:{oa:85,n:"Single zone cooling: DA thermostat, NC valve",m:"DA thermostat on a normally closed chilled water valve. A warmer room raises the branch and opens the NC valve. Air off: the NC valve fails closed (no cooling).",f(){
   const r=supply();const rm=A("room",760,300,"Office",{T:76,gain:4000});const ts=A("tstat",800,330,"Thermostat",{sp:74});const fc=A("fcoil",900,430,"Fan coil");
   const v=A("v2",560,470,"Cooling valve",{normal:"NC",spring:"9-13"});const ch=A("chiller",120,560,"Chiller",{Tb:46}),pu=A("pump",330,540,"Pump");
-  L(ch,"S",pu,"IN");L(pu,"OUT",v,"W1");L(v,"W2",fc,"W1");L(fc,"W2",ch,"R");L(r,"OUT",ts,"M",[{x:560,y:200},{x:760,y:260}]);L(ts,"B",v,"A",[{x:700,y:460}])}},
+  L(ch,"S",pu,"IN");L(pu,"OUT",v,"W1");L(v,"W2",fc,"W1");L(fc,"W2",ch,"R",[{x:1050,y:740},{x:310,y:740}]);L(r,"OUT",ts,"M",[{x:560,y:200},{x:760,y:260}]);L(ts,"B",v,"A",[{x:858,y:500},{x:700,y:500}])}},
  raMix:{n:"RA thermostat, boiler, 3-way mixing valve (Fig. 2-11: failsafe bypass)",m:"Your book's Figure 2-11, HW boiler with an RA thermostat: the boiler pipes to the NC port, so it fails to bypass. Press Air off and watch the boiler port close.",f(){figBuild({eq:"boiler",valve:"mixing",act:"RA"},true)}},
  raRev:{n:"RA thermostat + reversing relay: failsafe heat",m:"Same boiler and mixing valve, but the boiler is on the NO port (failsafe heat). An RA thermostat alone would run away, so a reversing relay (16 − input) flips its signal. Air off: the valve fails to heat.",f(){
   figBuild({eq:"boiler",valve:"mixing",act:"DA"},true);const ts=parts.find(p=>p.type==="tstat");ts.st.act="RA";const v=parts.find(p=>p.type==="v3");
@@ -314,17 +329,19 @@ const EX={
   L(prv,"OUT",rv,"M");L(ts,"B",rv,"P");L(rv,"B",v,"A")}},
  reset:{n:"Boiler outdoor reset + warm weather shutdown",m:"An outdoor transmitter resets the hot water setpoint on a dual-input receiver-controller (0°F outdoor: 180°F water; 60°F: 130°F). The RC (reverse acting) drives the mixing valve; the boiler is on the NC port, so it fails to bypass (book Fig. 2-11, boiler + RA). A PE switch on the outdoor signal stops the pump and boiler in warm weather (its R-B contact opens as the outdoor signal rises). Slide Outdoor and watch the setpoint move.",f(){
   const r=supply();const rm=A("room",980,560,"Building",{T:68,loss:600,gain:3000});const fc=A("baseboard",1080,700,"Baseboard");const fc2=A("baseboard",1080,640,"Baseboard 2");
-  const bo=A("boiler",120,560,"Boiler",{hoa:"auto",Tb:175});const v=A("v3",330,494,"Mixing valve",{body:"mixing",spring:"3-7"});const pu=A("pump",520,544,"Pump",{hoa:"auto"});const xw=A("xwell",680,538,"Supply water transmitter");const tr=A("tee",420,700,"Bypass tee");
-  L(bo,"S",v,"NC");L(v,"COM",pu,"IN");L(pu,"OUT",xw,"W1");L(xw,"W2",fc2,"W1",[{x:900,y:690}]);L(fc2,"W2",fc,"W1",[{x:1240,y:720}]);L(fc,"W2",tr,"B",[{x:900,y:780}]);L(tr,"A",bo,"R");L(tr,"C",v,"NO",[{x:385,y:790},{x:440,y:790}]);
+  const bo=A("boiler",120,560,"Boiler",{hoa:"auto",Tb:175});const v=A("v3",330,494,"Mixing valve",{body:"mixing",spring:"3-7"});const pu=A("pump",520,544,"Pump",{hoa:"auto"});const xw=A("xwell",680,538,"Supply water transmitter");const tr=A("tee",365,700,"Bypass tee",{up:true});
+  L(bo,"S",v,"NC");L(v,"COM",pu,"IN");L(pu,"OUT",xw,"W1");L(xw,"W2",fc2,"W1");L(fc2,"W2",fc,"W2");L(fc,"W1",tr,"B",[{x:1040,y:810},{x:600,y:810}]);L(tr,"A",bo,"R");L(tr,"C",v,"NO");
   const rc=A("rc",620,300,"Reset controller",{rng:"40-240",act:"RA",tr:40,sp:160});const xo=A("xout",820,40,"Outdoor transmitter");const re=A("restrictor",760,190,"0.007 restrictor",{size:"0.007"});const pe=A("pe",980,260,"Warm weather PE",{sp:8.4,diff:1});
   L(r,"OUT",rc,"M",[{x:560,y:200}]);L(xw,"B",rc,"CV",[{x:720,y:480}]);L(r,"OUT",re,"A",[{x:620,y:190}]);L(re,"B",xo,"B");L(xo,"B",rc,"MA",[{x:840,y:440}]);L(xo,"B",pe,"P",[{x:900,y:380}]);L(rc,"B",v,"A",[{x:500,y:450}]);
   L(pe,"Bk",pu,"E");L(pe,"Bk",bo,"E")}},
- seq:{n:"Sequenced heating and cooling from one thermostat",m:"One DA thermostat runs a NO heating valve on 3 to 7 psi and a NC cooling valve on 9 to 13 psi. Between 7 and 9 psi both are shut: that 2 psi is the deadband (UFC 3-410-02A). Raise the room's internal gain to push it into cooling.",f(){
+ seq:{n:"Sequenced heating and cooling from one thermostat",m:"One DA thermostat runs a NO heating valve over 3 to 7 psi and a NC cooling valve over 9 to 13 psi. Between 7 and 9 psi both are shut: that 2 psi is the deadband. Each valve has a pilot positioner set to its range, because UFC 3-410-02A calls for positive positioners on sequenced actuators (bare spring ranges shift with the water force on the plug). Raise the room's internal gain to push it into cooling.",f(){
   const r=supply();const rm=A("room",700,300,"Office",{T:70,gain:4000});const ts=A("tstat",740,330,"Thermostat",{sp:72});const h=A("fcoil",880,360,"Heating coil");const c=A("fcoil",880,440,"Cooling coil");
-  const vh=A("v2",560,470,"Heating valve",{normal:"NO",spring:"3-7"});hwLoop(160,560,h,vh,"W1","W2");
-  const vc=A("v2",1120,600,"Cooling valve",{normal:"NC",spring:"9-13"});const ch=A("chiller",1300,760,"Chiller",{Tb:46}),pc=A("pump",1200,700,"CHW pump");
-  L(ch,"S",pc,"OUT",[{x:1480,y:720}]);L(pc,"IN",vc,"W2",[{x:1230,y:690}]);L(vc,"W1",c,"W1",[{x:860,y:690}]);L(c,"W2",ch,"R",[{x:1050,y:840}]);
-  L(r,"OUT",ts,"M",[{x:560,y:200},{x:700,y:260}]);L(ts,"B",vh,"A",[{x:640,y:450}]);L(ts,"B",vc,"A",[{x:1060,y:560}])}},
+  const vh=A("v2",560,470,"Heating valve",{normal:"NO",spring:"3-7",pos:true,pstart:3,pspan:4});hwLoop(160,560,h,vh,"W1","W2",1040,[{x:826,y:560}]);
+  /* chilled water: chiller SUPPLY to the pump, pump to the valve, valve to the coil IN, coil OUT back to the chiller RETURN */
+  const vc=A("v2",1360,560,"Cooling valve",{normal:"NC",spring:"9-13",pos:true,pstart:9,pspan:4});const ch=A("chiller",1260,800,"Chiller",{Tb:46}),pc=A("pump",1500,780,"CHW pump");
+  L(ch,"S",pc,"IN");L(pc,"OUT",vc,"W2",[{x:1594,y:650}]);L(vc,"W1",c,"W1",[{x:1300,y:620},{x:850,y:620}]);L(c,"W2",ch,"R",[{x:1070,y:960},{x:1480,y:960}]);
+  L(r,"OUT",ts,"M",[{x:560,y:200},{x:700,y:260}]);L(ts,"B",vh,"A",[{x:800,y:535},{x:640,y:450}]);L(ts,"B",vc,"A",[{x:800,y:535},{x:1300,y:535}]);
+  L(r,"OUT",vh,"M",[{x:660,y:200},{x:680,y:492}]);L(r,"OUT",vc,"M",[{x:1480,y:200}])}},
  ahu:{oa:45,n:"Air handler: mixed air dampers, minimum position, fan interlock, discharge air",m:"A mixed-air receiver-controller (DA, 55°F) and a minimum-position switch feed a high selector, so outdoor air never drops below minimum. An EP valve passes that signal to the dampers only while the fan runs; with the fan off the dampers exhaust and outdoor air closes. A second controller holds 60°F discharge air with the NO hot water valve. Try the fan's starter switch, then Outdoor.",f(){
   const r=supply(20,60);const lo=A("louver",30,552,"OA louver");const oa=A("damper",130,528,"OA damper",{normal:"NC",spring:"8-13"});const fi=A("afilter",300,552,"Filter");
   const xm=A("xduct",400,552,"Mixed air transmitter");const co=A("coil",530,540,"HW coil");const fa=A("fan",660,534,"Supply fan");const xd=A("xduct",810,552,"Discharge transmitter");
@@ -340,14 +357,14 @@ const EX={
   L(xm,"B",rc1,"CV",[{x:460,y:430},{x:610,y:360}]);L(rc1,"B",hs,"A",[{x:780,y:360}]);L(gs,"B",hs,"C",[{x:840,y:330}]);L(hs,"B",ep,"NC",[{x:980,y:330}]);
   L(ep,"C",oa,"A",[{x:1040,y:420},{x:600,y:470},{x:160,y:470}]);L(ep,"C",ra,"A",[{x:1040,y:420},{x:600,y:470},{x:360,y:640}]);L(ep,"C",ea,"A",[{x:1040,y:420},{x:930,y:500},{x:850,y:730}]);
   L(fa,"AUX",ep,"E",[{x:780,y:470},{x:1080,y:150}]);L(xd,"B",rc2,"CV",[{x:1000,y:470},{x:1210,y:380}]);L(rc2,"B",vh,"A",[{x:1320,y:420},{x:1320,y:880},{x:620,y:830},{x:425,y:830}])}},
- dn:{n:"Day/night: two-pressure main air",m:"A two-pressure PRV supplies 13 psi by day and 18 psi at night (Honeywell TP970). The day/night thermostat sees the higher main air and drops to its night setpoint (64°F). Close the timer's contact to switch to night.",f(){
+ dn:{n:"Day/night: two-pressure main air",m:"A two-pressure PRV supplies 13 psi by day and 18 psi at night (Honeywell TP971, TP970 series). The day/night thermostat sees the higher main air and drops to its night setpoint (64°F). Close the timer's contact to switch to night.",f(){
   const c=A("comp",20,60,"Compressor"),d=A("dryer",230,70,"Dryer"),f=A("filter",340,78,"Filter"),r=A("prv2",420,30,"Day/night PRV");L(c,"OUT",d,"IN");L(d,"OUT",f,"IN");L(f,"OUT",r,"IN");c.st.P=80;portP.set(K(c.id,"T"),80);
   const ck=A("clock",560,180,"Night setback timer",{occ:false});L(ck,"O",r,"E");
   const rm=A("room",760,300,"Office",{T:70});const ts=A("tstat",800,330,"Day/night thermostat",{mode:"dn",sp:72,spN:64});const fc=A("fcoil",900,430,"Fan coil");
-  const v=A("v2",560,470,"Heating valve",{normal:"NO",spring:"4-8"});hwLoop(160,560,fc,v,"W1","W2");L(r,"OUT",ts,"M",[{x:760,y:260}]);L(ts,"B",v,"A",[{x:700,y:460}])}},
+  const v=A("v2",560,470,"Heating valve",{normal:"NO",spring:"4-8"});hwLoop(160,560,fc,v,"W1","W2");L(r,"OUT",ts,"M",[{x:760,y:260}]);L(ts,"B",v,"A",[{x:858,y:500},{x:700,y:500}])}},
  blank:{n:"Air supply only (start building)",m:"Compressor, dryer, filter and PRV. Add parts from the left and pipe them up.",f(){supply()}}
 };
-function loadEx(k){snapshot();reset();const e=EX[k]||EX.heat;Tout=e.oa??30;$("outT").value=Tout;$("outTv").textContent=Tout+"°F";e.f();settle();say((EX[k]||EX.heat).m);save();render();$("checkOut").innerHTML=""}
+function loadEx(k){snapshot();reset();const e=EX[k]||EX.heat;if(EX[k])$("exSel").value=k;Tout=e.oa??30;$("outT").value=Tout;$("outTv").textContent=Tout+"°F";e.f();settle();say((EX[k]||EX.heat).m);save();render();$("checkOut").innerHTML=""}
 function settle(){for(let i=0;i<40;i++)tick(3)}
 
 /* ---------- valve piping drill: the book's Figures 2-11 (mixing) and 2-12 (diverting) ---------- */
@@ -382,7 +399,7 @@ function figBuild(f,solved){const r=supply();const h=heatingEq(f.eq),coil=/coil/
   L(src,"S",pu,"IN");L(term,"W2",t1,"B",[{x:1270,y:720}]);L(t1,"A",src,"R");
   sol.push([pu,"OUT",v,"COM"],[v,LP,term,"W1",[{x:900,y:560}]],[v,BP,t1,"C"])}
  if(solved)sol.forEach(([a,ap,b,bp,pts])=>L(a,ap,b,bp,pts));
- L(r,"OUT",ts,"M",[{x:560,y:200},{x:980,y:260}]);L(ts,"B",v,"A",[{x:960,y:420},{x:v.x+55,y:v.y-50}]);
+ L(r,"OUT",ts,"M",[{x:560,y:200},{x:980,y:260}]);L(ts,"B",v,"A",[{x:1078,y:500},{x:960,y:500},{x:v.x+55,y:v.y-50}]);
  return {v,ts,src,term,sol}}
 function figLoad(i,solved){const f=FIGS[i];snapshot();reset();figBuild(f,solved);settle();save();render();
  say(`Figure 2-${f.valve==="mixing"?11:12}: ${EQN[f.eq]}, ${f.valve} valve, ${f.act} thermostat. Failsafe: ${failsafeOf(f)}.`);$("checkOut").innerHTML=""}
@@ -390,12 +407,12 @@ let drill=null;
 function drillPrompt(){const eq=$("drEquip").value,valve=$("drValve").value,g=$("drGiven").value;
  $("drTask").innerHTML=`Pipe the <b>${valve}</b> valve on the <b>${EQN[eq]}</b>${g==="random"?"":` so it fails to <b>${g==="load"?(heatingEq(eq)?"heat":"cooling"):"bypass"}</b>`}, then set the thermostat action.`}
 function drillLoad(answer){const eq=$("drEquip").value,valve=$("drValve").value;let g=$("drGiven").value;if(g==="random")g=Math.random()<.5?"load":"bypass";
- const h=heatingEq(eq);const act=g==="load"?(h?"DA":"RA"):(h?"RA":"DA");const f={eq,valve,act};snapshot();reset();const b=figBuild(f,answer);drill={f,b,want:g};settle();save();render();
+ const h=heatingEq(eq);const act=g==="load"?(h?"DA":"RA"):(h?"RA":"DA");const f={eq,valve,act};snapshot();reset();const b=figBuild(f,answer);drill={f,vId:b.v.id,tsId:b.ts.id,want:g};settle();save();render();
  const fs=g==="load"?(h?"heat":"cooling"):"bypass";
  $("drTask").innerHTML=answer?`Answer shown: ${valve} valve on the ${EQN[eq]}, failsafe ${fs}: the ${eq.includes("coil")?"coil":"plant"} is on the <b>${g==="load"?"NO":"NC"}</b> port and the thermostat is <b>${act}</b>. Press Air off to see it fail ${fs}.`:
   `Failsafe <b>${fs}</b>. Connect the three open valve ports (NO, NC, COM) to the tee or equipment ports that need them, set the thermostat's action on its card, then press Check.`;
  $("checkOut").innerHTML=""}
-function drillCheck(){if(!drill){say("Load a drill first.","w");return}const out=[];const {v,ts}=drill.b;
+function drillCheck(){const v=drill&&byId(drill.vId),ts=drill&&byId(drill.tsId);if(!v||!ts){drill=null;showCheck([["warn","Load a drill first (Load drill or Show answer)."]]);return}const out=[];
  const open=["NO","NC","COM"].filter(pt=>!links.some(l=>l.k==="water"&&(l.a.p===v.id&&l.a.t===pt||l.b.p===v.id&&l.b.t===pt)));
  if(open.length){out.push(["bad",`The valve's ${open.join(", ")} port${open.length>1?"s are":" is"} not piped yet.`]);showCheck(out);return}
  const fa=failAnalysis(v);if(!fa){out.push(["bad","No water flows through the valve: check the piping makes a loop through the pump."]);showCheck(out);return}
@@ -405,7 +422,7 @@ function drillCheck(){if(!drill){say("Load a drill first.","w");return}const out
  const bd=bodyCheck(v);if(bd)out.push(bd);showCheck(out)}
 
 /* ---------- failsafe analysis: which exchanger a valve controls, and where it goes with no air ---------- */
-function failAnalysis(v){const xs=v.type==="v3"?[0,1]:[0,1];const res=xs.map(x=>{const st={open:v.type==="v3"?x:(v.st.normal!=="NC"?1-x:x)};const s=flowSolve("water",{p:v,st});const m=new Map();s.el.forEach(e=>{if(e.heat&&(e.heat.src||e.heat.room||e.heat.coilW))m.set(e.part.id,Math.abs(e.q))});return m});
+function failAnalysis(v){const xs=[0,1];const res=xs.map(x=>{const st={open:v.type==="v3"?x:(v.st.normal!=="NC"?1-x:x)};const s=flowSolve("water",{p:v,st});const m=new Map();s.el.forEach(e=>{if(e.heat&&(e.heat.src||e.heat.room||e.heat.coilW))m.set(e.part.id,Math.abs(e.q))});return m});
  let best=null,bd=0.05;res[0].forEach((q0,id)=>{const q1=res[1].get(id)||0;if(Math.abs(q0-q1)>bd){bd=Math.abs(q0-q1);best=id}});if(!best)return null;
  const ex=byId(best),q0=res[0].get(best),q1=res[1].get(best)||0;return {ex,q0,q1,toLoad:q0>q1,heating:exHeating(ex)}}
 function exHeating(ex){if(ex.type==="boiler"||ex.type==="conv")return true;if(ex.type==="chiller")return false;
@@ -422,7 +439,7 @@ function signalTargets(p,port,sign){const N=nets("air");const out=[];const seen=
  const relIn={rev:{P:-1},booster:{P:1},ratio:{P:1},avg:{A:1,C:1},hisel:{A:1,C:1},losel:{A:1,C:1}};
  while(q.length){const [n,s]=q.shift();if(seen.has(n+":"+s))continue;seen.add(n+":"+s);
   N.members[n].forEach(k=>{const [pid,pt]=k.split(":");const x=byId(pid);if(!x||x===p&&pt===port)return;
-   if(["v2","v3","damper"].includes(x.type)&&pt==="A")out.push({dev:x,sign:s});
+   if(["v2","v3","damper"].includes(x.type)&&pt==="A"||x.type==="pe"&&pt==="P")out.push({dev:x,sign:s});
    const ri=relIn[x.type];if(ri&&ri[pt])q.push([N.net.get(K(x.id,"B")),s*ri[pt]]);
    if(x.type==="ep"&&(pt==="NC"||pt==="NO"))q.push([N.net.get(K(x.id,"C")),s]);
    if(x.type==="swr"&&(pt==="X"||pt==="Y"))q.push([N.net.get(K(x.id,"C")),s]);
@@ -436,23 +453,30 @@ function runCheck(){const out=[];const L=linkedPorts();const has=t=>parts.some(p
   if(t==="tstat"&&s.pipes===1){const N=nets("air");const n=N.net.get(K(p.id,"B"));const ok=N.members[n].some(k=>{const x=byId(k.split(":")[0]);return x.type==="restrictor"});out.push(ok?["ok",`${p.label}: one-pipe, fed through a restrictor.`]:["bad",`${p.label}: a one-pipe thermostat needs main air fed into its B line through a 0.005 in. restrictor.`])}
   if(/^x/.test(t)){const N=nets("air");const n=N.net.get(K(p.id,"B"));const ok=N.members[n].some(k=>{const [pid,pt]=k.split(":");const x=byId(pid);return x.type==="restrictor"||x.type==="rc"&&pt==="CV"});if(!ok)out.push(["bad",`${p.label}: a transmitter needs restricted supply air: a 0.007 in. restrictor from main, or the CV port of a receiver-controller.`])}
   if(["v2","v3","damper"].includes(t)&&!lk("A"))out.push(["warn",`${p.label}: actuator not connected to any signal.`]);
+  if(["v2","v3","damper"].includes(t)&&lk("A")){const N=nets("air");const n=N.net.get(K(p.id,"A"));if(N.members[n].some(k=>{const [pid,pt]=k.split(":");const x=byId(pid);return x&&(x.type==="prv"||x.type==="prv2")&&pt==="OUT"}))out.push(["warn",`${p.label}: its actuator is fed straight from main air, so it just sits at one end of its stroke. Put a thermostat or controller between the main and the actuator.`])}
+  if(["tstat","rc"].includes(t)&&!signalTargets(p,"B",1).length)out.push(["warn",`${p.label}: its B (branch) output drives nothing. Pipe B to a valve, damper or relay.`]);
   if(["v2","v3","damper"].includes(t)&&s.pos&&!lk("M"))out.push(["bad",`${p.label}: the positioner needs main air on M.`]);
   if(t==="pe"&&!lk("W")&&!lk("Bk"))out.push(["warn",`${p.label}: neither contact is wired to anything.`]);
-  if(["pump","fan","boiler","chiller"].includes(t)&&s.hoa==="auto"&&!lk(t==="fan"?"E":"E"))out.push(["warn",`${p.label} is on Auto but nothing is wired to its ${t==="fan"?"START":"ENABLE"} input, so it never runs.`]);
+  if(["pump","fan","boiler","chiller"].includes(t)&&s.hoa==="auto"&&!lk("E"))out.push(["warn",`${p.label} is on Auto but nothing is wired to its ${t==="fan"?"START":"ENABLE"} input, so it never runs.`]);
   if(t==="v3"){const bd=bodyCheck(p);if(bd&&bd[0]!=="ok")out.push(bd)}
   if(t==="damper"){const D=nets("duct");const n1=D.net.get(K(p.id,"D1")),n2=D.net.get(K(p.id,"D2"));const oaSide=[n1,n2].some(n=>D.members[n].some(k=>byId(k.split(":")[0]).type==="louver"));
    const fs=s.normal==="NO"?"open":"closed";out.push([oaSide&&s.normal==="NO"?"warn":"ok",`${p.label}: fails ${fs} on loss of air${oaSide?(s.normal==="NO"?". An outdoor-air or exhaust damper that fails open lets freezing air in; outdoor and exhaust dampers are normally NC.":" (outdoor or exhaust side: closed protects the coils)."):"."}`])}});
  /* controllers to valves: action vs failsafe */
  parts.filter(p=>p.type==="tstat"||p.type==="rc").forEach(c=>{const act=c.type==="tstat"?(c.st._act||c.st.act):c.st.act;const cs=act==="DA"?1:-1;
-  signalTargets(c,"B",1).forEach(({dev,sign})=>{if(dev.type==="damper")return;const fa=failAnalysis(dev);if(!fa){out.push(["warn",`${dev.label}: no water flows through it, so its failsafe can't be checked. Pipe it into a loop with a running pump.`]);return}
-   const h=fa.heating;const fsName=dev.type==="v3"?(fa.toLoad?(h===false?"cooling":h?"heat":"the load"):"bypass"):(fa.toLoad?"open":"closed");
+  signalTargets(c,"B",1).forEach(({dev,sign})=>{if(dev.type==="damper"||dev.type==="pe")return;const fa=failAnalysis(dev);if(!fa){out.push(["warn",`${dev.label}: no water flows through it, so its failsafe can't be checked. Pipe it into a loop with a running pump.`]);return}
+   const h=fa.heating;const fsName=dev.type==="v3"?"to "+(fa.toLoad?(h===false?"cooling":h?"heat":"the load"):"bypass"):(fa.toLoad?"open":"closed");
    if(h==null){out.push(["warn",`${dev.label}: fails ${fsName}. Can't tell if it is heating or cooling (no boiler or chiller in its loop).`]);return}
    const dLoad=fa.toLoad?-1:1;const good=dLoad*cs*sign*(h?1:-1)<0;const via=sign<0?" through a reversing relay":"";
    out.push([good?"ok":"bad",`${dev.label}: fails ${fsName} on loss of air. ${c.label} is ${act}${via}: ${good?(h?"a warmer room cuts the heat. Correct.":"a warmer room adds cooling. Correct."):(h?"a warmer room ADDS heat, so the room runs away hot. Use "+(act==="DA"?"RA":"DA")+", swap the NO/NC piping, or add a reversing relay.":"a warmer room CUTS cooling, so the room runs away hot. Use "+(act==="DA"?"RA":"DA")+", swap the NO/NC piping, or add a reversing relay.")}`])});
-  const tg=signalTargets(c,"B",1).filter(x=>x.dev.type!=="damper");
-  for(let i=0;i<tg.length;i++)for(let j=i+1;j<tg.length;j++){const a=tg[i].dev,b=tg[j].dev;if(a.st.pos||b.st.pos)continue;const ra=SPRINGS[a.st.spring],rb=SPRINGS[b.st.spring];const fa=failAnalysis(a),fb=failAnalysis(b);
-   if(fa&&fb&&fa.heating!=null&&fb.heating!=null&&fa.heating!==fb.heating&&tg[i].sign===tg[j].sign){if(Math.max(ra[0],rb[0])<Math.min(ra[1],rb[1]))out.push(["bad",`${a.label} (${a.st.spring}) and ${b.label} (${b.st.spring}) overlap: heating and cooling can both be open at once. Use 3 to 7 and 9 to 13 psi for a 2 psi deadband (UFC 3-410-02A).`]);else out.push(["ok",`${a.label} and ${b.label} are sequenced with a ${(Math.max(ra[0],rb[0])-Math.min(ra[1],rb[1])).toFixed(0)} psi deadband.`])}}});
- if(!out.length)out.push(["warn","Nothing to check yet. Build or load a system first."]);
+  const tg=signalTargets(c,"B",1).filter(x=>x.dev.type!=="damper"&&x.dev.type!=="pe");
+  /* the branch range a device strokes over: its positioner range if it has one, else its bare spring range */
+  const rng=d=>d.st.pos?[d.st.pstart??3,(d.st.pstart??3)+(+d.st.pspan||12)]:(SPRINGS[d.st.spring]||[3,7]);const rs=d=>d.st.pos?`positioner ${rng(d)[0]} to ${rng(d)[1]} psig`:`spring ${d.st.spring} psig`;
+  if(tg.length===1&&["v2","v3"].includes(tg[0].dev.type)){const d=tg[0].dev,r=rng(d);if(r[0]>9.5||r[1]<6.5)out.push(["warn",`${d.label} strokes over ${r[0]} to ${r[1]} psig, but ${c.label} sends about 8 psi at setpoint. The room will settle well away from setpoint. Pick a range that brackets 8 psi (for example 4 to 8 or 3 to 7 psig).`])}
+  for(let i=0;i<tg.length;i++)for(let j=i+1;j<tg.length;j++){const a=tg[i].dev,b=tg[j].dev;const ra=rng(a),rb=rng(b);const fa=failAnalysis(a),fb=failAnalysis(b);
+   if(fa&&fb&&fa.heating!=null&&fb.heating!=null&&fa.heating!==fb.heating&&tg[i].sign===tg[j].sign){if(Math.max(ra[0],rb[0])<Math.min(ra[1],rb[1]))out.push(["bad",`${a.label} (${rs(a)}) and ${b.label} (${rs(b)}) overlap: heating and cooling can both be open at once. Use 3 to 7 and 9 to 13 psig for a 2 psi deadband (UFC 3-410-02A).`]);
+    else if(a.st.pos&&b.st.pos)out.push(["ok",`${a.label} and ${b.label} are sequenced by their positioners with a ${(Math.max(ra[0],rb[0])-Math.min(ra[1],rb[1])).toFixed(0)} psi deadband.`]);
+    else out.push(["warn",`${a.label} and ${b.label} have a ${(Math.max(ra[0],rb[0])-Math.min(ra[1],rb[1])).toFixed(0)} psi deadband on bare springs. Spring ranges shift with the force of the water on the plug, so the deadband can close up. UFC 3-410-02A calls for positive positioners on actuators that are sequenced.`])}}});
+ if(!parts.length)out.push(["warn","Nothing to check yet. Build or load a system first."]);else if(!out.length)out.push(["ok","No problems found by the checks this trainer runs."]);
  showCheck(out)}
 function showCheck(out){const ic={ok:"✓",warn:"!",bad:"✗"};$("checkOut").innerHTML=`<h3>Check</h3><ul class="chk">${out.map(([l,m])=>`<li class="${l}"><b>${ic[l]}</b> ${esc(m)}</li>`).join("")}</ul>`;$("checkOut").scrollIntoView({behavior:"smooth",block:"nearest"})}
 
@@ -461,14 +485,14 @@ const FAULTS=[
  {id:"prvLow",on:"prv",x:["heat","seq"],c:"The office is roasting and the heating valve never closes.",why:"Main air is only 6 psi, so the branch can't rise high enough to close the NO valve. The tank is fine: the PRV is set or failed low."},
  {id:"prvOpen",on:"prv",x:["heat","cool","seq","reset","ahu"],c:"Hissing from the thermostat and the room is out of control after the weekend.",why:"The PRV failed wide open: tank pressure (70 to 90 psi) is on the main line. Thermostats are rated 25 psi; the diaphragm ruptured and now bleeds."},
  {id:"welded",on:"comp",x:["heat","cool","seq","reset","ahu","dn"],c:"The compressor never shuts off and something in the mechanical room keeps popping.",why:"The pressure switch contacts are welded: the compressor runs past cut-out until the tank relief valve opens."},
- {id:"weak",on:"comp",x:["heat","cool","ahu"],c:"The control air compressor runs almost all the time.",why:"Worn compressor valves: it pumps far less air than it should, so it runs nearly nonstop to keep up. Check run time against the building's air use and look for leaks too."},
+ {id:"weak",on:"comp",x:["ahu"],c:"The control air compressor runs almost all the time.",why:"Worn compressor valves: it pumps far less air than it should, so it runs nearly nonstop to keep up. Check run time against the building's air use and look for leaks too."},
  {id:"leak",tube:"branch",x:["heat","dn"],c:"The room is too hot and the heating never seems to back off.",why:"The branch tube is leaking. The thermostat can't build branch pressure, so the NO heating valve stays open. Branch at the thermostat is low; a gauge at the valve reads the same low pressure."},
  {id:"kink",tube:"branch",x:["heat","cool"],c:"The valve barely moves no matter what the thermostat does.",why:"The branch tube is kinked. Pressure at the thermostat is right, but the actuator side lags far behind. Compare a gauge at each end."},
  {id:"cal",on:"tstat",x:["heat","cool","seq","dn"],c:"The room always runs about 4°F colder than the thermostat setting (heating).",why:"The thermostat is out of calibration (its element reads 4°F high). At setpoint it should read 8 psi; recalibrate it."},
  {id:"action",on:"tstat",x:["heat","cool"],c:"Since a thermostat was replaced the room swings to the extreme and stays there.",why:"The replacement thermostat is the wrong action. A warmer room moves the valve the wrong way: the room runs away."},
  {id:"diaphragm",on:"v2",x:["heat","cool","seq"],c:"The valve doesn't respond and the branch pressure is low everywhere.",why:"The valve actuator diaphragm is ruptured: it bleeds the branch down and the valve sits at its spring (normal) position."},
  {id:"overlap",on:"v2",x:["seq"],c:"The space is comfortable but the energy bill is way up; both coils feel warm and cold at the same time.",why:"The cooling valve was replaced with a 3 to 7 psi spring: it overlaps the heating valve's 3 to 7 psi range, so heating and cooling fight. Use 9 to 13 psi."},
- {id:"peSet",on:"pe",x:["reset"],c:"It's cold outside but the boiler and pump never start.",why:"The warm weather PE switch is set 8 psi too high. Its R-B contact never makes."},
+ {id:"peSet",on:"pe",x:["reset"],oa:70,c:"It's a warm spring day, but the boiler and pump keep running.",why:"The warm weather PE switch is set 8 psi too high. Its R-B contact makes on a pressure fall to the setpoint and only breaks on a rise to setpoint plus differential (Honeywell P658). The outdoor signal never gets that high now, so R-B never breaks and the pump and boiler stay enabled all summer."},
  {id:"epCoil",on:"ep",x:["ahu"],c:"The outdoor air damper never opens, even with the fan running.",why:"The EP valve coil is burned open. The damper signal never gets past it, so the NC outdoor damper stays at its spring position (closed)."},
  {id:"linkage",on:"damper",x:["ahu"],c:"Mixed air temperature never changes, but the actuator moves.",why:"The outdoor damper linkage slipped: the actuator strokes but the blades stay put."},
  {id:"pump",on:"pump",x:["heat","reset","dn"],c:"No heat anywhere and the boiler cycles on its own.",why:"The circulator failed. No flow: the valve and thermostat are fine but no hot water reaches the coil."},
@@ -477,11 +501,12 @@ const FAULTS=[
  {id:"dryer",on:"dryer",x:["heat","reset","ahu"],c:"Water in the filter bowl, and the zones are drifting.",why:"The air dryer failed. Wet air is reaching the tubing; restrictors and nozzles will plug. Fix the dryer, then blow down the lines."}
 ];
 let ts=null;
-function tsStart(){const sys=$("tsSys").value;const opts=FAULTS.filter(f=>f.x.includes(sys));const f=opts[Math.floor(Math.random()*opts.length)];
- snapshot();reset();EX[sys].f();
- if(f.tube){const t=parts.find(p=>p.type==="tstat");const l=links.find(l=>l.k==="air"&&(l.a.p===t.id&&l.a.t==="B"||l.b.p===t.id&&l.b.t==="B")&&parts.find(p=>p.id===(l.a.p===t.id?l.b.p:l.a.p)).type!=="gauge");if(f.id==="leak")l.leak="small";else l.kink=true}
- else{const p=parts.find(p=>p.type===f.on&&(f.id!=="overlap"||p.st.normal==="NC"));if(f.id==="overlap"){p.st.spring="3-7"}else{p.st.fault=f.id;if(f.id==="linkage")p.st.stuckAt=0}if(f.id==="action")p.st.fault="action"}
- settle();for(let i=0;i<30;i++)tick(10);
+function tsStart(fid){const sys=$("tsSys").value;const opts=FAULTS.filter(f=>f.x.includes(sys));const f=opts.find(x=>x.id===fid)||opts[Math.floor(Math.random()*opts.length)];
+ snapshot();reset();Tout=f.oa??EX[sys].oa??30;$("outT").value=Tout;$("outTv").textContent=Tout+"°F";EX[sys].f();
+ if(f.tube){const t=parts.find(p=>p.type==="tstat");const l=links.find(l=>l.k==="air"&&(l.a.p===t.id&&l.a.t==="B"||l.b.p===t.id&&l.b.t==="B")&&parts.find(p=>p.id===(l.a.p===t.id?l.b.p:l.a.p)).type!=="gauge");if(f.id==="leak")l.leak="big";else l.kink=true}
+ else{const p=parts.find(p=>p.type===f.on&&(f.id!=="overlap"||p.st.normal==="NC"));if(f.id==="overlap"){p.st.spring="3-7"}else{p.st.fault=f.id;if(f.id==="linkage")p.st.stuckAt=0}}
+ if(f.id==="weak"){const c=parts.find(p=>p.type==="comp");portP.set(K(c.id,"T"),c.st.cutIn+1)}
+ settle();for(let i=0;i<30;i++)tick(10);parts.forEach(p=>{if(p.type==="comp"){p.st.hrs=0;p.st.on=0}});
  ts={f,sys,tries:0,start:simT};const ch=FAULTS.filter(x=>x.x.includes(sys));
  $("tsCall").innerHTML=`<p><b>Customer:</b> “${esc(f.c)}”</p><p class="note">Tap tubes to read pressures, open part cards, add test gauges, try Air off. Then pick the cause.</p>`;
  $("tsAns").innerHTML=ch.sort(()=>Math.random()-.5).map(x=>`<option value="${x.id}">${esc(faultName(x))}</option>`).join("");$("tsBox").hidden=false;$("tsRes").innerHTML="";save();render()}
@@ -492,22 +517,29 @@ function tsGive(){if(!ts)return;$("tsRes").innerHTML=`<p><b>Answer: ${esc(faultN
 
 /* ---------- loop ---------- */
 let last=performance.now(),acc=0;
-function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;acc+=dt;
- if(acc>=0.12){if(running)tick(acc*speed);acc=0;dashOff=(dashOff+6)%1400;
-  if(!drag)render();const rd=$("sheetRd");if(rd&&!$("sheet").hidden){const p=byId(sel);const l=links.find(x=>x.id===sel);rd.textContent=p?readLine(p):l?linkRead(l):""}}
- requestAnimationFrame(frame)}
+function frame(now){try{const dt=Math.min(0.25,(now-last)/1000);last=now;acc+=dt;
+ if(acc>=0.12){const a=acc;acc=0;if(running)tick(a*speed);dashOff=(dashOff+6)%1400;
+  if(!drag)render();const rd=$("sheetRd");if(rd&&!$("sheet").hidden){const p=byId(sel);const l=links.find(x=>x.id===sel);rd.textContent=p?readLine(p):l?linkRead(l):""}}}
+ catch(e){console.error(e)}finally{requestAnimationFrame(frame)}}
 
 /* ---------- start ---------- */
-speed=+$("speed").value||1;zoom=innerWidth<700?0.45:innerWidth<1100?0.7:0.9;applyZoom();
+speed=+$("speed").value||1;zoom=innerWidth<700?0.7:innerWidth<1100?0.7:0.9;applyZoom();
 try{const t=localStorage.getItem("wt-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
 renderPalette();
 $("exSel").innerHTML=Object.entries(EX).map(([k,e])=>`<option value="${k}">${esc(e.n)}</option>`).join("");
 $("figList").innerHTML=FIGS.map((f,i)=>`<button class="btn sm" data-fig="${i}">2-${f.valve==="mixing"?11:12} · ${EQN[f.eq]} · ${f.act} → ${failsafeOf(f)}</button>`).join("");
-let loaded=false;try{const s=JSON.parse(localStorage.getItem("pn-board")||"null");if(s&&s.parts&&s.parts.every(p=>T[p.type])){parts=s.parts;links=s.links;nid=s.nid;Tout=s.Tout??30;loaded=true}}catch(e){}
+/* a saved board from an older build, or a corrupted one, must not brick the page: check every part and line, drop bad lines */
+function validSave(s){if(!s||!Array.isArray(s.parts)||!Array.isArray(s.links)||!Number.isInteger(s.nid))return null;const ids=new Set();
+ for(const p of s.parts){if(!p||!T[p.type]||typeof p.id!=="string"||!/^p\d+$/.test(p.id)||ids.has(p.id)||!isFinite(p.x)||!isFinite(p.y)||!p.st||typeof p.st!=="object")return null;ids.add(p.id);if(typeof p.label!=="string")p.label=T[p.type].name}
+ const okEnd=e=>e&&ids.has(e.p)&&portsOf(s.parts.find(p=>p.id===e.p)).some(q=>q[0]===e.t);
+ const links=s.links.filter(l=>l&&typeof l.id==="string"&&/^l\d+$/.test(l.id)&&["air","water","duct","elec"].includes(l.k)&&okEnd(l.a)&&okEnd(l.b)&&(l.pts==null||Array.isArray(l.pts)&&l.pts.every(q=>q&&isFinite(q.x)&&isFinite(q.y))));
+ return {parts:s.parts,links,nid:s.nid,Tout:isFinite(s.Tout)?+s.Tout:30}}
+let loaded=false;try{const s=validSave(JSON.parse(localStorage.getItem("pn-board")||"null"));if(s){parts=s.parts;links=s.links;nid=s.nid;Tout=s.Tout;tick(0.1);loaded=true}}catch(e){parts=[];links=[];loaded=false}
 if(!loaded){EX.heat.f();settle()}
 $("outT").value=Tout;$("outTv").textContent=Tout+"°F";drillPrompt();
 render();requestAnimationFrame(frame);
-window.__pn={T,EX,FIGS,get parts(){return parts},get links(){return links},tick,loadEx,figLoad,runCheck,failAnalysis,portP,portT,addPart,L,reset,render,figBuild,drillLoad,drillCheck,failsafeOf,setTout:v=>{Tout=v},byId,signalTargets};
+if(innerWidth<700){const w=$("boardWrap");w.scrollLeft=420*zoom;w.scrollTop=250*zoom}/* phones: start on the thermostat and valve */
+window.__pn={tsStart,FAULTS,get ts(){return ts},get drill(){return drill},validSave,setVal,T,EX,FIGS,get parts(){return parts},get links(){return links},tick,loadEx,figLoad,runCheck,failAnalysis,portP,portT,addPart,L,reset,render,figBuild,drillLoad,drillCheck,failsafeOf,setTout:v=>{Tout=v},byId,signalTargets};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};
