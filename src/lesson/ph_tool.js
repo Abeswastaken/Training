@@ -3,12 +3,16 @@
 const {BASE,FAULTS,WHY}=RF;
 const $=id=>document.getElementById(id);
 const ATM=[["14.7","Sea level (14.7)"],["12.2","Your sheet (12.2, about 5,000 ft)"],["ft","Pick an elevation"]];
-const atmOpts=sel=>ATM.map(([v,l])=>`<option value="${v}"${v===sel?" selected":""}>${l}</option>`).join("");
+const ftLbl=()=>ST.atm==="ft"?`${f0(ST.ft)} ft (${f1(RF.atmAt(ST.ft))})`:"Pick an elevation";
+const atmOpts=sel=>ATM.map(([v,l])=>`<option value="${v}"${v===sel?" selected":""}>${v==="ft"?ftLbl():l}</option>`).join("");
 const refOpts=sel=>RF.list.map(n=>`<option${n===sel?" selected":""}>${n}</option>`).join("");
 const f1=K.f1,f2=K.f2,f0=K.f0;
 let ST={n:"R-410A",atm:"14.7",ft:5000};try{Object.assign(ST,JSON.parse(localStorage.getItem("ph-tool")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("ph-tool",JSON.stringify(ST))}catch(e){}};
 const atmV=()=>ST.atm==="ft"?RF.atmAt(ST.ft):+ST.atm;
+const UPD={};
+function pickAtm(t){if(t.value==="ft"){const v=prompt("Elevation in feet",ST.ft);if(v!==null&&v.trim()!==""&&isFinite(+v)){ST.ft=Math.max(0,Math.min(12000,+v));ST.atm="ft"}}else ST.atm=t.value;save();
+ ["phAtm","pcAtm","ptAtm"].forEach(id=>{const q=document.getElementById(id);if(q){q.value=ST.atm;q.querySelector('[value="ft"]').textContent=ftLbl()}});Object.values(UPD).forEach(f=>f())}
 const glide=n=>RF.at(n,40,"Pb")/RF.at(n,40,"Pd")>1.01;
 /* ---------- faults ---------- */
 const cycOf=()=>RF.cycle(ST.n,{Te:CH.Te,Tc:CH.Tc,sh:CH.sh,sc:CH.sc,eff:CH.eff});
@@ -41,7 +45,7 @@ function mountChart(el){
   $("phF").value=CH.fault;$("phWhy").innerHTML=CH.fault==="custom"?"Your own cycle. Pick a fault to compare.":WHY[CH.fault]};
  el.addEventListener("input",e=>{const k=e.target.dataset.k;if(k){CH[k]=+e.target.value;CH.fault="custom";if(!$("phF").querySelector('[value="custom"]'))$("phF").insertAdjacentHTML("beforeend",'<option value="custom">Custom</option>');upd()}});
  el.addEventListener("change",e=>{const t=e.target;if(t.id==="phN"){ST.n=t.value;save();setFault(CH.fault==="custom"?"ok":CH.fault);upd()}if(t.id==="phF"&&t.value!=="custom"){setFault(t.value);upd()}if(t.id==="phGhost")upd();
-  if(t.id==="phAtm"){ST.atm=t.value==="ft"?"14.7":t.value;if(t.value==="ft"){const v=prompt("Elevation in feet",ST.ft);if(v!==null&&isFinite(+v)){ST.ft=Math.max(0,Math.min(12000,+v));ST.atm="ft"}}save();upd()}});
+  if(t.id==="phAtm")pickAtm(t)});
  // drag the handles
  const svg=$("phSvg");let drag=null;
  const pos=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
@@ -52,7 +56,7 @@ function mountChart(el){
   if(drag==="liq"){CH.sc=cl(Math.round(c.Tcb-RF.Thf(n,q.h)),0,30)}
   CH.fault="custom";if(!$("phF").querySelector('[value="custom"]'))$("phF").insertAdjacentHTML("beforeend",'<option value="custom">Custom</option>');upd()});
  svg.addEventListener("pointerup",()=>drag=null);svg.addEventListener("pointercancel",()=>drag=null);
- upd()}
+ UPD.chart=upd;upd()}
 /* ---------- calculator tab: the class sheet ---------- */
 let CV={n:"R-134a",dp:190,llt:112,dlt:172,sp:35,slt:47};try{Object.assign(CV,JSON.parse(localStorage.getItem("ph-calc")||"{}"))}catch(e){}
 function mountCalc(el){
@@ -96,9 +100,9 @@ function mountCalc(el){
   const path=`M${G.X(h5)} ${G.Y(r.Ps)} H${G.X(h1)} L${G.X(h2)} ${G.Y(r.Pd)} H${G.X(h5)} Z`;
   $("pcSvg").innerHTML=G.s+`<path d="${path}" fill="rgba(210,162,76,.14)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>`+p(h5,r.Pd,"LIQUID LINE",-8,-12).replace('text-anchor:middle','text-anchor:end')+p(h5,r.Ps,"ENTERING EVAP",0,24)+p(h1,r.Ps,"ENTERING COMP",10,24)+p(h2,r.Pd,"LEAVING COMP",10,-12)};
  el.addEventListener("input",e=>{const k=e.target.dataset.c;if(k&&k!=="n"){const v=parseFloat(e.target.value);if(isFinite(v)){CV[k]=v;upd()}}});
- el.addEventListener("change",e=>{const t=e.target;if(t.dataset.c==="n"){CV.n=t.value;upd()}if(t.id==="pcAtm"){if(t.value==="ft"){const v=prompt("Elevation in feet",ST.ft);if(v!==null&&isFinite(+v)){ST.ft=Math.max(0,Math.min(12000,+v));ST.atm="ft"}}else ST.atm=t.value;save();upd()}});
+ el.addEventListener("change",e=>{const t=e.target;if(t.dataset.c==="n"){CV.n=t.value;upd()}if(t.id==="pcAtm")pickAtm(t)});
  el.addEventListener("click",e=>{if(e.target.id==="pcEx"){Object.assign(CV,{n:"R-134a",dp:190,llt:112,dlt:172,sp:35,slt:47});el.querySelectorAll("[data-c]").forEach(i=>i.value=CV[i.dataset.c]);upd()}});
- upd()}
+ UPD.calc=upd;upd()}
 /* ---------- property table tab ---------- */
 function mountTable(el){let n=ST.n,step=5;
  el.innerHTML=`<div class="group"><div class="phGrid"><label class="phF"><span>Refrigerant</span><select id="ptN">${refOpts(n)}</select></label><label class="phF"><span>Rows every</span><select id="ptS"><option value="1">1°F</option><option value="2">2°F</option><option value="5" selected>5°F</option><option value="10">10°F</option></select></label><label class="phF"><span>Atmosphere</span><select id="ptAtm">${atmOpts(ST.atm)}</select></label></div>
@@ -107,8 +111,8 @@ function mountTable(el){let n=ST.n,step=5;
  const upd=()=>{const atm=atmV(),g=glide(n);let h=`<tr><th>°F</th>${g?"<th>Bubble psig</th><th>Dew psig</th>":"<th>psig</th>"}<th>psia</th><th>h liquid</th><th>h vapor</th><th>s liquid</th><th>s vapor</th></tr>`;
   for(let T=-40;T<=RF.Tmax(n);T+=step){const Pb=RF.at(n,T,"Pb"),Pd=RF.at(n,T,"Pd");h+=`<tr><td><b>${T}</b></td>${g?`<td>${f1(Pb-atm)}</td><td>${f1(Pd-atm)}</td>`:`<td>${f1(Pd-atm)}</td>`}<td>${f1(Pd)}</td><td>${f2(RF.at(n,T,"hf"))}</td><td>${f2(RF.at(n,T,"hg"))}</td><td>${RF.at(n,T,"sf").toFixed(4)}</td><td>${RF.at(n,T,"sg").toFixed(4)}</td></tr>`}
   $("ptT").innerHTML=h};
- el.addEventListener("change",e=>{const t=e.target;if(t.id==="ptN")n=t.value;if(t.id==="ptS")step=+t.value;if(t.id==="ptAtm"){if(t.value==="ft"){const v=prompt("Elevation in feet",ST.ft);if(v!==null&&isFinite(+v)){ST.ft=Math.max(0,Math.min(12000,+v));ST.atm="ft"}}else ST.atm=t.value;save()}upd()});
- upd()}
+ el.addEventListener("change",e=>{const t=e.target;if(t.id==="ptN")n=t.value;if(t.id==="ptS")step=+t.value;if(t.id==="ptAtm"){pickAtm(t);return}upd()});
+ UPD.table=upd;upd()}
 setFault("ok");
 window.__ph={get CH(){return CH},setFault,cycOf,CV};
 window.LESSON={id:"ph-tool",sec:"P-H charts",secHref:"/",title:"Pressure-enthalpy chart",lead:"Plot the refrigeration cycle on a real P-H chart, drag it around, break it, and fill in your class sheet from gauge readings.",
