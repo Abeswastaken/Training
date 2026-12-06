@@ -7,6 +7,7 @@ SRC.canal=["Service guide: combustion analysis on gas appliances (O2 6–9%, CO2
 SRC.testo=["Testo 300 manual: flue gas loss qA = (FT − AT) × (A2 ÷ (21 − O2) + B); natural gas A2 0.66 B 0.009, propane 0.63 / 0.008","https://www.manualslib.com/manual/1286672/Testo-300-Xxl.html?page=77"];
 SRC.caz=["Vermont RBES Appendix RA: CAZ depressurization limits (−2 Pa atmospheric water heater, −3 Pa common-vented, −5 Pa furnace alone), spillage over 60 s fails, CO action levels","https://www.efficiencyvermont.com/Media/Default/docs/trade-partners/code-support/2020-RBES-Appendix-RA_CAZ.pdf"];
 SRC.ul2034=["BRK: UL 2034 CO alarm response times (400 ppm in 4–15 min, 150 ppm in 10–50 min, 70 ppm in 60–240 min)","https://www.brkelectronics.com/blogs/installer-corner/what-levels-of-co-cause-an-alarm"];
+SRC.alt=["ACHR News: furnaces must be modified for high altitude (most furnaces derate 4% per 1,000 ft above 2,000 ft; some models 2%; 100 CFH at 5,000 ft is about 80,000 Btu/h)","https://www.achrnews.com/articles/136057-furnaces-must-be-modified-for-high-altitude-applications"];
 SRC.carrierOr=["Carrier 58MXA manual: orifice size and manifold pressure for correct input (20,000 Btu/h per burner, #43–#44 at about 3.5 in. w.c.)","https://www.manualslib.com/manual/1196140/Carrier-58mxa.html?page=34"];
 
 PHOTOS.gas={meter:[gimg("residential gas meter test dial")],sreg:[gimg("gas service regulator residential meter")],tank:[gimg("propane tank second stage regulator")],main:[gimg("black iron gas pipe basement")],
@@ -125,13 +126,13 @@ const GAS={id:"gas",p:"g_",name:"Gas piping and meter",svg:gSvg("g_"),lamps:GLAM
  na(k){return this.S.fuel==="ng"?k==="lpLow":["svcDroop","lockup"].includes(k)},
  parts:{
   meter:{n:"Gas meter",s:"Measures the gas the house uses.",w:"A diaphragm meter. Residential meters are rated around 250 CFH at a 0.5\" w.c. drop. The red test dials turn one revolution per 2 ft³ and per ½ ft³.",
-   y:"Clock it: with only one appliance firing, time one revolution of a test dial. CFH = 3600 × dial size ÷ seconds. Multiply by the heating value for Btu/h. Above about 4,500 ft, many manufacturers derate about 2% per 1,000 ft.",
-   f:"A test dial moving with every appliance off means a leak downstream (or a pilot still burning). A meter too small for added appliances drops pressure at peak demand.",src:["clock"],faults:["leak"]},
+   y:"Clock it: with only one appliance firing, time one revolution of a test dial. CFH = 3600 × dial size ÷ seconds. Multiply by the heating value for Btu/h. Above 2,000 ft the correct input is lower than the plate: most furnaces derate 4% per 1,000 ft of elevation (some models 2%), so at 5,000 ft an 80,000 Btu/h furnace should clock about 64,000. Follow the maker's high-altitude table.",
+   f:"A test dial moving with every appliance off means a leak downstream (or a pilot still burning). A meter too small for added appliances drops pressure at peak demand.",src:["clock","alt"],faults:["leak"]},
   sreg:{n:"Service regulator",s:"Drops street pressure to house pressure.",w:"A spring-and-diaphragm regulator at the meter, vented to outdoors. Typical outlet 7\" w.c. (about ¼ psi).",
    y:"It holds its outlet steady as flow changes, and closes tight (locks up) when nothing is flowing.",f:"Worn: outlet sags at high flow. Not locking up: with no flow the outlet creeps toward street pressure; appliance regulators are rated for only about ½ psi (14\" w.c.).",src:["gasfund"],faults:["svcDroop","lockup"]},
   tank:{n:"Propane tank and regulator",s:"Two-stage propane supply.",w:"First stage at the tank drops tank pressure to about 10 psi; second stage at the house drops it to 11\" w.c.",y:"Propane carries about 2,500 Btu/ft³, 2.5 times natural gas, so the same input needs much less gas flow.",f:"A nearly empty tank on a cold day can't boil enough liquid: pressure sags under load.",src:["gasfund"],faults:["lpLow"]},
   main:{n:"Main gas line",s:"Black iron from the meter to the appliance branches.",w:"Sized with the IFGC tables or equation for the total load and the longest length, usually for a 0.5\" w.c. drop at 7\" supply.",
-   y:"Pressure drop rises about with flow to the 1.85 power: double the load and the drop is about 3.6 times. A 1\" main 40 ft long carries about 330 CFH at a 0.5\" drop.",f:"Undersized for added appliances: everything works alone, but appliances starve when they run together.",src:["ifgc"],faults:["leak"]},
+   y:"Pressure drop rises about with flow to the 1.85 power: double the load and the drop is about 3.6 times. A 1\" main 40 ft long carries about 320 CFH at a 0.5\" drop (Table 402.4(2)).",f:"Undersized for added appliances: everything works alone, but appliances starve when they run together.",src:["ifgc"],faults:["leak"]},
   cock:{n:"Appliance shutoff valves",s:"Quarter-turn valve on each branch.",w:"Handle in line with the pipe is open.",y:"Required within 6 ft of each appliance.",f:"Left partly closed after service: the appliance's inlet pressure drops when it fires (static looks fine).",src:["gasfund"],faults:["cock"]},
   drip:{n:"Sediment traps",s:"Tee with a capped nipple below the appliance branch.",w:"Catches scale, water and debris before the gas valve.",y:"Required at furnaces and water heaters (not usually at ranges or dryers).",f:"Without one, debris plugs the gas valve's inlet screen.",src:["gasfund"],faults:["screen"]},
   furn:{n:"Furnace gas valve",s:"80,000 Btu/h furnace.",w:"Combination gas valve with its own regulator (3.5\" w.c. natural gas, 10\" propane) and inlet and outlet pressure taps.",
@@ -303,7 +304,7 @@ const BURN={id:"burn",p:"b_",name:"Burner and combustion",svg:bSvg("b_"),lamps:B
   chim:{n:"Chimney",s:"Masonry chimney with a liner.",w:"Warm flue gas is lighter than the outdoor air; the taller and hotter the column, the more draft.",
    y:"Draft (Pa) ≈ 3465 × height (m) × (1/T outdoor − 1/T flue), in kelvin, minus friction. Warm outdoor days give the least draft.",f:"A blocked cap or collapsed liner: spillage and CO. An unlined exterior chimney stays cold, drafts poorly and rots from condensate.",src:["caz"],faults:["ventPartial","ventBlock","coldChim"]},
   anal:{n:"Combustion analyzer",s:"Reads the flue gas sample.",w:"Measures O2, CO and temperature, and calculates the rest: CO2 = CO2max × (20.9 − O2) ÷ 20.9, excess air ≈ O2 ÷ (20.9 − O2), CO air-free = CO × 20.9 ÷ (20.9 − O2).",
-   y:"Natural gas atmospheric targets: O2 6–9%, CO2 about 7–8.5% (they move together), CO air-free under 100 ppm (400 is the ANSI ceiling), net stack (flue temperature minus combustion air temperature) about 280–400°F, roughly 350–475°F on the probe in a 70°F room (80% fan-assisted furnaces run about 50°F cooler).",f:"Efficiency is calculated from net stack temperature and O2 (flue loss formula), reported on the gas's higher heating value like US analyzers.",src:["canal","testo"],faults:[]},
+   y:"Natural gas atmospheric targets: O2 6–9%, CO2 about 7–8.5% (they move together), CO air-free under 100 ppm (400 is the ANSI ceiling), net stack (flue temperature minus combustion air temperature) about 270–370°F, roughly 340–440°F on the probe in a 70°F room (80% fan-assisted furnaces run about 100°F cooler: 170–270°F net).",f:"Efficiency is calculated from net stack temperature and O2 (flue loss formula), reported on the gas's higher heating value like US analyzers.",src:["canal","testo"],faults:[]},
   cazm:{n:"CAZ manometer",s:"Basement pressure vs outdoors, in pascals.",w:"Worst case: doors closed, every exhaust fan and the dryer on, furnace blower running.",y:"Limits: −2 Pa for an atmospheric water heater, −3 Pa common-vented, −5 Pa for a natural-draft furnace alone.",f:"More negative than the limit: make-up air or less exhaust before the appliance can be left that way.",src:["caz"],faults:[]},
   coal:{n:"CO alarm",s:"UL 2034 residential alarm.",w:"",y:"It's designed not to sound at low levels: 70 ppm takes 60–240 minutes, 150 ppm 10–50 minutes, 400 ppm 4–15 minutes.",f:"A quiet alarm doesn't mean no CO. Use a low-level meter.",src:["ul2034"],faults:[]},
   fans:{n:"Exhaust fans",s:"Kitchen hood, bath fan and dryer.",w:"Each pulls air out of the house; the same amount leaks back in somewhere, often down the chimney.",y:"Basement pressure ≈ (total exhaust ÷ C)^(1/0.65) Pa, where C comes from the house's leakage at 50 Pa.",f:"",src:["caz"],faults:[]},
@@ -340,14 +341,14 @@ const BURN={id:"burn",p:"b_",name:"Burner and combustion",svg:bSvg("b_"),lamps:B
   const air=1221*Math.pow(Math.max(r,0.05),0.5)*sootK*ventK;
   const need=cfh*fu.air;let lam=need>0?air/need:3;
   // chimney draft and basement pressure
-  const Tst=on?70+(390*Math.pow(Math.max(r,0.05),0.3)*Math.pow(clamp(lam,0.6,4)/1.65,0.15)+(F.soot?70:0)):70;
+  const Tst=on?70+(345*Math.pow(Math.max(r,0.05),0.3)*Math.pow(clamp(lam,0.6,4)/1.65,0.15)+(F.soot?70:0)):70;
   const Tvent=70+(Tst-70)*0.55*Math.min(1,S.warm/90);const To=(V.out-32)/1.8+273.15,Tf=(Tvent-32)/1.8+273.15;
   let draft=Math.max(0,0.4*3465*V.chim*0.3048*(1/To-1/Tf))*(F.coldChim?0.4:1)*(F.ventPartial?0.35:1)*(F.ventBlock?0:1);
   const exh=(S.fans.k?350:0)+(S.fans.b?80:0)+(S.fans.d?150:0);const C=V.tight/Math.pow(50,0.65);
   S.caz=Math.pow(exh/C,1/0.65)+(S.doorOff?3:0);S.draft=draft;
   const net=draft-S.caz;
-  const needD=2*(F.ventPartial?3:1);let spill=on?clamp((needD-net)/5,0,1):0;if(F.ventBlock&&on)spill=1;const hoodSp=spill;if(F.connLoose&&on)spill=Math.max(spill,0.65);
-  const wT=F.coldChim?200:45;if(on&&S.warm<wT&&!F.ventBlock)spill=Math.max(spill,clamp((wT-S.warm)/wT*(F.coldChim?0.5:0.25),0,0.5)*(net<6||F.coldChim?1:0));  // cold-start spillage that should clear
+  const needD=2*(F.ventPartial?3:1);let spill=on?clamp((needD-net)/5,0,1):0;if(F.ventBlock&&on)spill=1;let hoodSp=spill;if(F.connLoose&&on)spill=Math.max(spill,0.65);
+  const wT=F.coldChim?200:45;if(on&&S.warm<wT&&!F.ventBlock){const cs=clamp((wT-S.warm)/wT*(F.coldChim?0.5:0.25),0,0.5)*(net<6||F.coldChim?1:0);spill=Math.max(spill,cs);hoodSp=Math.max(hoodSp,cs)}  // cold-start spillage at the hood that should clear
   S.spill+=(spill-S.spill)*Math.min(1,dt/8);S.hoodSp=(S.hoodSp||0)+(hoodSp-(S.hoodSp||0))*Math.min(1,dt/8);
   S.vit=clamp((S.vit||0)+(on&&S.spill>0.3?dt/900:-dt/300),0,1);lam*=1-0.25*S.spill*S.vit;   // burners slowly breathing their own exhaust
   S.lam=lam;
