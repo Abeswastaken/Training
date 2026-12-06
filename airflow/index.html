@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A 3-ton system with attic ducts and four rooms: static pressure, fan curves, balancing, and what the coil does to the air.">
 <title>Airflow Trainer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -177,7 +178,7 @@ details .group{gap:10px}
 .st{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .gface{fill:var(--paper);stroke:var(--line);stroke-width:2}
 .cht{font-family:var(--body);font-size:9px}.cht:not([fill]){fill:var(--muted)}.cht.onm{fill:#353d42}.vmeter{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;font-size:13px}.vmeter select{flex:1;min-width:0;max-width:100%;font:13px var(--body);padding:6px;border-radius:5px;border:1px solid var(--panel-edge);background:var(--paper);color:var(--ink);min-height:36px}.vmeter output{font-family:var(--mono);font-size:17px;background:#b9c7a8;color:#111;padding:4px 10px;border-radius:4px;min-width:120px;text-align:right;text-transform:none;letter-spacing:0}</style>
-<style>.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:var(--brass,#9a6f1f);text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
+<style>.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
 </head>
 <body>
 <nav class="crumb" aria-label="Breadcrumb"><a href="/">← All trainers</a><span aria-hidden="true">/</span><span>Airflow</span></nav>
@@ -1287,7 +1288,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1308,6 +1309,7 @@ SRC.ecm=["HVAC School: Blowers and how they behave (PSC airflow and watts fall a
 SRC.manD=["Energy Vanguard: Duct design, sizing the ducts (ACCA Manual D velocity limits: supply 900 fpm, return 700 fpm)","https://energyvanguard.com/blog/duct-design-5-sizing-ducts"];
 SRC.heq=["Engineering ToolBox: Air heat equations (sensible 1.08 × CFM × ΔT, latent 0.68 × CFM × Δgrains)","https://engineeringtoolbox.com/cooling-heating-equations-d_747.html"];
 SRC.psy=["Engineering ToolBox: Enthalpy of moist air (0.240 dry air, 0.444 vapor, latent heat of water)","https://www.engineeringtoolbox.com/enthalpy-moist-air-d_683.html"];
+SRC.psylib=["PsychroLib: psychrometric functions from ASHRAE Handbook Fundamentals ch. 1 (saturation pressure, wet bulb, enthalpy)","https://github.com/psychrometrics/psychrolib"];
 SRC.cptEV=["Energy Vanguard: What's the correct airflow for an air conditioner?","https://energyvanguard.com/blog/whats-the-correct-air-flow-for-an-air-conditioner"];
 
 PHOTOS.air={filt:[gimg("furnace filter rack MERV 8 pleated filter")],blow:[gimg("furnace blower wheel squirrel cage dirty")],furn:[gimg("gas furnace upflow cabinet open")],ecoil:[gimg("cased evaporator A coil on furnace")],
@@ -1451,7 +1453,7 @@ ${duct("M164 441 H200",30)}
 ${flow("M235 362 V314 H484","fPl",4)}
 <!-- test ports -->
 <g class="part" data-p="ports" tabindex="0">
- ${[[134,448,"P1"],[184,441,"P2"],[276,366,"P3"],[276,322,"P4"]].map(([x,y,l])=>`<circle class="hl" cx="${x}" cy="${y}" r="4" fill="#ffd34d" stroke="#6b5200"/><text class="cht" x="${x+ (x>200?7:-2)}" y="${y-7}" ${x>200?"":'text-anchor="end"'} font-weight="600">${l}</text>`).join("")}
+ ${[[134,448,"P1"],[184,441,"P2"],[276,366,"P3"],[276,322,"P4"]].map(([x,y,l])=>`<circle class="hl" cx="${x}" cy="${y}" r="4" fill="#ffd34d" stroke="#6b5200"/><text class="cht${l!=="P3"?" onm":""}" x="${x+ (x>200?7:-2)}" y="${y-7}" ${x>200?"":'text-anchor="end"'} font-weight="600">${l}</text>`).join("")}
  <text id="${p}pv1" class="cht" x="128" y="430" text-anchor="middle"></text><text id="${p}pv2" class="cht" x="186" y="420" text-anchor="middle"></text>
  <text id="${p}pv3" class="cht" x="282" y="378"></text><text id="${p}pv4" class="cht" x="282" y="334"></text>
  <rect x="40" y="336" width="92" height="64" rx="7" fill="#f2b632" stroke="#7a5600"/><rect x="48" y="344" width="76" height="28" rx="3" fill="url(#zLcd)" stroke="#6e7f71"/>
@@ -1519,7 +1521,7 @@ const AIR={id:"air",p:"a_",name:"Airflow and ducts",svg:aSvg("a_"),lamps:ALAMP,t
   fanchart:{n:"Blower and system curves",s:"Where the airflow comes from.",w:"Blue: the blower's curve at its current speed (static it can make at each CFM). Red: this duct system's curve, static = K × CFM². The dot is where they cross.",
    y:"A restriction makes the red curve steeper and the dot slides up and left: more static, less air. A faster tap or an ECM raises the blue curve. Fan law 2: double the airflow and static goes up four times.",f:"",src:["fanlaw","ecm"],faults:[]},
   psychart:{n:"Psychrometric chart",s:"Return air, supply air and the coil line.",w:"Dry bulb across the bottom, moisture (grains per pound) up the side, saturation on the curve.",
-   y:"In cooling the line from return (red) to supply (blue) goes down and left: down is moisture removed (latent), left is temperature dropped (sensible). Extended, it points at the coil's apparatus dew point. Sensible = 1.08 × CFM × ΔT, latent = 0.68 × CFM × Δgrains.",f:"",src:["psy","heq"],faults:[]}},
+   y:"In cooling the line from return (red) to supply (blue) goes down and left: down is moisture removed (latent), left is temperature dropped (sensible). Extended, it points at the coil's apparatus dew point. Sensible = 1.08 × CFM × ΔT, latent = 0.68 × CFM × Δgrains.",f:"",src:["psy","heq","psylib"],faults:[]}},
  init(){const V=this.V;return {t:0,dead:null,mode:"cool",fan:"auto",motor:"psc",deep:false,labels:true,calling:false,comp:false,fire:false,blowerOn:false,offT:0,onT:0,delay:0,lim:false,
   T:AROOMS.map(()=>V.set+1),W:PSY.Wrh(V.set+1,0.5),ice:0,q:0,qt:0,r:0,rpm:0,watts:0,K:0,tesp:0,p:[0,0,0,0],flows:[0,0,0,0],leakS:0,leakR:0,Tret:V.set,Wret:0.009,Tsup:V.set,Wsup:0.009,Te:45,adp:55,wet:false,
   sens:0,lat:0,heatOut:0,ang:0,off:0,Treg:[],logs2:{}}},
@@ -2004,7 +2006,7 @@ function renderParts(){const sim=cur;
 function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k)+(k==="rv"&&typeof rvToggle==="function"?rvToggle():"");let h=im?im+`<div class="illNote">Drawing of a typical part. Photo search link below.</div><h4>Where it is</h4>`+thumb(k,"thumb"):thumb(k,"thumb");
   h+=`<h4>What it is</h4><p>${d.w}</p><h4>In the system</h4><p>${d.y}</p>`;
   if(d.f)h+=`<h4>When it goes wrong</h4><p>${d.f}</p>`;
-  if(d.faults.length)h+=`<h4>Simulate a failure</h4><div class="checks">${d.faults.map(f=>`<label><input type="checkbox" data-f="${f}"> ${sim.faults.find(x=>x[0]===f)[1]}</label>`).join("")}</div>`;
+  if(d.faults.length)h+=`<h4>Simulate a failure</h4><div class="checks">${d.faults.map(f=>`<label><input type="checkbox" data-f="${f}"> ${(sim.faults.find(x=>x[0]===f)||[f,f])[1]}</label>`).join("")}</div>`;
   const ph=(PHOTOS[sim.id][k]||[]);
   if(ph.length)h+=`<h4>See it</h4><ul>${ph.map(([l,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${l}</a></li>`).join("")}</ul>`;
   if(d.src.length)h+=`<h4>Sources</h4><ul>${d.src.map(s=>`<li><a href="${SRC[s][1]}" target="_blank" rel="noopener">${SRC[s][0]}</a></li>`).join("")}</ul>`;

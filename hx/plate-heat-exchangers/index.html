@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="How a gasketed plate exchanger is built, why it gets so close, and how to find fouling, plugging and gasket leaks.">
 <title>Plate heat exchangers | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1525,7 +1526,7 @@ const steps=[
    s+=HXK.pipe("M210 250 H300",HXK.tc(R.Tc),8)+HXK.pipe("M300 160 H250 V130 H220",HXK.tc(R.Tco),8);
    s+=K.lbl(250,230,"TOWER",{size:11})+HXK.t(255,272,R.Tc,{size:13})+HXK.t(262,124,R.Tco,{size:13,a:"start"});
    s+=`<rect x="540" y="130" width="140" height="150" rx="6" fill="url(#zCab)" stroke="${HXK.SE}"/><rect x="565" y="150" width="90" height="110" fill="url(#zFins)" stroke="${HXK.SE}"/>`+K.lbl(610,300,"AIR HANDLER COIL",{size:13});
-   s+=HXK.pipe("M410 160 H565",HXK.tc(R.Tho),8)+HXK.pipe("M565 250 H410",HXK.tc(R.Th),8)+K.lbl(488,148,"SUPPLY "+Math.round(R.Tho)+"°F",{size:13})+K.lbl(488,240,"RETURN "+Math.round(R.Th)+"°F",{size:13});
+   s+=HXK.pipe("M565 160 H410",HXK.tc(R.Th),8)+HXK.pipe("M410 250 H565",HXK.tc(R.Tho),8)+K.lbl(488,148,"RETURN "+Math.round(R.Th)+"°F",{size:13})+K.lbl(488,240,"SUPPLY "+Math.round(R.Tho)+"°F",{size:13});
    return s+K.tag(355,90,"APPROACH "+K.f1(R.appr)+"°F",{fill:"var(--brass)"})+K.txt(360,360,"chillers off: the tower does the cooling through the plate exchanger")}},
  {t:"Fouling and plugging",
   body:`<p>The channels are only about 1/8 inch deep. Two things go wrong:</p><ul><li><b>Fouling</b>: scale, slime and mud coat the plates over months. Approach creeps up <b>and</b> pressure drop creeps up.</li><li><b>Plugging</b>: leaves, scale chips or debris jam the port and channel entries. Pressure drop jumps.</li></ul><p>Keep a <b>strainer</b> ahead of both sides, especially the tower side. Trend approach and pressure drop at the same flow so you see it coming.</p>`,
@@ -1578,7 +1579,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");

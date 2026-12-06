@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Line length and height limits, flares and torque, pressure test and vacuum to 500 microns, and the charge adder for long line sets.">
 <title>Install: line set, flares, vacuum and added charge | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1520,7 +1521,7 @@ MS.solve=S=>{const n=S.ref,heat=S.mode==="heat"&&!S.defrost,act=[];for(let i=0;i
  for(let k=0;k<45;k++){
   cy=RF.cycle(n,{Te,Tc,sh,sc,eff});const ve=Math.max(0.45,1-0.05*(cy.Pd/cy.Ps-1));mdot=disp*S.Hz*ve/cy.v1*inj;
   const mref=disp*60*0.9/0.45,dP=Math.max(30,cy.Pd-cy.Ps);req=200*(mdot/mref)*Math.sqrt(250/dP)/liqF;
-  const avail=f==="eevC"?45:f==="eevO"?480:Math.min(480,req*(1/kinkF));steps=avail;const effSteps=avail*kinkF;
+  const avail=f==="eevC"?45:f==="eevO"?Math.max(480,req*1.8):Math.min(480,req*(1/kinkF));steps=Math.min(480,avail);const effSteps=avail*kinkF;
   fe=Math.min(1,effSteps/req);const over=effSteps/req;
   const shN=fe<1?8+(1-fe)*55:over>1.25?Math.max(0,8-(over-1)*22):8;sh+=0.3*(shN-sh);
   const scN=Math.max(0,Math.min(25,8+(c-1)*55+(f==="kink"?7:0)+(fe<1&&c>=0.85?(1-fe)*14:0)));sc+=0.3*(scN-sc);
@@ -1600,7 +1601,7 @@ MS.scene=(S,R,o={})=>{const n=S.heads,heat=S.mode==="heat"&&!S.defrost,sens=MS.s
  s+=`<rect x="560" y="0" width="340" height="470" fill="#d6e6f2"/><rect x="560" y="470" width="340" height="50" fill="#8c9a6a"/><rect x="0" y="470" width="560" height="50" fill="url(#zTan)"/>`;
  const top=14,H=456/n,run=S.Hz>0&&!S.code&&!S.defrost;
  for(let i=0;i<n;i++){const y=top+i*H,on=S.on[i]&&run,fed=R.fed&&R.fed.includes(i),hh=H-8;
-  const supply=heat?(R.Tc||S.tin[i])-12:(R.Te||S.tin[i])+12;
+  const supply=heat?(R.Tc||S.tin[i])-12:Math.min((R.Te||S.tin[i])+12,S.tin[i]-10,64);
   s+=`<rect x="20" y="${y}" width="540" height="${hh}" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`;
   // room details: window and floor line, plus a couch when there's room for it
   if(hh>120){const wy=y+Math.min(70,hh*0.28),wh=Math.min(120,hh*0.4);s+=`<rect x="48" y="${wy}" width="110" height="${wh}" fill="#d6e6f2" stroke="#8d969c" stroke-width="3"/><path d="M103 ${wy} V${wy+wh} M48 ${wy+wh/2} H158" stroke="#8d969c" stroke-width="2"/>`}
@@ -1655,7 +1656,7 @@ MSK.box=(x,y,w,h,t,sub,col)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"
 const PRE=25,RATE=0.2,BASE=40;
 const decay=(kind,t)=>{if(t<=20)return Math.max(300,25000*Math.exp(-t/2.6));const v=Math.max(300,25000*Math.exp(-20/2.6));const d=t-20;return kind==="tight"?v+180*(1-Math.exp(-d/3)):kind==="wet"?v+1400*(1-Math.exp(-d/4)):v+95*d};
 const steps=[
- {t:"Plan the line set",body:`<p>Every model's install manual gives three numbers. Check them before you drill:</p><ul><li><b>Maximum line length</b> (often 50 to 100 ft for a single head).</li><li><b>Maximum height</b> between the head and the outdoor unit.</li><li><b>Pre-charged length</b>: the factory charge covers this much line set, commonly <b>25 ft</b> (some brands 49 ft or 7.5 m).</li></ul><p>Keep bends gentle (use a bender, never kink it), keep both lines insulated, and slope the drain down. Leave a short loop, not a coil of extra line: a coil of excess tubing holds oil and refrigerant.</p>`,
+ {t:"Plan the line set",body:`<p>Every model's install manual gives three numbers. Check them before you drill:</p><ul><li><b>Maximum line length</b> (often 50 to 100 ft for a single head).</li><li><b>Maximum height</b> between the head and the outdoor unit.</li><li><b>Pre-charged length</b>: the factory charge covers this much line set, commonly <b>25 ft</b> (7.5 m). Mitsubishi's MUZ-GS15, for example: 65 ft max length, 40 ft max height, 25 ft pre-charged.</li></ul><p>Keep bends gentle (use a bender, never kink it), keep both lines insulated, and slope the drain down. Leave a short loop, not a coil of extra line: a coil of excess tubing holds oil and refrigerant.</p>`,
   draw:()=>{let s=MS.defs()+`<rect x="40" y="40" width="300" height="320" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><rect x="0" y="360" width="720" height="20" fill="#8c9a6a"/>`+MS.headSVG(120,70,1,{on:true,sp:72});
    s+=`<path d="M310 100 H405 V300 H470" stroke="#1b1f22" stroke-width="7" fill="none" stroke-linejoin="round"/><rect x="470" y="250" width="200" height="110" rx="6" fill="url(#zCab)" stroke="#5f686d" stroke-width="2"/><circle cx="540" cy="305" r="40" fill="#2a2f33"/>`;
    s+=`<path d="M430 100 V300" stroke="#c06a2a" stroke-width="2" stroke-dasharray="5 4"/>`+K.lbl(440,160,"HEIGHT",{a:"start",fill:"#c06a2a"})+K.txt(440,182,"check the max",{a:"start"});
@@ -1664,9 +1665,9 @@ const steps=[
  {t:"Flares: cut, ream, flare, torque",body:`<p>Most mini-split leaks are at the flares. A good one is the difference between a 20-year install and a callback.</p><ol><li>Cut square with a tube cutter (not a hacksaw).</li><li><b>Ream</b> the burr off, holding the tube down so chips fall out.</li><li>Slide the flare nut on <b>before</b> flaring.</li><li>Make a 45° flare with an eccentric (orbital) flaring tool. The face should be smooth, even and round, with no cracks.</li><li>Put a drop of refrigerant oil on the back of the flare (if the manufacturer allows), line it up straight and torque it with a <b>torque wrench</b> and a backup wrench.</li></ol>`,
   draw:()=>{let s=`<path d="M60 160 H300 L340 120 V280 L300 240 H60" fill="#e8c36a" stroke="#8c6a1c" stroke-width="3"/><path d="M60 180 H290 L318 152 V248 L290 220 H60" fill="#f6f2ea"/>`+K.lbl(200,108,"45° FLARE, SMOOTH AND ROUND",{size:14})+K.txt(320,300,"no cracks, no burrs, centered");
    s+=`<rect x="420" y="60" width="270" height="250" rx="8" fill="var(--paper)" stroke="var(--panel-edge)"/>`+K.lbl(434,88,"TYPICAL FLARE TORQUE",{a:"start"});
-   [["1/4 in.","10 to 13 ft·lb"],["3/8 in.","24 to 30 ft·lb"],["1/2 in.","36 to 45 ft·lb"],["5/8 in.","45 to 57 ft·lb"]].forEach((r,i)=>{s+=K.lbl(440,130+i*40,r[0],{a:"start",size:16})+K.txt(540,130+i*40,r[1],{a:"start"})});
+   [["1/4 in.","10 to 13 ft·lb"],["3/8 in.","24 to 30 ft·lb"],["1/2 in.","36 to 45 ft·lb"],["5/8 in.","45 to 58 ft·lb"]].forEach((r,i)=>{s+=K.lbl(440,130+i*40,r[0],{a:"start",size:16})+K.txt(540,130+i*40,r[1],{a:"start"})});
    return s+K.txt(555,294,"use the value in YOUR manual",{fill:"var(--bad)"})}},
- {t:"Pressure test, then vacuum to 500 microns",body:`<p>With the service valves still closed, test the line set and head:</p><ol><li><b>Nitrogen pressure test</b> to the pressure in the install manual. Soap every flare. Let it stand; a falling gauge means a leak.</li><li>Release the nitrogen and pull a <b>vacuum</b> with a micron gauge at the far end of the hoses (core tools and large hoses help a lot).</li><li>Pull down to <b>500 microns</b> or lower (some manufacturers ask for 300 or 250).</li><li><b>Decay test</b>: valve off the pump and watch. It should stay under about 1,000 microns for 10 minutes.</li></ol>`,
+ {t:"Pressure test, then vacuum to 500 microns",body:`<p>With the service valves still closed, test the line set and head:</p><ol><li><b>Nitrogen pressure test</b> to the pressure in the install manual. Soap every flare. Let it stand; a falling gauge means a leak.</li><li>Release the nitrogen and pull a <b>vacuum</b> with a micron gauge at the far end of the hoses (core tools and large hoses help a lot).</li><li>Pull down to <b>500 microns</b> or lower (some manufacturers ask for 300 or 250).</li><li><b>Decay test</b>: valve off the pump and watch. It should rise a little, level off and stay under about 1,000 microns for 10 minutes. Some manuals are stricter: Mitsubishi asks for 500 microns held for an hour.</li></ol>`,
   draw:()=>{const xs=[...Array(81)].map((_,i)=>i*0.5);return K.chart({x:90,y:40,w:540,h:280,X:[0,40],Y:[0,3000],xt:[0,10,20,30,40],xf:v=>v+" min",yt:[0,500,1000,1500,2000,2500,3000],title:"MICRON GAUGE DURING THE DECAY TEST",xl:"time",yl:"microns",
    vlines:[{x:20,c:"var(--ink)",lbl:"pump valved off"}],bands:[{y0:0,y1:500,c:"#2f8f3a",lbl:"target"}],
    series:[{pts:xs.map(t=>[t,decay("tight",t)]),c:"#2f8f3a",lbl:"tight and dry: levels off",lblAt:38,dy:-10},{pts:xs.map(t=>[t,decay("wet",t)]),c:"#2f6fd6",lbl:"moisture: rises, then levels high",lblAt:39,dy:24},{pts:xs.map(t=>[t,decay("leak",t)]),c:"#c0392b",lbl:"leak: keeps climbing",lblAt:33,dy:-14}]})}},
@@ -1691,7 +1692,7 @@ window.LESSON={id:"ms-install",sec:"Mini-splits",secHref:"/mini-split/",title:"I
  job:K.job({steps:["Check the manual: max length, max height, pre-charged length and the adder per foot.","Mount the head level with a slight drain slope; core a 3 in. hole sloped outside.","Run the line set with gentle bends, insulation on both lines.","Make flares with an eccentric tool, torque with a torque wrench and backup.","Nitrogen test, soap the flares.","Vacuum to 500 microns or lower; decay test under about 1,000 for 10 minutes.","Weigh in any added charge. Open liquid then gas valves fully; caps on.","Test run in cooling: drain, airflow, EEV click, readings at fixed speed."],stepsT:"Install checklist",
   safety:["Nitrogen through a regulator only, never straight from the cylinder.","A2L refrigerants (R-32, R-454B) are mildly flammable: no ignition sources near a leak, use A2L-rated tools."],
   mistakes:["Overtightening flares (cracks them) or guessing the torque.","Pulling a vacuum through the Schrader cores and small hoses: slow and misleading.","Coiling extra line set behind the unit.","Adding charge by gauges instead of weighing in the adder."]}),
- sources:[["SupplyHouse: how to install a ductless mini-split system","https://blog.supplyhouse.com/how-to-install-a-ductless-mini-split-system/"],["The Engineering Mindset: heat pumps explained","https://theengineeringmindset.com/heat-pumps-explained/"],["US DOE Energy Saver: ductless mini-split heat pumps","https://www.energy.gov/energysaver/ductless-mini-split-heat-pumps"]]};
+ sources:[["SupplyHouse: how to install a ductless mini-split system","https://blog.supplyhouse.com/how-to-install-a-ductless-mini-split-system/"],["Mitsubishi Electric MUZ-GS15NAHZ / MSZ-GS15NA installation manual (line limits, 0.22 oz/ft over 25 ft, flare torque, vacuum)","https://gotductless.com/cdn/shop/files/MUZ-GS15NAHZ_MSZ-GS15NA_Installation_Manual.pdf"],["Mitsubishi Electric MXZ-2F52VG installation manual (flare torque table)","https://www.mitsubishielectric.com.au/wp-content/uploads/2022/02/Installation_Manual-MXZ-2F52VG_IM_VG79Y196H02.pdf"],["Daikin Comfort split system installation manual IM-IOD-4064A (500 micron evacuation, 10 min decay test, liquid valve first)","https://daikincomfort.com/docs/default-source/dh5se/im-iod-4064a.pdf"],["The Engineering Mindset: heat pumps explained","https://theengineeringmindset.com/heat-pumps-explained/"],["US DOE Energy Saver: ductless mini-split heat pumps","https://www.energy.gov/energysaver/ductless-mini-split-heat-pumps"]]};
 })();
 
 })();
@@ -1703,7 +1704,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
