@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="How a gun burner fires, why nozzle flow goes with the square root of pump pressure, what the cad cell reads in light and dark, and the primary control&#x27;s safety timing.">
 <title>Oil burner: nozzle, pump pressure, CAD cell | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1695,7 +1696,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");

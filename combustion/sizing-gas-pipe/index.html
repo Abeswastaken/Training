@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Turn appliance Btu/h into cubic feet per hour, measure the longest run, and read the code table so every appliance gets its pressure at full fire.">
 <title>Sizing gas pipe | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1473,9 +1474,9 @@ CK.minDraft=t=>t<10?-2.5:t>90?-0.5:t/40-2.75;      // Pa, Vermont RBES Table RA3
 CK.LIMITS=[["Atmospheric water heater (Cat I, draft hood)",-2],["Furnace or boiler common-vented with an atmospheric water heater",-3],["Furnace or boiler alone (Cat I or II)",-5],["Fan-assisted furnace common-vented with a water heater",-5],["Induced-draft or power-vented appliance alone",-15],["Sealed combustion / direct vent (Cat IV)",-50]];
 CK.cazPa=(exh,cfm50)=>exh<=0?0:Math.pow(exh/(cfm50/Math.pow(50,0.65)),1/0.65);
 /* bar scale of CAZ pressure vs limit */
-CK.paScale=(x,y,w,pa,lim,o={})=>{const mn=o.min??-16,X=v=>x+(v-mn)/(0-mn)*w;let g=`<rect x="${x}" y="${y}" width="${w}" height="22" rx="4" fill="var(--paper)" stroke="var(--panel-edge)"/><rect x="${X(lim)}" y="${y}" width="${x+w-X(lim)}" height="22" rx="4" fill="var(--ok)" opacity=".25"/><rect x="${x}" y="${y}" width="${X(lim)-x}" height="22" rx="4" fill="var(--bad)" opacity=".18"/>`;
+CK.paScale=(x,y,w,pa,lim,o={})=>{const mn=o.min??-16,X=v=>x+(v-mn)/(0-mn)*w,off=lim<mn,XL=X(Math.max(lim,mn));let g=`<rect x="${x}" y="${y}" width="${w}" height="22" rx="4" fill="var(--paper)" stroke="var(--panel-edge)"/><rect x="${XL}" y="${y}" width="${x+w-XL}" height="22" rx="4" fill="var(--ok)" opacity=".25"/><rect x="${x}" y="${y}" width="${XL-x}" height="22" rx="4" fill="var(--bad)" opacity=".18"/>`;
  for(let v=mn;v<=0;v+=o.step||2)g+=`<path d="M${X(v)} ${y+22} v6" stroke="var(--muted)"/>`+K.txt(X(v),y+44,v);
- g+=`<path d="M${X(lim)} ${y-8} V${y+30}" stroke="var(--bad)" stroke-width="2.4" stroke-dasharray="4 3"/>`+CK.L(X(lim),y+64,"LIMIT "+lim+" PA",{fill:"var(--bad)",size:12});
+ if(!off)g+=`<path d="M${X(lim)} ${y-8} V${y+30}" stroke="var(--bad)" stroke-width="2.4" stroke-dasharray="4 3"/>`+CK.L(X(lim),y+64,"LIMIT "+lim+" PA",{fill:"var(--bad)",size:12});else g+=CK.L(x,y+64,"LIMIT "+lim+" PA, OFF THIS SCALE",{a:"start",fill:"var(--bad)",size:12});
  const pv=Math.max(mn,Math.min(0,pa));g+=`<path d="M${X(pv)} ${y-2} l-8 -14 h16 z" fill="var(--ink)"/>`+(o.lbl!==false?CK.L(X(pv),y-22,(pa<=mn?"< ":"")+K.f1(pa)+" PA",{size:13}):"");
  return g};
 
@@ -1590,7 +1591,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");

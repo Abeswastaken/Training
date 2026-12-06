@@ -2,10 +2,11 @@
 SRC.r7184=["Honeywell R7184 oil primary guide 69-1384: 15 s valve-on delay, 15/30/45 s lockout, 10 s ignition carryover, 60 s recycle, restricted lockout after 3, cad cell under 1600 Ω","https://inspectapedia.com/heat/Honeywell-R7184-Guide-69-1384.pdf"];
 SRC.oilsys=["HVAC Excellence study guide: oil burners, pumps, nozzles, electrodes, cad cells and combustion benchmarks","https://open-exam-prep.com/study-guides/hvac-excellence/electric-oil-hydronics/oil-heating-systems"];
 SRC.suntec=["Suntec A2VA-7116 pump bulletin: 100–200 psi, factory 100 psi, 6 in. Hg max vacuum single pipe, 12 in. Hg two pipe","https://image.stockpileexpress.com/ProductInfo/A2-VA-7116-B20_Ed4-jan2020.pdf"];
-SRC.nora=["NORA combustion analysis chart: smoke 0, CO2 12–13%, O2 3–5%, overfire -0.01 to -0.02, breech -0.02 to -0.04 in. w.c., net stack 350–500°F","https://learning.noraweb.org/wp-content/uploads/2026/06/NORA-Combustion-Analysis-chart-2.pdf"];
+SRC.nora=["NORA combustion analysis chart: smoke 0, CO2 12–13%, O2 3–5%, CO under 50 ppm (0–10 ideal), efficiency 84–88%, overfire -0.01 to -0.02, breech -0.02 to -0.04 in. w.c., net stack 350–500°F","https://learning.noraweb.org/wp-content/uploads/2026/06/NORA-Combustion-Analysis-chart-2.pdf"];
 SRC.testoOil=["Testo 300 manual: flue gas loss qA = (flue − air temp) × (A2 ÷ (21 − O2) + B); light fuel oil A2 0.68, B 0.007, CO2max 15.4%","https://www.manualslib.com/manual/1286672/Testo-300-Xxl.html?page=77"];
 SRC.puff=["InspectAPedia: oil burner puffbacks (unburned oil in the chamber, repeated resets, dripping nozzle, failing pump cutoff, draft)","https://inspectapedia.com/heat/Oil_Burner_Puffbacks.htm"];
 SRC.l4064=["Resideo L4064B fan and limit control: fan on 125°F, fan off 100°F, limit 200°F","https://www.supplyhouse.com/Resideo-L4064B2236-Fan-and-Limit-Controller-w-125-F-Fan-on-100-F-Fan-off-200-F-High-Limit-8-Insertion-L4064B2236"];
+SRC.l4064i=["Honeywell L4064 fan and limit control instructions (limit factory set 200°F; fan on/off set to the furnace maker's values)","https://inspectapedia.com/heat/Honeywell_L4064_Fan_Limit_Switch.pdf"];
 SRC.baro=["InspectAPedia: draft regulators (barometric dampers) on oil-fired equipment","https://inspectapedia.com/heat/Draft_Regulators.php"];
 
 PHOTOS.oil={primary:[gimg("Honeywell R7184 oil primary control")],cad:[gimg("oil burner cad cell")],igniter:[gimg("Beckett oil burner electronic igniter")],nozzle:[gimg("oil burner nozzle 0.65 80 A")],
@@ -85,7 +86,7 @@ ${zTstat(720,230,44,50,p+"tstatTxt",p+"tstatLamp","70")}
  <text class="valD" fill="#1d2327" id="${p}hxTxt" x="290" y="176" text-anchor="middle">HX 70°F</text>
 </g>
 <!-- flue to the chimney, draft regulator -->
-<text class="val" id="${p}brTxt" x="410" y="122" font-size="9" text-anchor="end">Breech 0.00"</text>
+<text class="valD" fill="#1d2327" id="${p}brTxt" x="410" y="122" font-size="9" text-anchor="end">Breech 0.00"</text>
 <path d="M384 150 H458" stroke="#4d555a" stroke-width="20"/><path d="M384 150 H458" stroke="url(#zSteelH)" stroke-width="17"/>
 <path id="${p}fgas" class="air" d="M388 150 H470" stroke="#c4cacf"/>
 <g class="part" data-p="baro" tabindex="0">
@@ -120,6 +121,13 @@ ${zTstat(720,230,44,50,p+"tstatTxt",p+"tstatLamp","70")}
 <!-- burner -->
 <g class="part" data-p="burner" tabindex="0">
  <rect x="112" y="254" width="96" height="26" rx="3" fill="url(#zSteelH)" stroke="#4d555a"/>
+ <!-- cutaway window: the nozzle line, nozzle adapter and electrodes inside the air tube -->
+ <path d="M146 256 L150 255 H202 V279 H150 L146 278 L148 270 L145 263 Z" fill="#1d2124" stroke="#4d555a" stroke-width=".8"/>
+ <path d="M148 267.5 H190" stroke="#b87333" stroke-width="2.6"/><path d="M148 266.6 H190" stroke="rgba(255,255,255,.35)" stroke-width=".8"/>
+ <rect x="189" y="263" width="8" height="9" rx="1" fill="url(#zBrass)" stroke="#6a4a12" stroke-width=".6"/>
+ <rect x="168" y="257" width="4" height="10" fill="#7d868c" stroke="#3b4247" stroke-width=".5"/>
+ <path d="M204 255.5 V258 M204 276 V278.5" stroke="#9aa1a8" stroke-width="2"/>
+ <text class="tag" x="166" y="291" text-anchor="end" fill="var(--muted)" font-size="7">CUTAWAY</text>
  <rect x="36" y="248" width="34" height="40" rx="8" fill="url(#zMotor)" stroke="#111"/>${[0,1,2].map(i=>`<rect x="40" y="${254+i*10}" width="26" height="3" rx="1.5" fill="#0e1a26" opacity=".7"/>`).join("")}
  <circle class="hl" cx="94" cy="268" r="28" fill="url(#zPlasticDk)" stroke="#111" filter="url(#zShadow)"/>
  <path id="${p}band" d="M76 268 A18 18 0 0 1 94 250" stroke="#c4cacf" stroke-width="5" fill="none"/>
@@ -134,9 +142,10 @@ ${zTstat(720,230,44,50,p+"tstatTxt",p+"tstatLamp","70")}
  <rect class="hl" x="196" y="262" width="10" height="8" rx="1" fill="url(#zBrass)" stroke="#6a4a12"/>
 </g>
 <g class="part" data-p="electrodes" tabindex="0">
- <path d="M150 258 H206 M150 262 H206" stroke="#c4cacf" stroke-width="2"/>
- <rect class="hl" x="186" y="252" width="22" height="14" fill="transparent" stroke="none"/>
- <path id="${p}spark" d="M206 258 l4 1 -3 2 4 1" stroke="#9fd0ff" stroke-width="1.6" fill="none" opacity="0"/>
+ <rect x="152" y="256.6" width="34" height="3.2" rx="1.5" fill="#f2efe6" stroke="#8f887a" stroke-width=".5"/><rect x="152" y="260.8" width="34" height="3.2" rx="1.5" fill="#f2efe6" stroke="#8f887a" stroke-width=".5"/>
+ <path d="M186 258.2 H204 L208.6 259.6 M186 262.4 H204 L208.6 261.2" stroke="#c4cacf" stroke-width="1.3" fill="none"/>
+ <rect class="hl" x="186" y="252" width="24" height="14" fill="transparent" stroke="none"/>
+ <path id="${p}spark" d="M208 257.6 l3.2 1.4 -2.6 1 3 1.6" stroke="#9fd0ff" stroke-width="1.6" fill="none" opacity="0"/>
 </g>
 <g class="part" data-p="igniter" tabindex="0">
  <rect class="hl" x="72" y="230" width="66" height="16" rx="2" fill="url(#zPlasticDk)" stroke="#000" filter="url(#zShadow)"/>
@@ -157,7 +166,7 @@ ${zTstat(720,230,44,50,p+"tstatTxt",p+"tstatLamp","70")}
 <g class="part" data-p="pump" tabindex="0">
  <rect class="hl" x="74" y="294" width="40" height="24" rx="5" fill="url(#zAlu)" stroke="#4d555a" filter="url(#zShadow)"/>
  <circle cx="128" cy="314" r="10" fill="#f4f4f0" stroke="#4d555a"/><path id="${p}pNeedle" d="M128 314 L120 318" stroke="#d23a26" stroke-width="1.6"/>
- <text class="val" id="${p}psiTxt" x="140" y="330" font-size="10">0 psi</text>
+ <text class="val" id="${p}psiTxt" x="104" y="333" font-size="10" text-anchor="middle">0 psi</text>
 </g>
 
 <!-- oil supply -->
@@ -170,7 +179,7 @@ ${zTstat(720,230,44,50,p+"tstatTxt",p+"tstatLamp","70")}
 <g class="part" data-p="ofilter" tabindex="0">
  <rect class="hl" x="140" y="362" width="20" height="22" rx="3" fill="url(#zSteel)" stroke="#4d555a" filter="url(#zShadow)"/>
  <rect id="${p}ofDirt" x="142" y="372" width="16" height="10" fill="#5a4a2a" opacity="0"/>
- <text class="zt" x="150" y="396" text-anchor="middle">FILTER</text>
+ <text class="tag" x="150" y="396" text-anchor="middle" fill="var(--muted)">FILTER</text>
 </g>
 <g class="part" data-p="tank" tabindex="0">
  <rect class="hl" x="10" y="398" width="150" height="58" rx="26" fill="#5f686d" stroke="#2a2f33" stroke-width="1.5" filter="url(#zShadow)"/>
@@ -254,15 +263,15 @@ const OIL={id:"oil",p:"o_",name:"Oil furnace",svg:oSvg("o_"),lamps:OLAMP,txvOnly
    f:"Stuck open: weak draft over the fire, smoke and puffs. Spilling flue gas past it on startup means a draft or chimney problem.",src:["baro","nora"],faults:["baro"]},
   chimney:{n:"Chimney",s:"Creates the draft that pulls flue gas out.",w:"Hot flue gas rises; a lined masonry chimney here.",y:"A warm chimney pulls harder than a cold one.",f:"Blocked (debris, collapsed liner, animal nest): positive pressure over the fire, heavy smoke and carbon monoxide pushed back into the basement.",src:["baro","nora"],faults:["chimney"]},
   fanlimit:{n:"Fan and limit control",s:"Starts the blower when the furnace is hot and stops the burner if it overheats.",w:"A bimetal coil probe in the plenum with a dial (Honeywell L4064 style).",
-   y:"Fan on at about 125°F, fan off at about 100°F, limit opens at about 200°F and cuts the burner. The blower keeps running while the limit is open.",f:"Repeated limit trips mean low airflow (filter, blower, capacitor) or overfiring. A limit that fails closed removes the last protection.",src:["l4064"],faults:["limitFail"]},
+   y:"Fan on at about 125°F, fan off at about 100°F, limit opens at about 200°F and cuts the burner. The blower keeps running while the limit is open.",f:"Repeated limit trips mean low airflow (filter, blower, capacitor) or overfiring. A limit that fails closed removes the last protection.",src:["l4064","l4064i"],faults:["limitFail"]},
   blower:{n:"Blower",s:"Moves house air across the heat exchanger.",w:"A squirrel-cage wheel and PSC motor.",y:"",f:"No blower: the limit trips over and over.",src:["l4064"],faults:["blower"]},
   bcap:{n:"Blower run capacitor",s:"Helps the PSC blower motor run.",w:"",y:"",f:"Weak: the blower runs slow and the limit trips.",src:[],faults:[]},
   afilter:{n:"Air filter",s:"Cleans the return air.",w:"",y:"",f:"Dirty: low airflow, high temperature rise, limit trips.",src:[],faults:["afilter"]},
   analyzer:{n:"Combustion analyzer",s:"What a combustion test reads in the flue pipe.",w:"Smoke from a smoke pump and paper (Bacharach scale 0–9), CO2 or O2, CO, net stack temperature, and the calculated efficiency.",
-   y:"Targets for a modern flame-retention burner (NORA): smoke 0, CO2 about 11.5–13%, O2 about 3–5%, CO under 100 ppm (ideally under 50), net stack 350–500°F, efficiency about 82–86% (US analyzers report it on the oil's higher heating value). Check smoke first, then set air for the CO2.",
+   y:"Targets for a modern flame-retention burner (NORA): smoke 0, CO2 about 11.5–13%, O2 about 3–5%, CO under 50 ppm (ideally under 10), net stack 350–500°F, efficiency about 84–88% (82–90% acceptable; US analyzers report it on the oil's higher heating value). Check smoke first, then set air for the CO2.",
    f:"High smoke: not enough air, poor atomization (low pressure, bad nozzle) or poor draft. High CO with low smoke: too little air or flame impingement.",src:["nora","oilsys","testoOil"],faults:[]},
   tstat:{n:"Thermostat",s:"Calls for heat when the house is cool.",w:"",y:"",f:"",src:[],faults:[]},
-  coalarm:{n:"CO alarm",s:"Warns the people in the house about carbon monoxide.",w:"A UL 2034 listed alarm.",y:"",f:"A dead battery means no warning.",src:[],faults:["coDead"]},
+  coalarm:{n:"CO alarm",s:"Warns the people in the house about carbon monoxide.",w:"A UL 2034 listed alarm: it must sound within 1 to 4 hours at 70 ppm and within 4 to 15 minutes at 400 ppm.",y:"",f:"A dead battery means no warning.",src:["ul2034"],faults:["coDead"]},
   house:{n:"House",s:"Where the heat goes.",w:"",y:"Colder outdoors means longer burner run times.",f:"",src:[],faults:[]}},
  init(){const V=this.V;return {t:0,dead:null,Troom:V.set-2,mode:"heat",fan:"auto",calling:false,st:"idle",tm:0,lockCount:0,lock:false,rlock:false,recycles:0,
   mot:false,ign:false,valve:false,flame:false,gph:0,pumpP:0,vac:0,cadR:50000,proven:false,pool:0,soot:0,tank:120,air:false,emptied:false,motorTripped:false,ignDelay:0,
@@ -420,7 +429,7 @@ const OIL={id:"oil",p:"o_",name:"Oil furnace",svg:oSvg("o_"),lamps:OLAMP,txvOnly
   // gauges
   at(p+"pNeedle","transform",`rotate(${(S.pumpP/200*240).toFixed(0)} 128 314)`);txt(p+"psiTxt",`${f0(S.pumpP)} psi`);
   at(p+"vNeedle","transform",`rotate(${(S.vac/30*240).toFixed(0)} 52 330)`);txt(p+"vacTxt",`${S.vac.toFixed(1)}" Hg`);at(p+"vacTxt","fill",S.vac>6?"var(--bad)":"var(--ink)");
-  txt(p+"cadTxt",S.cadR>=20000?"dark":`${f0(S.cadR)} Ω`);at(p+"cadTxt","fill",S.flame&&S.cadR>=1600?"#c0281c":"#1d2327");
+  txt(p+"cadTxt",S.cadR>=20000?"dark":`${f0(S.cadR)} Ω`);at(p+"cadTxt","fill",S.flame&&S.cadR>=1600?"var(--bad)":"var(--ink)");
   txt(p+"brTxt",`Breech ${S.breech.toFixed(3)}"`);txt(p+"ofTxt",`Overfire ${S.over>0?"+":""}${S.over.toFixed(3)}"`);at(p+"ofTxt","fill",S.over>-0.005?"#c0281c":"#1d2327");
   txt(p+"hxTxt",`HX ${f0(S.Thx)}°F`);txt(p+"plTxt",`${f0(S.Tpl)}°F`);
   const tl=S.tank/275;at(p+"oilLvl","height",(32*clamp(tl/0.73,0,1)).toFixed(1));at(p+"oilLvl","y",(452-32*clamp(tl/0.73,0,1)).toFixed(1));txt(p+"tankTxt",`${f0(S.tank)} gal`);

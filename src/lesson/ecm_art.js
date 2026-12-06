@@ -44,15 +44,24 @@ EA.motor=(o={})=>{const cy=200,r=100,sp=o.spin||0,H=k=>o.hl===k;let s=EA.defs("e
  for(let x=488;x<=628;x+=10)mod+=EA.ring(x,cy,r,"#59626a",1.4)+EA.ring(x+2.2,cy,r,"#ffffff",.8).replace('stroke-width','stroke-opacity=".55" stroke-width');
  mod+=`<path d="M${m2} ${cy-r}A${r*EA.K} ${r} 0 0 1 ${m2} ${cy+r}" fill="none" stroke="#22282c" stroke-width="1.6"/>`;
  s+=`<g class="part" data-p="module">${mod}${EA.hl(H("module"),EA.cylBody(m1,m2,cy,r,"none"))}</g>`;
- /* plugs on the bottom of the module, pointing down (between 4 and 8 o'clock) */
- const pw=`<g class="part" data-p="power">${EA.plug(498,cy+46,50,26,1,5)}${EA.hl(H("power"),`<rect x="498" y="${cy+46}" width="50" height="26" rx="4"/>`)}</g>`;
- const ct=`<g class="part" data-p="control">${EA.plug(560,cy+42,70,32,2,8)}${EA.hl(H("control"),`<rect x="560" y="${cy+42}" width="70" height="32" rx="4"/>`)}</g>`;
- /* harnesses: down out of the plug, a drip loop, then up to the unit's board */
- const dp=`M523 ${cy+72}C523 ${cy+150} 600 ${cy+158} 652 ${cy+92}S720 ${cy-30} 790 ${cy-62}`;
- const dc=`M595 ${cy+74}C595 ${cy+128} 652 ${cy+130} 682 ${cy+70}S736 ${cy-52} 800 ${cy-86}`;
- s+=`<g class="part" data-p="drip">${EA.wire(dp,"#262a2d",8)}${EA.wire(dc,"#9aa2a8",7)}${EA.hl(H("drip"),`<path d="M520 ${cy+120}C540 ${cy+168} 640 ${cy+160} 660 ${cy+100}"/>`)}</g>`;
+ /* plugs: on a correct install they hang under the module (between 4 and 8 o'clock) with the harness connector mated and a drip loop below;
+  o.wet draws the bad install of call 8: plugs on top pointing up, harness straight down onto them, water and rust tracks */
+ const mated=(x,y,w,h,up)=>{const ry=up?y+h-14:y,py=up?y-6:y+12,lat=up?py+4:py+h-14;return `<rect x="${x-2}" y="${ry}" width="${w+4}" height="14" rx="2" fill="#3a4146" stroke="#0c0e10" stroke-width="1.2"/>`+
+  `<rect x="${x+3}" y="${up?y-6:y+12}" width="${w-6}" height="${h-6}" rx="3" fill="url(#eaPl)" stroke="#0c0e10" stroke-width="1.3"/><rect x="${x+w/2-7}" y="${lat}" width="14" height="6" rx="2" fill="#5b6268" stroke="#0c0e10" stroke-width=".8"/>`+
+  `<rect x="${x+6}" y="${(up?y-4:y+14)}" width="${w-12}" height="2.5" rx="1" fill="#6a7277" opacity=".55"/>`};
+ const W=o.wet,pY=W?cy-r-20:cy+r-14,cY=W?cy-r-24:cy+r-14,pH=W?26:30,cH=W?30:34;
+ const pwBox=W?[501,cy-r-26,44,26]:[501,cy+r-2,44,24],ctBox=W?[563,cy-r-30,64,30]:[563,cy+r-2,64,28];
+ const pw=`<g class="part" data-p="power">${mated(498,pY,50,pH,W)}${EA.hl(H("power"),`<rect x="${pwBox[0]}" y="${pwBox[1]}" width="${pwBox[2]}" height="${pwBox[3]}" rx="3"/>`)}</g>`;
+ const ct=`<g class="part" data-p="control">${mated(560,cY,70,cH,W)}${EA.hl(H("control"),`<rect x="${ctBox[0]}" y="${ctBox[1]}" width="${ctBox[2]}" height="${ctBox[3]}" rx="3"/>`)}</g>`;
+ /* harnesses: right install: down out of the plug, a drip loop, then up to the unit's board. Wet install: straight down onto the top plugs, no loop */
+ const dp=W?`M523 ${cy-r-26}V0`:`M523 ${cy+r+22}C523 ${cy+r+76} 600 ${cy+r+84} 650 ${cy+r+34}S720 ${cy-30} 790 ${cy-62}`;
+ const dc=W?`M595 ${cy-r-30}V0`:`M595 ${cy+r+26}C595 ${cy+r+64} 650 ${cy+r+66} 680 ${cy+r+14}S736 ${cy-52} 800 ${cy-86}`;
+ s+=`<g class="part" data-p="drip">${EA.wire(dp,"#262a2d",8)}${EA.wire(dc,"#9aa2a8",7)}${EA.hl(H("drip"),`<path d="${W?`M523 ${cy-r-26}V40`:`M523 ${cy+r+30}C523 ${cy+r+76} 600 ${cy+r+84} 650 ${cy+r+34}`}"/>`)}</g>`;
  s+=pw+ct;
- if(o.wet)s+=`<path d="M560 ${cy+30}q6 10 0 16q-6 -6 0 -16z M612 ${cy+18}q5 9 0 14q-5 -5 0 -14z" fill="#5aa0e6" opacity=".9"/><path d="M520 ${cy+30}c20 6 40 4 60 -4" stroke="#7a5a2a" stroke-width="3" fill="none" opacity=".55"/>`;
+ if(W){/* water running down both harnesses into the module, rust streaks below */
+  s+=[[523,52],[523,78],[595,40],[595,66]].map(([x,y])=>`<path d="M${x+5} ${y}q5 8 0 13q-5 -5 0 -13z" fill="#5aa0e6" stroke="#1f5f9e" stroke-width=".6"/>`).join("");
+  s+=`<path d="M${528} ${cy-r-2}C${526} ${cy-40} ${532} ${cy+10} ${526} ${cy+r-6}M${600} ${cy-r-2}C${604} ${cy-30} ${598} ${cy+20} ${603} ${cy+r-4}" stroke="#7a4a1e" stroke-width="5" fill="none" opacity=".6"/>`;
+  s+=`<path d="M${540} ${cy-r+4}C${544} ${cy-50} ${538} ${cy} ${544} ${cy+r-10}" stroke="#5aa0e6" stroke-width="3" fill="none" opacity=".85"/><path d="M${440} ${cy+6}c-4 30 4 60 -2 ${r-12}M${398} ${cy+12}c3 30 -3 50 1 ${r-16}" stroke="#7a4a1e" stroke-width="4" fill="none" opacity=".5"/>`}
  /* shaft */
  const sh=`<rect x="70" y="${cy-9}" width="160" height="18" fill="url(#eaSh)" stroke="#2a3034" stroke-width="1.2"/><rect x="84" y="${cy-9}" width="80" height="5" fill="#dfe5e8" stroke="#6c767c" stroke-width=".8"/><ellipse cx="70" cy="${cy}" rx="3.5" ry="9" fill="#c7ced2" stroke="#2a3034" stroke-width="1.2"/>`;
  s+=`<g class="part" data-p="shaft">${sh}${EA.hl(H("shaft"),`<rect x="70" y="${cy-9}" width="160" height="18"/>`)}</g>`;
@@ -65,17 +74,13 @@ EA.motor=(o={})=>{const cy=200,r=100,sp=o.spin||0,H=k=>o.hl===k;let s=EA.defs("e
  let win=`<path d="M${w1} ${top}H${w2}V${cy}H${w1}Z" fill="#20262a"/>`;
  /* stator laminations with slot copper, end turns */
  win+=`<rect x="300" y="${top+8}" width="100" height="${r-56}" fill="url(#eaLam)" stroke="#262b2f" stroke-width="1.2"/>`;
- const slots=[0,1,2,3,4,5],ph=["A","B","C","A","B","C"];
- slots.forEach(i=>{const x=302+i*16.3,k=(i%3),on=o.run?Math.max(0,Math.cos(sp-k*2*Math.PI/3)):0;
-  win+=`<rect x="${EA.n(x)}" y="${cy-48}" width="13" height="16" fill="url(#eaCuX)" stroke="#5a2a0c" stroke-width=".8"/>`;
-  if(on>.2)win+=`<rect x="${EA.n(x-1)}" y="${cy-49}" width="15" height="18" fill="#ffd36a" opacity="${EA.n(on*.75)}"/>`;
-  win+=`<text x="${EA.n(x+6.5)}" y="${cy-36}" class="eaPh" style="text-anchor:middle">${ph[i]}</text>`});
+ /* slot copper: each conductor runs the full length of the stack (the phases alternate around the bore, see the end view) */
+ win+=`<rect x="302" y="${cy-48}" width="96" height="16" fill="url(#eaCu)" stroke="#5a2a0c" stroke-width=".8"/>`+[cy-44,cy-40,cy-36].map(y=>`<path d="M303 ${y}H397" stroke="#f0b07a" stroke-width=".7" opacity=".8"/>`).join("");
  const et=(x,dir)=>`<path d="M${x} ${top+14}c${dir*-18} 4 ${dir*-22} 20 ${dir*-20} 34c0 10 ${dir*4} 18 ${dir*20} 20Z" fill="url(#eaCu)" stroke="#5a2a0c" stroke-width="1"/>`;
  const wnd=et(300,1)+et(400,-1);
- /* rotor: magnet band slides by as it turns, core below, shaft through */
- let rot=`<clipPath id="eaRc"><rect x="304" y="${cy-28}" width="92" height="16"/></clipPath><g clip-path="url(#eaRc)">`;
- const off=((o.spin||0)/(2*Math.PI)*46)%46;for(let x=304-46+off;x<400;x+=46)rot+=`<rect x="${EA.n(x)}" y="${cy-28}" width="23" height="16" fill="#c0392b"/><rect x="${EA.n(x+23)}" y="${cy-28}" width="23" height="16" fill="#2f6fd6"/><text x="${EA.n(x+11.5)}" y="${cy-16}" class="eaPh" style="text-anchor:middle;fill:#fff">N</text><text x="${EA.n(x+34.5)}" y="${cy-16}" class="eaPh" style="text-anchor:middle;fill:#fff">S</text>`;
- rot+=`</g><rect x="304" y="${cy-28}" width="92" height="16" fill="none" stroke="#1a1e21" stroke-width="1"/><rect x="304" y="${cy-12}" width="92" height="3" fill="#4a5257"/>`;
+ /* rotor: 4 magnet poles around it, each running the whole stack length. The cut shows whichever pole is passing the top right now */
+ const phi=sp/2-Math.PI/8,top4=Math.round((((-phi)%(2*Math.PI))+2*Math.PI)%(2*Math.PI)/(Math.PI/2))%4,pn=top4%2===0;
+ let rot=`<rect x="304" y="${cy-28}" width="92" height="16" fill="${pn?"#c0392b":"#2f6fd6"}" stroke="#1a1e21" stroke-width="1"/><text x="350" y="${cy-16}" class="eaPh" style="text-anchor:middle;fill:#fff">${pn?"N":"S"} POLE</text><rect x="304" y="${cy-12}" width="92" height="3" fill="#4a5257"/>`;
  const shin=`<rect x="${w1}" y="${cy-9}" width="${w2-w1}" height="9" fill="url(#eaSh)" stroke="#2a3034" stroke-width=".8"/>`;
  /* bearings in the end bells */
  const br=x=>`<rect x="${x}" y="${cy-28}" width="18" height="19" fill="url(#eaCut)" stroke="#262b2f" stroke-width="1.2"/><circle cx="${x+9}" cy="${cy-18.5}" r="6" fill="#e9eef0" stroke="#4d555a" stroke-width="1"/>`;
@@ -85,22 +90,33 @@ EA.motor=(o={})=>{const cy=200,r=100,sp=o.spin||0,H=k=>o.hl===k;let s=EA.defs("e
  win+=`<path d="M${w1} ${top}V${cy}" stroke="#14181b" stroke-width="2"/><path d="M${w2} ${top}V${cy}" stroke="#14181b" stroke-width="2"/><path d="M${w1} ${cy}H${w2}" stroke="#14181b" stroke-width="1.6"/>`;
  s+=`<g class="part" data-p="can">${can}${EA.hl(H("can"),EA.cylBody(c1,c2,cy,r,"none"))}</g>`;
  s+=win;
- s+=`<g class="part" data-p="stator"><rect x="300" y="${top+8}" width="100" height="${r-56}" fill="none" stroke="none"/>${EA.hl(H("stator"),`<rect x="300" y="${top+8}" width="100" height="${r-56}"/>`)}</g>`;
- s+=`<g class="part" data-p="wind">${wnd}${EA.hl(H("wind"),`<rect x="280" y="${top+14}" width="140" height="56"/>`)}</g>`;
+  s+=`<g class="part" data-p="wind">${wnd}${EA.hl(H("wind"),`<rect x="280" y="${top+14}" width="140" height="56"/>`)}</g>`;
  s+=`<g class="part" data-p="rotor">${rot}${EA.hl(H("rotor"),`<rect x="304" y="${cy-28}" width="92" height="19"/>`)}</g>`;
  s+=shin;
- s+=`<g class="part" data-p="bearing">${brg}${EA.hl(H("bearing"),`<rect x="256" y="${cy-30}" width="188" height="23"/>`)}</g>`;
+ s+=`<g class="part" data-p="bearing">${brg}${EA.hl(H("bearing"),`<rect x="256" y="${cy-30}" width="22" height="23"/>`)}${EA.hl(H("bearing"),`<rect x="422" y="${cy-30}" width="22" height="23"/>`)}</g>`;
+ /* stator: drawn after the windings and rotor so its laminations can be tapped */
+ s+=`<g class="part" data-p="stator"><rect x="300" y="${top+8}" width="100" height="${r-56}" fill="transparent" stroke="none"/>${EA.hl(H("stator"),`<rect x="300" y="${top+8}" width="100" height="${r-56}"/>`)}</g>`;
  /* left end bell: vents, through-bolts, bearing hub */
  let fc=EA.face(c1,cy,r,"url(#eaFace)");
  [[-62,"#1b2023"],[-30,"#1b2023"],[30,"#1b2023"],[62,"#1b2023"]].forEach(([dy,c])=>{fc+=`<path d="M${c1-14} ${cy+dy-9}q4 -2 8 0v18q-4 2 -8 0z M${c1+6} ${cy+dy-9}q4 -2 8 0v18q-4 2 -8 0z" fill="${c}" opacity=".85"/>`});
  [[-86],[86]].forEach(([dy])=>fc+=`<ellipse cx="${c1+(dy<0?3:-3)}" cy="${cy+dy}" rx="3.4" ry="5" fill="#d9dfe2" stroke="#2a3034"/>`);
  fc+=`<ellipse cx="${c1}" cy="${cy}" rx="11" ry="30" fill="url(#eaFace)" stroke="#2a3034" stroke-width="1.2"/>`;
  s+=`<g class="part" data-p="can">${fc}</g>`;
+ /* nameplate on the can, two of the bolts that hold the module on */
+ s+=`<rect x="300" y="${cy+30}" width="104" height="40" rx="3" fill="#d9dee1" stroke="#4d555a" stroke-width="1"/><text x="352" y="${cy+46}" class="eaPh" style="text-anchor:middle;fill:#2a3238">ECM BLOWER MOTOR</text><text x="352" y="${cy+61}" class="eaPh" style="text-anchor:middle;fill:#2a3238">1/2 HP · 120/240 VAC</text>`;
+ [cy-78,cy+78].forEach(y=>s+=`<path d="M474 ${y-6}l5 0 3 6 -3 6 -5 0 -3 -6z" fill="#c7ced2" stroke="#2a3034" stroke-width="1"/>`);
+ /* end view inset: 6 slots wound A B C A B C around the bore, a 4-pole magnet rotor. The lit slots show which phase the module is driving; the field turns and the rotor follows it, a little behind */
+ {const ex=125,ey=318;let iv=`<circle cx="${ex}" cy="${ey}" r="70" fill="#20262a" stroke="#14181b" stroke-width="1.5"/><circle cx="${ex}" cy="${ey}" r="58" fill="#8e979d" stroke="#262b2f" stroke-width="1.2"/><circle cx="${ex}" cy="${ey}" r="38.5" fill="#20262a"/>`;
+  for(let i=0;i<6;i++){const k=i%3,a=i*60,on=o.run?Math.max(0,Math.cos(sp-k*2*Math.PI/3)):0,lx=ex+64*Math.sin(a*Math.PI/180),ly=ey-64*Math.cos(a*Math.PI/180);
+   iv+=`<g transform="rotate(${a} ${ex} ${ey})"><rect x="${ex-6}" y="${ey-55}" width="12" height="15" rx="2" fill="url(#eaCuX)" stroke="#5a2a0c" stroke-width=".8"/>${on>.2?`<rect x="${ex-7}" y="${ey-56}" width="14" height="17" rx="2" fill="#ffd36a" opacity="${EA.n(on*.8)}"/>`:""}</g>`;
+   iv+=`<text x="${EA.n(lx)}" y="${EA.n(ly+3.5)}" class="eaPh" style="text-anchor:middle;fill:#ffffff">${"ABC"[k]}</text>`}
+  const pd=phi*180/Math.PI;iv+=`<g transform="rotate(${EA.n(pd)} ${ex} ${ey})">`+[0,1,2,3].map(k=>{const a0=(k*90-45)*Math.PI/180,a1=(k*90+45)*Math.PI/180,R=35;return `<path d="M${ex} ${ey}L${EA.n(ex+R*Math.sin(a0))} ${EA.n(ey-R*Math.cos(a0))}A${R} ${R} 0 0 1 ${EA.n(ex+R*Math.sin(a1))} ${EA.n(ey-R*Math.cos(a1))}Z" fill="${k%2?"#2f6fd6":"#c0392b"}" stroke="#1a1e21" stroke-width=".8"/><text x="${ex}" y="${ey-22}" class="eaPh" style="text-anchor:middle;fill:#fff" transform="rotate(${k*90} ${ex} ${ey})">${k%2?"S":"N"}</text>`}).join("")+`</g><circle cx="${ex}" cy="${ey}" r="8" fill="url(#eaSh)" stroke="#2a3034"/>`;
+  iv+=`<text x="${ex}" y="${ey-78}" class="eaT" style="text-anchor:middle">END VIEW (SECTION)</text>`;s+=`<g class="part" data-p="rotor">${iv}</g>`}
  /* shaft stub in front of the face */
  s+=`<rect x="${c1-24}" y="${cy-9}" width="22" height="18" fill="url(#eaSh)" stroke="#2a3034" stroke-width="1"/>`;
  if(o.lab){s+=EA.lab(130,cy-6,110,cy-70,"SHAFT","middle")+EA.lab(266,cy-22,190,cy-122,"BEARING","end")+EA.lab(330,cy-80,300,cy-140,"STATOR (3-PHASE)","end")
-  +EA.lab(408,cy-70,420,cy-140,"WINDINGS","start")+EA.lab(350,cy-20,330,cy+128,"MAGNET ROTOR","end")+EA.lab(600,cy-60,600,cy-140,"CONTROL MODULE","middle")
-  +EA.lab(510,cy+62,460,cy+172,"POWER PLUG","end")+EA.lab(612,cy+58,700,cy+150,"CONTROL PLUG","start")+EA.lab(560,cy+142,560,cy+182,"DRIP LOOP","middle")}
+  +EA.lab(408,cy-70,420,cy-140,"WINDINGS","start")+EA.lab(388,cy-10,250,cy+138,"MAGNET ROTOR","start")+EA.lab(600,cy-60,600,cy-140,"CONTROL MODULE","middle")
+  +(o.wet?"":EA.lab(500,cy+r+12,450,cy+r+80,"POWER PLUG","end")+EA.lab(628,cy+r+12,722,cy+r+70,"CONTROL PLUG","middle")+EA.lab(600,cy+r+70,640,cy+r+104,"DRIP LOOP","start"))}
  return EA.uniq(s,o.p)};
 
 /* ---------- bench: module pulled off, meter on the 3-pin motor plug ----------
@@ -115,7 +131,7 @@ EA.bench=(o={})=>{const cy=170,r=90;let s=EA.defs("ea");
  s+=mod+`<text x="160" y="${cy-r-14}" class="eaT" style="text-anchor:middle">CONTROL MODULE (OFF)</text>`;
  /* motor on the right, its open end facing left */
  const c1=440,c2=690;
- s+=EA.cylBody(c1,c2,cy,r,"url(#eaCan)")+EA.ring(c2-6,cy,r,"#1d2226",2);
+ s+=`<rect x="${c2+20}" y="${cy-8}" width="42" height="16" fill="url(#eaSh)" stroke="#2a3034" stroke-width="1"/>`+EA.cylBody(c1,c2,cy,r,"url(#eaCan)")+EA.ring(c2-6,cy,r,"#1d2226",2);
  s+=EA.face(c1,cy,r,"url(#eaFace)");
  s+=`<ellipse cx="${c1}" cy="${cy}" rx="${r*EA.K-8}" ry="${r-12}" fill="#2a3135" stroke="#151a1d"/>`;
  /* windings visible inside the open end */
@@ -138,4 +154,5 @@ EA.meter=(x,y,read,unit,bad)=>`<g filter="url(#eaBl)" opacity=".25"><rect x="${x
 <rect x="${x}" y="${y}" width="160" height="150" rx="16" fill="url(#eaMtr)" stroke="#6d4c06" stroke-width="1.5"/><rect x="${x+10}" y="${y+10}" width="140" height="130" rx="10" fill="#2b3034"/>
 <rect x="${x+20}" y="${y+18}" width="120" height="46" rx="4" fill="#b9c7a6" stroke="#111"/><text x="${x+130}" y="${y+52}" class="eaLcd" style="text-anchor:end;fill:${bad?"#8a1f12":"#1a2410"}">${read}</text><text x="${x+26}" y="${y+32}" class="eaPh" style="fill:#1a2410">${unit}</text>
 <circle cx="${x+80}" cy="${y+96}" r="22" fill="#444b50" stroke="#111"/><path d="M${x+80} ${y+96}L${x+80} ${y+76}" stroke="#e8edf0" stroke-width="4" stroke-linecap="round"/>
-<circle cx="${x+66}" cy="${y+132}" r="5" fill="#c0392b"/><circle cx="${x+94}" cy="${y+132}" r="5" fill="#111" stroke="#666"/>`;
+<circle cx="${x+66}" cy="${y+132}" r="5" fill="#c0392b"/><circle cx="${x+94}" cy="${y+132}" r="5" fill="#111" stroke="#666"/>
+<text x="${x+52}" y="${y+136}" class="eaPh" style="text-anchor:end;fill:#e8edf0;font-size:8px">VΩ</text><text x="${x+108}" y="${y+136}" class="eaPh" style="fill:#e8edf0;font-size:8px">COM</text><text x="${x+80}" y="${y+70}" class="eaPh" style="text-anchor:middle;fill:#e8edf0;font-size:9px">Ω</text><text x="${x+50}" y="${y+100}" class="eaPh" style="text-anchor:middle;fill:#e8edf0;font-size:8px">V~</text><text x="${x+110}" y="${y+100}" class="eaPh" style="text-anchor:middle;fill:#e8edf0;font-size:8px">OFF</text>`;

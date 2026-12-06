@@ -53,7 +53,7 @@ const steps=[
    s+=HXK.pipe("M210 250 H300",HXK.tc(R.Tc),8)+HXK.pipe("M300 160 H250 V130 H220",HXK.tc(R.Tco),8);
    s+=K.lbl(250,230,"TOWER",{size:11})+HXK.t(255,272,R.Tc,{size:13})+HXK.t(262,124,R.Tco,{size:13,a:"start"});
    s+=`<rect x="540" y="130" width="140" height="150" rx="6" fill="url(#zCab)" stroke="${HXK.SE}"/><rect x="565" y="150" width="90" height="110" fill="url(#zFins)" stroke="${HXK.SE}"/>`+K.lbl(610,300,"AIR HANDLER COIL",{size:13});
-   s+=HXK.pipe("M410 160 H565",HXK.tc(R.Tho),8)+HXK.pipe("M565 250 H410",HXK.tc(R.Th),8)+K.lbl(488,148,"SUPPLY "+Math.round(R.Tho)+"°F",{size:13})+K.lbl(488,240,"RETURN "+Math.round(R.Th)+"°F",{size:13});
+   s+=HXK.pipe("M565 160 H410",HXK.tc(R.Th),8)+HXK.pipe("M410 250 H565",HXK.tc(R.Tho),8)+K.lbl(488,148,"RETURN "+Math.round(R.Th)+"°F",{size:13})+K.lbl(488,240,"SUPPLY "+Math.round(R.Tho)+"°F",{size:13});
    return s+K.tag(355,90,"APPROACH "+K.f1(R.appr)+"°F",{fill:"var(--brass)"})+K.txt(360,360,"chillers off: the tower does the cooling through the plate exchanger")}},
  {t:"Fouling and plugging",
   body:`<p>The channels are only about 1/8 inch deep. Two things go wrong:</p><ul><li><b>Fouling</b>: scale, slime and mud coat the plates over months. Approach creeps up <b>and</b> pressure drop creeps up.</li><li><b>Plugging</b>: leaves, scale chips or debris jam the port and channel entries. Pressure drop jumps.</li></ul><p>Keep a <b>strainer</b> ahead of both sides, especially the tower side. Trend approach and pressure drop at the same flow so you see it coming.</p>`,

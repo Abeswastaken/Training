@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Two boxes and a line set, a head in each room, no ducts: what changes for the customer and for you.">
 <title>How a mini-split differs from a ducted split | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1520,7 +1521,7 @@ MS.solve=S=>{const n=S.ref,heat=S.mode==="heat"&&!S.defrost,act=[];for(let i=0;i
  for(let k=0;k<45;k++){
   cy=RF.cycle(n,{Te,Tc,sh,sc,eff});const ve=Math.max(0.45,1-0.05*(cy.Pd/cy.Ps-1));mdot=disp*S.Hz*ve/cy.v1*inj;
   const mref=disp*60*0.9/0.45,dP=Math.max(30,cy.Pd-cy.Ps);req=200*(mdot/mref)*Math.sqrt(250/dP)/liqF;
-  const avail=f==="eevC"?45:f==="eevO"?480:Math.min(480,req*(1/kinkF));steps=avail;const effSteps=avail*kinkF;
+  const avail=f==="eevC"?45:f==="eevO"?Math.max(480,req*1.8):Math.min(480,req*(1/kinkF));steps=Math.min(480,avail);const effSteps=avail*kinkF;
   fe=Math.min(1,effSteps/req);const over=effSteps/req;
   const shN=fe<1?8+(1-fe)*55:over>1.25?Math.max(0,8-(over-1)*22):8;sh+=0.3*(shN-sh);
   const scN=Math.max(0,Math.min(25,8+(c-1)*55+(f==="kink"?7:0)+(fe<1&&c>=0.85?(1-fe)*14:0)));sc+=0.3*(scN-sc);
@@ -1600,7 +1601,7 @@ MS.scene=(S,R,o={})=>{const n=S.heads,heat=S.mode==="heat"&&!S.defrost,sens=MS.s
  s+=`<rect x="560" y="0" width="340" height="470" fill="#d6e6f2"/><rect x="560" y="470" width="340" height="50" fill="#8c9a6a"/><rect x="0" y="470" width="560" height="50" fill="url(#zTan)"/>`;
  const top=14,H=456/n,run=S.Hz>0&&!S.code&&!S.defrost;
  for(let i=0;i<n;i++){const y=top+i*H,on=S.on[i]&&run,fed=R.fed&&R.fed.includes(i),hh=H-8;
-  const supply=heat?(R.Tc||S.tin[i])-12:(R.Te||S.tin[i])+12;
+  const supply=heat?(R.Tc||S.tin[i])-12:Math.min((R.Te||S.tin[i])+12,S.tin[i]-10,64);
   s+=`<rect x="20" y="${y}" width="540" height="${hh}" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`;
   // room details: window and floor line, plus a couch when there's room for it
   if(hh>120){const wy=y+Math.min(70,hh*0.28),wh=Math.min(120,hh*0.4);s+=`<rect x="48" y="${wy}" width="110" height="${wh}" fill="#d6e6f2" stroke="#8d969c" stroke-width="3"/><path d="M103 ${wy} V${wy+wh} M48 ${wy+wh/2} H158" stroke="#8d969c" stroke-width="2"/>`}
@@ -1677,7 +1678,7 @@ const steps=[
  {t:"The same cycle inside",body:`<p>Inside, it's the refrigeration cycle you already know. The outdoor unit holds the <b>compressor</b>, the <b>outdoor coil</b>, a <b>reversing valve</b> and the <b>electronic expansion valve</b> (EEV). The head holds the indoor coil.</p><p>Almost every mini-split is a <b>heat pump</b>: flip the reversing valve and the indoor coil becomes the condenser. What makes it different is the controls: an <b>inverter</b> compressor that changes speed and an <b>EEV</b> the board moves in steps. The next two lessons cover those.</p>`,
   draw:()=>{let s=`<rect x="30" y="50" width="350" height="300" rx="10" fill="none" stroke="var(--muted)" stroke-dasharray="6 5"/><rect x="430" y="80" width="260" height="150" rx="10" fill="none" stroke="var(--muted)" stroke-dasharray="6 5"/>`+K.lbl(40,72,"OUTDOOR UNIT",{a:"start"})+K.lbl(440,102,"WALL HEAD",{a:"start"});
    s+=MSK.box(50,85,170,60,"Outdoor coil","condenser in cooling")+MSK.box(50,265,170,60,"Compressor","inverter, 10 to 100 Hz","#c06a2a")+MSK.box(250,170,115,54,"EEV","0 to 480 steps","#9a6f1f")+MSK.box(250,270,115,50,"Rev. valve","")+MSK.box(460,125,200,70,"Indoor coil","evaporator in cooling","#2f6fd6");
-   s+=K.arrow("M220 295 H248","#c0392b",3)+K.arrow("M270 270 V245 H135 V147","#c0392b",3)+K.arrow("M220 115 H307 V168","#c06a2a",3)+K.arrow("M365 197 H458","#2f6fd6",3)+K.arrow("M560 195 V360 H330 V322","#2f6fd6",3);
+   s+=K.arrow("M220 284 H248","#c0392b",3)+K.arrow("M250 310 H222","#6fa4e0",3)+K.arrow("M270 270 V245 H135 V147","#c0392b",3)+K.arrow("M220 115 H307 V168","#c06a2a",3)+K.arrow("M365 197 H458","#2f6fd6",3)+K.arrow("M560 195 V360 H330 V322","#6fa4e0",3);
    return s+K.txt(645,280,"cooling shown;")+K.txt(645,302,"in heating the")+K.txt(645,324,"reversing valve")+K.txt(645,346,"swaps the coils")}}];
 const LOADZ=6500;
 const see=K.see({vb:MSK.VB,init:{h:3,c:2,t:92},sliders:[["h","Wall heads",1,4,1,v=>v+(v>1?" heads":" head")],["c","Zones calling",0,4,1,v=>v+" calling"],["t","Outdoor",75,110,1,v=>v+"°F"]],
@@ -1697,7 +1698,7 @@ window.LESSON={id:"ms-vs",sec:"Mini-splits",secHref:"/mini-split/",title:"How a 
   read:["The outdoor and indoor model numbers: heads and outdoor units must be a listed match.","The interconnect wiring at both terminal blocks (S1, S2, S3)."],
   safety:["The interconnect carries line voltage as well as the signal. Turn off the power before you touch S1, S2 or S3."],
   mistakes:["Treating the interconnect like low-voltage thermostat wire.","Skipping the head filters and blower wheel on a service call.","Mixing indoor and outdoor units that aren't a listed match."]}),
- sources:[["The Engineering Mindset: heat pumps explained","https://theengineeringmindset.com/heat-pumps-explained/"],["US DOE Energy Saver: ductless mini-split heat pumps","https://www.energy.gov/energysaver/ductless-mini-split-heat-pumps"],["SupplyHouse: how to install a ductless mini-split","https://blog.supplyhouse.com/how-to-install-a-ductless-mini-split-system/"]]};
+ sources:[["The Engineering Mindset: heat pumps explained","https://theengineeringmindset.com/heat-pumps-explained/"],["US DOE Energy Saver: ductless mini-split heat pumps","https://www.energy.gov/energysaver/ductless-mini-split-heat-pumps"],["DOE Building America Solution Center (PNNL): ductless mini-split heat pumps (duct losses over 30%, up to eight heads)","https://basc.pnnl.gov/resource-guides/ductless-mini-split-heat-pumps"],["SupplyHouse: how to install a ductless mini-split","https://blog.supplyhouse.com/how-to-install-a-ductless-mini-split-system/"]]};
 })();
 
 })();
@@ -1709,7 +1710,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");

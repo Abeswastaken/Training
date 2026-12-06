@@ -27,7 +27,7 @@ function plant(v0){const v={load:1,lchw:44,wb:78,tset:85,cdwFlow:1,chwFlow:1,con
  const appE=1.8*plr*(0.45+0.55*Math.pow(PL.gchw/Math.max(150,gchw),0.8))*(1+1.7*v.evapFoul)+(v.lowCharge?1.2+7*plr:0);
  const Te=v.lchw-appE,Pe=ptP(Te),ewt=v.lchw+Q*24/Math.max(1,gchw);
  const liftMax=36+28*plr,surge=TcE-Te>liftMax;
- const E=0.0008*gcdw*range,D=0.00005*gcdw*0+0.0002*gcdw,B=E/Math.max(0.3,v.cycles-1),M=E+D+B;
+ const E=0.0008*gcdw*range,D=0.00005*gcdw,B=E/Math.max(0.3,v.cycles-1),M=E+D+B;
  const trips=[];if(Te<33)trips.push("Low evaporator refrigerant temperature (under 33°F)");if(v.lchw<36)trips.push("Low leaving chilled water (under 36°F)");if(Pc>=180)trips.push("High condenser pressure (180 psig)");if(v.cdwFlow<0.5)trips.push("Loss of condenser water flow");if(v.chwFlow<0.5)trips.push("Loss of chilled water flow");
  return {v,nc,plr,Q,kW,kwt:Q>1?kW/Q:0,lim,Qrej,gchw,gcdw,lchw:v.lchw,ewt,Te,Pe,appE,Tb,Tlc,range,appT:Tb-v.wb,fan,Tc:TcE,Pc,appC:TcE-Tlc,liq:Tc-1.2,sub:TcE-(Tc-1.2),lift:TcE-Te,liftMax,surge,E,D,B,M,trips,dTcdw:range}}
 /* ---------- drawings ---------- */
@@ -55,7 +55,7 @@ function shellHX(o){const u=K.uid("sh"),{x0,x1,cy,r}=o;const ex=r*0.32;let s=`<d
 function nozzles(x,cyTop,cyBot,Ttop,Tbot,dirTop,dirBot,len=80){const nz=(y,T,dir)=>`<rect x="${x-len}" y="${y-11}" width="${len}" height="22" fill="url(#zSteelH)" stroke="#5f686d"/><rect x="${x-8}" y="${y-15}" width="7" height="30" rx="2" fill="url(#zSteel)" stroke="#5f686d"/><rect x="${x-len}" y="${y-4}" width="${len}" height="8" fill="${K.tcol(T)}" opacity=".85"/><path class="lsFlow" d="${dir>0?`M${x-len} ${y} H${x}`:`M${x} ${y} H${x-len}`}" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 10"/>`;return nz(cyTop,Ttop,dirTop)+nz(cyBot,Tbot,dirBot)}
 /* small dial gauge */
 function dial(x,y,r,val,max,unit,step){const a=v=>Math.PI*(1.25-1.5*cl(v,0,max)/max);let g=`<circle cx="${x}" cy="${y+3}" r="${r+7}" fill="#000" opacity=".18"/><circle cx="${x}" cy="${y}" r="${r+6}" fill="url(#zSteel)" stroke="#4d555a"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fbfaf6" stroke="#6d757a"/>`;
- const st=step||max/4;for(let v=0;v<=max+1e-9;v+=max/20){const A=a(v),big=Math.abs(v/st-Math.round(v/st))<1e-6,l=big?r*0.18:r*0.09;g+=`<path d="M${x+Math.cos(A)*r*0.92} ${y-Math.sin(A)*r*0.92} L${x+Math.cos(A)*(r*0.92-l)} ${y-Math.sin(A)*(r*0.92-l)}" stroke="#2a2f33" stroke-width="${big?1.3:0.6}"/>`;if(big&&r>=26)g+=`<text x="${x+Math.cos(A)*r*0.6}" y="${y-Math.sin(A)*r*0.6+3}" class="lsGn">${Math.round(v)}</text>`}
+ const st=step||max/4;for(let v=0;v<=max+1e-9;v+=max/20){const A=a(v),big=Math.abs(v/st-Math.round(v/st))<1e-6,l=big?r*0.18:r*0.09;g+=`<path d="M${x+Math.cos(A)*r*0.92} ${y-Math.sin(A)*r*0.92} L${x+Math.cos(A)*(r*0.92-l)} ${y-Math.sin(A)*(r*0.92-l)}" stroke="#2a2f33" stroke-width="${big?1.3:0.6}"/>`;if(big&&r>=40)g+=`<text x="${x+Math.cos(A)*r*0.6}" y="${y-Math.sin(A)*r*0.6+3}" class="lsGn">${Math.round(v)}</text>`}
  const A=a(val);return g+`<path d="M${x-Math.cos(A)*r*0.14} ${y+Math.sin(A)*r*0.14} L${x+Math.cos(A)*r*0.84} ${y-Math.sin(A)*r*0.84}" stroke="#c0281c" stroke-width="2.2" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="${r*0.09}" fill="#2a2f33"/><text x="${x}" y="${y+r*0.62}" class="lsGn" style="font-size:8px">${unit}</text>`}
 /* the whole centrifugal chiller, side view: condenser on top, evaporator below, compressor and motor above, orifice between. R = plant(). o: {hi:'evap'|'cond'|'comp'|'orifice'|'flow', labels, noRead, surge} */
 function chillerSVG(R,o={}){let s="";const hi=o.hi||"";

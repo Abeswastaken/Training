@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A low-pressure steam boiler with a gauge glass, low-water cutoffs, pressuretrol and Hartford loop, one-pipe or two-pipe, plus PRV and drip stations.">
 <title>Steam Boiler Trainer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -192,7 +193,7 @@ details .group{gap:10px}
 @media (prefers-reduced-motion:reduce){.actRes.flash{animation:none}}
 #simHyd{display:none!important}
 </style>
-<style>.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:var(--brass,#9a6f1f);text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
+<style>.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
 </head>
 <body>
 <nav class="crumb" aria-label="Breadcrumb"><a href="/">← All trainers</a><span aria-hidden="true">/</span><span>Steam</span></nav>
@@ -249,7 +250,7 @@ details .group{gap:10px}
    <p class="note" id="stFlow"></p>
    <div class="stTrapRow" id="stTrapRow"><span>Trap type</span><div class="seg" role="group" aria-label="Trap type"><button data-stt="ft">F&amp;T</button><button data-stt="ib">Inverted bucket</button><button data-stt="td">Thermodynamic</button></div></div></div>
    <div class="stSide"><h3>Parts (tap a number)</h3><ol class="stList" id="stList"></ol><div id="stExtra"></div>
-    <p class="note">Drawn from typical manufacturer installation drawings. Learn more: <a href="https://www.spiraxsarco.com/learn-about-steam" target="_blank" rel="noopener">Spirax Sarco steam engineering tutorials</a>, <a href="https://www.tlv.com/global/US/steam-theory/" target="_blank" rel="noopener">TLV steam theory</a>, <a href="https://www.armstronginternational.com/" target="_blank" rel="noopener">Armstrong International</a>. Always follow the manufacturer's instructions for the valve or trap in front of you.</p></div></div>
+    <p class="note">Drawn from typical manufacturer installation drawings. Learn more: <a href="https://www.spiraxsarco.com/learn-about-steam" target="_blank" rel="noopener">Spirax Sarco steam engineering tutorials</a>, <a href="https://www.tlv.com/global/US/steam-theory/" target="_blank" rel="noopener">TLV steam theory</a>, <a href="https://www.armstronginternational.com/" target="_blank" rel="noopener">Armstrong International</a> (drip legs: <a href="https://armstronginternational.com/wp-content/uploads/Broch_SteamConservationGuidelines_P101D_EN_20-20190501.pdf" target="_blank" rel="noopener">Steam Conservation Guidelines</a>). Always follow the manufacturer's instructions for the valve or trap in front of you.</p></div></div>
 </section>
 <script>
 /* ============ STEAM STATIONS TAB: PRV, trap and drip stations in 2D (elevation) and isometric ============ */
@@ -299,7 +300,7 @@ const STA={
    {n:"Check valve",w:"After the trap.",y:"Keeps return condensate from backing into the drip when steam is off.",f:"Stuck open: the leg floods from the return."},
    {n:"Outlet isolation valve",w:"Shuts off the trap from the return.",y:"Isolation for service.",f:"Leave fully open."},
    {n:"Condensate return",w:"The return line carries condensate back to the receiver or boiler, pitched toward it.",y:"Condensate is hot, treated water: returning it saves fuel and water treatment.",f:"Hot or banging returns usually mean failed-open traps upstream."}]}};
-const SPACING="Where drips go: at every low point and the bottom of each riser, at the end of each main, ahead of PRVs and control valves, and every 300 to 500 ft along long horizontal mains. Leg length: at least 28 in from the main to the trap connection when the system warms up automatically (that gives about 1 psi of water head to push condensate through the trap at start-up); at least 1.5 times the main diameter, but not less than 8 in, on a supervised warm-up.";
+const SPACING="Where drips go: at every low point and the bottom of each riser, at the end of each main, ahead of PRVs and control valves, and every 300 to 500 ft along long horizontal mains. Leg length: at least 28 in from the main to the trap connection when the system warms up automatically (that gives about 1 psi of water head to push condensate through the trap at start-up); at least 1.5 times the main diameter, but not less than 10 in, on a supervised warm-up (Armstrong).";
 /* ---------- 2D helpers ---------- */
 const hp=(x1,x2,y,r=7)=>`<rect x="${x1}" y="${y-r}" width="${x2-x1}" height="${2*r}" fill="url(#zSteelH)" stroke="${SE}" stroke-width="1"/>`;
 const vp=(x,y1,y2,r=7)=>`<rect x="${x-r}" y="${y1}" width="${2*r}" height="${y2-y1}" fill="url(#zSteel)" stroke="${SE}" stroke-width="1"/>`;
@@ -429,14 +430,15 @@ function dripIso(){let s="";const d=dirOf([0,0,0],[1,0,0]);
 function render(){const box=$("stations");if(!box||box.hidden)return;const S=STA[ST.sta];
  document.querySelectorAll("[data-sta]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sta===ST.sta));
  document.querySelectorAll("[data-stv]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.stv===ST.view));
- document.querySelectorAll("[data-stt]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.stt===ST.trap));
+ const effT=ST.sta==="drip"&&ST.trap==="ft"?"ib":ST.trap;/* the drip station draws an F&T pick as an inverted bucket: light the button for what is drawn */
+ document.querySelectorAll("[data-stt]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.stt===effT));
  $("stTrapRow").hidden=ST.sta==="prv";
  const body=ST.view==="2d"?{prv:prv2d,trap:trap2d,drip:drip2d}[ST.sta]():isoFit({prv:prvIso,trap:trapIso,drip:dripIso}[ST.sta])+legend(ST.sta==="prv"?[LG.gate,LG.globe,LG.ctl,LG.str,LG.trap,LG.pg,LG.rv,LG.ecc,LG.flow]:ST.sta==="trap"?[LG.gate,LG.check,LG.str,LG.trap,LG.un,LG.flow]:[LG.gate,LG.check,LG.str,LG.trap,LG.flow],560,14);
  $("stSvg").innerHTML=`<defs><marker id="stDim" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="var(--muted)"/></marker></defs>`+body;
  $("stFlow").textContent=S.flow+(ST.view==="iso"?" Isometric: single-line piping on 30° axes, the way piping drawings and spool sheets show it.":" Elevation (side view), drawn from typical manufacturer installation drawings.");
  $("stList").innerHTML=S.parts.map((p,i)=>{const n=i+1,tp=(ST.sta!=="prv"&&/trap$/i.test(p.n))?TRAPS[ST.sta==="drip"&&ST.trap==="ft"?"ib":ST.trap]:null;
   return `<li class="${ST.sel===n?"on":""}" data-sn="${n}"><button class="stItem" data-sn="${n}" aria-expanded="${ST.sel===n}"><b>${n}</b> ${esc(p.n)}${tp?`: ${esc(tp.n)}`:""}</button>${ST.sel===n?`<div class="stDet"><p><b>What:</b> ${esc(tp?tp.w:p.w)}</p><p><b>Why:</b> ${esc(tp?tp.y:p.y)}</p><p><b>Trouble:</b> ${esc(tp?tp.f:p.f)}</p>${tp&&p.w!==tp.w?`<p class="note">${esc(p.w)}</p>`:""}</div>`:""}</li>`}).join("");
- $("stExtra").innerHTML=ST.sta==="drip"?`<p class="note">${esc(SPACING)}</p>`:ST.sta==="trap"?`<p class="note">Trap types: F&amp;T for modulating loads (coils, converters), inverted bucket for drips and high pressure, thermodynamic for drips and tracers above a few psig. On a drip station an F&amp;T is shown as an inverted bucket.</p>`:`<p class="note">Order on the inlet: isolation valve, strainer, drip, gauge, PRV. Outlet: expander, isolation valve, gauge, sensing-line tap, relief valve. The bypass goes around the whole station.</p>`}
+ $("stExtra").innerHTML=ST.sta==="drip"?`<p class="note">${esc(SPACING)}</p>${ST.trap==="ft"?`<p class="note">F&amp;T is drawn as an inverted bucket on this drip station, the usual main drip trap.</p>`:""}`:ST.sta==="trap"?`<p class="note">Trap types: F&amp;T for modulating loads (coils, converters), inverted bucket for drips and high pressure, thermodynamic for drips and tracers above a few psig. On a drip station an F&amp;T is shown as an inverted bucket.</p>`:`<p class="note">Order on the inlet: isolation valve, strainer, drip, gauge, PRV. Outlet: expander, isolation valve, gauge, sensing-line tap, relief valve. The bypass goes around the whole station.</p>`}
 function show(on){const box=$("stations"),lay=document.querySelector(".layout");if(!box||!lay)return;box.hidden=!on;lay.hidden=on;$("simSta").setAttribute("aria-pressed",on);
  if(on){$("simHyd").setAttribute("aria-pressed",false);$("simSteam").setAttribute("aria-pressed",false);render()}}
 document.addEventListener("click",ev=>{const t=ev.target;
@@ -1426,7 +1428,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 /* ---------- boiler trainer (hot water "hyd", steam "steam") ---------- */
@@ -2076,9 +2078,9 @@ const HYD={id:"hyd",p:"h_",name:"Hot water",
  init(){const V=this.V,c=this.consts;const S=Object.assign(baseState(),{Tw:150,lastTw:150,Troom:66,opOpen:false,mrTrip:false,lwTrip:false,n:(V.pre+ATM)*c.VT,vw:0,relief:false,L:1,p:V.fill,pPrev:V.fill,steam:false,pumpMode:"auto",fillOpen:true,pumpOn:false,ang:0,off:0,deficit:0,flow:1});
   S.vw=Math.max(0,c.VT-S.n/(V.fill+ATM))+c.VS*this.ex(150);return S},
  ex:T=>Math.max(0,T-50)*0.00027,
- pExp(){const S=this.S,c=this.consts;if(S.vw<=0)return 0;const g=c.VT-S.vw;return g<=0.001?999:Math.max(0,S.n/g-ATM)},
- setPre(){const S=this.S,c=this.consts;const p=S.p;S.n=this.F.waterlog?S.n:(this.V.pre+ATM)*c.VT;S.vw=c.VT-S.n/(p+ATM)},
- onFault(k,on){const S=this.S,c=this.consts;if(k==="waterlog"){const p=S.p;S.n=on?S.n*0.04:(this.V.pre+ATM)*c.VT;S.vw=c.VT-S.n/(p+ATM)}},
+ pExp(){const S=this.S,c=this.consts;if(S.vw<=1e-9){/* tank holds no water: a solid system sits at the fill valve setting (not above the tank air), or loses pressure if nothing makes up water */return S.vw>-1e-9&&S.fillOpen&&!this.F.fillFail?Math.min(this.V.fill,Math.max(0,S.n/c.VT-ATM)):0}const g=c.VT-S.vw;return g<=0.001?999:Math.max(0,S.n/g-ATM)},
+ setPre(){const S=this.S,c=this.consts;const p=S.p;S.n=this.F.waterlog?S.n:(this.V.pre+ATM)*c.VT;const v=c.VT-S.n/(p+ATM);if(v>=0)S.vw=v},/* precharge above system pressure: the tank keeps its water and the pressure rises to the air charge */
+ onFault(k,on){const S=this.S,c=this.consts;if(k==="waterlog"){const p=S.p;S.n=on?S.n*0.04:(this.V.pre+ATM)*c.VT;S.vw=Math.max(0,c.VT-S.n/(p+ATM))}},
  onSlider(k){if(k==="pre"&&!this.F.waterlog)this.setPre()},
  switches:[
   {l:S=>`Service switch: ${S.svc?"on":"off"}`,on:S=>S.svc,act(sim){sim.S.svc=!sim.S.svc;log(sim,`Service switch ${sim.S.svc?"on":"off"}.`)}},
@@ -2107,7 +2109,7 @@ const HYD={id:"hyd",p:"h_",name:"Hot water",
   if(F.leak)S.vw-=0.02*dt;
   if(F.weep)S.vw-=0.002*dt;
   if(F.fillStuck&&!F.fillFail)S.vw+=0.012*dt;
-  const target=c.VT-S.n/(V.fill+ATM);
+  const target=Math.max(0,c.VT-S.n/(V.fill+ATM));
   if(fillOK&&S.vw<target){const add=Math.min(target-S.vw,0.5*dt);if(S.Tm>600&&S.L<0.6&&add>0.001){explode(sim,"flash");return}S.vw+=add}
   S.deficit=S.vw<0?-S.vw:0;
   S.L=1-clamp((S.deficit-1)/8,0,1);
