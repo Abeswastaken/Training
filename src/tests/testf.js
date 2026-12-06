@@ -2,6 +2,7 @@ const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:900}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.goto('file://'+process.cwd()+'/fullheat.html');await p.waitForTimeout(500);
+const fails=[];const R={};const chk=(c,m)=>{if(!c)fails.push(m)};
 const run=async(name,setup,mins=60)=>{const r=await p.evaluate(([setup,mins])=>{const sim=window.__rt.SIMS.furnace;
  sim.sliders.forEach(s=>sim.V[s.k]=s.v);sim.faults.forEach(f=>sim.F[f[0]]=false);Object.assign(sim.V,setup.v||{});sim.S=sim.init();sim.logs=[];if(setup.t)sim.S.type=96;
  (setup.f||[]).forEach(k=>sim.F[k]=true);
@@ -9,7 +10,7 @@ const run=async(name,setup,mins=60)=>{const r=await p.evaluate(([setup,mins])=>{
  for(let i=0;i<n&&!sim.S.dead;i++){sim.step(0.5);const S=sim.S;if(S.flame&&!wasF)st.cycles++;wasF=S.flame;if(S.flame)st.fl++;
   st.maxThx=Math.max(st.maxThx,S.Thx);st.maxCO=Math.max(st.maxCO,S.coHouse);if(i>3600){st.minR=Math.min(st.minR,S.Troom);st.maxR=Math.max(st.maxR,S.Troom)}
   if(!snap&&S.st==="run"&&S.blowerOn&&S.tm>300)snap={rise:Math.round(S.Tsup-S.Troom),Tsup:Math.round(S.Tsup),Thx:Math.round(S.Thx),man:S.man.toFixed(1),uA:S.uA.toFixed(1),dr:S.draft.toFixed(2),co:Math.round(S.co),roll:Math.round(S.Troll)}}
- const S=sim.S;return {snap,cyc:st.cycles,firePct:Math.round(st.fl/n*100),room:[+st.minR.toFixed(1),+st.maxR.toFixed(1)],maxThx:Math.round(st.maxThx),coH:Math.round(st.maxCO),st:S.st,lock:S.lock,lim:S.limTrips,roll:S.rollOpen,dead:S.dead,log:sim.logs.slice(0,3).map(l=>l[1].slice(0,80))}},[setup,mins]);console.log(name.padEnd(16),JSON.stringify(r))};
+ const S=sim.S;return {snap,cyc:st.cycles,firePct:Math.round(st.fl/n*100),room:[+st.minR.toFixed(1),+st.maxR.toFixed(1)],maxThx:Math.round(st.maxThx),coH:Math.round(st.maxCO),st:S.st,lock:S.lock,lim:S.limTrips,roll:S.rollOpen,dead:S.dead,log:sim.logs.slice(0,3).map(l=>l[1].slice(0,80))}},[setup,mins]);R[name]=r;console.log(name.padEnd(16),JSON.stringify(r))};
 await run('nominal',{},120);
 await run('96%',{t:1},120);
 await run('out -10',{v:{out:-10}},120);
@@ -34,8 +35,16 @@ await run('man 2',{v:{man:2}},60);
 await run('scn melt',{f:['blower','limitFail','rollFail']},60);
 await run('scn co',{f:['crack','coDead'],v:{man:5.5}},600);
 await run('scn fire',{f:['hxBlock','rollFail']},60);
+// expected behaviour (asserted)
+chk(R.nominal.snap&&R.nominal.snap.rise>=35&&R.nominal.snap.rise<=65,'nominal rise out of plate range');chk(R.nominal.snap&&+R.nominal.snap.uA>=1,'nominal flame current');chk(!R.nominal.lock&&!R.nominal.dead,'nominal locked or dead');
+chk(R['96%'].snap&&!R['96%'].lock,'96% does not run');
+chk(R.ign.lock&&R.ign.cyc===0,'cracked igniter should lock out without lighting');chk(R.fsDirty.lock,'dirty flame sensor should lock out');chk(R.ground.lock,'poor ground should lock out');chk(R.gv.lock&&R.gv.cyc===0,'gas valve open coil should lock out');
+['inducer','psHose','ventFull'].forEach(k=>chk(R[k].st==='waitPS'&&R[k].cyc===0,k+' should wait on the pressure switch'));chk(R.psStuck.st==='psErr','stuck pressure switch should refuse to start');
+chk(R.blower.lim>0||R.blower.dead,'dead blower should trip the limit');chk(R.hxBlock.roll&&R.hxBlock.lock,'sooted HX should trip rollout');chk(R.crack.coH>0,'cracked HX should leak CO');
+chk(R['scn melt'].dead==='melt','melt scenario');chk(R['scn co'].dead==='co','CO scenario');chk(R['scn fire'].dead==='fire','fire scenario');
+console.log(fails.length?'FAIL\n'+fails.join('\n'):'testf: all checks passed');
 console.log('ERR',errs);
 await p.evaluate(()=>{document.getElementById('discOk').click()});
 await p.evaluate(()=>{const s=window.__rt.SIMS.furnace;s.sliders.forEach(x=>s.V[x.k]=x.v);s.faults.forEach(f=>s.F[f[0]]=false);s.S=s.init();window.__rt.step(300)});await p.waitForTimeout(300);await p.screenshot({path:'f1.png'});
 await p.evaluate(()=>{const s=window.__rt.SIMS.furnace;s.S.type=96;s.F.crack=true;window.__rt.step(100)});await p.waitForTimeout(300);await p.screenshot({path:'f2.png'});
-await b.close()})();
+await b.close();process.exit(fails.length||errs.length?1:0)})();
