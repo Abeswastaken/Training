@@ -101,7 +101,7 @@ const tasks=[
   reads:()=>[["Before roll","L2 high (16.9 A)"],["After roll","L2 still high (16.8 A)"],["Motor lead on L2","changed from B to C"],["Megger, all windings","good"]],
   actions:[["Measure the voltages",()=>"468, 462 and 452 V line to line: 1.9% unbalance."],["Check the disconnect",()=>"A lug on L3 is discolored and warm."]],
   causes:[["supply","Voltage unbalance from the supply"],["wind","A bad motor winding"],["sp","Single phasing"],["ol","Overload set too low"]],ans:"supply",
-  why:"The high current stayed on the same supply line after rolling, so the motor isn't the cause. 1.9% voltage unbalance (here helped by a hot lug) gives about 10 times that in current unbalance. Fix the connection and recheck the voltages.",
+  why:"The high current stayed on the same supply line after rolling, so the motor isn't the cause. 1.9% voltage unbalance (here helped by a hot lug) gives about 12% current unbalance (14.2, 16.9, 14.0 A), more than 6 times as much. Fix the connection and recheck the voltages.",
   hint:"Did the high current follow the motor lead, or stay with the supply line?"})];
 window.LESSON={id:"tph-imbalance",sec:"3-Phase Motor Control",secHref:"/threephase/",title:"Single phasing and voltage imbalance",lead:"A small voltage imbalance makes six to ten times as much current imbalance and heat, and losing a phase entirely is the worst case.",
  steps,see,tryIntro:"Two settings in See it, then a service call.",tasks,
