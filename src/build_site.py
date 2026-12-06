@@ -8,6 +8,11 @@ def wrap(frag):
     i=frag.index('<style>');j=frag.index('</style>',i)+8
     head=frag[:j];body=frag[j:]
     return head,body
+import html as _html
+_home=open('home.html').read()
+# meta description for each card page: the card's own one-line summary on the home page
+CARD_DESC={m.group(2):re.sub(r'<[^>]+>','',m.group(1)) for m in re.finditer(r'<h3>[^<]*</h3><p>(.*?)</p>.*?<div class="path"><span>/([a-z0-9-]+)</span>',_home,flags=re.S)}
+def meta_desc(t):return '<meta name="description" content="'+_html.escape(_html.unescape(t).strip(),quote=True)+'">\n' if t else ''
 SITES=[('refrigeration','refrigeration-trainer.html','Refrigeration'),('heating','heating-trainer.html','Heating'),('controls','controls-trainer.html','Controls'),
  ('wiring','wiring-trainer.html','Wiring Board'),('pneumatics','pneumatics-trainer.html','Pneumatic Builder'),('ladder','ladder-trainer.html','Ladder Builder'),('threephase','threephase-trainer.html','3-Phase Motor Control'),('motors','motors-trainer.html','Motors + VFD'),('boiler-trainer','boiler-trainer.html','Boiler'),('airflow','airflow-trainer.html','Airflow'),('combustion','combustion-trainer.html','Combustion and Gas'),('chiller','chiller-trainer.html','Chiller and Cooling Tower'),('hx','hx-trainer.html','Heat Exchangers')]
 # Hydronics and Steam: the boiler trainer locked to one system (the combined page stays at /boiler-trainer/ for old links).
@@ -25,15 +30,21 @@ for d,f,name in SITES:
     s=re.sub(r'<title>(.*?) FB-Enable</title>',r'<title>\1</title>',s,count=1)
     assert '>FB-Enable<' not in s and 'FB-Enable</title>' not in s,f
     head,body=wrap(s)
-    page='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+head+'\n'+CRUMB_CSS+'</head>\n<body>\n'+crumb(name)+body+'\n</body>\n</html>\n'
+    desc=CARD_DESC.get(d) or 'A hot water and steam boiler simulator for HVAC apprentices: run it, change the settings, break a part and find the fault.'
+    page='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+meta_desc(desc)+head+'\n'+CRUMB_CSS+'</head>\n<body>\n'+crumb(name)+body+'\n</body>\n</html>\n'
     os.makedirs(f'{OUT}/{d}',exist_ok=True);open(f'{OUT}/{d}/index.html','w').write(page)
+def lead_of(files):
+    for f in files[::-1]:
+        m=re.search(r'lead:"([^"]*)"',open(f).read())
+        if m:return m.group(1)
+    return ''
 # lesson pages (built by build_lessons.py)
 from build_lessons import LESSONS,TOOLS
 for slug,title,path,files in LESSONS+TOOLS:
     s=open(T+f'lesson-{slug}.html').read()
     s=re.sub(r'<title>(.*?) FB-Enable</title>',r'<title>\1 | HVAC Lessons</title>',s,count=1)
     head,body=wrap(s)
-    page='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+head+'\n</head>\n<body>\n'+body+'\n</body>\n</html>\n'
+    page='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+meta_desc(CARD_DESC.get(path) or lead_of(files))+head+'\n</head>\n<body>\n'+body+'\n</body>\n</html>\n'
     os.makedirs(f'{OUT}/{path}',exist_ok=True);open(f'{OUT}/{path}/index.html','w').write(page)
 # old /boiler-trainer/<lesson>/ URLs forward to the lesson's new folder
 for sl,t,p,fs in LESSONS:
@@ -84,11 +95,6 @@ for d in EXTRA:
     h=h.replace(f'<!--inside:{d}-->','<ul class="inside">'+''.join(li)+'</ul>')
 assert '<!--inside:' not in h
 # System rows: header, then the simulator card beside its lesson tiles.
-def lead_of(files):
-    for f in files[::-1]:
-        m=re.search(r'lead:"([^"]*)"',open(f).read())
-        if m:return m.group(1)
-    return ''
 NAMES={d:n for d,f,n in SITES}
 NAMES['chiller']='Chiller and cooling tower';NAMES['combustion']='Combustion and gas';NAMES['ph-chart']='P-H charts';NAMES['mini-split']='Mini-splits';NAMES['carlyle-06d']='Carlyle 06D compressor';NAMES['psychrometrics']='Psychrometrics';NAMES['steam-traps']='Steam traps';NAMES['ecm']='ECM blower motors'
 ALSO={'hydronics':['steam/low-water-cutoffs'],'steam':['hydronics/relief-valves']}  # lessons that cover both systems
@@ -113,11 +119,12 @@ h=h[:_i]+'<section class="news" aria-labelledby="new">\n    <div class="newsHead
 _style=h[:h.index('</style>')+8].replace('<title>HVAC Trainers Home</title>','<title>What\'s new | HVAC Trainers</title>')
 _log=''.join(f'<article><time datetime="{d}">{l}, {d[:4]}</time><h3>{s_}</h3><p>{x}</p></article>\n' for s_,d,l,x in NEWS)
 os.makedirs(f'{OUT}/whats-new',exist_ok=True)
-open(f'{OUT}/whats-new/index.html','w').write('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+_style+'\n</head>\n<body>\n<main class="wrap">\n  <header class="plate"><i></i><i></i><i></i><i></i>\n    <a class="backHome" href="/">← All trainers</a>\n    <h1>What\'s new</h1>\n    <p class="lede">Every change to the site, newest first.</p>\n  </header>\n  <section class="log" aria-label="Change log">\n'+_log+'  </section>\n</main>\n</body>\n</html>\n')
+open(f'{OUT}/whats-new/index.html','w').write('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+meta_desc('Every change to the HVAC Trainers site, newest first.')+_style+'\n</head>\n<body>\n<main class="wrap">\n  <header class="plate"><i></i><i></i><i></i><i></i>\n    <a class="backHome" href="/">← All trainers</a>\n    <h1>What\'s new</h1>\n    <p class="lede">Every change to the site, newest first.</p>\n  </header>\n  <section class="log" aria-label="Change log">\n'+_log+'  </section>\n</main>\n</body>\n</html>\n')
 h=h.replace('<!--nlessons-->',str(len(LESSONS)))
 h=h.replace('<!--ncards-->',str(len(re.findall(r'<a class="card" href="/[a-z0-9-]+/">',h))))
 h=h.replace('<title>HVAC Trainers Home</title>','<title>HVAC Trainers</title>')
-open(f'{OUT}/index.html','w').write('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+h.replace('</style>','</style>\n</head>\n<body>',1)+'\n</body>\n</html>\n')
+_lede=re.search(r'<p class="lede">(.*?)</p>',h,flags=re.S).group(1)
+open(f'{OUT}/index.html','w').write('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+meta_desc(_lede)+h.replace('</style>','</style>\n</head>\n<body>',1)+'\n</body>\n</html>\n')
 open(f'{OUT}/CNAME','w').write('training.colvinj.com\n')
 open(f'{OUT}/.nojekyll','w').write('')  # plain HTML site: skip GitHub's Jekyll step
 open(f'{OUT}/404.html','w').write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not found</title><meta http-equiv="refresh" content="0; url=/"></head><body><p><a href="/">Back to all trainers</a></p></body></html>\n')
