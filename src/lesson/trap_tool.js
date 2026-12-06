@@ -216,7 +216,7 @@ function mountTest(el){el.innerHTML=`<style>${CSS}</style><div class="group"><h3
   <div class="row"><label for="taPr">Steam pressure</label><output id="taoPr"></output><input type="range" id="taPr" min="0" max="3" step="1" value="0"></div>
   <div class="row"><label for="taHr">Hours a year it runs</label><output id="taoHr"></output><input type="range" id="taHr" min="500" max="8760" step="100" value="4000"></div>
   <div class="row"><label for="taCost">Your steam cost, $ per 1,000 lb</label><output id="taoCost"></output><input type="range" id="taCost" min="5" max="30" step="1" value="10"></div>
-  <div class="lsReads" id="taLeak"></div><p class="note">Hours and steam cost are yours to set; $10 per 1,000 lb is the figure Armstrong uses in its own example. Real traps rarely fail all the way open, so treat this as the worst case for that orifice.</p></div>
+  <div class="reads lsReads" id="taLeak"></div><p class="note">Hours and steam cost are yours to set; $10 per 1,000 lb is the figure Armstrong uses in its own example. Real traps rarely fail all the way open, so treat this as the worst case for that orifice.</p></div>
  <div class="group"><h3>How often to check (US DOE / NREL)</h3><table class="taTbl"><tbody><tr><th scope="row">150 psig and up</th><td>Weekly to monthly</td></tr><tr><th scope="row">30 to 150 psig</th><td>Monthly to quarterly</td></tr><tr><th scope="row">Below 30 psig (most building heating)</th><td>Once a year</td></tr></tbody></table>
   <p>NREL reports that where traps are not maintained for 3 to 5 years, 15 to 30% of them have failed; with regular maintenance, fewer than 5% leak.</p></div>
  <details class="group"><summary>Sources</summary>${srcList(["sstest","tlvt","nrel","ashe","hol","arg","ssd"])}</details>`;
