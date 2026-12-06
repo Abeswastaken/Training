@@ -6,7 +6,7 @@
 /* Layout: a dark equipment data plate as the masthead, then two banks of trainer cards (systems, controls + electrical), like panels on a training wall. */
 :root{
   --bg:#e7e9ea; --paper:#f7f8f6; --panel:#d3d8db; --edge:#b7bec3; --ink:#1d2327; --muted:#5b666d;
-  --brass:#9a6f1f; --plate:#2b3236; --plate-ink:#e9ecee; --plate-muted:#a9b3b8; --art:#eef1f3;
+  --brass:#86601a; --plate:#2b3236; --plate-ink:#e9ecee; --plate-muted:#a9b3b8; --art:#eef1f3;
   --hot:#d23a26; --cold:#2f6fd6; --ok:#1e9a4a;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -64,13 +64,14 @@ h2 span{font:500 13px var(--body);letter-spacing:0;text-transform:none;color:var
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;background:var(--panel);border-radius:8px;padding:18px 20px}
 .how div{display:grid;gap:4px;min-width:0}
 .how b{font:700 17px var(--display);letter-spacing:.06em;text-transform:uppercase}
-.how p{margin:0;font-size:14px;color:var(--muted)}
+.how p{margin:0;font-size:14px;color:var(--ink)}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);border-top:1px solid var(--edge);padding-top:14px}
 .news{background:var(--paper);border:1px solid var(--edge);border-left:4px solid var(--brass);border-radius:8px;padding:9px 16px 10px;display:grid;gap:2px}
 .newsHead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .news h2{font-size:16px}
 .newsHead a,.backHome{font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--brass);text-decoration:none;white-space:nowrap}
 .newsHead a:hover,.backHome:hover{text-decoration:underline}
+.plate .backHome{color:#d2a24c}
 .nw summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;font-size:14px;line-height:1.3;padding:3px 0;list-style:none}
 .nw summary::-webkit-details-marker{display:none}
 .nw summary::before{content:"+";font:700 14px var(--mono);color:var(--brass);width:.8em;flex:none}
