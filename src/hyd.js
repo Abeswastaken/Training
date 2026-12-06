@@ -90,7 +90,7 @@ ${zBlower(366,384,42,p+"blades")}<text class="zl" x="366" y="444" text-anchor="m
 <g class="part" data-p="trid" tabindex="0">
  <circle class="hl" cx="70" cy="282" r="18" fill="#f4f4f0" stroke="#4d555a" stroke-width="2" filter="url(#zShadow)"/>
  <path id="${p}tNeedle" d="M70 282 L58 276" stroke="#d23a26" stroke-width="1.6"/><path id="${p}pNeedle" d="M70 282 L80 292" stroke="#1d2327" stroke-width="1.6"/>
- <text class="val" id="${p}psiTxt" x="40" y="318" font-size="10">12 psi</text>
+ <text class="valD" fill="#1d2327" id="${p}psiTxt" x="40" y="318" font-size="10">12 psi</text>
 </g>
 <g class="part" data-p="aquastat" tabindex="0">
  <rect class="hl" x="104" y="262" width="40" height="32" rx="3" fill="url(#zPlasticDk)" stroke="#000" filter="url(#zShadow)"/>
@@ -259,7 +259,7 @@ const AHU={id:"ahu",p:"w_",name:"Hydronic air handler",svg:wSvg("w_"),lamps:WLAM
   at(p+"led","fill",S.calling?(blink(1000)?"var(--ok)":"var(--lamp-off)"):"var(--lamp-off)");txt(p+"brdTxt",this.stText(S).toUpperCase().slice(0,14));
   at(p+"tstatLamp","fill",S.calling?"#e0662a":"var(--lamp-off)");
   at(p+"tNeedle","transform",`rotate(${clamp((S.Tb-60)*1.4,0,240).toFixed(0)} 70 282)`);at(p+"pNeedle","transform",`rotate(${clamp(S.psi*6,0,240).toFixed(0)} 70 282)`);
-  txt(p+"psiTxt",`${S.psi.toFixed(0)} psi`);at(p+"psiTxt","fill",S.psi<8?"var(--bad)":"var(--ink)");txt(p+"btTxt",`${f0(S.Tb)}°F`);
+  txt(p+"psiTxt",`${S.psi.toFixed(0)} psi`);at(p+"psiTxt","fill",S.psi<8?"#c0281c":"#1d2327");txt(p+"btTxt",`${f0(S.Tb)}°F`);
   at(p+"burst","opacity",F.freeze?1:0);at(p+"spit","opacity",0);
   txt(p+"coilTxt",`Coil water ${f0(S.Twc)}°F`);
   const on=S.gpm>0.05;
