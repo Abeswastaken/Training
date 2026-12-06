@@ -60,7 +60,7 @@ const clampv=(v,a,b)=>Math.max(a,Math.min(b,v));
 const SPRINGS={"3-6":[3,6],"3-7":[3,7],"4-8":[4,8],"5-10":[5,10],"8-13":[8,13],"9-13":[9,13],"11-15":[11,15]};
 const XRANGES={"50-100":[50,100],"40-240":[40,240],"-40-160":[-40,160],"50-150":[50,150],"0-100":[0,100]};
 /* actuator stroke from chamber pressure: 0 at or below the spring start, 1 at the end */
-function strokeOf(p,P){const r=SPRINGS[p.st.spring]||[3,7];const sh=(p.st.shift||0)+(p.st.fault==="linkage"?0:0);return clampv((P-r[0]-sh)/(r[1]-r[0]),0,1)}
+function strokeOf(p,P){const r=SPRINGS[p.st.spring]||[3,7];const sh=p.st.shift||0;return clampv((P-r[0]-sh)/(r[1]-r[0]),0,1)}
 function actAir(p,A){const pos=p.st.pos;const V=p.type==="damper"?90:30;
  if(p.st.fault==="diaphragm")A.g(pos?"CH":"A","atm",30);
  if(pos){const r=SPRINGS[p.st.spring]||[3,7];const span=p.st.pspan||12,start=p.st.pstart??3;const xt=clampv((A.P("A")-start)/span,0,1);
@@ -89,7 +89,7 @@ comp:{name:"Control air compressor (tank mounted)",cat:"Air supply",w:180,h:120,
   dTx(60,100,s.run?"RUNNING":"STOPPED",9,"middle",s.run?"#1e7a3a":"#3b4449",700)+dTx(106,100,Math.round(s.P||0)+" psig",9,"middle","#1d2327",700)},
  diag(p){return `<rect x="10" y="60" width="160" height="46" rx="23" fill="#fff" stroke="#000" stroke-width="1.5"/><circle cx="56" cy="40" r="20" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M44 50 L56 26 L68 50" fill="none" stroke="#000"/>`+dTx(90,88,"AIR COMPRESSOR + TANK",10,"middle","#000",700)+dTx(150,40,"PS",9,"middle","#000",700)+`<circle cx="150" cy="36" r="10" fill="none" stroke="#000"/>`}},
 dryer:{name:"Refrigerated air dryer",cat:"Air supply",w:80,h:100,ports:[["IN",0,30,"IN","air"],["OUT",80,30,"OUT","air"]],init:()=>({}),
- air(p,A){A.g("IN","OUT",p.st.fault==="dryer"?120:120)},
+ air(p,A){A.g("IN","OUT",120)},
  draw(p){const f=p.st.fault==="dryer";return zShade(40,98,38,4)+dBox(6,8,68,86,"url(#zCab)",4)+`<rect x="14" y="16" width="52" height="22" fill="url(#zGrille)"/>`+dLcd(20,46,40,16,f?"FAULT":"DRY",f?"#a8461a":"#1f2a22",10)+dTx(40,82,"DRYER",9,"middle","#1d2327",700)},
  diag(){return `<rect x="6" y="8" width="68" height="86" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(40,56,"DRYER",11,"middle","#000",700)}},
 filter:{name:"Air filter (particulate / coalescing)",cat:"Air supply",w:50,h:100,ports:[["IN",0,22,"IN","air"],["OUT",50,22,"OUT","air"]],init:()=>({kind:"Particulate",clog:0}),

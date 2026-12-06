@@ -364,7 +364,7 @@ const EX={
   const v=A("v2",560,470,"Heating valve",{normal:"NO",spring:"4-8"});hwLoop(160,560,fc,v,"W1","W2");L(r,"OUT",ts,"M",[{x:760,y:260}]);L(ts,"B",v,"A",[{x:858,y:500},{x:700,y:500}])}},
  blank:{n:"Air supply only (start building)",m:"Compressor, dryer, filter and PRV. Add parts from the left and pipe them up.",f(){supply()}}
 };
-function loadEx(k){snapshot();reset();const e=EX[k]||EX.heat;Tout=e.oa??30;$("outT").value=Tout;$("outTv").textContent=Tout+"°F";e.f();settle();say((EX[k]||EX.heat).m);save();render();$("checkOut").innerHTML=""}
+function loadEx(k){snapshot();reset();const e=EX[k]||EX.heat;if(EX[k])$("exSel").value=k;Tout=e.oa??30;$("outT").value=Tout;$("outTv").textContent=Tout+"°F";e.f();settle();say((EX[k]||EX.heat).m);save();render();$("checkOut").innerHTML=""}
 function settle(){for(let i=0;i<40;i++)tick(3)}
 
 /* ---------- valve piping drill: the book's Figures 2-11 (mixing) and 2-12 (diverting) ---------- */
@@ -422,7 +422,7 @@ function drillCheck(){const v=drill&&byId(drill.vId),ts=drill&&byId(drill.tsId);
  const bd=bodyCheck(v);if(bd)out.push(bd);showCheck(out)}
 
 /* ---------- failsafe analysis: which exchanger a valve controls, and where it goes with no air ---------- */
-function failAnalysis(v){const xs=v.type==="v3"?[0,1]:[0,1];const res=xs.map(x=>{const st={open:v.type==="v3"?x:(v.st.normal!=="NC"?1-x:x)};const s=flowSolve("water",{p:v,st});const m=new Map();s.el.forEach(e=>{if(e.heat&&(e.heat.src||e.heat.room||e.heat.coilW))m.set(e.part.id,Math.abs(e.q))});return m});
+function failAnalysis(v){const xs=[0,1];const res=xs.map(x=>{const st={open:v.type==="v3"?x:(v.st.normal!=="NC"?1-x:x)};const s=flowSolve("water",{p:v,st});const m=new Map();s.el.forEach(e=>{if(e.heat&&(e.heat.src||e.heat.room||e.heat.coilW))m.set(e.part.id,Math.abs(e.q))});return m});
  let best=null,bd=0.05;res[0].forEach((q0,id)=>{const q1=res[1].get(id)||0;if(Math.abs(q0-q1)>bd){bd=Math.abs(q0-q1);best=id}});if(!best)return null;
  const ex=byId(best),q0=res[0].get(best),q1=res[1].get(best)||0;return {ex,q0,q1,toLoad:q0>q1,heating:exHeating(ex)}}
 function exHeating(ex){if(ex.type==="boiler"||ex.type==="conv")return true;if(ex.type==="chiller")return false;
@@ -457,7 +457,7 @@ function runCheck(){const out=[];const L=linkedPorts();const has=t=>parts.some(p
   if(["tstat","rc"].includes(t)&&!signalTargets(p,"B",1).length)out.push(["warn",`${p.label}: its B (branch) output drives nothing. Pipe B to a valve, damper or relay.`]);
   if(["v2","v3","damper"].includes(t)&&s.pos&&!lk("M"))out.push(["bad",`${p.label}: the positioner needs main air on M.`]);
   if(t==="pe"&&!lk("W")&&!lk("Bk"))out.push(["warn",`${p.label}: neither contact is wired to anything.`]);
-  if(["pump","fan","boiler","chiller"].includes(t)&&s.hoa==="auto"&&!lk(t==="fan"?"E":"E"))out.push(["warn",`${p.label} is on Auto but nothing is wired to its ${t==="fan"?"START":"ENABLE"} input, so it never runs.`]);
+  if(["pump","fan","boiler","chiller"].includes(t)&&s.hoa==="auto"&&!lk("E"))out.push(["warn",`${p.label} is on Auto but nothing is wired to its ${t==="fan"?"START":"ENABLE"} input, so it never runs.`]);
   if(t==="v3"){const bd=bodyCheck(p);if(bd&&bd[0]!=="ok")out.push(bd)}
   if(t==="damper"){const D=nets("duct");const n1=D.net.get(K(p.id,"D1")),n2=D.net.get(K(p.id,"D2"));const oaSide=[n1,n2].some(n=>D.members[n].some(k=>byId(k.split(":")[0]).type==="louver"));
    const fs=s.normal==="NO"?"open":"closed";out.push([oaSide&&s.normal==="NO"?"warn":"ok",`${p.label}: fails ${fs} on loss of air${oaSide?(s.normal==="NO"?". An outdoor-air or exhaust damper that fails open lets freezing air in; outdoor and exhaust dampers are normally NC.":" (outdoor or exhaust side: closed protects the coils)."):"."}`])}});
@@ -504,7 +504,7 @@ let ts=null;
 function tsStart(fid){const sys=$("tsSys").value;const opts=FAULTS.filter(f=>f.x.includes(sys));const f=opts.find(x=>x.id===fid)||opts[Math.floor(Math.random()*opts.length)];
  snapshot();reset();Tout=f.oa??EX[sys].oa??30;$("outT").value=Tout;$("outTv").textContent=Tout+"°F";EX[sys].f();
  if(f.tube){const t=parts.find(p=>p.type==="tstat");const l=links.find(l=>l.k==="air"&&(l.a.p===t.id&&l.a.t==="B"||l.b.p===t.id&&l.b.t==="B")&&parts.find(p=>p.id===(l.a.p===t.id?l.b.p:l.a.p)).type!=="gauge");if(f.id==="leak")l.leak="big";else l.kink=true}
- else{const p=parts.find(p=>p.type===f.on&&(f.id!=="overlap"||p.st.normal==="NC"));if(f.id==="overlap"){p.st.spring="3-7"}else{p.st.fault=f.id;if(f.id==="linkage")p.st.stuckAt=0}if(f.id==="action")p.st.fault="action"}
+ else{const p=parts.find(p=>p.type===f.on&&(f.id!=="overlap"||p.st.normal==="NC"));if(f.id==="overlap"){p.st.spring="3-7"}else{p.st.fault=f.id;if(f.id==="linkage")p.st.stuckAt=0}}
  if(f.id==="weak"){const c=parts.find(p=>p.type==="comp");portP.set(K(c.id,"T"),c.st.cutIn+1)}
  settle();for(let i=0;i<30;i++)tick(10);parts.forEach(p=>{if(p.type==="comp"){p.st.hrs=0;p.st.on=0}});
  ts={f,sys,tries:0,start:simT};const ch=FAULTS.filter(x=>x.x.includes(sys));
