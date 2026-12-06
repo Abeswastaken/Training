@@ -64,9 +64,9 @@ function strokeOf(p,P){const r=SPRINGS[p.st.spring]||[3,7];const sh=(p.st.shift|
 function actAir(p,A){const pos=p.st.pos;const V=p.type==="damper"?90:30;
  if(p.st.fault==="diaphragm")A.g(pos?"CH":"A","atm",30);
  if(pos){const r=SPRINGS[p.st.spring]||[3,7];const span=p.st.pspan||12,start=p.st.pstart??3;const xt=clampv((A.P("A")-start)/span,0,1);
-  A.src("CH",r[0]+(p.st.shift||0)+xt*(r[1]-r[0]),25,"M")}
+  A.src("CH",Math.min(r[0]+(p.st.shift||0)+xt*(r[1]-r[0]),Math.max(0,A.P("M")-0.2)),25,"M")}/* the pilot relay can only pass the main air it gets */
  return V}
-function actStep(p,S,dt){const P=S.P(p.st.pos?"CH":"A");let x=strokeOf(p,P);if(p.st.fault==="stuck")x=p.st.x??0;p.st.x=x;p.st.P=P;
+function actStep(p,S,dt){const P=S.P(p.st.pos?"CH":"A");let x=strokeOf(p,P);if(p.st.fault==="stuck")x=p.st.x??0;if(p.st.fault==="diaphragm")x=0;/* torn diaphragm: air leaks past it, nothing pushes the stem, the spring holds it at its normal position */p.st.x=x;p.st.P=P;
  const no=p.st.normal!=="NC";p.st.open=p.type==="v3"?x:(no?1-x:x);if(p.st.fault==="linkage")p.st.open=p.st.stuckAt??0}
 
 const T={
@@ -76,7 +76,7 @@ comp:{name:"Control air compressor (tank mounted)",cat:"Air supply",w:180,h:120,
  settings:[["auto","Compressor","sel",[[true,"Auto (pressure switch)"],[false,"Off"]]],["cutIn","Cut-in (psig)","num",40,100,1],["cutOut","Cut-out (psig)","num",50,120,1]],
  air(p,A){A.g("T","OUT",400);const t=A.P("T");const s=p.st;
   if(s.fault==="welded")s.run=true;else if(!s.auto)s.run=false;else if(t<=s.cutIn)s.run=true;else if(t>=s.cutOut)s.run=false;
-  if(s.run)A.q("T",s.fault==="weak"?900:3456);
+  if(s.run)A.q("T",s.fault==="weak"?120:3456);
   const rel=s.cutOut+20;s.relief=t>rel||(s.relief&&t>rel-4);if(s.relief)A.g("T","atm",120);if(p.st.drainOpen)A.g("T","atm",60)},
  step(p,S,dt){p.st.P=S.P("T");if(p.st.run)p.st.on+=dt;p.st.hrs+=dt},
  draw(p){const s=p.st;return zShade(90,116,88,5)+`<rect x="10" y="62" width="160" height="46" rx="23" fill="url(#zSteelH)" stroke="#5f686d"/><ellipse cx="18" cy="85" rx="8" ry="22" fill="url(#zSteel)" stroke="#5f686d"/>`+
@@ -123,7 +123,7 @@ restrictor:{name:"Restrictor (orifice)",cat:"Air supply",w:50,h:24,ports:[["A",0
  draw(p){return `<rect x="4" y="6" width="42" height="12" rx="6" fill="${p.st.size==="0.007"?"#5fc4c0":"#d23a26"}" stroke="#333"/><rect x="0" y="9" width="8" height="6" fill="url(#zBrass)"/><rect x="42" y="9" width="8" height="6" fill="url(#zBrass)"/>`+dTx(25,30,p.st.size,7,"middle","#3b4449",700)},
  diag(p){return `<path d="M0 12 H18 M32 12 H50 M18 4 V20 M32 4 V20" stroke="#000" stroke-width="1.5"/><path d="M18 12 H32" stroke="#000" stroke-width="1" stroke-dasharray="2 2"/>`+dTx(25,32,"R "+p.st.size,8,"middle","#000",700)}},
 needle:{name:"Needle valve (adjustable bleed)",cat:"Air supply",w:50,h:40,ports:[["A",0,28,"","air"],["B",50,28,"","air"]],init:()=>({open:0.3}),
- settings:[["open","Opening (0 to 1)","num",0,1,0.05]],air(p,A){A.g("A","B",0.01+p.st.open*20)},
+ settings:[["open","Opening (0 to 1)","num",0,1,0.05]],air(p,A){A.g("A","B",0.01+p.st.open*20);if(!A.linked("B"))A.g("B","atm",400)},/* B left open bleeds to the room */
  draw(p){return `<rect x="10" y="20" width="30" height="16" rx="3" fill="url(#zBrass)" stroke="#5e400e"/><rect x="21" y="6" width="8" height="14" fill="url(#zSteel)"/><rect x="15" y="0" width="20" height="8" rx="3" fill="#c0392b"/>`+dTx(25,46,pct(p.st.open),7,"middle","#3b4449",700)},
  diag(){return `<path d="M5 18 L25 28 L5 38 Z M45 18 L25 28 L45 38 Z" fill="#fff" stroke="#000"/><path d="M25 28 V8" stroke="#000"/>`}},
 shutoff:{name:"Shutoff valve",cat:"Air supply",w:50,h:36,ports:[["A",0,24,"","air"],["B",50,24,"","air"]],init:()=>({open:true}),
@@ -238,14 +238,14 @@ clock:{name:"Time clock / occupancy switch",cat:"Relays and switches",w:70,h:70,
 /* ------------------------------ VALVES AND DAMPERS ------------------------------ */
 v2:{name:"2-way valve with pneumatic actuator",cat:"Valves and dampers",w:90,h:110,ports:[["A",45,0,"A","air"],["M",80,22,"M (pos.)","air"],["CH",null,null,"","air"],["W1",0,90,"","water"],["W2",90,90,"","water"]],vol:{A:30,CH:30},
  init:()=>({normal:"NO",spring:"4-8",pos:false,pstart:3,pspan:12,x:0,open:1}),
- settings:[["normal","Normal position (no air)","sel",[["NO","Normally open (NO)"],["NC","Normally closed (NC)"]]],["spring","Spring range (psi)","sel",Object.keys(SPRINGS).map(k=>[k,k.replace("-"," to ")])],["pos","Positioner","sel",[[false,"None"],[true,"Pilot positioner fitted"]]],["pstart","Positioner start (psi)","num",0,12,0.5],["pspan","Positioner span (psi)","sel",[[3,"3 psi"],[5,"5 psi"],[10,"10 psi"],[12,"12 psi"]]]],
+ settings:[["normal","Normal position (no air)","sel",[["NO","Normally open (NO)"],["NC","Normally closed (NC)"]]],["spring","Spring range (psi)","sel",Object.keys(SPRINGS).map(k=>[k,k.replace("-"," to ")])],["pos","Positioner","sel",[[false,"None"],[true,"Pilot positioner fitted"]]],["pstart","Positioner start (psi)","num",0,12,0.5],["pspan","Positioner span (psi)","sel",[[3,"3 psi"],[4,"4 psi"],[5,"5 psi"],[10,"10 psi"],[12,"12 psi"]]]],
  air(p,A){actAir(p,A)},step:actStep,
  water(p,W){W.g("W1","W2",0.002+1.6*Math.pow(p.st.open??1,1.2))},
  draw(p){const s=p.st;return zShade(45,106,40,4)+dGlobe(45,90,90,false)+dActuator(45,6,62,s.x,{pos:s.pos,bon:67,tx:s.normal})+dTag(61,52,s.spring+" psig",7,"start")+dTag(61,63,pct(s.open??1)+" open",7,"start",(s.open??1)>.02?"#a8461a":"#3b4449")+dStub(p)},
  diag(p){return `<path d="M15 76 L45 90 L15 104 Z M75 76 L45 90 L75 104 Z" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M45 90 V36" stroke="#000" stroke-width="1.5"/><path d="M20 36 Q45 6 70 36 Z" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(45,30,p.st.normal,9,"middle","#000",700)+dTx(45,60,p.st.spring,8,"middle","#000",700)}},
 v3:{name:"3-way valve (mixing or diverting)",cat:"Valves and dampers",w:110,h:130,ports:[["A",55,0,"A","air"],["M",100,22,"M (pos.)","air"],["CH",null,null,"","air"],["NC",0,96,"NC","water"],["COM",110,96,"COM","water"],["NO",55,130,"NO","water"]],vol:{A:30,CH:30},
  init:()=>({body:"mixing",lay:"std",spring:"4-8",pos:false,pstart:3,pspan:12,x:0,open:0}),
- settings:[["body","Body","sel",[["mixing","Mixing (2 in, 1 out at COM)"],["diverting","Diverting (1 in at COM, 2 out)"]]],["spring","Spring range (psi)","sel",Object.keys(SPRINGS).map(k=>[k,k.replace("-"," to ")])],["lay","Port layout","sel",[["std","NC left, COM right, NO bottom"],["swap","NO left, COM right, NC bottom"],["mir","COM left, NC right, NO bottom"],["mirswap","COM left, NO right, NC bottom"]]],["pos","Positioner","sel",[[false,"None"],[true,"Pilot positioner fitted"]]],["pstart","Positioner start (psi)","num",0,12,0.5],["pspan","Positioner span (psi)","sel",[[3,"3 psi"],[5,"5 psi"],[10,"10 psi"],[12,"12 psi"]]]],
+ settings:[["body","Body","sel",[["mixing","Mixing (2 in, 1 out at COM)"],["diverting","Diverting (1 in at COM, 2 out)"]]],["spring","Spring range (psi)","sel",Object.keys(SPRINGS).map(k=>[k,k.replace("-"," to ")])],["lay","Port layout","sel",[["std","NC left, COM right, NO bottom"],["swap","NO left, COM right, NC bottom"],["mir","COM left, NC right, NO bottom"],["mirswap","COM left, NO right, NC bottom"]]],["pos","Positioner","sel",[[false,"None"],[true,"Pilot positioner fitted"]]],["pstart","Positioner start (psi)","num",0,12,0.5],["pspan","Positioner span (psi)","sel",[[3,"3 psi"],[4,"4 psi"],[5,"5 psi"],[10,"10 psi"],[12,"12 psi"]]]],
  air(p,A){actAir(p,A)},step:actStep,
  water(p,W){const x=p.st.open??0;W.g("COM","NO",0.002+1.6*(1-x));W.g("COM","NC",0.002+1.6*x)},
  draw(p){const s=p.st,x=s.open??0;return zShade(55,126,46,4)+dGlobe(55,96,110,true)+dActuator(55,6,64,s.x,{pos:s.pos,bon:73,tx:s.body==="mixing"?"MIX":"DIV"})+dTag(71,52,s.spring+" psig",7,"start")+
@@ -253,7 +253,7 @@ v3:{name:"3-way valve (mixing or diverting)",cat:"Valves and dampers",w:110,h:13
  diag(p){return `<path d="M20 82 L55 96 L20 110 Z M90 82 L55 96 L90 110 Z M41 130 L55 96 L69 130 Z" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M55 96 V36" stroke="#000" stroke-width="1.5"/><path d="M30 36 Q55 6 80 36 Z" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(55,64,p.st.body==="mixing"?"MIX":"DIV",9,"middle","#000",700)+(()=>{const L=V3LAY[p.st.lay]||V3LAY.std;return Object.entries(L).map(([k,v])=>dTx(v[1]>120?72:v[0]?100:12,v[1]>120?126:80,k==="COM"?"C":k,9,v[1]>120?"start":v[0]?"end":"start","#000",700)).join("")})()}},
 damper:{name:"Damper with piston actuator",cat:"Valves and dampers",w:110,h:120,ports:[["D1",0,72,"","duct"],["D2",110,72,"","duct"],["A",20,0,"A","air"],["M",50,0,"M (pos.)","air"],["CH",null,null,"","air"]],vol:{A:90,CH:90},
  init:()=>({normal:"NC",spring:"8-13",pos:false,pstart:3,pspan:12,x:0,open:0,style:"damper",stuckAt:0}),
- settings:[["normal","Normal position (no air)","sel",[["NC","Normally closed (NC)"],["NO","Normally open (NO)"]]],["spring","Spring range (psi)","sel",[["3-7","3 to 7"],["5-10","5 to 10"],["8-13","8 to 13"],["11-15","11 to 15"]]],["style","Style","sel",[["damper","Opposed-blade damper"],["vav","VAV box damper"]]],["pos","Positioner","sel",[[false,"None"],[true,"Pilot positioner fitted"]]],["pstart","Positioner start (psi)","num",0,12,0.5],["pspan","Positioner span (psi)","sel",[[3,"3 psi"],[5,"5 psi"],[10,"10 psi"],[12,"12 psi"]]]],
+ settings:[["normal","Normal position (no air)","sel",[["NC","Normally closed (NC)"],["NO","Normally open (NO)"]]],["spring","Spring range (psi)","sel",[["3-7","3 to 7"],["5-10","5 to 10"],["8-13","8 to 13"],["11-15","11 to 15"]]],["style","Style","sel",[["damper","Opposed-blade damper"],["vav","VAV box damper"]]],["pos","Positioner","sel",[[false,"None"],[true,"Pilot positioner fitted"]]],["pstart","Positioner start (psi)","num",0,12,0.5],["pspan","Positioner span (psi)","sel",[[3,"3 psi"],[4,"4 psi"],[5,"5 psi"],[10,"10 psi"],[12,"12 psi"]]]],
  air(p,A){actAir(p,A)},step:actStep,
  duct(p,D){D.g("D1","D2",40+3000*Math.pow(p.st.open??0,1.5))},
  draw(p){const s=p.st,o=s.open??0;const vav=s.style==="vav";return zShade(55,118,52,4)+`<rect x="0" y="44" width="110" height="56" fill="url(#zSteelH)" stroke="#6f787e"/>`+(vav?`<rect x="10" y="40" width="90" height="64" rx="3" fill="url(#zCab)" stroke="#4d555a"/>`:"")+dDamper(30,48,50,48,o,vav?1:4)+
