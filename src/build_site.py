@@ -42,7 +42,7 @@ def lead_of(files):
 from build_lessons import LESSONS,TOOLS
 for slug,title,path,files in LESSONS+TOOLS:
     s=open(T+f'lesson-{slug}.html').read()
-    s=re.sub(r'<title>(.*?) FB-Enable</title>',r'<title>\1 | HVAC Lessons</title>',s,count=1)
+    s=re.sub(r'<title>(.*?) FB-Enable</title>',r'<title>\1 | HVAC '+('Trainers' if (slug,title,path,files) in TOOLS else 'Lessons')+'</title>',s,count=1)
     head,body=wrap(s)
     page='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+meta_desc(CARD_DESC.get(path) or lead_of(files))+head+'\n</head>\n<body>\n'+body+'\n</body>\n</html>\n'
     os.makedirs(f'{OUT}/{path}',exist_ok=True);open(f'{OUT}/{path}/index.html','w').write(page)
