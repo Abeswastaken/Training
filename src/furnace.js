@@ -5,6 +5,7 @@ SRC.goodlim=["Goodman AMV8 manual: limit, rollout and pressure switch checks","h
 SRC.pickseq=["PickHVAC: Gas furnace sequence of operations, timing and flame sensor current","https://www.pickhvac.com/gas-furnace-sequence-operations-step-step-safety-timing/"];
 SRC.trane=["Trane furnace installer's guide: gas inlet 5.0–13.8 in. w.c., manifold 3.5 in. w.c.","https://elibrary.tranetechnologies.com/public/residential-hvac/Literature/Installation/18-CH100D1-1B-EN_07012020.pdf"];
 SRC.gasp=["North NJ HVAC: Natural gas pressure for a furnace (low and high manifold pressure effects)","https://northnjhvac.com/natural-gas-pressure-furnace-proper-settings-troubleshooting/"];
+SRC.ul2034=["BRK / First Alert: what levels of CO cause an alarm (UL 2034: 70 ppm within 60–240 min, 150 ppm within 10–50 min, 400 ppm within 4–15 min)","https://www.brkelectronics.com/blogs/installer-corner/what-levels-of-co-cause-an-alarm"];
 SRC.emhx=["The Engineering Mindset: HVAC heat exchangers explained","https://theengineeringmindset.com/hvac-heat-exchangers-explained/"];
 
 PHOTOS.furnace={inducer:[gimg("furnace inducer motor draft blower")],ps:[gimg("furnace pressure switch")],igniter:[gimg("furnace hot surface igniter")],fsensor:[gimg("furnace flame sensor rod")],
@@ -252,7 +253,7 @@ const FURNACE={id:"furnace",p:"f_",name:"Gas furnace",svg:fSvg("f_"),lamps:FLAMP
   gasline:{n:"Gas supply",s:"Shutoff valve, drip leg and supply pipe.",w:"A manual shutoff and a drip leg (sediment trap) ahead of the gas valve.",y:"Inlet pressure is measured at the gas valve inlet tap with the furnace firing.",f:"Low supply pressure under load (undersized pipe, bad regulator) underfires the furnace and can cause ignition failures.",src:["trane","gasp"],faults:["gasLow"]},
   door:{n:"Door switch",s:"Kills power when the blower door is off.",w:"A plunger switch on the 120 V supply.",y:"Opening the door shuts the whole furnace off.",f:"",src:["safety"],faults:[]},
   tstat:{n:"Thermostat",s:"Calls for heat (W) when the house is cool.",w:"",y:"",f:"",src:[],faults:[]},
-  coalarm:{n:"CO alarm",s:"Warns the people in the house about carbon monoxide.",w:"A UL 2034 listed alarm. It sounds at about 70 ppm after an hour or two, faster at higher levels.",y:"The last line of defense against a cracked heat exchanger or a spilling vent.",f:"A dead battery means no warning.",src:["safety"],faults:["coDead"]},
+  coalarm:{n:"CO alarm",s:"Warns the people in the house about carbon monoxide.",w:"A UL 2034 listed alarm. It must sound within 1 to 4 hours at 70 ppm, 10 to 50 minutes at 150 ppm, and 4 to 15 minutes at 400 ppm. (The trainer sounds it as soon as the house reaches 70 ppm.)",y:"The last line of defense against a cracked heat exchanger or a spilling vent.",f:"A dead battery means no warning.",src:["ul2034","safety"],faults:["coDead"]},
   house:{n:"House",s:"Where the heat goes.",w:"Heat leaks out to the outdoors through walls, windows and air leaks.",y:"Colder outdoors means longer burner run times.",f:"",src:[],faults:[]}},
  init(){const V=this.V;return {t:0,dead:null,Troom:V.set-2,mode:"heat",fan:"auto",door:true,calling:false,st:"idle",tm:0,trials:0,recycles:0,lock:false,hard:false,
   ind:false,ign:false,gvOn:false,flame:false,blowerOn:false,bOnT:0,bOffT:0,draft:0,psC:false,Thx:V.set-2,Tsup:V.set-2,Troll:80,limOpen:false,rollOpen:false,
