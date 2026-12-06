@@ -8,6 +8,7 @@ SRC.ecm=["HVAC School: Blowers and how they behave (PSC airflow and watts fall a
 SRC.manD=["Energy Vanguard: Duct design, sizing the ducts (ACCA Manual D velocity limits: supply 900 fpm, return 700 fpm)","https://energyvanguard.com/blog/duct-design-5-sizing-ducts"];
 SRC.heq=["Engineering ToolBox: Air heat equations (sensible 1.08 × CFM × ΔT, latent 0.68 × CFM × Δgrains)","https://engineeringtoolbox.com/cooling-heating-equations-d_747.html"];
 SRC.psy=["Engineering ToolBox: Enthalpy of moist air (0.240 dry air, 0.444 vapor, latent heat of water)","https://www.engineeringtoolbox.com/enthalpy-moist-air-d_683.html"];
+SRC.psylib=["PsychroLib: psychrometric functions from ASHRAE Handbook Fundamentals ch. 1 (saturation pressure, wet bulb, enthalpy)","https://github.com/psychrometrics/psychrolib"];
 SRC.cptEV=["Energy Vanguard: What's the correct airflow for an air conditioner?","https://energyvanguard.com/blog/whats-the-correct-air-flow-for-an-air-conditioner"];
 
 PHOTOS.air={filt:[gimg("furnace filter rack MERV 8 pleated filter")],blow:[gimg("furnace blower wheel squirrel cage dirty")],furn:[gimg("gas furnace upflow cabinet open")],ecoil:[gimg("cased evaporator A coil on furnace")],
@@ -219,7 +220,7 @@ const AIR={id:"air",p:"a_",name:"Airflow and ducts",svg:aSvg("a_"),lamps:ALAMP,t
   fanchart:{n:"Blower and system curves",s:"Where the airflow comes from.",w:"Blue: the blower's curve at its current speed (static it can make at each CFM). Red: this duct system's curve, static = K × CFM². The dot is where they cross.",
    y:"A restriction makes the red curve steeper and the dot slides up and left: more static, less air. A faster tap or an ECM raises the blue curve. Fan law 2: double the airflow and static goes up four times.",f:"",src:["fanlaw","ecm"],faults:[]},
   psychart:{n:"Psychrometric chart",s:"Return air, supply air and the coil line.",w:"Dry bulb across the bottom, moisture (grains per pound) up the side, saturation on the curve.",
-   y:"In cooling the line from return (red) to supply (blue) goes down and left: down is moisture removed (latent), left is temperature dropped (sensible). Extended, it points at the coil's apparatus dew point. Sensible = 1.08 × CFM × ΔT, latent = 0.68 × CFM × Δgrains.",f:"",src:["psy","heq"],faults:[]}},
+   y:"In cooling the line from return (red) to supply (blue) goes down and left: down is moisture removed (latent), left is temperature dropped (sensible). Extended, it points at the coil's apparatus dew point. Sensible = 1.08 × CFM × ΔT, latent = 0.68 × CFM × Δgrains.",f:"",src:["psy","heq","psylib"],faults:[]}},
  init(){const V=this.V;return {t:0,dead:null,mode:"cool",fan:"auto",motor:"psc",deep:false,labels:true,calling:false,comp:false,fire:false,blowerOn:false,offT:0,onT:0,delay:0,lim:false,
   T:AROOMS.map(()=>V.set+1),W:PSY.Wrh(V.set+1,0.5),ice:0,q:0,qt:0,r:0,rpm:0,watts:0,K:0,tesp:0,p:[0,0,0,0],flows:[0,0,0,0],leakS:0,leakR:0,Tret:V.set,Wret:0.009,Tsup:V.set,Wsup:0.009,Te:45,adp:55,wet:false,
   sens:0,lat:0,heatOut:0,ang:0,off:0,Treg:[],logs2:{}}},
