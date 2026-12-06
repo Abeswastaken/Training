@@ -631,7 +631,7 @@ def a():
     # boiler cabinet with display
     s+=box(34,20,70,92,16,'#eef1f2',4)
     s+=rect(37,23,64,86,'none',3,'stroke="#c7cdd0" stroke-width=".8"')
-    s+=lcd(52,38,34,16,['180°F','12 PSI'],'#9fd0ff','#0d2a4a',5)+circ(56,62,2.6,R('#3a4146'))+circ(64,62,2.6,R('#3a4146'))+circ(72,62,2.6,R('#3a4146'))
+    s+=lcd(52,38,34,16,['180°F','17 PSI'],'#9fd0ff','#0d2a4a',5)+circ(56,62,2.6,R('#3a4146'))+circ(64,62,2.6,R('#3a4146'))+circ(72,62,2.6,R('#3a4146'))
     s+=rect(46,92,46,4,F('#d4d9dc'),1)+txt(52,82,'HOT WATER',4.4,'#5b666d')
     # condensate drain to the floor
     s+=pipe('M48 112L48 150L60 150',3,'#eceff0')

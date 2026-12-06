@@ -7,12 +7,12 @@ const VB="0 0 720 460";
 const house=(R,S,o={})=>{let s=`<path d="M20 70 L250 18 L480 70 Z" fill="#a89a85" opacity=".18" stroke="#8a7f70" stroke-width="3"/><rect x="20" y="70" width="460" height="282" fill="#a89a85" opacity=".07" stroke="#a89a85" stroke-width="2"/>`+CK.floor(352,10,710)+`<path d="M20 200 H480" stroke="#8a7f70" stroke-width="4"/><path d="M480 200 H710" stroke="#8a7f70" stroke-width="3" stroke-dasharray="8 4"/>`;
  s+=CK.L(30,190,"MAIN FLOOR",{a:"start",size:11})+CK.L(30,222,"BASEMENT (CAZ)",{a:"start",size:11})+CK.L(600,190,"OUTDOORS",{size:12});
  // kitchen hood
- s+=rBox(70,104,70,20,8,"al",{r:2})+`<path d="M70 124 L60 140 H150 L140 124 Z" fill="url(#r_chromeV)"/>`+CK.L(105,160,"HOOD 350",{size:11});
+ s+=rBox(70,104,70,20,8,"al",{r:2})+`<path d="M70 124 L60 140 H150 L140 124 Z" fill="url(#r_chromeV)"/>`+CK.L(105,160,"HOOD 350 CFM",{size:11});
  if(S.k)s+=CK.arr("M105 104 V80 H20",CK.AIR);
  // bath fan
- s+=`<rect x="300" y="70" width="44" height="10" fill="url(#r_whiteH)" stroke="#9aa3a9"/>`+CK.L(322,100,"BATH FAN 80",{size:11});if(S.b)s+=CK.arr("M322 70 V40",CK.AIR);
+ s+=`<rect x="300" y="70" width="44" height="10" fill="url(#r_whiteH)" stroke="#9aa3a9"/>`+CK.L(322,100,"BATH FAN 80 CFM",{size:11});if(S.b)s+=CK.arr("M322 70 V40",CK.AIR);
  // dryer
- s+=rBox(40,276,64,76,12,"white",{r:3})+`<circle cx="72" cy="314" r="20" fill="url(#r_chromeV)"/><circle cx="72" cy="314" r="15" fill="#20262b"/>`+CK.L(72,266,"DRYER 150",{size:11});if(S.d)s+=CK.arr("M104 286 H128 V246 H20",CK.AIR);
+ s+=rBox(40,276,64,76,12,"white",{r:3})+`<circle cx="72" cy="314" r="20" fill="url(#r_chromeV)"/><circle cx="72" cy="314" r="15" fill="#20262b"/>`+CK.L(72,266,"DRYER 150 CFM",{size:11});if(S.d)s+=CK.arr("M104 286 H128 V246 H20",CK.AIR);
  // furnace + water heater + chimney
  s+=CK.furnace(150,240,{w:76,h:112,hood:false,ind:false})+CK.wh(260,250,{w:44,h:100,hw:20});
  s+=CK.ventV(282,206,226,7)+CK.ventH(188,440,206,7)+CK.ventV(188,206,240,7)+`<rect x="436" y="18" width="34" height="334" fill="url(#zBrick)" stroke="#6b3a2a"/>`;
