@@ -11,7 +11,7 @@ function scene(R,S,o={}){const tc=T=>T>S.sp+1?"var(--hot)":T<S.sp-1?"var(--cold)
  s+=g(190,150,.75,C.tstat(0,0,{room:S.room,sp:S.sp,da:!!S.act,ports:true}));
  s+=K.lbl(360,190,K.f1(S.room)+"°F",{size:30,fill:tc(S.room)})+K.lbl(360,214,"ROOM",{size:12})+K.txt(360,250,"setpoint "+S.sp+"°F");
  s+=C.pipe("M452 290 H700",C.HW)+K.arrow("M612 262 H700",C.HW,2.4)+K.lbl(700,246,"TO COIL",{a:"end",size:12});
- s+=C.valve(560,290,{open:R.open,x:R.x,s:.9,kind:"pn"})+K.tag(590,352,"NO VALVE, "+HS+"-"+HE+" PSI: "+Math.round(R.open*100)+"% OPEN",{fill:R.open>0.02?C.HW:"var(--muted)"});
+ s+=C.valve(560,290,{open:R.open,x:R.x,s:.9,kind:"pn"})+K.tag(590,352,"HEATING NO, "+HS+"-"+HE+" PSI: "+Math.round(R.open*100)+"% OPEN",{fill:R.open>0.02?C.HW:"var(--muted)"});
  if(o.lbl!==false)s+=K.lbl(70,365,"FROM PRV",{size:12});
  return s}
 const model=S=>{const br=C.branch(S.room,S.sp,!!S.act,S.sens,S.main),x=C.stroke(br,HS,HE);return {main:S.main,br,x,open:1-x,sig:(br-3)/12*100,tr:12/S.sens}};

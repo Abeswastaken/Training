@@ -72,8 +72,8 @@ function pneuVsDdc(){let s="";
  s+=K.arrow("M22 148 H62","var(--cold)",2)+K.arrow("M262 148 H296","var(--cold)",2);
  s+=K.txt(20,206,"main air 20 psi",{a:"start"})+K.txt(346,206,"branch 3 to 15 psi to the valve",{a:"end"});
  // branch vs temp chart = proportional only
- const ch=K.chart({x:70,y:222,w:250,h:88,X:[68,76],Y:[3,15],xt:[68,70,72,74,76],yt:[3,9,15],xf:v=>v+"°",yf:v=>v,series:[{pts:[[68,15],[70,15],[74,3],[76,3]],c:"var(--brass)",w:3}],vlines:[{x:72,lbl:"SP"}]});
- s+=ch+K.txt(190,354,"branch psi vs room: 4°F throttling range");
+ const ch=K.chart({x:70,y:222,w:250,h:88,X:[68,76],Y:[3,15],xt:[68,70,72,74,76],yt:[3,9,15],xf:v=>v+"°",yf:v=>v,series:[{pts:[[68,3],[69.6,3],[74.4,15],[76,15]],c:"var(--brass)",w:3}],vlines:[{x:72,lbl:"SP"}]});
+ s+=ch+K.txt(190,354,"direct acting: 2.5 psi per °F (4°F per 10 psi)");
  // DDC: sensor -> AI -> PI block -> AO -> actuator
  const box=(x,y,w,t1,t2,f="url(#zPlastic)")=>`<rect x="${x}" y="${y}" width="${w}" height="56" rx="6" fill="${f}" stroke="#5f686d"/>${K.lbl(x+w/2,y+24,t1,{size:14,fill:D})}${K.txt(x+w/2,y+44,t2,{fill:D2})}`;
  s+=box(386,64,130,"SENSOR","10K thermistor")+box(556,64,130,"INPUT (AI)","reads °F")+box(436,160,200,"PI BLOCK","PB, Ti in software","#e8eef3")+box(386,262,130,"OUTPUT (AO)","2 to 10 V")+box(556,262,130,"ACTUATOR","positions the valve");
