@@ -17,7 +17,7 @@ const model=S=>{const V=VOLTS[S.v],t=S.min,R=ir(S,t),R1=ir(S,1),R10=ir(S,10),PI=
 const fmtR=R=>R>=1000?MK.n0(R):R>=10?K.f0(R):R>=1?K.f1(R):K.f2(R);
 /* motor with leads lifted, megger clipped on T1 and frame */
 const rig=(R,S,o={})=>{let s=MK.motor(70,170,0.85,{box:true});
- const mx=470,my=110;s+=MK.megger(mx,my,{read:o.read??(fmtR(R.R)),sub:o.sub||(K.f1(R.t)+" MIN · "+R.V+" V DC"),hot:o.hot!==false,rot:[-70,-25,25,70][S.v]});
+ const mx=470,my=110;s+=MK.megger(mx,my,{read:o.read??(fmtR(R.R)+'<tspan style="font-size:12px"> MΩ</tspan>'),sub:o.sub||(K.f1(R.t)+" MIN · "+R.V+" V DC"),hot:o.hot!==false,rot:[-70,-25,25,70][S.v]});
  // leads: red to T1 in the box, black to the frame ground
  s+=MK.wire(`M${mx+30} ${my+184} C ${mx-60} 330, 260 70, 168 152`,"#c0392b",3)+`<circle cx="168" cy="152" r="5" fill="#c0392b"/>`;
  s+=MK.wire(`M${mx+120} ${my+184} C ${mx+100} 360, 300 360, 250 262`,"#2c3034",3)+`<rect x="242" y="256" width="16" height="10" rx="2" fill="#2c3034"/>`;
@@ -81,7 +81,7 @@ const tasks=[
   check:(S,R)=>S.drive?"Lift the leads at the drive.":!R.vOK?"Use 500 or 1,000 V DC.":S.crack?"Uncheck the crack for this one.":R.R1c<5?`Corrected 1-minute reading is ${fmtR(R.R1c)} MΩ: that fails outright. A little drier.`:R.PI>=2?`PI is ${K.f2(R.PI)}. Wetter or dirtier insulation.`:true,
   ok:(S,R)=>`${fmtR(R.R1c)} MΩ at 40°C looks fine on a spot test, but PI ${K.f2(R.PI)} says the insulation is leaking steadily: moisture or contamination. A spot reading alone would have missed it.`}),
  K.caseTask({t:"Service call: motor that sat all spring",intro:"A 460 V supply fan motor sat idle in a damp mechanical room for three months. Before restarting, you lift the leads at the drive and megger it at 500 V DC.",
-  state:cS,model,draw:(R,S)=>rig(R,S,{read:fmtR(R.R1),sub:"1 MIN · 500 V DC"}),
+  state:cS,model,draw:(R,S)=>rig(R,S,{read:fmtR(R.R1)+'<tspan style="font-size:12px"> MΩ</tspan>',sub:"1 MIN · 500 V DC"}),
   reads:R=>[["1-minute reading",fmtR(R.R1)+" MΩ"],["Winding temperature","15°C"],["Last year's log","850 MΩ at 25°C"]],
   actions:[["Correct it to 40°C",R=>`${fmtR(R.R1)} × 0.5<sup>2.5</sup> = ${fmtR(R.R1c)} MΩ at 40°C. Last year's 850 MΩ at 25°C corrects to ${MK.n0(to40(850,25))} MΩ.`],["Run a 10-minute PI",R=>`10-minute reading ${fmtR(R.R10)} MΩ. PI = ${K.f2(R.PI)}.`],["Repeat at 1,000 V",R=>`${fmtR(ir({...cS,v:2},1))} MΩ at 1,000 V: no change from 500 V.`]],
   causes:[["wet","Moisture in the winding"],["crack","Cracked insulation"],["temp","It's just a cold reading"],["meter","Bad megger leads"]],ans:"wet",
