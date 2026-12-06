@@ -178,7 +178,7 @@ def a():
     s+=path('M52 22Q52 16 60 16L148 16Q156 16 156 22L156 44Q156 56 144 56L64 56Q52 56 52 44Z',F('#fbfbf9'),'stroke="#c4c9cc" stroke-width=".6"')
     s+=path('M52 22Q52 16 60 16L148 16Q156 16 156 22L156 26L52 26Z',F('#eef0ef'))+louvers(60,17,88,8,3,'#b9bfc3',.6)
     s+=path('M58 47L150 47L146 55Q104 59 62 55Z',F('#d9dde0'),'stroke="#aab1b6" stroke-width=".5"')+line(62,51,146,51,'#8d969c',.7)
-    s+=rect(124,33,22,9,'#1b2226',2)+txt(127.5,40.2,'72°',6.5,'#7fe3a1')+circ(118,37.5,1.2,'#5fd487')
+    s+=rect(124,33,22,9,'#1b2226',2)+txt(126.5,40.2,'72°F',6.5,'#7fe3a1')+circ(118,37.5,1.2,'#5fd487')
     s+=''.join(path('M%s 60q-3 10 -8 20'%q,'none','stroke="#6fb4e8" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="3 3" opacity=".8"') for q in (78,100,122))
     # line set cover
     s+=path('M156 34L176 34L176 100',  'none','stroke="#e8e9e6" stroke-width="7" stroke-linejoin="round"')+path('M176 34L190 34L190 104','none','stroke="#f3f4f1" stroke-width="7" stroke-linejoin="round"')+path('M186.5 34L186.5 104','none','stroke="#c4c9cc" stroke-width=".6"')
@@ -265,7 +265,7 @@ def a():
     # return duct + filter
     s+=box(x+w,y+78,22,44,26,'#aeb6bb',0)
     # thermostat
-    s+=shadow(278,82,14,2,.2)+rect(262,54,32,24,F('#fbfbf9'),3,'stroke="#c4c9cc" stroke-width=".5"')+rect(267,59,22,10,'#20282c',1.5)+txt(270.5,66.8,'70°',6.5,'#ffb35a')+circ(272,73.5,1,'#9aa2a8')+circ(284,73.5,1,'#9aa2a8')
+    s+=shadow(278,82,14,2,.2)+rect(262,54,32,24,F('#fbfbf9'),3,'stroke="#c4c9cc" stroke-width=".5"')+rect(267,59,22,10,'#20282c',1.5)+txt(269.5,66.8,'70°F',6.5,'#ffb35a')+circ(272,73.5,1,'#9aa2a8')+circ(284,73.5,1,'#9aa2a8')
     return s
 ART['heating']=a()
 
@@ -383,7 +383,7 @@ def a():
     # analyzer
     s+=shadow(276,162,30,3.5)
     s+=rect(250,104,52,56,F('#2f6fb8'),7)+rect(254,108,44,48,F('#22282c'),4)
-    s+=lcd(258,112,36,24,['O2  6.1','CO   12','EFF 82%'],'#cfe3b0','#1f2b16',4.6)
+    s+=lcd(258,112,36,24,['O2  6.1%','CO 12 ppm','EFF  82%'],'#cfe3b0','#1f2b16',4.6)
     s+=''.join(rect(259+i*12,141,9,5,F('#59626a'),1.5) for i in range(3))+''.join(rect(259+i*12,149,9,5,F(c2),1.5) for i,c2 in enumerate(('#3fa565','#59626a','#c8372d')))
     return s
 ART['combustion']=a()
@@ -419,8 +419,8 @@ def a():
     # control panel
     s+=box(38,26,34,40,6,'#d9dde0',2)+rect(42,30,26,16,'#16242e',1.5)+path('M44 42l4 -5l4 3l5 -7l5 4l4 -3','none','stroke="#5fd4ff" stroke-width=".9"')+circ(46,54,2.2,R('#3fa565'))+circ(54,54,2.2,R('#e2b93b'))+circ(62,54,2.2,R('#c8372d'))
     # water pipes
-    s+=pipe('M12 78L-4 78',9,'#d9843d')+pipe('M12 92L-4 92',9,'#d9843d')+pipe('M205 120L208 120',9,'#3b83c4')+pipe('M205 136L208 136',9,'#3b83c4')
-    s+=pipe('M205 84L214 84',8,'#d9843d')
+    # condenser water: to the tower orange, from the tower light blue; chilled water: supply blue, return purple (STYLE.md)
+    s+=pipe('M12 78L-4 78',9,'#d9824a')+pipe('M12 92L-4 92',9,'#5a9bd4')+pipe('M205 120L208 120',9,'#2f6fd6')+pipe('M205 136L208 136',9,'#7a5cd0')
     return s
 ART['chiller']=a()
 
@@ -481,7 +481,7 @@ def a():
     s+=box(232,38,70,68,7,'#2f363b',3)
     s+=rect(236,42,62,9,F('#3fa565'),1)+''.join(rect(238+i*6,43.5,4,6,'#1f5f38',.6)+circ(240+i*6,46.5,1,'#c9d0d4') for i in range(10))
     s+=rect(236,93,62,9,F('#3fa565'),1)+''.join(rect(238+i*6,94.5,4,6,'#1f5f38',.6)+circ(240+i*6,97.5,1,'#c9d0d4') for i in range(10))
-    s+=lcd(242,58,34,18,['SP 72.0','VLV 45%'],'#9fd0e6','#12303d',4.4)+''.join(circ(284,60+i*6,1.7,R(c2)) for i,c2 in enumerate(('#5fd487','#5fd487','#e2b93b')))
+    s+=lcd(242,58,34,18,['SP 72°F','VLV 45%'],'#9fd0e6','#12303d',4.4)+''.join(circ(284,60+i*6,1.7,R(c2)) for i,c2 in enumerate(('#5fd487','#5fd487','#e2b93b')))
     s+=rect(242,81,20,6,F('#59626a'),1)+rect(266,81,10,6,F('#59626a'),1)
     s+=path('M246 102C246 122 214 108 196 120','none','stroke="#c8372d" stroke-width="1.3"')+path('M252 102C252 130 220 114 200 126','none','stroke="#1d2226" stroke-width="1.3"')
     return s
@@ -536,13 +536,14 @@ def a():
             if kind=='no':g+=line(x-7,y,x-3,y,'#1d262c',1)+line(x+3,y,x+7,y,'#1d262c',1)+line(x-3,y-6,x-3,y+6,'#1d262c',1.3)+line(x+3,y-6,x+3,y+6,'#1d262c',1.3)
             if kind=='nc':g+=line(x-7,y,x-3,y,'#1d262c',1)+line(x+3,y,x+7,y,'#1d262c',1)+line(x-3,y-6,x-3,y+6,'#1d262c',1.3)+line(x+3,y-6,x+3,y+6,'#1d262c',1.3)+line(x-6,y+6,x+6,y-6,'#1d262c',1)
             if kind=='coil':g+=circ(x,y,7,'#fbfaf5','stroke="#1d262c" stroke-width="1.3"')+txt(x-3.6,y+2.2,'M',6,'#1d262c')
+            if kind=='cr':g+=circ(x,y,7,'#fbfaf5','stroke="#1d262c" stroke-width="1.3"')+txt(x-5,y+1.9,'CR',5,'#1d262c')
             if kind=='lamp':g+=circ(x,y,7,'#ffd9a0','stroke="#1d262c" stroke-width="1.3"')+line(x-5,y-5,x+5,y+5,'#1d262c',.9)+line(x-5,y+5,x+5,y-5,'#1d262c',.9)
             if kind=='stop':g+=line(x-7,y,x-4,y,'#1d262c',1)+line(x+4,y,x+7,y,'#1d262c',1)+circ(x-4,y,1.4,'#1d262c')+circ(x+4,y,1.4,'#1d262c')+line(x-6,y+2.6,x+6,y+2.6,'#c8372d',1.3)+line(x,y+2.6,x,y+8,'#c8372d',1.1)
             if kind=='start':g+=line(x-7,y,x-4,y,'#1d262c',1)+line(x+4,y,x+7,y,'#1d262c',1)+circ(x-4,y,1.4,'#1d262c')+circ(x+4,y,1.4,'#1d262c')+line(x-6,y-4,x+6,y-4,'#2e8b57',1.3)+line(x,y-4,x,y-9,'#2e8b57',1.1)
         return g
     s+=rung(42,[('stop',58),('start',88),('nc',122),('coil',156)])
     s+=path('M74 42L74 62L102 62L102 42','none','stroke="#1d262c" stroke-width="1"')+rect(81,55,14,14,'#fbfaf5')+line(74,62,85,62,'#1d262c',1)+line(91,62,102,62,'#1d262c',1)+line(85,56,85,68,'#1d262c',1.3)+line(91,56,91,68,'#1d262c',1.3)
-    s+=rung(88,[('no',70),('lamp',156)])+rung(116,[('no',70),('nc',104),('coil',156)])
+    s+=rung(88,[('no',70),('lamp',156)])+rung(116,[('no',70),('nc',104),('cr',156)])
     s+=''.join(txt(22,y+2,t,4.6,'#8b959b') for y,t in ((42,'1'),(88,'2'),(116,'3')))
     # start/stop station
     s+=shadow(250,104,36,3.5)
@@ -630,7 +631,7 @@ def a():
     # boiler cabinet with display
     s+=box(34,20,70,92,16,'#eef1f2',4)
     s+=rect(37,23,64,86,'none',3,'stroke="#c7cdd0" stroke-width=".8"')
-    s+=lcd(52,38,34,16,['180F','12 PSI'],'#9fd0ff','#0d2a4a',5)+circ(56,62,2.6,R('#3a4146'))+circ(64,62,2.6,R('#3a4146'))+circ(72,62,2.6,R('#3a4146'))
+    s+=lcd(52,38,34,16,['180°F','12 PSI'],'#9fd0ff','#0d2a4a',5)+circ(56,62,2.6,R('#3a4146'))+circ(64,62,2.6,R('#3a4146'))+circ(72,62,2.6,R('#3a4146'))
     s+=rect(46,92,46,4,F('#d4d9dc'),1)+txt(52,82,'HOT WATER',4.4,'#5b666d')
     # condensate drain to the floor
     s+=pipe('M48 112L48 150L60 150',3,'#eceff0')
@@ -646,13 +647,13 @@ def a():
     # air separator with auto vent
     s+=cylv(146,96,18,36,'#4f5d68')+rect(151,86,8,10,G(BR,'v'),1)+circ(155,84,3.6,R(BR))+flange(143,119,24,5,'#3c4850')
     # circulator: flanges, volute, motor
-    s+=flange(180,115,4,14)+flange(206,115,4,14)+circ(195,122,10,R('#c63a2c'))+circ(195,122,3.4,R('#e9ecee'))+rect(188,98,14,16,G('#2d3439','h'),2)+rect(191,92,8,6,F('#3a4146'),1.5)+txt(186,129,'',4)
-    # diaphragm expansion tank hanging off the supply
-    s+=pipe('M246 122L246 104',3.5,CU)+cylv(232,50,28,54,'#2f6fd6')+path('M232 50Q232 40 246 40Q260 40 260 50Z',G('#2f6fd6','v'))+path('M232 104Q232 112 246 112Q260 112 260 104Z',G('#2b5fb8','v'))+rect(238,64,16,14,'#e9ecee',1)+line(240,68,252,68,'#59626880',.6)+line(240,72,249,72,'#59626880',.6)
-    s+=rect(244,32,4,9,G('#9aa3a9','v'))+line(232,30,262,30,'#7d868c',1.6)
+    s+=flange(231,115,4,14)+flange(257,115,4,14)+circ(246,122,10,R('#c63a2c'))+circ(246,122,3.4,R('#e9ecee'))+rect(239,98,14,16,G('#2d3439','h'),2)+rect(242,92,8,6,F('#3a4146'),1.5)
+    # diaphragm expansion tank just after the air separator, ahead of the circulator inlet (pumping away)
+    s+=pipe('M188 122L188 104',3.5,CU)+cylv(174,50,28,54,'#2f6fd6')+path('M174 50Q174 40 188 40Q202 40 202 50Z',G('#2f6fd6','v'))+path('M174 104Q174 112 188 112Q202 112 202 104Z',G('#2b5fb8','v'))+rect(180,64,16,14,'#e9ecee',1)+line(182,68,194,68,'#59626880',.6)+line(182,72,191,72,'#59626880',.6)
+    s+=rect(186,32,4,9,G('#9aa3a9','v'))+line(174,30,204,30,'#7d868c',1.6)
     # fill valve and backflow preventer on the cold line into the return
     s+=pipe('M276 54L276 92L268 92L268 140',3,CU)+rect(262,96,12,14,G(BR,'v'),2)+rect(260,104,16,4,F('#2f6fd6'),1)+rect(270,70,12,10,G(BR,'v'),2)+rect(272,64,8,6,F('#c63a2c'),1.5)
-    s+=hexnut(124,117,6,10)+hexnut(220,117,6,10)+hexnut(124,135,6,10)
+    s+=hexnut(124,117,6,10)+hexnut(212,117,6,10)+hexnut(124,135,6,10)
     return s
 ART['hydronics']=a()
 # ---- Steam: cast-iron sectional steam boiler with its trim ----
@@ -687,9 +688,9 @@ ART['steam']=a()
 def a():
     s=bg('#e6e8ea','#b9b2a6',150)
     s+=shadow(80,152,36,3.5)+shadow(170,152,46,3.5)+shadow(264,152,28,3)
-    s+=pipe('M0 40L320 40',9,BLK)+''.join(hexnut(xx,33,7,14,'#5a6268') for xx in (54,150,256))
+    s+=pipe('M0 40L320 40',9,BLK)+''.join(hexnut(xx,33,7,14,'#5a6268') for xx in (38,146,232))
     # inverted bucket trap: tall cast body, bolted bottom cap
-    s+=pipe('M60 44L60 120',5,BLK)+cylv(56,112,10,8,'#3b4146',False)
+    s+=pipe('M42 44L42 142L76 142L76 132',5,BLK)
     s+=cylv(50,60,52,72,'#3b4348')+rect(46,124,60,8,G('#2d3439','h'),1.5)+bolts([(51,128),(66,128),(86,128),(101,128)],1.3)
     s+=pipe('M76 60L76 50L96 50',4,BLK)+rect(60,82,32,12,F('#d9dde0'),1)+txt(66,90.5,'IB',6,'#1d262c')
     # F&T trap: wide body with cover plate, quarter cut away to show the float
@@ -701,7 +702,7 @@ def a():
     s+=rect(x+8,y+8,22,10,F('#d9dde0'),1)+txt(x+11,y+15.5,'F&amp;T',5.4,'#1d262c')
     s+=pipe('M150 44L150 70L%s 70L%s 82'%(x+10,x+10),5,BLK)+pipe('M%s 120L222 120L222 150'%(x+78),5,BLK)
     # thermodynamic disc trap: small round body with a hex cap
-    s+=pipe('M256 44L256 108L246 108',5,BLK)+pipe('M282 108L300 108L300 150',5,BLK)
+    s+=pipe('M236 44L236 108L246 108',5,BLK)+pipe('M282 108L300 108L300 150',5,BLK)
     s+=rect(244,100,40,16,G('#b8c0c5','h'),3)+cylv(250,84,28,16,'#c3cacf')+rect(254,76,20,9,G('#9aa3a9','v'),1.5)+line(260,76,260,85,'#6d767c',.6)+line(268,76,268,85,'#6d767c',.6)+txt(258,112,'TD',5.4,'#1d262c')
     s+=path('M290 96q6 -10 0 -18q-6 -8 2 -16','none','stroke="#c9d1d6" stroke-width="3" stroke-linecap="round" opacity=".7"')
     return s
@@ -753,7 +754,7 @@ def a():
     s+=ell(112,56,44,8,'none','stroke="#4d565c" stroke-width="1.2"')+rect(68,54,88,5,G('#8f989e','h'),1)
     s+=bolts([(74,57),(87,59.5),(100,60.6),(112,61),(124,60.6),(137,59.5),(150,57)],1.3)
     s+=rect(108,18,8,9,G(BR,'v'),1)+hexnut(106,22,12,4,'#c9a240')
-    s+=rect(134,63,30,12,F('#eef0ee'),1.5)+txt(137,71.5,'NO 4-8',5,'#2b3236')
+    s+=rect(134,63,30,12,F('#eef0ee'),1.5)+txt(136.5,71.3,'NO 4-8 psi',4.4,'#2b3236')
     # wall thermostat (pneumatic, beige cover) in 3/4
     s+=box(236,30,46,64,7,'#e3dccb',4)
     s+=rect(242,38,34,24,F('#c9d6de'),2)
