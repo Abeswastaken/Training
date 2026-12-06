@@ -534,9 +534,9 @@ const HYD={id:"hyd",p:"h_",name:"Hot water",
  init(){const V=this.V,c=this.consts;const S=Object.assign(baseState(),{Tw:150,lastTw:150,Troom:66,opOpen:false,mrTrip:false,lwTrip:false,n:(V.pre+ATM)*c.VT,vw:0,relief:false,L:1,p:V.fill,pPrev:V.fill,steam:false,pumpMode:"auto",fillOpen:true,pumpOn:false,ang:0,off:0,deficit:0,flow:1});
   S.vw=Math.max(0,c.VT-S.n/(V.fill+ATM))+c.VS*this.ex(150);return S},
  ex:T=>Math.max(0,T-50)*0.00027,
- pExp(){const S=this.S,c=this.consts;if(S.vw<=0)return 0;const g=c.VT-S.vw;return g<=0.001?999:Math.max(0,S.n/g-ATM)},
- setPre(){const S=this.S,c=this.consts;const p=S.p;S.n=this.F.waterlog?S.n:(this.V.pre+ATM)*c.VT;S.vw=c.VT-S.n/(p+ATM)},
- onFault(k,on){const S=this.S,c=this.consts;if(k==="waterlog"){const p=S.p;S.n=on?S.n*0.04:(this.V.pre+ATM)*c.VT;S.vw=c.VT-S.n/(p+ATM)}},
+ pExp(){const S=this.S,c=this.consts;if(S.vw<=1e-9){/* tank holds no water: a solid system sits at the fill valve setting (not above the tank air), or loses pressure if nothing makes up water */return S.vw>-1e-9&&S.fillOpen&&!this.F.fillFail?Math.min(this.V.fill,Math.max(0,S.n/c.VT-ATM)):0}const g=c.VT-S.vw;return g<=0.001?999:Math.max(0,S.n/g-ATM)},
+ setPre(){const S=this.S,c=this.consts;const p=S.p;S.n=this.F.waterlog?S.n:(this.V.pre+ATM)*c.VT;const v=c.VT-S.n/(p+ATM);if(v>=0)S.vw=v},/* precharge above system pressure: the tank keeps its water and the pressure rises to the air charge */
+ onFault(k,on){const S=this.S,c=this.consts;if(k==="waterlog"){const p=S.p;S.n=on?S.n*0.04:(this.V.pre+ATM)*c.VT;S.vw=Math.max(0,c.VT-S.n/(p+ATM))}},
  onSlider(k){if(k==="pre"&&!this.F.waterlog)this.setPre()},
  switches:[
   {l:S=>`Service switch: ${S.svc?"on":"off"}`,on:S=>S.svc,act(sim){sim.S.svc=!sim.S.svc;log(sim,`Service switch ${sim.S.svc?"on":"off"}.`)}},
@@ -565,7 +565,7 @@ const HYD={id:"hyd",p:"h_",name:"Hot water",
   if(F.leak)S.vw-=0.02*dt;
   if(F.weep)S.vw-=0.002*dt;
   if(F.fillStuck&&!F.fillFail)S.vw+=0.012*dt;
-  const target=c.VT-S.n/(V.fill+ATM);
+  const target=Math.max(0,c.VT-S.n/(V.fill+ATM));
   if(fillOK&&S.vw<target){const add=Math.min(target-S.vw,0.5*dt);if(S.Tm>600&&S.L<0.6&&add>0.001){explode(sim,"flash");return}S.vw+=add}
   S.deficit=S.vw<0?-S.vw:0;
   S.L=1-clamp((S.deficit-1)/8,0,1);
