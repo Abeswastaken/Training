@@ -12,8 +12,10 @@ function portsOf(p){const t=T[p.type];
 const NOMAIN=20; // psi: the main air pressure the one-pipe nozzles are calibrated for (UFC 3-410-02A: 20 psig main air)
 const G_R5=1.0,G_R7=2.0; // conductance of a 0.005 in. and 0.007 in. restrictor, scim per psi (typical, for the model only)
 const dTx=(x,y,s,sz=10,a="middle",f="#1d2327",w=600)=>`<text x="${x}" y="${y}" font-size="${sz}" text-anchor="${a}" fill="${f}" font-family="var(--display)" font-weight="${w}">${s}</text>`;
+/* a readout printed on a small light tag, so it stays readable on the dark board in dark mode */
+const dTag=(x,y,s,sz=8,a="middle",f="#1d2327")=>{const w=String(s).length*sz*.5+6,x0=a==="start"?x-3:a==="end"?x-w+3:x-w/2;return `<rect x="${x0.toFixed(1)}" y="${(y-sz*.82-1.5).toFixed(1)}" width="${w.toFixed(1)}" height="${(sz*1.05+3).toFixed(1)}" rx="2" fill="#f7f5ee" stroke="#9aa5ab" stroke-width=".6" opacity=".95"/>`+dTx(x,y,s,sz,a,f,700)};
 const dBox=(x,y,w,h,f="url(#zSteelH)",r=4,st="#5f686d")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="${st}" stroke-width="1.2" filter="url(#zShadow)"/>`;
-const dGauge=(cx,cy,r,v,max,lbl="PSI")=>{let t="";for(let i=0;i<=10;i++){const a=(-135+i*27)*Math.PI/180,l=i%5?3:6;t+=`<line x1="${(cx+(r-2)*Math.sin(a)).toFixed(1)}" y1="${(cy-(r-2)*Math.cos(a)).toFixed(1)}" x2="${(cx+(r-2-l)*Math.sin(a)).toFixed(1)}" y2="${(cy-(r-2-l)*Math.cos(a)).toFixed(1)}" stroke="#222" stroke-width="${i%5?.6:1.1}"/>`}
+const dGauge=(cx,cy,r,v,max,lbl="PSIG")=>{let t="";for(let i=0;i<=10;i++){const a=(-135+i*27)*Math.PI/180,l=i%5?3:6;t+=`<line x1="${(cx+(r-2)*Math.sin(a)).toFixed(1)}" y1="${(cy-(r-2)*Math.cos(a)).toFixed(1)}" x2="${(cx+(r-2-l)*Math.sin(a)).toFixed(1)}" y2="${(cy-(r-2-l)*Math.cos(a)).toFixed(1)}" stroke="#222" stroke-width="${i%5?.6:1.1}"/>`}
  const ang=-135+270*Math.max(0,Math.min(1.04,v/max));
  return `<circle cx="${cx}" cy="${cy}" r="${r+2}" fill="url(#zSteel)" stroke="#4d555a"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#f7f5ee" stroke="#2d3439" stroke-width=".8"/>${t}`+
   dTx(cx,cy+r*.55,lbl,Math.max(5,r*.32),"middle","#444",600)+dTx(cx-r*.62,cy+r*.85,"0",Math.max(5,r*.3),"middle","#444",500)+dTx(cx+r*.62,cy+r*.85,max,Math.max(5,r*.3),"middle","#444",500)+
@@ -22,20 +24,36 @@ const dLcd=(x,y,w,h,s,col="#1f2a22",sz=12)=>`<rect x="${x}" y="${y}" width="${w}
 const dHex=(x,y,r=4)=>zHex(x,y,r);
 const dBarbs=(p)=>portsOf(p).filter(q=>q[1]!=null&&q[4]==="air").map(q=>`<rect x="${q[1]-3}" y="${q[2]-3}" width="6" height="6" rx="1" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".5"/>`).join("");
 const dStub=(p)=>portsOf(p).filter(q=>q[1]!=null&&q[4]==="water").map(q=>{const t=T[p.type];const v=q[2]<=2||q[2]>=t.h-2;return v?`<rect x="${q[1]-5}" y="${q[2]<=2?q[2]:q[2]-8}" width="10" height="8" fill="url(#zCuV)" stroke="#5a2a12" stroke-width=".6"/>`:`<rect x="${q[1]<=2?q[1]:q[1]-8}" y="${q[2]-5}" width="8" height="10" fill="url(#zCuH)" stroke="#5a2a12" stroke-width=".6"/>`}).join("");
-/* actuator: diaphragm housing on a yoke, stem drawn at stroke x (0 = spring position) */
-function dActuator(cx,top,w,x,o={}){const h=w*.42,sy=top+h+6+x*10;
- return `<path d="M${cx-w/2} ${top+h} Q${cx-w/2} ${top} ${cx} ${top} Q${cx+w/2} ${top} ${cx+w/2} ${top+h} Z" fill="url(#zAlu)" stroke="#5f686d"/>`+
-  `<rect x="${cx-w/2-3}" y="${top+h-3}" width="${w+6}" height="6" rx="2" fill="url(#zSteelH)" stroke="#5f686d"/>${[-.38,0,.38].map(k=>zScrew(cx+w*k,top+h,1.8)).join("")}`+
-  `<path d="M${cx-8} ${top+h+3} L${cx-12} ${top+h+24} M${cx+8} ${top+h+3} L${cx+12} ${top+h+24}" stroke="#7d868c" stroke-width="3"/>`+
-  `<rect x="${cx-2}" y="${top+h+3}" width="4" height="${sy-top-h+6}" fill="url(#zSteel)"/><rect x="${cx-7}" y="${sy}" width="14" height="4" rx="1" fill="url(#zBrass)"/>`+
-  (o.pos?`<rect x="${cx+w/2-4}" y="${top+h+4}" width="16" height="18" rx="2" fill="url(#zPlasticDk)" stroke="#111"/>`+dTx(cx+w/2+4,top+h+16,"POS",6,"middle","#e9ecee",700):"")}
+/* actuator: diaphragm housing on a yoke, left half cut away (air above the diaphragm, return spring below it), stem down to the packing nut on the bonnet.
+ x = stroke (0 = spring position), o.bon = y of the bonnet top, o.tx = text on the dome (NO, NC, MIX, DIV) */
+function dActuator(cx,top,w,x,o={}){const h=w*.42,fl=top+h,lc=fl+12,bon=o.bon??lc+20,st=x*7,L=cx-w/2;
+ let s=`<path d="M${L} ${fl} Q${L} ${top} ${cx} ${top} Q${cx+w/2} ${top} ${cx+w/2} ${fl} Z" fill="url(#zAlu)" stroke="#5f686d"/>`;
+ /* half section: control air above the diaphragm */
+ s+=`<path d="M${L+3} ${fl-1} Q${L+3} ${top+3} ${cx} ${top+3} V${fl-1} Z" fill="#8fd6cf" stroke="#4d555a" stroke-width=".6"/>`;
+ /* lower casing with the spring */
+ s+=`<rect x="${L+5}" y="${fl+2}" width="${w-10}" height="${lc-fl-2}" rx="2" fill="url(#zAlu)" stroke="#5f686d"/><rect x="${L+7}" y="${fl+3}" width="${w/2-8}" height="${lc-fl-4}" fill="#2a3036"/>`;
+ const sp0=fl+3+st*.55,sp1=lc-1;let z=`M${L+10} ${sp0}`;for(let k=1;k<=6;k++)z+=` L${k%2?cx-4:L+10} ${(sp0+(sp1-sp0)*k/6).toFixed(1)}`;
+ s+=`<path d="${z}" stroke="#c9cfd4" stroke-width="1.2" fill="none"/>`;
+ /* diaphragm and plate, pushed down by the stroke */
+ s+=`<path d="M${L+3} ${fl} Q${L+w*.25} ${fl+st*.55} ${cx} ${fl+st*.55}" stroke="#111" stroke-width="1.6" fill="none"/><rect x="${cx-9}" y="${(fl+st*.55-1).toFixed(1)}" width="9" height="2.4" fill="#5f686d"/>`;
+ s+=`<rect x="${L-3}" y="${fl-3}" width="${w+6}" height="6" rx="2" fill="url(#zSteelH)" stroke="#5f686d"/>${[-.38,.38].map(k=>zScrew(cx+w*k,fl,1.8)).join("")}`;
+ /* yoke, stem, packing nut, stroke indicator */
+ s+=`<path d="M${cx-9} ${lc} L${cx-12} ${bon} M${cx+9} ${lc} L${cx+12} ${bon}" stroke="#7d868c" stroke-width="3"/>`;
+ s+=`<rect x="${cx-2}" y="${(lc-2).toFixed(1)}" width="4" height="${(bon-lc+2).toFixed(1)}" fill="url(#zSteel)"/><rect x="${cx-6}" y="${bon-5}" width="12" height="5" rx="1" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".6"/>`;
+ const iy=lc+4;s+=[0,3.5,7].map(d=>`<line x1="${cx+11}" y1="${iy+d}" x2="${cx+15}" y2="${iy+d}" stroke="#3b4449" stroke-width=".8"/>`).join("")+`<rect x="${cx-2}" y="${(iy+st-1).toFixed(1)}" width="13" height="2.2" fill="#c0392b"/>`;
+ if(o.tx)s+=dTx(cx+w*.24,fl-5,o.tx,8,"middle","#1d2327",700);
+ if(o.pos)s+=`<rect x="${cx+w/2-4}" y="${fl+4}" width="16" height="18" rx="2" fill="url(#zPlasticDk)" stroke="#111"/>`+dTx(cx+w/2+4,fl+16,"POS",6,"middle","#e9ecee",700);
+ return s}
 /* globe valve body, bronze */
 function dGlobe(cx,cy,w,ports3){return `<path d="M${cx-w/2} ${cy-8} H${cx-w*.22} Q${cx-w*.2} ${cy-17} ${cx} ${cy-17} Q${cx+w*.2} ${cy-17} ${cx+w*.22} ${cy-8} H${cx+w/2} V${cy+8} H${cx+w*.22} Q${cx+w*.2} ${cy+17} ${cx} ${cy+17} Q${cx-w*.2} ${cy+17} ${cx-w*.22} ${cy+8} H${cx-w/2} Z" fill="url(#zBrassH)" stroke="#5e400e"/>`+
  (ports3?`<rect x="${cx-8}" y="${cy+14}" width="16" height="14" fill="url(#zBrass)" stroke="#5e400e"/>`:"")+`<rect x="${cx-9}" y="${cy-23}" width="18" height="7" rx="1" fill="url(#zBrass)" stroke="#5e400e"/>`+
  dHex(cx-w/2+5,cy,6)+dHex(cx+w/2-5,cy,6)}
-function dDamper(x,y,w,h,open,n=4){const bh=h/n;let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#2a2f33" stroke="#4d555a"/>`;
- for(let i=0;i<n;i++){const cy=y+bh*(i+.5),a=open*80;s+=`<g transform="rotate(${(i%2?-a:a).toFixed(1)} ${x+w/2} ${cy})"><rect x="${x+2}" y="${cy-bh*.42}" width="${w-4}" height="${bh*.84}" fill="url(#zSteelH)" stroke="#5f686d" stroke-width=".6"/></g><circle cx="${x+w/2}" cy="${cy}" r="2" fill="#333"/>`}
- return s+`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="url(#zSteel)" stroke-width="4"/>`}
+/* opposed-blade damper in a side section of the duct: blades seen edge-on, each turning on its own pivot inside the frame, neighbours turning opposite ways.
+ open 0: blades stand across the duct, edge to edge (closed). open 1: blades lie flat along the airflow. n=1: a single-blade (VAV) damper */
+function dDamper(x,y,w,h,open,n=4){const bh=h/n,a=open*85;let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#2a2f33" stroke="#4d555a"/>`;
+ for(let i=0;i<n;i++){const cy=y+bh*(i+.5),cx=x+w/2,L=bh*.98,sg=n>1&&i%2?-1:1;
+  s+=`<g transform="rotate(${(sg*a).toFixed(1)} ${cx} ${cy.toFixed(1)})"><path d="M${cx} ${(cy-L/2).toFixed(1)} Q${cx+2.6} ${cy.toFixed(1)} ${cx} ${(cy+L/2).toFixed(1)} Q${cx-2.6} ${cy.toFixed(1)} ${cx} ${(cy-L/2).toFixed(1)} Z" fill="#c9cfd4" stroke="#5f686d" stroke-width=".7"/></g><circle cx="${cx}" cy="${cy.toFixed(1)}" r="1.8" fill="#333"/>`}
+ return s+`<rect x="${x}" y="${y-3}" width="${w}" height="4" fill="#8b949a"/><rect x="${x}" y="${y+h-1}" width="${w}" height="4" fill="#8b949a"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#5f686d" stroke-width="1.2"/>`}
 const pct=v=>Math.round(v*100)+"%";
 const clampv=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* spring ranges (psig) by source: V-3000 valve actuator 3-6, 4-8, 9-13; D-3062 damper 3-7, 5-10, 8-13, 11-15; UFC sequencing 3-7 and 9-13 */
@@ -223,25 +241,25 @@ v2:{name:"2-way valve with pneumatic actuator",cat:"Valves and dampers",w:90,h:1
  settings:[["normal","Normal position (no air)","sel",[["NO","Normally open (NO)"],["NC","Normally closed (NC)"]]],["spring","Spring range (psi)","sel",Object.keys(SPRINGS).map(k=>[k,k.replace("-"," to ")])],["pos","Positioner","sel",[[false,"None"],[true,"Pilot positioner fitted"]]],["pstart","Positioner start (psi)","num",0,12,0.5],["pspan","Positioner span (psi)","sel",[[3,"3 psi"],[5,"5 psi"],[10,"10 psi"],[12,"12 psi"]]]],
  air(p,A){actAir(p,A)},step:actStep,
  water(p,W){W.g("W1","W2",0.002+1.6*Math.pow(p.st.open??1,1.2))},
- draw(p){const s=p.st;return zShade(45,106,40,4)+dGlobe(45,90,90,false)+dActuator(45,6,62,s.x,{pos:s.pos})+dTx(45,40,s.normal+" "+s.spring,8,"middle","#1d2327",700)+dTx(45,52,pct(s.open??1)+" open",8,"middle",(s.open??1)>.02?"#a8461a":"#5b666d",700)+dStub(p)},
+ draw(p){const s=p.st;return zShade(45,106,40,4)+dGlobe(45,90,90,false)+dActuator(45,6,62,s.x,{pos:s.pos,bon:67,tx:s.normal})+dTag(61,52,s.spring+" psig",7,"start")+dTag(61,63,pct(s.open??1)+" open",7,"start",(s.open??1)>.02?"#a8461a":"#3b4449")+dStub(p)},
  diag(p){return `<path d="M15 76 L45 90 L15 104 Z M75 76 L45 90 L75 104 Z" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M45 90 V36" stroke="#000" stroke-width="1.5"/><path d="M20 36 Q45 6 70 36 Z" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(45,30,p.st.normal,9,"middle","#000",700)+dTx(45,60,p.st.spring,8,"middle","#000",700)}},
 v3:{name:"3-way valve (mixing or diverting)",cat:"Valves and dampers",w:110,h:130,ports:[["A",55,0,"A","air"],["M",100,22,"M (pos.)","air"],["CH",null,null,"","air"],["NC",0,96,"NC","water"],["COM",110,96,"COM","water"],["NO",55,130,"NO","water"]],vol:{A:30,CH:30},
  init:()=>({body:"mixing",lay:"std",spring:"4-8",pos:false,pstart:3,pspan:12,x:0,open:0}),
  settings:[["body","Body","sel",[["mixing","Mixing (2 in, 1 out at COM)"],["diverting","Diverting (1 in at COM, 2 out)"]]],["spring","Spring range (psi)","sel",Object.keys(SPRINGS).map(k=>[k,k.replace("-"," to ")])],["lay","Port layout","sel",[["std","NC left, COM right, NO bottom"],["swap","NO left, COM right, NC bottom"],["mir","COM left, NC right, NO bottom"],["mirswap","COM left, NO right, NC bottom"]]],["pos","Positioner","sel",[[false,"None"],[true,"Pilot positioner fitted"]]],["pstart","Positioner start (psi)","num",0,12,0.5],["pspan","Positioner span (psi)","sel",[[3,"3 psi"],[5,"5 psi"],[10,"10 psi"],[12,"12 psi"]]]],
  air(p,A){actAir(p,A)},step:actStep,
  water(p,W){const x=p.st.open??0;W.g("COM","NO",0.002+1.6*(1-x));W.g("COM","NC",0.002+1.6*x)},
- draw(p){const s=p.st,x=s.open??0;return zShade(55,126,46,4)+dGlobe(55,96,110,true)+dActuator(55,6,64,s.x,{pos:s.pos})+dTx(55,40,(s.body==="mixing"?"MIX ":"DIV ")+s.spring,8,"middle","#1d2327",700)+
-  dTx(55,52,"NO "+pct(1-x)+" · NC "+pct(x),8,"middle","#1d2327",700)+dStub(p)},
+ draw(p){const s=p.st,x=s.open??0;return zShade(55,126,46,4)+dGlobe(55,96,110,true)+dActuator(55,6,64,s.x,{pos:s.pos,bon:73,tx:s.body==="mixing"?"MIX":"DIV"})+dTag(71,52,s.spring+" psig",7,"start")+
+  dTag(71,62,"NO "+pct(1-x),7,"start")+dTag(71,72,"NC "+pct(x),7,"start")+dStub(p)},
  diag(p){return `<path d="M20 82 L55 96 L20 110 Z M90 82 L55 96 L90 110 Z M41 130 L55 96 L69 130 Z" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M55 96 V36" stroke="#000" stroke-width="1.5"/><path d="M30 36 Q55 6 80 36 Z" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(55,64,p.st.body==="mixing"?"MIX":"DIV",9,"middle","#000",700)+(()=>{const L=V3LAY[p.st.lay]||V3LAY.std;return Object.entries(L).map(([k,v])=>dTx(v[1]>120?72:v[0]?100:12,v[1]>120?126:80,k==="COM"?"C":k,9,v[1]>120?"start":v[0]?"end":"start","#000",700)).join("")})()}},
 damper:{name:"Damper with piston actuator",cat:"Valves and dampers",w:110,h:120,ports:[["D1",0,72,"","duct"],["D2",110,72,"","duct"],["A",20,0,"A","air"],["M",50,0,"M (pos.)","air"],["CH",null,null,"","air"]],vol:{A:90,CH:90},
  init:()=>({normal:"NC",spring:"8-13",pos:false,pstart:3,pspan:12,x:0,open:0,style:"damper",stuckAt:0}),
  settings:[["normal","Normal position (no air)","sel",[["NC","Normally closed (NC)"],["NO","Normally open (NO)"]]],["spring","Spring range (psi)","sel",[["3-7","3 to 7"],["5-10","5 to 10"],["8-13","8 to 13"],["11-15","11 to 15"]]],["style","Style","sel",[["damper","Opposed-blade damper"],["vav","VAV box damper"]]],["pos","Positioner","sel",[[false,"None"],[true,"Pilot positioner fitted"]]],["pstart","Positioner start (psi)","num",0,12,0.5],["pspan","Positioner span (psi)","sel",[[3,"3 psi"],[5,"5 psi"],[10,"10 psi"],[12,"12 psi"]]]],
  air(p,A){actAir(p,A)},step:actStep,
  duct(p,D){D.g("D1","D2",40+3000*Math.pow(p.st.open??0,1.5))},
- draw(p){const s=p.st,o=s.open??0;const vav=s.style==="vav";return zShade(55,118,52,4)+`<rect x="0" y="44" width="110" height="56" fill="url(#zSteelH)" stroke="#6f787e"/>`+(vav?`<rect x="10" y="40" width="90" height="64" rx="3" fill="url(#zCab)" stroke="#4d555a"/>`:"")+dDamper(30,48,50,48,o,4)+
+ draw(p){const s=p.st,o=s.open??0;const vav=s.style==="vav";return zShade(55,118,52,4)+`<rect x="0" y="44" width="110" height="56" fill="url(#zSteelH)" stroke="#6f787e"/>`+(vav?`<rect x="10" y="40" width="90" height="64" rx="3" fill="url(#zCab)" stroke="#4d555a"/>`:"")+dDamper(30,48,50,48,o,vav?1:4)+
   `<rect x="6" y="6" width="44" height="12" rx="6" fill="url(#zAlu)" stroke="#5f686d"/><rect x="${44+s.x*10}" y="10" width="${10+s.x*0}" height="4" fill="url(#zSteel)"/><path d="M${54+s.x*10} 12 L58 46" stroke="#5f686d" stroke-width="2.5"/>`+(s.pos?`<rect x="54" y="2" width="14" height="14" rx="2" fill="url(#zPlasticDk)"/>`:"")+
-  dTx(80,24,s.normal+" "+s.spring,8,"start","#1d2327",700)+dTx(80,36,pct(o)+" open",8,"start","#1d2327",700)+(vav?dTx(55,114,"VAV",8,"middle","#1d2327",700):"")},
- diag(p){return `<path d="M0 50 H110 M0 94 H110" stroke="#000" stroke-width="1.5"/>${[0,1,2].map(i=>`<path d="M${40+i*14} 54 L${50+i*14} 90" stroke="#000" stroke-width="2"/>`).join("")}<rect x="8" y="6" width="40" height="14" fill="#fff" stroke="#000"/>`+dTx(80,24,p.st.normal,9,"start","#000",700)+dTx(80,36,p.st.spring,8,"start","#000",700)}},
+  dTag(72,24,s.normal+" "+s.spring+" psig",7,"start")+dTag(72,35,pct(o)+" open",7,"start")+(vav?dTag(55,114,"VAV",8):"")},
+ diag(p){return `<path d="M0 50 H110 M0 94 H110" stroke="#000" stroke-width="1.5"/>${[0,1,2,3].map(i=>`<path d="M48 ${57+i*10} L62 ${i%2?51+i*10:63+i*10}" stroke="#000" stroke-width="2"/>`).join("")}<rect x="8" y="6" width="40" height="14" fill="#fff" stroke="#000"/>`+dTx(80,24,p.st.normal,9,"start","#000",700)+dTx(80,36,p.st.spring+" PSIG",8,"start","#000",700)}},
 
 /* ------------------------------ HYDRONIC ------------------------------ */
 boiler:{name:"Hot water boiler",cat:"Hydronic",w:120,h:140,ports:[["S",120,30,"SUPPLY","water"],["R",120,112,"RETURN","water"],["E",30,0,"ENABLE","ei"]],init:()=>({hoa:"hand",sp:180,diff:10,cap:150000,Tb:70,fire:false,lock:false}),
