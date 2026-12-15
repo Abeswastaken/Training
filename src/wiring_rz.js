@@ -72,7 +72,7 @@ Object.assign(T,{
  hsi:{name:"Hot surface igniter 120 V",cat:"Loads",w:90,h:50,terms:[["1",15,50,"1"],["2",75,50,"2"]],init:()=>({v:0,burned:false}),
   elems(p,m){return p.st.burned?[]:[{a:"1",b:"2",r:m==="ohm"?60:40,rated:120,heat:1}]},
   draw(p){const g=p.st.burned?0:clamp(p.st.v/120,0,1);return `<rect x="4" y="16" width="26" height="16" rx="2" fill="#efe9dc" stroke="#8f887a"/><rect x="30" y="19" width="54" height="10" rx="4" fill="${g>0.5?`rgb(255,${Math.round(150+80*g)},${Math.round(60*g)})`:"#3a3f44"}" ${g>0.5?'filter="url(#zGlow)"':""}/>`+tz(45,46,p.st.burned?"CRACKED":g>0.5?"GLOWING":"",8,"middle",p.st.burned?"#c0281c":"#a8461a",700)},
-  info:"Silicon carbide or nitride element. Heats to about 2500°F on 120 V and lights the gas. Fragile: 240 V cracks it."},
+  info:"Silicon carbide or nitride element. Glows orange-hot on 120 V, far above the gas ignition temperature, and lights the gas (CoorsTek lists its 120 V silicon carbide igniters at 1800°F at 102 V up to 3100°F at 132 V). Fragile: 240 V cracks it."},
  gasvalve:{name:"Gas valve 24 V",cat:"Loads",w:100,h:70,terms:[["1",20,70,"MV"],["2",80,70,"COM"]],init:()=>({v:0,burned:false}),
   elems(p,m){return p.st.burned?[]:[{a:"1",b:"2",r:m==="ohm"?50:60,rated:24,lamp:1}]},
   draw(p){const on=p.st.v>18&&!p.st.burned;return `<rect x="0" y="26" width="100" height="12" fill="url(#zSteelH)" stroke="#4d555a"/>`+mbox(18,4,64,52,"url(#zAlu)",4)+`<rect x="24" y="10" width="34" height="40" rx="3" fill="url(#zPlasticDk)"/>`+tz(41,26,"GAS",9,"middle","#e9ecee",700)+tz(41,40,on?"OPEN":"SHUT",8,"middle",on?"#ffb35a":"#9aa3a9",700)+(on?`<path d="M72 18 q-6 -10 0 -16 q6 6 0 16" fill="#3d7de0" filter="url(#zGlow)"/>`:"")},
