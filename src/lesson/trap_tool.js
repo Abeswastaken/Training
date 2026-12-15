@@ -124,7 +124,7 @@ const INFO={
   pros:["Small for its capacity","Little to fail mechanically"],cons:["No automatic action; needs manual adjustment","A wrong setting wastes steam or waterlogs"],
   uses:"Steady loads only.",fails:"Mis-set rather than failed.",src:["ssd"]}};
 const FAM=[["Mechanical",["ib","ft","ff","ob"]],["Thermostatic",["bp","rad","bm","le"]],["Thermodynamic",["td","imp"]],["Fixed (no moving parts)",["or","ven","lab"]]];
-const CSS=`.taT{font:600 14px var(--display,"Barlow Condensed"),sans-serif;letter-spacing:.07em;fill:#2a3238}@media (max-width:600px){.taT{font-size:21px;letter-spacing:.02em}}.taB{font:700 15px var(--display,"Barlow Condensed"),sans-serif;letter-spacing:.09em}
+const CSS=`.taT{font:600 14px var(--display,"Barlow Condensed"),sans-serif;letter-spacing:.07em;fill:#2a3238}.taB{font:700 15px var(--display,"Barlow Condensed"),sans-serif;letter-spacing:.09em}
 .taPick{display:grid;gap:8px}.taPick h4{margin:6px 0 0;font:600 12px var(--display,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .taBox{background:#eef1f3;border-radius:8px;border:1px solid var(--panel-edge,#c9d0d4)}.taBox svg{display:block;width:100%;height:auto}
 .taStages{display:flex;flex-wrap:wrap;gap:6px}.taStages .btn{font-size:13px}.taStages .btn.on{outline:2px solid var(--brass,#9a6f1f)}
@@ -132,7 +132,7 @@ const CSS=`.taT{font:600 14px var(--display,"Barlow Condensed"),sans-serif;lette
 .taPC ul{margin:4px 0 0;padding-left:18px;font-size:14px}.taPC h4{margin:0}.taKey{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);padding:6px 10px}
 .taKey i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .taTbl{width:100%;border-collapse:collapse;font-size:13.5px}.taTbl th,.taTbl td{border-bottom:1px solid var(--panel-edge,#ccd);padding:6px 8px;text-align:left;vertical-align:top}.taTbl th{font:600 12px var(--display,sans-serif);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.taWrap{overflow-x:auto}.taG{color:var(--ok,#1e9a4a);font-weight:600}.taP{color:var(--bad,#c0392b);font-weight:600}`;
+.taWrap{overflow-x:auto}.taG{color:var(--ok,#1e9a4a);font-weight:600}.taP{color:var(--bad,#c0392b);font-weight:600}@media (max-width:600px){.taT{font-size:21px;letter-spacing:.02em}.taB{font-size:19px;letter-spacing:.04em}}`;
 const srcList=keys=>`<ul class="lsSrc">${keys.map(k=>`<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${SRC[k][0]}</a></li>`).join("")}</ul>`;
 /* ---------- Cutaways ---------- */
 let V={k:"ib",play:true,spd:1,lab:true,s:0,p:0,t:0},raf=0,last=0,acc=0;
