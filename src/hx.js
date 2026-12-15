@@ -276,17 +276,28 @@ function drawHR(R,kind){let s="";const v=vals(kind);const oa=v.cT,ra=v.hT;
   s+=flow(`M720 115 H80`,tcol(ra),6)+flow(`M80 245 H720`,tcol(oa),6);
   s+=lbl(720,90,"EXHAUST FROM BUILDING","end")+temp(720,150,ra,"end")+lbl(80,90,"EXHAUST OUT","start")+temp(80,150,R.ea,"start")+lbl(80,220,"OUTDOOR AIR IN","start")+temp(80,280,oa,"start")+lbl(720,220,"SUPPLY AIR","end")+temp(720,280,R.sa,"end");
   s+=lbl(400,330,st?"WHEEL STOPPED: ALMOST NO RECOVERY":"WHEEL TURNS: MEDIA PICKS UP HEAT AND MOISTURE IN ONE STREAM, GIVES IT UP IN THE OTHER","middle",st?"bad":"")+lbl(470,196,"PURGE","start","m")}
- if(kind==="hpipe"){s+=duct(80,60,640,110,ra)+duct(80,190,640,110,oa)+`<path d="M80 180 H720" stroke="${K}" stroke-width="4"/>`;
-  for(let i=0;i<7;i++){const x=300+i*32;s+=`<rect x="${x-5}" y="70" width="10" height="220" rx="5" fill="url(#zCuV)" stroke="#7a4a20"/>`;for(let k=0;k<14;k++)s+=`<path d="M${x-12} ${78+k*15} h24" stroke="#aab2b7" stroke-width="1.4"/>`}
-  const up=oa<ra;s+=lbl(530,104,up?"WARM END: LIQUID BOILS":"COOL END: VAPOR CONDENSES","start","m")+lbl(530,236,up?"COLD END: VAPOR CONDENSES":"WARM END: LIQUID BOILS","start","m");
-  s+=flow(`M720 115 H80`,tcol(ra),6)+flow(`M80 245 H720`,tcol(oa),6)+lbl(720,90,"EXHAUST IN","end")+temp(720,150,ra,"end")+lbl(80,90,"EXHAUST OUT","start")+temp(80,150,R.ea,"start")+lbl(80,220,"OUTDOOR AIR","start")+temp(80,280,oa,"start")+temp(720,280,R.sa,"end")+lbl(720,220,"SUPPLY","end");
-  const F=ST.F.hpipe||{};s+=lbl(400,330,F.tilt?"TILTED THE WRONG WAY: LIQUID CAN'T RETURN TO THE WARM END":"NO PUMP, NO MOVING PARTS: SET UP BY TILT","middle",F.tilt?"bad":"")}
+ if(kind==="hpipe"){/* side-by-side ducts, tubes near horizontal across the partition, warm end low so the condensate runs back to it */
+  const F=ST.F.hpipe||{},winter=oa<ra,warmLeft=winter!==!!F.tilt,tilt=7,yt=[98,122,146,170,194,218,242];
+  const ductBox=(x,T)=>`${rBox(x,52,300,228,14,"galv",{r:1})}<rect x="${x+10}" y="62" width="280" height="208" fill="#e4e9ec"/><rect x="${x+10}" y="62" width="280" height="208" fill="${tcol(T)}" opacity=".16"/><path d="M${x+10} 62 H${x+290} M${x+10} 62 V270" stroke="#000" stroke-opacity=".25" stroke-width="3"/>`;
+  s+=zShade(400,292,330,6)+ductBox(90,ra)+ductBox(410,oa)+`<rect x="396" y="52" width="18" height="228" fill="url(#r_galvH)"/><path d="M405 52 V280" stroke="${K}" stroke-width="1.5"/>`;
+  // air: exhaust flows down through the left duct, outdoor air up through the right duct
+  [150,240,330].forEach(x=>{s+=flow(`M${x} 66 V266`,tcol(ra),5)});[470,560,650].forEach(x=>{s+=flow(`M${x} 266 V66`,tcol(oa),5)});
+  yt.forEach(y=>{const yl=y+(warmLeft?tilt:-tilt),yr=y+(warmLeft?-tilt:tilt);
+   s+=`<path d="M110 ${yl} L690 ${yr}" stroke="#5a2a10" stroke-width="10" stroke-linecap="round"/><path d="M110 ${yl} L690 ${yr}" stroke="#c97a48" stroke-width="7.5" stroke-linecap="round"/><path d="M110 ${yl-2} L690 ${yr-2}" stroke="#f2b88c" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>`;
+   // liquid film along the bottom of the low half, vapor dashes toward the high end
+   const lx=warmLeft?[110,400]:[400,690],ly=x=>yl+(yr-yl)*(x-110)/580;s+=`<path d="M${lx[0]} ${ly(lx[0])+2.4} L${lx[1]} ${ly(lx[1])+2.4}" stroke="#2f6fd6" stroke-width="2"/>`;
+   s+=`<path class="hxFlow" d="M${warmLeft?150:650} ${ly(warmLeft?150:650)-1} L${warmLeft?650:150} ${ly(warmLeft?650:150)-1}" stroke="#fff" stroke-width="1.3" stroke-dasharray="3 14" opacity=".85"/>`});
+  for(let x=118;x<=684;x+=9)if(x<392||x>418)s+=`<path d="M${x} 74 V258" stroke="#aab2b7" stroke-width="1" opacity=".55"/>`;
+  const wl=F.tilt?"WARM END HIGH: RUNS DRY":"WARM END LOW: LIQUID BOILS",cl=F.tilt?"COOL END LOW: LIQUID POOLS":"COOL END HIGH: VAPOR CONDENSES",wb=winter;
+  s+=lbl(240,74,wb?wl:cl,"middle",F.tilt&&wb?"bad":"onm")+lbl(560,74,wb?cl:wl,"middle",F.tilt&&!wb?"bad":"onm");
+  s+=lbl(240,22,"EXHAUST IN")+temp(240,40,ra)+lbl(240,300,"EXHAUST OUT")+temp(240,316,R.ea)+lbl(560,300,"OUTDOOR AIR IN")+temp(560,316,oa)+lbl(560,22,"SUPPLY")+temp(560,40,R.sa);
+  s+=lbl(400,346,F.tilt?"TILTED THE WRONG WAY: THE WARM END IS HIGH, SO LIQUID CAN'T RUN BACK TO IT":(winter?"WINTER: EXHAUST SIDE LOW. ":"SUMMER: OUTDOOR SIDE LOW. ")+"WARM END LOW, NO PUMP: SET UP BY TILT","middle",F.tilt?"bad":"")}
  if(kind==="loop"){s+=duct(60,50,280,120,ra)+duct(460,190,280,120,oa);
   s+=`<rect x="180" y="60" width="40" height="100" fill="url(#zFins)" stroke="${SE}"/><rect x="580" y="200" width="40" height="100" fill="url(#zFins)" stroke="${SE}"/>`;
   const F=ST.F.loop||{};const gl=tcol((R.ea+R.sa)/2);s+=flow(`M200 160 V250 H580`,gl,5,F.pump?0:1)+flow(`M600 200 V30 H200 V60`,gl,5);
   s+=`<circle cx="390" cy="250" r="16" fill="url(#zMotor)" stroke="${K}"/>`+lbl(390,280,F.pump?"PUMP OFF":"PUMP","middle",F.pump?"bad":"")+`<rect x="370" y="10" width="40" height="22" rx="8" fill="url(#zSteelH)" stroke="${SE}"/>`+lbl(430,26,"EXPANSION TANK","start","m");
   s+=flow(`M340 110 H60`,tcol(ra),5)+flow(`M460 250 H740`,tcol(oa),5)+lbl(340,70,"EXHAUST DUCT","end")+temp(340,190,ra,"end")+temp(60,190,R.ea,"start")+lbl(460,330,"OUTDOOR AIR DUCT","start")+temp(460,180,oa,"start")+temp(740,180,R.sa,"end")+lbl(180,330,"GLYCOL LOOP: DUCTS CAN BE FAR APART");}
- if(R.frost)s+=lbl(400,24,"FROST RISK: EXHAUST LEAVING BELOW 32°F. THE UNIT NEEDS DEFROST OR PREHEAT.","middle","bad");
+ if(R.frost)s+=lbl(400,kind==="hpipe"?332:24,"FROST RISK: EXHAUST LEAVING BELOW 32°F. THE UNIT NEEDS DEFROST OR PREHEAT.","middle","bad");
  return s}
 /* gas furnace cutaway: upflow, seen from the side. Vestibule (burners, inducer) on the left, blower at the bottom. */
 function drawFurn(R){let s="";const c=R.cond,x0=230,x1=560,vx=310;
