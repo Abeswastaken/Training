@@ -7,6 +7,7 @@ SRC.testoOil=["Testo 300 manual: flue gas loss qA = (flue − air temp) × (A2 �
 SRC.puff=["InspectAPedia: oil burner puffbacks (unburned oil in the chamber, repeated resets, dripping nozzle, failing pump cutoff, draft)","https://inspectapedia.com/heat/Oil_Burner_Puffbacks.htm"];
 SRC.l4064=["Resideo L4064B fan and limit control: fan on 125°F, fan off 100°F, limit 200°F","https://www.supplyhouse.com/Resideo-L4064B2236-Fan-and-Limit-Controller-w-125-F-Fan-on-100-F-Fan-off-200-F-High-Limit-8-Insertion-L4064B2236"];
 SRC.l4064i=["Honeywell L4064 fan and limit control instructions (limit factory set 200°F; fan on/off set to the furnace maker's values)","https://inspectapedia.com/heat/Honeywell_L4064_Fan_Limit_Switch.pdf"];
+SRC.afg=["Beckett AF/AFG burner manual 6104: air shutter and air band set the air, igniter tilts back on its hinge, 1/7 hp 3450 rpm motor","https://www.beckettcorp.com/wp-content/uploads/2022/05/6104-Burner_Manual_092120.pdf"];
 SRC.baro=["InspectAPedia: draft regulators (barometric dampers) on oil-fired equipment","https://inspectapedia.com/heat/Draft_Regulators.php"];
 
 PHOTOS.oil={primary:[gimg("Honeywell R7184 oil primary control")],cad:[gimg("oil burner cad cell")],igniter:[gimg("Beckett oil burner electronic igniter")],nozzle:[gimg("oil burner nozzle 0.65 80 A")],
@@ -28,6 +29,67 @@ ILL.ofilter=`${box(56,20,48,70,"#c4cacf",6)}${pipeH(4,56,30,8)}${pipeH(104,156,3
 ILL.chamber=`<path d="M30 30 H130 V96 H30 Z" fill="#d9c7a8" stroke="${K}"/><path d="M44 44 H116 V96 H44 Z" fill="#3a2a20"/><path d="M50 70 Q80 40 112 70 Q80 92 50 70 Z" fill="#f2a53a"/>${label(80,112,"COMBUSTION CHAMBER",K,7)}`;
 ILL.baro=`${pipeH(4,156,40,18,"#9aa1a8")}<circle cx="80" cy="80" r="26" fill="#c4cacf" stroke="${K}"/><line x1="56" y1="80" x2="104" y2="80" stroke="${K}" stroke-width="3"/>${pipeV(80,48,56,18,"#9aa1a8")}${label(80,118,"BAROMETRIC DRAFT REGULATOR",K,6)}`;
 ILL.fanlimit=`${box(30,20,100,64,"#c9cfd4",4)}<circle cx="80" cy="52" r="22" fill="#f4f4f0" stroke="${K}"/><path d="M80 52 L94 40" stroke="#d23a26" stroke-width="2"/>${box(76,84,8,30,"#9aa1a8",1)}${label(80,118,"FAN / LIMIT: on 125 off 100 limit 200°F",K,6)}`;
+
+/* Gun burner in a 3/4 view (depth axis drawn up and to the right, like the cabinet). The motor and the pump sit on
+   opposite sides of the blower housing on one shaft; the air shutter and air band are on the pump side; the air tube
+   points into the chamber; the igniter sits on top and tilts back on a rear hinge. */
+const OB={cx:80,cy:277,R:30,dx:.6,dy:-.42,dep:26,mr:17,m0:26,m1:82,bandR:20.5};
+function oBurner(p){const {cx,cy,R,dx,dy,dep,mr,m0,m1}=OB,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L,F=v=>(+v).toFixed(1);
+ const cyl=(d0,d1,r,fill,cls)=>{const ax=cx+dx*d0,ay=cy+dy*d0,bx=cx+dx*d1,by=cy+dy*d1;
+  return `<path ${cls||""} d="M${F(ax-nx*r)} ${F(ay-ny*r)} L${F(bx-nx*r)} ${F(by-ny*r)} A${r} ${r} 0 0 1 ${F(bx+nx*r)} ${F(by+ny*r)} L${F(ax+nx*r)} ${F(ay+ny*r)} A${r} ${r} 0 0 1 ${F(ax-nx*r)} ${F(ay-ny*r)} Z" fill="${fill}" stroke="#14181b" stroke-width="1"/>`};
+ const mfx=cx+dx*m1,mfy=cy+dy*m1;
+ const pc=[cx-dx*9,cy-dy*9],pw=20,ph=17,px=pc[0]-pw/2,py=pc[1]-ph/2,ox=dx*9,oy=dy*9;
+ return `<defs>
+ <linearGradient id="${p}hsg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa3a9"/><stop offset=".45" stop-color="#6c757b"/><stop offset="1" stop-color="#3a4045"/></linearGradient>
+ <radialGradient id="${p}hsf" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#a7b0b6"/><stop offset=".6" stop-color="#6f787e"/><stop offset="1" stop-color="#454c51"/></radialGradient>
+ <linearGradient id="${p}tube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8e979d"/><stop offset=".22" stop-color="#e3e7ea"/><stop offset=".55" stop-color="#a8b0b6"/><stop offset="1" stop-color="#5d666c"/></linearGradient>
+</defs>
+<g class="part" data-p="motor" tabindex="0">
+ ${cyl(m0,m1,mr,"url(#zMotor)",'class="hl"')}
+ ${[0,1,2,3,4].map(i=>{const t=-0.75+i*0.36,sx=cx+dx*(m0+6)+nx*mr*t,sy=cy+dy*(m0+6)+ny*mr*t;return `<path d="M${F(sx)} ${F(sy)} l${F(dx*(m1-m0-14))} ${F(dy*(m1-m0-14))}" stroke="#0e1a26" stroke-width="1.8" opacity=".5" stroke-linecap="round"/>`}).join("")}
+ <path d="M${F(mfx-dx*6-nx*mr)} ${F(mfy-dy*6-ny*mr)} A${mr} ${mr} 0 0 1 ${F(mfx-dx*6+nx*mr)} ${F(mfy-dy*6+ny*mr)}" fill="none" stroke="#0e1a26" stroke-width="2.2" opacity=".75"/>
+ <path d="M${F(mfx-nx*mr*.7)} ${F(mfy-ny*mr*.7-5)} A${mr} ${mr} 0 0 1 ${F(mfx+nx*mr*.2+8)} ${F(mfy-8)}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.4"/>
+ <circle id="${p}olBtn" cx="${F(mfx+2)}" cy="${F(mfy-mr+5)}" r="3.4" fill="#d23a26" stroke="#5a0b07"/>
+</g>
+<g class="part" data-p="burner" tabindex="0">
+ <!-- air tube, mounting flange at the furnace front -->
+ <rect x="104" y="255" width="104" height="26" fill="url(#${p}tube)" stroke="#4d555a" stroke-width=".9"/>
+ <path d="M104 257.5 H208" stroke="rgba(255,255,255,.6)" stroke-width="1.2"/>
+ <path d="M166 247 L172 242.8 V285.8 L166 290 Z" fill="#6f787e" stroke="#3b4247" stroke-width=".7"/><rect x="162" y="247" width="5" height="43" fill="url(#zSteel)" stroke="#3b4247" stroke-width=".7"/>
+ ${zScrew(164.5,250,1.6)}${zScrew(164.5,287,1.6)}
+ <!-- cutaway window: the nozzle line, nozzle adapter and electrodes inside the air tube -->
+ <path d="M146 257 L150 256 H202 V280 H150 L146 279 L148 271 L145 264 Z" fill="#1d2124" stroke="#4d555a" stroke-width=".8"/>
+ <path d="M148 268.5 H190" stroke="#b87333" stroke-width="2.6"/><path d="M148 267.6 H190" stroke="rgba(255,255,255,.35)" stroke-width=".8"/>
+ <rect x="189" y="264" width="8" height="9" rx="1" fill="url(#zBrass)" stroke="#6a4a12" stroke-width=".6"/>
+ <rect x="168" y="258" width="4" height="10" fill="#7d868c" stroke="#3b4247" stroke-width=".5"/>
+ <path d="M204 256.5 V259 M204 277 V279.5" stroke="#9aa1a8" stroke-width="2"/>
+ <text class="tag" x="194" y="293" text-anchor="middle" fill="#4d555a" font-size="7">CUTAWAY</text>
+ <!-- blower housing: the pump-side face looks at the viewer -->
+ ${cyl(0,dep,R,`url(#${p}hsg)`,'class="hl" filter="url(#zShadow)"')}
+ <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#${p}hsf)" stroke="#14181b" stroke-width="1"/>
+ <circle cx="${cx}" cy="${cy}" r="${R-2.6}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1"/>
+ ${[45,135,225,315].map(a=>zScrew(+F(cx+(R-1.6)*Math.cos(a*Math.PI/180)),+F(cy+(R-1.6)*Math.sin(a*Math.PI/180)),1.4)).join("")}
+ <!-- air shutter (fixed slots) and air band (the plate that slides over them) -->
+ <circle cx="${cx}" cy="${cy}" r="25.5" fill="#1b1f22"/>
+ ${Array.from({length:16},(_,i)=>{const a=(i*22.5+11)*Math.PI/180;return `<path d="M${F(cx+14.5*Math.cos(a))} ${F(cy+14.5*Math.sin(a))} L${F(cx+25*Math.cos(a))} ${F(cy+25*Math.sin(a))}" stroke="#8d969c" stroke-width="3.4"/>`}).join("")}
+ <path id="${p}band" d="" fill="none" stroke="#d4d9dc" stroke-width="10.5"/>
+ <circle cx="${cx}" cy="${cy}" r="25.5" fill="none" stroke="#14181b" stroke-width=".8"/>
+ <circle cx="${cx}" cy="${cy}" r="14.5" fill="#596167" stroke="#14181b" stroke-width=".8"/>
+ <text class="tag" x="34" y="234" text-anchor="middle" fill="var(--muted)">BURNER</text>
+ <path d="M38 312 L56 296" stroke="var(--muted)" stroke-width=".8"/><text class="tag" x="30" y="320" text-anchor="middle" fill="var(--muted)" font-size="6.5">AIR BAND</text>
+</g>
+<g class="part" data-p="pump" tabindex="0">
+ <path d="M${F(px+pw-3)} ${F(py+ph)} Q112 300 120 307" fill="none" stroke="#14171a" stroke-width="3.4"/><path d="M${F(px+pw-3)} ${F(py+ph)} Q112 300 120 307" fill="none" stroke="#b87333" stroke-width="2"/>
+ <path d="M${F(px+pw-2)} ${F(py+2)} Q${F(px+pw+6)} ${F(py-14)} 98 246" fill="none" stroke="#14171a" stroke-width="3.6"/><path d="M${F(px+pw-2)} ${F(py+2)} Q${F(px+pw+6)} ${F(py-14)} 98 246" fill="none" stroke="#c8803c" stroke-width="2.2"/>
+ <path d="M${F(px)} ${F(py)} L${F(px+ox)} ${F(py+oy)} H${F(px+pw+ox)} L${F(px+pw)} ${F(py)} Z" fill="#e4e8ea" stroke="#4d555a" stroke-width=".7"/>
+ <path d="M${F(px+pw)} ${F(py)} L${F(px+pw+ox)} ${F(py+oy)} V${F(py+ph+oy)} L${F(px+pw)} ${F(py+ph)} Z" fill="#8d969c" stroke="#4d555a" stroke-width=".7"/>
+ <rect class="hl" x="${F(px)}" y="${F(py)}" width="${pw}" height="${ph}" rx="2" fill="url(#zAlu)" stroke="#4d555a" filter="url(#zShadow)"/>
+ <polygon points="${[0,60,120,180,240,300].map(a=>F(pc[0]-2+3.6*Math.cos(a*Math.PI/180))+","+F(pc[1]+3.6*Math.sin(a*Math.PI/180))).join(" ")}" fill="url(#zBrass)" stroke="#6a4a12" stroke-width=".6"/>
+ <circle cx="${F(pc[0]-2)}" cy="${F(pc[1])}" r="1.2" fill="#6a4a12"/>
+ <circle cx="${F(px+3)}" cy="${F(py+ph-3)}" r="1.5" fill="#c4cacf" stroke="#4d555a" stroke-width=".6"/>
+ <circle cx="128" cy="314" r="10" fill="#f4f4f0" stroke="#4d555a" filter="url(#zShadow)"/><path id="${p}pNeedle" d="M128 314 L120 318" stroke="#d23a26" stroke-width="1.6"/>
+ <text class="val" id="${p}psiTxt" x="104" y="333" font-size="10" text-anchor="middle">0 psi</text>
+</g>`}
 
 function oSvg(p){return `
 <line x1="10" y1="462" x2="790" y2="462" stroke="var(--line)" stroke-dasharray="2 4"/>
@@ -118,40 +180,27 @@ ${zTstat(720,230,44,50,p+"tstatTxt",p+"tstatLamp","70")}
  <text class="valD" fill="#1d2327" id="${p}plTxt" x="378" y="230" text-anchor="middle">70°F</text>
 </g>
 
-<!-- burner -->
-<g class="part" data-p="burner" tabindex="0">
- <rect x="112" y="254" width="96" height="26" rx="3" fill="url(#zSteelH)" stroke="#4d555a"/>
- <!-- cutaway window: the nozzle line, nozzle adapter and electrodes inside the air tube -->
- <path d="M146 256 L150 255 H202 V279 H150 L146 278 L148 270 L145 263 Z" fill="#1d2124" stroke="#4d555a" stroke-width=".8"/>
- <path d="M148 267.5 H190" stroke="#b87333" stroke-width="2.6"/><path d="M148 266.6 H190" stroke="rgba(255,255,255,.35)" stroke-width=".8"/>
- <rect x="189" y="263" width="8" height="9" rx="1" fill="url(#zBrass)" stroke="#6a4a12" stroke-width=".6"/>
- <rect x="168" y="257" width="4" height="10" fill="#7d868c" stroke="#3b4247" stroke-width=".5"/>
- <path d="M204 255.5 V258 M204 276 V278.5" stroke="#9aa1a8" stroke-width="2"/>
- <text class="tag" x="166" y="291" text-anchor="end" fill="var(--muted)" font-size="7">CUTAWAY</text>
- <rect x="36" y="248" width="34" height="40" rx="8" fill="url(#zMotor)" stroke="#111"/>${[0,1,2].map(i=>`<rect x="40" y="${254+i*10}" width="26" height="3" rx="1.5" fill="#0e1a26" opacity=".7"/>`).join("")}
- <circle class="hl" cx="94" cy="268" r="28" fill="url(#zPlasticDk)" stroke="#111" filter="url(#zShadow)"/>
- <path id="${p}band" d="M76 268 A18 18 0 0 1 94 250" stroke="#c4cacf" stroke-width="5" fill="none"/>
- <circle cx="94" cy="268" r="8" fill="url(#zScrew)"/>
- <text class="tag" x="94" y="306" text-anchor="middle" fill="var(--muted)">BURNER</text>
-</g>
-<g class="part" data-p="motor" tabindex="0">
- <rect class="hl" x="36" y="248" width="34" height="40" rx="8" fill="transparent" stroke="none"/>
- <circle id="${p}olBtn" cx="44" cy="244" r="4" fill="#d23a26" stroke="#5a0b07"/>
-</g>
+${oBurner(p)}
 <g class="part" data-p="nozzle" tabindex="0">
- <rect class="hl" x="196" y="262" width="10" height="8" rx="1" fill="url(#zBrass)" stroke="#6a4a12"/>
+ <rect class="hl" x="196" y="264" width="10" height="9" rx="1" fill="url(#zBrass)" stroke="#6a4a12"/>
 </g>
 <g class="part" data-p="electrodes" tabindex="0">
- <rect x="152" y="256.6" width="34" height="3.2" rx="1.5" fill="#f2efe6" stroke="#8f887a" stroke-width=".5"/><rect x="152" y="260.8" width="34" height="3.2" rx="1.5" fill="#f2efe6" stroke="#8f887a" stroke-width=".5"/>
- <path d="M186 258.2 H204 L208.6 259.6 M186 262.4 H204 L208.6 261.2" stroke="#c4cacf" stroke-width="1.3" fill="none"/>
- <rect class="hl" x="186" y="252" width="24" height="14" fill="transparent" stroke="none"/>
- <path id="${p}spark" d="M208 257.6 l3.2 1.4 -2.6 1 3 1.6" stroke="#9fd0ff" stroke-width="1.6" fill="none" opacity="0"/>
+ <rect x="152" y="257.6" width="34" height="3.2" rx="1.5" fill="#f2efe6" stroke="#8f887a" stroke-width=".5"/><rect x="152" y="261.8" width="34" height="3.2" rx="1.5" fill="#f2efe6" stroke="#8f887a" stroke-width=".5"/>
+ <path d="M186 259.2 H204 L208.6 260.6 M186 263.4 H204 L208.6 262.2" stroke="#c4cacf" stroke-width="1.3" fill="none"/>
+ <rect class="hl" x="186" y="253" width="24" height="14" fill="transparent" stroke="none"/>
+ <path id="${p}spark" d="M208 258.6 l3.2 1.4 -2.6 1 3 1.6" stroke="#9fd0ff" stroke-width="1.6" fill="none" opacity="0"/>
 </g>
-<g class="part" data-p="igniter" tabindex="0">
- <rect class="hl" x="72" y="230" width="66" height="16" rx="2" fill="url(#zPlasticDk)" stroke="#000" filter="url(#zShadow)"/>
- <text x="105" y="241" text-anchor="middle" font-family="var(--display)" font-size="8" fill="#e9ecee">IGNITER</text>
- <circle id="${p}igLamp" cx="132" cy="238" r="2.5" fill="var(--lamp-off)"/>
-</g>
+<g class="part" data-p="igniter" tabindex="0"><g transform="translate(-12 -1)">
+ <!-- solid-state igniter on its base plate; hinge at the back so it tilts back for nozzle service -->
+ <path d="M72 236 L84 227.6 H124 L112 236 Z" fill="#3d4348" stroke="#000" stroke-width=".8"/>
+ <path d="M112 236 L124 227.6 V239.6 L112 248 Z" fill="#202427" stroke="#000" stroke-width=".8"/>
+ <rect class="hl" x="72" y="236" width="40" height="12" fill="url(#zPlasticDk)" stroke="#000" filter="url(#zShadow)"/>
+ <path d="M70 247.5 H114 L126 239" fill="none" stroke="#8d969c" stroke-width="1.6"/>
+ <path d="M71 236 L83 227.6" stroke="#9aa1a8" stroke-width="3" stroke-linecap="round"/><path d="M71 236 L83 227.6" stroke="#4d555a" stroke-width="3" stroke-dasharray="2.5 2" stroke-linecap="round"/>
+ <path d="M113 241 h3 v5 h-3" fill="none" stroke="#c4cacf" stroke-width="1"/>
+ <text x="91" y="244.5" text-anchor="middle" font-family="var(--display)" font-size="6.5" fill="#e9ecee">IGNITER</text>
+ <circle id="${p}igLamp" cx="106" cy="231.8" r="2.2" fill="var(--lamp-off)"/>
+</g></g>
 <g class="part" data-p="primary" tabindex="0">
  <rect class="hl" x="66" y="186" width="80" height="40" rx="3" fill="url(#zPlasticDk)" stroke="#000" filter="url(#zShadow)"/>
  <circle id="${p}led" cx="82" cy="200" r="4" fill="var(--lamp-off)"/>
@@ -160,18 +209,14 @@ ${zTstat(720,230,44,50,p+"tstatTxt",p+"tstatLamp","70")}
  <text x="106" y="182" text-anchor="middle" font-family="var(--display)" font-size="8" fill="var(--muted)">OIL PRIMARY</text>
 </g>
 <g class="part" data-p="cad" tabindex="0">
- <circle class="hl" cx="116" cy="262" r="6" fill="#d9a441" stroke="#5a3a10"/>
- <text class="valD" fill="#1d2327" id="${p}cadTxt" x="150" y="248">50 kΩ</text>
+ <circle cx="122" cy="262" r="5" fill="#2a2f33" stroke="#111"/><circle class="hl" cx="122" cy="262" r="3.4" fill="#d9a441" stroke="#5a3a10" stroke-width=".7"/>
+ <text class="valD" fill="#1d2327" id="${p}cadTxt" x="148" y="249">50 kΩ</text>
 </g>
-<g class="part" data-p="pump" tabindex="0">
- <rect class="hl" x="74" y="294" width="40" height="24" rx="5" fill="url(#zAlu)" stroke="#4d555a" filter="url(#zShadow)"/>
- <circle cx="128" cy="314" r="10" fill="#f4f4f0" stroke="#4d555a"/><path id="${p}pNeedle" d="M128 314 L120 318" stroke="#d23a26" stroke-width="1.6"/>
- <text class="val" id="${p}psiTxt" x="104" y="333" font-size="10" text-anchor="middle">0 psi</text>
-</g>
+
 
 <!-- oil supply -->
 <g class="part" data-p="oilline" tabindex="0">
- <path d="M150 362 V340 H62 V318 H74" fill="none" stroke="#14171a" stroke-width="5"/><path d="M150 362 V340 H62 V318 H74" fill="none" stroke="url(#zCuV)" stroke-width="3"/>
+ <path d="M150 362 V340 H62 V290 H66" fill="none" stroke="#14171a" stroke-width="5"/><path d="M150 362 V340 H62 V290 H66" fill="none" stroke="#b87333" stroke-width="3"/>
  <circle class="hl" cx="52" cy="330" r="9" fill="#f4f4f0" stroke="#4d555a"/><path id="${p}vNeedle" d="M52 330 L46 334" stroke="#2f6fd6" stroke-width="1.6"/>
  <text class="val" id="${p}vacTxt" x="8" y="352" font-size="10">0" Hg</text>
  <g id="${p}bub" opacity="0">${[90,110,130].map(x=>`<circle cx="${x}" cy="340" r="1.8" fill="#fff"/>`).join("")}</g>
@@ -246,8 +291,8 @@ const OIL={id:"oil",p:"o_",name:"Oil furnace",svg:oSvg("o_"),lamps:OLAMP,txvOnly
   pump:{n:"Fuel pump",s:"Draws oil from the tank and delivers it to the nozzle at set pressure.",w:"A gear pump (Suntec A2VA style) driven by the burner motor through a coupling, with a pressure regulator and a cutoff valve.",
    y:"Adjustable 100–200 psi; this burner runs at 140. The cutoff valve snaps shut below about 80–85 psi so the nozzle doesn't dribble when the motor slows. Measure pressure at the gauge port and vacuum at the inlet.",
    f:"Broken coupling: the motor runs but the pump doesn't, so no oil. A leaking cutoff drips oil after shutdown (afterdrip): smoke and odor at the end of each cycle and a sooty chamber.",src:["suntec","oilsys","puff"],faults:["coupling","drip"]},
-  burner:{n:"Burner",s:"A flame-retention gun burner (Beckett AFG style).",w:"The motor spins a fan and the pump. Air goes down the air tube and through the retention head, which swirls it into the oil spray.",
-   y:"The air band sets how much air: too little gives smoke and soot, too much lowers CO2 and efficiency. Set it with an analyzer, not by eye.",f:"A dirty fan wheel or a closed air band makes a smoky, orange, lazy flame.",src:["oilsys","nora"],faults:[]},
+  burner:{n:"Burner",s:"A flame-retention gun burner (Beckett AFG style).",w:"The motor and the fuel pump sit on opposite sides of the blower housing, on one shaft: the motor spins the fan wheel and, through a coupling, the pump. Air comes in through the air shutter and air band, goes down the air tube and through the retention head, which swirls it into the oil spray. The igniter on top tilts back on its hinge to reach the nozzle line.",
+   y:"The air band sets how much air: too little gives smoke and soot, too much lowers CO2 and efficiency. Set it with an analyzer, not by eye.",f:"A dirty fan wheel or a closed air band makes a smoky, orange, lazy flame.",src:["afg","oilsys","nora"],faults:[]},
   motor:{n:"Burner motor",s:"Runs the fan and pump at 3450 rpm.",w:"A 1/7 to 1/4 hp motor with a thermal overload reset button (the red button on the motor, not the primary's reset).",y:"",f:"Tripped overload or failed motor: the primary goes through its sequence but no oil or air arrives, so it locks out.",src:["oilsys"],faults:["motorOL"]},
   tank:{n:"Oil tank",s:"Stores No. 2 heating oil.",w:"Typically a 275 gallon steel tank in the basement, with a fill pipe and a vent outside.",y:"Check the gauge on top before anything else on a no-heat call.",
    f:"Out of oil is one of the most common no-heat calls. After a delivery the pump has air in it: bleed it at the bleeder port until the oil runs clear of bubbles, then reset.",src:["oilsys"],faults:["empty","water"]},
@@ -418,7 +463,7 @@ const OIL={id:"oil",p:"o_",name:"Oil furnace",svg:oSvg("o_"),lamps:OLAMP,txvOnly
   at(p+"aSup","stroke",acol(S.Tsup));at(p+"aSupH","stroke",acol(S.Tsup));at(p+"aRet","stroke",acol(S.Troom));at(p+"aRetH","stroke",acol(S.Troom));
   const sc=S.smoke>2?"#4a4a4a":"#c4cacf";at(p+"fgas","opacity",S.mot||S.stackHot>0.2?1:0);at(p+"fgas","stroke",sc);at(p+"smk","opacity",S.stackHot>0.1?1:0);at(p+"smk","stroke",sc);
   if(S.blowerOn)S.ang=(S.ang+dt*800)%360;at(p+"blades","transform",`rotate(${S.ang} 296 384)`);
-  at(p+"band","transform",`rotate(${((V.air-50)*1.4).toFixed(0)} 94 268)`);
+  const bc=clamp(1-V.air/100,0.02,0.95)*330,ba=-90*Math.PI/180,bb=(-90+bc)*Math.PI/180;const bR=OB.bandR;at(p+"band","d",`M${(OB.cx+bR*Math.cos(ba)).toFixed(1)} ${(OB.cy+bR*Math.sin(ba)).toFixed(1)} A${bR} ${bR} 0 ${bc>180?1:0} 1 ${(OB.cx+bR*Math.cos(bb)).toFixed(1)} ${(OB.cy+bR*Math.sin(bb)).toFixed(1)}`);
   at(p+"dirt","opacity",F.afilter?0.6:0);at(p+"ofDirt","opacity",F.ofilter?1:0);at(p+"bub","opacity",F.leak&&S.mot?(blink(300)?1:.3):0);
   at(p+"olBtn","fill",S.motorTripped||F.motorOL?(blink(400)?"#ff5a3a":"#7a1a10"):"#d23a26");
   at(p+"limLamp","fill",S.limOpen?"var(--bad)":"var(--ok)");at(p+"dial","transform",`rotate(${clamp((S.Tpl-70)*0.9,0,170).toFixed(0)} 378 259)`);
