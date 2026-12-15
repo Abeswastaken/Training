@@ -6,6 +6,7 @@ SRC.pickseq=["PickHVAC: Gas furnace sequence of operations, timing and flame sen
 SRC.trane=["Trane furnace installer's guide: gas inlet 5.0–13.8 in. w.c., manifold 3.5 in. w.c.","https://elibrary.tranetechnologies.com/public/residential-hvac/Literature/Installation/18-CH100D1-1B-EN_07012020.pdf"];
 SRC.gasp=["North NJ HVAC: Natural gas pressure for a furnace (low and high manifold pressure effects)","https://northnjhvac.com/natural-gas-pressure-furnace-proper-settings-troubleshooting/"];
 SRC.ul2034=["BRK / First Alert: what levels of CO cause an alarm (UL 2034: 70 ppm within 60–240 min, 150 ppm within 10–50 min, 400 ppm within 4–15 min)","https://www.brkelectronics.com/blogs/installer-corner/what-levels-of-co-cause-an-alarm"];
+SRC.achrcond=["ACHR News: How a condensing gas furnace works (secondary heat exchanger behind the inducer; return air hits the secondary first, then the primary)","https://www.achrnews.com/articles/154030-how-a-condensing-gas-furnace-works"];
 SRC.emhx=["The Engineering Mindset: HVAC heat exchangers explained","https://theengineeringmindset.com/hvac-heat-exchangers-explained/"];
 
 PHOTOS.furnace={inducer:[gimg("furnace inducer motor draft blower")],ps:[gimg("furnace pressure switch")],igniter:[gimg("furnace hot surface igniter")],fsensor:[gimg("furnace flame sensor rod")],
@@ -100,6 +101,20 @@ ${zCap(366,404,20,34,p+"capBulge")}<text class="zt" x="376" y="396" text-anchor=
  <text class="zt" x="404" y="350" text-anchor="middle">DOOR SW</text>
 </g>
 
+<!-- 96% only: the secondary HX sits at the bottom of the heat exchanger section, right above the blower outlet,
+     so the house air passes it first (counterflow). Flue gas: primary -> crossover (left) -> secondary -> riser (right) -> inducer. -->
+<g class="part" data-p="hx2" tabindex="0" id="${p}hx2G" opacity="0">
+ <path d="M164 128 H160 V286 H186" fill="none" stroke="#5f686d" stroke-width="9" stroke-linejoin="round"/><path d="M164 128 H160 V286 H186" fill="none" stroke="#b5bcc2" stroke-width="6" stroke-linejoin="round"/>
+ <path d="M164 128 H186" stroke="#5f686d" stroke-width="9"/><path d="M164 128 H186" stroke="#b5bcc2" stroke-width="6"/>
+ <path d="M378 290 H389 V208" fill="none" stroke="#2a2f33" stroke-width="13" stroke-linejoin="round"/><path d="M378 290 H389 V208" fill="none" stroke="#f4f4f0" stroke-width="9" stroke-linejoin="round"/><path d="M391.5 288 V208" stroke="rgba(0,0,0,.18)" stroke-width="2.5"/><path d="M391.5 288 V208" stroke="rgba(0,0,0,.15)" stroke-width="2"/>
+ <path d="M156.5 196 l3.5 6 3.5 -6 M156.5 206 l3.5 6 3.5 -6" fill="none" stroke="#e0662a" stroke-width="1.6"/><path d="M385.5 252 l3.5 -6 3.5 6 M385.5 262 l3.5 -6 3.5 6" fill="none" stroke="#e0662a" stroke-width="1.6"/>
+ <rect class="hl" x="184" y="276" width="196" height="22" rx="2" fill="#5f686d" stroke="#3b4247"/><rect x="186" y="278" width="192" height="18" fill="url(#zFins)"/>${Array.from({length:12},(_,i)=>`<rect x="${190+i*16}" y="280" width="8" height="14" rx="3" fill="url(#zSteel)" opacity=".8"/>`).join("")}
+ <rect x="180" y="276" width="8" height="22" rx="1.5" fill="url(#zSteel)" stroke="#3b4247" stroke-width=".7"/><rect x="376" y="276" width="8" height="22" rx="1.5" fill="url(#zSteel)" stroke="#3b4247" stroke-width=".7"/>
+ <rect x="226" y="281" width="112" height="12" rx="2" fill="rgba(244,244,240,.88)"/>
+ <text x="282" y="290.5" text-anchor="middle" font-family="var(--display)" font-size="8.5" font-weight="700" fill="#1d2327">SECONDARY HX</text>
+ <path id="${p}gas96" d="M396 296 H393 V272 H386" fill="none" stroke="#3a3f44" stroke-width="5" stroke-linejoin="round"/>
+</g>
+<g id="${p}priG">
 <!-- heat exchanger -->
 <g class="part" data-p="hx" tabindex="0">
  <rect class="hl" x="176" y="152" width="200" height="112" fill="transparent" stroke="none"/>
@@ -107,11 +122,6 @@ ${zCap(366,404,20,34,p+"capBulge")}<text class="zt" x="376" y="396" text-anchor=
  ${[186,236,286,336].map(x=>`<path d="M${x+4} 260 V178 Q${x+12} 162 ${x+20} 160" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3"/><path d="M${x+36} 262 V178" stroke="rgba(0,0,0,.25)" stroke-width="3"/><path d="M${x+20} 168 V262" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/>`).join("")}
  <path id="${p}crack" d="M252 196 l6 8 -4 6 7 10 -3 8" stroke="var(--bad)" stroke-width="2" fill="none" opacity="0"/>
  <g id="${p}soot" opacity="0" fill="#2a2d30">${[186,236,286,336].map(x=>`<rect x="${x+6}" y="238" width="28" height="24" rx="4"/>`).join("")}</g>
-</g>
-<!-- secondary HX (condensing) -->
-<g class="part" data-p="hx2" tabindex="0" id="${p}hx2G">
- <rect class="hl" x="184" y="126" width="196" height="22" rx="2" fill="#5f686d" stroke="#3b4247"/><rect x="186" y="128" width="192" height="18" fill="url(#zFins)"/>${Array.from({length:12},(_,i)=>`<rect x="${190+i*16}" y="130" width="8" height="14" rx="3" fill="url(#zSteel)" opacity=".8"/>`).join("")}
- <text x="282" y="141" text-anchor="middle" font-family="var(--display)" font-size="9" font-weight="700" fill="#1d2327">SECONDARY HX</text>
 </g>
 
 <!-- flames and burners -->
@@ -136,6 +146,7 @@ ${zCap(366,404,20,34,p+"capBulge")}<text class="zt" x="376" y="396" text-anchor=
  <circle class="hl" cx="172" cy="296" r="6.5" fill="url(#zSteel)" stroke="#4d555a"/>
  <circle id="${p}rollLamp" cx="172" cy="296" r="2.5" fill="var(--ok)"/>
 </g>
+</g>
 <g class="part" data-p="limit" tabindex="0">
  <rect class="hl" x="352" y="296" width="24" height="12" rx="2" fill="url(#zSteel)" stroke="#4d555a"/>
  <circle id="${p}limLamp" cx="364" cy="302" r="3" fill="var(--ok)"/>
@@ -158,7 +169,7 @@ ${zCap(366,404,20,34,p+"capBulge")}<text class="zt" x="376" y="396" text-anchor=
 </g>
 
 <!-- inducer and vent -->
-<path d="M376 160 H392" stroke="url(#zSteelH)" stroke-width="10"/>
+<path id="${p}stub" d="M376 160 H392" stroke="url(#zSteelH)" stroke-width="10"/>
 <g class="part" data-p="flue" tabindex="0">
  <rect id="${p}vent" class="hl" x="396" y="8" width="18" height="106" fill="#b9c0c6" stroke="#5f686d"/><rect x="398" y="8" width="4" height="106" fill="rgba(255,255,255,.5)"/><rect x="409" y="8" width="5" height="106" fill="rgba(0,0,0,.18)"/>${[30,60,90].map(y=>`<rect x="394" y="${y}" width="22" height="4" fill="url(#zSteel)" stroke="#5f686d" stroke-width=".5"/>`).join("")}
  <path id="${p}fgas" class="air" d="M405 110 V14" stroke="#9aa1a8"/>
@@ -166,27 +177,28 @@ ${zCap(366,404,20,34,p+"capBulge")}<text class="zt" x="376" y="396" text-anchor=
  <text class="val" id="${p}flueTxt" x="420" y="14" font-size="10">Flue 75°F</text>
  <text class="val" id="${p}coFTxt" x="420" y="27" font-size="10" fill="var(--muted)">CO 0 ppm</text>
 </g>
-<g class="part" data-p="inducer" tabindex="0">
+<g class="part" data-p="inducer" tabindex="0" id="${p}indG">
+ <rect id="${p}vext" x="396" y="50" width="18" height="70" fill="#f4f4f0" stroke="#5f686d" opacity="0"/>
  <path d="M405 118 A22 22 0 1 1 383 140 H392 V118 Z" fill="url(#zSteelH)" stroke="#4d555a" filter="url(#zShadow)"/><circle class="hl" cx="405" cy="140" r="18" fill="url(#zInside)" stroke="#2a2f33"/><rect x="420" y="128" width="14" height="24" rx="3" fill="url(#zMotor)" stroke="#111"/>
  <g id="${p}indB" stroke="#c4cacf" stroke-width="2.4">${[0,1,2,3].map(i=>`<line x1="${405-14*Math.cos(i*Math.PI/4)}" y1="${140-14*Math.sin(i*Math.PI/4)}" x2="${405+14*Math.cos(i*Math.PI/4)}" y2="${140+14*Math.sin(i*Math.PI/4)}"/>`).join("")}</g>
  <text class="tag" x="440" y="140" fill="var(--muted)">INDUCER</text>
 </g>
 <g class="part" data-p="ps" tabindex="0">
- <path d="M386 140 C370 140 364 118 352 112" stroke="#14171a" stroke-width="3" fill="none"/>
+ <path id="${p}psHose" d="M386 140 C370 140 364 118 352 112" stroke="#14171a" stroke-width="3" fill="none"/>
  <circle class="hl" cx="342" cy="108" r="10" fill="url(#zAluTop)" stroke="#5f686d" filter="url(#zShadow)"/>
  <circle id="${p}psLamp" cx="342" cy="108" r="3.5" fill="var(--lamp-off)"/>
  <text class="zt" x="342" y="94" text-anchor="middle">PRESS. SW</text>
  <text class="val" id="${p}draftTxt" x="440" y="158" font-size="9">-0.00" w.c.</text>
 </g>
 <g class="part" data-p="trap" tabindex="0" id="${p}trapG">
- <path d="M420 200 H448 V236 Q448 248 460 248 H470 Q482 248 482 236 V224" fill="none" stroke="#e9ecee" stroke-width="7"/>
- <path id="${p}trapW" d="M448 228 V236 Q448 248 460 248 H470 Q482 248 482 236 V228" fill="none" stroke="#6fb3e8" stroke-width="4"/>
- <rect class="hl" x="440" y="196" width="50" height="58" fill="transparent" stroke="none"/>
- <text class="tag" x="466" y="266" text-anchor="middle" fill="var(--muted)">TRAP</text>
- <circle id="${p}drop" cx="482" cy="222" r="2.5" fill="#6fb3e8" opacity="0"/>
+ <path d="M434 214 H488 V236 Q488 248 500 248 H510 Q522 248 522 236 V224" fill="none" stroke="#e9ecee" stroke-width="7"/>
+ <path id="${p}trapW" d="M488 228 V236 Q488 248 500 248 H510 Q522 248 522 236 V228" fill="none" stroke="#6fb3e8" stroke-width="4"/>
+ <rect class="hl" x="480" y="206" width="50" height="50" fill="transparent" stroke="none"/>
+ <text class="tag" x="506" y="266" text-anchor="middle" fill="var(--muted)">TRAP</text>
+ <circle id="${p}drop" cx="522" cy="222" r="2.5" fill="#6fb3e8" opacity="0"/>
 </g>
 
-<text class="valD" fill="#1d2327" id="${p}hxTxt" x="186" y="168">HX 70°F</text>
+<text class="valD" fill="#1d2327" id="${p}hxTxt" x="186" y="168">Air at HX 70°F</text>
 <text class="val" id="${p}riseTxt" x="14" y="150" font-size="12">Rise 0°F</text><text class="tag" x="14" y="164" fill="var(--muted)">DATA PLATE 35–65°F</text>
 <g id="${p}burn" opacity="0"><g fill="#555" opacity=".85"><circle cx="280" cy="210" r="30"/><circle cx="250" cy="170" r="22"/><circle cx="310" cy="150" r="24"/></g><path d="M220 230 l14 20 -8 10 16 18" stroke="var(--bad)" stroke-width="3" fill="none"/></g>`}
 
@@ -239,10 +251,10 @@ const FURNACE={id:"furnace",p:"f_",name:"Gas furnace",svg:fSvg("f_"),lamps:FLAMP
   burners:{n:"Burners",s:"Inshot burners fire into the heat exchanger.",w:"A row of burners fed by orifices on the gas manifold. The flame carries from burner to burner across crossover slots.",y:"A healthy flame is blue, steady and goes straight into the heat exchanger.",f:"Yellow or lazy flames mean poor combustion air, overfiring or dirt. Flames that move or roll out when the blower starts point to a cracked heat exchanger.",src:["safety","gasp"],faults:["hxBlock"]},
   hx:{n:"Heat exchanger",s:"Keeps the flame and flue gas separate from the house air.",
    w:"Steel clamshells or tubes. Flue gas inside, house air blowing across the outside.",
-   y:"It heats the air without mixing it with combustion products.",
+   y:"It heats the air without mixing it with combustion products. The \"Air at HX\" readout in this trainer is the air temperature around the heat exchanger; the steel itself runs much hotter, most of all on the flame side.",
    f:"Overheating from low airflow cracks it over time. A crack can let flue gas, including carbon monoxide, into the supply air, and lets blower air push the flame around. Confirmed cracks mean shut it down and red-tag it.",
    src:["emhx","safety"],faults:["crack","hxBlock"]},
-  hx2:{n:"Secondary heat exchanger",s:"Condensing furnaces only: wrings the last heat out of the flue gas.",w:"A finned coil after the primary heat exchanger.",y:"It cools the flue gas below its dew point so the water vapor condenses, which is how a 90%+ furnace reaches its efficiency. The vent is cool enough for PVC.",f:"Condensate is acidic. It must drain through the trap.",src:["emhx"],faults:["trap"]},
+  hx2:{n:"Secondary heat exchanger",s:"Condensing furnaces only: wrings the last heat out of the flue gas.",w:"A finned-tube coil at the bottom of the heat exchanger section, right above the blower and behind the inducer. Flue gas goes through the primary first, then the secondary. The house air goes the other way: it hits the secondary first, then the primary.",y:"It cools the flue gas below its dew point so the water vapor condenses, which is how a 90%+ furnace reaches its efficiency. The vent is cool enough for PVC.",f:"Condensate is acidic. It must drain through the trap.",src:["achrcond","emhx"],faults:["trap"]},
   trap:{n:"Condensate trap",s:"Drains the water from a condensing furnace.",w:"A trap that lets water out without letting air in.",y:"Water from the secondary heat exchanger and vent drains through it.",f:"A clogged trap backs water into the collector box: the pressure switch can't close and the furnace won't light, or it shuts off mid-cycle.",src:["safety"],faults:["trap"]},
   limit:{n:"High limit",s:"Shuts the gas off if the heat exchanger area gets too hot.",w:"A bimetal switch, normally closed, auto reset. Typically opens around 160–200°F.",y:"It protects the heat exchanger when airflow is too low.",f:"When it opens the gas shuts off and the blower keeps running. Repeated limit trips mean low airflow (filter, blower, capacitor, closed registers) or overfiring.",src:["safety","goodlim"],faults:["limitFail"]},
   rollout:{n:"Rollout switch",s:"Catches flame rolling out of the burner box.",w:"A bimetal disc near the burners with a manual reset button. Opens around 250–350°F.",y:"Flame should never reach it.",f:"A trip means the flame had nowhere to go: restricted or sooted heat exchanger, blocked flue or a crack. Find the cause before resetting it.",src:["safety","goodlim"],faults:["rollFail"]},
@@ -359,7 +371,7 @@ const FURNACE={id:"furnace",p:"f_",name:"Gas furnace",svg:fSvg("f_"),lamps:FLAMP
   if(S.coHouse>=400){explode(sim,"co");return}
   if(S.Thx>=650){explode(sim,"melt");return}
   if(S.Troll>=480){explode(sim,"fire");return}
-  if(S.Thx>=450&&!S.logs2.hx){S.logs2.hx=1;log(sim,`Heat exchanger at ${f0(S.Thx)}°F and climbing. Steel is losing strength.`,"b")}
+  if(S.Thx>=450&&!S.logs2.hx){S.logs2.hx=1;log(sim,`Air around the heat exchanger at ${f0(S.Thx)}°F and climbing. Steel is losing strength.`,"b")}
   // condensate (96%)
   if(c96){if(F.trap){if(S.flame)S.trapLvl=Math.min(1.3,S.trapLvl+dt/300)}else S.trapLvl=Math.max(0,S.trapLvl-dt/60);
    if(S.trapLvl>1&&!S.logs2.trap){S.logs2.trap=1;log(sim,"Condensate backing up into the collector box.","w")}}else S.trapLvl=0;
@@ -371,7 +383,7 @@ const FURNACE={id:"furnace",p:"f_",name:"Gas furnace",svg:fSvg("f_"),lamps:FLAMP
   at(p+"ig","fill",S.igGlow>0.05?mix([47,51,55],[255,190,90],S.igGlow):"#2f3337");
   const hc=mix([154,161,168],[214,70,30],(S.Thx-120)/500);[0,1,2,3].forEach(i=>at(p+"hx"+i,"fill",hc));
   at(p+"crack","opacity",F.crack?1:0);at(p+"soot","opacity",F.hxBlock?0.6:0);
-  at(p+"hx2G","opacity",c96?1:0);at(p+"trapG","opacity",c96?1:0);at(p+"trapW","stroke",F.trap&&S.trapLvl>0.5?"#c9a07a":"#6fb3e8");
+  at(p+"hx2G","opacity",c96?1:0);at(p+"priG","transform",c96?"translate(0 -24)":"");at(p+"hxTxt","y",c96?144:168);at(p+"indG","transform",c96?"translate(0 60)":"");at(p+"vext","opacity",c96?1:0);at(p+"stub","opacity",c96?0:1);at(p+"psHose","d",c96?"M386 200 C366 196 362 120 352 112":"M386 140 C370 140 364 118 352 112");at(p+"trapG","opacity",c96?1:0);at(p+"trapW","stroke",F.trap&&S.trapLvl>0.5?"#c9a07a":"#6fb3e8");
   at(p+"drop","opacity",c96&&S.flame&&!F.trap?(blink(600)?1:0):0);
   at(p+"vent","fill",c96?"#f4f4f0":"#b9c0c6");at(p+"nest","opacity",F.ventFull?1:0);
   txt(p+"typeTxt",c96?"96% CONDENSING":"80% INDUCED DRAFT");
@@ -397,7 +409,7 @@ const FURNACE={id:"furnace",p:"f_",name:"Gas furnace",svg:fSvg("f_"),lamps:FLAMP
   txt(p+"uaTxt",`${S.uA.toFixed(1)} µA`);txt(p+"draftTxt",`-${S.draft.toFixed(2)}" w.c.`);
   txt(p+"inTxt",`Inlet ${(F.gasLow?(S.gvOn&&S.flame?2.4:4.0):V.inlet).toFixed(1)}" w.c.`);txt(p+"manTxt",`Manifold ${S.man.toFixed(1)}" w.c.`);
   txt(p+"flueTxt",`Flue ${f0(S.flame?(c96?105:330+Math.max(0,S.man-3.5)*40):S.ind?S.Thx*0.6:75)}°F`);txt(p+"coFTxt",`CO ${f0(S.co)} ppm air-free`);
-  txt(p+"hxTxt",`HX ${f0(S.Thx)}°F`);txt(p+"riseTxt",S.blowerOn?`Rise ${f0(S.Tsup-S.Troom)}°F`:"Rise —");
+  txt(p+"hxTxt",`Air at HX ${f0(S.Thx)}°F`);txt(p+"riseTxt",S.blowerOn?`Rise ${f0(S.Tsup-S.Troom)}°F`:"Rise —");
   at(p+"riseTxt","fill",S.blowerOn&&(S.Tsup-S.Troom>65||S.Tsup-S.Troom<35)&&S.flame?"var(--bad)":"var(--ink)");
   txt(p+"supTxt",`${f0(S.Tsup)}°F`);txt(p+"retTxt",`${f0(S.Troom)}°F`);txt(p+"roomTxt",`${S.Troom.toFixed(1)}°F`);txt(p+"outTxt",`${V.out}°F`);txt(p+"tstatTxt",String(V.set));
  },

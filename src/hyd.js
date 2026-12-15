@@ -1,4 +1,5 @@
 /* ============ HYDRONIC AIR HANDLER (boiler, circulator, zone valve, hot water coil) ============ */
+SRC.hfd=["HeatingHelp forum: hydro-air blower runs on after the thermostat is satisfied (pipe aquastat, sensor placement, 10-15°F differential)","https://forum.heatinghelp.com/discussion/198729/hydronic-gas-heating-w-blower-cold-air-blowing-long-after-thermostat-reaches-temp-set"];
 SRC.hwc=["First Co HWC hot water coil data: HWC1520 at 1200 CFM, 70°F entering air: 66.3 MBH at 3 GPM / 180°F, 74.3 at 5 GPM, 42.2 at 3 GPM / 140°F","https://firstco.com/wp-content/uploads/2021/08/HWC_09_15_2025.pdf"];
 SRC.hctl=["IRC hydronic heating controls (zone valve end switches fire the boiler, high limit no more than 210°F, outdoor reset)","https://www.jaspector.com/codes/irc-2024/ch20-boilers-water-heaters/hydronic-heating-controls-irc-2024/"];
 SRC.hair=["BC Plumbing textbook: air elimination, air locks (gurgling, uneven heat), bleeding from the highest point","https://opentextbc.ca/plumbing4f/wp-json/pressbooks/v2/chapters/136"];
@@ -173,7 +174,7 @@ const AHU={id:"ahu",p:"w_",name:"Hydronic air handler",svg:wSvg("w_"),lamps:WLAM
   expt:{n:"Expansion tank",s:"Absorbs the water's expansion as it heats.",w:"A diaphragm tank with an air charge set to the fill pressure.",y:"Pump away from it so the circulator raises loop pressure instead of lowering it.",f:"Waterlogged: pressure swings to the relief valve when hot.",src:["hfill","hair"],faults:[]},
   fill:{n:"Fill valve",s:"Feeds water in to hold the cold fill pressure.",w:"A pressure-reducing valve set to about 12 psi, with a backflow preventer.",y:"",f:"Closed or failed: a slow leak lets pressure fall and air gets in.",src:["hfill","hair"],faults:["lowP"]},
   bal:{n:"Balancing valve",s:"Sets the water flow to the coil.",w:"A valve with a flow readout or pressure taps.",y:"Set for the design flow, here about 4 GPM.",f:"Nearly closed: big water ΔT, low heat.",src:["hdt"],faults:[]},
-  fdelay:{n:"Fan delay sensor",s:"Keeps the blower off until the coil is hot.",w:"A strap-on sensor on the coil supply pipe.",y:"Blower on at about 110°F of coil water, off about 10°F lower.",f:"Failed reading cold: the coil gets hot but the blower never starts.",src:[],faults:["fdelay"]},
+  fdelay:{n:"Fan delay sensor",s:"Keeps the blower off until the coil is hot.",w:"A strap-on sensor on the coil supply pipe.",y:"Blower on at about 110°F of coil water, off about 10°F lower (typical settings in this trainer). It switches on pipe temperature, not on the thermostat, so when the call ends the blower keeps running until the pipe cools (fan purge). That pulls the leftover heat out of the coil.",f:"Failed reading cold: the coil gets hot but the blower never starts. Strapped too far from the coil, or with stuck contacts, it can keep the blower running cool air long after the call.",src:["hfd"],faults:["fdelay"]},
   blower:{n:"Blower",s:"Moves house air across the coil.",w:"",y:"",f:"",src:[],faults:["blower"]},
   afilter:{n:"Air filter",s:"Keeps dust off the coil.",w:"",y:"",f:"Dirty: low airflow. The leaving air gets hotter but the house gets less heat.",src:[],faults:["afilter"]},
   readout:{n:"Water-side readings",s:"What thermometers and a flow readout on the coil piping would show.",w:"EWT: entering water. LWT: leaving water. Btu/h from the water and from the air.",y:"500 × GPM × (EWT − LWT) should match 1.08 × CFM × (supply air − return air).",f:"",src:["hdt"],faults:[]},
@@ -233,7 +234,7 @@ const AHU={id:"ahu",p:"w_",name:"Hydronic air handler",svg:wSvg("w_"),lamps:WLAM
   const sensed=F.fdelay?50:S.Twc;
   const fanOK=S.blowerOn?sensed>V.fdon-10:sensed>=V.fdon;
   if(S.calling&&fanOK&&!S.blowerOn&&S.fan==="auto"&&!F.blower)log(sim,`Coil water at ${f0(S.Twc)}°F. Blower on.`);
-  S.blowerOn=!F.blower&&(S.fan==="on"||(fanOK&&(S.calling||S.Twc>V.fdon-10)&&S.Twc>S.Troom+5&&(S.calling||S.zv>0)));
+  S.blowerOn=!F.blower&&(S.fan==="on"||(fanOK&&(S.calling||S.Twc>V.fdon-10)&&S.Twc>S.Troom+5));/* after the call the strap-on fan delay keeps the blower on until the coil pipe cools (fan purge) */
   // house
   S.Troom+=((cfm>0?Q:0)-857*(S.Troom-V.out))/3600/3000*dt;
   // logs
@@ -244,9 +245,9 @@ const AHU={id:"ahu",p:"w_",name:"Hydronic air handler",svg:wSvg("w_"),lamps:WLAM
  },
  draw(dt){const S=this.S,F=this.F,V=this.V,p="w_";
   at(p+"flame","opacity",S.fire?1:0);
-  const wcol=t=>acol(t);
+  const wcol=(t,ret)=>t<100?"#7d1d14":ret?"#8e2216":"#c0392b";/* STYLE.md: hot water supply red, return darker red */
   S.woff-=dt*(S.gpm*8);["wSup","wRet"].forEach(id=>{const e=$(p+id);if(e){e.style.strokeDashoffset=S.woff;e.style.opacity=S.gpm>0.05?1:0.0}});
-  at(p+"wSup","stroke",wcol(S.ewt));at(p+"wRet","stroke",wcol(S.lwt));
+  at(p+"wSup","stroke",wcol(S.ewt));at(p+"wRet","stroke",wcol(S.lwt,1));
   S.aoff-=dt*30;["aSup","aRet"].forEach(id=>{const e=$(p+id);if(e)e.style.strokeDashoffset=S.aoff});
   at(p+"aSupG","opacity",S.blowerOn?1:0);at(p+"aRetG","opacity",S.blowerOn?1:0);
   at(p+"aSup","stroke",acol(S.Tsup));at(p+"aSupH","stroke",acol(S.Tsup));at(p+"aRet","stroke",acol(S.Troom));at(p+"aRetH","stroke",acol(S.Troom));

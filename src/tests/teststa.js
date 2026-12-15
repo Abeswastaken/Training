@@ -6,6 +6,9 @@ const fails=[];const ok=(c,m)=>{if(!c)fails.push(m)};
 await p.addInitScript(()=>{localStorage.setItem('bt-disc','1');localStorage.setItem('bt-disclaimer','1')});
 await p.goto('file://'+process.cwd()+'/fullboiler.html');await p.waitForTimeout(500);
 await p.evaluate(()=>{const d=document.getElementById('discOk');if(d&&!document.getElementById('disc').hidden)d.click()});
+// hot water: tank precharge vs hot pressure on a 12 psi fill (lowest at precharge = fill, higher both ways)
+const pre=await p.evaluate(()=>{const R=window.__rt,sim=R.SIMS.hyd,o={};for(const v of [6,12,20]){sim.V.pre=12;sim.S=sim.init();sim.F={};sim.V.pre=v;sim.setPre();sim.step(1);for(let i=0;i<1800;i++)sim.step(1);o[v]=+sim.S.p.toFixed(1)}sim.V.pre=12;sim.S=sim.init();return o});
+ok(pre[6]>pre[12]+1&&pre[20]>pre[12]+5&&pre[12]>14&&pre[12]<20,'precharge vs hot pressure '+JSON.stringify(pre));
 await p.click('#simSteam');await p.waitForTimeout(300);
 // switch to one-pipe, then counterflow
 const btn=async re=>{const h=await p.$$('#p-controls button');for(const x of h){const t=await x.textContent();if(re.test(t))return x}return null};
@@ -26,4 +29,4 @@ for(const s of ['prv','trap','drip'])for(const v of ['2d','iso']){await p.click(
 await p.click('[data-sta="trap"]');await p.click('[data-stt="ib"]');await p.click('#stSvg .sco[data-sn="4"] circle');ok(await p.evaluate(()=>/Inverted bucket/.test(document.getElementById('stList').textContent)),'trap type changes text');
 await p.click('#simHyd');await p.waitForTimeout(200);ok(await p.evaluate(()=>document.getElementById('stations').hidden&&!document.querySelector('.layout').hidden),'back to sim');
 await p.click('#simSta');await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);await p.screenshot({path:'sta_phone.png'});
-console.log('FAILS',fails);console.log('ERR',errs);await b.close()})();
+console.log('FAILS',fails);console.log('ERR',errs);if(fails.length||errs.length)process.exitCode=1;else console.log('teststa: all checks passed');await b.close()})();
