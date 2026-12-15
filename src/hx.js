@@ -40,13 +40,13 @@ const SUBS={
   appr:"The air gap adds resistance, so it needs more plate area than a single-wall unit for the same job.",
   svc:"A drip at the leak-detection edge means a plate has failed: one fluid is getting past one wall. Find and replace it.",
   faults:["scale","dwleak","lowHot","lowCold"]},
- straight:{n:"Straight tube (fixed tubesheet)",arr:"cf",UA:30000,F:0.9,hot:W("Shell side: hot water",140,60,[90,200],[10,150]),cold:W("Tube side: cold water",55,60,[40,90],[10,150]),
+ straight:{n:"Straight tube (fixed tubesheet)",arr:"cf",UA:50000,F:0.9,hot:W("Shell side: hot water",120,60,[90,200],[10,150]),cold:W("Tube side: cold water",85,40,[40,90],[10,150]),
   how:"A bundle of straight tubes is rolled into a tubesheet at each end, inside a cylindrical shell. One fluid flows through the tubes (here in two passes: a partition in the channel head turns it around), the other through the shell, steered back and forth across the tubes by baffles.",
   use:"Water-to-water heat exchange, chiller condensers and evaporators (the refrigerant is in the shell), large converters.",
   appr:"5 to 10°F is typical. Multi-pass flow is not pure counterflow, so a correction (about 0.9 here) is applied.",
   svc:"Remove the channel heads and rod or brush the tubes (straight tubes can be cleaned mechanically). Eddy-current testing finds thinning tubes; leaking tubes get plugged at both tubesheets. The shell side can't be cleaned mechanically on a fixed tubesheet.",
   faults:["scale","tubes","lowHot","lowCold"]},
- utube:{n:"U-tube (removable bundle)",arr:"cf",UA:26000,F:0.9,hot:W("Shell side: boiler water",190,40,[120,210],[10,120]),cold:W("Tube side: heating water",140,50,[60,170],[10,120]),
+ utube:{n:"U-tube (removable bundle)",arr:"cf",UA:80000,F:0.9,hot:W("Shell side: boiler water",190,40,[120,210],[10,120]),cold:W("Tube side: heating water",140,50,[60,170],[10,120]),
   how:"The tubes are bent into a U, so there is only one tubesheet. The bundle can expand freely with temperature and slides out for service.",
   use:"Hot water converters, storage-tank heaters, steam-to-water converters.",
   appr:"5 to 10°F.",
@@ -56,9 +56,9 @@ const SUBS={
   how:"Steam fills the shell and condenses on the U-tubes, giving up its latent heat at a fixed temperature. Heating water flows through the tubes. A control valve on the steam modulates the shell pressure to hold the water temperature.",
   use:"Building heating water from a district or plant steam supply.",
   appr:"Steam at 5 psig condenses at about 227°F, so 180°F water leaves with a wide margin.",
-  svc:"Condensate must drain freely: an F&T trap below the shell, a vacuum breaker on the shell (when the control valve throttles, the shell can drop into a vacuum and hold up condensate), and a relief valve. A flooded shell loses capacity and bangs.",
+  svc:"Condensate must drain freely: an F&T trap below the shell, a vacuum breaker on the steam inlet after the control valve (when the valve throttles, the shell can drop into a vacuum and hold up condensate), and a relief valve. A flooded shell loses capacity and bangs.",
   faults:["scale","flood","lowCold","vb"]},
- dwtube:{n:"Double-wall tube",arr:"cf",UA:20000,F:0.9,hot:W("Shell side: boiler water",180,30,[120,200],[5,80]),cold:W("Tube side: potable water",50,20,[40,70],[5,80]),
+ dwtube:{n:"Double-wall tube",arr:"cf",UA:60000,F:0.9,hot:W("Shell side: boiler water",180,30,[120,200],[5,80]),cold:W("Tube side: potable water",50,20,[40,70],[5,80]),
   how:"Each tube is two tubes, one inside the other, with grooves or a gap between them vented to a tell-tale. A leak in either wall drains to the tell-tale.",
   use:"Heating potable water from boiler water or glycol where double-wall protection is required.",
   appr:"Lower U than single-wall tubes; needs more surface.",
@@ -403,11 +403,11 @@ function controlsHTML(id){const s=SUBS[id],v=vals(id);const rows=[];
 function resultsHTML(id,R){const s=SUBS[id];
  if(R.furn){const hi=R.rise>65,lo=R.rise<35;
   return `<div class="hxNums"><div><b>${Math.round(R.eff*100)}%</b><span>efficiency right now</span></div><div><b>${(R.Q/1000).toFixed(0)} MBH</b><span>heat into the air</span></div><div><b>${Math.round(R.rise)}°F</b><span>temperature rise</span></div><div><b>${Math.round(R.Ts)}°F</b><span>supply air</span></div><div><b>${Math.round(R.T1)}°F</b><span>gas leaving the primary</span></div>${R.cond?`<div><b>${Math.round(R.T2)}°F</b><span>vent gas</span></div><div><b>${R.gph.toFixed(2)} gal/h</b><span>condensate</span></div>`:""}<div><b>${Math.round(R.dew)}°F</b><span>flue gas dew point</span></div></div>`+
-  `<p class="note">Heat into the air = 1.08 × cfm × rise: 1.08 × ${Math.round(R.cfm)} × ${R.rise.toFixed(1)} = ${(R.Q/1000).toFixed(0)} MBH from ${R.inMBH.toFixed(0)} MBH of gas.${R.cond?` The primary gives ${(R.Q1/1000).toFixed(0)} MBH and the secondary ${(R.Q2/1000).toFixed(1)} MBH.`:""}</p>`+
+  `<p class="note">Heat into the air = 1.08 × cfm × rise: 1.08 × ${Math.round(R.cfm)} × ${R.rise.toFixed(1)} = ${(R.Q/1000).toFixed(0)} MBH from ${R.inMBH.toFixed(0)} MBH of gas.${R.cond?` The primary gives ${(R.Q1/1000).toFixed(0)} MBH and the secondary ${(R.Q2/1000).toFixed(1)} MBH. Condensate here is ${(R.gph/R.inMBH*100).toFixed(2)} gal/h per 100 MBH of input. ACHR News gives roughly 1 gal/h per 100,000 BTU/h as a rule of thumb; this model condenses only part of the water vapor at this vent temperature, so it shows less.`:""}</p>`+
   (R.lock?`<p class="note bad">Water is backing up into the secondary and collector box. On a real furnace the pressure switch opens and the burners shut off. Clear the trap and drain; thaw and protect a frozen line.</p>`:"")+
   (R.crack?`<p class="note bad">A crack barely changes these numbers, which is why it gets missed. Watch the flames when the blower starts: if they waver, lift or roll out, blower air is getting into the exchanger. Shut it down. This is a carbon monoxide hazard.</p>`:"")+
   (hi?`<p class="note bad">Temperature rise is over this trainer furnace's 35 to 65°F rating plate range. The exchanger is running hot: expect the high limit to trip. Find the airflow problem.</p>`:lo?`<p class="note bad">Temperature rise is under the 35 to 65°F rating plate range for this trainer furnace: too much airflow for the input, or it is underfired.</p>`:"")+
-  (R.cond&&R.T2>140?`<p class="note bad">Vent gas is over 140°F, the limit for Schedule 40 PVC vent pipe.</p>`:"")+
+  (R.cond&&R.T2>140?`<p class="note bad">Vent gas is over 140°F. Schedule 40 PVC vent is good to about 140 to 150°F (sources differ): check the furnace's vent tables.</p>`:"")+
   (R.cond&&R.T2>=R.dew?`<p class="note bad">The gas never gets below its dew point: nothing is condensing and the latent heat is going out the vent.</p>`:"")+
   (!R.cond&&R.T1<300?`<p class="note bad">Flue gas under 300°F is cool for a non-condensing furnace: it can condense in the metal vent or chimney.</p>`:"")}
  if(R.hr){return `<div class="hxNums"><div><b>${Math.round(R.e*100)}%</b><span>sensible effectiveness</span></div><div><b>${Math.round(R.sa)}°F</b><span>supply air</span></div><div><b>${Math.round(R.ea)}°F</b><span>exhaust leaving</span></div><div><b>${(Math.abs(R.Q)/1000).toFixed(0)} MBH</b><span>${R.Q>=0?"recovered heat":"recovered cooling"}</span></div></div>`+(s.lat?`<p class="note">This type also moves moisture: latent effectiveness about ${Math.round(s.lat*100)}%.</p>`:`<p class="note">Sensible only: it doesn't move moisture.</p>`)+(R.frost?`<p class="note bad">Frost risk: the exhaust is cooled below freezing.</p>`:"")}
