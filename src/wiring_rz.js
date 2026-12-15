@@ -124,5 +124,5 @@ Object.assign(T,{
    if(s.closed&&s.psi<=10){s.closed=false;say(`Low pressure control opened at ${Math.round(s.psi)} psig: pumped down, compressor off.`)}else if(!s.closed&&s.psi>=30){s.closed=true;say(`Low pressure control closed at ${Math.round(s.psi)} psig (cut-in).`)}},
   draw(p){const s=p.st;return mbox(5,0,80,54,"url(#zSteelH)",4)+`<circle cx="30" cy="27" r="18" fill="#fbfbf8" stroke="#2f6fd6" stroke-width="3"/><line x1="30" y1="27" x2="${(30+14*Math.sin((-135+clamp(s.psi,0,80)/80*270)*Math.PI/180)).toFixed(1)}" y2="${(27-14*Math.cos((-135+clamp(s.psi,0,80)/80*270)*Math.PI/180)).toFixed(1)}" stroke="#c0281c" stroke-width="2"/>`+
    tz(64,22,`${Math.round(s.psi)}`,12)+tz(64,34,"psig",7,"middle","#3b4449",500)+tz(45,66,s.closed?"CLOSED":"OPEN",8,"middle",s.closed?"#1e7a3a":"#c0281c",700)},
-  info:"Opens on falling suction pressure (cut-out 10 psig here) and closes on rising pressure (cut-in 30 psig). In a pump-down system it, not the thermostat, starts and stops the compressor."}
+  info:"Opens on falling suction pressure (cut-out 10 psig here; most pump-down systems cut out between 5 and 10 psig) and closes on rising pressure (cut-in 30 psig here). In a pump-down system it, not the thermostat, starts and stops the compressor."}
 });
