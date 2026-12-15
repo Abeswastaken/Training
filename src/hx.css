@@ -20,3 +20,9 @@
 .hxDrip circle{animation:hxDrop 1.2s ease-in infinite}
 @keyframes hxDrop{from{transform:translateY(-8px);opacity:0}30%{opacity:1}to{transform:translateY(14px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.hxFlow,.hxSpin,.hxDrip circle{animation:none}}
+/* phones: the drawing and graph fit the width (no sideways swipe); labels are drawn larger so they stay readable when scaled down */
+@media (max-width:700px){
+ #hxSvg,#graph{min-width:0}
+ #drawWrap .scroller,.hxGraph .scroller{overflow:visible}
+ .hxL{font-size:16px;letter-spacing:.02em}.hxL.sm{font-size:12px}.hxT{font-size:16px}.hxG{font-size:14px}
+}

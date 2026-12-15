@@ -259,3 +259,27 @@ flame:(()=>`<rect x="0" y="0" width="340" height="250" fill="#14171a"/>
  <text x="110" y="16" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="700" fill="#9fd0ff">GOOD</text><text x="250" y="16" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="700" fill="#f2b632">YELLOW TIPS</text>
  ${rL(110,128,40,110,6,106,"Inner cone")}${rL(98,70,40,60,6,56,"Mantle")}${rL(250,40,300,40,336,44,"Short of air","end")}`)()
 };
+
+// Combustion chart card (340x250): O2 and CO2 against excess air on a clipboard, with the analyzer printout.
+// Natural gas, dry basis: O2 = 20.9 x EA/(100+EA), CO2 = 11.7 x 100/(100+EA). The trainer's tuned burner: O2 8.4% = 67% excess air, CO2 7.0%.
+BURN.illL.chart=(()=>{const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||"middle"}" font-family="${o.f||"IBM Plex Sans,sans-serif"}" font-size="${o.s||8.5}" font-weight="${o.w||500}" fill="${o.c||"#4a5257"}"${o.h===0?"":` stroke="#fff" stroke-width="2.6" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round"`}${o.r?` transform="rotate(${o.r} ${x} ${y})"`:""}>${t}</text>`;
+ const x0=48,x1=206,y0=196,y1=70,X=e=>x0+(x1-x0)*e/150,Y=v=>y0-(y0-y1)*v/15,o2=e=>20.9*e/(100+e),co2=e=>11.7*100/(100+e);
+ const pl=f=>{const a=[];for(let e=0;e<=150;e+=3)a.push(`${X(e).toFixed(1)},${Y(f(e)).toFixed(1)}`);return a.join(" ")};
+ let g="";for(const e of [0,25,50,75,100,125,150])g+=`<line x1="${X(e)}" y1="${y0}" x2="${X(e)}" y2="${y1}" stroke="#d3d8d6" stroke-width=".7"/>${T(X(e),y0+11,e)}`;
+ for(const v of [0,3,6,9,12,15])g+=`<line x1="${x0}" y1="${Y(v)}" x2="${x1}" y2="${Y(v)}" stroke="#d3d8d6" stroke-width=".7"/>${T(x0-4,Y(v)+3,v,{a:"end"})}`;
+ const ea=67,paper="M252 30 H326 V210 l-6 6 l-6 -6 l-6 6 l-6 -6 l-6 6 l-6 -6 l-6 6 l-6 -6 l-6 6 l-6 -6 l-6 6 l-6 -6 l-8 6 Z";
+ const lines=[["COMBUSTION TEST",1],["Fuel: nat. gas",0],["O2      8.4 %",0],["CO2     7.0 %",0],["CO     12 ppm",0],["EA       67 %",0],["Flue   413 °F",0],["Net    343 °F",0],["Eff     80 %",0]];
+ return `${rSh(121,250,110,6)}${rBox(10,24,214,222,8,"tan",{r:5,grain:true})}<rect x="19" y="45" width="198" height="195" fill="#000" opacity=".2" filter="url(#zSoft)"/><rect x="18" y="42" width="198" height="196" fill="#fbfaf4"/>${rBox(87,18,60,20,5,"chrome",{r:4})}${rBolt(97,28,2.6)}${rBolt(137,28,2.6)}
+ ${T(117,60,"NATURAL GAS COMBUSTION CHART",{s:9,w:700,c:"#2a3135"})}
+ <rect x="${X(40)}" y="${y1}" width="${X(80)-X(40)}" height="${y0-y1}" fill="#1e9a4a" opacity=".12"/>${T((X(40)+X(80))/2,y1+10,"typical 40 to 80%",{s:7.5,w:700,c:"#17733a"})}
+ ${g}<path d="M${x0} ${y1} V${y0} H${x1}" fill="none" stroke="#2a3135" stroke-width="1.1"/>
+ <polyline points="${pl(o2)}" fill="none" stroke="#2f6fd6" stroke-width="2.4"/><polyline points="${pl(co2)}" fill="none" stroke="#c0281c" stroke-width="2.4"/>
+ <line x1="${X(ea)}" y1="${y1}" x2="${X(ea)}" y2="${y0}" stroke="#2a3135" stroke-width="1" stroke-dasharray="3 2"/>
+ <circle cx="${X(ea)}" cy="${Y(o2(ea))}" r="3.6" fill="#2f6fd6" stroke="#fff"/><circle cx="${X(ea)}" cy="${Y(co2(ea))}" r="3.6" fill="#c0281c" stroke="#fff"/>
+ ${T(X(140),Y(o2(140))+13,"O2 %",{s:8.5,w:700,c:"#1f56b0",a:"end"})}${T(X(4),Y(co2(4))-5,"CO2 % (max 11.7)",{s:8.5,w:700,c:"#a01e14",a:"start"})}
+ ${T(X(ea)-5,Y(o2(ea))-4,"8.4%",{s:8,w:700,c:"#1f56b0",a:"end"})}${T(X(ea)+5,Y(co2(ea))+11,"7.0%",{s:8,w:700,c:"#a01e14",a:"start"})}
+ ${T(117,y0+22,"Excess air, %",{s:8.5,w:600,c:"#2a3135"})}${T(28,(y0+y1)/2,"O2 or CO2, % (dry)",{s:8.5,w:600,c:"#2a3135",r:-90})}
+ ${T(117,y0+36,"More air: O2 up, CO2 down",{s:8.5,w:700,c:"#2a3135"})}
+ <path d="${paper}" transform="translate(3 4)" fill="#000" opacity=".22" filter="url(#zSoft)"/><path d="${paper}" fill="#fdfcf6"/><rect x="252" y="30" width="74" height="3" fill="#d9d6c8"/>
+ ${lines.map(([t,b],i)=>T(256,46+i*17,t,{a:"start",f:"IBM Plex Mono,monospace",s:b?7.2:7.6,w:b?700:500,c:"#3a3a3a",h:0})).join("")}
+ ${T(289,236,"Analyzer printout",{s:9.5,w:600,c:"#2a3135"})}`})();

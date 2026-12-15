@@ -40,13 +40,13 @@ const SUBS={
   appr:"The air gap adds resistance, so it needs more plate area than a single-wall unit for the same job.",
   svc:"A drip at the leak-detection edge means a plate has failed: one fluid is getting past one wall. Find and replace it.",
   faults:["scale","dwleak","lowHot","lowCold"]},
- straight:{n:"Straight tube (fixed tubesheet)",arr:"cf",UA:30000,F:0.9,hot:W("Shell side: hot water",140,60,[90,200],[10,150]),cold:W("Tube side: cold water",55,60,[40,90],[10,150]),
+ straight:{n:"Straight tube (fixed tubesheet)",arr:"cf",UA:50000,F:0.9,hot:W("Shell side: hot water",120,60,[90,200],[10,150]),cold:W("Tube side: cold water",85,40,[40,90],[10,150]),
   how:"A bundle of straight tubes is rolled into a tubesheet at each end, inside a cylindrical shell. One fluid flows through the tubes (here in two passes: a partition in the channel head turns it around), the other through the shell, steered back and forth across the tubes by baffles.",
   use:"Water-to-water heat exchange, chiller condensers and evaporators (the refrigerant is in the shell), large converters.",
   appr:"5 to 10°F is typical. Multi-pass flow is not pure counterflow, so a correction (about 0.9 here) is applied.",
   svc:"Remove the channel heads and rod or brush the tubes (straight tubes can be cleaned mechanically). Eddy-current testing finds thinning tubes; leaking tubes get plugged at both tubesheets. The shell side can't be cleaned mechanically on a fixed tubesheet.",
   faults:["scale","tubes","lowHot","lowCold"]},
- utube:{n:"U-tube (removable bundle)",arr:"cf",UA:26000,F:0.9,hot:W("Shell side: boiler water",190,40,[120,210],[10,120]),cold:W("Tube side: heating water",140,50,[60,170],[10,120]),
+ utube:{n:"U-tube (removable bundle)",arr:"cf",UA:80000,F:0.9,hot:W("Shell side: boiler water",190,40,[120,210],[10,120]),cold:W("Tube side: heating water",140,50,[60,170],[10,120]),
   how:"The tubes are bent into a U, so there is only one tubesheet. The bundle can expand freely with temperature and slides out for service.",
   use:"Hot water converters, storage-tank heaters, steam-to-water converters.",
   appr:"5 to 10°F.",
@@ -56,9 +56,9 @@ const SUBS={
   how:"Steam fills the shell and condenses on the U-tubes, giving up its latent heat at a fixed temperature. Heating water flows through the tubes. A control valve on the steam modulates the shell pressure to hold the water temperature.",
   use:"Building heating water from a district or plant steam supply.",
   appr:"Steam at 5 psig condenses at about 227°F, so 180°F water leaves with a wide margin.",
-  svc:"Condensate must drain freely: an F&T trap below the shell, a vacuum breaker on the shell (when the control valve throttles, the shell can drop into a vacuum and hold up condensate), and a relief valve. A flooded shell loses capacity and bangs.",
+  svc:"Condensate must drain freely: an F&T trap below the shell, a vacuum breaker on the steam inlet after the control valve (when the valve throttles, the shell can drop into a vacuum and hold up condensate), and a relief valve. A flooded shell loses capacity and bangs.",
   faults:["scale","flood","lowCold","vb"]},
- dwtube:{n:"Double-wall tube",arr:"cf",UA:20000,F:0.9,hot:W("Shell side: boiler water",180,30,[120,200],[5,80]),cold:W("Tube side: potable water",50,20,[40,70],[5,80]),
+ dwtube:{n:"Double-wall tube",arr:"cf",UA:60000,F:0.9,hot:W("Shell side: boiler water",180,30,[120,200],[5,80]),cold:W("Tube side: potable water",50,20,[40,70],[5,80]),
   how:"Each tube is two tubes, one inside the other, with grooves or a gap between them vented to a tell-tale. A leak in either wall drains to the tell-tale.",
   use:"Heating potable water from boiler water or glycol where double-wall protection is required.",
   appr:"Lower U than single-wall tubes; needs more surface.",
@@ -182,111 +182,150 @@ const lbl=(x,y,t,a="middle",c="")=>`<text x="${x}" y="${y}" class="hxL${c?" "+c:
 const temp=(x,y,T,a="middle")=>`<text x="${x}" y="${y}" class="hxT" style="text-anchor:${a};fill:${tcol(T)}">${Math.round(T)}°F</text>`;
 const nozzle=(x,y,dir,col)=>{const v=dir==="u"||dir==="d";return v?`<rect x="${x-9}" y="${y-14}" width="18" height="28" fill="url(#zSteel)" stroke="${SE}"/><rect x="${x-14}" y="${dir==="u"?y-18:y+10}" width="28" height="8" rx="1.5" fill="url(#zSteelH)" stroke="${SE}"/><rect x="${x-5}" y="${y-12}" width="10" height="24" fill="${col}" opacity=".35"/>`:`<rect x="${x-14}" y="${y-9}" width="28" height="18" fill="url(#zSteelH)" stroke="${SE}"/><rect x="${dir==="l"?x-18:x+10}" y="${y-14}" width="8" height="28" rx="1.5" fill="url(#zSteel)" stroke="${SE}"/>`};
 const grad=(id,c1,c2,vert)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${vert?0:1}" y2="${vert?1:0}"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`;
+/* metal pipe under a fluid flow line: dark wall, steel body, highlight */
+const pipe=(d,w=6)=>`<path d="${d}" fill="none" stroke="#3a4146" stroke-width="${w+5}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#b9c1c6" stroke-width="${w+3}" stroke-linecap="round" stroke-linejoin="round"/>`;
+/* flanged nozzle stub: vertical (dir u/d from the body edge at y) or horizontal (l/r) */
+const nzV=(cx,y1,y2,r=9,m="paint")=>`${rCylV(cx,Math.min(y1,y2),Math.max(y1,y2),r,m,{top:false,ry:r*.3})}<rect x="${cx-r-5}" y="${y1-(y1<y2?0:6)}" width="${2*r+10}" height="6" rx="1.5" fill="url(#r_galvH)" stroke="#000" stroke-opacity=".35" stroke-width=".6"/>${rBolt(cx-r-1,y1+(y1<y2?3:-3),1.6)}${rBolt(cx+r+1,y1+(y1<y2?3:-3),1.6)}`;
+const nzH=(x1,x2,cy,r=9,m="paint")=>`${rCylH(Math.min(x1,x2),Math.max(x1,x2),cy,r,m)}<rect x="${x1-(x1<x2?0:6)}" y="${cy-r-5}" width="6" height="${2*r+10}" rx="1.5" fill="url(#r_galvV)" stroke="#000" stroke-opacity=".35" stroke-width=".6"/>${rBolt(x1+(x1<x2?3:-3),cy-r-1,1.6)}${rBolt(x1+(x1<x2?3:-3),cy+r+1,1.6)}`;
+/* bolted flange ring seen edge-on on a horizontal shell */
+const flgV=(x,cy,r,w=10)=>{let s=`<rect x="${x}" y="${cy-r-6}" width="${w}" height="${2*r+12}" rx="2" fill="url(#r_galvH)"/><rect x="${x}" y="${cy-r-6}" width="${w}" height="${2*r+12}" rx="2" fill="url(#r_galvV)" opacity=".55"/><rect x="${x}" y="${cy-r-6}" width="${w}" height="${2*r+12}" rx="2" fill="none" stroke="#000" stroke-opacity=".4" stroke-width=".7"/>`;for(let k=0;k<7;k++)s+=rBolt(x+w/2,cy-r+k*(2*r)/6,1.8);return s};
 /* ---------- drawings per exchanger (800 x 360) ---------- */
 function drawBasic(R,pf){const y1=130,y2=230;let s=`<defs>${grad("gH",tcol(R.Th),tcol(R.Tho))}${grad("gC",pf?tcol(R.Tc):tcol(R.Tco),pf?tcol(R.Tco):tcol(R.Tc))}</defs>`;
- s+=`<rect x="150" y="${y1-40}" width="500" height="180" rx="14" fill="url(#zSteel)" stroke="${SE}" opacity=".35"/>`;
- s+=`<rect x="160" y="${y1-24}" width="480" height="48" rx="8" fill="url(#gH)" opacity=".85"/><rect x="160" y="${y2-24}" width="480" height="48" rx="8" fill="url(#gC)" opacity=".85"/><path d="M160 180 H640" stroke="${K}" stroke-width="3"/>`;
+ s+=rSh(410,292,290,9)+rBox(150,86,500,196,16,"galv",{r:6,grain:true});
+ // cutaway: both channels opened up, copper dividing wall between them
+ [y1,y2].forEach((y,i)=>{s+=`<rect x="164" y="${y-27}" width="472" height="54" rx="6" fill="#1d2226"/><rect x="167" y="${y-24}" width="466" height="48" rx="5" fill="url(#${i?"gC":"gH"})" opacity=".88"/><path d="M167 ${y-23} H633" stroke="#000" stroke-opacity=".3" stroke-width="3"/>`});
+ s+=`<rect x="164" y="174" width="472" height="12" fill="url(#r_cuH)"/><path d="M164 174 H636 M164 186 H636" stroke="#5a2a10" stroke-width=".8"/>`;
+ [140,650].forEach(x=>{s+=flgV(x,186,92,10)});
+ [y1,y2].forEach(y=>{s+=nzH(150,96,y,9,"galv")+nzH(660,704,y,9,"galv")});
  s+=flow(`M60 ${y1} H740`,tcol((R.Th+R.Tho)/2),6)+(pf?flow(`M60 ${y2} H740`,tcol((R.Tc+R.Tco)/2),6):flow(`M740 ${y2} H60`,tcol((R.Tc+R.Tco)/2),6));
- s+=lbl(60,y1-14,"HOT IN","start")+temp(60,y1+30,R.Th,"start")+lbl(740,y1-14,"HOT OUT","end")+temp(740,y1+30,R.Tho,"end");
- s+=pf?lbl(60,y2-14,"COLD IN","start")+temp(60,y2+30,R.Tc,"start")+lbl(740,y2-14,"COLD OUT","end")+temp(740,y2+30,R.Tco,"end"):lbl(740,y2-14,"COLD IN","end")+temp(740,y2+30,R.Tc,"end")+lbl(60,y2-14,"COLD OUT","start")+temp(60,y2+30,R.Tco,"start");
- s+=lbl(400,y1-50,pf?"PARALLEL FLOW: BOTH ENTER AT THE LEFT":"COUNTERFLOW: OPPOSITE DIRECTIONS")+lbl(400,186,"WALL","middle","m");
+ s+=lbl(60,y1-18,"HOT IN","start")+temp(60,y1+32,R.Th,"start")+lbl(740,y1-18,"HOT OUT","end")+temp(740,y1+32,R.Tho,"end");
+ s+=pf?lbl(60,y2-18,"COLD IN","start")+temp(60,y2+32,R.Tc,"start")+lbl(740,y2-18,"COLD OUT","end")+temp(740,y2+32,R.Tco,"end"):lbl(740,y2-18,"COLD IN","end")+temp(740,y2+32,R.Tc,"end")+lbl(60,y2-18,"COLD OUT","start")+temp(60,y2+32,R.Tco,"start");
+ s+=lbl(400,50,pf?"PARALLEL FLOW: BOTH ENTER AT THE LEFT":"COUNTERFLOW: OPPOSITE DIRECTIONS")+lbl(400,316,"CUTAWAY: THE COPPER WALL BETWEEN THE TWO STREAMS","middle","m");
  return s}
-function drawGasket(R,kind){let s="";const n=kind==="brazed"?14:18,x0=kind==="brazed"?300:250,pw=kind==="brazed"?14:14;
- if(kind!=="brazed"){s+=`<rect x="140" y="56" width="560" height="10" rx="3" fill="url(#zSteelH)" stroke="${SE}"/><rect x="140" y="300" width="560" height="10" rx="3" fill="url(#zSteelH)" stroke="${SE}"/>`+lbl(420,50,"CARRYING BAR")+lbl(420,326,"GUIDE BAR");
-  s+=`<rect x="200" y="50" width="44" height="270" rx="4" fill="url(#zBlue)" stroke="${K}"/><rect x="${x0+n*pw+6}" y="66" width="36" height="240" rx="4" fill="url(#zBlue)" stroke="${K}"/><rect x="694" y="44" width="16" height="280" rx="3" fill="url(#zSteel)" stroke="${SE}"/>`+lbl(222,340,"FRAME PLATE")+lbl(x0+n*pw+24,340,"PRESSURE PLATE");
-  [80,290].forEach(y=>{s+=`<rect x="190" y="${y-4}" width="520" height="8" rx="3" fill="url(#zSteelH)" stroke="${SE}"/>`+[196,706].map(x=>`<rect x="${x-7}" y="${y-8}" width="14" height="16" rx="2" fill="#555"/>`).join("")});s+=lbl(620,274,"TIE BOLTS","middle","m")}
- else s+=`<rect x="${x0-8}" y="70" width="${n*pw+16}" height="230" rx="8" fill="url(#zSteel)" stroke="${SE}"/>`+lbl(x0+n*pw/2,320,"BRAZED BLOCK: NO GASKETS, NO FRAME");
- for(let i=0;i<n;i++){const hot=i%2===0,x=x0+i*pw;s+=`<rect x="${x}" y="88" width="${pw-3}" height="196" rx="2" fill="${hot?tcol((R.Th+R.Tho)/2):tcol((R.Tc+R.Tco)/2)}" opacity=".55" stroke="${K}" stroke-width=".6"/>`;
-  if(kind==="dwplate")s+=`<rect x="${x+pw-3}" y="88" width="2" height="196" fill="#fff" opacity=".8"/>`;
-  s+=`<path class="hxFlow" d="M${x+pw/2-1} ${hot?96:276} V${hot?276:96}" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 10" opacity=".8"/>`}
- // ports: hot in top left, hot out bottom left; cold in bottom right side (counterflow) -> drawn on frame plate side
- const fx=kind==="brazed"?x0-8:200;
- s+=flow(`M60 104 H${fx}`,tcol(R.Th),8)+flow(`M${fx} 268 H60`,tcol(R.Tho),8)+flow(`M60 300 H${fx-20} V292 H${fx}`.replace(`M60 300 H${fx-20} V292 H${fx}`,`M120 330 V280 H${fx}`),tcol(R.Tc),8)+flow(`M${fx} 92 H120 V30`,tcol(R.Tco),8);
- s+=lbl(56,96,"HOT IN","start")+temp(56,124,R.Th,"start")+lbl(56,260,"HOT OUT","start")+temp(56,288,R.Tho,"start")+lbl(130,350,"COLD IN","start")+temp(132,334,R.Tc,"start")+lbl(130,24,"COLD OUT","start")+temp(132,44,R.Tco,"start");
- if(kind==="dwplate")s+=lbl(460,358,"DOUBLE PLATES WITH A VENTED GAP: A LEAK DRIPS OUT, NEVER MIXES","middle","m");
- const F=ST.F[ST.sub.plate]||{};if(F.gasket)s+=`<g class="hxDrip">${[0,1,2].map(i=>`<circle cx="${x0+40+i*60}" cy="${296+i*4}" r="3" fill="var(--cold)"/>`).join("")}</g>`+lbl(x0+120,296,"GASKET LEAK: WATER ON THE FLOOR","middle","bad");
+function drawGasket(R,kind){let s="";const n=kind==="brazed"?14:18,x0=kind==="brazed"?300:250,pw=14,pres=x0+n*pw+6;
+ s+=rSh(kind==="brazed"?400:450,kind==="brazed"?306:328,kind==="brazed"?150:290,8);
+ if(kind!=="brazed"){
+  s+=rCylH(140,712,61,5,"chrome")+rCylH(140,712,305,5,"chrome")+lbl(430,48,"CARRYING BAR")+lbl(430,330,"GUIDE BAR");
+  s+=rBox(694,44,16,280,6,"iron",{r:2})+rBox(680,322,44,8,8,"iron",{r:1});
+  s+=rBox(200,50,44,272,14,"blue",{r:3,grain:true})+rBox(pres,68,36,236,12,"blue",{r:3,grain:true})+rBox(196,322,52,8,8,"iron",{r:1});
+  s+=lbl(222,346,"FRAME PLATE")+lbl(pres+18,346,"PRESSURE PLATE")}
+ else s+=rBox(x0-10,70,n*pw+20,230,16,"al",{r:7,grain:true});
+ for(let i=0;i<n;i++){const hot=i%2===0,x=x0+i*pw,c=hot?tcol((R.Th+R.Tho)/2):tcol((R.Tc+R.Tco)/2);
+  s+=`<rect x="${x}" y="88" width="${pw-2}" height="196" rx="2" fill="url(#r_alH)"/><rect x="${x}" y="88" width="${pw-2}" height="196" rx="2" fill="${c}" opacity=".5"/>`;
+  let ch="";for(let k=0;k<12;k++){const y=100+k*15;ch+=`M${x+1} ${y} L${x+(pw-2)/2} ${y+5} L${x+pw-3} ${y}`}s+=`<path d="${ch}" fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".8"/>`;
+  s+=`<rect x="${x+pw-2}" y="88" width="2" height="196" fill="${kind==="brazed"?"#b8733f":"#1d2124"}"/>`;
+  if(kind==="dwplate")s+=`<rect x="${x+pw-4}" y="88" width="1.5" height="196" fill="#fff" opacity=".85"/>`;
+  s+=`<path class="hxFlow" d="M${x+pw/2-1} ${hot?96:276} V${hot?276:96}" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 10" opacity=".85"/>`}
+ if(kind!=="brazed"){[80,290].forEach(y=>{s+=rCylH(186,722,y,3.5,"chrome")+rThrH(186,722,y,3.5)+rHexH(188,y,10,7,"iron")+rHexH(712,y,10,7,"iron")});s+=lbl(620,272,"TIE BOLTS","middle","m")}
+ else s+=lbl(x0+n*pw/2,326,"BRAZED BLOCK: NO GASKETS, NO FRAME");
+ const fx=kind==="brazed"?x0-10:200;
+ s+=pipe(`M60 104 H${fx}`,8)+flow(`M60 104 H${fx}`,tcol(R.Th),8)+pipe(`M${fx} 268 H60`,8)+flow(`M${fx} 268 H60`,tcol(R.Tho),8)+pipe(`M120 330 V280 H${fx}`,8)+flow(`M120 330 V280 H${fx}`,tcol(R.Tc),8)+pipe(`M${fx} 92 H120 V30`,8)+flow(`M${fx} 92 H120 V30`,tcol(R.Tco),8);
+ s+=lbl(56,92,"HOT IN","start")+temp(56,128,R.Th,"start")+lbl(56,256,"HOT OUT","start")+temp(56,292,R.Tho,"start")+lbl(112,352,"COLD IN","end")+temp(134,334,R.Tc,"start")+lbl(130,22,"COLD OUT","start")+temp(134,46,R.Tco,"start");
+ const F=ST.F[ST.sub.plate]||{};if(F.gasket)s+=`<g class="hxDrip">${[0,1,2].map(i=>`<circle cx="${x0+40+i*60}" cy="${296+i*4}" r="3" fill="var(--cold)"/>`).join("")}</g>`+lbl(x0+120,300,"GASKET LEAK: WATER ON THE FLOOR","middle","bad");
  if(F.dwleak)s+=`<g class="hxDrip"><circle cx="${x0+n*pw/2}" cy="296" r="3" fill="var(--cold)"/></g>`+lbl(x0+n*pw/2,316,"DRIP AT THE LEAK DETECTION GAP","middle","bad");
- s+=lbl(x0+n*pw/2,kind==="brazed"?60:24,"ALTERNATE CHANNELS: HOT DOWN, COLD UP","middle","m");return s}
-function drawShell(R,kind){let s="";const ut=kind!=="straight",y0=110,y1=270,xl=180,xr=640;
- const shellCol=tcol((R.Th+R.Tho)/2);
- s+=`<rect x="${xl}" y="${y0}" width="${xr-xl}" height="${y1-y0}" rx="${(y1-y0)/2}" fill="url(#zSteelH)" stroke="${SE}" stroke-width="1.5" opacity=".9"/><rect x="${xl+6}" y="${y0+8}" width="${xr-xl-12}" height="${y1-y0-16}" rx="${(y1-y0)/2-8}" fill="${kind==="steam"?"#e9edf0":shellCol}" opacity="${kind==="steam"?.9:.25}"/>`;
- // channel head on the left (and right for straight)
- s+=`<rect x="${xl-80}" y="${y0+4}" width="84" height="${y1-y0-8}" rx="12" fill="url(#zSteelH)" stroke="${SE}"/><rect x="${xl-6}" y="${y0-6}" width="12" height="${y1-y0+12}" fill="#555"/>`+lbl(xl,y1+40,"TUBESHEET")+lbl(xl-86,(y0+y1)/2+4,"CHANNEL HEAD","end");
- s+=`<path d="M${xl-80} ${(y0+y1)/2} H${xl}" stroke="${K}" stroke-width="3"/>`+lbl(xl-40,(y0+y1)/2-6,"PASS","middle","onm")+lbl(xl-40,(y0+y1)/2+12,"PARTITION","middle","onm");
- if(!ut)s+=`<rect x="${xr-4}" y="${y0+4}" width="84" height="${y1-y0-8}" rx="12" fill="url(#zSteelH)" stroke="${SE}"/><rect x="${xr-6}" y="${y0-6}" width="12" height="${y1-y0+12}" fill="#555"/>`;
- // tubes
- const rows=[0,1,2,3,4,5].map(i=>y0+24+i*((y1-y0-48)/5));const tc=(i)=>tcol(i<3?R.Tc+(R.Tco-R.Tc)*0.35:R.Tc+(R.Tco-R.Tc)*0.85);
- rows.forEach((y,i)=>{if(ut){const yy=rows[5-i];if(i<3)s+=`<path d="M${xl} ${y} H${xr-60-i*14} A${(yy-y)/2} ${(yy-y)/2} 0 0 1 ${xr-60-i*14} ${yy} H${xl}" fill="none" stroke="#b07a4a" stroke-width="6"/><path class="hxFlow" d="M${xl} ${y} H${xr-60-i*14} A${(yy-y)/2} ${(yy-y)/2} 0 0 1 ${xr-60-i*14} ${yy} H${xl}" fill="none" stroke="${tcol(R.Tc+(R.Tco-R.Tc)*0.5)}" stroke-width="3" stroke-dasharray="6 10"/>`}
-  else s+=`<path d="M${xl} ${y} H${xr}" stroke="#b07a4a" stroke-width="6"/><path class="hxFlow" d="${i<3?`M${xl} ${y} H${xr}`:`M${xr} ${y} H${xl}`}" stroke="${tc(i)}" stroke-width="3" stroke-dasharray="6 10"/>`});
+ s+=lbl(kind==="dwplate"?470:x0+n*pw/2,kind==="brazed"?52:24,kind==="dwplate"?"ALTERNATE CHANNELS, DOUBLE PLATES WITH A VENTED GAP: A LEAK DRIPS OUT, NEVER MIXES":"ALTERNATE CHANNELS: HOT DOWN, COLD UP","middle","m");return s}
+function drawShell(R,kind){let s="";const ut=kind!=="straight",y0=110,y1=270,cy=190,r=80,xl=180,xr=ut?600:640;
+ const shellCol=tcol((R.Th+R.Tho)/2),sx=xl+100;
+ s+=rSh(ut?400:420,y1+44,ut?250:290,8);
+ [ut?260:270,ut?520:560].forEach(x=>{s+=rBox(x-24,y1-4,48,46,10,"iron",{r:1})});
+ // shell with a dished head (U-tube, steam) or a second channel head (straight tube)
+ s+=rCylH(xl,xr,cy,r,"paint",{grain:true});
+ if(ut)s+=`<path d="M${xr} ${y0} A42 ${r} 0 0 1 ${xr} ${y1} Z" fill="url(#r_paintV)"/><path d="M${xr} ${y0} A42 ${r} 0 0 1 ${xr} ${y1}" fill="none" stroke="#000" stroke-opacity=".35"/>`;
+ else s+=flgV(xr,cy,r,10)+rCylH(xr+10,xr+80,cy,r-6,"blue",{grain:true})+`<ellipse cx="${xr+80}" cy="${cy}" rx="14" ry="${r-6}" fill="url(#r_blueV)"/>`+flgV(xr+74,cy,r-6,8);
+ // cutaway window into the shell
+ const wx1=xl+22,wx2=xr-(ut?6:22);
+ s+=`<rect x="${wx1}" y="${y0+12}" width="${wx2-wx1}" height="${y1-y0-24}" rx="${ut?40:8}" fill="#1b2023"/><rect x="${wx1+3}" y="${y0+15}" width="${wx2-wx1-6}" height="${y1-y0-30}" rx="${ut?38:6}" fill="${kind==="steam"?"#dfe5e9":shellCol}" opacity="${kind==="steam"?.92:.3}"/><rect x="${wx1}" y="${y0+12}" width="${wx2-wx1}" height="${y1-y0-24}" rx="${ut?40:8}" fill="none" stroke="#dfe5e9" stroke-width="2.2"/>`;
+ // tubesheet and channel head (cut open to show the pass partition)
+ s+=flgV(xl-8,cy,r,12)+rCylH(xl-80,xl-8,cy,r-6,"blue",{grain:true})+`<ellipse cx="${xl-80}" cy="${cy}" rx="14" ry="${r-6}" fill="url(#r_blueV)"/>`+flgV(xl-86,cy,r-6,8);
+ s+=`<rect x="${xl-70}" y="${y0+18}" width="54" height="${y1-y0-36}" rx="6" fill="#dfe5e9" stroke="#1b2023" stroke-width="2"/><path d="M${xl-70} ${cy} H${xl-16}" stroke="${K}" stroke-width="3"/>`+lbl(xl-43,cy-8,"PASS","middle","onm sm")+lbl(xl-43,cy+16,"PARTITION","middle","onm sm");
+ s+=lbl(xl-12,y1+58,"TUBESHEET","start")+lbl(xl-98,cy-4,"CHANNEL","end")+lbl(xl-98,cy+14,"HEAD","end");
+ // tubes (copper)
+ const rows=[0,1,2,3,4,5].map(i=>y0+30+i*((y1-y0-60)/5));const tc=i=>tcol(i<3?R.Tc+(R.Tco-R.Tc)*0.35:R.Tc+(R.Tco-R.Tc)*0.85);
+ const tube=d=>`<path d="${d}" fill="none" stroke="#5a2a10" stroke-width="7"/><path d="${d}" fill="none" stroke="#c97a48" stroke-width="5"/>`;
+ rows.forEach((y,i)=>{if(ut){const yy=rows[5-i];if(i<3){const d=`M${xl-16} ${y} H${xr-60-i*14} A${(yy-y)/2} ${(yy-y)/2} 0 0 1 ${xr-60-i*14} ${yy} H${xl-16}`;s+=tube(d)+`<path class="hxFlow" d="${d}" fill="none" stroke="${tcol(R.Tc+(R.Tco-R.Tc)*0.5)}" stroke-width="2.6" stroke-dasharray="6 10"/>`}}
+  else s+=tube(`M${xl-16} ${y} H${xr+16}`)+`<path class="hxFlow" d="${i<3?`M${xl} ${y} H${xr}`:`M${xr} ${y} H${xl}`}" stroke="${tc(i)}" stroke-width="2.6" stroke-dasharray="6 10"/>`});
  // baffles
- if(kind!=="steam")[260,340,420,500].forEach((x,i)=>{s+=`<rect x="${x-3}" y="${i%2?y0+30:y0+8}" width="6" height="${y1-y0-38}" fill="#6b7378"/>`});
- if(kind!=="steam")s+=flow(`M${xl+40} ${y0-40} V${y0+20} L280 ${y1-30} L300 ${y0+30} L380 ${y1-30} L400 ${y0+30} L460 ${y1-30} L480 ${y0+30} L560 ${y1-30} L${xr-60} ${y1-20} V${y1+40}`,shellCol,4)+lbl(xl+40,y0-48,"SHELL IN")+temp(xl+70,y0-30,R.Th,"start")+lbl(xr-60,y1+56,"SHELL OUT")+temp(xr-30,y1+40,R.Tho,"start")+lbl(380,y0-6,"BAFFLES","middle","m");
- else{s+=flow(`M${xl+120} ${y0-50} V${y0+10}`,tcol(R.Th),8)+lbl(xl+120,y0-58,"STEAM IN")+temp(xl+150,y0-34,R.Th,"start")+flow(`M${xr-80} ${y1-6} V${y1+60} H${xr+40}`,tcol(R.Th-10),4);
-  s+=`<rect x="${xr+40}" y="${y1+44}" width="44" height="32" rx="6" fill="url(#zShell)" stroke="${K}"/>`+lbl(xr+62,y1+40,"F&T TRAP")+lbl(xr-90,y1+40,"CONDENSATE","end");
-  s+=`<path d="M${xr-140} ${y0} V${y0-30}" stroke="${SE}" stroke-width="4"/><rect x="${xr-150}" y="${y0-50}" width="20" height="22" rx="4" fill="url(#zBrass)" stroke="#6a4a12"/>`+lbl(xr-140,y0-56,"VACUUM BREAKER");
-  const F=ST.F.steam||{};if(F.flood)s+=`<rect x="${xl+8}" y="${y1-50}" width="${xr-xl-16}" height="40" rx="18" fill="var(--cold)" opacity=".45"/>`+lbl(400,y1-24,"CONDENSATE BACKED UP IN THE SHELL","middle","bad")}
- // tube-side nozzles
- s+=flow(`M${xl-40} ${y1+60} V${y1-10}`,tcol(R.Tc),6)+flow(`M${xl-40} ${y0+10} V${y0-60}`,tcol(R.Tco),6)+lbl(xl-40,y1+76,"TUBE IN")+temp(xl-10,y1+60,R.Tc,"start")+lbl(xl-40,y0-66,"TUBE OUT")+temp(xl-10,y0-50,R.Tco,"start");
- if(kind==="dwtube")s+=lbl(410,y1+30,"EACH TUBE IS TWO WALLS; A LEAK DRAINS TO THE TELL-TALE","middle","m")+`<rect x="${xl-30}" y="${y1-2}" width="10" height="14" fill="#c9a24a"/>`;
- const F=ST.F[ST.sub.shell]||{};if(F.dwleak&&kind==="dwtube")s+=`<g class="hxDrip"><circle cx="${xl-25}" cy="${y1+20}" r="3" fill="var(--cold)"/></g>`+lbl(xl-10,y1+24,"TELL-TALE DRIPPING","start","bad");
- if(F.tubes)s+=lbl(410,y0+4,"PLUGGED TUBES: LESS SURFACE","middle","bad");
+ if(kind!=="steam")[260,340,420,500].forEach((x,i)=>{s+=`<rect x="${x-3}" y="${i%2?y0+34:y0+16}" width="6" height="${y1-y0-50}" fill="url(#r_galvH)" stroke="#000" stroke-opacity=".4" stroke-width=".5"/>`});
+ if(kind!=="steam"){const so=xr-50;s+=nzV(sx,y0-40,y0+2,9)+nzV(so,y1+40,y1-2,9);
+  s+=pipe(`M${sx} ${y0-40} V${y0}`,4)+pipe(`M${so} ${y1} V${y1+40}`,4)+flow(`M${sx} ${y0-40} V${y0+20} L300 ${y1-34} L330 ${y0+34} L380 ${y1-34} L400 ${y0+34} L460 ${y1-34} L480 ${y0+34} L${Math.min(560,so-20)} ${y1-34} L${so} ${y1-20} V${y1+40}`,shellCol,4)+lbl(sx,y0-50,"SHELL IN")+temp(sx+16,y0-30,R.Th,"start")+lbl(so,y1+56,"SHELL OUT")+temp(so+16,y1+36,R.Tho,"start")+lbl(410,y0-8,"BAFFLES","middle","m")}
+ else{const vx=xl+120;s+=nzV(vx,y0-28,y0+2,10)+pipe(`M${vx} 4 V${y0}`,8)+flow(`M${vx} 4 V${y0+10}`,tcol(R.Th),8);
+  // control valve on the steam line, vacuum breaker teed in after it (Spirax Sarco)
+  s+=`<ellipse cx="${vx}" cy="34" rx="14" ry="11" fill="url(#r_ironV)"/><path d="M${vx-14} 34 H${vx-34}" stroke="#7d868c" stroke-width="4"/>`+rCylV(vx-46,20,48,12,"galv",{ry:4})+lbl(vx-62,30,"CONTROL","end")+lbl(vx-62,44,"VALVE","end");
+  s+=pipe(`M${vx} 68 H${vx+34} V56`,3)+`<path d="M${vx} 68 H${vx+34} V56" stroke="#9aa3a8" stroke-width="3" fill="none"/>`+rCylV(vx+34,40,58,8,"brass",{ry:3})+lbl(vx+48,50,"VACUUM BREAKER","start")+lbl(vx+16,18,"STEAM IN","start")+temp(vx+48,70,R.Th,"start");
+  const tx=xr+40;s+=pipe(`M${xr-80} ${y1-6} V${y1+56} H${tx}`,4)+flow(`M${xr-80} ${y1-6} V${y1+56} H${tx}`,tcol(R.Th-10),4)+rBox(tx,y1+40,44,32,10,"iron",{r:4})+lbl(tx+26,y1+32,"F&T TRAP")+lbl(xr-70,y1+80,"CONDENSATE","start");
+  const F=ST.F.steam||{};if(F.flood)s+=`<rect x="${wx1+4}" y="${y1-56}" width="${wx2-wx1-8}" height="40" rx="18" fill="var(--cold)" opacity=".5"/>`+lbl(400,y1-30,"CONDENSATE BACKED UP IN THE SHELL","middle","bad")}
+ // tube-side nozzles on the channel head
+ const tx=xl-44;s+=nzV(tx,y1+30,y1-4,8,"blue")+nzV(tx,y0-30,y0+4,8,"blue")+pipe(`M${tx} ${y1+66} V${y1}`,5)+pipe(`M${tx} ${y0} V${y0-62}`,5)+flow(`M${tx} ${y1+66} V${y1-10}`,tcol(R.Tc),5)+flow(`M${tx} ${y0+10} V${y0-62}`,tcol(R.Tco),5)+lbl(tx,y1+80,"TUBE IN")+temp(tx-12,y1+62,R.Tc,"end")+lbl(tx,y0-68,"TUBE OUT")+temp(tx+14,y0-50,R.Tco,"start");
+ if(kind==="dwtube")s+=lbl(480,22,"EACH TUBE IS TWO WALLS; A LEAK DRAINS TO THE TELL-TALE","middle","m")+`<rect x="${xl-6}" y="${y1+6}" width="9" height="14" rx="2" fill="url(#r_brassV)"/>`;
+ const F=ST.F[ST.sub.shell]||{};if(F.dwleak&&kind==="dwtube")s+=`<g class="hxDrip"><circle cx="${xl-2}" cy="${y1+28}" r="3" fill="var(--cold)"/></g>`+lbl(xl+12,y1+30,"TELL-TALE DRIPPING","start","bad");
+ if(F.tubes)s+=lbl(410,y0+30,"PLUGGED TUBES: LESS SURFACE","middle","bad");
  return s}
 function drawCoax(R){let s="";const F=ST.F.coax||{};
- // straight cutaway on top
- s+=`<rect x="120" y="70" width="560" height="56" rx="28" fill="${tcol(R.Th)}" opacity=".35" stroke="${SE}" stroke-width="2"/><rect x="120" y="86" width="560" height="24" rx="12" fill="url(#zCuH)" stroke="#7a4a20"/>`;
- s+=flow(`M110 98 H690`,tcol((R.Tc+R.Tco)/2),5)+flow(`M690 78 H110`,tcol(R.Th),3)+flow(`M690 118 H110`,tcol(R.Th),3);
- s+=lbl(110,60,"WATER IN","start")+temp(110,148,R.Tc,"start")+lbl(690,60,"WATER OUT","end")+temp(690,148,R.Tco,"end")+lbl(400,60,"REFRIGERANT IN THE OUTER SPACE, WATER IN THE INNER TUBE: COUNTERFLOW");
- // cross-section and coil
- s+=`<circle cx="210" cy="250" r="56" fill="${tcol(R.Th)}" opacity=".35" stroke="${SE}" stroke-width="3"/><circle cx="210" cy="250" r="26" fill="url(#zCuV)" stroke="#7a4a20" stroke-width="2"/><circle cx="210" cy="250" r="21" fill="${tcol((R.Tc+R.Tco)/2)}" opacity=".7"/>`+lbl(210,330,"CROSS SECTION")+lbl(210,254,"WATER")+lbl(210,206,"REFRIGERANT","middle","m");
- for(let i=0;i<6;i++)s+=`<ellipse cx="520" cy="${190+i*22}" rx="120" ry="16" fill="none" stroke="#7d868c" stroke-width="12"/><ellipse cx="520" cy="${190+i*22}" rx="120" ry="16" fill="none" stroke="#b07a4a" stroke-width="5" stroke-dasharray="${i%2?"0":"0"}"/>`;
- s+=lbl(520,330,"COILED TO FIT IN THE CABINET");
+ // straight piece, outer steel tube cut open to show the copper water tube inside
+ s+=rSh(400,140,290,6)+rCylH(120,680,98,28,"galv",{grain:true})+`<ellipse cx="120" cy="98" rx="9" ry="28" fill="url(#r_galvV)"/><ellipse cx="680" cy="98" rx="9" ry="28" fill="url(#r_galvV)"/>`;
+ s+=`<rect x="170" y="76" width="460" height="44" rx="8" fill="#1b2023"/><rect x="173" y="79" width="454" height="38" rx="7" fill="${tcol(R.Th)}" opacity=".45"/><rect x="170" y="76" width="460" height="44" rx="8" fill="none" stroke="#dfe5e9" stroke-width="2"/>`+rCylH(110,690,98,11,"cu");
+ s+=flow(`M110 98 H690`,tcol((R.Tc+R.Tco)/2),4)+flow(`M630 84 H170`,tcol(R.Th),3)+flow(`M630 112 H170`,tcol(R.Th),3);
+ s+=lbl(110,58,"WATER IN","start")+temp(110,148,R.Tc,"start")+lbl(690,58,"WATER OUT","end")+temp(690,148,R.Tco,"end")+lbl(400,22,"REFRIGERANT IN THE OUTER SPACE, WATER IN THE INNER TUBE: COUNTERFLOW");
+ // cross-section
+ s+=`<circle cx="210" cy="250" r="58" fill="url(#r_galvV)"/><circle cx="210" cy="250" r="52" fill="${tcol(R.Th)}" opacity=".45"/><circle cx="210" cy="250" r="52" fill="none" stroke="#1b2023" stroke-width="1.5"/><circle cx="210" cy="250" r="26" fill="url(#r_cuV)" stroke="#5a2a10" stroke-width="1.5"/><circle cx="210" cy="250" r="20" fill="${tcol((R.Tc+R.Tco)/2)}" opacity=".85"/>`+lbl(210,334,"CROSS SECTION")+lbl(210,255,"WATER","middle","onm")+lbl(210,182,"REFRIGERANT");
+ // coiled assembly with a contact shadow
+ s+=rSh(520,322,132,8);for(let i=0;i<6;i++){const y=192+i*22;s+=`<ellipse cx="520" cy="${y}" rx="120" ry="16" fill="none" stroke="#3a4146" stroke-width="14"/><ellipse cx="520" cy="${y}" rx="120" ry="16" fill="none" stroke="#a2a9a7" stroke-width="11"/><path d="M400 ${y} A120 16 0 0 0 640 ${y}" fill="none" stroke="#e3e7e5" stroke-width="3" opacity=".7"/>`}
+ s+=lbl(520,346,"COILED TO FIT IN THE CABINET");
  if(F.freeze)s+=lbl(520,170,"LOW FLOW IN HEATING: WATER CAN FREEZE AND SPLIT THE TUBE","middle","bad");
  return s}
-function drawFin(R){let s="";const F=ST.F.fin||{};const x0=300,rows=4,depth=60;
- // casing
- s+=`<rect x="${x0-20}" y="60" width="${rows*depth+40}" height="250" rx="4" fill="url(#zSteel)" stroke="${SE}" opacity=".5"/>`;
- for(let i=0;i<34;i++)s+=`<path d="M${x0} ${70+i*7} H${x0+rows*depth}" stroke="#aab2b7" stroke-width="1"/>`;
+function drawFin(R){let s="";const F=ST.F.fin||{};const x0=300,rows=4,depth=60,W=rows*depth;
+ s+=rSh(x0+W/2+6,318,W/2+40,7)+rBox(x0-20,62,W+40,248,16,"galv",{r:3,grain:true});
+ s+=`<rect x="${x0-8}" y="70" width="${W+16}" height="232" fill="#c3cacf"/>`;for(let i=0;i<58;i++)s+=`<path d="M${x0-8} ${72+i*4} H${x0+W+8}" stroke="#8a9399" stroke-width=".8"/>`;
  // rows of tubes: water enters the last row (leaving-air side) when counterflow
- const back=F.backward;for(let r=0;r<rows;r++){const frac=back?r/(rows-1):1-r/(rows-1);const T=R.Tho+(R.Th-R.Tho)*frac;for(let k=0;k<6;k++)s+=`<circle cx="${x0+30+r*depth}" cy="${86+k*42}" r="10" fill="url(#zCuV)" stroke="#7a4a20"/><circle cx="${x0+30+r*depth}" cy="${86+k*42}" r="6" fill="${tcol(T)}"/>`}
- if(F.dirty)s+=`<rect x="${x0-6}" y="64" width="12" height="242" fill="#7a6a4a" opacity=".7"/>`+lbl(x0,330,"DIRTY FACE","middle","bad");
- // air arrows
- [100,160,220,280].forEach(y=>{s+=flow(`M90 ${y} H${x0-20}`,tcol(R.Tc),5)+flow(`M${x0+rows*depth+20} ${y} H720`,tcol(R.Tco),5)});
- s+=lbl(90,80,"AIR IN","start")+temp(90,330,R.Tc,"start")+lbl(720,80,"AIR OUT","end")+temp(720,330,R.Tco,"end");
+ const back=F.backward;for(let r=0;r<rows;r++){const frac=back?r/(rows-1):1-r/(rows-1);const T=R.Tho+(R.Th-R.Tho)*frac;for(let k=0;k<6;k++)s+=`<circle cx="${x0+30+r*depth}" cy="${86+k*42}" r="10" fill="url(#r_cuV)" stroke="#5a2a10"/><circle cx="${x0+30+r*depth}" cy="${86+k*42}" r="6" fill="${tcol(T)}"/>`}
+ if(F.dirty)s+=`<rect x="${x0-10}" y="70" width="14" height="232" fill="#7a6a4a" opacity=".75"/>`+lbl(x0,334,"DIRTY FACE","middle","bad");
+ [100,160,220,280].forEach(y=>{s+=flow(`M90 ${y} H${x0-20}`,tcol(R.Tc),5)+flow(`M${x0+W+20} ${y} H720`,tcol(R.Tco),5)});
+ s+=lbl(90,80,"AIR IN","start")+temp(90,334,R.Tc,"start")+lbl(720,80,"AIR OUT","end")+temp(720,334,R.Tco,"end");
  const inX=back?x0+30:x0+30+(rows-1)*depth,outX=back?x0+30+(rows-1)*depth:x0+30;
- s+=flow(`M${inX} 20 V62`,tcol(R.Th),6)+flow(`M${outX} 62 V20`,tcol(R.Tho),6)+lbl(inX,14,"WATER IN")+temp(inX+14,40,R.Th,"start")+lbl(outX,14,"WATER OUT")+temp(outX-14,40,R.Tho,"end");
- s+=lbl(x0+rows*depth/2,350,back?"PIPED BACKWARD: WATER ENTERS ON THE ENTERING-AIR SIDE":"WATER ENTERS ON THE LEAVING-AIR SIDE: COUNTERFLOW","middle",back?"bad":"m");
+ s+=rCylV(inX,24,62,7,"cu",{ry:2.5})+rCylV(outX,24,62,7,"cu",{ry:2.5})+flow(`M${inX} 20 V62`,tcol(R.Th),5)+flow(`M${outX} 62 V20`,tcol(R.Tho),5)+lbl(inX,14,"WATER IN")+temp(inX+14,40,R.Th,"start")+lbl(outX,14,"WATER OUT")+temp(outX-14,40,R.Tho,"end");
+ s+=lbl(x0+W/2,352,back?"PIPED BACKWARD: WATER ENTERS ON THE ENTERING-AIR SIDE":"WATER ENTERS ON THE LEAVING-AIR SIDE: COUNTERFLOW","middle",back?"bad":"m");
  return s}
-function drawTank(R){let s="";
- s+=`<rect x="300" y="40" width="200" height="290" rx="40" fill="url(#zSteelH)" stroke="${SE}" stroke-width="2"/><rect x="312" y="56" width="176" height="262" rx="32" fill="url(#hxTank)"/>`;
- s=`<defs>${grad("hxTank",tcol(R.Tco),tcol(R.Tc),true)}</defs>`+s;
- let d="M300 300";for(let i=0;i<5;i++){d+=` C340 ${296-i*18} 460 ${296-i*18} 470 ${288-i*18} C460 ${280-i*18} 340 ${280-i*18} 330 ${284-i*18}`}
- s+=`<path d="M330 290 ${Array.from({length:5},(_,i)=>`Q400 ${300-i*20} 470 ${288-i*20} Q400 ${276-i*20} 330 ${282-i*20-6}`).join(" ")}" fill="none" stroke="#b07a4a" stroke-width="7"/>`;
- s+=flow(`M180 200 H300 V210 H330`,tcol(R.Th),6)+flow(`M330 290 H300 V300 H180`,tcol(R.Tho),6)+lbl(180,190,"BOILER SUPPLY","start")+temp(180,226,R.Th,"start")+lbl(180,316,"BOILER RETURN","start")+temp(180,290,R.Tho,"start");
- s+=flow(`M620 120 H520 V60 H460 V300`,tcol(R.Tc),4)+lbl(620,110,"COLD IN (DIP TUBE)","end")+temp(620,140,R.Tc,"end");
- s+=flow(`M420 56 V24 H620`,tcol(R.Tco),5)+lbl(620,16,"HOT OUT","end")+temp(620,44,R.Tco,"end");
- s+=`<rect x="490" y="80" width="30" height="16" fill="url(#zBrass)" stroke="#6a4a12"/>`+lbl(560,92,"T&P RELIEF","start")+lbl(400,350,"COIL IN THE BOTTOM OF THE TANK");
+function drawTank(R){let s=`<defs>${grad("hxTank",tcol(R.Tco),tcol(R.Tc),true)}</defs>`;
+ s+=rSh(400,334,118,8)+rCylV(400,52,326,104,"white",{ry:16,grain:true})+`<path d="M296 52 Q400 -6 504 52" fill="url(#r_whiteV)"/>`;
+ s+=`<rect x="316" y="62" width="168" height="254" rx="26" fill="#1b2023"/><rect x="319" y="65" width="162" height="248" rx="24" fill="url(#hxTank)"/><rect x="316" y="62" width="168" height="254" rx="26" fill="none" stroke="#dfe5e9" stroke-width="2"/>`;
+ s+=`<path d="M330 290 ${Array.from({length:5},(_,i)=>`Q400 ${300-i*20} 470 ${288-i*20} Q400 ${276-i*20} 330 ${282-i*20-6}`).join(" ")}" fill="none" stroke="#5a2a10" stroke-width="9"/><path d="M330 290 ${Array.from({length:5},(_,i)=>`Q400 ${300-i*20} 470 ${288-i*20} Q400 ${276-i*20} 330 ${282-i*20-6}`).join(" ")}" fill="none" stroke="#c97a48" stroke-width="6"/>`;
+ s+=nzH(296,276,205,7,"galv")+nzH(296,276,295,7,"galv")+pipe(`M180 200 H300 V210 H330`,6)+flow(`M180 200 H300 V210 H330`,tcol(R.Th),6)+pipe(`M330 290 H300 V300 H180`,6)+flow(`M330 290 H300 V300 H180`,tcol(R.Tho),6)+lbl(180,190,"BOILER SUPPLY","start")+temp(180,226,R.Th,"start")+lbl(180,320,"BOILER RETURN","start")+temp(180,284,R.Tho,"start");
+ s+=pipe(`M620 120 H520 V60 H460`,4)+flow(`M620 120 H520 V60 H460 V300`,tcol(R.Tc),4)+lbl(620,110,"COLD IN","end")+temp(620,140,R.Tc,"end")+lbl(620,162,"(DIP TUBE)","end","m");
+ s+=pipe(`M420 40 V24 H620`,5)+flow(`M420 56 V24 H620`,tcol(R.Tco),5)+lbl(620,16,"HOT OUT","end")+temp(620,44,R.Tco,"end");
+ s+=`<rect x="284" y="88" width="14" height="7" fill="url(#r_galvH)" stroke="#000" stroke-opacity=".35" stroke-width=".6"/>`+rBox(266,82,20,18,6,"brass",{r:2})+`<path d="M272 100 V128" stroke="#9aa3a8" stroke-width="4"/>`+lbl(258,96,"T&P RELIEF","end")+lbl(400,354,"COIL IN THE BOTTOM OF THE TANK");
  return s}
 function drawHR(R,kind){let s="";const v=vals(kind);const oa=v.cT,ra=v.hT;
- const duct=(x,y,w,h,T)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${tcol(T)}" opacity=".18" stroke="${SE}" stroke-width="1.5"/>`;
- if(kind==="hrvplate"){s+=`<g transform="translate(400 190) rotate(45)"><rect x="-90" y="-90" width="180" height="180" fill="url(#zAlu)" stroke="${SE}" stroke-width="2"/>${Array.from({length:12},(_,i)=>`<path d="M-90 ${-90+i*15} H90" stroke="#9aa3a9" stroke-width="1"/>`).join("")}</g>`;
+ const duct=(x,y,w,h,T)=>`${zShade(x+w/2,y+h+6,w/2+6,5)}${rBox(x,y,w,h,10,"galv",{r:1})}<rect x="${x+8}" y="${y+8}" width="${w-16}" height="${h-16}" fill="#e4e9ec"/><rect x="${x+8}" y="${y+8}" width="${w-16}" height="${h-16}" fill="${tcol(T)}" opacity=".18"/><path d="M${x+8} ${y+8} H${x+w-8} M${x+8} ${y+8} V${y+h-8}" stroke="#000" stroke-opacity=".22" stroke-width="3"/>`;
+ if(kind==="hrvplate"){s+=zShade(400,330,170,6)+rBox(236,52,328,272,14,"white",{r:3,grain:true})+`<rect x="248" y="64" width="304" height="248" rx="2" fill="#2a3034"/><rect x="250" y="66" width="300" height="244" fill="#dfe4e7"/>`+`<g transform="translate(400 190) rotate(45)"><rect x="-90" y="-90" width="180" height="180" fill="url(#zAlu)" stroke="${SE}" stroke-width="2"/>${Array.from({length:12},(_,i)=>`<path d="M-90 ${-90+i*15} H90" stroke="#9aa3a9" stroke-width="1"/>`).join("")}</g>`;
   s+=flow(`M60 120 H300 L500 260 H740`,tcol((oa+R.sa)/2),6)+flow(`M740 120 H500 L300 260 H60`,tcol((ra+R.ea)/2),6);
-  s+=lbl(60,110,"OUTDOOR AIR IN","start")+temp(60,146,oa,"start")+lbl(740,250,"SUPPLY AIR","end")+temp(740,290,R.sa,"end")+lbl(740,110,"RETURN AIR IN","end")+temp(740,146,ra,"end")+lbl(60,250,"EXHAUST AIR","start")+temp(60,290,R.ea,"start")+lbl(400,340,"CROSSFLOW CORE: THE STREAMS NEVER MIX")}
+  s+=lbl(60,110,"OUTDOOR AIR IN","start")+temp(60,146,oa,"start")+lbl(740,250,"SUPPLY AIR","end")+temp(740,290,R.sa,"end")+lbl(740,110,"RETURN AIR IN","end")+temp(740,146,ra,"end")+lbl(60,250,"EXHAUST AIR","start")+temp(60,290,R.ea,"start")+lbl(400,348,"CROSSFLOW CORE IN THE CABINET: THE STREAMS NEVER MIX")}
  if(kind==="wheel"){const st=ST.F.wheel&&ST.F.wheel.stopped;s+=duct(80,60,640,110,ra)+duct(80,190,640,110,oa);
-  s+=`<clipPath id="hxWc"><ellipse cx="400" cy="180" rx="34" ry="128"/></clipPath><ellipse cx="400" cy="180" rx="34" ry="128" fill="url(#zAlu)" stroke="${SE}" stroke-width="2"/><g clip-path="url(#hxWc)"><g class="${st?"":"hxSpin"}">${Array.from({length:12},(_,i)=>`<path d="M366 ${36+i*24} H434" stroke="#8d969b" stroke-width="1.2"/>`).join("")}</g></g><path d="M80 180 H720" stroke="${K}" stroke-width="4"/><rect x="392" y="176" width="16" height="8" fill="#555"/>`;
+  s+=rBox(352,44,96,272,10,"galv",{r:2})+`<rect x="360" y="52" width="80" height="256" fill="#2a3034"/><clipPath id="hxWc"><ellipse cx="400" cy="180" rx="34" ry="128"/></clipPath><ellipse cx="400" cy="180" rx="36" ry="130" fill="none" stroke="#7d868c" stroke-width="6"/><ellipse cx="400" cy="180" rx="34" ry="128" fill="url(#zAlu)" stroke="${SE}" stroke-width="2"/><g clip-path="url(#hxWc)"><g class="${st?"":"hxSpin"}">${Array.from({length:12},(_,i)=>`<path d="M366 ${36+i*24} H434" stroke="#8d969b" stroke-width="1.2"/>`).join("")}</g></g><path d="M80 180 H360 M440 180 H720" stroke="${K}" stroke-width="4"/><rect x="392" y="174" width="16" height="12" rx="2" fill="url(#r_chromeH)"/>`+rCylH(462,500,322,9,"blue")+`<ellipse cx="462" cy="322" rx="3" ry="9" fill="url(#r_blueV)"/><path d="M462 316 L430 300 M462 328 L434 306" stroke="#1d2124" stroke-width="2"/>`+lbl(508,326,"DRIVE MOTOR AND BELT","start","m");
   s+=flow(`M720 115 H80`,tcol(ra),6)+flow(`M80 245 H720`,tcol(oa),6);
-  s+=lbl(720,90,"EXHAUST FROM BUILDING","end")+temp(720,150,ra,"end")+lbl(80,90,"EXHAUST OUT","start")+temp(80,150,R.ea,"start")+lbl(80,220,"OUTDOOR AIR IN","start")+temp(80,280,oa,"start")+lbl(720,220,"SUPPLY AIR","end")+temp(720,280,R.sa,"end");
-  s+=lbl(400,330,st?"WHEEL STOPPED: ALMOST NO RECOVERY":"WHEEL TURNS: MEDIA PICKS UP HEAT AND MOISTURE IN ONE STREAM, GIVES IT UP IN THE OTHER","middle",st?"bad":"")+lbl(470,196,"PURGE","start","m")}
- if(kind==="hpipe"){s+=duct(80,60,640,110,ra)+duct(80,190,640,110,oa)+`<path d="M80 180 H720" stroke="${K}" stroke-width="4"/>`;
-  for(let i=0;i<7;i++){const x=300+i*32;s+=`<rect x="${x-5}" y="70" width="10" height="220" rx="5" fill="url(#zCuV)" stroke="#7a4a20"/>`;for(let k=0;k<14;k++)s+=`<path d="M${x-12} ${78+k*15} h24" stroke="#aab2b7" stroke-width="1.4"/>`}
-  const up=oa<ra;s+=lbl(530,104,up?"WARM END: LIQUID BOILS":"COOL END: VAPOR CONDENSES","start","m")+lbl(530,236,up?"COLD END: VAPOR CONDENSES":"WARM END: LIQUID BOILS","start","m");
-  s+=flow(`M720 115 H80`,tcol(ra),6)+flow(`M80 245 H720`,tcol(oa),6)+lbl(720,90,"EXHAUST IN","end")+temp(720,150,ra,"end")+lbl(80,90,"EXHAUST OUT","start")+temp(80,150,R.ea,"start")+lbl(80,220,"OUTDOOR AIR","start")+temp(80,280,oa,"start")+temp(720,280,R.sa,"end")+lbl(720,220,"SUPPLY","end");
-  const F=ST.F.hpipe||{};s+=lbl(400,330,F.tilt?"TILTED THE WRONG WAY: LIQUID CAN'T RETURN TO THE WARM END":"NO PUMP, NO MOVING PARTS: SET UP BY TILT","middle",F.tilt?"bad":"")}
- if(kind==="loop"){s+=duct(60,50,280,120,ra)+duct(460,190,280,120,oa);
-  s+=`<rect x="180" y="60" width="40" height="100" fill="url(#zFins)" stroke="${SE}"/><rect x="580" y="200" width="40" height="100" fill="url(#zFins)" stroke="${SE}"/>`;
+  s+=lbl(704,90,"EXHAUST FROM BUILDING","end")+temp(704,150,ra,"end")+lbl(96,90,"EXHAUST OUT","start")+temp(96,150,R.ea,"start")+lbl(96,220,"OUTDOOR AIR IN","start")+temp(96,280,oa,"start")+lbl(704,220,"SUPPLY AIR","end")+temp(704,280,R.sa,"end");
+  s+=lbl(400,352,st?"WHEEL STOPPED: ALMOST NO RECOVERY":"WHEEL TURNS: MEDIA PICKS UP HEAT AND MOISTURE IN ONE STREAM, GIVES IT UP IN THE OTHER","middle",st?"bad":"")+lbl(470,196,"PURGE","start","m")}
+ if(kind==="hpipe"){/* side-by-side ducts, tubes near horizontal across the partition, warm end low so the condensate runs back to it */
+  const F=ST.F.hpipe||{},winter=oa<ra,warmLeft=winter!==!!F.tilt,tilt=7,yt=[98,122,146,170,194,218,242];
+  const ductBox=(x,T)=>`${rBox(x,52,300,228,14,"galv",{r:1})}<rect x="${x+10}" y="62" width="280" height="208" fill="#e4e9ec"/><rect x="${x+10}" y="62" width="280" height="208" fill="${tcol(T)}" opacity=".16"/><path d="M${x+10} 62 H${x+290} M${x+10} 62 V270" stroke="#000" stroke-opacity=".25" stroke-width="3"/>`;
+  s+=zShade(400,292,330,6)+ductBox(90,ra)+ductBox(410,oa)+`<rect x="396" y="52" width="18" height="228" fill="url(#r_galvH)"/><path d="M405 52 V280" stroke="${K}" stroke-width="1.5"/>`;
+  // air: exhaust flows down through the left duct, outdoor air up through the right duct
+  [150,240,330].forEach(x=>{s+=flow(`M${x} 66 V266`,tcol(ra),5)});[470,560,650].forEach(x=>{s+=flow(`M${x} 266 V66`,tcol(oa),5)});
+  yt.forEach(y=>{const yl=y+(warmLeft?tilt:-tilt),yr=y+(warmLeft?-tilt:tilt);
+   s+=`<path d="M110 ${yl} L690 ${yr}" stroke="#5a2a10" stroke-width="10" stroke-linecap="round"/><path d="M110 ${yl} L690 ${yr}" stroke="#c97a48" stroke-width="7.5" stroke-linecap="round"/><path d="M110 ${yl-2} L690 ${yr-2}" stroke="#f2b88c" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>`;
+   // liquid film along the bottom of the low half, vapor dashes toward the high end
+   const lx=warmLeft?[110,400]:[400,690],ly=x=>yl+(yr-yl)*(x-110)/580;s+=`<path d="M${lx[0]} ${ly(lx[0])+2.4} L${lx[1]} ${ly(lx[1])+2.4}" stroke="#2f6fd6" stroke-width="2"/>`;
+   s+=`<path class="hxFlow" d="M${warmLeft?150:650} ${ly(warmLeft?150:650)-1} L${warmLeft?650:150} ${ly(warmLeft?650:150)-1}" stroke="#fff" stroke-width="1.3" stroke-dasharray="3 14" opacity=".85"/>`});
+  for(let x=118;x<=684;x+=9)if(x<392||x>418)s+=`<path d="M${x} 74 V258" stroke="#aab2b7" stroke-width="1" opacity=".55"/>`;
+  const wl=F.tilt?"WARM END HIGH: RUNS DRY":"WARM END LOW: LIQUID BOILS",cl=F.tilt?"COOL END LOW: LIQUID POOLS":"COOL END HIGH: VAPOR CONDENSES",wb=winter;
+  s+=lbl(240,74,wb?wl:cl,"middle",F.tilt&&wb?"bad":"onm")+lbl(560,74,wb?cl:wl,"middle",F.tilt&&!wb?"bad":"onm");
+  s+=lbl(240,22,"EXHAUST IN")+temp(240,40,ra)+lbl(240,300,"EXHAUST OUT")+temp(240,316,R.ea)+lbl(560,300,"OUTDOOR AIR IN")+temp(560,316,oa)+lbl(560,22,"SUPPLY")+temp(560,40,R.sa);
+  s+=lbl(400,346,F.tilt?"TILTED THE WRONG WAY: THE WARM END IS HIGH, SO LIQUID CAN'T RUN BACK TO IT":(winter?"WINTER: EXHAUST SIDE LOW. ":"SUMMER: OUTDOOR SIDE LOW. ")+"WARM END LOW, NO PUMP: SET UP BY TILT","middle",F.tilt?"bad":"")}
+ if(kind==="loop"){s+=duct(60,52,280,120,ra)+duct(460,192,280,120,oa);
+  [[180,58],[580,198]].forEach(([x,y])=>{s+=rBox(x-4,y,48,104,8,"galv",{r:1})+`<rect x="${x}" y="${y+4}" width="40" height="96" fill="url(#zFins)"/>`+rCylV(x+20,y-6,y+4,6,"cu",{ry:2})+rCylV(x+20,y+100,y+110,6,"cu",{ry:2,top:false})});
   const F=ST.F.loop||{};const gl=tcol((R.ea+R.sa)/2);s+=flow(`M200 160 V250 H580`,gl,5,F.pump?0:1)+flow(`M600 200 V30 H200 V60`,gl,5);
-  s+=`<circle cx="390" cy="250" r="16" fill="url(#zMotor)" stroke="${K}"/>`+lbl(390,280,F.pump?"PUMP OFF":"PUMP","middle",F.pump?"bad":"")+`<rect x="370" y="10" width="40" height="22" rx="8" fill="url(#zSteelH)" stroke="${SE}"/>`+lbl(430,26,"EXPANSION TANK","start","m");
+  s+=rSh(392,272,34,4)+rCylH(352,384,250,11,"blue")+`<ellipse cx="352" cy="250" rx="4" ry="11" fill="url(#r_blueV)"/><ellipse cx="396" cy="250" rx="14" ry="15" fill="url(#r_ironV)"/><ellipse cx="396" cy="250" rx="5" ry="5" fill="url(#r_galvV)"/>`+lbl(390,284,F.pump?"PUMP OFF":"PUMP","middle",F.pump?"bad":"")+rTankH(390,20,46,11,"galv")+lbl(430,26,"EXPANSION TANK","start","m");
   s+=flow(`M340 110 H60`,tcol(ra),5)+flow(`M460 250 H740`,tcol(oa),5)+lbl(340,70,"EXHAUST DUCT","end")+temp(340,190,ra,"end")+temp(60,190,R.ea,"start")+lbl(460,330,"OUTDOOR AIR DUCT","start")+temp(460,180,oa,"start")+temp(740,180,R.sa,"end")+lbl(180,330,"GLYCOL LOOP: DUCTS CAN BE FAR APART");}
- if(R.frost)s+=lbl(400,24,"FROST RISK: EXHAUST LEAVING BELOW 32°F. THE UNIT NEEDS DEFROST OR PREHEAT.","middle","bad");
+ if(R.frost)s+=lbl(400,kind==="hpipe"?332:24,"FROST RISK: EXHAUST LEAVING BELOW 32°F. THE UNIT NEEDS DEFROST OR PREHEAT.","middle","bad");
  return s}
 /* gas furnace cutaway: upflow, seen from the side. Vestibule (burners, inducer) on the left, blower at the bottom. */
 function drawFurn(R){let s="";const c=R.cond,x0=230,x1=560,vx=310;
@@ -324,7 +363,7 @@ function drawFurn(R){let s="";const c=R.cond,x0=230,x1=560,vx=310;
   /* condensate trap and drain */
   s+=`<path d="M${vx-8} ${ys+18} V${ys+34} q0 10 -10 10 h-8 q-10 0 -10 -10 v-6 q0 -8 -8 -8 H${x0-30}" fill="none" stroke="#e9e9e2" stroke-width="7"/><path d="M${vx-8} ${ys+18} V${ys+34} q0 10 -10 10 h-8 q-10 0 -10 -10 v-6 q0 -8 -8 -8 H${x0-30}" fill="none" stroke="${R.lock?"#8a6a3a":"#5fa8e0"}" stroke-width="3" ${R.lock?"":'class="hxFlow" stroke-dasharray="3 9"'}/>`;
   s+=lbl(x0-34,ys+20,R.lock?"drain blocked":"condensate "+R.gph.toFixed(2)+" gal/h","end",R.lock?"bad":"")+lbl(x0-34,ys+38,"trap, plastic drain","end");
-  s+=lbl(x1+14,ys-2,"SECONDARY","start")+lbl(x1+14,ys+14,"stainless tube-and-fin","start")+temp(x1+14,178,R.T1,"start")+lbl(x1+62,178,"gas into the secondary","start");
+  s+=lbl(x1+14,ys-2,"SECONDARY","start")+lbl(x1+14,ys+14,"stainless tube-and-fin","start")+temp(x1+14,178,R.T1,"start")+lbl(x1+72,178,"gas into the secondary","start");
   s+=lbl(x0-34,40,"PVC vent","end")+temp(x0-34,58,R.T2,"end")+lbl(x0-34,iy+4,"inducer","end");
  }else{ix=x0+42;iy=legs[1];
   s+=`<rect x="${vx-22}" y="${iy-18}" width="34" height="36" rx="3" fill="#8b949a" stroke="${SE}" stroke-width="1.5"/><path d="M${vx-22} ${iy} H${ix}" stroke="#8b949a" stroke-width="12"/><circle cx="${ix}" cy="${iy}" r="20" fill="url(#zSteel)" stroke="${K}" stroke-width="1.5"/><circle cx="${ix}" cy="${iy}" r="7" fill="#5f686d"/>`;
@@ -332,9 +371,9 @@ function drawFurn(R){let s="";const c=R.cond,x0=230,x1=560,vx=310;
   s+=lbl(x0-34,40,"metal vent","end")+temp(x0-34,58,R.T1,"end")+lbl(x0-34,iy+4,"inducer","end");}
  s+=lbl(x1+14,legs[1]-8,"PRIMARY","start")+lbl(x1+14,legs[1]+8,"steel serpentine tubes","start");
  s+=lbl(x0-34,legs[0]+4,"burner","end")+lbl(x0-34,legs[0]+34,"gas valve","end");
- s+=lbl(640,300,"RETURN AIR","start")+temp(640,326,R.Tr,"start")+lbl(430,348,"blower "+Math.round(R.cfm)+" cfm");
+ s+=lbl(640,300,"RETURN AIR","start")+temp(640,326,R.Tr,"start")+lbl(x1+14,348,"blower "+Math.round(R.cfm)+" cfm","start");
  s+=flow(`M${(vx+x1)/2} 14 V-6`,tcol(R.Ts),6)+lbl(x1+14,34,"SUPPLY AIR","start")+temp(x1+14,58,R.Ts,"start");
- if(c)s+=temp(x1+14,200,R.Tm,"start")+lbl(x1+62,200,"air between the two","start");
+ if(c)s+=temp(x1+14,200,R.Tm,"start")+lbl(x1+72,200,"air between the two","start");
  return s}
 function furnGraph(R,W,H,L,Rr,T0,B){const hi=R.cond?500:1200,lo=40,X=i=>L+(Rr-L)*i/R.N,Y=t=>B-(Math.min(hi,t)-lo)/(hi-lo)*(B-T0);
  let g=`<path d="M${L} ${T0} V${B} H${Rr}" stroke="var(--muted)" fill="none"/>`;
@@ -344,7 +383,7 @@ function furnGraph(R,W,H,L,Rr,T0,B){const hi=R.cond?500:1200,lo=40,X=i=>L+(Rr-L)
  g+=`<path d="M${L} ${Y(R.dew)} H${Rr}" stroke="#7a5cd0" stroke-width="1.6" stroke-dasharray="6 4"/><text x="${L+(X(R.n1)-L)*0.35}" y="${Y(R.dew)-6}" class="hxG" style="text-anchor:start;fill:#7a5cd0">flue gas dew point ${Math.round(R.dew)}°F</text>`;
  const i0=R.ph.findIndex(t=>t<=hi),pl=(a,from)=>a.map((t,i)=>i<from?"":`${i===from?"M":"L"}${X(i).toFixed(1)} ${Y(t).toFixed(1)}`).join(" ");
  g+=`<path d="${pl(R.ph,Math.max(0,i0))}" fill="none" stroke="#d23a26" stroke-width="3"/><path d="${pl(R.pc,0)}" fill="none" stroke="#2f6fd6" stroke-width="3"/>`;
- g+=`<text x="${L+8}" y="${T0+30}" class="hxG" style="text-anchor:start;fill:#d23a26">gas near the burner is far hotter than this chart goes</text>`;
+ g+=`<text x="${L+8}" y="${T0+36}" class="hxG" style="text-anchor:start;fill:#d23a26">gas near the burner is far hotter than this chart goes</text>`;
  /* where the gas crosses its dew point */
  const ic=R.ph.findIndex((t,i)=>i>=R.n1&&t<R.dew);if(R.cond&&ic>0)g+=`<circle cx="${X(ic)}" cy="${Y(R.dew)}" r="5" fill="#7a5cd0"/><text x="${X(ic)+10}" y="${Y(R.dew)-8}" class="hxG" style="text-anchor:start;fill:#7a5cd0">condensing from here on</text>`;
  const n=R.N;g+=`<text x="${X(R.n1)-10}" y="${Y(R.ph[R.n1])+4}" class="hxG" style="text-anchor:end;fill:#d23a26">${Math.round(R.T1)}°F leaving the primary</text>`;
@@ -392,11 +431,11 @@ function controlsHTML(id){const s=SUBS[id],v=vals(id);const rows=[];
 function resultsHTML(id,R){const s=SUBS[id];
  if(R.furn){const hi=R.rise>65,lo=R.rise<35;
   return `<div class="hxNums"><div><b>${Math.round(R.eff*100)}%</b><span>efficiency right now</span></div><div><b>${(R.Q/1000).toFixed(0)} MBH</b><span>heat into the air</span></div><div><b>${Math.round(R.rise)}°F</b><span>temperature rise</span></div><div><b>${Math.round(R.Ts)}°F</b><span>supply air</span></div><div><b>${Math.round(R.T1)}°F</b><span>gas leaving the primary</span></div>${R.cond?`<div><b>${Math.round(R.T2)}°F</b><span>vent gas</span></div><div><b>${R.gph.toFixed(2)} gal/h</b><span>condensate</span></div>`:""}<div><b>${Math.round(R.dew)}°F</b><span>flue gas dew point</span></div></div>`+
-  `<p class="note">Heat into the air = 1.08 × cfm × rise: 1.08 × ${Math.round(R.cfm)} × ${R.rise.toFixed(1)} = ${(R.Q/1000).toFixed(0)} MBH from ${R.inMBH.toFixed(0)} MBH of gas.${R.cond?` The primary gives ${(R.Q1/1000).toFixed(0)} MBH and the secondary ${(R.Q2/1000).toFixed(1)} MBH.`:""}</p>`+
+  `<p class="note">Heat into the air = 1.08 × cfm × rise: 1.08 × ${Math.round(R.cfm)} × ${R.rise.toFixed(1)} = ${(R.Q/1000).toFixed(0)} MBH from ${R.inMBH.toFixed(0)} MBH of gas.${R.cond?` The primary gives ${(R.Q1/1000).toFixed(0)} MBH and the secondary ${(R.Q2/1000).toFixed(1)} MBH. Condensate here is ${(R.gph/R.inMBH*100).toFixed(2)} gal/h per 100 MBH of input. ACHR News gives roughly 1 gal/h per 100,000 BTU/h as a rule of thumb; this model condenses only part of the water vapor at this vent temperature, so it shows less.`:""}</p>`+
   (R.lock?`<p class="note bad">Water is backing up into the secondary and collector box. On a real furnace the pressure switch opens and the burners shut off. Clear the trap and drain; thaw and protect a frozen line.</p>`:"")+
   (R.crack?`<p class="note bad">A crack barely changes these numbers, which is why it gets missed. Watch the flames when the blower starts: if they waver, lift or roll out, blower air is getting into the exchanger. Shut it down. This is a carbon monoxide hazard.</p>`:"")+
   (hi?`<p class="note bad">Temperature rise is over this trainer furnace's 35 to 65°F rating plate range. The exchanger is running hot: expect the high limit to trip. Find the airflow problem.</p>`:lo?`<p class="note bad">Temperature rise is under the 35 to 65°F rating plate range for this trainer furnace: too much airflow for the input, or it is underfired.</p>`:"")+
-  (R.cond&&R.T2>140?`<p class="note bad">Vent gas is over 140°F, the limit for Schedule 40 PVC vent pipe.</p>`:"")+
+  (R.cond&&R.T2>140?`<p class="note bad">Vent gas is over 140°F. Schedule 40 PVC vent is good to about 140 to 150°F (sources differ): check the furnace's vent tables.</p>`:"")+
   (R.cond&&R.T2>=R.dew?`<p class="note bad">The gas never gets below its dew point: nothing is condensing and the latent heat is going out the vent.</p>`:"")+
   (!R.cond&&R.T1<300?`<p class="note bad">Flue gas under 300°F is cool for a non-condensing furnace: it can condense in the metal vent or chimney.</p>`:"")}
  if(R.hr){return `<div class="hxNums"><div><b>${Math.round(R.e*100)}%</b><span>sensible effectiveness</span></div><div><b>${Math.round(R.sa)}°F</b><span>supply air</span></div><div><b>${Math.round(R.ea)}°F</b><span>exhaust leaving</span></div><div><b>${(Math.abs(R.Q)/1000).toFixed(0)} MBH</b><span>${R.Q>=0?"recovered heat":"recovered cooling"}</span></div></div>`+(s.lat?`<p class="note">This type also moves moisture: latent effectiveness about ${Math.round(s.lat*100)}%.</p>`:`<p class="note">Sensible only: it doesn't move moisture.</p>`)+(R.frost?`<p class="note bad">Frost risk: the exhaust is cooled below freezing.</p>`:"")}
