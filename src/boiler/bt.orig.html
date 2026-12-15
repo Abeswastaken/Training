@@ -1007,7 +1007,7 @@ function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k);let h=i
   if(ph.length)h+=`<h4>See it</h4><ul>${ph.map(([l,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${l}</a> <span style="color:var(--muted)">(${new URL(u).hostname.replace("www.","")})</span></li>`).join("")}</ul>`;
   if(d.src.length)h+=`<h4>Sources</h4><ul>${d.src.map(s=>`<li><a href="${SRC[s][1]}" target="_blank" rel="noopener">${SRC[s][0]}</a></li>`).join("")}</ul>`;
   return h}
-function openPart(k){if(!cur.parts[k])return;openKey=k;$("sheetT").textContent=cur.parts[k].n;$("sheetB").innerHTML=partHTML(k);$("sheet").hidden=false;syncFaults()}
+function openPart(k){if(!cur.parts[k])return;openKey=k;$("sheetT").innerHTML=cur.parts[k].n;/* names are our own strings and may hold &amp; */$("sheetB").innerHTML=partHTML(k);$("sheet").hidden=false;syncFaults()}
 function closeSheet(){$("sheet").hidden=true;openKey=null}
 function renderLog(){$("log").innerHTML=cur.logs.map(([t,m,c])=>`<div><time>${t}</time><span class="${c}">${m}</span></div>`).join("")}
 function renderAll(){renderControls();renderFailures();renderParts();renderLog();lastAlerts=""}

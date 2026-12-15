@@ -70,3 +70,55 @@ RILL["boiler:burner"]={s:(()=>`${rSh(170,232,150,6)}${rBox(30,40,120,110,14,"bla
 for(const s of ["hyd","steam"]){RILL[s+":burner"]=RILL["boiler:burner"];RILL[s+":gas"]=RILL["furnace:gv"];RILL[s+":tstat"]=RILL.tstat;RILL[s+":room"]=RILL.room}
 RILL["steam:lwco2"]={s:(()=>`${rSh(170,226,110,6)}${rCylH(20,320,190,22,"red")}${rHexV(170,150,18,22,"brass")}${rCylV(170,168,206,5,"chrome",{top:false})}<rect x="166" y="200" width="8" height="10" fill="#e8ecee"/>${rBox(120,60,100,90,14,"black",{r:6})}<circle cx="146" cy="84" r="5" fill="#2fbf5a"/><circle cx="146" cy="84" r="5" fill="url(#rGlass)"/><circle cx="194" cy="84" r="5" fill="#d0312d"/><circle cx="170" cy="118" r="10" fill="url(#r_redV)"/><circle cx="170" cy="118" r="10" fill="url(#rGlass)"/>
  ${rL(170,206,250,226,336,240,"Probe below the primary cutoff","end")}${rL(146,84,80,50,6,46,"Power light")}${rL(194,84,260,50,336,46,"Low water light","end")}${rL(170,118,90,140,6,140,"Manual reset")}`)()};
+/* two-pipe steam and blowdown parts (cutaways: blue condensate, red steam, grey air, per the trap tool) */
+const bzW="#5d9fd6",bzS="#e0453a",bzA="#9aa3a9";
+const bzDots=(x1,x2,y,c=bzA)=>{let s="";for(let x=x1;x<=x2;x+=9)s+=`<circle cx="${x}" cy="${y}" r="1.8" fill="${c}"/>`;return s};
+const bzBellows=(cx,y1,y2,w)=>{let d=`M${cx-w/2} ${y1}`;const n=6,h=(y2-y1)/n;for(let i=0;i<n;i++)d+=` L${cx-w/2-3} ${y1+h*(i+.5)} L${cx-w/2} ${y1+h*(i+1)}`;d+=` H${cx+w/2}`;for(let i=n-1;i>=0;i--)d+=` L${cx+w/2+3} ${y1+h*(i+.5)} L${cx+w/2} ${y1+h*i}`;return `<path d="${d} Z" fill="url(#r_chromeH)" stroke="#4f5559" stroke-width=".7"/>`};
+RILL["steam:bblow"]={s:(()=>{const win="M28 156 H128 V208 H28 Z";
+ return `${rSh(170,238,165,6)}${rBox(10,62,140,158,16,"red",{r:2})}<text x="100" y="90" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="8" font-weight="700" fill="#fbe9e6">STEAM BOILER</text>
+ ${rCut(win)}${rClip("bzbb",win,`<rect x="28" y="156" width="100" height="52" fill="${bzW}" opacity=".85"/><path d="M28 194 Q50 188 74 193 T128 191 V208 H28 Z" fill="#6b5236"/>${[40,58,77,96,114].map((x,i)=>`<circle cx="${x}" cy="${172+(i%2)*9}" r="1.6" fill="#6b5236"/>`).join("")}`)}
+ ${rCylH(150,340,198,9,"iron")}${rCylH(218,242,198,11.5,"iron")}${rCylV(230,198,208,9,"iron",{top:false})}
+ ${rHexV(230,206,6,11,"brass")}${rCylV(230,211,227,12,"brass",{top:false})}${rHexV(230,226,6,11,"brass")}<circle cx="230" cy="219" r="3" fill="url(#r_chromeV)"/>
+ <rect x="166" y="215.5" width="62" height="7" rx="3" fill="url(#r_yelV)" stroke="#5a3e00" stroke-width=".6"/>
+ ${rCylV(230,231,242,7,"iron",{top:false})}<path d="M212 243 H250" stroke="#8a7562" stroke-width="2"/>
+ ${rArr("M332 198 H276","#4a90d9")}
+ ${rL(60,198,60,40,6,36,"Sludge settles at the bottom")}${RT(336,184,"Wet return","end")}
+ ${RT(336,86,"Blowdown valve, teed into","end")}${rL(242,212,250,110,336,100,"the bottom return tapping","end")}${rL(168,220,150,232,6,248,"Lever across the pipe = shut")}
+ ${RT(336,22,"Short blowdown, never left open,","end")}${RT(336,36,"with the water in sight in the glass","end")}${rL(236,238,262,232,336,248,"To a floor drain","end")}`})()};
+RILL["steam:trap"]={s:(()=>{const win="M174 128 H206 V198 H174 Z";
+ return `${rSh(150,240,150,6)}${Array.from({length:4},(_,k)=>`<rect x="${10+k*28}" y="40" width="24" height="160" rx="11" fill="url(#r_paintH)"/>`).join("")}<rect x="10" y="58" width="108" height="9" fill="url(#r_paintV)"/><rect x="10" y="178" width="108" height="9" fill="url(#r_paintV)"/>
+ ${rCylH(118,150,183,6,"brass")}${rHexH(146,183,14,10,"brass")}${rCylH(160,168,183,7,"brass")}
+ ${rCylV(190,118,204,22,"brass",{top:false})}${rHexV(190,98,22,24,"brass")}<ellipse cx="190" cy="98" rx="12" ry="4" fill="url(#r_brassT)"/>
+ ${rCut(win)}${rClip("bztr",win,`<rect x="174" y="128" width="32" height="70" fill="#d9dde0" opacity=".25"/>${bzBellows(190,130,170,20)}<rect x="187" y="170" width="6" height="8" fill="url(#r_chromeH)"/><path d="M185 178 L195 178 L190 186 Z" fill="url(#r_chromeV)"/><rect x="174" y="187" width="13" height="5" fill="#3b4045"/><rect x="193" y="187" width="13" height="5" fill="#3b4045"/><rect x="174" y="192" width="32" height="6" fill="${bzW}" opacity=".9"/>${bzDots(178,204,184)}`)}
+ ${rCylV(190,204,220,8,"brass",{top:false})}${rCylH(120,340,224,9,"iron")}${rCylV(190,216,224,9,"iron",{top:false})}
+ ${rArr("M122 183 H142","#4a90d9")}${rArr("M210 224 H330","#4a90d9")}
+ ${rL(60,120,60,24,6,20,"Radiator: steam condenses")}${rL(152,183,140,214,6,214,"Union to the radiator outlet")}
+ ${RT(336,32,"Cap: unscrew to change","end")}${rL(202,104,250,56,336,46,"the element","end")}
+ ${RT(336,76,"Bellows: open when cool,","end")}${rL(201,150,262,100,336,90,"closes on steam","end")}${rL(204,189,270,170,336,166,"Valve and seat","end")}
+ ${RT(336,210,"Dry return","end")}${RT(336,249,"Air and water out, steam held in","end")}`})()};
+RILL["steam:ft"]={s:(()=>{const win="M124 104 H246 V190 H124 Z";
+ return `${rSh(190,232,130,6)}${rCylH(0,140,30,10,"iron")}${rCylV(140,30,92,10,"iron",{top:false})}<circle cx="140" cy="30" r="10" fill="url(#r_ironV)"/>
+ ${rBox(110,90,150,112,18,"paint",{r:6})}${[[118,98],[252,98],[118,194],[252,194],[185,98],[185,194]].map(([x,y])=>rBolt(x,y,2.6)).join("")}
+ ${rCut(win)}${rClip("bzft",win,`<rect x="124" y="104" width="122" height="86" fill="#d9dde0" opacity=".2"/><rect x="124" y="158" width="122" height="32" fill="${bzW}" opacity=".9"/><path d="M124 158 H246" stroke="#fff" stroke-opacity=".6"/>${bzDots(132,200,124)}
+  <path d="M166 158 L230 176" stroke="#c9ced1" stroke-width="3"/><circle cx="230" cy="176" r="3" fill="#3b4045"/><circle cx="160" cy="156" r="17" fill="url(#r_chromeV)" stroke="#4f5559" stroke-width=".7"/><circle cx="154" cy="150" r="5" fill="#fff" opacity=".55"/>
+  <rect x="234" y="178" width="12" height="12" fill="#3b4045"/><path d="M228 182 L236 184 L228 186 Z" fill="url(#r_chromeV)"/>
+  ${bzBellows(226,108,124,12)}<rect x="232" y="104" width="14" height="6" fill="#3b4045"/>`)}
+ ${rCylH(260,340,184,8,"iron")}${rCylH(260,268,184,9.5,"iron")}
+ ${rArr("M30 30 H110",bzS)}${rArr("M276 184 H332","#4a90d9")}
+ ${rL(60,30,60,54,6,58,"End of the steam main")}${rL(140,70,100,92,6,100,"Drip: condensate")}${RT(6,114,"and air in")}
+ ${rL(160,156,96,150,6,150,"Ball float")}${RT(6,164,"lifts the valve")}${RT(6,178,"as water rises")}
+ ${RT(336,40,"Thermostatic air vent:","end")}${rL(226,116,250,64,336,54,"open cool, shut on steam","end")}
+ ${rL(238,186,250,206,336,226,"Valve under water: the water","end")}${RT(336,240,"seal keeps steam in","end")}
+ ${RT(336,168,"To return","end")}${rL(118,194,90,214,6,222,"Bolted cover")}${RT(6,236,"(open to service)")}`})()};
+RILL["steam:rvent"]={s:(()=>{const win="M243 160 H257 V216 H243 Z",wd="M50 102 H220 V118 H50 Z";
+ return `${rSh(170,240,160,6)}<path d="M0 176 H340" stroke="${bzW}" stroke-width="1.5" stroke-dasharray="6 4"/>
+ ${rCylH(0,250,110,9,"iron")}${rCylH(238,262,110,11.5,"iron")}${rCylV(250,110,222,9,"iron",{top:false})}${rCylH(20,250,222,9,"iron")}<circle cx="250" cy="222" r="9" fill="url(#r_ironV)"/>
+ ${rCut(wd)}${rClip("bzrd",wd,`<rect x="50" y="102" width="170" height="16" fill="#d9dde0" opacity=".2"/><rect x="50" y="113" width="170" height="5" fill="${bzW}" opacity=".9"/>${bzDots(56,214,107)}`)}
+ ${rCut(win)}${rClip("bzrw",win,`<rect x="243" y="160" width="14" height="56" fill="#d9dde0" opacity=".2"/><rect x="243" y="176" width="14" height="40" fill="${bzW}" opacity=".9"/>`)}
+ ${rCylV(250,84,100,5,"iron",{top:false})}${rHexV(250,78,7,8,"brass")}${rCylV(250,36,78,20,"chrome",{ry:6})}${rCylV(250,26,36,5,"chrome")}
+ ${rArr("M262 26 Q286 12 312 12",bzA)}${rArr("M30 110 H46","#4a90d9")}${rArr("M240 222 H36","#4a90d9")}
+ ${RT(6,24,"Return vent: all the air")}${rL(230,56,200,44,6,38,"pushed through the traps leaves here")}
+ ${rL(130,112,130,80,6,76,"Dry return: air and condensate")}
+ ${rL(257,196,268,196,272,196,"Drops below")}${RT(272,210,"the water")}${RT(272,224,"line")}
+ ${RT(6,170,"Boiler water line")}${rL(120,222,120,206,6,204,"Wet return (full of water)")}
+ ${RT(336,248,"Spitting steam: a trap upstream failed open","end")}`})()};
