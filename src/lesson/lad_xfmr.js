@@ -14,7 +14,7 @@ const model=S=>{const sup=SUP[S.sup],tap=SUP[S.tap],va=VAS[S.va];const ratio=tap
 const wireNut=(x,y)=>`<path d="M${x-6} ${y} l2 -12 h8 l2 12 z" fill="#f2b632" stroke="#8a6a00"/>`;
 const scene=(R,S,o={})=>{let s="";const tx=[124,158,192,226],tl=["COM","120","208","240"];
  /* supply */
- s+=rBox(10,82,84,96,10,"paint")+LD.L(52,72,"SUPPLY",{size:12})+K.lcd(50,108,R.sup+" V",64)+`<circle cx="80" cy="140" r="5" fill="url(#r_brassV)"/><circle cx="80" cy="164" r="5" fill="url(#r_brassV)"/>`+LD.T(64,144,"L1",{size:10,fill:"#e9ecee",a:"end"})+LD.T(64,168,"L2",{size:10,fill:"#e9ecee",a:"end"});
+ s+=rBox(10,82,84,96,10,"paint")+LD.L(52,72,"SUPPLY",{size:12})+K.lcd(50,108,R.sup+" V",64)+`<circle cx="80" cy="140" r="5" fill="url(#r_brassV)"/><circle cx="80" cy="164" r="5" fill="url(#r_brassV)"/>`+LD.T(64,144,"L1",{size:10,fill:"#e9ecee",a:"end"})+LD.T(64,168,R.sup===120?"N":"L2",{size:10,fill:"#e9ecee",a:"end"});
  /* terminal strip for the primary taps */
  s+=rBox(110,50,130,22,6,"black");tx.forEach((x,i)=>{s+=`<circle cx="${x}" cy="61" r="5" fill="url(#r_brassV)"/>`+LD.T(x,44,tl[i],{size:10.5,fill:i===S.tap+1||i===0?"var(--ink)":"var(--muted)"})});
  const tapX=tx[S.tap+1];
@@ -41,7 +41,7 @@ const steps=[
   draw:()=>{let s=LD.xfmrReal(260,120,{va:40});
    s+=LD.lead("M290 128 C290 60 200 60 140 60","#1d2124",4)+LD.lead("M330 128 C330 80 200 90 140 90","#e8892b",4)+LD.lead("M440 170 C520 170 540 120 600 120","#f2b632",4)+LD.lead("M440 220 C520 220 540 260 600 260","#2f6fd6",4);
    s+=K.tag(110,64,"240 V IN",{a:"end",w:90})+K.tag(640,124,"R",{w:40})+K.tag(640,264,"C",{w:40})+K.tag(620,194,"24 V",{fill:LD.HOT,w:60});
-   s+=LD.co(300,150,170,180,"PRIMARY (MORE TURNS)",{a:"end"})+LD.co(420,230,500,330,"SECONDARY",{a:"start"})+LD.co(270,140,170,240,"IRON CORE",{a:"end"});return s}},
+   s+=LD.co(336,140,170,180,"PRIMARY (MORE TURNS)",{a:"end"})+LD.co(388,204,500,330,"SECONDARY (FEWER TURNS)",{a:"start"})+LD.co(300,205,170,240,"IRON CORE",{a:"end"});return s}},
  {t:"Multi-tap primaries: use the right lead",
   body:`<p>Most replacement transformers have a <b>multi-tap</b> primary: a <b>common</b> lead plus one lead for each supply voltage, often 120, 208 and 240 V.</p><ul><li>Measure the supply, then connect common and the matching tap.</li><li>Cap the unused leads separately.</li></ul><p>Use the wrong tap and the 24 V side is wrong too. A 208 V supply on the 240 V tap gives only about 21 V, low enough for contactors to chatter. 240 V on the 120 V tap roughly doubles it and burns things up.</p>`,
   draw:()=>{const S={sup:1,tap:1,va:1,con:true,r1:false,r2:false,gv:false};return scene(model(S),S)}},

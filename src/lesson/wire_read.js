@@ -18,7 +18,7 @@ const scene=(R,S,o={})=>{const hot=WK.HOT,ink="var(--ink)";let s=WK.defs();
  const lc=on?hot:ink;
  s+=WK.S.line(`M50 ${ly} H158 M202 ${ly} H330 M390 ${ly} H518 M562 ${ly} H670`,lc,on?3:2.2);
  s+=WK.S.no(180,ly,{closed:on,lab:"CC",c:lc})+WK.S.no(540,ly,{closed:on,lab:"CC",c:lc})+WK.S.motor(360,ly,{t:"COMP",c:lc});
- if(on)s+=WK.flow(`M50 ${ly} H670`,true,2.4);
+ if(on)s+=WK.flow(`M50 ${ly} H158 M202 ${ly} H330 M390 ${ly} H518 M562 ${ly} H670`,true,2.4);/* gaps at the symbols so the flow dashes do not cross the CC and COMP labels */
  s+=K.txt(360,ly+44,on?"contactor pulled in: compressor running":"contactor open: compressor off",{fill:on?hot:"var(--muted)"});
  s+=`<path d="M10 150 H710" stroke="var(--panel-edge)" stroke-dasharray="6 6"/>`;
  /* transformer and 24 V rails */
@@ -35,7 +35,7 @@ const scene=(R,S,o={})=>{const hot=WK.HOT,ink="var(--ink)";let s=WK.defs();
  if(o.hide){[2,3].forEach(k=>{s+=`<rect x="${cx[k]-22}" y="${RY-14}" width="44" height="28" rx="4" fill="var(--paper)" stroke="var(--muted)" stroke-width="2"/>`+K.lbl(cx[k],RY+5,k===2?"HPS":"LPS",{size:12})})}
  else s+=WK.S.ps(cx[2],RY,{open:!R.closed[1],lab:"HIGH PRESS.",c:col(2),lc:"var(--ink)"})+WK.S.ps(cx[3],RY,{open:!R.closed[2],lab:"LOW PRESS.",c:col(3),lc:"var(--ink)"});
  s+=WK.S.coil(cx[4],RY,{t:"CC",on:R.pulled,c:col(4)})+K.lbl(cx[4],RY-26,"CONTACTOR COIL",{size:12});
- if(R.pulled)s+=WK.flow(`M${PX[1]} ${RY} H${PX[5]}`,true,2.4);
+ if(R.pulled)s+=WK.flow(`M${PX[1]} ${RY} H${cx[1]-22} M${cx[1]+22} ${RY} H${cx[2]-22} M${cx[2]+22} ${RY} H${cx[3]-22} M${cx[3]+22} ${RY} H${cx[4]-26} M${cx[4]+26} ${RY} H${PX[5]}`,true,2.4);
  if(!o.noMeter){for(let k=1;k<=5;k++)s+=WK.pt(PX[k],RY+30,k,k===R.r||k===R.b);
   /* meter and probe leads */
   const mx=290,my=318;s+=`<rect x="${mx}" y="${my}" width="140" height="54" rx="8" fill="url(#wkY)" stroke="#8f6a0e"/><rect x="${mx+10}" y="${my+8}" width="120" height="38" rx="3" fill="url(#wkLcd)" stroke="#111"/>`+WK.t(mx+124,my+36,WK.fv(R.m),{mono:1,size:20,a:"end",fill:"#111"})+WK.t(mx+16,my+20,"V AC",{size:9,a:"start",fill:"#111"});
@@ -69,7 +69,7 @@ const steps=[
     `<circle cx="100" cy="240" r="38" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/>`+K.lbl(100,236,"COMP",{size:11})+K.txt(100,262,"C S R")+
     `<circle cx="234" cy="242" r="30" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/>`+K.lbl(234,247,"FAN",{size:11})+
     WK.w("M72 162 V200 H86 V214",C.blk,2.4)+WK.w("M112 162 V186 H160 V150 H225",C.red,2.4)+WK.w("M205 150 V200 H100 V214",C.yel,2.4)+WK.w("M245 150 V212",C.brn,2.4)+
-    WK.w("M72 40 V74",C.blk,2.4)+WK.w("M112 40 V74",C.red,2.4)+`<path d="M60 40 H124" stroke="var(--ink)" stroke-dasharray="5 4"/>`+K.txt(132,52,"field wires",{a:"start"});
+    WK.w("M72 40 V74",C.blk,2.4)+WK.w("M112 40 V74",C.red,2.4)+`<path d="M60 40 H124" stroke="var(--ink)" stroke-dasharray="5 4"/>`+K.txt(130,43,"field wires",{a:"start"});
    const right=WK.S.line("M50 46 V300 M280 46 V300",null,3)+K.lbl(50,40,"L1",{size:12})+K.lbl(280,40,"L2",{size:12})+
     WK.S.line("M50 90 H84 M128 90 H136 M196 90 H280")+WK.S.no(106,90,{lab:"CC"})+WK.S.motor(166,90,{t:"COMP"})+
     WK.S.line("M50 160 H84 M128 160 H136 M196 160 H280")+WK.S.no(106,160,{lab:"CC"})+WK.S.motor(166,160,{t:"FAN"})+
