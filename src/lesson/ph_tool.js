@@ -7,7 +7,7 @@ const ftLbl=()=>ST.atm==="ft"?`${f0(ST.ft)} ft (${f1(RF.atmAt(ST.ft))})`:"Pick a
 const atmOpts=sel=>ATM.map(([v,l])=>`<option value="${v}"${v===sel?" selected":""}>${v==="ft"?ftLbl():l}</option>`).join("");
 const refOpts=sel=>RF.list.map(n=>`<option${n===sel?" selected":""}>${n}</option>`).join("");
 const f1=K.f1,f2=K.f2,f0=K.f0;
-let ST={n:"R-410A",atm:"14.7",ft:5000};try{Object.assign(ST,JSON.parse(localStorage.getItem("ph-tool")||"{}"))}catch(e){}
+let ST={n:"R-410A",atm:"12.2",ft:5000};try{Object.assign(ST,JSON.parse(localStorage.getItem("ph-tool")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("ph-tool",JSON.stringify(ST))}catch(e){}};
 const atmV=()=>ST.atm==="ft"?RF.atmAt(ST.ft):+ST.atm;
 const UPD={};
