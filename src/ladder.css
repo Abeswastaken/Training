@@ -92,3 +92,13 @@
 .pGhost{position:fixed;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:1000;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
 .pRing{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;border:3px solid #c9a227;border-radius:50%;pointer-events:none;z-index:999;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
 body.probing{cursor:grabbing;user-select:none;-webkit-user-select:none}body.probing .ladWrap{touch-action:none}
+
+/* phone: board first, part list folded into a "Parts" box (desktop: always open, no summary) */
+.partsBox{border-top:0;padding-top:0}.partsBox>summary{display:none}
+@media (max-width:999px){.partsBox>summary{display:flex;align-items:center;justify-content:space-between;font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px;min-height:44px;cursor:pointer;list-style:none}
+ .partsBox>summary::-webkit-details-marker{display:none}
+ .partsBox>summary::after{content:"tap to open";font:500 13px var(--body);letter-spacing:0;text-transform:none;color:var(--muted)}
+ .partsBox[open]>summary::after{content:"tap to close"}
+ .partsBox[open]>summary{border-radius:8px 8px 0 0;border-bottom:0;margin-bottom:0}
+ .partsBox[open]>#palette{border-radius:0 0 8px 8px}}
+@media (max-width:999px){.wl>.side{order:4}}

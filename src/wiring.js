@@ -443,3 +443,5 @@ document.addEventListener("click",e=>{const id=e.target.id;
  else if(id==="fbCancel")$("fb").hidden=true;else if(id==="fbSend")sendFb()});
 {let seen=null;try{seen=localStorage.getItem("wt-disc")}catch(_){}if(seen!==DISC_VER)$("disc").hidden=false}
 })();
+/* phone: the part list starts folded under the board; desktop always shows it */
+(()=>{const pb=document.getElementById("partsBox");if(!pb)return;const mq=matchMedia("(max-width:999px)");pb.open=!mq.matches;mq.addEventListener("change",()=>{pb.open=!mq.matches})})();
