@@ -1493,7 +1493,7 @@ EA.motor=(o={})=>{const cy=200,r=100,sp=o.spin||0,H=k=>o.hl===k;let s=EA.defs("e
  /* shaft stub in front of the face */
  s+=`<rect x="${c1-24}" y="${cy-9}" width="22" height="18" fill="url(#eaSh)" stroke="#2a3034" stroke-width="1"/>`;
  if(o.lab){s+=EA.lab(130,cy-6,110,cy-70,"SHAFT","middle")+EA.lab(266,cy-22,190,cy-122,"BEARING","end")+EA.lab(330,cy-80,300,cy-140,"STATOR (3-PHASE)","end")
-  +EA.lab(408,cy-70,420,cy-140,"WINDINGS","start")+EA.lab(388,cy-10,250,cy+138,"MAGNET ROTOR","start")+EA.lab(600,cy-60,600,cy-140,"CONTROL MODULE","middle")
+  +EA.lab(408,cy-70,420,cy-140,"WINDINGS","start")+EA.lab(290,cy-10,250,cy+138,"MAGNET ROTOR","start")+EA.lab(600,cy-60,600,cy-140,"CONTROL MODULE","middle")
   +(o.wet?"":X?EA.lab(516,cy+r+12,450,cy+r+80,"ONE 9-PIN PLUG: L, G, N, C, TAPS 1-5","end"):EA.lab(500,cy+r+12,450,cy+r+80,"POWER PLUG","end")+EA.lab(628,cy+r+12,722,cy+r+70,"CONTROL PLUG","middle")+EA.lab(600,cy+r+70,640,cy+r+104,"DRIP LOOP","start"))}
  return EA.uniq(s,o.p)};
 
