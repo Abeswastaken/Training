@@ -33,7 +33,9 @@ const meterScene=(R,S,o={})=>{const r=rung(R,S,o);let s=r.s+tps(r.nodes,S);const
  const [bx,by]=LD.mjack(mx,my,false),[rx,ry]=LD.mjack(mx,my,true);
  s+=LD.probe(bx,by,r.nodes[S.blk-1],Y,false,388)+LD.probe(rx,ry,r.nodes[S.red-1],Y,true,394);
  s+=LD.meter(mx,my,{txt:R.txt,mode:S.mode?"O":"V"});
- s+=LD.L(200,230,S.pwr?"POWER ON":"POWER OFF",{size:13,fill:S.pwr?LD.HOT:"var(--muted)",a:"end"})+(S.lift?LD.L(200,252,"R WIRE LIFTED",{size:12,a:"end",fill:"var(--brass)"}):"");
+ s+=LD.L(200,230,S.pwr?"POWER ON":"POWER OFF",{size:13,fill:S.pwr?LD.HOT:"var(--muted)",a:"end"});
+ /* lifted wire: the R lead is off the top of the rail, so the meter cannot read back through the transformer winding */
+ if(S.lift)s+=`<rect x="54" y="${Y-52}" width="12" height="26" fill="var(--paper)"/>`+LD.lead(`M${X1} ${Y-26} C${X1} ${Y-40} ${X1+14} ${Y-46} ${X1+26} ${Y-44}`,"#f2b632",3.4)+`<path d="M${X1+25} ${Y-44} h7" stroke="#c87533" stroke-width="2.6" stroke-linecap="round"/>`+LD.co(X1+33,Y-44,X1+70,Y-62,"R WIRE LIFTED",{a:"start",fill:"var(--brass)",size:12});
  s+=LD.L(470,230,`CR COIL: ${R.pull?"PULLED IN":R.chatter?"CHATTERING":"OUT"}`,{size:13,a:"start",fill:R.pull?"var(--ok)":R.chatter?"var(--warn)":"var(--muted)"});
  if(S.pwr&&S.mode===1)s+=LD.L(470,254,"OHMS ON A LIVE CIRCUIT!",{size:12,a:"start",fill:"var(--bad)"});
  return s};

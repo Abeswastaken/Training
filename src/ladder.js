@@ -38,7 +38,7 @@ const E={
  tfa:{n:"Fan switch: AUTO",cat:"Thermostat",load:0,al:"fan auto",info:"Closed when the fan is set to Auto. In series with the cooling call, it runs the fan only during a call."},
  aq:{n:"Aquastat high limit (opens at 180°F)",cat:"Switches & controls",load:0,al:"aquastat limit boiler water temperature l8148 hi limit",info:"Boiler water temperature limit. Opens when the water reaches 180°F and closes again at 165°F (15° differential). It follows the boiler water temperature shown under the thermostat."},
  bts:{n:"Box thermostat (closes on rise)",cat:"Switches & controls",load:0,al:"box thermostat walk-in cooler temperature control",info:"Walk-in box thermostat. Closes at 38°F (cut-in) and opens at 34°F (cut-out). It follows the box temperature shown under the thermostat."},
- lpc:{n:"Low pressure control (pump-down)",cat:"Switches & controls",load:0,al:"low pressure control lpc pump down penn ranco cut in cut out",info:"Pump-down control on the suction line. Closes when suction rises to 35 psig (cut-in) and opens at 15 psig (cut-out). It starts and stops the compressor in a pump-down system."},
+ lpc:{n:"Low pressure control (pump-down)",cat:"Switches & controls",load:0,al:"low pressure control lpc pump down penn ranco cut in cut out",info:"Pump-down control on the suction line. Closes when suction rises to 30 psig (cut-in) and opens at 10 psig (cut-out), the settings for this example; most pump-down systems cut out between 5 and 10 psig. It starts and stops the compressor in a pump-down system."},
  dtr:{n:"Defrost timer: cooling contact (closed in cooling, opens in defrost)",cat:"Switches & controls",load:0,manual:"defrost",al:"defrost timer paragon grasslin precision clock cool",info:"Time clock contact that is closed during refrigeration and opens during defrost. In this example the clock runs 4 defrosts a day, sped up: about 90 s between defrosts and 20 s of defrost. Tap to push the clock into defrost now."},
  dtd:{n:"Defrost timer: defrost contact (closes in defrost)",cat:"Switches & controls",load:0,manual:"defrost",al:"defrost timer heater paragon grasslin",info:"Time clock contact that closes during defrost, usually to power defrost heaters. Tap to push the clock into defrost now."},
  tterm:{n:"Terminal (R, Y, G, W...)",cat:"Thermostat",load:0,al:"terminal r c y g w o b",info:"A labeled wiring terminal. It passes power straight through and shows where a wire leaves the thermostat or a board."},
@@ -134,7 +134,7 @@ function simTick(dt){let gv=false,circ=false,comp=false,lls=false,efan=false,def
  SIM.box+=(cooling?-0.25:defh?0.3:0.08)*dt;SIM.box=Math.max(28,Math.min(60,SIM.box));
  if(SIM.box>=38&&!SIM.bts){SIM.bts=true;say("Box at 38°F: the box thermostat closes (cut-in).")}else if(SIM.box<=34&&SIM.bts){SIM.bts=false;say("Box at 34°F: the box thermostat opens (cut-out).")}
  const tgt=comp?(lls?45:0):(lls?70:18),k=comp&&!lls?5:lls?6:0.6;SIM.suct+=Math.sign(tgt-SIM.suct)*Math.min(Math.abs(tgt-SIM.suct),k*dt);
- if(SIM.suct>=35&&!SIM.lpc){SIM.lpc=true;say(`Suction up to ${Math.round(SIM.suct)} psig: the low pressure control closes (cut-in).`)}else if(SIM.suct<=15&&SIM.lpc){SIM.lpc=false;say(`Suction down to ${Math.round(SIM.suct)} psig: the low pressure control opens (cut-out). Pumped down.`)}}
+ if(SIM.suct>=30&&!SIM.lpc){SIM.lpc=true;say(`Suction up to ${Math.round(SIM.suct)} psig: the low pressure control closes (cut-in).`)}else if(SIM.suct<=10&&SIM.lpc){SIM.lpc=false;say(`Suction down to ${Math.round(SIM.suct)} psig: the low pressure control opens (cut-out). Pumped down.`)}}
 function startDefrost(){SIM.def=20;SIM.clock=0;say("Defrost timer: defrost starts. The cooling contact opens (solenoid closes, unit pumps down) and the defrost contact powers the heaters.")}
 /* Build a rung's graph. Main nodes are 0..n (0 = left rail, n = right rail). Branch k gets its own inner nodes. */
 function rungEdges(r){const n=r.n,edges=[];let next=n+1;
@@ -246,8 +246,8 @@ function meterReading(){const {red,black,mode}=meter;if(!red||!black)return {txt
  const live=power&&(sa!=="lo"||loLive)||power&&sb!=="lo";if(power)return {txt:"Err",unit:mode==="o"?"Ω":"",note:"Turn the disconnect off before reading ohms or continuity. Ohms with power on gives false readings and can blow the meter's fuse."};
  if(sa!==sb)return {txt:"OL",unit:"Ω",note:"Different circuits: the line side and the 24 V side aren't connected."};
  const o=resistance(red,black);
- if(mode==="o")return {txt:o===Infinity?"OL":o<0.05?"0.0":o<100?o.toFixed(1):o<10000?Math.round(o).toString():(o/1000).toFixed(1)+"k",unit:"Ω",note:o===Infinity?"OL means open: no path between the leads (an open contact, switch, fuse or winding).":o<0.5?"About 0 Ω: a closed contact, a wire, or a good fuse.":"A load's resistance. A coil reading OL is an open coil; near 0 Ω is a shorted coil."};
- const bp=o<30,ot=o===Infinity||o>=400?"OL":o<0.05?"0.0":o.toFixed(1);return {txt:ot,unit:bp?"Ω BEEP":ot==="OL"?"":"Ω",note:bp?(o<0.5?"Continuity: the meter beeps. The path is closed.":"It beeps, but read the number: a meter beeps below about 30 Ω, so a low-resistance load (a motor winding, a heater, a small coil) beeps too."):ot==="OL"?"No beep, OL: the path is open.":"No beep: there's a load in the path with more resistance than the beep limit (about 30 Ω). Use Ω to read it."}}
+ if(mode==="o")return {txt:o===Infinity?"OL":o<0.05?"0.0":o<100?o.toFixed(1):o<10000?Math.round(o).toString():(o/1000).toFixed(1)+"k",unit:"Ω",note:o===Infinity?"OL means open: no path between the leads (an open contact, switch, fuse or winding).":o<0.5?"About 0 Ω: a closed contact, a wire, or a good fuse.":"A load's resistance. A coil reading OL is an open coil; near 0 Ω is a shorted coil. In a ladder the meter can also read back through other loads and the transformer winding, even across an open contact: lift a wire to isolate the part."};
+ const bp=o<30,ot=o===Infinity||o>=400?"OL":o<0.05?"0.0":o.toFixed(1);return {txt:ot,unit:bp?"Ω BEEP":ot==="OL"?"":"Ω",note:bp?(o<0.5?"Continuity: the meter beeps. The path is closed.":"It beeps, but read the number: a meter beeps below about 30 Ω, so a low-resistance load (a motor winding, a heater, a small coil) beeps too."):ot==="OL"?"No beep, OL: the path is open.":"No beep: there's a load in the path with more resistance than the beep limit (about 30 Ω), maybe a back-feed path through other loads. Use Ω to read it, and lift a wire to isolate the part."}}
 
 function renderTstat(){const el=$("tRoom");if(!el)return;el.textContent=Math.round(LTS.room)+"°";
  document.querySelectorAll("[data-sys]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sys===LTS.sys));document.querySelectorAll("[data-fan]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fan===LTS.fan));
@@ -255,7 +255,7 @@ function renderTstat(){const el=$("tRoom");if(!el)return;el.textContent=Math.rou
  $("tMode").textContent=LTS.sys.toUpperCase()+" · FAN "+LTS.fan.toUpperCase();
  const has={};each(c=>has[c.k]=1);const hp=has.tyhp;const tk=TSK.some(k=>has[k]);document.querySelectorAll(".tface,.tRow,#tCall").forEach(e=>e.style.display=tk?"":"none");const th=$("tHint");if(th)th.hidden=tk;
  const on=[["R-Y",hp?tY()||tW():tY()],["R-Y2",has.ty2&&sysC()&&LTS.call2C],["R-G",LTS.fan==="on"||tY()],["R-W",!hp&&tW()],["R-W2",has.tw2&&sysH()&&LTS.call2H],["R-O",has.to&&modeC()],["R-B",has.tb&&modeH()]].filter(x=>x[1]).map(x=>x[0]);$("tCall").textContent=on.length?`Closed now: ${on.join(", ")}`:"No call: R is not connected to Y, G or W.";
- const sb=$("simInfo");if(sb){const L=[];if(has.aq)L.push(`Boiler water <b>${Math.round(SIM.wt)}°F</b> · aquastat ${SIM.aq?"closed":"open"}`);if(has.bts)L.push(`Walk-in box <b>${SIM.box.toFixed(1)}°F</b> (in 38 / out 34)`);if(has.lpc)L.push(`Suction <b>${Math.round(SIM.suct)} psig</b> (in 35 / out 15)`);if(has.dtr||has.dtd)L.push(SIM.def>0?`<b>DEFROST</b> ${Math.ceil(SIM.def)} s left`:`Next defrost in ${Math.ceil(90-SIM.clock)} s`);sb.innerHTML=L.join("<br>");sb.hidden=!L.length}}
+ const sb=$("simInfo");if(sb){const L=[];if(has.aq)L.push(`Boiler water <b>${Math.round(SIM.wt)}°F</b> · aquastat ${SIM.aq?"closed":"open"}`);if(has.bts)L.push(`Walk-in box <b>${SIM.box.toFixed(1)}°F</b> (in 38 / out 34)`);if(has.lpc)L.push(`Suction <b>${Math.round(SIM.suct)} psig</b> (in 30 / out 10)`);if(has.dtr||has.dtd)L.push(SIM.def>0?`<b>DEFROST</b> ${Math.ceil(SIM.def)} s left`:`Next defrost in ${Math.ceil(90-SIM.clock)} s`);sb.innerHTML=L.join("<br>");sb.hidden=!L.length}}
 /* ---------- drawing ---------- */
 const svg=$("ladder");
 const sym=(c,x,y,on,br)=>{const k=c.k,col=on?"var(--hotw)":"var(--ink)";const mid=y;
@@ -659,12 +659,12 @@ const DISC_VER="1";let CM=null,cmState="off";
 (async()=>{try{if(window.claude&&window.claude.use){CM=await window.claude.use("comments");if(CM){try{cmState=await CM.canSendToClaude()}catch(e){cmState="off"}}}}catch(e){CM=null}})();
 async function refreshFb(){if(CM){try{cmState=await CM.canSendToClaude()}catch(e){cmState="off"}}const to=CM&&cmState==="available";$("fbTo").textContent=to?"Sends straight to Claude as a comment on this page.":"No sign-in needed.";$("fbSend").textContent=to?"Send to Claude":"Send"}
 async function sendFb(){const msg=$("fbMsg").value.trim();if(!msg){$("fbStatus").textContent="Please write something first.";return}
- const text=`[${$("fbType").value}] ${msg}\n\nFrom: ${$("fbName").value.trim()||"anonymous"}\nContext: Ladder builder, ${rungs.length} rungs, ${navigator.userAgent}`;
+ const text=`[${$("fbType").value}] ${msg}\n\nFrom: ${$("fbName").value.trim()||"anonymous"}\nContext: ${P3?"3-Phase motor control":"Ladder builder"}, ${rungs.length} rungs, ${navigator.userAgent}`;
  $("fbSend").disabled=true;$("fbStatus").textContent="Sending...";
  try{if(CM&&cmState==="available"){try{const anchor=await CM.anchorFor($("wrapL"));await CM.sendToClaude({anchor,text:text.slice(0,3900)});$("fbStatus").textContent="Sent to Claude.";$("fbMsg").value="";setTimeout(()=>$("fb").hidden=true,1500);return}
    catch(e){if(e&&e.code==="consent_required"){$("fbStatus").textContent="Not sent: allow comments for this page when asked, then press Send again.";return}
     if(e&&!["claude_unavailable","capability_removed","forbidden"].includes(e.code)){$("fbStatus").textContent=`Couldn't send to Claude (${e.code||"error"}). Press Send again to use the form.`;cmState="off";return}cmState="off"}}
-  const body=new URLSearchParams();body.append(FEEDBACK.entry,"[Ladder] "+text);await fetch(FEEDBACK.form.replace(/\/viewform.*$/,"/formResponse"),{method:"POST",mode:"no-cors",body});
+  const body=new URLSearchParams();body.append(FEEDBACK.entry,(P3?"[3-Phase] ":"[Ladder] ")+text);await fetch(FEEDBACK.form.replace(/\/viewform.*$/,"/formResponse"),{method:"POST",mode:"no-cors",body});
   $("fbStatus").textContent="Thanks, it was sent.";$("fbMsg").value="";setTimeout(()=>$("fb").hidden=true,1200)}
  catch(e){$("fbStatus").innerHTML=`Couldn't send from here. <a href="${FEEDBACK.form}" target="_blank" rel="noopener">Open the feedback form</a>.`}finally{$("fbSend").disabled=false}}
 document.addEventListener("click",e=>{const id=e.target.id;
@@ -674,3 +674,5 @@ document.addEventListener("click",e=>{const id=e.target.id;
  else if(id==="fbCancel")$("fb").hidden=true;else if(id==="fbSend")sendFb()});
 {let seen=null;try{seen=localStorage.getItem("ld-disc")}catch(_){}if(seen!==DISC_VER)$("disc").hidden=false}
 })();
+/* phone: the part list starts folded under the board; desktop always shows it */
+(()=>{const pb=document.getElementById("partsBox");if(!pb)return;const mq=matchMedia("(max-width:999px)");pb.open=!mq.matches;mq.addEventListener("change",()=>{pb.open=!mq.matches})})();

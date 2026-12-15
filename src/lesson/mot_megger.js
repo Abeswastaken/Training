@@ -22,7 +22,7 @@ const rig=(R,S,o={})=>{let s=MK.motor(70,170,0.85,{box:true});
  s+=MK.wire(`M${mx+30} ${my+184} C ${mx-60} 330, 260 70, 168 152`,"#c0392b",3)+`<circle cx="168" cy="152" r="5" fill="#c0392b"/>`;
  s+=MK.wire(`M${mx+120} ${my+184} C ${mx+100} 360, 300 360, 250 262`,"#2c3034",3)+`<rect x="242" y="256" width="16" height="10" rx="2" fill="#2c3034"/>`;
  // lifted leads T1 T2 T3
- [0,1,2].forEach(i=>{s+=MK.wire(`M${150+i*14} 146 q ${-30+i*6} -60 ${-60+i*10} -90`,["#2c3034","#c0392b","#2f6fd6"][i],2.4)});
+ [0,1,2].forEach(i=>{s+=MK.wire(`M${150+i*14} 146 q ${-30+i*6} -60 ${-60+i*10} -90`,[MK.COLS.L1,MK.COLS.L2,MK.COLS.L3][i],2.4)});
  s+=K.txt(120,48,"T1, T2, T3 lifted from the drive",{a:"start"});
  if(S.drive)s+=MK.wire("M90 56 H40",'var(--bad)',3)+K.tag(160,92,"STILL LANDED ON THE DRIVE",{fill:"var(--bad)",w:250});
  return s};
