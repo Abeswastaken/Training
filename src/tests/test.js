@@ -1,13 +1,15 @@
+// Split AC simulator: runs each fault and asserts the physics signature (exit 1 on failure)
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:900}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.goto('file://'+process.cwd()+'/full.html');await p.waitForTimeout(500);
+const R={},fails=[],ok=(c,m)=>{if(!c)fails.push(m)};
 const run=async(name,setup,n=1200)=>{const r=await p.evaluate(([setup,n])=>{const sim=window.__rt.SIMS.split;
  sim.sliders.forEach(s=>sim.V[s.k]=s.v);sim.faults.forEach(f=>sim.F[f[0]]=false);const m=setup.meter||'piston';sim.S=sim.init();sim.S.meter=m;sim.S.Troom=setup.room||75;
  Object.assign(sim.V,setup.v||{});(setup.f||[]).forEach(k=>sim.F[k]=true);
  // hold room steady: keep calling
  for(let i=0;i<n&&!sim.S.dead;i++){sim.step(0.5);if(!setup.free){sim.S.Troom=setup.room||75;sim.V.set=60}}
- const S=sim.S;return {Ps:Math.round(S.Ps),Pd:Math.round(S.Pd),sst:Math.round(S.sst),sct:Math.round(S.sct),sh:Math.round(S.sh),sc:Math.round(S.sc),split:Math.round(S.Troom-S.Tsup),Tdis:Math.round(S.Tdis),amps:S.amps.toFixed(1),cap:Math.round(S.cap),comp:S.comp,ice:S.ice.toFixed(2),Tm:Math.round(S.Tm),dead:S.dead,ol:S.ol,hps:S.hps,lps:S.lps,flood:Math.round(S.flood)}},[setup,n]);console.log(name.padEnd(28),JSON.stringify(r))};
+ const S=sim.S;return {Ps:Math.round(S.Ps),Pd:Math.round(S.Pd),sst:Math.round(S.sst),sct:Math.round(S.sct),sh:Math.round(S.sh),sc:Math.round(S.sc),split:Math.round(S.Troom-S.Tsup),Tdis:Math.round(S.Tdis),amps:S.amps.toFixed(1),cap:Math.round(S.cap),comp:S.comp,ice:S.ice.toFixed(2),Tm:Math.round(S.Tm),dead:S.dead,ol:S.ol,hps:S.hps,lps:S.lps,flood:Math.round(S.flood)}},[setup,n]);console.log(name.padEnd(28),JSON.stringify(r));R[name]=r;return r};
 await run('nominal piston',{});
 await run('nominal txv',{meter:'txv'});
 await run('room80 out95',{room:80});
@@ -34,5 +36,26 @@ await run('scn flood',{f:['filter'],v:{charge:140}},8000);
 await run('leak only',{f:['leak']},30000);
 await run('free run normal',{free:1},14400);
 console.log('ERR',errs);
-await p.screenshot({path:'shot.png'});
-await b.close()})();
+const N=R['nominal piston'],T=R['nominal txv'],j=x=>JSON.stringify(x);
+ok(N.Ps>=105&&N.Ps<=135&&N.Pd>=360&&N.Pd<=420,'nominal pressures (R-410A 95°F out: ~118/390 psig) '+j(N));
+ok(N.sh>=4&&N.sh<=14&&N.sc>=6&&N.sc<=14&&N.split>=16&&N.split<=24,'nominal piston SH/SC/split '+j(N));
+ok(T.sh>=7&&T.sh<=13&&T.sc>=8&&T.sc<=14,'nominal TXV SH/SC '+j(T));
+ok(R['out 75'].Pd<N.Pd-50,'cooler day lowers head');
+ok(R['undercharge 80 piston'].sh>15&&R['undercharge 80 piston'].sc<4&&R['undercharge 80 piston'].Ps<N.Ps,'undercharge piston: high SH, low SC, low suction');
+ok(R['undercharge 80 txv'].sc<4,'undercharge TXV: low SC');
+ok(R['overcharge 120 piston'].sh<3&&R['overcharge 120 piston'].sc>15&&R['overcharge 120 piston'].Pd>N.Pd+30,'overcharge piston: low SH, high SC, high head');
+ok(R['overcharge 120 txv'].sc>15&&R['overcharge 120 txv'].sh>=7&&R['overcharge 120 txv'].sh<=13&&R['overcharge 120 txv'].Pd>N.Pd+30,'overcharge TXV: SH held, high SC, high head');
+ok(R['dirty filter piston'].Ps<N.Ps-10&&R['dirty filter piston'].sh<4,'dirty filter piston: low suction, floods');
+ok(R['dirty filter txv'].Ps<N.Ps-10&&R['dirty filter txv'].sh>=7&&R['dirty filter txv'].sh<=13,'dirty filter TXV: low suction, SH held');
+ok(R['blower fail'].Ps<N.Ps-20&&+R['blower fail'].ice>0.5,'blower fail: low suction, coil ices');
+ok(R['dirty cond'].Pd>N.Pd+80&&R['dirty cond'].sc<=N.sc&&+R['dirty cond'].amps>+N.amps,'dirty condenser: high head and amps, SC normal to low '+j(R['dirty cond']));
+for(const k of ['drier piston','drier txv'])ok(R[k].Ps<N.Ps-30&&R[k].sh>15&&R[k].sc>15,k+': low suction, high SH and SC');
+ok(R['worn comp'].Ps>N.Ps+10&&R['worn comp'].Pd<N.Pd-30&&+R['worn comp'].amps<+N.amps,'worn compressor: high suction, low head, low amps');
+ok(R['noncond'].Pd>N.Pd+50&&R['noncond'].sh<N.sh&&Math.abs(R['noncond'].sc-N.sc)<=3,'non-condensables: high head, low SH, normal SC '+j(R['noncond']));
+ok(R['txvShut'].sh>25,'TXV stuck shut: very high SH');ok(R['txvBulb'].sh<3,'TXV lost bulb: overfeeds');
+ok(R['cap'].ol&&!R['cap'].comp,'failed run capacitor: overload trips');
+ok(R['scn fan+hps+ol'].dead==='burn'&&R['scn leak+lps+ol'].dead==='burn'&&R['scn flood'].dead==='slug','failure scenarios end in damage');
+ok(!R['leak only'].comp&&!R['leak only'].dead,'leak only: compressor stops on safety, no damage');ok(!R['free run normal'].dead,'free run normal survives');
+ok(errs.length===0,'page errors '+errs.join(' | '));
+console.log(fails.length?'FAIL\n'+fails.join('\n'):'test.js: split AC checks passed');
+await b.close();process.exit(fails.length?1:0)})();
