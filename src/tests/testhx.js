@@ -37,5 +37,7 @@ for(const r of pr){ok(Math.max(Math.abs(r.h0),Math.abs(r.hN),Math.abs(r.c0),Math
 // shell-and-tube defaults show the typical 5 to 10°F approach the info text gives
 for(const k of ['straight','utube','dwtube']){const a=await p.evaluate(k=>__hx.calc(k).appr,k);ok(a>=5&&a<=10,`${k} default approach ${a.toFixed(1)}°F not 5 to 10`)}
 await p.click('[data-sim="basics"]');await p.screenshot({path:'hx_full.png'});
-await p.setViewportSize({width:390,height:844});await p.waitForTimeout(200);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=392),'no phone overflow');await p.screenshot({path:'hx_phone.png',fullPage:true});
+await p.setViewportSize({width:390,height:844});await p.waitForTimeout(200);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=392),'no phone overflow');
+const fit=await p.evaluate(()=>{const w=document.getElementById('drawWrap'),g=document.querySelector('.hxGraph');return {svg:document.getElementById('hxSvg').getBoundingClientRect().width,wrap:w.clientWidth,sw:w.querySelector('.scroller').scrollWidth,gr:document.getElementById('graph').getBoundingClientRect().width,gw:g.clientWidth}});
+ok(fit.svg<=fit.wrap+1&&fit.sw<=fit.wrap+1&&fit.gr<=fit.gw+1,'phone: drawing and graph fit the width with no sideways scroll '+JSON.stringify(fit));await p.screenshot({path:'hx_phone.png',fullPage:true});
 console.log('FAILS',fails);console.log('ERR',errs);await b.close();if(fails.length||errs.length)process.exit(1)})();
