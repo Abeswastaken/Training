@@ -124,7 +124,7 @@ const INFO={
   pros:["Small for its capacity","Little to fail mechanically"],cons:["No automatic action; needs manual adjustment","A wrong setting wastes steam or waterlogs"],
   uses:"Steady loads only.",fails:"Mis-set rather than failed.",src:["ssd"]}};
 const FAM=[["Mechanical",["ib","ft","ff","ob"]],["Thermostatic",["bp","rad","bm","le"]],["Thermodynamic",["td","imp"]],["Fixed (no moving parts)",["or","ven","lab"]]];
-const CSS=`.taT{font:600 14px var(--display,"Barlow Condensed"),sans-serif;letter-spacing:.07em;fill:#2a3238}.taB{font:700 15px var(--display,"Barlow Condensed"),sans-serif;letter-spacing:.09em}
+const CSS=`.taT{font:600 14px var(--display,"Barlow Condensed"),sans-serif;letter-spacing:.07em;fill:#2a3238}@media (max-width:600px){.taT{font-size:21px;letter-spacing:.02em}}.taB{font:700 15px var(--display,"Barlow Condensed"),sans-serif;letter-spacing:.09em}
 .taPick{display:grid;gap:8px}.taPick h4{margin:6px 0 0;font:600 12px var(--display,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .taBox{background:#eef1f3;border-radius:8px;border:1px solid var(--panel-edge,#c9d0d4)}.taBox svg{display:block;width:100%;height:auto}
 .taStages{display:flex;flex-wrap:wrap;gap:6px}.taStages .btn{font-size:13px}.taStages .btn.on{outline:2px solid var(--brass,#9a6f1f)}
