@@ -64,5 +64,8 @@ function mountMix(el){
  wire(el,upd);REFRESH.push(upd);upd()}
 window.__psy={get ST(){return ST},stateOf:(db,k,v,ft=0)=>PK.at(PK.Palt(ft),()=>stateOf(db,k,v))};
 window.LESSON={id:"psy-tool",sec:"Psychrometrics",secHref:"/",title:"Psychrometric chart",lead:"Plot any air condition, work out what a coil, furnace or humidifier did to the air, and solve mixed air problems, at sea level or at your elevation.",
- tabs:[{id:"point",label:"Chart",mount:mountPoint},{id:"proc",label:"Process",mount:mountProc},{id:"mix",label:"Mixed air",mount:mountMix}],steps:[],tasks:[],sources:[]};
+ tabs:[{id:"point",label:"Chart",mount:mountPoint},{id:"proc",label:"Process",mount:mountProc},{id:"mix",label:"Mixed air",mount:mountMix}],steps:[],tasks:[],sources:[
+ ["PsychroLib: open-source psychrometric functions from ASHRAE Handbook Fundamentals ch. 1 (the same equations this tool uses)","https://github.com/psychrometrics/psychrolib"],
+ ["CaptiveAire Toolbox: Cooling load (1.08 and 0.69 with a density factor for altitude)","https://toolbox.captiveaire.com/cooling/cooling-load"],
+ ["ACHR News: Four steps to determine the correct mixed air temperature","https://www.achrnews.com/articles/142192-four-steps-to-determine-the-correct-mixed-air-temperature"]]};
 })();

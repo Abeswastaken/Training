@@ -1578,7 +1578,7 @@ const steps=[
   math:`<p>Max trip = nameplate FLA × 1.25 (S.F. ≥ 1.15) or × 1.15 (other motors).</p><p>Example: 13.2 A × 1.25 = 16.5 A. A relay that trips at about 115% of its dial, set at 13.2 A, trips near 15.2 A: under the limit.</p><p>If the motor won't start, 430.32(C) allows up to 140% (or 130%) as the next step.</p>`,
   draw:plate},
  {t:"Trip class: how long it allows starting current",
-  body:`<p>A motor draws about <b>6 times FLA</b> while it accelerates. The overload has to let that pass but still catch a stall.</p><p>The <b>trip class</b> is the number of seconds the relay waits at 600% of its setting before it trips:</p><ul><li><b>Class 10</b>: most general motors that start in a few seconds.</li><li><b>Class 20</b>: longer starts, like big fans.</li><li><b>Class 30</b>: heavy loads that take a long time to start.</li></ul><p>Use the lowest class that starts the load reliably. A higher class also lets a stall go on longer.</p>`,
+  body:`<p>A motor draws about <b>6 times FLA</b> while it accelerates. The overload has to let that pass but still catch a stall.</p><p>The <b>trip class</b> is the number of seconds the relay waits at 600% of its setting before it trips:</p><ul><li><b>Class 10</b>: most general motors that start in a few seconds.</li><li><b>Class 20</b>: longer or heavier starts.</li><li><b>Class 30</b>: heavy loads that take a long time to start.</li></ul><p>Use the lowest class that starts the load reliably. A higher class also lets a stall go on longer.</p>`,
   math:`<p>The curves use a simple heating model of the relay: t = τ × ln(m² ÷ (m² − 1.15²)), where m is current ÷ dial setting and the relay never trips below 115%.</p><p>τ is picked so t = 10, 20 or 30 s at m = 6, which is what the class number means.</p>`,
   draw:curves}];
 /* ---------- See it: set an overload ---------- */
@@ -1646,6 +1646,7 @@ $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textConten
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
  L.tabs.forEach(t=>{const sc=document.createElement("section");sc.className="lsPanel";sc.id="tab-"+t.id;sc.hidden=true;sc.innerHTML=`<div id="tb-${t.id}"></div>`;$("lsMain").appendChild(sc)});
+ if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul>`;$("lsMain").appendChild(sc)}
  if(!L.tabs.some(t=>t.id===ST.tab))ST.tab=L.tabs[0].id}
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
@@ -1670,9 +1671,10 @@ document.addEventListener("click",e=>{const t=e.target;
  const d=t.closest("[data-ldot]");if(d){showStep(+d.dataset.ldot);return}
  if(t.id==="lsBack")showStep(ST.step-1);
  if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");window.scrollTo({top:0})}else showStep(ST.step+1)}
- if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("ls-theme",r.dataset.theme)}catch(_){}}});
+ if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(_){}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
 document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight")showStep(ST.step+1);if(e.key==="ArrowLeft")showStep(ST.step-1)});
-try{const t=localStorage.getItem("ls-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 if(!L.tabs)showStep(ST.step);showTab(ST.tab);
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

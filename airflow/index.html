@@ -177,6 +177,10 @@ details .group{gap:10px}
 .lblS{font-family:var(--display);font-size:11px;font-weight:600;letter-spacing:.05em;fill:var(--muted);text-transform:uppercase}
 .st{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .gface{fill:var(--paper);stroke:var(--line);stroke-width:2}
+
+.wiH{paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+:root[data-theme="dark"] .wiCold{fill:#6fb3e8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wiCold{fill:#6fb3e8}}
 .cht{font-family:var(--body);font-size:9px}.cht:not([fill]){fill:var(--muted)}.cht.onm{fill:#353d42}.vmeter{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;font-size:13px}.vmeter select{flex:1;min-width:0;max-width:100%;font:13px var(--body);padding:6px;border-radius:5px;border:1px solid var(--panel-edge);background:var(--paper);color:var(--ink);min-height:36px}.vmeter output{font-family:var(--mono);font-size:17px;background:#b9c7a8;color:#111;padding:4px 10px;border-radius:4px;min-width:120px;text-align:right;text-transform:none;letter-spacing:0}</style>
 <style>.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
 </head>
@@ -1350,7 +1354,7 @@ function aCoil(cfm,Tin,Win,odt,ua){
 // fan and system curve chart and psychrometric chart, drawn into the SVG
 const FC={x0:548,x1:782,y0:206,y1:42,qmax:2000,pmax:1.4};
 const fcX=q=>FC.x0+(FC.x1-FC.x0)*q/FC.qmax,fcY=s=>FC.y0-(FC.y0-FC.y1)*s/FC.pmax;
-const PC={x0:548,x1:782,y0:446,y1:282,tmin:30,tmax:110,wmax:0.022};
+const PC={x0:548,x1:772,y0:438,y1:282,tmin:30,tmax:110,wmax:0.022};
 const pcX=T=>PC.x0+(PC.x1-PC.x0)*(T-PC.tmin)/(PC.tmax-PC.tmin),pcY=W=>PC.y0-(PC.y0-PC.y1)*W/PC.wmax;
 function aCharts(p){
  const fg=[];for(let q=0;q<=2000;q+=500)fg.push(`<line x1="${fcX(q)}" y1="${FC.y0}" x2="${fcX(q)}" y2="${FC.y1}" stroke="var(--line)" stroke-width=".4"/><text class="cht" x="${fcX(q)}" y="${FC.y0+11}" text-anchor="middle">${q}</text>`);
@@ -1363,7 +1367,7 @@ function aCharts(p){
  <rect class="hl" x="508" y="18" width="286" height="214" rx="6" fill="var(--paper)" stroke="var(--panel-edge)"/>
  <text class="lblS" x="516" y="32">Blower curve vs system curve</text>
  ${fg.join("")}
- <text class="cht" x="${(FC.x0+FC.x1)/2}" y="${FC.y0+22}" text-anchor="middle">CFM</text><text class="cht" x="514" y="${FC.y1-4}">in. w.c.</text>
+ <text class="cht" x="${(FC.x0+FC.x1)/2}" y="${FC.y0+22}" text-anchor="middle">CFM</text><text class="cht" x="519" y="${(FC.y0+FC.y1)/2}" text-anchor="middle" transform="rotate(-90 519 ${(FC.y0+FC.y1)/2})">in. w.c.</text>
  <line x1="${FC.x0}" y1="${fcY(0.5)}" x2="${FC.x1}" y2="${fcY(0.5)}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="4 3"/><text class="cht" x="${FC.x1-2}" y="${fcY(0.5)-3}" text-anchor="end" fill="var(--warn)">rated 0.5"</text>
  <polyline id="${p}fanCurve" fill="none" stroke="var(--cold)" stroke-width="2"/>
  <polyline id="${p}sysCurve" fill="none" stroke="var(--hot)" stroke-width="2"/>
@@ -1377,8 +1381,8 @@ function aCharts(p){
  ${pg.join("")}
  <polyline points="${curve(1)}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
  <polyline points="${curve(0.5)}" fill="none" stroke="var(--muted)" stroke-width=".9" stroke-dasharray="3 2"/><text class="cht" x="${pcX(98)}" y="${pcY(PSY.Wrh(98,0.5))-3}" fill="var(--muted)">50%</text>
- <text class="cht" x="${pcX(58)}" y="${pcY(PSY.Ws(62))}" fill="var(--ink)">100%</text>
- <text class="cht" x="${(PC.x0+PC.x1)/2}" y="${PC.y0+22}" text-anchor="middle">dry bulb °F</text>
+ <text class="cht" x="${pcX(64)-5}" y="${pcY(PSY.Ws(64))}" text-anchor="end" fill="var(--ink)">100%</text>
+ <text class="cht" x="${(PC.x0+PC.x1)/2}" y="${PC.y0+21}" text-anchor="middle">dry bulb °F</text>
  <line id="${p}pLine" stroke="var(--cold)" stroke-width="2" stroke-dasharray="4 2"/>
  <line id="${p}pAdp" stroke="var(--cold)" stroke-width="1" stroke-dasharray="1 3"/>
  <circle id="${p}pRet" r="4.5" fill="var(--hot)"/><circle id="${p}pSup" r="4.5" fill="var(--cold)"/><circle id="${p}pOut" r="3.5" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
@@ -1453,9 +1457,9 @@ ${duct("M164 441 H200",30)}
 ${flow("M235 362 V314 H484","fPl",4)}
 <!-- test ports -->
 <g class="part" data-p="ports" tabindex="0">
- ${[[134,448,"P1"],[184,441,"P2"],[276,366,"P3"],[276,322,"P4"]].map(([x,y,l])=>`<circle class="hl" cx="${x}" cy="${y}" r="4" fill="#ffd34d" stroke="#6b5200"/><text class="cht${l!=="P3"?" onm":""}" x="${x+ (x>200?7:-2)}" y="${y-7}" ${x>200?"":'text-anchor="end"'} font-weight="600">${l}</text>`).join("")}
- <text id="${p}pv1" class="cht" x="128" y="430" text-anchor="middle"></text><text id="${p}pv2" class="cht" x="186" y="420" text-anchor="middle"></text>
- <text id="${p}pv3" class="cht" x="282" y="378"></text><text id="${p}pv4" class="cht" x="282" y="334"></text>
+ ${[[134,448,"P1"],[184,441,"P2"],[276,366,"P3"],[276,322,"P4"]].map(([x,y,l])=>`<circle class="hl" cx="${x}" cy="${y}" r="4" fill="#ffd34d" stroke="#6b5200"/>`+(l==="P1"?`<path d="M134 444 V430" stroke="var(--muted)" stroke-width=".8"/><text class="cht" x="131" y="425" text-anchor="end" font-weight="600">P1</text>`:`<text class="cht${l!=="P3"?" onm":""}" x="${x+ (x>200?7:-2)}" y="${y-7}" ${x>200?"":'text-anchor="end"'} font-weight="600">${l}</text>`)).join("")}
+ <text id="${p}pv1" class="cht" x="136" y="425"></text><text id="${p}pv2" class="cht" x="186" y="420" text-anchor="middle"></text>
+ <text id="${p}pv3" class="cht" x="298" y="359"></text><text id="${p}pv4" class="cht" x="282" y="334"></text>
  <rect x="40" y="336" width="92" height="64" rx="7" fill="#f2b632" stroke="#7a5600"/><rect x="48" y="344" width="76" height="28" rx="3" fill="url(#zLcd)" stroke="#6e7f71"/>
  <text id="${p}mano" x="86" y="364" text-anchor="middle" font-family="var(--mono)" font-size="15" fill="#1f2a22">0.00</text>
  <text class="cht" x="86" y="384" text-anchor="middle" fill="#3a2a00" font-weight="600">TESP in. w.c.</text><text class="cht" x="86" y="394" text-anchor="middle" fill="#3a2a00">|P2| + P3</text>
@@ -1479,9 +1483,9 @@ const AIR={id:"air",p:"a_",name:"Airflow and ducts",svg:aSvg("a_"),lamps:ALAMP,t
   {k:"d1",l:"Damper: Kitchen",u:"%",min:10,max:100,step:5,v:100,more:1},
   {k:"d2",l:"Damper: Bed 1",u:"%",min:10,max:100,step:5,v:100,more:1},
   {k:"d3",l:"Damper: Bed 2",u:"%",min:10,max:100,step:5,v:100,more:1},
-  {k:"lat",l:"Indoor moisture (people, cooking, showers)",u:" lb/day",min:5,max:40,step:1,v:15,n:[8,20],note:"A family of four adds roughly 15–20 lb of water a day.",more:1}],
+  {k:"lat",l:"Indoor moisture (people, cooking, showers)",u:" lb/day",min:5,max:40,step:1,v:15,n:[8,20],note:"Rough typical figure: a family of four adds something like 15–20 lb of water a day. It varies a lot with cooking, showers and drying clothes indoors.",more:1}],
  faults:[["filterDirty","Filter loaded with dust"],["coilDirty","Evaporator coil fouled"],["wheelDirty","Blower wheel caked with dirt"],["capWeak","PSC run capacitor weak"],["wrongTap","Cooling wired to the low speed tap"],
-  ["ecmSet","ECM set up for a 2-ton unit"],["returnBlock","Return grille blocked (furniture, closed door)"],["crushed","Flex duct to Bed 2 crushed in the attic"],["disc","Bed 1 branch disconnected in the attic"],
+  ["ecmSet","ECM set up for a 2-ton unit (ECM blower only)"],["returnBlock","Return grille blocked (furniture, closed door)"],["crushed","Flex duct to Bed 2 crushed in the attic"],["disc","Bed 1 branch disconnected in the attic"],
   ["closedRegs","Homeowner closed the bedroom registers"],["supplyLeak","Supply trunk joints leaking into the attic"],["returnLeak","Return duct leaking attic air in"]],
  hidden:[],
  scenarios:[{l:"Iced coil: loaded filter, small return, 68°F setpoint on a mild night",f:["filterDirty"],v:{ret:12,set:68,merv:11,out:78},speed:60},
@@ -1489,7 +1493,7 @@ const AIR={id:"air",p:"a_",name:"Airflow and ducts",svg:aSvg("a_"),lamps:ALAMP,t
   {l:"Cool but clammy: ECM at 450 CFM/ton, muggy day, leaky return",f:["returnLeak"],v:{cpt:450,dew:72},s:{motor:"ecm"},speed:60},
   {l:"Furnace cycling on its high limit: loaded MERV 13 filter, small return",f:["filterDirty"],v:{ret:11,merv:13,out:15,set:72},s:{mode:"heat"},speed:60}],
  svcS:{},
- startMsg(){return `3-ton system started in ${this.S.mode} mode. Rooms ${this.S.T[0].toFixed(0)}°F, outdoors ${this.V.out}°F. Blower: ${this.S.motor==="ecm"?"ECM":"PSC"}.`},
+ startMsg(){return `3-ton system started in ${this.S.mode} mode. Rooms ${this.S.T[0].toFixed(0)}°F, outdoors ${this.V.out}°F. Blower: ${this.S.motor==="ecm"?"ECM":"PSC"}. This house starts with a 16 in. return, smaller than the 18 in. Manual D calls for, so TESP opens at about 0.56 in. w.c., over the 0.5 rating: try a bigger return.`},
  parts:{
   filt:{n:"Filter rack",s:"Catches dust before the blower and coil.",w:"A 16×25 filter in a rack beside the furnace. A 1-inch pleated MERV 8 drops about 0.10 in. w.c. at 1200 CFM; MERV 13 about twice that. A 4-inch media filter has much more surface and drops about half as much.",
    y:"Everything the blower moves passes through it, so its drop comes straight out of the blower's static budget. Read P1 and P2: the difference is the filter drop.",
@@ -1500,7 +1504,7 @@ const AIR={id:"air",p:"a_",name:"Airflow and ducts",svg:aSvg("a_"),lamps:ALAMP,t
   furn:{n:"Furnace",s:`${FURN_IN/1000},000 Btu/h input, ${Math.round(FURN_EFF*100)}% efficient.`,w:"An upflow gas furnace. The blower sits below the heat exchanger and pushes air up through it and the coil.",
    y:"Temperature rise method: output Btu/h ÷ (1.08 × rise) = CFM. The nameplate gives an allowed rise range (this one 35–65°F). Rise over the range means low airflow.",
    f:"Low airflow in heating: the rise climbs past the nameplate range and the high limit opens the burner circuit. Repeated limit trips crack heat exchangers.",src:["heq"],faults:[]},
-  ecoil:{n:"Evaporator coil",s:"Cased A-coil on top of the furnace.",w:"Copper tubes and aluminum fins. Dry it drops about 0.20\" at 1200 CFM; wet with condensate about 20% more.",
+  ecoil:{n:"Evaporator coil",s:"Cased A-coil on top of the furnace.",w:"Copper tubes and aluminum fins. Dry it drops about 0.20\" at 1200 CFM; wet with condensate this trainer adds about 20% (typical; measureQuick gives 0.10–0.25\" for a clean coil).",
    y:"It cools and dries the air. The split (return minus supply dry bulb) is usually 18–22°F at normal indoor humidity. Lower airflow makes a colder coil and more moisture removal; higher airflow the reverse.",
    f:"A fouled coil adds static and loses capacity. With low airflow or a cool house the coil drops below 32°F and frost builds, which cuts airflow more until the coil is a block of ice. Thaw it fully (fan on, cooling off) and fix the airflow.",src:["mqcpt","cptEV","mqdrop"],faults:["coilDirty"]},
   plen:{n:"Supply plenum",s:"Box on top of the coil feeding the trunk.",w:"Sheet metal. P3 is drilled between the furnace and the coil, P4 above the coil.",y:"P3 minus P4 is the coil drop. P3 is the supply half of the furnace's external static, since the add-on coil is outside the furnace's rating.",f:"",src:["nci"],faults:[]},
@@ -1516,7 +1520,7 @@ const AIR={id:"air",p:"a_",name:"Airflow and ducts",svg:aSvg("a_"),lamps:ALAMP,t
    y:"P1: return before the filter. P2: between filter and blower. P3: between furnace and coil. P4: above the coil. Furnace TESP = |P2| + P3. Filter drop = P1 − P2 (−0.12 and −0.24 means 0.12\"). Coil drop = P3 − P4.",
    f:"Most residential equipment is rated for 0.5\". 0.5–0.7\" is over the limit, above 0.7\" is badly restricted. If the only supply port is above the coil, add the coil drop.",src:["mqtesp","nci"],faults:[]},
   tstat:{n:"Thermostat",s:"In the hallway by the kitchen.",w:"",y:"It reads roughly the house average, so one starved room can be miserable while the thermostat is satisfied.",f:"",src:[],faults:[]},
-  attic:{n:"Attic",s:"Where the ducts live.",w:"On a 95°F day the attic runs about 25°F hotter. Its moisture follows the outdoors.",y:"Even insulated ducts pick up some heat. Leaks are worse: supply leaks waste cooling, return leaks bring attic air straight into the system.",f:"",src:[],faults:[]},
+  attic:{n:"Attic",s:"Where the ducts live.",w:"On a 95°F day this trainer runs the attic about 25°F hotter than outdoors, a typical figure: real attics vary a lot with roof color, venting and insulation. Its moisture follows the outdoors.",y:"Even insulated ducts pick up some heat. Leaks are worse: supply leaks waste cooling, return leaks bring attic air straight into the system.",f:"",src:[],faults:[]},
   rooms:{n:"Rooms",s:"Four rooms with design airflows.",w:"Design CFM comes from each room's load (Manual J) and adds up to 1200 CFM for 3 tons.",y:"Each room's number above the register is what a flow hood would read.",f:"",src:["mqcpt"],faults:[]},
   fanchart:{n:"Blower and system curves",s:"Where the airflow comes from.",w:"Blue: the blower's curve at its current speed (static it can make at each CFM). Red: this duct system's curve, static = K × CFM². The dot is where they cross.",
    y:"A restriction makes the red curve steeper and the dot slides up and left: more static, less air. A faster tap or an ECM raises the blue curve. Fan law 2: double the airflow and static goes up four times.",f:"",src:["fanlaw","ecm"],faults:[]},
@@ -1687,6 +1691,76 @@ AIR.ill={
  rooms:`<rect x="10" y="20" width="140" height="80" fill="${WH}" stroke="${K}" stroke-width="1.6"/>${[45,80,115].map(x=>`<line x1="${x}" y1="20" x2="${x}" y2="100" stroke="${K}" stroke-width="1.2"/>`).join("")}${[["LIVING",420],["KITCHEN",260],["BED 1",280],["BED 2",240]].map((r,i)=>`${label(27.5+i*35,52,r[0],K,6)}${label(27.5+i*35,66,r[1],BL,8)}`).join("")}${label(80,14,"DESIGN CFM PER ROOM (MANUAL J)",K,6)}${label(80,114,"420 + 260 + 280 + 240 = 1200 CFM",K,6)}`,
  fanchart:`<path d="M24 10 V96 H150" fill="none" stroke="${K}" stroke-width="1.2"/><path d="M26 22 C70 26 110 50 140 92" fill="none" stroke="#2f6fd6" stroke-width="2.4"/><path d="M26 95 C70 90 110 60 146 20" fill="none" stroke="#c0281c" stroke-width="2.4"/><circle cx="104" cy="54" r="4" fill="${WH}" stroke="${K}"/>${label(56,22,"blower",BL,7)}${label(126,30,"ducts",RD,7)}${label(88,108,"CFM →",K,7)}<text x="14" y="60" font-size="7" font-family="sans-serif" font-weight="600" fill="${K}" transform="rotate(-90 14 60)">STATIC</text>${label(126,62,"operating point",K,6)}`,
  psychart:`<path d="M20 100 H150 V14" fill="none" stroke="${K}" stroke-width="1.2"/><path d="M20 98 C60 92 100 70 130 14" fill="none" stroke="${K}" stroke-width="1.6"/><path d="M20 99 C70 96 110 84 150 60" fill="none" stroke="#9aa3aa" stroke-dasharray="3 3"/><circle cx="66" cy="78" r="4" fill="#2f6fd6"/><circle cx="110" cy="72" r="4" fill="#c0281c"/><path d="M106 72 L70 78" stroke="${K}" stroke-dasharray="3 2"/>${label(56,70,"supply",BL,6)}${label(120,64,"return",RD,6)}${label(98,36,"saturation",K,6)}${label(85,112,"DRY BULB →",K,7)}${label(150,10,"grains",K,6)}`
+};
+
+// Big Parts-card drawings (340x250, realistic kit from real.js) for the chart parts and the rooms.
+// Numbers are the trainer's default state: high tap, 16 in. return, 1,190 CFM at 0.56 in. w.c.
+const aT=(x,y,t,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||"middle"}" font-family="IBM Plex Sans,sans-serif" font-size="${o.s||8.5}" font-weight="${o.w||500}" fill="${o.c||"#4a5257"}"${o.h===0?"":` stroke="#fff" stroke-width="2.6" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round"`}${o.r?` transform="rotate(${o.r} ${x} ${y})"`:""}>${t}</text>`;
+// clipboard: hardboard with a chrome clip, white sheet on it
+const aBoard=(x,y,w,h)=>`${rSh(x+w/2+4,y+h+5,w*.55,7)}${rBox(x,y,w,h,8,"tan",{r:5,grain:true})}<rect x="${x+9}" y="${y+21}" width="${w-16}" height="${h-27}" fill="#000" opacity=".2" filter="url(#zSoft)"/><rect x="${x+8}" y="${y+18}" width="${w-16}" height="${h-26}" fill="#fbfaf4"/>${rBox(x+w/2-30,y-6,60,20,5,"chrome",{r:4})}${rBolt(x+w/2-20,y+4,2.6)}${rBolt(x+w/2+20,y+4,2.6)}`;
+const aGrid=(X,Y,x0,x1,y0,y1,xs,ys,xf=v=>v,yf=v=>v,yRight)=>{let s="";
+ for(const v of xs)s+=`<line x1="${X(v)}" y1="${y0}" x2="${X(v)}" y2="${y1}" stroke="#d3d8d6" stroke-width=".7"/>${aT(X(v),y0+11,xf(v))}`;
+ for(const v of ys)s+=`<line x1="${x0}" y1="${Y(v)}" x2="${x1}" y2="${Y(v)}" stroke="#d3d8d6" stroke-width=".7"/>${yRight?aT(x1+3,Y(v)+3,yf(v),{a:"start"}):aT(x0-4,Y(v)+3,yf(v),{a:"end"})}`;
+ return s+`<path d="M${x0} ${y1} V${y0} H${x1}" fill="none" stroke="#2a3135" stroke-width="1.1"/>`};
+const aPoly=pts=>pts.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ");
+AIR.illL={
+fanchart:(()=>{const x0=60,x1=206,y0=190,y1=68,X=q=>x0+(x1-x0)*q/2000,Y=s=>y0-(y0-y1)*s/1.4;
+ const s0=AFAN.s0,b=AFAN.b,K=3.98e-7,q0=Math.sqrt(s0/(b+K)),sp0=K*q0*q0;
+ const fan=[],sys=[];for(let q=0;q<=2000;q+=40){const s=s0-b*q*q;if(s>=0)fan.push([X(q),Y(s)]);const t=K*q*q;if(t<=1.4)sys.push([X(q),Y(t)])}
+ return `${aBoard(10,24,214,222)}
+ ${aT(117,59,"BLOWER CURVE vs DUCT CURVE",{s:9,w:700,c:"#2a3135"})}
+ ${aGrid(X,Y,x0,x1,y0,y1,[0,500,1000,1500,2000],[0,.2,.4,.6,.8,1,1.2,1.4],v=>v,v=>v.toFixed(1))}
+ <line x1="${x0}" y1="${Y(.5)}" x2="${x1}" y2="${Y(.5)}" stroke="#c98a12" stroke-width="1.2" stroke-dasharray="4 3"/>${aT(X(120),Y(.5)-3,"rated 0.5 in. w.c.",{a:"start",c:"#8a5a00",s:8,w:600})}
+ <polyline points="${aPoly(fan)}" fill="none" stroke="#2f6fd6" stroke-width="2.4"/><polyline points="${aPoly(sys)}" fill="none" stroke="#c0281c" stroke-width="2.4"/>
+ <circle cx="${X(q0)}" cy="${Y(sp0)}" r="4.5" fill="#fbfaf4" stroke="#2a3135" stroke-width="1.8"/>
+ <path d="M${X(q0)+3} ${Y(sp0)+3} L${X(1720)} ${Y(.3)}" stroke="#2a3135" stroke-width=".9"/>${aT(X(1760),Y(.3)+9,"operating",{s:8.5,w:700,c:"#2a3135"})}${aT(X(1760),Y(.3)+19,"point",{s:8.5,w:700,c:"#2a3135"})}
+ ${aT(117,y0+22,"Airflow, CFM",{s:8.5,w:600,c:"#2a3135"})}${aT(30,(y0+y1)/2,"Static, in. w.c.",{s:8.5,w:600,c:"#2a3135",r:-90})}
+ ${aT(x0,y0+36,"blue: blower, high tap",{s:8.5,w:700,c:"#2f6fd6",a:"start"})}${aT(x1,y0+36,"red: ducts",{s:8.5,w:700,c:"#c0281c",a:"end"})}
+ ${rSh(286,206,46,6)}${rBox(250,80,64,118,12,"yel",{r:10})}<rect x="257" y="88" width="50" height="102" rx="7" fill="url(#r_blackF)"/>
+ ${rLcd(262,96,40,36,["0.56","in. w.c."],13)}
+ ${[[270,150],[294,150],[270,172],[294,172]].map(([x,y])=>`<rect x="${x-9}" y="${y-7}" width="18" height="14" rx="5" fill="url(#r_paintF)"/>`).join("")}
+ ${rCylV(268,68,82,4,"chrome",{ry:1.4})}${rCylV(296,68,82,4,"chrome",{ry:1.4})}
+ ${rHose("M268 68 C268 46 300 36 340 36","#cfe3ea",3.2)}${rHose("M296 68 C296 54 318 50 340 50","#c0281c",3.2)}
+ ${aT(336,14,"Hoses to P2 (after the filter)",{a:"end",s:9,w:600,c:"#2a3135"})}${aT(336,26,"and P3 (supply plenum)",{a:"end",s:9,w:600,c:"#2a3135"})}
+ ${aT(284,224,"TESP = the dot's height",{s:9.5,w:600,c:"#2a3135"})}${aT(284,238,"1,190 CFM at 0.56 in. w.c.",{s:9,w:600,c:"#2a3135"})}`})(),
+psychart:(()=>{const x0=36,x1=184,y0=204,y1=66,gmax=140,X=T=>x0+(x1-x0)*(T-40)/60,Y=g=>y0-(y0-y1)*g/gmax;
+ const sat=[],h50=[];for(let T=40;T<=100;T+=1){const g=PSY.Ws(T)*7000;if(g<=gmax)sat.push([X(T),Y(g)]);const h=PSY.Wrh(T,.5)*7000;if(h<=gmax)h50.push([X(T),Y(h)])}
+ const R=[76.7,64.5],Sp=[55.0,58.6],ws=Sp[1]/7000,wb=PSY.wb(Sp[0],ws),rh=PSY.rh(Sp[0],ws)*100;
+ return `${aBoard(10,24,214,222)}
+ ${aT(104,58,"PSYCHROMETRIC CHART (SEA LEVEL)",{s:9,w:700,c:"#2a3135"})}
+ ${aGrid(X,Y,x0,x1,y0,y1,[40,50,60,70,80,90,100],[0,20,40,60,80,100,120,140],v=>v,v=>v,true)}
+ <polyline points="${aPoly(sat)}" fill="none" stroke="#2a3135" stroke-width="2"/><polyline points="${aPoly(h50)}" fill="none" stroke="#7d868c" stroke-width="1.2" stroke-dasharray="4 3"/>
+ ${aT(X(58),Y(106),"100% RH",{s:8,w:700,c:"#2a3135",a:"end"})}${aT(X(88),Y(PSY.Wrh(88,.5)*7000)+2,"50% RH",{s:8,a:"start"})}
+ <path d="M${X(R[0])} ${Y(R[1])} L${X(Sp[0])+5} ${Y(Sp[1])+.4}" stroke="#2f6fd6" stroke-width="1.8" stroke-dasharray="4 2"/>
+ <circle cx="${X(R[0])}" cy="${Y(R[1])}" r="4.5" fill="#c0281c" stroke="#fff"/><circle cx="${X(Sp[0])}" cy="${Y(Sp[1])}" r="4.5" fill="#2f6fd6" stroke="#fff"/>
+ ${aT(X(R[0])+7,Y(R[1])+3,"Return",{s:8,w:700,c:"#a01e14",a:"start"})}${aT(X(R[0])+7,Y(R[1])+13,"77°F, 64 gr",{s:8,w:700,c:"#a01e14",a:"start"})}${aT(X(52),Y(Sp[1])+14,"Supply 55°F, 59 gr",{s:8,w:700,c:"#1f56b0",a:"start"})}${aT(X(59),Y(27),"coil line: cooler and drier",{s:8,w:600,c:"#1f56b0",a:"start"})}
+ ${aT(113,y0+23,"Dry bulb, °F",{s:8.5,w:600,c:"#2a3135"})}${aT(x1+20,y1-8,"gr/lb",{s:8,w:600,c:"#2a3135"})}
+ ${rSh(286,228,44,6)}${rBox(254,96,58,124,10,"blue",{r:12})}<rect x="260" y="104" width="46" height="108" rx="8" fill="url(#r_blackF)"/>
+ ${rLcd(264,112,38,58,[Sp[0].toFixed(1)+"°F","WB "+wb.toFixed(1),Math.round(rh)+"% RH"],10)}
+ ${[[274,186],[292,186]].map(([x,y])=>`<rect x="${x-8}" y="${y-7}" width="16" height="14" rx="5" fill="url(#r_paintF)"/>`).join("")}
+ ${rCylV(283,14,96,3,"chrome",{ry:1})}${rCylV(283,26,36,4.5,"black",{ry:1.4})}
+ ${rBox(236,8,104,16,6,"galv",{r:1})}${aT(250,20,"supply duct",{a:"start",s:8,w:600,c:"#2a3135"})}
+ ${aT(292,58,"Probe in",{a:"start",s:9,w:600,c:"#2a3135"})}${aT(292,70,"the supply",{a:"start",s:9,w:600,c:"#2a3135"})}
+ ${aT(283,240,"Digital psychrometer",{s:9.5,w:600,c:"#2a3135"})}`})(),
+rooms:(()=>{const rm=[[16,112,"Living",420,42],[112,186,"Kitchen",260,149],[186,256,"Bed 1",280,221],[256,326,"Bed 2",240,291]];
+ const cy=92,fy=204,dx=10,dy=-7;
+ return `${rSh(171,226,166,8)}
+ <path d="M0 ${cy-4} L171 4 L342 ${cy-4} Z" fill="#7d6a52" filter="url(#rGrain)"/><path d="M0 ${cy-4} L171 4 L342 ${cy-4}" fill="none" stroke="#4a3a2a" stroke-width="3"/><path d="M16 ${cy-6} L171 14 L326 ${cy-6} Z" fill="#3a2f26"/>
+ <rect x="18" y="${cy-14}" width="306" height="9" fill="#e4d29c" filter="url(#rGrain)"/>
+ ${rCylH(38,296,cy-22,6,"galv",{grain:true})}<rect x="38" y="${cy-28}" width="258" height="12" fill="#e8d9a8" opacity=".35"/><ellipse cx="38" cy="${cy-22}" rx="2" ry="6" fill="url(#r_galvV)"/>
+ ${rm.map(r=>{const m=r[4];return `<path d="M${m} ${cy-17} V${cy-4}" stroke="#6d757b" stroke-width="7"/><path d="M${m} ${cy-17} V${cy-4}" stroke="#b9c0c4" stroke-width="5" stroke-dasharray="1.5 2"/>`}).join("")}
+ <path d="M16 ${cy} H326 L${326+dx} ${cy+dy} H${16+dx} Z" fill="#cfc6b4"/>
+ ${rm.map(([a,b2],i)=>`<rect x="${a}" y="${cy}" width="${b2-a}" height="${fy-cy}" fill="${["#efe6d6","#e9eee6","#ece4ea","#e6ebef"][i]}"/><path d="M${a} ${cy} L${a+dx} ${cy+dy} V${fy+dy} L${a} ${fy}" fill="#000" opacity=".06"/>`).join("")}
+ ${rm.slice(1).map(([a])=>`<rect x="${a-3}" y="${cy}" width="6" height="${fy-cy}" fill="#d9cdb6" stroke="#a89a85" stroke-width=".8"/><rect x="${a-2}" y="${fy-46}" width="4" height="46" fill="#bfb29a" opacity=".7"/>`).join("")}
+ <path d="M16 ${fy} H326 L${326+dx} ${fy+dy} H${16+dx} Z" fill="#b48a5a" filter="url(#rGrain)"/><rect x="12" y="${fy}" width="318" height="12" fill="url(#zBrick)"/>
+ <rect x="10" y="${cy}" width="7" height="${fy-cy}" fill="#d9cdb6" stroke="#a89a85"/><rect x="325" y="${cy}" width="7" height="${fy-cy}" fill="#d9cdb6" stroke="#a89a85"/>
+ ${rm.map(([a,b2,n,d,m],i)=>{const c=i?(a+b2)/2:90;return `<rect x="${m-12}" y="${cy}" width="24" height="4" fill="#f4f4f0" stroke="#7d868c" stroke-width=".6"/>${i?[-7,0,7].map(o=>`<path d="M${m+o} ${cy+6} q${o*.6} 10 ${o*1.3} 20" fill="none" stroke="#2f6fd6" stroke-width="1.5" stroke-dasharray="3 2"/>`).join(""):""}${aT(c,cy+46,n.toUpperCase(),{s:9,w:700,c:"#2a3135"})}${aT(c,cy+58,"design",{s:8})}${aT(c,cy+69,d+" CFM",{s:8.5,w:600,c:"#1f56b0"})}`}).join("")}
+ <path d="M22 ${cy+4} H62 L52 ${cy+48} H32 Z" fill="#30363a" opacity=".92"/><path d="M26 ${cy+6} H58" stroke="#5a6266" stroke-width="2"/>
+ ${rBox(28,cy+48,28,22,5,"black",{r:3})}${rLcd(31,cy+52,22,12,["422"],8)}${rCylV(42,cy+70,fy-2,2,"al",{top:false})}
+ ${rL(54,cy+62,70,cy+84,58,cy+98,"Flow hood: 422 CFM")}
+ ${aT(171,cy-40,"ATTIC: TRUNK AND BRANCHES",{s:8.5,w:700,c:"#efe6d6",h:0})}
+ ${aT(171,236,"420 + 260 + 280 + 240 = 1,200 CFM design (3 tons × 400)",{s:9.5,w:600,c:"#2a3135"})}
+ ${aT(171,247,"The flow hood reads what each room really gets",{s:8.5})}`})()
 };
 
 const SIMS={air:AIR};
@@ -2060,7 +2134,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,.part");i
     case "clearF":if(cur.call&&!cur.call.done)svcGiveUp(cur);cur.mystery=null;cur.revealed=null;cur.faults.forEach(f=>setFault(cur,f[0],false));syncFaults();break;
     case "run":if(cur.S.dead)break;running=!running;t.textContent=running?"Pause":"Run";break;
     case "restart":case "boomReset":reset(cur);running=true;$("run").textContent="Pause";break;
-    case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("at-theme",r.dataset.theme)}catch(e){}break}
+    case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}break}
     case "sheetX":closeSheet();break;
   }
 });
@@ -2069,7 +2143,7 @@ document.addEventListener("change",e=>{const i=e.target;if(i.id==="speed"){speed
   if(i.dataset&&i.dataset.k){const s=cur.sliders.find(x=>x.k===i.dataset.k);log(cur,`${s.l} set to ${Math.round(cur.V[s.k])}${s.u}${outside(cur,s)?" (outside normal range)":""}.`,outside(cur,s)?"w":"")}});
 document.addEventListener("input",e=>{const i=e.target;if(i.dataset&&i.dataset.k){const k=i.dataset.k,s=cur.sliders.find(x=>x.k===k);cur.V[k]=+i.value;$("o_"+k).textContent=i.value+s.u;cur.sliders.forEach(x=>markRow(cur,x));cur.onSlider&&cur.onSlider(k)}});
 
-try{const t=localStorage.getItem("at-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("at-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 let startTab="controls";try{startTab=localStorage.getItem("at-tab")||"controls"}catch(e){}
 let startSim="air";try{startSim=localStorage.getItem("at-sim")||"split"}catch(e){}
 cur=SIMS[startSim]||AIR;switchSim(cur.id);showTab(startTab);setSpeed(10);

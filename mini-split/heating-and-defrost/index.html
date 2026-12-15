@@ -1534,7 +1534,9 @@ MS.solve=S=>{const n=S.ref,heat=S.mode==="heat"&&!S.defrost,act=[];for(let i=0;i
  // heat moved in each zone (Btu/h); the defrost cycle pulls a little heat from the rooms
  R.qH=Array(4).fill(0);if(!S.defrost){const qq=heat?Q+W:Q;fed.forEach(i=>{R.qH[i]=qq/fed.length})}
  return R};
-MS.sense=(S,R)=>{const f=S.fault,heat=S.mode==="heat"&&!S.defrost;return {room:S.tin.map(t=>t-(f==="thermRoom"?6:0)),coilIn:f==="thermCoil"?null:R.off?S.tin[0]:heat?R.Tc-6:R.Te+3,coilOut:R.off?S.tout:heat?R.Te+2:R.Tc-6,dis:R.off?S.tout:R.T2,amb:S.tout,
+MS.sense=(S,R)=>{const f=S.fault,heat=S.mode==="heat"&&!S.defrost;// indoor coil sensor on each head: cold (or hot) only on the heads that actually get refrigerant
+ const coilH=S.tin.map((t,i)=>f==="thermCoil"&&i===0?null:R.off||!((R.fed||[]).includes(i)||S.defrost&&i<S.heads)?t:heat?R.Tc-6:R.Te+3);
+ return {room:S.tin.map(t=>t-(f==="thermRoom"?6:0)),coilH,coilIn:coilH[0],coilOut:R.off?S.tout:heat?R.Te+2:R.Tc-6,dis:R.off?S.tout:R.T2,amb:S.tout,
  port:heat?R.Pd:R.Ps,portSide:heat?"head (gas line is the discharge in heating)":"suction"}};
 /* one tick of dt sim seconds */
 MS.step=(S,dt)=>{const f=S.fault,heat=S.mode==="heat";S.t+=dt;
@@ -1562,44 +1564,66 @@ MS.step=(S,dt)=>{const f=S.fault,heat=S.mode==="heat";S.t+=dt;
  // rooms: envelope load plus what the head moves
  for(let i=0;i<S.heads;i++){const load=250*(S.tout-S.tin[i])+(heat?600:1200);const q=heat?R.qH[i]:-R.qH[i];S.tin[i]+=(load+q)*dt/3600/1300}
  S.R=R;return R};
-/* ---------- drawing ---------- */
-MS.defs=()=>`<defs><pattern id="zGrille" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#cfd5d9"/><path d="M0 3H6" stroke="#8d969c" stroke-width="1.6"/></pattern>
- <pattern id="zFins" width="3" height="10" patternUnits="userSpaceOnUse"><rect width="3" height="10" fill="#c9cfd3"/><path d="M1.5 0V10" stroke="#8a9398" stroke-width="1"/></pattern>
- <linearGradient id="zCab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f5f2"/><stop offset="1" stop-color="#d3d6d2"/></linearGradient>
- <linearGradient id="zSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4c555b"/><stop offset=".45" stop-color="#9aa4aa"/><stop offset="1" stop-color="#3d454a"/></linearGradient>
- <linearGradient id="zBrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c36a"/><stop offset=".5" stop-color="#c79a33"/><stop offset="1" stop-color="#8c6a1c"/></linearGradient>
- <pattern id="zTan" width="40" height="12" patternUnits="userSpaceOnUse"><rect width="40" height="12" fill="#b99a74"/><path d="M0 11.5H40M20 0V12" stroke="#9c7f5c" stroke-width="1"/></pattern></defs>`;
-MS.headSVG=(x,y,s,o)=>{const id=K.uid("hd");const lv=o.on?(o.heat?28:12):0;
- let g=`<g transform="translate(${x} ${y}) scale(${s})"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#eef1f3"/><stop offset="1" stop-color="#cfd5d9"/></linearGradient></defs>
- <rect x="0" y="0" width="190" height="58" rx="14" fill="url(#${id})" stroke="#9aa3aa" stroke-width="1.5"/><rect x="8" y="6" width="174" height="14" rx="6" fill="url(#zGrille)" opacity=".5"/>
- <path d="M14 50 Q95 ${54+lv*0.25} 176 50" stroke="#aeb6bb" stroke-width="5" fill="none" transform="rotate(${lv*0.15} 95 50)"/>
- <rect x="128" y="28" width="46" height="18" rx="3" fill="#15191c"/><text x="151" y="42" class="lsLcd${o.code?" lsPulse":""}" style="font-size:12px${o.code?";fill:#ff6b5a":""}">${o.code||(o.on?K.f0(o.sp)+"°":"--")}</text>
- <circle cx="20" cy="36" r="3" fill="${o.code?"#ff6b5a":o.on?"#7CFFB2":"#3a4247"}"/>`;
- if(o.flow&&o.on){const col=K.tcol(o.supply);for(let k=0;k<3;k++)g+=`<path d="M${40+k*50} 62 q${o.heat?-6:6} 26 ${o.heat?-20:14} 50" stroke="${col}" stroke-width="3" fill="none" stroke-dasharray="7 6" class="lsFlow" opacity=".85"/>`}
- if(o.drip)g+=`<g class="lsDrip"><path d="M30 60 q-4 8 0 10 q4 -2 0 -10" fill="#3a8bd6"/><path d="M60 60 q-4 8 0 10 q4 -2 0 -10" fill="#3a8bd6"/></g><rect x="20" y="${70+0}" width="60" height="4" rx="2" fill="#3a8bd6" opacity=".4"/>`;
+/* ---------- drawing (realistic style: rz.js gradients zCab, zFins, zBrass, zCuV/H, zShadow, zShade) ---------- */
+// The shared rz.js defs are always on the page; nothing local is needed any more.
+MS.defs=()=>``;
+const msHexNut=(x,y,w,h)=>`<path d="M${x} ${y+h*0.18} L${x+w*0.25} ${y} H${x+w*0.75} L${x+w} ${y+h*0.18} V${y+h*0.82} L${x+w*0.75} ${y+h} H${x+w*0.25} L${x} ${y+h*0.82} Z" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".7"/><path d="M${x+w*0.25} ${y+1} V${y+h-1} M${x+w*0.75} ${y+1} V${y+h-1}" stroke="#7a5a18" stroke-width=".6"/>`;
+/* wall head: 190 x 58 at scale s. Top intake grille, front panel, display window, bottom outlet with vanes and a swing louver */
+MS.headSVG=(x,y,s,o)=>{const id=K.uid("hd"),ie=K.uid("he");const lv=o.on?(o.heat?28:12):0;
+ let g=`<g transform="translate(${x} ${y}) scale(${s})"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f1f3f4"/><stop offset=".85" stop-color="#dde1e4"/><stop offset="1" stop-color="#b9c0c5"/></linearGradient>
+ <linearGradient id="${ie}" x1="0" x2="1"><stop offset="0" stop-color="#e9ecee"/><stop offset="1" stop-color="#a7afb4"/></linearGradient></defs>
+ <rect x="2" y="-3" width="186" height="5" rx="2" fill="#8e979c"/>
+ <path d="M12 2 H178 Q190 2 190 15 V44 Q190 58 175 58 H15 Q0 58 0 44 V15 Q0 2 12 2 Z" fill="url(#${id})" stroke="#8e979c" stroke-width="1.2" filter="url(#zShadow)"/>
+ <path d="M182 4 Q190 6 190 15 V44 Q190 56 178 58 L182 44 Z" fill="url(#${ie})" opacity=".85"/>
+ <rect x="10" y="4" width="166" height="9" rx="3" fill="#cfd5d9"/><path d="${[...Array(41)].map((_,k)=>`M${13+k*4} 5.5V11.5`).join("")}" stroke="#7d868c" stroke-width="1.6"/>
+ <path d="M4 16 H186" stroke="#c4cacd" stroke-width="1"/><path d="M8 20 Q60 17 120 20" stroke="#fff" stroke-width="2" opacity=".8" fill="none"/>
+ <path d="M8 45 H182 Q180 56 168 56 H22 Q10 56 8 45 Z" fill="#1d2124"/><path d="${[...Array(16)].map((_,k)=>`M${20+k*10} 47 l${o.on?3:0} 8`).join("")}" stroke="#4a5258" stroke-width="2"/>
+ <path d="M10 ${50} Q95 ${53+lv*0.3} 180 50" stroke="#f5f6f6" stroke-width="5" fill="none" stroke-linecap="round" transform="rotate(${(lv*0.12).toFixed(1)} 95 50)"/><path d="M10 ${51.8} Q95 ${54.8+lv*0.3} 180 51.8" stroke="#9aa3a8" stroke-width="1.2" fill="none" transform="rotate(${(lv*0.12).toFixed(1)} 95 50)"/>
+ <rect x="127" y="25" width="48" height="18" rx="4" fill="#0f1214" stroke="#6b747a" stroke-width="1"/><rect x="129" y="27" width="44" height="3" rx="1.5" fill="#fff" opacity=".08"/><text x="151" y="39.5" class="lsLcd${o.code?" lsPulse":""}" style="font-size:12px${o.code?";fill:#ff6b5a":""}">${o.code||(o.on?K.f0(o.sp)+"°F":"--")}</text>
+ <circle cx="20" cy="34" r="3" fill="${o.code?"#ff6b5a":o.on?"#7CFFB2":"#3a4247"}" stroke="#6b747a" stroke-width=".6"/><rect x="28" y="32" width="22" height="3" rx="1.5" fill="#c4cacd"/>`;
+ if(o.flow){const col=K.tcol(o.supply);for(let k=0;k<3;k++)g+=`<path d="M${40+k*50} 62 q${o.heat?-6:6} 26 ${o.heat?-20:14} 50" stroke="${col}" stroke-width="3" fill="none" stroke-dasharray="7 6" class="lsFlow" opacity=".85"/>`}
+ if(o.drip)g+=`<g class="lsDrip"><path d="M30 60 q-4 8 0 10 q4 -2 0 -10" fill="#3a8bd6"/><path d="M60 60 q-4 8 0 10 q4 -2 0 -10" fill="#3a8bd6"/></g><rect x="20" y="70" width="60" height="4" rx="2" fill="#3a8bd6" opacity=".4"/>`;
  return g+`</g>`};
-MS.outSVG=(x,y,S,R,o={})=>{const spin=S.Hz>0&&!S.defrost;let g=`<g transform="translate(${x} ${y})">`;
- g+=`<rect x="-6" y="168" width="272" height="14" rx="2" fill="#a9a196"/><rect x="0" y="0" width="260" height="170" rx="6" fill="url(#zCab)" stroke="#5f686d" stroke-width="1.5"/>`;
- g+=`<rect x="6" y="6" width="248" height="10" fill="url(#zFins)" opacity=".7"/>`;
- // fan grille
- g+=`<circle cx="92" cy="90" r="64" fill="#2a2f33"/><g ${spin?`class="lsSpinY" style="transform-origin:92px 90px;animation-duration:${(60/Math.max(10,S.Hz*8)).toFixed(2)}s"`:""}>${[0,120,240].map(a=>`<path d="M92 90 q30 -26 52 -6 q-20 10 -52 6" fill="#6b747a" transform="rotate(${a} 92 90)"/>`).join("")}</g><circle cx="92" cy="90" r="9" fill="#3a4247"/>`;
- for(let r=20;r<=64;r+=11)g+=`<circle cx="92" cy="90" r="${r}" fill="none" stroke="#9aa3aa" stroke-width="1.4"/>`;
- g+=`<path d="M28 90 H156 M92 26 V154" stroke="#9aa3aa" stroke-width="1.4"/>`;
- // frost and defrost steam
- if(S.frost>0.05)g+=`<rect x="6" y="6" width="248" height="158" rx="4" fill="#dff1ff" opacity="${(0.15+S.frost*0.5).toFixed(2)}"/>`;
- if(S.defrost)g+=`<g class="lsBub">${[60,110,160].map(xx=>`<path d="M${xx} 0 q-12 -16 0 -30 q12 -14 0 -30" stroke="#dfe7ec" stroke-width="8" fill="none" opacity=".8"/>`).join("")}</g>`;
- // service panel cutaway: compressor and EEV
- g+=`<rect x="170" y="22" width="84" height="142" rx="4" fill="#3a4247"/><rect x="182" y="70" width="44" height="80" rx="20" fill="url(#zSteel)" stroke="#2a2f33"/><text x="204" y="114" class="lsLcd" style="font-size:12px">${S.Hz>0?K.f0(S.Hz)+"Hz":"OFF"}</text>`;
- g+=`<rect x="230" y="40" width="14" height="22" rx="3" fill="url(#zBrass)" stroke="#5a4310"/><rect x="228" y="28" width="18" height="14" rx="3" fill="#2a2f33"/>`+K.txt(237,76,"EEV",{fill:"#dfe5e8"});
- // service valves
- g+=`<rect x="256" y="120" width="22" height="12" fill="url(#zBrass)" stroke="#5a4310"/><rect x="256" y="142" width="22" height="16" fill="url(#zBrass)" stroke="#5a4310"/>`;
- if(f_leak(S))g+=`<ellipse cx="270" cy="160" rx="12" ry="5" fill="#6b5a2a" opacity=".55"/>`;
+/* service valve rows on the right side panel, one row per port: gas valve (larger) over liquid valve, flare nuts facing out */
+MS.valveY=(n,i)=>132-(n-1-i)*24;
+/* outdoor unit: 260 x 170 front face seen a little from the right (side panel 24 deep), on a pad */
+MS.outSVG=(x,y,S,R,o={})=>{const spin=S.Hz>0&&!S.defrost,n=o.ports||1;let g=`<g transform="translate(${x} ${y})">`;
+ // pad, contact shadow, feet
+ if(!o.noPad)g+=`<path d="M-10 172 L4 162 H292 L278 172 Z" fill="#c2bcb1"/><rect x="-10" y="172" width="288" height="10" fill="#a39b8f"/>`;g+=zShade(140,170,146,5);
+ g+=`<rect x="16" y="166" width="30" height="6" rx="1.5" fill="#22262a"/><rect x="212" y="166" width="30" height="6" rx="1.5" fill="#22262a"/>`;
+ // top and right side panels (3/4 view)
+ g+=`<path d="M0 0 L24 -12 H284 L260 0 Z" fill="#eef1f3" stroke="#6b747a" stroke-width="1"/><path d="M260 0 L284 -12 V156 L260 170 Z" fill="#aab3b9" stroke="#5f686d" stroke-width="1"/>`;
+ g+=`<path d="M276 -7 L283 -11 V156 L276 160 Z" fill="url(#zFins)" opacity=".9"/><path d="M262 8 L274 2 V160 L262 166 Z" fill="#1e2326" opacity=".85"/>`;
+ // front face
+ g+=`<rect x="0" y="0" width="260" height="170" rx="3" fill="url(#zCab)" stroke="#5f686d" stroke-width="1.4"/><rect x="2" y="2" width="256" height="5" fill="#fff" opacity=".35"/>`;
+ // fan opening: coil fins seen through, blades, guard
+ g+=`<circle cx="92" cy="90" r="70" fill="#9aa3a8"/><circle cx="92" cy="90" r="68" fill="#2a2f33"/><circle cx="92" cy="90" r="64" fill="url(#zFins)" opacity=".55"/><circle cx="92" cy="90" r="64" fill="#1a1d20" opacity=".35"/>`;
+ const blade=a=>`<path d="M92 90 C104 72 128 62 150 70 C146 84 126 96 92 90 Z" fill="#3c4348" stroke="#1a1d20" stroke-width=".8" transform="rotate(${a} 92 90)"/><path d="M98 82 C112 72 128 68 144 71" stroke="#7a838a" stroke-width="1.6" fill="none" transform="rotate(${a} 92 90)"/>`;
+ g+=`<g ${spin?`class="lsSpin" style="transform-origin:92px 90px;animation-duration:${Math.max(0.25,12/Math.max(10,S.Hz)).toFixed(2)}s"`:""}>${[0,120,240].map(blade).join("")}</g><circle cx="92" cy="90" r="11" fill="url(#zDome)"/><circle cx="92" cy="90" r="4" fill="#8b949a"/>`;
+ g+=`<g fill="none" stroke-linecap="round">${[18,30,42,54,64].map(r=>`<circle cx="92" cy="90" r="${r}" stroke="#15181a" stroke-width="2.4"/><circle cx="92" cy="89" r="${r}" stroke="#8b949a" stroke-width=".7" opacity=".8"/>`).join("")}${[0,45,90,135].map(a=>`<path d="M28 90 H156" stroke="#15181a" stroke-width="2.4" transform="rotate(${a} 92 90)"/><path d="M28 89.3 H156" stroke="#8b949a" stroke-width=".6" transform="rotate(${a} 92 90)"/>`).join("")}</g>`;
+ // frost on the coil and front, defrost vapor
+ if(S.frost>0.05)g+=`<rect x="0" y="0" width="260" height="170" rx="3" fill="#dff1ff" opacity="${(0.12+S.frost*0.45).toFixed(2)}"/><path d="M276 -7 L283 -11 V156 L276 160 Z" fill="#f4fbff" opacity="${(S.frost*0.9).toFixed(2)}"/>`;
+ if(S.defrost)g+=`<g class="lsBub">${[60,110,160].map(xx=>`<path d="M${xx} -8 q-12 -16 0 -30 q12 -14 0 -30" stroke="#dfe7ec" stroke-width="8" fill="none" opacity=".8"/>`).join("")}</g>`;
+ // service panel cut away: compressor, discharge line, EEV with its stepper coil
+ g+=`<rect x="168" y="18" width="88" height="148" rx="3" fill="#8e979c"/><rect x="171" y="21" width="82" height="142" rx="2" fill="url(#zInside)"/><path d="M171 21 H253 V27 H171 Z" fill="#000" opacity=".35"/>`;
+ g+=zCuStubV(206,34,72,5)+zCuStubH(206,246,36,5)+zCuStubV(238,62,150,4)+zCuStubH(222,238,150,4);
+ g+=zCompressor(186,70,40,78)+`<rect x="191" y="104" width="30" height="16" rx="2" fill="#0f1214" stroke="#4a5258" stroke-width=".6"/><text x="206" y="116" class="lsLcd" style="font-size:11px">${S.Hz>0?K.f0(S.Hz)+" Hz":"OFF"}</text>`;
+ g+=`<rect x="233" y="58" width="10" height="16" rx="2" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".7"/><rect x="229" y="40" width="18" height="20" rx="3" fill="url(#zPlasticDk)" stroke="#111" stroke-width=".7"/><path d="M231 44 H245" stroke="#6b747a" stroke-width="1"/><path d="M247 50 q6 0 6 8" stroke="#c0392b" stroke-width="1.4" fill="none"/>`+K.txt(238,88,"EEV",{fill:"#e6ebee"});
+ g+=zScrew(176,26,2.2)+zScrew(248,26,2.2)+zScrew(176,158,2.2)+zScrew(248,158,2.2);
+ // rating label (no numbers)
+ g+=`<rect x="14" y="150" width="34" height="12" rx="1" fill="#f7f7f2" stroke="#9aa3a8" stroke-width=".6"/><path d="M17 154 H44 M17 157.5 H38" stroke="#9aa3a8" stroke-width=".8"/>`;
+ // service valves on the side panel: one pair per port
+ for(let i=0;i<n;i++){const vy=MS.valveY(n,i);
+  g+=`<path d="M262 ${vy-12} L276 ${vy-14} V${vy+12} L262 ${vy+13} Z" fill="#14181a"/>`;
+  g+=`<rect x="266" y="${vy-10}" width="16" height="9" rx="1.5" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".7"/>`+msHexNut(282,vy-11,7,11);
+  g+=`<rect x="268" y="${vy+2}" width="13" height="7" rx="1.5" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".7"/>`+msHexNut(281,vy+1,6,9);
+  if(i===0)g+=`<rect x="270" y="${vy-15}" width="5" height="6" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".5"/><rect x="269" y="${vy-19}" width="7" height="5" rx="1" fill="#2a2f33"/>`}
+ if(S.fault==="leak")g+=`<ellipse cx="278" cy="168" rx="16" ry="4" fill="#6b5a2a" opacity=".55"/><path d="M285 ${MS.valveY(n,n-1)+10} q2 8 0 ${160-MS.valveY(n,n-1)}" stroke="#6b5a2a" stroke-width="3" opacity=".5" fill="none"/>`;
  return g+`</g>`};
-const f_leak=S=>S.fault==="leak";
 /* whole scene: rooms on the left, outdoor unit on the right. viewBox 0 0 900 520 */
-MS.scene=(S,R,o={})=>{const n=S.heads,heat=S.mode==="heat"&&!S.defrost,sens=MS.sense(S,R),UX=588,UY=298;let s=MS.defs()+`<rect x="0" y="0" width="900" height="520" fill="var(--bg)"/>`;
+MS.scene=(S,R,o={})=>{const n=S.heads,heat=S.mode==="heat"&&!S.defrost,sens=MS.sense(S,R),UX=572,UY=298;let s=MS.defs()+`<rect x="0" y="0" width="900" height="520" fill="var(--bg)"/>`;
  s+=`<rect x="560" y="0" width="340" height="470" fill="#d6e6f2"/><rect x="560" y="470" width="340" height="50" fill="#8c9a6a"/><rect x="0" y="470" width="560" height="50" fill="url(#zTan)"/>`;
- const top=14,H=456/n,run=S.Hz>0&&!S.code&&!S.defrost;
+ const top=14,H=456/n,run=S.Hz>0&&!S.code&&!S.defrost;let lines="";
  for(let i=0;i<n;i++){const y=top+i*H,on=S.on[i]&&run,fed=R.fed&&R.fed.includes(i),hh=H-8;
   const supply=heat?(R.Tc||S.tin[i])-12:Math.min((R.Te||S.tin[i])+12,S.tin[i]-10,64);
   s+=`<rect x="20" y="${y}" width="540" height="${hh}" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`;
@@ -1607,23 +1631,27 @@ MS.scene=(S,R,o={})=>{const n=S.heads,heat=S.mode==="heat"&&!S.defrost,sens=MS.s
   if(hh>120){const wy=y+Math.min(70,hh*0.28),wh=Math.min(120,hh*0.4);s+=`<rect x="48" y="${wy}" width="110" height="${wh}" fill="#d6e6f2" stroke="#8d969c" stroke-width="3"/><path d="M103 ${wy} V${wy+wh} M48 ${wy+wh/2} H158" stroke="#8d969c" stroke-width="2"/>`}
   if(n===1)s+=`<path d="M200 ${y+hh-14} v-46 q0 -10 10 -10 h150 q10 0 10 10 v46" fill="#c9b79c" stroke="#8a7a62" stroke-width="2"/><rect x="190" y="${y+hh-44}" width="190" height="30" rx="8" fill="#d8c7ab" stroke="#8a7a62" stroke-width="2"/>`;
   const sc=n>2?0.72:n>1?0.95:1.35,hx=540-190*sc-12,hy=y+16;
-  s+=MS.headSVG(hx,hy,sc,{on:on||S.on[i]&&!!S.code,sp:S.sp[i],code:S.code,flow:on&&fed,heat,supply,drip:S.fault==="drain"&&S.pan>=1&&i===0});
+  s+=MS.headSVG(hx,hy,sc,{on:on||S.on[i]&&!!S.code,sp:S.sp[i],code:S.code,flow:run&&fed,heat,supply,drip:S.fault==="drain"&&S.pan>=1&&i===0});
   const ty=y+Math.min(hh-30,n>2?60:hh>200?hh*0.62:78),tx=n>1?250:430;
   s+=K.lbl(36,y+24,n>1?"ZONE "+MS.ZN[i]:"ROOM",{a:"start",size:14})+K.lbl(tx,ty,K.f1(S.tin[i])+"°F",{size:n>2?22:30,fill:K.tcol(S.tin[i])})+K.txt(tx,ty+20,"set "+S.sp[i]+"°F"+(S.on[i]?" · calling":" · satisfied"));
-  // line set: out the back of the head, down the outside wall, over to the service valves
-  const ly=hy+30*sc,wx=572+i*7,ry=UY-16-i*7,vx=UX+290+(3-i)*0;
-  const p1=`M${hx+190*sc} ${ly} H${wx} V${ry} H${UX+278-i*4} V${UY+126}`,p2=`M${hx+190*sc} ${ly+8} H${wx+3} V${ry+4} H${UX+267-i*4} V${UY+150}`;
-  s+=`<path d="${p1}" stroke="#1b1f22" stroke-width="7" fill="none" stroke-linejoin="round"/><path d="${p2}" stroke="#3a4247" stroke-width="5" fill="none" stroke-linejoin="round"/>`;
-  if(on&&fed)s+=`<path d="${p1}" stroke="${heat?"#e0805a":"#6fa4e0"}" stroke-width="2" fill="none" stroke-dasharray="6 8" class="lsFlow"/>`;
+  // insulated line set (gas + liquid taped together): out the back of the head, along the outside wall, over the unit, down to its own valve pair
+  const ly=hy+30*sc,wx=574+i*7,ry=UY-22-i*8,dx=UX+294+i*7,vy=UY+MS.valveY(n,i);
+  const p=`M${hx+190*sc} ${ly} H${wx} V${ry} H${dx} V${vy} H${UX+292}`;
+  lines+=`<path d="${p}" stroke="#15181a" stroke-width="8" fill="none" stroke-linejoin="round"/><path d="${p}" stroke="#3d4448" stroke-width="3" fill="none" stroke-linejoin="round" transform="translate(-1 -1)"/>`;
+  if(run&&fed)lines+=`<path d="${p}" stroke="${heat?"#e0805a":"#6fa4e0"}" stroke-width="2" fill="none" stroke-dasharray="6 8" class="lsFlow"/>`;
+  lines+=zCuStubH(UX+288,UX+294,vy-5,3.5)+zCuStubH(UX+287,UX+294,vy+5,2.6);
   s+=`<path d="M${hx+20*sc} ${hy+58*sc} V${hy+66*sc} H${hx+190*sc+4}" stroke="#f2f2f0" stroke-width="3" fill="none" opacity=".9"/>`}
  s+=`<rect x="556" y="0" width="12" height="470" fill="#b9b2a6"/>`;
- s+=MS.outSVG(UX,UY,S,R);
- s+=K.lbl(UX+130,UY-40-n*7,"OUTDOOR "+K.f0(S.tout)+"°F",{size:15});
- if(S.defrost)s+=K.tag(UX+130,UY-64-n*7,"DEFROST",{fill:"#2f6fd6"});
- if(o.therm){const t=(x,y,lab,v,a)=>`<circle cx="${x}" cy="${y}" r="5" fill="#d23a26" stroke="#fff" stroke-width="1.5"/>`+K.tag(a==="end"?x-8:x+8,y-10,lab+" "+(v==null?"OPEN":K.f0(v)+"°"),{a:a||"start",fill:"#d23a26"});
+ s+=MS.outSVG(UX,UY,S,R,{ports:n})+lines;
+ s+=K.lbl(UX+130,UY-40-n*8,"OUTDOOR "+K.f0(S.tout)+"°F",{size:15,fill:"#22272a"});
+ if(S.defrost)s+=K.tag(UX+130,UY-64-n*8,"DEFROST",{fill:"#2f6fd6"});
+ if(o.therm){const t=(x,y,lab,v,a)=>`<circle cx="${x}" cy="${y}" r="5" fill="#d23a26" stroke="#fff" stroke-width="1.5"/>`+K.tag(a==="end"?x-8:x+8,y-10,lab+" "+(v==null?"OPEN":K.f0(v)+"°F"),{a:a||"start",fill:"#d23a26"});
   const hx=540-190*(n>2?0.72:n>1?0.95:1.35)-12;
-  s+=t(hx+60,top+40,"COIL",sens.coilIn,"end")+t(UX+40,UY+60,"OUT COIL",sens.coilOut)+t(UX+204,UY+92,"DISCH",sens.dis,"end")+t(UX+250,UY+12,"AMB",sens.amb,"end")}
+  for(let i=0;i<(n<=2?n:1);i++)s+=t(hx+60,top+i*H+40,"COIL",sens.coilH[i],"end");
+  s+=t(UX+34,UY+124,"OUT COIL",sens.coilOut)+t(UX+206,UY+76,"DISCH",sens.dis,"end")+t(UX+250,UY+12,"AMB",sens.amb,"end")}
  return s};
+/* small outdoor unit for overview drawings (house cutaways, install). w = front width */
+MS.miniOut=(x,y,w,o={})=>{const s=w/260;return `<g transform="translate(${x} ${y}) scale(${s})">`+MS.outSVG(0,0,{Hz:0,frost:0,defrost:0,fault:"none"},null,{ports:1,noPad:o.noPad}).replace(/<text[^>]*>[^<]*<\/text>/g,"")+`</g>`};
 
 /* ============ Mini-split lesson helpers (on top of MS and RF) ============ */
 const MSK={};
@@ -1661,18 +1689,18 @@ const balance=(hyper,design)=>{for(let t=60;t>=-15;t-=0.5)if(lerp(curve(hyper),t
 const steps=[
  {t:"The reversing valve flips it",body:`<p>In heating the reversing valve sends hot discharge gas to the <b>head</b>. The indoor coil is now the condenser and the outdoor coil is the evaporator.</p><ul><li>The <b>gas line</b> is now hot: it carries discharge gas indoors. The service port on it reads <b>head pressure</b>.</li><li>The EEV in the outdoor unit now meters liquid coming back from the head.</li><li>The outdoor coil runs <b>below the outdoor temperature</b> so heat flows into it, even from 20°F air.</li></ul>`,
   vb:MSK.VB,draw:()=>{const {S,R}=MSK.at({mode:"heat",tout:35,Hz:60,tin:66,sp:70});return MSK.scene(S,R,true)}},
- {t:"Hot start: no cold blow",body:`<p>When heating starts, the indoor coil is still cold. If the fan ran right away it would blow cold air on the customer. So the board keeps the <b>indoor fan off</b> (or very slow) until the <b>indoor coil thermistor</b> reads warm, often around 85 to 100°F.</p><p>A minute or two of no air after the unit starts heating is normal. A coil thermistor that reads wrong can make the fan never start, or blow cold.</p>`,
-  draw:()=>K.chart({x:90,y:40,w:540,h:280,X:[0,6],Y:[40,120],xt:[0,1,2,3,4,5,6],xf:v=>v+" min",yt:[40,60,80,100,120],yf:v=>v+"°",title:"INDOOR COIL TEMPERATURE AT STARTUP",xl:"time after the compressor starts",
-   series:[{f:x=>66+48*(1-Math.exp(-x/1.3)),c:"#c0392b",lbl:"coil",lblAt:5.5,dy:-10}],vlines:[{x:0.9,c:"#2f6fd6",lbl:"fan starts (coil warm)"}],bands:[{y0:40,y1:90,c:"#2f6fd6",lbl:"fan held off"}]})},
+ {t:"Hot start: no cold blow",body:`<p>When heating starts, the indoor coil is still cold. If the fan ran right away it would blow cold air on the customer. So the board keeps the <b>indoor fan off</b> (or very slow) until the <b>indoor coil thermistor</b> reads warm. The exact temperature is set by each maker and is in the service manual; the chart uses a typical 90°F.</p><p>A minute or two of no air after the unit starts heating is normal. A coil thermistor that reads wrong can make the fan never start, or blow cold.</p>`,
+  draw:()=>K.chart({x:90,y:40,w:540,h:280,X:[0,6],Y:[40,120],xt:[0,1,2,3,4,5,6],xf:v=>v+" min",yt:[40,60,80,100,120],yf:v=>v+"°F",title:"INDOOR COIL TEMPERATURE AT STARTUP (TYPICAL)",xl:"time after the compressor starts",
+   series:[{f:x=>66+48*(1-Math.exp(-x/1.3)),c:"#c0392b",lbl:"coil",lblAt:5.5,dy:-10}],vlines:[{x:0.9,c:"#2f6fd6",lbl:"fan starts (coil warm)"}],bands:[{y0:40,y1:90,c:"#2f6fd6"}]})+K.lbl(620,166,"fan held off (typical)",{a:"end",fill:"#2f6fd6"})},
  {t:"Frost and defrost",body:`<p>When the outdoor coil runs below 32°F in damp air, <b>frost</b> builds on it. Frost blocks air, so capacity drops. It's worst around <b>28 to 40°F</b> with high humidity; very cold air holds less water.</p><p>The board starts a <b>defrost</b> based on time running and the outdoor coil thermistor:</p><ol><li>The reversing valve switches to cooling, so hot gas goes to the outdoor coil.</li><li>The outdoor fan stops and the indoor fan stops (no cold blow).</li><li>Steam rises off the unit and water pours out the bottom. That's normal.</li><li>After a few minutes (when the coil sensor reads warm, or a time limit) it switches back.</li></ol>`,
   vb:MSK.VB,draw:()=>{const {S,R}=MSK.at({mode:"heat",tout:34,Hz:70,tin:68,sp:70,frost:0.4,defrost:120});return MSK.scene(S,R,true)}},
  {t:"Capacity drops as it gets colder",body:`<p>As the outdoor air gets colder, the evaporator gets colder, the suction vapor gets thinner, and each turn of the compressor moves fewer pounds. <b>Heating capacity falls</b> just as the house needs more heat.</p><p>Where the two lines cross is the <b>balance point</b>. Below it, the house needs backup heat, or a cold-climate model that keeps its capacity lower.</p>`,
   draw:()=>{const d=18000,b=balance(false,d);return K.chart({x:90,y:40,w:540,h:280,X:[-15,60],Y:[0,26000],xt:[-15,0,15,30,45,60],xf:v=>v+"°F",yt:[0,5000,10000,15000,20000,25000],yf:v=>v/1000+"k",title:"HEATING CAPACITY AT FULL SPEED vs HOUSE HEAT LOSS",xl:"outdoor temperature",
-   series:[{pts:curve(false),c:"#c0392b",lbl:"standard unit",lblAt:58,dy:26},{pts:curve(true),c:"#c06a2a",lbl:"cold-climate unit",lblAt:-12,a:"start",dx:6,dy:-12},{f:t=>loadAt(t,d),c:"#2f6fd6",lbl:"house heat loss",lblAt:-8,a:"start",dx:6,dy:20}],dots:[{x:b,y:lerp(curve(false),b),c:"var(--ink)",lbl:"balance point "+K.f0(b)+"°F"}]})}},
+   series:[{pts:curve(false),c:"#c0392b",lbl:"standard unit",lblAt:58,dy:26},{pts:curve(true),c:"#c06a2a",lbl:"cold-climate unit",lblAt:-12,a:"start",dx:6,dy:-22},{f:t=>loadAt(t,d),c:"#2f6fd6",lbl:"house heat loss",lblAt:-8,a:"start",dx:10,dy:28}],dots:[{x:b,y:lerp(curve(false),b),c:"var(--ink)",lbl:"balance point "+K.f0(b)+"°F"}]})}},
  {t:"Cold-climate (hyper-heat) models",body:`<p>Cold-climate mini-splits keep more capacity at low temperatures by:</p><ul><li>Running the compressor <b>faster</b> than a standard model when it's cold.</li><li><b>Vapor or flash injection</b>: extra refrigerant vapor fed into the compressor partway through compression.</li><li>A <b>base pan heater</b> so defrost water doesn't freeze in the bottom of the unit.</li></ul><p>On the install: mount the outdoor unit <b>above the snow line</b> on a stand or wall bracket, keep it out of roof drip, and give the defrost water somewhere to go that won't make an ice rink.</p>`,
   draw:()=>{let s=MS.defs()+`<rect x="0" y="330" width="720" height="70" fill="#f2f6fa"/><path d="M0 330 Q180 310 360 330 T720 326" fill="#ffffff" stroke="#c9d6e2"/>`;
    s+=`<path d="M300 180 V330 M500 180 V330" stroke="#5f686d" stroke-width="8"/><rect x="290" y="176" width="220" height="10" fill="#5f686d"/>`;
-   s+=`<g transform="translate(270 34) scale(.92)"><rect x="0" y="0" width="260" height="150" rx="6" fill="url(#zCab)" stroke="#5f686d" stroke-width="1.5"/><circle cx="92" cy="76" r="56" fill="#2a2f33"/><rect x="0" y="140" width="260" height="10" fill="#d23a26" opacity=".7"/></g>`;
+   s+=MS.miniOut(296,44,200,{noPad:true})+`<rect x="297" y="166" width="199" height="6" rx="2" fill="#d23a26" opacity=".8"/>`;
    s+=K.arrow("M560 168 H500","#d23a26")+K.lbl(570,172,"BASE PAN HEATER",{a:"start",fill:"#d23a26",size:14})+K.arrow("M200 250 H296","var(--ink)")+K.lbl(60,240,"STAND: ABOVE THE",{a:"start",size:14})+K.lbl(60,260,"SNOW LINE",{a:"start",size:14});
    return s+K.txt(360,370,"leave a path for defrost water to drain away")}}];
 const see=K.see({init:{t:17,hy:0,d:18},sliders:[["t","Outdoor",-15,60,1,v=>v+"°F"],["hy","Unit",0,1,1,v=>v?"Cold-climate (hyper-heat)":"Standard"],["d","House heat loss at 0°F",8,30,1,v=>v+",000 Btu/h"]],
@@ -1712,6 +1740,7 @@ $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textConten
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
  L.tabs.forEach(t=>{const sc=document.createElement("section");sc.className="lsPanel";sc.id="tab-"+t.id;sc.hidden=true;sc.innerHTML=`<div id="tb-${t.id}"></div>`;$("lsMain").appendChild(sc)});
+ if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul>`;$("lsMain").appendChild(sc)}
  if(!L.tabs.some(t=>t.id===ST.tab))ST.tab=L.tabs[0].id}
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
@@ -1736,9 +1765,10 @@ document.addEventListener("click",e=>{const t=e.target;
  const d=t.closest("[data-ldot]");if(d){showStep(+d.dataset.ldot);return}
  if(t.id==="lsBack")showStep(ST.step-1);
  if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");window.scrollTo({top:0})}else showStep(ST.step+1)}
- if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("ls-theme",r.dataset.theme)}catch(_){}}});
+ if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(_){}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
 document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight")showStep(ST.step+1);if(e.key==="ArrowLeft")showStep(ST.step-1)});
-try{const t=localStorage.getItem("ls-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 if(!L.tabs)showStep(ST.step);showTab(ST.tab);
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

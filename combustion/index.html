@@ -177,6 +177,10 @@ details .group{gap:10px}
 .lblS{font-family:var(--display);font-size:11px;font-weight:600;letter-spacing:.05em;fill:var(--muted);text-transform:uppercase}
 .st{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .gface{fill:var(--paper);stroke:var(--line);stroke-width:2}
+
+.wiH{paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+:root[data-theme="dark"] .wiCold{fill:#6fb3e8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wiCold{fill:#6fb3e8}}
 .cht{font-family:var(--body);font-size:9px}.cht:not([fill]){fill:var(--muted)}.cht.onm{fill:#353d42}.vmeter{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;font-size:13px}.vmeter select{flex:1;min-width:0;max-width:100%;font:13px var(--body);padding:6px;border-radius:5px;border:1px solid var(--panel-edge);background:var(--paper);color:var(--ink);min-height:36px}.vmeter output{font-family:var(--mono);font-size:17px;background:#b9c7a8;color:#111;padding:4px 10px;border-radius:4px;min-width:120px;text-align:right;text-transform:none;letter-spacing:0}</style>
 <style>.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
 </head>
@@ -1314,6 +1318,8 @@ SRC.alt=["ACHR News: furnaces must be modified for high altitude (most furnaces 
 SRC.shut=["IFGC 409.5.1 and 408.4 (exam guide): appliance shutoff valve in the same room, within 6 ft; sediment trap at the appliance inlet, not required for ranges, clothes dryers, illuminating appliances, outdoor grills and gas fireplaces","https://open-exam-prep.com/study-guides/md-plumber/gas-installation-testing/md-plumber-gas-valves-drips-connectors"];
 SRC.lpreg=["US DOT PHMSA small LP operator guide ch. 9: first-stage regulator reduces tank pressure to 10 psig or less, second stage to 14 in. w.c. or less (typically about 11 in.)","https://webarchive.library.unt.edu/eot2008/20081106102043/http:/ops.dot.gov/regs/small_lp/Chapter9.htm"];
 SRC.meter=["Honeywell AC-250 gas meter data sheet: 250 SCFH at ½ in. w.c. differential (0.60 SG), 1 or 2 ft³ test dial","https://cdn.shopify.com/s/files/1/0412/7132/8924/files/ac_250_datasheet_USA.pdf"];
+SRC.nfpa54=["ACHR News: tight homes and combustion appliances (NFPA 54 appendix spillage test at the draft hood relief after five minutes of main burner operation)","https://www.achrnews.com/articles/98579-gamazine-tight-homes-can-affect-combustion-appliances"];
+SRC.stack=["ACHR News: performing a combustion analysis (stack 270–370°F above supply air on atmospheric appliances, 170–270°F on draft-induced)","https://www.achrnews.com/articles/106070-performing-a-combustion-analysis"];
 SRC.carrierOr=["Carrier 58MXA manual: orifice size and manifold pressure for correct input (20,000 Btu/h per burner, #43–#44 at about 3.5 in. w.c.)","https://www.manualslib.com/manual/1196140/Carrier-58mxa.html?page=34"];
 
 PHOTOS.gas={meter:[gimg("residential gas meter test dial")],sreg:[gimg("gas service regulator residential meter")],tank:[gimg("propane tank second stage regulator")],main:[gimg("black iron gas pipe basement")],
@@ -1603,14 +1609,14 @@ const BURN={id:"burn",p:"b_",name:"Burner and combustion",svg:bSvg("b_"),lamps:B
   hx:{n:"Heat exchanger",s:"Clamshell sections over the burners.",w:"Flue gas rises through it by its own buoyancy (natural draft inside the appliance).",
    y:"Test hole at the outlet, before the draft hood, so the sample isn't diluted with room air.",f:"Soot from rich burning plugs the passages: less combustion air, more CO, flame rollout, then more soot. A runaway.",src:["canal"],faults:["soot"]},
   hood:{n:"Draft hood",s:"Open skirt between the appliance and the vent.",w:"Lets room air in (dilution air) so chimney draft doesn't pull on the burners.",
-   y:"Check for spillage at the hood's relief opening with a smoke pencil or mirror after the appliance has run a few minutes. It must stop within 60 seconds of firing to pass.",f:"Spilling: the vent can't carry the flue gas out. Combustion products enter the house, and the burners breathe their own exhaust (high CO).",src:["caz"],faults:[]},
+   y:"Check for spillage at the hood's relief opening with a smoke pencil or mirror after the appliance has run a few minutes. It must stop within 60 seconds of firing to pass (the BPI / Vermont rule this trainer uses). The NFPA 54 appendix test also checks the hood relief after 5 minutes of main burner operation.",f:"Spilling: the vent can't carry the flue gas out. Combustion products enter the house, and the burners breathe their own exhaust (high CO).",src:["caz","nfpa54"],faults:[]},
   bvss:{n:"Blocked-vent shutoff switch",s:"Heat-sensing switch on the draft hood.",w:"A bimetal disc mounted at the draft hood's relief opening. Draft-hood furnaces have had one for decades; many atmospheric water heaters and boilers do too.",
    y:"When hot flue gas spills out of the hood and onto it for a few minutes, it opens and shuts off the gas valve. Manual reset.",f:"It trips again after a reset: the vent is blocked or the house is too negative. Never jumper it: with it bypassed, a blocked vent fills the house with flue gas.",src:["caz"],faults:["bvssJump"]},
   conn:{n:"Vent connector",s:"Single-wall pipe from the draft hood to the chimney.",w:"Rises at least ¼\" per foot, screwed at every joint.",y:"Draft is read with a manometer in the connector: typically −0.02 to −0.04\" w.c. once the vent is warm.",f:"Pulled apart at the thimble: flue gas pours into the basement even with a good chimney. The blocked-vent switch at the hood can't see it, because the gas escapes downstream of the hood.",src:["caz"],faults:["connLoose"]},
   chim:{n:"Chimney",s:"Masonry chimney with a liner.",w:"Warm flue gas is lighter than the outdoor air; the taller and hotter the column, the more draft.",
    y:"Draft (Pa) ≈ 3465 × height (m) × (1/T outdoor − 1/T flue), in kelvin, minus friction. Warm outdoor days give the least draft.",f:"A blocked cap or collapsed liner: spillage and CO. An unlined exterior chimney stays cold, drafts poorly and rots from condensate.",src:["caz"],faults:["ventPartial","ventBlock","coldChim"]},
   anal:{n:"Combustion analyzer",s:"Reads the flue gas sample.",w:"Measures O2, CO and temperature, and calculates the rest: CO2 = CO2max × (20.9 − O2) ÷ 20.9, excess air ≈ O2 ÷ (20.9 − O2), CO air-free = CO × 20.9 ÷ (20.9 − O2).",
-   y:"Natural gas atmospheric targets: O2 6–9%, CO2 about 7–8.5% (they move together), CO air-free under 100 ppm (400 is the ANSI ceiling), net stack (flue temperature minus combustion air temperature) about 270–370°F, roughly 340–440°F on the probe in a 70°F room (80% fan-assisted furnaces run about 100°F cooler: 170–270°F net).",f:"Efficiency is calculated from net stack temperature and O2 (flue loss formula), reported on the gas's higher heating value like US analyzers.",src:["canal","testo"],faults:[]},
+   y:"Natural gas atmospheric targets: O2 6–9%, CO2 about 7–8.5% (they move together), CO air-free under 100 ppm (400 is the ANSI ceiling), net stack (flue temperature minus combustion air temperature) about 270–370°F, roughly 340–440°F on the probe in a 70°F room (80% fan-assisted furnaces run about 100°F cooler: 170–270°F net). Some guides quote these ranges above the supply air temperature instead; analyzers, and this trainer, subtract the combustion air temperature.",f:"Efficiency is calculated from net stack temperature and O2 (flue loss formula), reported on the gas's higher heating value like US analyzers.",src:["canal","testo","stack"],faults:[]},
   cazm:{n:"CAZ manometer",s:"Basement pressure vs outdoors, in pascals.",w:"Worst case: doors closed, every exhaust fan and the dryer on, furnace blower running.",y:"Limits: −2 Pa for an atmospheric water heater, −3 Pa common-vented, −5 Pa for a natural-draft furnace alone.",f:"More negative than the limit: make-up air or less exhaust before the appliance can be left that way.",src:["caz"],faults:[]},
   coal:{n:"CO alarm",s:"UL 2034 residential alarm.",w:"",y:"It's designed not to sound at low levels: 70 ppm takes 60–240 minutes, 150 ppm 10–50 minutes, 400 ppm 4–15 minutes.",f:"A quiet alarm doesn't mean no CO. Use a low-level meter.",src:["ul2034"],faults:[]},
   fans:{n:"Exhaust fans",s:"Kitchen hood, bath fan and dryer.",w:"Each pulls air out of the house; the same amount leaks back in somewhere, often down the chimney.",y:"Basement pressure ≈ (total exhaust ÷ C)^(1/0.65) Pa, where C comes from the house's leakage at 50 Pa.",f:"",src:["caz"],faults:[]},
@@ -2015,6 +2021,30 @@ flame:(()=>`<rect x="0" y="0" width="340" height="250" fill="#14171a"/>
  ${rL(110,128,40,110,6,106,"Inner cone")}${rL(98,70,40,60,6,56,"Mantle")}${rL(250,40,300,40,336,44,"Short of air","end")}`)()
 };
 
+// Combustion chart card (340x250): O2 and CO2 against excess air on a clipboard, with the analyzer printout.
+// Natural gas, dry basis: O2 = 20.9 x EA/(100+EA), CO2 = 11.7 x 100/(100+EA). The trainer's tuned burner: O2 8.4% = 67% excess air, CO2 7.0%.
+BURN.illL.chart=(()=>{const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||"middle"}" font-family="${o.f||"IBM Plex Sans,sans-serif"}" font-size="${o.s||8.5}" font-weight="${o.w||500}" fill="${o.c||"#4a5257"}"${o.h===0?"":` stroke="#fff" stroke-width="2.6" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round"`}${o.r?` transform="rotate(${o.r} ${x} ${y})"`:""}>${t}</text>`;
+ const x0=48,x1=206,y0=196,y1=70,X=e=>x0+(x1-x0)*e/150,Y=v=>y0-(y0-y1)*v/15,o2=e=>20.9*e/(100+e),co2=e=>11.7*100/(100+e);
+ const pl=f=>{const a=[];for(let e=0;e<=150;e+=3)a.push(`${X(e).toFixed(1)},${Y(f(e)).toFixed(1)}`);return a.join(" ")};
+ let g="";for(const e of [0,25,50,75,100,125,150])g+=`<line x1="${X(e)}" y1="${y0}" x2="${X(e)}" y2="${y1}" stroke="#d3d8d6" stroke-width=".7"/>${T(X(e),y0+11,e)}`;
+ for(const v of [0,3,6,9,12,15])g+=`<line x1="${x0}" y1="${Y(v)}" x2="${x1}" y2="${Y(v)}" stroke="#d3d8d6" stroke-width=".7"/>${T(x0-4,Y(v)+3,v,{a:"end"})}`;
+ const ea=67,paper="M252 30 H326 V210 l-6 6 l-6 -6 l-6 6 l-6 -6 l-6 6 l-6 -6 l-6 6 l-6 -6 l-6 6 l-6 -6 l-6 6 l-6 -6 l-8 6 Z";
+ const lines=[["COMBUSTION TEST",1],["Fuel: nat. gas",0],["O2      8.4 %",0],["CO2     7.0 %",0],["CO     12 ppm",0],["EA       67 %",0],["Flue   413 °F",0],["Net    343 °F",0],["Eff     80 %",0]];
+ return `${rSh(121,250,110,6)}${rBox(10,24,214,222,8,"tan",{r:5,grain:true})}<rect x="19" y="45" width="198" height="195" fill="#000" opacity=".2" filter="url(#zSoft)"/><rect x="18" y="42" width="198" height="196" fill="#fbfaf4"/>${rBox(87,18,60,20,5,"chrome",{r:4})}${rBolt(97,28,2.6)}${rBolt(137,28,2.6)}
+ ${T(117,60,"NATURAL GAS COMBUSTION CHART",{s:9,w:700,c:"#2a3135"})}
+ <rect x="${X(40)}" y="${y1}" width="${X(80)-X(40)}" height="${y0-y1}" fill="#1e9a4a" opacity=".12"/>${T((X(40)+X(80))/2,y1+10,"typical 40 to 80%",{s:7.5,w:700,c:"#17733a"})}
+ ${g}<path d="M${x0} ${y1} V${y0} H${x1}" fill="none" stroke="#2a3135" stroke-width="1.1"/>
+ <polyline points="${pl(o2)}" fill="none" stroke="#2f6fd6" stroke-width="2.4"/><polyline points="${pl(co2)}" fill="none" stroke="#c0281c" stroke-width="2.4"/>
+ <line x1="${X(ea)}" y1="${y1}" x2="${X(ea)}" y2="${y0}" stroke="#2a3135" stroke-width="1" stroke-dasharray="3 2"/>
+ <circle cx="${X(ea)}" cy="${Y(o2(ea))}" r="3.6" fill="#2f6fd6" stroke="#fff"/><circle cx="${X(ea)}" cy="${Y(co2(ea))}" r="3.6" fill="#c0281c" stroke="#fff"/>
+ ${T(X(140),Y(o2(140))+13,"O2 %",{s:8.5,w:700,c:"#1f56b0",a:"end"})}${T(X(4),Y(co2(4))-5,"CO2 % (max 11.7)",{s:8.5,w:700,c:"#a01e14",a:"start"})}
+ ${T(X(ea)-5,Y(o2(ea))-4,"8.4%",{s:8,w:700,c:"#1f56b0",a:"end"})}${T(X(ea)+5,Y(co2(ea))+11,"7.0%",{s:8,w:700,c:"#a01e14",a:"start"})}
+ ${T(117,y0+22,"Excess air, %",{s:8.5,w:600,c:"#2a3135"})}${T(28,(y0+y1)/2,"O2 or CO2, % (dry)",{s:8.5,w:600,c:"#2a3135",r:-90})}
+ ${T(117,y0+36,"More air: O2 up, CO2 down",{s:8.5,w:700,c:"#2a3135"})}
+ <path d="${paper}" transform="translate(3 4)" fill="#000" opacity=".22" filter="url(#zSoft)"/><path d="${paper}" fill="#fdfcf6"/><rect x="252" y="30" width="74" height="3" fill="#d9d6c8"/>
+ ${lines.map(([t,b],i)=>T(256,46+i*17,t,{a:"start",f:"IBM Plex Mono,monospace",s:b?7.2:7.6,w:b?700:500,c:"#3a3a3a",h:0})).join("")}
+ ${T(289,236,"Analyzer printout",{s:9.5,w:600,c:"#2a3135"})}`})();
+
 const SIMS={gas:GAS,burn:BURN};
 /* Parts-card drawings for the few refrigeration parts that had none (160x120) */
 {const boxIll=t=>`<path d="M20 30 L60 14 H146 L106 30 Z" fill="#e8ebe6" stroke="${K}"/><rect x="20" y="30" width="86" height="76" fill="${WH}" stroke="${K}" stroke-width="1.2"/><path d="M106 30 L146 14 V90 L106 106 Z" fill="#d8dcdf" stroke="${K}"/>${[40,60,80].map(x=>`<line x1="${x}" y1="30" x2="${x}" y2="106" stroke="#cfd6db"/>`).join("")}<rect x="34" y="44" width="40" height="62" fill="#e1e5e8" stroke="${K}"/><rect x="66" y="70" width="5" height="12" fill="#59626a"/>${label(63,24,t,K,7)}${label(130,108,"4\" foam panels",K,6)}`;
@@ -2386,7 +2416,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,.part");i
     case "clearF":if(cur.call&&!cur.call.done)svcGiveUp(cur);cur.mystery=null;cur.revealed=null;cur.faults.forEach(f=>setFault(cur,f[0],false));syncFaults();break;
     case "run":if(cur.S.dead)break;running=!running;t.textContent=running?"Pause":"Run";break;
     case "restart":case "boomReset":reset(cur);running=true;$("run").textContent="Pause";break;
-    case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("cg-theme",r.dataset.theme)}catch(e){}break}
+    case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}break}
     case "sheetX":closeSheet();break;
   }
 });
@@ -2395,7 +2425,7 @@ document.addEventListener("change",e=>{const i=e.target;if(i.id==="speed"){speed
   if(i.dataset&&i.dataset.k){const s=cur.sliders.find(x=>x.k===i.dataset.k);log(cur,`${s.l} set to ${Math.round(cur.V[s.k])}${s.u}${outside(cur,s)?" (outside normal range)":""}.`,outside(cur,s)?"w":"")}});
 document.addEventListener("input",e=>{const i=e.target;if(i.dataset&&i.dataset.k){const k=i.dataset.k,s=cur.sliders.find(x=>x.k===k);cur.V[k]=+i.value;$("o_"+k).textContent=i.value+s.u;cur.sliders.forEach(x=>markRow(cur,x));cur.onSlider&&cur.onSlider(k)}});
 
-try{const t=localStorage.getItem("cg-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("cg-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 let startTab="controls";try{startTab=localStorage.getItem("cg-tab")||"controls"}catch(e){}
 let startSim="gas";try{startSim=localStorage.getItem("cg-sim")||"split"}catch(e){}
 cur=SIMS[startSim]||GAS;switchSim(cur.id);showTab(startTab);setSpeed(10);

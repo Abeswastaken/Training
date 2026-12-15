@@ -1963,14 +1963,14 @@ function wiSvg(p,lt){return `
  <rect x="104" y="300" width="34" height="30"/><rect x="142" y="308" width="28" height="22"/><rect x="200" y="296" width="40" height="34"/><rect x="108" y="362" width="44" height="28"/><rect x="170" y="366" width="30" height="24"/><rect x="214" y="358" width="38" height="32"/>
  <rect x="110" y="410" width="60" height="30"/><rect x="186" y="414" width="44" height="26"/></g>
 </g>
-<text class="lbl" x="36" y="70">${lt?"Walk-in freezer":"Walk-in cooler"}</text>
+<text class="lbl wiH" x="36" y="70">${lt?"Walk-in freezer":"Walk-in cooler"}</text>
 <text class="val" id="${p}boxTxt" x="36" y="90">35.0°F</text>
 <text class="lblS" x="30" y="464">Building around the box: 75°F</text>
 
 <!-- thermostat -->
 <g class="part" data-p="tstat" tabindex="0">
 ${zTstat(34,144,44,50,p+"tstatTxt",p+"tstatLamp","35")}
- <text class="lblS" x="56" y="206" text-anchor="middle">Thermostat</text>
+ <text class="lblS wiH" x="56" y="206" text-anchor="middle">Thermostat</text>
 </g>
 
 <!-- door -->
@@ -1980,7 +1980,7 @@ ${zTstat(34,144,44,50,p+"tstatTxt",p+"tstatLamp","35")}
  <polygon id="${p}doorO" points="21,252 64,266 64,426 21,440" fill="url(#zSteel)" stroke="#5f686d" opacity="0"/>
  <g id="${p}aDoorG" opacity="0"><path id="${p}aDoor" class="air" d="M2 300 H44 M2 350 H50 M2 400 H44" stroke="var(--air-warm)"/></g>
  <rect id="${p}gasket" x="24" y="252" width="3" height="188" fill="var(--bad)" opacity="0"/>
- <text class="lblS" x="34" y="244">Door</text>
+ <text class="lblS wiH" x="34" y="244">Door</text>
 </g>
 
 <!-- return air into the coil -->
@@ -1995,7 +1995,7 @@ ${zTstat(34,144,44,50,p+"tstatTxt",p+"tstatLamp","35")}
 <g class="part" data-p="efans" tabindex="0">
  <rect class="hl" x="196" y="60" width="98" height="54" fill="transparent" stroke="none"/>
  ${[222,268].map((x,i)=>`<circle cx="${x}" cy="87" r="23" fill="url(#zInside)" stroke="#2a2f33"/><circle cx="${x}" cy="87" r="22" fill="url(#zGrille)" opacity=".5"/><g id="${p}eb${i}" fill="url(#zSteel)" stroke="#5f686d" stroke-width=".5">${[0,1,2,3,4].map(k=>`<ellipse cx="${x}" cy="72" rx="5" ry="12" transform="rotate(${k*72} ${x} 87)"/>`).join("")}</g><circle cx="${x}" cy="87" r="4" fill="#22262a"/>`).join("")}
- <text class="tag" x="245" y="128" text-anchor="middle" fill="var(--muted)">EVAP FANS</text>
+ <text class="tag wiH" x="245" y="128" text-anchor="middle" fill="var(--muted)">EVAP FANS</text>
 </g>
 <g class="part" data-p="ucool" tabindex="0">
  <rect class="hl" x="300" y="56" width="58" height="60" rx="2" fill="#5d6b75" stroke="var(--line)"/>
@@ -2050,7 +2050,7 @@ ${lt?`<g class="part" data-p="heaters" tabindex="0">
  <rect class="hl" x="312" y="130" width="34" height="32" fill="transparent" stroke="none"/>
  <rect x="318" y="142" width="22" height="16" rx="3" fill="url(#zBrass)" stroke="#5e400e"/><path d="M320 142 V136 Q329 128 338 136 V142 Z" fill="url(#zSteel)" stroke="#5f686d" stroke-width=".7"/>
  <path d="M336 146 C392 146 388 96 376 66" fill="none" stroke="#c87f4f" stroke-width="1.4"/><rect x="368" y="58" width="16" height="8" rx="3" fill="#c87f4f" stroke="var(--ink)" stroke-width=".8"/>
- <text class="tag" x="326" y="172" text-anchor="middle" fill="var(--muted)">TXV</text>
+ <text class="tag wiH" x="326" y="172" text-anchor="middle" fill="var(--muted)">TXV</text>
 </g>
 
 <!-- liquid line solenoid -->
@@ -2059,7 +2059,7 @@ ${lt?`<g class="part" data-p="heaters" tabindex="0">
  <rect x="352" y="143" width="22" height="14" rx="2" fill="url(#zBrassH)" stroke="#5e400e"/>
  <rect x="354" y="126" width="18" height="18" rx="2" fill="url(#zPlasticDk)" stroke="#000"/>
  <circle id="${p}llsLamp" cx="363" cy="135" r="4" fill="var(--lamp-off)"/>
- <text class="tag" x="374" y="186" text-anchor="middle" fill="var(--muted)">SOLENOID</text>
+ <text class="tag wiH" x="374" y="186" text-anchor="middle" fill="var(--muted)">SOLENOID</text>
 </g>
 <text class="val" id="${p}coilTxt" x="150" y="146" font-size="11">Coil 25°F</text>
 <text class="val" id="${p}stTxt" x="150" y="162" font-size="10" font-weight="700">COOLING</text>
@@ -2172,7 +2172,7 @@ ${zDrier(548,438,36,16,p+"drierFrost",-1)}
 <g id="${p}labels">
  <text class="st" x="608" y="232" fill="var(--r-dis)">HOT GAS</text>
  <text class="st" x="610" y="466" fill="var(--r-liq)">WARM LIQUID, HIGH PRESSURE</text>
- <text class="st" x="150" y="182" fill="var(--r-mix)">COLD LIQUID + FLASH GAS TO COIL</text>
+ <text class="st wiH wiCold" x="150" y="182" fill="var(--r-mix)">COLD LIQUID + FLASH GAS TO COIL</text>
  <text class="st" x="466" y="359" fill="var(--r-suc)">COOL VAPOR</text>
 </g>`}
 
@@ -2825,7 +2825,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,.part");i
     case "clearF":if(cur.call&&!cur.call.done)svcGiveUp(cur);cur.mystery=null;cur.revealed=null;cur.faults.forEach(f=>setFault(cur,f[0],false));syncFaults();break;
     case "run":if(cur.S.dead)break;running=!running;t.textContent=running?"Pause":"Run";break;
     case "restart":case "boomReset":reset(cur);running=true;$("run").textContent="Pause";break;
-    case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("rt-theme",r.dataset.theme)}catch(e){}break}
+    case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}break}
     case "sheetX":closeSheet();break;
   }
 });
@@ -2834,7 +2834,7 @@ document.addEventListener("change",e=>{const i=e.target;if(i.id==="speed"){speed
   if(i.dataset&&i.dataset.k){const s=cur.sliders.find(x=>x.k===i.dataset.k);log(cur,`${s.l} set to ${Math.round(cur.V[s.k])}${s.u}${outside(cur,s)?" (outside normal range)":""}.`,outside(cur,s)?"w":"")}});
 document.addEventListener("input",e=>{const i=e.target;if(i.dataset&&i.dataset.k){const k=i.dataset.k,s=cur.sliders.find(x=>x.k===k);cur.V[k]=+i.value;$("o_"+k).textContent=i.value+s.u;cur.sliders.forEach(x=>markRow(cur,x));cur.onSlider&&cur.onSlider(k)}});
 
-try{const t=localStorage.getItem("rt-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("rt-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 let startTab="controls";try{startTab=localStorage.getItem("rt-tab")||"controls"}catch(e){}
 let startSim="split";try{startSim=localStorage.getItem("rt-sim")||"split"}catch(e){}
 cur=SIMS[startSim]||SPLIT;switchSim(cur.id);showTab(startTab);setSpeed(10);

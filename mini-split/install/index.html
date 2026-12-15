@@ -1534,7 +1534,9 @@ MS.solve=S=>{const n=S.ref,heat=S.mode==="heat"&&!S.defrost,act=[];for(let i=0;i
  // heat moved in each zone (Btu/h); the defrost cycle pulls a little heat from the rooms
  R.qH=Array(4).fill(0);if(!S.defrost){const qq=heat?Q+W:Q;fed.forEach(i=>{R.qH[i]=qq/fed.length})}
  return R};
-MS.sense=(S,R)=>{const f=S.fault,heat=S.mode==="heat"&&!S.defrost;return {room:S.tin.map(t=>t-(f==="thermRoom"?6:0)),coilIn:f==="thermCoil"?null:R.off?S.tin[0]:heat?R.Tc-6:R.Te+3,coilOut:R.off?S.tout:heat?R.Te+2:R.Tc-6,dis:R.off?S.tout:R.T2,amb:S.tout,
+MS.sense=(S,R)=>{const f=S.fault,heat=S.mode==="heat"&&!S.defrost;// indoor coil sensor on each head: cold (or hot) only on the heads that actually get refrigerant
+ const coilH=S.tin.map((t,i)=>f==="thermCoil"&&i===0?null:R.off||!((R.fed||[]).includes(i)||S.defrost&&i<S.heads)?t:heat?R.Tc-6:R.Te+3);
+ return {room:S.tin.map(t=>t-(f==="thermRoom"?6:0)),coilH,coilIn:coilH[0],coilOut:R.off?S.tout:heat?R.Te+2:R.Tc-6,dis:R.off?S.tout:R.T2,amb:S.tout,
  port:heat?R.Pd:R.Ps,portSide:heat?"head (gas line is the discharge in heating)":"suction"}};
 /* one tick of dt sim seconds */
 MS.step=(S,dt)=>{const f=S.fault,heat=S.mode==="heat";S.t+=dt;
@@ -1562,44 +1564,66 @@ MS.step=(S,dt)=>{const f=S.fault,heat=S.mode==="heat";S.t+=dt;
  // rooms: envelope load plus what the head moves
  for(let i=0;i<S.heads;i++){const load=250*(S.tout-S.tin[i])+(heat?600:1200);const q=heat?R.qH[i]:-R.qH[i];S.tin[i]+=(load+q)*dt/3600/1300}
  S.R=R;return R};
-/* ---------- drawing ---------- */
-MS.defs=()=>`<defs><pattern id="zGrille" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#cfd5d9"/><path d="M0 3H6" stroke="#8d969c" stroke-width="1.6"/></pattern>
- <pattern id="zFins" width="3" height="10" patternUnits="userSpaceOnUse"><rect width="3" height="10" fill="#c9cfd3"/><path d="M1.5 0V10" stroke="#8a9398" stroke-width="1"/></pattern>
- <linearGradient id="zCab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f5f2"/><stop offset="1" stop-color="#d3d6d2"/></linearGradient>
- <linearGradient id="zSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4c555b"/><stop offset=".45" stop-color="#9aa4aa"/><stop offset="1" stop-color="#3d454a"/></linearGradient>
- <linearGradient id="zBrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c36a"/><stop offset=".5" stop-color="#c79a33"/><stop offset="1" stop-color="#8c6a1c"/></linearGradient>
- <pattern id="zTan" width="40" height="12" patternUnits="userSpaceOnUse"><rect width="40" height="12" fill="#b99a74"/><path d="M0 11.5H40M20 0V12" stroke="#9c7f5c" stroke-width="1"/></pattern></defs>`;
-MS.headSVG=(x,y,s,o)=>{const id=K.uid("hd");const lv=o.on?(o.heat?28:12):0;
- let g=`<g transform="translate(${x} ${y}) scale(${s})"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#eef1f3"/><stop offset="1" stop-color="#cfd5d9"/></linearGradient></defs>
- <rect x="0" y="0" width="190" height="58" rx="14" fill="url(#${id})" stroke="#9aa3aa" stroke-width="1.5"/><rect x="8" y="6" width="174" height="14" rx="6" fill="url(#zGrille)" opacity=".5"/>
- <path d="M14 50 Q95 ${54+lv*0.25} 176 50" stroke="#aeb6bb" stroke-width="5" fill="none" transform="rotate(${lv*0.15} 95 50)"/>
- <rect x="128" y="28" width="46" height="18" rx="3" fill="#15191c"/><text x="151" y="42" class="lsLcd${o.code?" lsPulse":""}" style="font-size:12px${o.code?";fill:#ff6b5a":""}">${o.code||(o.on?K.f0(o.sp)+"°":"--")}</text>
- <circle cx="20" cy="36" r="3" fill="${o.code?"#ff6b5a":o.on?"#7CFFB2":"#3a4247"}"/>`;
- if(o.flow&&o.on){const col=K.tcol(o.supply);for(let k=0;k<3;k++)g+=`<path d="M${40+k*50} 62 q${o.heat?-6:6} 26 ${o.heat?-20:14} 50" stroke="${col}" stroke-width="3" fill="none" stroke-dasharray="7 6" class="lsFlow" opacity=".85"/>`}
- if(o.drip)g+=`<g class="lsDrip"><path d="M30 60 q-4 8 0 10 q4 -2 0 -10" fill="#3a8bd6"/><path d="M60 60 q-4 8 0 10 q4 -2 0 -10" fill="#3a8bd6"/></g><rect x="20" y="${70+0}" width="60" height="4" rx="2" fill="#3a8bd6" opacity=".4"/>`;
+/* ---------- drawing (realistic style: rz.js gradients zCab, zFins, zBrass, zCuV/H, zShadow, zShade) ---------- */
+// The shared rz.js defs are always on the page; nothing local is needed any more.
+MS.defs=()=>``;
+const msHexNut=(x,y,w,h)=>`<path d="M${x} ${y+h*0.18} L${x+w*0.25} ${y} H${x+w*0.75} L${x+w} ${y+h*0.18} V${y+h*0.82} L${x+w*0.75} ${y+h} H${x+w*0.25} L${x} ${y+h*0.82} Z" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".7"/><path d="M${x+w*0.25} ${y+1} V${y+h-1} M${x+w*0.75} ${y+1} V${y+h-1}" stroke="#7a5a18" stroke-width=".6"/>`;
+/* wall head: 190 x 58 at scale s. Top intake grille, front panel, display window, bottom outlet with vanes and a swing louver */
+MS.headSVG=(x,y,s,o)=>{const id=K.uid("hd"),ie=K.uid("he");const lv=o.on?(o.heat?28:12):0;
+ let g=`<g transform="translate(${x} ${y}) scale(${s})"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f1f3f4"/><stop offset=".85" stop-color="#dde1e4"/><stop offset="1" stop-color="#b9c0c5"/></linearGradient>
+ <linearGradient id="${ie}" x1="0" x2="1"><stop offset="0" stop-color="#e9ecee"/><stop offset="1" stop-color="#a7afb4"/></linearGradient></defs>
+ <rect x="2" y="-3" width="186" height="5" rx="2" fill="#8e979c"/>
+ <path d="M12 2 H178 Q190 2 190 15 V44 Q190 58 175 58 H15 Q0 58 0 44 V15 Q0 2 12 2 Z" fill="url(#${id})" stroke="#8e979c" stroke-width="1.2" filter="url(#zShadow)"/>
+ <path d="M182 4 Q190 6 190 15 V44 Q190 56 178 58 L182 44 Z" fill="url(#${ie})" opacity=".85"/>
+ <rect x="10" y="4" width="166" height="9" rx="3" fill="#cfd5d9"/><path d="${[...Array(41)].map((_,k)=>`M${13+k*4} 5.5V11.5`).join("")}" stroke="#7d868c" stroke-width="1.6"/>
+ <path d="M4 16 H186" stroke="#c4cacd" stroke-width="1"/><path d="M8 20 Q60 17 120 20" stroke="#fff" stroke-width="2" opacity=".8" fill="none"/>
+ <path d="M8 45 H182 Q180 56 168 56 H22 Q10 56 8 45 Z" fill="#1d2124"/><path d="${[...Array(16)].map((_,k)=>`M${20+k*10} 47 l${o.on?3:0} 8`).join("")}" stroke="#4a5258" stroke-width="2"/>
+ <path d="M10 ${50} Q95 ${53+lv*0.3} 180 50" stroke="#f5f6f6" stroke-width="5" fill="none" stroke-linecap="round" transform="rotate(${(lv*0.12).toFixed(1)} 95 50)"/><path d="M10 ${51.8} Q95 ${54.8+lv*0.3} 180 51.8" stroke="#9aa3a8" stroke-width="1.2" fill="none" transform="rotate(${(lv*0.12).toFixed(1)} 95 50)"/>
+ <rect x="127" y="25" width="48" height="18" rx="4" fill="#0f1214" stroke="#6b747a" stroke-width="1"/><rect x="129" y="27" width="44" height="3" rx="1.5" fill="#fff" opacity=".08"/><text x="151" y="39.5" class="lsLcd${o.code?" lsPulse":""}" style="font-size:12px${o.code?";fill:#ff6b5a":""}">${o.code||(o.on?K.f0(o.sp)+"°F":"--")}</text>
+ <circle cx="20" cy="34" r="3" fill="${o.code?"#ff6b5a":o.on?"#7CFFB2":"#3a4247"}" stroke="#6b747a" stroke-width=".6"/><rect x="28" y="32" width="22" height="3" rx="1.5" fill="#c4cacd"/>`;
+ if(o.flow){const col=K.tcol(o.supply);for(let k=0;k<3;k++)g+=`<path d="M${40+k*50} 62 q${o.heat?-6:6} 26 ${o.heat?-20:14} 50" stroke="${col}" stroke-width="3" fill="none" stroke-dasharray="7 6" class="lsFlow" opacity=".85"/>`}
+ if(o.drip)g+=`<g class="lsDrip"><path d="M30 60 q-4 8 0 10 q4 -2 0 -10" fill="#3a8bd6"/><path d="M60 60 q-4 8 0 10 q4 -2 0 -10" fill="#3a8bd6"/></g><rect x="20" y="70" width="60" height="4" rx="2" fill="#3a8bd6" opacity=".4"/>`;
  return g+`</g>`};
-MS.outSVG=(x,y,S,R,o={})=>{const spin=S.Hz>0&&!S.defrost;let g=`<g transform="translate(${x} ${y})">`;
- g+=`<rect x="-6" y="168" width="272" height="14" rx="2" fill="#a9a196"/><rect x="0" y="0" width="260" height="170" rx="6" fill="url(#zCab)" stroke="#5f686d" stroke-width="1.5"/>`;
- g+=`<rect x="6" y="6" width="248" height="10" fill="url(#zFins)" opacity=".7"/>`;
- // fan grille
- g+=`<circle cx="92" cy="90" r="64" fill="#2a2f33"/><g ${spin?`class="lsSpinY" style="transform-origin:92px 90px;animation-duration:${(60/Math.max(10,S.Hz*8)).toFixed(2)}s"`:""}>${[0,120,240].map(a=>`<path d="M92 90 q30 -26 52 -6 q-20 10 -52 6" fill="#6b747a" transform="rotate(${a} 92 90)"/>`).join("")}</g><circle cx="92" cy="90" r="9" fill="#3a4247"/>`;
- for(let r=20;r<=64;r+=11)g+=`<circle cx="92" cy="90" r="${r}" fill="none" stroke="#9aa3aa" stroke-width="1.4"/>`;
- g+=`<path d="M28 90 H156 M92 26 V154" stroke="#9aa3aa" stroke-width="1.4"/>`;
- // frost and defrost steam
- if(S.frost>0.05)g+=`<rect x="6" y="6" width="248" height="158" rx="4" fill="#dff1ff" opacity="${(0.15+S.frost*0.5).toFixed(2)}"/>`;
- if(S.defrost)g+=`<g class="lsBub">${[60,110,160].map(xx=>`<path d="M${xx} 0 q-12 -16 0 -30 q12 -14 0 -30" stroke="#dfe7ec" stroke-width="8" fill="none" opacity=".8"/>`).join("")}</g>`;
- // service panel cutaway: compressor and EEV
- g+=`<rect x="170" y="22" width="84" height="142" rx="4" fill="#3a4247"/><rect x="182" y="70" width="44" height="80" rx="20" fill="url(#zSteel)" stroke="#2a2f33"/><text x="204" y="114" class="lsLcd" style="font-size:12px">${S.Hz>0?K.f0(S.Hz)+"Hz":"OFF"}</text>`;
- g+=`<rect x="230" y="40" width="14" height="22" rx="3" fill="url(#zBrass)" stroke="#5a4310"/><rect x="228" y="28" width="18" height="14" rx="3" fill="#2a2f33"/>`+K.txt(237,76,"EEV",{fill:"#dfe5e8"});
- // service valves
- g+=`<rect x="256" y="120" width="22" height="12" fill="url(#zBrass)" stroke="#5a4310"/><rect x="256" y="142" width="22" height="16" fill="url(#zBrass)" stroke="#5a4310"/>`;
- if(f_leak(S))g+=`<ellipse cx="270" cy="160" rx="12" ry="5" fill="#6b5a2a" opacity=".55"/>`;
+/* service valve rows on the right side panel, one row per port: gas valve (larger) over liquid valve, flare nuts facing out */
+MS.valveY=(n,i)=>132-(n-1-i)*24;
+/* outdoor unit: 260 x 170 front face seen a little from the right (side panel 24 deep), on a pad */
+MS.outSVG=(x,y,S,R,o={})=>{const spin=S.Hz>0&&!S.defrost,n=o.ports||1;let g=`<g transform="translate(${x} ${y})">`;
+ // pad, contact shadow, feet
+ if(!o.noPad)g+=`<path d="M-10 172 L4 162 H292 L278 172 Z" fill="#c2bcb1"/><rect x="-10" y="172" width="288" height="10" fill="#a39b8f"/>`;g+=zShade(140,170,146,5);
+ g+=`<rect x="16" y="166" width="30" height="6" rx="1.5" fill="#22262a"/><rect x="212" y="166" width="30" height="6" rx="1.5" fill="#22262a"/>`;
+ // top and right side panels (3/4 view)
+ g+=`<path d="M0 0 L24 -12 H284 L260 0 Z" fill="#eef1f3" stroke="#6b747a" stroke-width="1"/><path d="M260 0 L284 -12 V156 L260 170 Z" fill="#aab3b9" stroke="#5f686d" stroke-width="1"/>`;
+ g+=`<path d="M276 -7 L283 -11 V156 L276 160 Z" fill="url(#zFins)" opacity=".9"/><path d="M262 8 L274 2 V160 L262 166 Z" fill="#1e2326" opacity=".85"/>`;
+ // front face
+ g+=`<rect x="0" y="0" width="260" height="170" rx="3" fill="url(#zCab)" stroke="#5f686d" stroke-width="1.4"/><rect x="2" y="2" width="256" height="5" fill="#fff" opacity=".35"/>`;
+ // fan opening: coil fins seen through, blades, guard
+ g+=`<circle cx="92" cy="90" r="70" fill="#9aa3a8"/><circle cx="92" cy="90" r="68" fill="#2a2f33"/><circle cx="92" cy="90" r="64" fill="url(#zFins)" opacity=".55"/><circle cx="92" cy="90" r="64" fill="#1a1d20" opacity=".35"/>`;
+ const blade=a=>`<path d="M92 90 C104 72 128 62 150 70 C146 84 126 96 92 90 Z" fill="#3c4348" stroke="#1a1d20" stroke-width=".8" transform="rotate(${a} 92 90)"/><path d="M98 82 C112 72 128 68 144 71" stroke="#7a838a" stroke-width="1.6" fill="none" transform="rotate(${a} 92 90)"/>`;
+ g+=`<g ${spin?`class="lsSpin" style="transform-origin:92px 90px;animation-duration:${Math.max(0.25,12/Math.max(10,S.Hz)).toFixed(2)}s"`:""}>${[0,120,240].map(blade).join("")}</g><circle cx="92" cy="90" r="11" fill="url(#zDome)"/><circle cx="92" cy="90" r="4" fill="#8b949a"/>`;
+ g+=`<g fill="none" stroke-linecap="round">${[18,30,42,54,64].map(r=>`<circle cx="92" cy="90" r="${r}" stroke="#15181a" stroke-width="2.4"/><circle cx="92" cy="89" r="${r}" stroke="#8b949a" stroke-width=".7" opacity=".8"/>`).join("")}${[0,45,90,135].map(a=>`<path d="M28 90 H156" stroke="#15181a" stroke-width="2.4" transform="rotate(${a} 92 90)"/><path d="M28 89.3 H156" stroke="#8b949a" stroke-width=".6" transform="rotate(${a} 92 90)"/>`).join("")}</g>`;
+ // frost on the coil and front, defrost vapor
+ if(S.frost>0.05)g+=`<rect x="0" y="0" width="260" height="170" rx="3" fill="#dff1ff" opacity="${(0.12+S.frost*0.45).toFixed(2)}"/><path d="M276 -7 L283 -11 V156 L276 160 Z" fill="#f4fbff" opacity="${(S.frost*0.9).toFixed(2)}"/>`;
+ if(S.defrost)g+=`<g class="lsBub">${[60,110,160].map(xx=>`<path d="M${xx} -8 q-12 -16 0 -30 q12 -14 0 -30" stroke="#dfe7ec" stroke-width="8" fill="none" opacity=".8"/>`).join("")}</g>`;
+ // service panel cut away: compressor, discharge line, EEV with its stepper coil
+ g+=`<rect x="168" y="18" width="88" height="148" rx="3" fill="#8e979c"/><rect x="171" y="21" width="82" height="142" rx="2" fill="url(#zInside)"/><path d="M171 21 H253 V27 H171 Z" fill="#000" opacity=".35"/>`;
+ g+=zCuStubV(206,34,72,5)+zCuStubH(206,246,36,5)+zCuStubV(238,62,150,4)+zCuStubH(222,238,150,4);
+ g+=zCompressor(186,70,40,78)+`<rect x="191" y="104" width="30" height="16" rx="2" fill="#0f1214" stroke="#4a5258" stroke-width=".6"/><text x="206" y="116" class="lsLcd" style="font-size:11px">${S.Hz>0?K.f0(S.Hz)+" Hz":"OFF"}</text>`;
+ g+=`<rect x="233" y="58" width="10" height="16" rx="2" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".7"/><rect x="229" y="40" width="18" height="20" rx="3" fill="url(#zPlasticDk)" stroke="#111" stroke-width=".7"/><path d="M231 44 H245" stroke="#6b747a" stroke-width="1"/><path d="M247 50 q6 0 6 8" stroke="#c0392b" stroke-width="1.4" fill="none"/>`+K.txt(238,88,"EEV",{fill:"#e6ebee"});
+ g+=zScrew(176,26,2.2)+zScrew(248,26,2.2)+zScrew(176,158,2.2)+zScrew(248,158,2.2);
+ // rating label (no numbers)
+ g+=`<rect x="14" y="150" width="34" height="12" rx="1" fill="#f7f7f2" stroke="#9aa3a8" stroke-width=".6"/><path d="M17 154 H44 M17 157.5 H38" stroke="#9aa3a8" stroke-width=".8"/>`;
+ // service valves on the side panel: one pair per port
+ for(let i=0;i<n;i++){const vy=MS.valveY(n,i);
+  g+=`<path d="M262 ${vy-12} L276 ${vy-14} V${vy+12} L262 ${vy+13} Z" fill="#14181a"/>`;
+  g+=`<rect x="266" y="${vy-10}" width="16" height="9" rx="1.5" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".7"/>`+msHexNut(282,vy-11,7,11);
+  g+=`<rect x="268" y="${vy+2}" width="13" height="7" rx="1.5" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".7"/>`+msHexNut(281,vy+1,6,9);
+  if(i===0)g+=`<rect x="270" y="${vy-15}" width="5" height="6" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".5"/><rect x="269" y="${vy-19}" width="7" height="5" rx="1" fill="#2a2f33"/>`}
+ if(S.fault==="leak")g+=`<ellipse cx="278" cy="168" rx="16" ry="4" fill="#6b5a2a" opacity=".55"/><path d="M285 ${MS.valveY(n,n-1)+10} q2 8 0 ${160-MS.valveY(n,n-1)}" stroke="#6b5a2a" stroke-width="3" opacity=".5" fill="none"/>`;
  return g+`</g>`};
-const f_leak=S=>S.fault==="leak";
 /* whole scene: rooms on the left, outdoor unit on the right. viewBox 0 0 900 520 */
-MS.scene=(S,R,o={})=>{const n=S.heads,heat=S.mode==="heat"&&!S.defrost,sens=MS.sense(S,R),UX=588,UY=298;let s=MS.defs()+`<rect x="0" y="0" width="900" height="520" fill="var(--bg)"/>`;
+MS.scene=(S,R,o={})=>{const n=S.heads,heat=S.mode==="heat"&&!S.defrost,sens=MS.sense(S,R),UX=572,UY=298;let s=MS.defs()+`<rect x="0" y="0" width="900" height="520" fill="var(--bg)"/>`;
  s+=`<rect x="560" y="0" width="340" height="470" fill="#d6e6f2"/><rect x="560" y="470" width="340" height="50" fill="#8c9a6a"/><rect x="0" y="470" width="560" height="50" fill="url(#zTan)"/>`;
- const top=14,H=456/n,run=S.Hz>0&&!S.code&&!S.defrost;
+ const top=14,H=456/n,run=S.Hz>0&&!S.code&&!S.defrost;let lines="";
  for(let i=0;i<n;i++){const y=top+i*H,on=S.on[i]&&run,fed=R.fed&&R.fed.includes(i),hh=H-8;
   const supply=heat?(R.Tc||S.tin[i])-12:Math.min((R.Te||S.tin[i])+12,S.tin[i]-10,64);
   s+=`<rect x="20" y="${y}" width="540" height="${hh}" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`;
@@ -1607,23 +1631,27 @@ MS.scene=(S,R,o={})=>{const n=S.heads,heat=S.mode==="heat"&&!S.defrost,sens=MS.s
   if(hh>120){const wy=y+Math.min(70,hh*0.28),wh=Math.min(120,hh*0.4);s+=`<rect x="48" y="${wy}" width="110" height="${wh}" fill="#d6e6f2" stroke="#8d969c" stroke-width="3"/><path d="M103 ${wy} V${wy+wh} M48 ${wy+wh/2} H158" stroke="#8d969c" stroke-width="2"/>`}
   if(n===1)s+=`<path d="M200 ${y+hh-14} v-46 q0 -10 10 -10 h150 q10 0 10 10 v46" fill="#c9b79c" stroke="#8a7a62" stroke-width="2"/><rect x="190" y="${y+hh-44}" width="190" height="30" rx="8" fill="#d8c7ab" stroke="#8a7a62" stroke-width="2"/>`;
   const sc=n>2?0.72:n>1?0.95:1.35,hx=540-190*sc-12,hy=y+16;
-  s+=MS.headSVG(hx,hy,sc,{on:on||S.on[i]&&!!S.code,sp:S.sp[i],code:S.code,flow:on&&fed,heat,supply,drip:S.fault==="drain"&&S.pan>=1&&i===0});
+  s+=MS.headSVG(hx,hy,sc,{on:on||S.on[i]&&!!S.code,sp:S.sp[i],code:S.code,flow:run&&fed,heat,supply,drip:S.fault==="drain"&&S.pan>=1&&i===0});
   const ty=y+Math.min(hh-30,n>2?60:hh>200?hh*0.62:78),tx=n>1?250:430;
   s+=K.lbl(36,y+24,n>1?"ZONE "+MS.ZN[i]:"ROOM",{a:"start",size:14})+K.lbl(tx,ty,K.f1(S.tin[i])+"°F",{size:n>2?22:30,fill:K.tcol(S.tin[i])})+K.txt(tx,ty+20,"set "+S.sp[i]+"°F"+(S.on[i]?" · calling":" · satisfied"));
-  // line set: out the back of the head, down the outside wall, over to the service valves
-  const ly=hy+30*sc,wx=572+i*7,ry=UY-16-i*7,vx=UX+290+(3-i)*0;
-  const p1=`M${hx+190*sc} ${ly} H${wx} V${ry} H${UX+278-i*4} V${UY+126}`,p2=`M${hx+190*sc} ${ly+8} H${wx+3} V${ry+4} H${UX+267-i*4} V${UY+150}`;
-  s+=`<path d="${p1}" stroke="#1b1f22" stroke-width="7" fill="none" stroke-linejoin="round"/><path d="${p2}" stroke="#3a4247" stroke-width="5" fill="none" stroke-linejoin="round"/>`;
-  if(on&&fed)s+=`<path d="${p1}" stroke="${heat?"#e0805a":"#6fa4e0"}" stroke-width="2" fill="none" stroke-dasharray="6 8" class="lsFlow"/>`;
+  // insulated line set (gas + liquid taped together): out the back of the head, along the outside wall, over the unit, down to its own valve pair
+  const ly=hy+30*sc,wx=574+i*7,ry=UY-22-i*8,dx=UX+294+i*7,vy=UY+MS.valveY(n,i);
+  const p=`M${hx+190*sc} ${ly} H${wx} V${ry} H${dx} V${vy} H${UX+292}`;
+  lines+=`<path d="${p}" stroke="#15181a" stroke-width="8" fill="none" stroke-linejoin="round"/><path d="${p}" stroke="#3d4448" stroke-width="3" fill="none" stroke-linejoin="round" transform="translate(-1 -1)"/>`;
+  if(run&&fed)lines+=`<path d="${p}" stroke="${heat?"#e0805a":"#6fa4e0"}" stroke-width="2" fill="none" stroke-dasharray="6 8" class="lsFlow"/>`;
+  lines+=zCuStubH(UX+288,UX+294,vy-5,3.5)+zCuStubH(UX+287,UX+294,vy+5,2.6);
   s+=`<path d="M${hx+20*sc} ${hy+58*sc} V${hy+66*sc} H${hx+190*sc+4}" stroke="#f2f2f0" stroke-width="3" fill="none" opacity=".9"/>`}
  s+=`<rect x="556" y="0" width="12" height="470" fill="#b9b2a6"/>`;
- s+=MS.outSVG(UX,UY,S,R);
- s+=K.lbl(UX+130,UY-40-n*7,"OUTDOOR "+K.f0(S.tout)+"°F",{size:15});
- if(S.defrost)s+=K.tag(UX+130,UY-64-n*7,"DEFROST",{fill:"#2f6fd6"});
- if(o.therm){const t=(x,y,lab,v,a)=>`<circle cx="${x}" cy="${y}" r="5" fill="#d23a26" stroke="#fff" stroke-width="1.5"/>`+K.tag(a==="end"?x-8:x+8,y-10,lab+" "+(v==null?"OPEN":K.f0(v)+"°"),{a:a||"start",fill:"#d23a26"});
+ s+=MS.outSVG(UX,UY,S,R,{ports:n})+lines;
+ s+=K.lbl(UX+130,UY-40-n*8,"OUTDOOR "+K.f0(S.tout)+"°F",{size:15,fill:"#22272a"});
+ if(S.defrost)s+=K.tag(UX+130,UY-64-n*8,"DEFROST",{fill:"#2f6fd6"});
+ if(o.therm){const t=(x,y,lab,v,a)=>`<circle cx="${x}" cy="${y}" r="5" fill="#d23a26" stroke="#fff" stroke-width="1.5"/>`+K.tag(a==="end"?x-8:x+8,y-10,lab+" "+(v==null?"OPEN":K.f0(v)+"°F"),{a:a||"start",fill:"#d23a26"});
   const hx=540-190*(n>2?0.72:n>1?0.95:1.35)-12;
-  s+=t(hx+60,top+40,"COIL",sens.coilIn,"end")+t(UX+40,UY+60,"OUT COIL",sens.coilOut)+t(UX+204,UY+92,"DISCH",sens.dis,"end")+t(UX+250,UY+12,"AMB",sens.amb,"end")}
+  for(let i=0;i<(n<=2?n:1);i++)s+=t(hx+60,top+i*H+40,"COIL",sens.coilH[i],"end");
+  s+=t(UX+34,UY+124,"OUT COIL",sens.coilOut)+t(UX+206,UY+76,"DISCH",sens.dis,"end")+t(UX+250,UY+12,"AMB",sens.amb,"end")}
  return s};
+/* small outdoor unit for overview drawings (house cutaways, install). w = front width */
+MS.miniOut=(x,y,w,o={})=>{const s=w/260;return `<g transform="translate(${x} ${y}) scale(${s})">`+MS.outSVG(0,0,{Hz:0,frost:0,defrost:0,fault:"none"},null,{ports:1,noPad:o.noPad}).replace(/<text[^>]*>[^<]*<\/text>/g,"")+`</g>`};
 
 /* ============ Mini-split lesson helpers (on top of MS and RF) ============ */
 const MSK={};
@@ -1655,25 +1683,42 @@ MSK.box=(x,y,w,h,t,sub,col)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"
 (()=>{
 const PRE=25,RATE=0.2,BASE=40;
 const decay=(kind,t)=>{if(t<=20)return Math.max(300,25000*Math.exp(-t/2.6));const v=Math.max(300,25000*Math.exp(-20/2.6));const d=t-20;return kind==="tight"?v+180*(1-Math.exp(-d/3)):kind==="wet"?v+1400*(1-Math.exp(-d/4)):v+95*d};
+/* flare joint, half section: top half cut away, bottom half seen from outside. Copper tube, 45° flare, brass flare nut and the male flare fitting */
+const flareCut=()=>{const Y=200,cu="#b8693a",cuD="#7a3a1a",br="#d8b65a",brD="#8c6a1c";
+ const thr=(x1,x2,y,h,col)=>{let d="";for(let x=x1;x<x2;x+=4)d+=`M${x} ${y} l2 ${h} l2 ${-h}`;return `<path d="${d}" stroke="${col}" stroke-width="1" fill="none"/>`};
+ let g=`<defs><pattern id="msHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V6" stroke="#6a4a12" stroke-width="1" opacity=".45"/></pattern></defs><g transform="translate(8 14) scale(.9)">`+zShade(235,264,200,6);
+ // male flare fitting (service valve port or union): bottom half seen from outside
+ g+=`<path d="M300 ${Y} V${Y+44} H340 V${Y+56} H392 V${Y+30} H430 V${Y} Z" fill="url(#zBrassH)" stroke="${brD}"/>`+thr(300,340,Y+40,4,brD)+`<path d="M340 ${Y+28} H392" stroke="${brD}" stroke-width="1"/><path d="M342 ${Y+6} H390" stroke="#fff" stroke-opacity=".45" stroke-width="3"/>`;
+ // fitting top half, cut: 45° nose cone, threaded body, hex, bore
+ g+=`<path d="M255 ${Y-19} L279 ${Y-43} L281 ${Y-44} H340 V${Y-56} H392 V${Y-30} H430 V${Y-15} H255 Z" fill="${br}" stroke="${brD}"/><path d="M255 ${Y-19} L279 ${Y-43} L281 ${Y-44} H340 V${Y-56} H392 V${Y-30} H430 V${Y-15} H255 Z" fill="url(#msHatch)"/><rect x="255" y="${Y-15}" width="175" height="15" fill="#2a1e0a" opacity=".75"/>`+thr(281,300,Y-44,-3,brD);
+ // copper tube: bottom half outside, top half cut (wall, flare, dark inside)
+ g+=`<rect x="40" y="${Y}" width="180" height="22" fill="url(#zCuH)" stroke="${cuD}" stroke-width=".8"/>`;
+ g+=`<rect x="40" y="${Y-19}" width="215" height="19" fill="#4a2410"/><path d="M40 ${Y-22} H252 L276 ${Y-46} L279 ${Y-43} L255 ${Y-19} H40 Z" fill="${cu}" stroke="${cuD}" stroke-width=".8"/><path d="M40 ${Y-21} H250" stroke="#f0b088" stroke-width=".8"/>`;
+ // flare nut: bottom half outside (hex flats), top half cut with its 45° seat and thread
+ g+=`<rect x="214" y="${Y}" width="86" height="58" rx="3" fill="url(#zBrassH)" stroke="${brD}"/><path d="M214 ${Y+29} H300 M214 ${Y+50} H300" stroke="${brD}" stroke-width=".9"/><path d="M216 ${Y+8} H298" stroke="#fff" stroke-opacity=".45" stroke-width="3"/><path d="M214 ${Y+2} l4 -2 M300 ${Y+2} l-4 -2" stroke="${brD}"/>`;
+ g+=`<path d="M214 ${Y-58} H300 V${Y-47} H277 L253 ${Y-23} H214 Z" fill="${br}" stroke="${brD}"/><path d="M214 ${Y-58} H300 V${Y-47} H277 L253 ${Y-23} H214 Z" fill="url(#msHatch)"/>`+thr(281,300,Y-47,3,brD);
+ g+=`<path d="M30 ${Y} H440" stroke="var(--muted)" stroke-width="1" stroke-dasharray="10 4 2 4"/></g>`;
+ const L=(x,y,tx,ty,t,sub)=>`<path d="M${x} ${y} L${tx} ${ty+(ty>y?-18:22)}" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.5" fill="var(--ink)"/>`+K.lbl(tx,ty-4+(ty>y?4:0),t,{size:13})+(sub?K.txt(tx,ty+14,sub):"");
+ return g+K.lbl(210,40,"FLARE JOINT, CUT IN HALF",{size:14})+L(110,205,100,300,"COPPER TUBE","cut square, reamed")+L(225,150,170,84,"FLARE NUT","brass")+L(246,163,300,84,"45° FLARE","seals metal to metal")+L(337,239,345,300,"MALE FLARE FITTING","service valve or union")};
 const steps=[
  {t:"Plan the line set",body:`<p>Every model's install manual gives three numbers. Check them before you drill:</p><ul><li><b>Maximum line length</b> (often 50 to 100 ft for a single head).</li><li><b>Maximum height</b> between the head and the outdoor unit.</li><li><b>Pre-charged length</b>: the factory charge covers this much line set, commonly <b>25 ft</b> (7.5 m). Mitsubishi's MUZ-GS15, for example: 65 ft max length, 40 ft max height, 25 ft pre-charged.</li></ul><p>Keep bends gentle (use a bender, never kink it), keep both lines insulated, and slope the drain down. Leave a short loop, not a coil of extra line: a coil of excess tubing holds oil and refrigerant.</p>`,
   draw:()=>{let s=MS.defs()+`<rect x="40" y="40" width="300" height="320" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><rect x="0" y="360" width="720" height="20" fill="#8c9a6a"/>`+MS.headSVG(120,70,1,{on:true,sp:72});
-   s+=`<path d="M310 100 H405 V300 H470" stroke="#1b1f22" stroke-width="7" fill="none" stroke-linejoin="round"/><rect x="470" y="250" width="200" height="110" rx="6" fill="url(#zCab)" stroke="#5f686d" stroke-width="2"/><circle cx="540" cy="305" r="40" fill="#2a2f33"/>`;
+   s+=MS.miniOut(470,240,180)+`<path d="M310 100 H405 V224 H686 V331 H676" stroke="#15181a" stroke-width="7" fill="none" stroke-linejoin="round"/><path d="M310 100 H405 V224 H686 V331 H676" stroke="#3d4448" stroke-width="2.5" fill="none" stroke-linejoin="round" transform="translate(-1 -1)"/>`;
    s+=`<path d="M430 100 V300" stroke="#c06a2a" stroke-width="2" stroke-dasharray="5 4"/>`+K.lbl(440,160,"HEIGHT",{a:"start",fill:"#c06a2a"})+K.txt(440,182,"check the max",{a:"start"});
-   s+=K.lbl(560,70,"LENGTH = every foot of tubing",{fill:"#2f6fd6",size:14})+K.txt(480,236,"factory charge covers 25 ft (check)",{a:"start"})+K.txt(190,190,"3 in. hole, sloped down to the outside");
+   s+=K.lbl(560,70,"LENGTH = every foot of tubing",{fill:"#2f6fd6",size:14})+K.txt(440,212,"factory charge covers 25 ft (check)",{a:"start"})+`<rect x="334" y="90" width="12" height="20" rx="2" fill="#8d969c"/>`+K.txt(330,160,"3 in. hole, sloped down to the outside",{a:"end"})+`<path d="M300 146 L336 112" stroke="var(--muted)" stroke-width="1.2"/>`;
    return s}},
  {t:"Flares: cut, ream, flare, torque",body:`<p>Most mini-split leaks are at the flares. A good one is the difference between a 20-year install and a callback.</p><ol><li>Cut square with a tube cutter (not a hacksaw).</li><li><b>Ream</b> the burr off, holding the tube down so chips fall out.</li><li>Slide the flare nut on <b>before</b> flaring.</li><li>Make a 45° flare with an eccentric (orbital) flaring tool. The face should be smooth, even and round, with no cracks.</li><li>Put a drop of refrigerant oil on the back of the flare (if the manufacturer allows), line it up straight and torque it with a <b>torque wrench</b> and a backup wrench.</li></ol>`,
-  draw:()=>{let s=`<path d="M60 160 H300 L340 120 V280 L300 240 H60" fill="#e8c36a" stroke="#8c6a1c" stroke-width="3"/><path d="M60 180 H290 L318 152 V248 L290 220 H60" fill="#f6f2ea"/>`+K.lbl(200,108,"45° FLARE, SMOOTH AND ROUND",{size:14})+K.txt(320,300,"no cracks, no burrs, centered");
+  draw:()=>{let s=flareCut()+K.txt(210,352,"a good flare: smooth, no cracks or burrs, centered");
    s+=`<rect x="420" y="60" width="270" height="250" rx="8" fill="var(--paper)" stroke="var(--panel-edge)"/>`+K.lbl(434,88,"TYPICAL FLARE TORQUE",{a:"start"});
    [["1/4 in.","10 to 13 ft·lb"],["3/8 in.","24 to 30 ft·lb"],["1/2 in.","36 to 45 ft·lb"],["5/8 in.","45 to 58 ft·lb"]].forEach((r,i)=>{s+=K.lbl(440,130+i*40,r[0],{a:"start",size:16})+K.txt(540,130+i*40,r[1],{a:"start"})});
    return s+K.txt(555,294,"use the value in YOUR manual",{fill:"var(--bad)"})}},
  {t:"Pressure test, then vacuum to 500 microns",body:`<p>With the service valves still closed, test the line set and head:</p><ol><li><b>Nitrogen pressure test</b> to the pressure in the install manual. Soap every flare. Let it stand; a falling gauge means a leak.</li><li>Release the nitrogen and pull a <b>vacuum</b> with a micron gauge at the far end of the hoses (core tools and large hoses help a lot).</li><li>Pull down to <b>500 microns</b> or lower (some manufacturers ask for 300 or 250).</li><li><b>Decay test</b>: valve off the pump and watch. It should rise a little, level off and stay under about 1,000 microns for 10 minutes. Some manuals are stricter: Mitsubishi asks for 500 microns held for an hour.</li></ol>`,
   draw:()=>{const xs=[...Array(81)].map((_,i)=>i*0.5);return K.chart({x:90,y:40,w:540,h:280,X:[0,40],Y:[0,3000],xt:[0,10,20,30,40],xf:v=>v+" min",yt:[0,500,1000,1500,2000,2500,3000],title:"MICRON GAUGE DURING THE DECAY TEST",xl:"time",yl:"microns",
    vlines:[{x:20,c:"var(--ink)",lbl:"pump valved off"}],bands:[{y0:0,y1:500,c:"#2f8f3a",lbl:"target"}],
-   series:[{pts:xs.map(t=>[t,decay("tight",t)]),c:"#2f8f3a",lbl:"tight and dry: levels off",lblAt:38,dy:-10},{pts:xs.map(t=>[t,decay("wet",t)]),c:"#2f6fd6",lbl:"moisture: rises, then levels high",lblAt:39,dy:24},{pts:xs.map(t=>[t,decay("leak",t)]),c:"#c0392b",lbl:"leak: keeps climbing",lblAt:33,dy:-14}]})}},
+   series:[{pts:xs.map(t=>[t,decay("tight",t)]),c:"#2f8f3a",lbl:"tight and dry: levels off",lblAt:38,dy:-10},{pts:xs.map(t=>[t,decay("wet",t)]),c:"#2f6fd6",lbl:"moisture: rises, then levels high",lblAt:33,a:"end",dx:-4,dy:-14},{pts:xs.map(t=>[t,decay("leak",t)]),c:"#c0392b",lbl:"leak: keeps climbing",lblAt:38,a:"end",dx:-10,dy:-10}]})}},
  {t:"Add charge for long line sets",body:`<p>The factory charge covers the pre-charged length. For every foot beyond it, add the amount the manual gives, often about <b>0.2 oz per foot</b> for 1/4 in. liquid line on R-410A.</p><div class="lsMathB">added oz = rate × (line length − pre-charged length)<br>example: 0.2 × (50 − 25) = 5 oz</div><p>Weigh it in with a scale, as liquid for blends. Don't add charge for a line set <b>shorter</b> than the pre-charged length, and don't remove any either, unless the manual says to.</p>`,
   draw:()=>K.chart({x:90,y:40,w:540,h:280,X:[0,80],Y:[0,12],xt:[0,10,25,40,50,60,80],xf:v=>v+" ft",yt:[0,2,4,6,8,10,12],yf:v=>v+" oz",title:"CHARGE TO ADD (0.2 oz/ft, 25 ft PRE-CHARGED)",xl:"line set length",
-   series:[{f:L=>RATE*Math.max(0,L-PRE),c:"#9a6f1f"}],dots:[{x:50,y:5,c:"#9a6f1f",lbl:"50 ft: add 5 oz"},{x:15,y:0,c:"#2f6fd6",lbl:"15 ft: add nothing",dy:-14}]})},
+   series:[{f:L=>RATE*Math.max(0,L-PRE),c:"#9a6f1f"}],dots:[{x:50,y:5,c:"#9a6f1f",lbl:"50 ft: add 5 oz",a:"end",dx:-12,dy:-6},{x:15,y:0,c:"#2f6fd6",lbl:"15 ft: add nothing",a:"end",dx:6,dy:-14}]})},
  {t:"Open the valves and start it",body:`<p>After the vacuum holds:</p><ol><li>Open the <b>liquid</b> valve, then the <b>gas</b> valve, fully, with a hex key. The pre-charge flows into the line set.</li><li>Put the valve caps back on (they're part of the seal) and torque them.</li><li>Remove the hoses quickly, or use low-loss fittings.</li><li>Power up, wait for the boards to talk (a few minutes), then run the <b>test run</b> mode in cooling.</li><li>Check: the EEV clicks, the drain carries water outside, airflow at the head, and the readings at a fixed speed against the manufacturer's data.</li></ol>`,
   vb:MSK.VB,draw:()=>{const {S,R}=MSK.at({tout:88,Hz:50,tin:76,sp:72});return MSK.scene(S,R,true)}}];
 const see=K.see({vb:MSK.VB,init:{len:50,add:0},sliders:[["len","Line set length",10,75,1,v=>v+" ft"],["add","Charge added",0,14,1,v=>v+" oz"]],
@@ -1710,6 +1755,7 @@ $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textConten
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
  L.tabs.forEach(t=>{const sc=document.createElement("section");sc.className="lsPanel";sc.id="tab-"+t.id;sc.hidden=true;sc.innerHTML=`<div id="tb-${t.id}"></div>`;$("lsMain").appendChild(sc)});
+ if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul>`;$("lsMain").appendChild(sc)}
  if(!L.tabs.some(t=>t.id===ST.tab))ST.tab=L.tabs[0].id}
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
@@ -1734,9 +1780,10 @@ document.addEventListener("click",e=>{const t=e.target;
  const d=t.closest("[data-ldot]");if(d){showStep(+d.dataset.ldot);return}
  if(t.id==="lsBack")showStep(ST.step-1);
  if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");window.scrollTo({top:0})}else showStep(ST.step+1)}
- if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("ls-theme",r.dataset.theme)}catch(_){}}});
+ if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(_){}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
 document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight")showStep(ST.step+1);if(e.key==="ArrowLeft")showStep(ST.step-1)});
-try{const t=localStorage.getItem("ls-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 if(!L.tabs)showStep(ST.step);showTab(ST.tab);
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

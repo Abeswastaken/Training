@@ -1586,7 +1586,7 @@ AK.house=(rooms,o={})=>{let s="";const n=rooms.length,x0=24,x1=696,wR=(x1-x0)/n,
   s+=K.txt(cx,yC+(o.hood===i?156:126),"design "+r.design);
   if(o.showPct!==false)s+=`<text x="${cx}" y="${yC+(o.hood===i?174:146)}" class="lsG" style="font-size:13px;fill:${off?"var(--bad)":"var(--muted)"}">${Math.round(pct*100)}% of design${o.keyI===i?" (KEY)":""}</text>`});
  if(o.hood!=null){const cx=x0+wR*(o.hood+0.5),r=rooms[o.hood];
-  s+=`<path d="M${cx-34} ${yC+2} L${cx-14} ${yC+58} H${cx+14} L${cx+34} ${yC+2} Z" fill="#3a3f44" opacity=".88" stroke="#111"/><rect x="${cx-14}" y="${yC+58}" width="28" height="16" rx="3" fill="#f2b632" stroke="#7a5600"/><rect x="${cx-4}" y="${yC+74}" width="8" height="34" fill="#555"/>`;
+  s+=`<path d="M${cx-34} ${yC+2} L${cx-14} ${yC+58} H${cx+14} L${cx+34} ${yC+2} Z" fill="#3a3f44" opacity=".88" stroke="#111"/><rect x="${cx-14}" y="${yC+58}" width="28" height="16" rx="3" fill="#f2b632" stroke="#7a5600"/><rect x="${cx-4}" y="${yC+74}" width="8" height="26" fill="#555"/>`;
   s+=K.lcd(cx+(o.hood>=n-1?-70:70),yC+48,Math.round(r.q)+" CFM",92)+K.lbl(cx+(o.hood>=n-1?-70:70),yC+24,"FLOW HOOD",{size:12})}
  return s};
 
@@ -1676,6 +1676,7 @@ $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textConten
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
  L.tabs.forEach(t=>{const sc=document.createElement("section");sc.className="lsPanel";sc.id="tab-"+t.id;sc.hidden=true;sc.innerHTML=`<div id="tb-${t.id}"></div>`;$("lsMain").appendChild(sc)});
+ if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul>`;$("lsMain").appendChild(sc)}
  if(!L.tabs.some(t=>t.id===ST.tab))ST.tab=L.tabs[0].id}
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
@@ -1700,9 +1701,10 @@ document.addEventListener("click",e=>{const t=e.target;
  const d=t.closest("[data-ldot]");if(d){showStep(+d.dataset.ldot);return}
  if(t.id==="lsBack")showStep(ST.step-1);
  if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");window.scrollTo({top:0})}else showStep(ST.step+1)}
- if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("ls-theme",r.dataset.theme)}catch(_){}}});
+ if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(_){}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
 document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight")showStep(ST.step+1);if(e.key==="ArrowLeft")showStep(ST.step-1)});
-try{const t=localStorage.getItem("ls-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 if(!L.tabs)showStep(ST.step);showTab(ST.tab);
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

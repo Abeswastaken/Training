@@ -557,7 +557,7 @@ document.addEventListener("click",ev=>{
   case "svcDiag":svcDiagnose();break;
   case "svcQuit":{const f=findEl(svc.id);$("mT").textContent="The answer";$("mB").innerHTML=`<p><b>${esc(E[f.c.k].n)} ${esc(f.c.tag||"")}</b> on rung ${f.ri+1}. ${esc(svc.pick.why)}</p>`;$("modal").hidden=false;svcEnd("Service call given up.");break}
   case "smClose":closeMenu();break;
-  case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("ld-theme",r.dataset.theme)}catch(e){}break}
+  case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}break}
  }});
 document.addEventListener("change",ev=>{const t=ev.target;if(t.id==="volt"){render();return}if(t.id==="ex"){if(t.value){if(svc)svcEnd("Service call ended.");snap();loadEx(t.value);t.value="";save();render()}return}
  const f=findEl(sel);if(!f||!t.dataset.op)return;const c=f.c;
@@ -645,7 +645,7 @@ function loadEx(n){idn=1;coilOn={};timers={};motorOL={};shortRung=null;power=tru
 /* ---------- loop ---------- */
 let last=performance.now(),acc=0,lastSig="";
 function frame(now){const dt=Math.min(0.2,(now-last)/1000);last=now;acc+=dt;if(acc>=0.1){evaluate(acc);if(P3){p3Tick(acc);p3Render()}acc=0;const X=xfmrEl();const sig=JSON.stringify([coilOn,Object.values(timers).map(t=>t.done?1:Math.round(t.t*10)),[...energized],[...hotEdges],power,loLive,motorOL,P3?JSON.stringify([P3S.fuse,P3S.cfuse,P3S.circ]):0,Math.round(LTS.room),LTS.sys,Math.round(SIM.wt),SIM.box.toFixed(1),Math.round(SIM.suct),Math.ceil(SIM.def),Math.ceil(SIM.clock/5),LTS.fan,LTS.hs,LTS.cs,X&&X.st,rungs.map(r=>[r.cells.map(c=>c&&c.st),r.br.map(b=>b.cells.map(c=>c&&c.st))])]);if(sig!==lastSig){lastSig=sig;render()}}requestAnimationFrame(frame)}
-try{const t=localStorage.getItem("ld-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ld-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 let ok=false;try{const s=JSON.parse(localStorage.getItem(P3?"ld3-board":"ld-board")||"null");if(s&&s.rungs&&s.rungs.length){rungs=migrate(s.rungs);idn=s.idn;if(s.lts)Object.assign(LTS,s.lts);if(P3&&s.p3){P3S.circ=s.p3.circ||"single";P3S.sup=s.p3.sup||480;if(s.p3.volt)$("volt").value=s.p3.volt}ok=true}}catch(e){}
 if(!ok)loadEx(P3?"p3seal":"seal");
 renderPalette();render();requestAnimationFrame(frame);

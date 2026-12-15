@@ -289,7 +289,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b
   case "mOk":$("modal").hidden=true;break;
   case "drLoad":drillLoad(false);break;case "drCheck":drillCheck();break;case "drAns":drillLoad(true);break;
   case "tsStart":tsStart();break;case "tsSubmit":tsSubmit();break;case "tsGive":tsGive();break;
-  case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("wt-theme",r.dataset.theme)}catch(e){}break}
+  case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}break}
  }});
 document.addEventListener("keydown",e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if((e.key==="Delete"||e.key==="Backspace")&&sel){const l=links.find(x=>x.id===sel),p=byId(sel);if(l){snapshot();links=links.filter(x=>x!==l)}else if(p){snapshot();links=links.filter(x=>x.a.p!==p.id&&x.b.p!==p.id);parts=parts.filter(x=>x!==p);say(`Deleted ${p.label}.`)}sel=null;$("sheet").hidden=true;save();render()}if(e.key==="Escape"){pending=null;sel=null;$("sheet").hidden=true;render()}
  const f=document.activeElement;if(f&&svg.contains(f)&&(e.key==="Enter"||e.key===" ")){e.preventDefault();if(f.classList.contains("port"))portTap(f.dataset.p,f.dataset.t);else if(f.dataset.id){const p=byId(f.dataset.id);if(p)openSheet(p)}return}
@@ -524,7 +524,7 @@ function frame(now){try{const dt=Math.min(0.25,(now-last)/1000);last=now;acc+=dt
 
 /* ---------- start ---------- */
 speed=+$("speed").value||1;zoom=innerWidth<700?0.7:innerWidth<1100?0.7:0.9;applyZoom();
-try{const t=localStorage.getItem("wt-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 renderPalette();
 $("exSel").innerHTML=Object.entries(EX).map(([k,e])=>`<option value="${k}">${esc(e.n)}</option>`).join("");
 $("figList").innerHTML=FIGS.map((f,i)=>`<button class="btn sm" data-fig="${i}">2-${f.valve==="mixing"?11:12} · ${EQN[f.eq]} · ${f.act} → ${failsafeOf(f)}</button>`).join("");

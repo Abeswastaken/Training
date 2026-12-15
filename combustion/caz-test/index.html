@@ -1506,7 +1506,7 @@ const house=(R,S,o={})=>{let s=`<path d="M20 70 L250 18 L480 70 Z" fill="#a89a85
  s+=CK.mano(330,270,(R.worst>0?"+":"")+K.f1(R.worst),"",{w:90,unit:"PA"})+rHose("M420 296 C450 296 470 300 520 300","#2f6fd6",3)+CK.L(560,306,"HOSE TO OUTDOORS",{size:10,a:"start"});
  if(o.scale!==false)s+=CK.paScale(90,384,520,R.net,R.lim,{lbl:false})+CK.L(90,372,"NET (CORRECTED FOR BASELINE): "+K.f1(R.net)+" PA",{a:"start",size:12,fill:R.pass?"#2f8f3a":"var(--bad)"});
  return s};
-const ex={cfm:2000,base:0.5,mua:0,app:2,k:false,b:false,d:false,ahu:false};
+const ex={cfm:2000,base:0.5,mua:0,app:1,k:false,b:false,d:false,ahu:false};
 const steps=[
  {t:"Exhaust fans pull air from somewhere",
   body:`<p>The <b>combustion appliance zone (CAZ)</b> is the space where a vented gas or oil appliance lives and breathes, usually the basement or mechanical room.</p><p>Every exhaust fan pushes air <b>out</b> of the house: range hood, bath fans, the dryer. The same amount has to leak back <b>in</b>. In a tight house, the easiest way in may be <b>down the chimney</b>, right through the water heater's draft hood. The house goes <b>negative</b> and the chimney loses.</p>`,
@@ -1519,12 +1519,12 @@ const steps=[
   math:`<p>Net worst case = worst-case reading − baseline. A baseline of −0.5 Pa and a worst-case reading of −6.0 Pa gives −5.5 Pa, the number you compare to the limit.</p><p>House physics in this lesson: pressure ≈ (net exhaust CFM ÷ C)<sup>1/0.65</sup> Pa, with C = CFM50 ÷ 50<sup>0.65</sup> from a blower door test.</p>`,
   vb:VB,draw:()=>{const S={...ex,k:true,b:true,d:true,ahu:true,cfm:3600};const R=model(S);return house(R,S,{showSpill:false})}},
  {t:"3. Compare to the limit",
-  body:`<p>How much depressurization an appliance tolerates depends on how it's vented. Weak natural draft can't take much; sealed combustion doesn't care. These limits (Vermont code, following BPI):</p><ul><li>Atmospheric water heater: <b>−2 Pa</b></li><li>Atmospheric furnace or boiler common-vented with a water heater: <b>−3 Pa</b> (fan-assisted common-vented: −5 Pa)</li><li>Natural-draft furnace or boiler alone: <b>−5 Pa</b></li><li>Induced-draft or power-vented alone: <b>−15 Pa</b></li><li>Sealed combustion (Category IV direct vent): <b>−50 Pa</b></li></ul><p>Use the limit for the <b>weakest</b> appliance in the zone.</p>`,
+  body:`<p>How much depressurization an appliance tolerates depends on how it's vented. Weak natural draft can't take much; sealed combustion doesn't care. These limits (Vermont code, following BPI):</p><ul><li>Atmospheric water heater: <b>−2 Pa</b></li><li>Atmospheric furnace or boiler common-vented with a water heater: <b>−3 Pa</b> (fan-assisted common-vented: −5 Pa)</li><li>Natural-draft furnace or boiler alone: <b>−5 Pa</b></li><li>Induced-draft or power-vented alone: <b>−15 Pa</b></li><li>Sealed combustion (Category IV direct vent): <b>−50 Pa</b></li></ul><p>Use the row that matches how the zone's appliances are vented, and if more than one row applies, the <b>strictest</b> one. The furnace and water heater in these drawings share one atmospheric vent, so their limit is <b>−3 Pa</b>. A water heater alone in its own chimney (an orphan) gets −2 Pa.</p>`,
   draw:()=>{let s=K.txt(360,30,"Limit: worst-case depressurization the venting can take, Pa");const L=[["ATMOSPHERIC WATER HEATER",-2],["COMMON-VENTED FURNACE + WH",-3],["NATURAL-DRAFT FURNACE ALONE",-5],["INDUCED-DRAFT ALONE",-15],["SEALED COMBUSTION",-50]];
    L.forEach(([t,v],i)=>{const y=60+i*58,w=Math.min(400,Math.abs(v)/15*300);s+=CK.L(300,y+26,t,{a:"end",size:13})+`<rect x="314" y="${y+6}" width="${w}" height="30" rx="4" fill="${v>-4?"#c0392b":v>-10?"#9a6f1f":"#2f8f3a"}" opacity=".85"/>`+CK.L(314+w-8,y+27,v+" PA"+(v===-50?" (NOT TO SCALE)":""),{a:"end",fill:"#fff",size:13})});
    return s+K.txt(360,360,"−5.5 Pa fails a water heater and a common vent, and fails even a furnace alone.")}},
  {t:"4. Spillage, draft and CO under worst case",
-  body:`<p>Leave the house in worst case and fire the appliances, <b>smallest Btu first</b>:</p><ul><li><b>Spillage</b>: smoke or a mirror at the draft hood. Spilling that goes on <b>past 60 seconds</b> fails.</li><li><b>CO</b>: undiluted flue sample at about the <b>10-minute</b> mark.</li><li><b>Draft</b>: in the connector, if spillage stopped in time.</li></ul><p>Then fire everything together and test again. Then turn the fans off and repeat under <b>natural conditions</b>. Watch room CO the whole time: <b>over 35 ppm</b> in the breathing zone, stop, shut it down and ventilate.</p>`,
+  body:`<p>Leave the house in worst case and fire the appliances, <b>smallest Btu first</b>:</p><ul><li><b>Spillage</b>: smoke or a mirror at the draft hood. Spilling that goes on <b>past 60 seconds</b> fails (the BPI / Vermont rule; the NFPA 54 appendix test also checks after 5 minutes of main burner operation).</li><li><b>CO</b>: undiluted flue sample at about the <b>10-minute</b> mark.</li><li><b>Draft</b>: in the connector, if spillage stopped in time.</li></ul><p>Then fire everything together and test again. Then turn the fans off and repeat under <b>natural conditions</b>. Watch room CO the whole time: <b>over 35 ppm</b> in the breathing zone, stop, shut it down and ventilate.</p>`,
   draw:()=>{let s=CK.floor(352)+CK.wh(180,170,{w:90,h:180,hw:40})+CK.ventV(225,40,138,12)+CK.smoke(225,168,true,40);
    s+=`<g transform="translate(540 110)"><rect x="-8" y="-56" width="16" height="12" rx="3" fill="url(#r_chromeH)"/><circle r="48" fill="url(#r_blackV)"/><circle r="40" fill="url(#zLcd)"/><text y="8" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="22" font-weight="600" fill="#b3261e">75 s</text></g>`;
    s+=CK.L(540,186,"STILL SPILLING AFTER 60 S",{fill:"var(--bad)",size:13})+CK.L(540,206,"= FAIL",{fill:"var(--bad)",size:13})+CK.analyzer(560,240,[["CO","38 ppm"],["10 MIN","OK"]],{w:140,h:100})+CK.co(268,150,320,90,"SMOKE PUSHED OUT",{a:"start"});return s}},
@@ -1578,6 +1578,7 @@ $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textConten
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
  L.tabs.forEach(t=>{const sc=document.createElement("section");sc.className="lsPanel";sc.id="tab-"+t.id;sc.hidden=true;sc.innerHTML=`<div id="tb-${t.id}"></div>`;$("lsMain").appendChild(sc)});
+ if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul>`;$("lsMain").appendChild(sc)}
  if(!L.tabs.some(t=>t.id===ST.tab))ST.tab=L.tabs[0].id}
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
@@ -1602,9 +1603,10 @@ document.addEventListener("click",e=>{const t=e.target;
  const d=t.closest("[data-ldot]");if(d){showStep(+d.dataset.ldot);return}
  if(t.id==="lsBack")showStep(ST.step-1);
  if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");window.scrollTo({top:0})}else showStep(ST.step+1)}
- if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("ls-theme",r.dataset.theme)}catch(_){}}});
+ if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(_){}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
 document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight")showStep(ST.step+1);if(e.key==="ArrowLeft")showStep(ST.step-1)});
-try{const t=localStorage.getItem("ls-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 if(!L.tabs)showStep(ST.step);showTab(ST.tab);
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

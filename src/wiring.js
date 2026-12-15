@@ -347,7 +347,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b
   case "zoomOut":zoom=Math.max(0.5,zoom-0.2);applyZoom();break;
   case "sheetX":$("sheet").hidden=true;sel=null;render();break;
   case "mOk":$("modal").hidden=true;break;
-  case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("wt-theme",r.dataset.theme)}catch(e){}break}
+  case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}break}
  }});
 document.addEventListener("keydown",e=>{if((e.key==="Delete"||e.key==="Backspace")&&sel&&sel.startsWith("w")&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){$("delSel").click()}if(e.key==="Escape"){pending=null;$("sheet").hidden=true;render()}});
 
@@ -414,7 +414,7 @@ function frame(now){const dt=Math.min(0.2,(now-last)/1000);last=now;acc+=dt;
 /* ---------- start ---------- */
 let zoom=1;function applyZoom(){svg.style.width=Math.round(1200*zoom)+"px";svg.style.height=Math.round(800*zoom)+"px"}
 zoom=window.innerWidth<700?0.7:1;applyZoom();
-try{const t=localStorage.getItem("wt-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 renderPalette();
 let loaded=false;try{const s=JSON.parse(localStorage.getItem("wt-board")||"null");if(s&&s.parts){parts=s.parts;wires=s.wires;nid=s.nid;loaded=true}}catch(e){}
 if(!loaded)loadExample();

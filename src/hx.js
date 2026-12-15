@@ -453,10 +453,10 @@ function render(full){const t=ST.tab,id=ST.sub[t],s=SUBS[id];const R=calc(id);
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-sim]");if(b){ST.tab=b.dataset.sim;save();render(true);return}
  const sb=ev.target.closest("[data-sub]");if(sb){ST.sub[ST.tab]=sb.dataset.sub;save();render(true);return}
  if(ev.target.id==="reset"){const id=ST.sub[ST.tab];delete ST.v[id];delete ST.F[id];render(true)}
- if(ev.target.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hx-theme",r.dataset.theme)}catch(e){}}});
+ if(ev.target.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}}});
 document.addEventListener("input",ev=>{const t=ev.target;if(t.dataset.hx){vals(ST.sub[ST.tab])[t.dataset.hx]=+t.value;render(false)}});
 document.addEventListener("change",ev=>{const t=ev.target;if(t.dataset.hxf){const id=ST.sub[ST.tab];(ST.F[id]=ST.F[id]||{})[t.dataset.hxf]=t.checked;render(false)}});
-try{const t=localStorage.getItem("hx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("hx-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 render(true);
 window.__hx={ST,calc,render,SUBS,TABS,satF};
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

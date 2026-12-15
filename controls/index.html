@@ -177,6 +177,10 @@ details .group{gap:10px}
 .lblS{font-family:var(--display);font-size:11px;font-weight:600;letter-spacing:.05em;fill:var(--muted);text-transform:uppercase}
 .st{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .gface{fill:var(--paper);stroke:var(--line);stroke-width:2}
+
+.wiH{paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+:root[data-theme="dark"] .wiCold{fill:#6fb3e8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wiCold{fill:#6fb3e8}}
 .vmeter{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;font-size:13px}.vmeter select{flex:1;min-width:0;max-width:100%;font:13px var(--body);padding:6px;border-radius:5px;border:1px solid var(--panel-edge);background:var(--paper);color:var(--ink);min-height:36px}.vmeter output{font-family:var(--mono);font-size:17px;background:#b9c7a8;color:#111;padding:4px 10px;border-radius:4px;min-width:120px;text-align:right;text-transform:none;letter-spacing:0}
 /* PID tuning + Calibration tabs */
 .pidSec,.calSec{display:flex;flex-direction:column;gap:10px}
@@ -2379,7 +2383,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,.part");i
     case "clearF":if(cur.call&&!cur.call.done)svcGiveUp(cur);cur.mystery=null;cur.revealed=null;cur.faults.forEach(f=>setFault(cur,f[0],false));syncFaults();break;
     case "run":if(cur.S.dead)break;running=!running;t.textContent=running?"Pause":"Run";break;
     case "restart":case "boomReset":reset(cur);running=true;$("run").textContent="Pause";break;
-    case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("ct-theme",r.dataset.theme)}catch(e){}break}
+    case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}break}
     case "sheetX":closeSheet();break;
   }
 });
@@ -2388,7 +2392,7 @@ document.addEventListener("change",e=>{const i=e.target;if(i.id==="speed"){speed
   if(i.dataset&&i.dataset.k){const s=cur.sliders.find(x=>x.k===i.dataset.k);log(cur,`${s.l} set to ${Math.round(cur.V[s.k])}${s.u}${outside(cur,s)?" (outside normal range)":""}.`,outside(cur,s)?"w":"")}});
 document.addEventListener("input",e=>{const i=e.target;if(i.dataset&&i.dataset.k){const k=i.dataset.k,s=cur.sliders.find(x=>x.k===k);cur.V[k]=+i.value;$("o_"+k).textContent=i.value+s.u;cur.sliders.forEach(x=>markRow(cur,x));cur.onSlider&&cur.onSlider(k)}});
 
-try{const t=localStorage.getItem("ct-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ct-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 let startTab="controls";try{startTab=localStorage.getItem("ct-tab")||"controls"}catch(e){}
 let startSim="pneu";try{startSim=localStorage.getItem("ct-sim")||"pneu"}catch(e){}
 cur=SIMS[startSim]||PNEU;switchSim(cur.id);showTab(startTab);setSpeed(10);

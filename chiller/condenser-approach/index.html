@@ -1573,7 +1573,7 @@ const steps=[
   draw:()=>{const a=P({condFoul:0.8}),b=P({noncond:true});const col=(x,R,t,c)=>`<rect x="${x}" y="60" width="300" height="270" rx="10" fill="var(--paper)" stroke="var(--panel-edge)"/>`+K.lbl(x+150,92,t,{fill:c})+K.lbl(x+150,140,"GAUGE: "+K.f0(R.Pc)+" PSIG = "+K.f1(R.Tc)+"°F")+K.lcd(x+150,190,K.f1(R.liq)+"°F",100)+K.txt(x+150,226,"liquid line thermometer")+K.lbl(x+150,276,"SATURATION − LIQUID = "+K.f1(R.sub)+"°F",{fill:c})+K.txt(x+150,308,R.sub>5?"far colder: air is in there":"normal: the pressure is real");
    return col(40,a,"SCALED TUBES","#a0662a")+col(380,b,"AIR IN THE CONDENSER","var(--bad)")}},
  {t:"Why it costs money",
-  body:`<p>Every degree of condenser approach is a degree of <b>lift</b> the compressor has to make. Higher head pressure also pushes a centrifugal chiller toward <b>surge</b>, and past about 180 psig the high-pressure safety trips it.</p><p>Same building, same tower water: compare the clean condenser to the scaled one.</p>`,
+  body:`<p>Every degree of condenser approach is a degree of <b>lift</b> the compressor has to make. Higher head pressure also pushes a centrifugal chiller toward <b>surge</b>, and on this trainer the high-pressure safety trips it past about 180 psig (real machines differ: check the manual).</p><p>Same building, same tower water: compare the clean condenser to the scaled one.</p>`,
   draw:()=>{const a=P({}),b=P({condFoul:0.9});return liftBar(a,110,180,{title:"CLEAN: APPROACH "+K.f1(a.appC)+"°F",c:"#2f6fd6"})+liftBar(b,430,180,{title:"SCALED: APPROACH "+K.f1(b.appC)+"°F",c:"#a0662a"})+K.lbl(200,360,K.f2(a.kwt)+" kW/ton",{size:20})+K.lbl(520,360,K.f2(b.kwt)+" kW/ton",{size:20,c:"bad"})}}];
 const see=K.see({init:{load:100,foul:0,tw:85,air:false},
  sliders:[["load","Load",20,100,5,v=>v+"%"],["foul","Scale in the tubes",0,100,5,v=>v+"%"],["tw","Tower water to the condenser",70,90,1,v=>v+"°F"]],checks:[["air","Air in the condenser"]],
@@ -1619,6 +1619,7 @@ $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textConten
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
  L.tabs.forEach(t=>{const sc=document.createElement("section");sc.className="lsPanel";sc.id="tab-"+t.id;sc.hidden=true;sc.innerHTML=`<div id="tb-${t.id}"></div>`;$("lsMain").appendChild(sc)});
+ if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul>`;$("lsMain").appendChild(sc)}
  if(!L.tabs.some(t=>t.id===ST.tab))ST.tab=L.tabs[0].id}
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
@@ -1643,9 +1644,10 @@ document.addEventListener("click",e=>{const t=e.target;
  const d=t.closest("[data-ldot]");if(d){showStep(+d.dataset.ldot);return}
  if(t.id==="lsBack")showStep(ST.step-1);
  if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");window.scrollTo({top:0})}else showStep(ST.step+1)}
- if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("ls-theme",r.dataset.theme)}catch(_){}}});
+ if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(_){}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
 document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight")showStep(ST.step+1);if(e.key==="ArrowLeft")showStep(ST.step-1)});
-try{const t=localStorage.getItem("ls-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 if(!L.tabs)showStep(ST.step);showTab(ST.tab);
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

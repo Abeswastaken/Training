@@ -282,7 +282,7 @@ const STA={
  trap:{name:"Trap station",flow:"Condensate from the equipment (a coil or heat exchanger) drains in on the left by gravity and leaves to the condensate return on the right.",
   parts:[
    {n:"Inlet isolation valve",w:"Shuts off the trap from the equipment.",y:"Lets you service the trap without shutting down the steam supply to the equipment's neighbors.",f:"Close inlet and outlet, and let it cool, before opening a trap."},
-   {n:"Strainer with blowdown",w:"Y-strainer ahead of the trap (many traps have one built in).",y:"Dirt holds trap valves open (blowing steam) or plugs them (flooding).",f:"Blow it down on a schedule."},
+   {n:"Strainer with blowdown",w:"Y-strainer ahead of the trap (many traps have one built in). On steam, mount the screen leg on its side (horizontal) so condensate doesn't pool in it; the 2D view draws it pointing down only so you can see it.",y:"Dirt holds trap valves open (blowing steam) or plugs them (flooding).",f:"Blow it down on a schedule."},
    {n:"Unions (or flanges)",w:"A union on each side of the trap.",y:"Lets you swap the trap without cutting pipe.",f:"Leaking union: tighten or replace the seat."},
    {n:"Steam trap",w:"Holds steam in the equipment and lets condensate and air out. Pick the type below the drawing.",y:"Steam only gives up its heat when it condenses. A trap keeps the steam in until it has.",f:"Failed open: steam blows into the return (hot return lines, vents spitting steam, water hammer). Failed shut: the equipment fills with condensate and heats poorly, and a coil can freeze."},
    {n:"Test valve",w:"A small valve just downstream of the trap that opens to the air.",y:"Close the outlet valve and open the test valve to watch what the trap discharges: condensate with a little flash is normal, a steady blue-white jet of live steam is a failed-open trap.",f:"Learn what flash steam looks like (lazy, white) versus live steam (clear right at the outlet, then white)."},
@@ -294,13 +294,13 @@ const STA={
    {n:"Drip leg (collecting leg)",w:"A pocket the same size as the main for mains up to 4 in; for larger mains, half the main size but not less than 4 in. Taken off the bottom of the main with a full-size tee.",y:"Condensate rides along the bottom of the main at steam speed. A small tap would let it run past; a full-size pocket catches it.",f:"Too small or too short: water runs past the drip and hammers at the next elbow."},
    {n:"Dirt pocket with blowdown valve",w:"The leg continues below the trap connection and ends in a cap or blowdown valve.",y:"Scale and dirt settle here instead of going into the trap.",f:"Blow it down; a full dirt pocket ends up feeding dirt to the trap."},
    {n:"Inlet isolation valve",w:"Shuts off the trap from the drip leg.",y:"Service without draining the main.",f:"Leave fully open."},
-   {n:"Strainer",w:"Y-strainer ahead of the trap, if the trap doesn't have one.",y:"Keeps scale out of the trap's valve.",f:"Plugged: the drip floods and water runs down the main."},
+   {n:"Strainer",w:"Y-strainer ahead of the trap, if the trap doesn't have one. On steam, mount the screen leg on its side (horizontal) so condensate doesn't pool in it; the 2D view draws it pointing down only so you can see it.",y:"Keeps scale out of the trap's valve.",f:"Plugged: the drip floods and water runs down the main."},
    {n:"Drip trap",w:"Usually an inverted bucket or a thermodynamic trap on main drips. Shown here per the trap type picked.",y:"These handle dirt, water hammer and higher pressures well.",f:"Failed shut: the leg fills and water rides on into the main. Failed open: live steam into the return."},
    {n:"Test valve",w:"Downstream of the trap, opens to air.",y:"Check the trap's discharge.",f:"See the trap station."},
    {n:"Check valve",w:"After the trap.",y:"Keeps return condensate from backing into the drip when steam is off.",f:"Stuck open: the leg floods from the return."},
    {n:"Outlet isolation valve",w:"Shuts off the trap from the return.",y:"Isolation for service.",f:"Leave fully open."},
    {n:"Condensate return",w:"The return line carries condensate back to the receiver or boiler, pitched toward it.",y:"Condensate is hot, treated water: returning it saves fuel and water treatment.",f:"Hot or banging returns usually mean failed-open traps upstream."}]}};
-const SPACING="Where drips go: at every low point and the bottom of each riser, at the end of each main, ahead of PRVs and control valves, and every 300 to 500 ft along long horizontal mains. Leg length: at least 28 in from the main to the trap connection when the system warms up automatically (that gives about 1 psi of water head to push condensate through the trap at start-up); at least 1.5 times the main diameter, but not less than 10 in, on a supervised warm-up (Armstrong).";
+const SPACING="Where drips go: at every low point and the bottom of each riser, at the end of each main, ahead of PRVs and control valves, and along long horizontal mains (Engineering ToolBox: every 100 to 150 ft; Armstrong: about 300 ft, never more than 500 ft. Follow the design drawings). Leg length: at least 28 in from the main to the trap connection when the system warms up automatically (that gives about 1 psi of water head to push condensate through the trap at start-up); at least 1.5 times the main diameter, but not less than 10 in, on a supervised warm-up (Armstrong).";
 /* ---------- 2D helpers ---------- */
 const hp=(x1,x2,y,r=7)=>`<rect x="${x1}" y="${y-r}" width="${x2-x1}" height="${2*r}" fill="url(#zSteelH)" stroke="${SE}" stroke-width="1"/>`;
 const vp=(x,y1,y2,r=7)=>`<rect x="${x-r}" y="${y1}" width="${2*r}" height="${y2-y1}" fill="url(#zSteel)" stroke="${SE}" stroke-width="1"/>`;
@@ -1503,6 +1503,58 @@ RILL["boiler:burner"]={s:(()=>`${rSh(170,232,150,6)}${rBox(30,40,120,110,14,"bla
 for(const s of ["hyd","steam"]){RILL[s+":burner"]=RILL["boiler:burner"];RILL[s+":gas"]=RILL["furnace:gv"];RILL[s+":tstat"]=RILL.tstat;RILL[s+":room"]=RILL.room}
 RILL["steam:lwco2"]={s:(()=>`${rSh(170,226,110,6)}${rCylH(20,320,190,22,"red")}${rHexV(170,150,18,22,"brass")}${rCylV(170,168,206,5,"chrome",{top:false})}<rect x="166" y="200" width="8" height="10" fill="#e8ecee"/>${rBox(120,60,100,90,14,"black",{r:6})}<circle cx="146" cy="84" r="5" fill="#2fbf5a"/><circle cx="146" cy="84" r="5" fill="url(#rGlass)"/><circle cx="194" cy="84" r="5" fill="#d0312d"/><circle cx="170" cy="118" r="10" fill="url(#r_redV)"/><circle cx="170" cy="118" r="10" fill="url(#rGlass)"/>
  ${rL(170,206,250,226,336,240,"Probe below the primary cutoff","end")}${rL(146,84,80,50,6,46,"Power light")}${rL(194,84,260,50,336,46,"Low water light","end")}${rL(170,118,90,140,6,140,"Manual reset")}`)()};
+/* two-pipe steam and blowdown parts (cutaways: blue condensate, red steam, grey air, per the trap tool) */
+const bzW="#5d9fd6",bzS="#e0453a",bzA="#9aa3a9";
+const bzDots=(x1,x2,y,c=bzA)=>{let s="";for(let x=x1;x<=x2;x+=9)s+=`<circle cx="${x}" cy="${y}" r="1.8" fill="${c}"/>`;return s};
+const bzBellows=(cx,y1,y2,w)=>{let d=`M${cx-w/2} ${y1}`;const n=6,h=(y2-y1)/n;for(let i=0;i<n;i++)d+=` L${cx-w/2-3} ${y1+h*(i+.5)} L${cx-w/2} ${y1+h*(i+1)}`;d+=` H${cx+w/2}`;for(let i=n-1;i>=0;i--)d+=` L${cx+w/2+3} ${y1+h*(i+.5)} L${cx+w/2} ${y1+h*i}`;return `<path d="${d} Z" fill="url(#r_chromeH)" stroke="#4f5559" stroke-width=".7"/>`};
+RILL["steam:bblow"]={s:(()=>{const win="M28 156 H128 V208 H28 Z";
+ return `${rSh(170,238,165,6)}${rBox(10,62,140,158,16,"red",{r:2})}<text x="100" y="90" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="8" font-weight="700" fill="#fbe9e6">STEAM BOILER</text>
+ ${rCut(win)}${rClip("bzbb",win,`<rect x="28" y="156" width="100" height="52" fill="${bzW}" opacity=".85"/><path d="M28 194 Q50 188 74 193 T128 191 V208 H28 Z" fill="#6b5236"/>${[40,58,77,96,114].map((x,i)=>`<circle cx="${x}" cy="${172+(i%2)*9}" r="1.6" fill="#6b5236"/>`).join("")}`)}
+ ${rCylH(150,340,198,9,"iron")}${rCylH(218,242,198,11.5,"iron")}${rCylV(230,198,208,9,"iron",{top:false})}
+ ${rHexV(230,206,6,11,"brass")}${rCylV(230,211,227,12,"brass",{top:false})}${rHexV(230,226,6,11,"brass")}<circle cx="230" cy="219" r="3" fill="url(#r_chromeV)"/>
+ <rect x="166" y="215.5" width="62" height="7" rx="3" fill="url(#r_yelV)" stroke="#5a3e00" stroke-width=".6"/>
+ ${rCylV(230,231,242,7,"iron",{top:false})}<path d="M212 243 H250" stroke="#8a7562" stroke-width="2"/>
+ ${rArr("M332 198 H276","#4a90d9")}
+ ${rL(60,198,60,40,6,36,"Sludge settles at the bottom")}${RT(336,184,"Wet return","end")}
+ ${RT(336,86,"Blowdown valve, teed into","end")}${rL(242,212,250,110,336,100,"the bottom return tapping","end")}${rL(168,220,150,232,6,248,"Lever across the pipe = shut")}
+ ${RT(336,22,"Short blowdown, never left open,","end")}${RT(336,36,"with the water in sight in the glass","end")}${rL(236,238,262,232,336,248,"To a floor drain","end")}`})()};
+RILL["steam:trap"]={s:(()=>{const win="M174 128 H206 V198 H174 Z";
+ return `${rSh(150,240,150,6)}${Array.from({length:4},(_,k)=>`<rect x="${10+k*28}" y="40" width="24" height="160" rx="11" fill="url(#r_paintH)"/>`).join("")}<rect x="10" y="58" width="108" height="9" fill="url(#r_paintV)"/><rect x="10" y="178" width="108" height="9" fill="url(#r_paintV)"/>
+ ${rCylH(118,150,183,6,"brass")}${rHexH(146,183,14,10,"brass")}${rCylH(160,168,183,7,"brass")}
+ ${rCylV(190,118,204,22,"brass",{top:false})}${rHexV(190,98,22,24,"brass")}<ellipse cx="190" cy="98" rx="12" ry="4" fill="url(#r_brassT)"/>
+ ${rCut(win)}${rClip("bztr",win,`<rect x="174" y="128" width="32" height="70" fill="#d9dde0" opacity=".25"/>${bzBellows(190,130,170,20)}<rect x="187" y="170" width="6" height="8" fill="url(#r_chromeH)"/><path d="M185 178 L195 178 L190 186 Z" fill="url(#r_chromeV)"/><rect x="174" y="187" width="13" height="5" fill="#3b4045"/><rect x="193" y="187" width="13" height="5" fill="#3b4045"/><rect x="174" y="192" width="32" height="6" fill="${bzW}" opacity=".9"/>${bzDots(178,204,184)}`)}
+ ${rCylV(190,204,220,8,"brass",{top:false})}${rCylH(120,340,224,9,"iron")}${rCylV(190,216,224,9,"iron",{top:false})}
+ ${rArr("M122 183 H142","#4a90d9")}${rArr("M210 224 H330","#4a90d9")}
+ ${rL(60,120,60,24,6,20,"Radiator: steam condenses")}${rL(152,183,140,214,6,214,"Union to the radiator outlet")}
+ ${RT(336,32,"Cap: unscrew to change","end")}${rL(202,104,250,56,336,46,"the element","end")}
+ ${RT(336,76,"Bellows: open when cool,","end")}${rL(201,150,262,100,336,90,"closes on steam","end")}${rL(204,189,270,170,336,166,"Valve and seat","end")}
+ ${RT(336,210,"Dry return","end")}${RT(336,249,"Air and water out, steam held in","end")}`})()};
+RILL["steam:ft"]={s:(()=>{const win="M124 104 H246 V190 H124 Z";
+ return `${rSh(190,232,130,6)}${rCylH(0,140,30,10,"iron")}${rCylV(140,30,92,10,"iron",{top:false})}<circle cx="140" cy="30" r="10" fill="url(#r_ironV)"/>
+ ${rBox(110,90,150,112,18,"paint",{r:6})}${[[118,98],[252,98],[118,194],[252,194],[185,98],[185,194]].map(([x,y])=>rBolt(x,y,2.6)).join("")}
+ ${rCut(win)}${rClip("bzft",win,`<rect x="124" y="104" width="122" height="86" fill="#d9dde0" opacity=".2"/><rect x="124" y="158" width="122" height="32" fill="${bzW}" opacity=".9"/><path d="M124 158 H246" stroke="#fff" stroke-opacity=".6"/>${bzDots(132,200,124)}
+  <path d="M166 158 L230 176" stroke="#c9ced1" stroke-width="3"/><circle cx="230" cy="176" r="3" fill="#3b4045"/><circle cx="160" cy="156" r="17" fill="url(#r_chromeV)" stroke="#4f5559" stroke-width=".7"/><circle cx="154" cy="150" r="5" fill="#fff" opacity=".55"/>
+  <rect x="234" y="178" width="12" height="12" fill="#3b4045"/><path d="M228 182 L236 184 L228 186 Z" fill="url(#r_chromeV)"/>
+  ${bzBellows(226,108,124,12)}<rect x="232" y="104" width="14" height="6" fill="#3b4045"/>`)}
+ ${rCylH(260,340,184,8,"iron")}${rCylH(260,268,184,9.5,"iron")}
+ ${rArr("M30 30 H110",bzS)}${rArr("M276 184 H332","#4a90d9")}
+ ${rL(60,30,60,54,6,58,"End of the steam main")}${rL(140,70,100,92,6,100,"Drip: condensate")}${RT(6,114,"and air in")}
+ ${rL(160,156,96,150,6,150,"Ball float")}${RT(6,164,"lifts the valve")}${RT(6,178,"as water rises")}
+ ${RT(336,40,"Thermostatic air vent:","end")}${rL(226,116,250,64,336,54,"open cool, shut on steam","end")}
+ ${rL(238,186,250,206,336,226,"Valve under water: the water","end")}${RT(336,240,"seal keeps steam in","end")}
+ ${RT(336,168,"To return","end")}${rL(118,194,90,214,6,222,"Bolted cover")}${RT(6,236,"(open to service)")}`})()};
+RILL["steam:rvent"]={s:(()=>{const win="M243 160 H257 V216 H243 Z",wd="M50 102 H220 V118 H50 Z";
+ return `${rSh(170,240,160,6)}<path d="M0 176 H340" stroke="${bzW}" stroke-width="1.5" stroke-dasharray="6 4"/>
+ ${rCylH(0,250,110,9,"iron")}${rCylH(238,262,110,11.5,"iron")}${rCylV(250,110,222,9,"iron",{top:false})}${rCylH(20,250,222,9,"iron")}<circle cx="250" cy="222" r="9" fill="url(#r_ironV)"/>
+ ${rCut(wd)}${rClip("bzrd",wd,`<rect x="50" y="102" width="170" height="16" fill="#d9dde0" opacity=".2"/><rect x="50" y="113" width="170" height="5" fill="${bzW}" opacity=".9"/>${bzDots(56,214,107)}`)}
+ ${rCut(win)}${rClip("bzrw",win,`<rect x="243" y="160" width="14" height="56" fill="#d9dde0" opacity=".2"/><rect x="243" y="176" width="14" height="40" fill="${bzW}" opacity=".9"/>`)}
+ ${rCylV(250,84,100,5,"iron",{top:false})}${rHexV(250,78,7,8,"brass")}${rCylV(250,36,78,20,"chrome",{ry:6})}${rCylV(250,26,36,5,"chrome")}
+ ${rArr("M262 26 Q286 12 312 12",bzA)}${rArr("M30 110 H46","#4a90d9")}${rArr("M240 222 H36","#4a90d9")}
+ ${RT(6,24,"Return vent: all the air")}${rL(230,56,200,44,6,38,"pushed through the traps leaves here")}
+ ${rL(130,112,130,80,6,76,"Dry return: air and condensate")}
+ ${rL(257,196,268,196,272,196,"Drops below")}${RT(272,210,"the water")}${RT(272,224,"line")}
+ ${RT(6,170,"Boiler water line")}${rL(120,222,120,206,6,204,"Wet return (full of water)")}
+ ${RT(336,248,"Spitting steam: a trap upstream failed open","end")}`})()};
 
 rzEnsureDefs();
 
@@ -1525,6 +1577,8 @@ const SRC={
   bbhh:["HeatingHelp: Nature of the New Steam Beast (makeup water and corrosion)","https://heatinghelp.com/systems-help-center/nature-of-the-new-steam-beast/"],
   oep:["Boiler trim and safety controls (NC HVAC exam guide)","https://open-exam-prep.com/study-guides/nc-hvac-contractor/hydronic-heating-and-boilers/boiler-trim-and-safety-controls"],
   md:["Maryland DLLR: Low pressure and cast iron boilers","https://www.dllr.state.md.us/labor/safety/boilbrochurelp.shtml"],
+  hwlim:["Iowa boiler rules 875-94.1 (scope: hot water heating boilers up to 160 psig or 250°F at the outlet)","https://www.legis.iowa.gov/docs/iac/rule/02-05-2025.875.94.1.pdf"],
+  valim:["Virginia 16VAC25-50-370: heating boilers, hot water 160 psig and 250°F maximum","https://law.lis.virginia.gov/admincode/title16/agency25/chapter50/section370/"],
   csd:["Burnham HP608: ASME CSD-1 requirements","https://www.burnhamcommercial.com/wp-content/uploads/2021/05/HP608-CSD-1-Requirements.pdf"],
   l8148:["InspectAPedia: Honeywell L8148 aquastat relay","https://inspectapedia.com/heat/Honeywell_L8148_Aquastats.php"],
   s8801:["Resideo S8801 ignition module: operation","https://docs.resideo.com/s8801-dsi-control-module-im/en-us/operation.htm"],
@@ -2064,7 +2118,7 @@ const HYD={id:"hyd",p:"h_",name:"Hot water",
   boiler:{n:"Boiler",s:"Cast-iron sections full of water, heated by the burner.",w:"A cast-iron sectional boiler. The burner heats the iron sections and the water inside them. In a residential hot water system the water stays liquid, typically 160 to 180°F supply, under about 12 psi cold. The drawing shows a cutaway of the water inside.",y:"The heat source for the whole loop. Every control on it exists to keep it from overheating, overpressurizing or firing without water.",f:"If the water drops below the hot surfaces and the burner keeps firing, the iron overheats and cracks. Adding water to a dry, hot boiler can make it explode.",src:["oep","md","hh"],faults:["leak"]},
   burner:BURNER, gas:GAS,
   aquastat:{n:"Aquastat (operating control)",s:"Starts burner and pump on a call; stops the burner at its high limit.",w:"A temperature control with a sensor bulb in a well in the boiler water. On a thermostat call it starts the burner and the circulator.",y:"When the water reaches the high limit setting the burner circuit opens, but the circulator keeps running while the thermostat still calls. The burner comes back on after the water falls by the differential (fixed at 8 to 15°F on many L8148 models).",f:"If its contacts stick closed, only the manual-reset high limit stops the burner. A temperature control can't protect against low water: once its well is out of the water it reads low and keeps the burner on.",src:["l8148","csd"],faults:["aqStuck"]},
-  mrhl:{n:"Manual-reset high limit",s:"Backup temperature limit that needs a person to reset it.",w:"A second temperature limit with its own sensing element and switch, set above the operating control.",y:"Only matters when the operating control fails. Once it trips, the burner stays off until someone presses reset, so a person has to look at why.",f:"CSD-1 requires one on the hot water boilers it covers. Hot water boilers top out at 250°F.",src:["csd","md"],faults:["mrFail"]},
+  mrhl:{n:"Manual-reset high limit",s:"Backup temperature limit that needs a person to reset it.",w:"A second temperature limit with its own sensing element and switch, set above the operating control.",y:"Only matters when the operating control fails. Once it trips, the burner stays off until someone presses reset, so a person has to look at why.",f:"CSD-1 requires one on the hot water boilers it covers. A hot water heating boiler (the low pressure kind in houses) is limited to 250°F at the outlet and 160 psi.",src:["csd","md","hwlim","valim"],faults:["mrFail"]},
   lwco:{n:"Low water cutoff (LWCO)",s:"Shuts the burner off if the water drops too low.",w:"Shuts the burner off if the water in the boiler drops too low.",y:"Prevents dry firing, which can crack the sections or cause an explosion if cold water is then added.",f:"Required on all steam boilers; on hot water boilers over 400,000 BTU/h, or when the boiler sits above the lowest radiation. CSD-1 hot water boilers get one with manual reset and a test means. If it fails and the water keeps dropping, nothing else stops the burner.",src:["oep","csd","md","hh"],faults:["lwcoFail"]},
   relief:{n:"Relief valve",s:"Dumps water or steam if pressure reaches 30 psi.",w:"An ASME HV-rated valve that lifts at its set pressure (30 psi on residential hot water boilers) and dumps water to the drain.",y:"The last line of protection against overpressure. Its capacity must be at least the boiler's output. If the controls fail and the water passes boiling, it vents steam and holds its setting.",f:"Mounted with the spindle vertical. Discharge pipe ends 2 to 6 in. above a drain; never plug or valve it. A weeping valve often means a waterlogged expansion tank or too high a fill pressure. Stuck shut, nothing limits the pressure.",src:["oep","md","wm"],faults:["weep","reliefStuck"]},
   gauge:{n:"Tridicator gauge",s:"Pressure, altitude and temperature in one gauge.",w:"Shows system pressure in psi, altitude in feet of water (1 psi = 2.31 ft) and boiler water temperature.",y:"Your window into the system: cold fill pressure, how much pressure rises when hot, and how close you are to the relief setting.",f:"A pressure swing toward 30 psi on each firing cycle points at the expansion tank.",src:["oep"],faults:[]},
@@ -2079,7 +2133,7 @@ const HYD={id:"hyd",p:"h_",name:"Hot water",
   S.vw=Math.max(0,c.VT-S.n/(V.fill+ATM))+c.VS*this.ex(150);return S},
  ex:T=>Math.max(0,T-50)*0.00027,
  pExp(){const S=this.S,c=this.consts;if(S.vw<=1e-9){/* tank holds no water: a solid system sits at the fill valve setting (not above the tank air), or loses pressure if nothing makes up water */return S.vw>-1e-9&&S.fillOpen&&!this.F.fillFail?Math.min(this.V.fill,Math.max(0,S.n/c.VT-ATM)):0}const g=c.VT-S.vw;return g<=0.001?999:Math.max(0,S.n/g-ATM)},
- setPre(){const S=this.S,c=this.consts;const p=S.p;S.n=this.F.waterlog?S.n:(this.V.pre+ATM)*c.VT;const v=c.VT-S.n/(p+ATM);if(v>=0)S.vw=v},/* precharge above system pressure: the tank keeps its water and the pressure rises to the air charge */
+ setPre(){const S=this.S,c=this.consts;if(this.F.waterlog)return;/* the slider is the tank's air charge before it saw water. Cold, the fill valve pushes water into the tank until the air is at fill pressure; a charge below fill leaves less air room, so the same expansion gives a bigger hot pressure rise. A charge above fill takes no water cold, so the pressure rises to the air charge. Leaks and makeup already counted in vw carry over. */const cold=n=>Math.max(0,c.VT-n/(this.V.fill+ATM));const n2=(this.V.pre+ATM)*c.VT;S.vw+=cold(n2)-cold(S.n);S.n=n2},
  onFault(k,on){const S=this.S,c=this.consts;if(k==="waterlog"){const p=S.p;S.n=on?S.n*0.04:(this.V.pre+ATM)*c.VT;S.vw=Math.max(0,c.VT-S.n/(p+ATM))}},
  onSlider(k){if(k==="pre"&&!this.F.waterlog)this.setPre()},
  switches:[
@@ -2099,7 +2153,7 @@ const HYD={id:"hyd",p:"h_",name:"Hot water",
   if(S.L<0.85&&!S.wellDry){S.wellDry=true;log(sim,"Water is below the aquastat well. Temperature controls now read low.","w")}
   if(S.L>=0.85)S.wellDry=false;
   if(!F.aqStuck){
-    if(!S.opOpen&&sensed>=V.hi){S.opOpen=true;log(sim,`Aquastat opened at ${Math.round(S.Tw)}°F. Burner off, pump keeps running.`)}
+    if(!S.opOpen&&sensed>=V.hi){S.opOpen=true;log(sim,`Aquastat opened at ${Math.round(S.Tw)}°F. Burner off${S.pumpOn&&!F.pumpFail?", pump keeps running":""}.`)}
     else if(S.opOpen&&sensed<=V.hi-V.diff){S.opOpen=false;log(sim,`Aquastat closed at ${Math.round(S.Tw)}°F (differential ${V.diff}°F).`)}
   }else S.opOpen=false;
   if(!S.mrTrip&&!F.mrFail&&sensed>=V.mr){S.mrTrip=true;log(sim,`Manual-reset high limit tripped at ${Math.round(S.Tw)}°F. Press reset.`,"b")}
@@ -2706,7 +2760,7 @@ function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k);let h=i
   if(ph.length)h+=`<h4>See it</h4><ul>${ph.map(([l,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${l}</a> <span style="color:var(--muted)">(${new URL(u).hostname.replace("www.","")})</span></li>`).join("")}</ul>`;
   if(d.src.length)h+=`<h4>Sources</h4><ul>${d.src.map(s=>`<li><a href="${SRC[s][1]}" target="_blank" rel="noopener">${SRC[s][0]}</a></li>`).join("")}</ul>`;
   return h}
-function openPart(k){if(!cur.parts[k])return;openKey=k;$("sheetT").textContent=cur.parts[k].n;$("sheetB").innerHTML=partHTML(k);$("sheet").hidden=false;syncFaults()}
+function openPart(k){if(!cur.parts[k])return;openKey=k;$("sheetT").innerHTML=cur.parts[k].n;/* names are our own strings and may hold &amp; */$("sheetB").innerHTML=partHTML(k);$("sheet").hidden=false;syncFaults()}
 function closeSheet(){$("sheet").hidden=true;openKey=null}
 function renderLog(){$("log").innerHTML=cur.logs.map(([t,m,c])=>`<div><time>${t}</time><span class="${c}">${m}</span></div>`).join("")}
 function renderAll(){renderControls();renderFailures();renderParts();renderLog();lastAlerts=null}
@@ -2746,7 +2800,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,.part");i
     case "clearF":if(cur.call&&!cur.call.done)svcGiveUp(cur);cur.mystery=null;cur.revealed=null;cur.faults.forEach(f=>setFault(cur,f[0],false));syncFaults();break;
     case "run":if(cur.S.dead)break;running=!running;t.textContent=running?"Pause":"Run";break;
     case "restart":case "boomReset":reset(cur);running=true;$("run").textContent="Pause";break;
-    case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("bt-theme",r.dataset.theme)}catch(e){}break}
+    case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}break}
     case "simHyd":switchSim("hyd");break;
     case "simSteam":switchSim("steam");break;
     case "sheetX":closeSheet();break;
@@ -2757,7 +2811,7 @@ document.addEventListener("change",e=>{const i=e.target;if(i.id==="speed"){speed
   if(i.dataset&&i.dataset.k){const s=cur.sliders.find(x=>x.k===i.dataset.k);log(cur,`${s.l} set to ${cur.V[s.k]}${s.u}${outside(cur,s)?" (outside normal range)":""}.`,outside(cur,s)?"w":"")}});
 document.addEventListener("input",e=>{const i=e.target;if(i.dataset&&i.dataset.k){const k=i.dataset.k,s=cur.sliders.find(x=>x.k===k);cur.V[k]=+i.value;$("o_"+k).textContent=i.value+s.u;cur.sliders.forEach(x=>markRow(cur,x));cur.onSlider&&cur.onSlider(k)}});
 
-try{const t=localStorage.getItem("bt-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("bt-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 let startSim="hyd",startTab="controls";try{startSim=localStorage.getItem("bt-sim")||"hyd";startTab=localStorage.getItem("bt-tab")||"controls"}catch(e){}
 cur=SIMS["steam"];switchSim(cur.id);showTab(startTab);setSpeed(10);
 
