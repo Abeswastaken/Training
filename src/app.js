@@ -2230,7 +2230,7 @@ function mkWalk(lt){
    drier:{n:"Filter drier",s:"Catches moisture, acid and dirt in the liquid line.",w:"A shell packed with desiccant, installed just after the receiver.",y:"Protects the solenoid valve and TXV, whose small ports clog easily.",f:"A plugged drier is a restriction: the outlet feels colder than the inlet (it may sweat or frost) and the sight glass after it shows bubbles even with a full charge.",src:["sgloc"],faults:["drier"]},
    sglass:{n:"Sight glass",s:"Window into the liquid line, with a moisture indicator.",w:"A glass port after the drier. The center dot changes color: green is dry, yellow means moisture.",y:"A clear glass full of liquid means the TXV is getting solid liquid. Bubbles mean flash gas: low charge, a restriction before the glass, or not enough head pressure.",f:"Don't charge to a clear glass alone. Bubbles right after a restriction are not a low charge. In cold weather, low charge shows up as bubbles when the head pressure valve is holding the head up.",src:["sgloc","rsg"],faults:["moist"]},
    lls:{n:"Liquid line solenoid",s:"Electric valve the box thermostat opens and closes.",
-    w:"A normally closed valve with an electric coil. Power on the coil lifts the plunger and lets liquid through.",
+    w:"A normally closed valve with an electric coil. Power on the coil lifts the plunger and lets liquid through. This trainer puts it after the sight glass, near the unit cooler; some systems put it right after the drier, ahead of the sight glass.",
     y:"Thermostat calls: the solenoid opens, liquid feeds the TXV, suction pressure rises and the low pressure control starts the compressor. Thermostat satisfied: the solenoid closes and the compressor pumps the refrigerant into the receiver until the low pressure control stops it. That is a pump-down system, and it keeps liquid out of the compressor during the off cycle.",
     f:"A burned-out coil leaves the valve shut: the box warms while the compressor sits pumped down. A valve that leaks through lets pressure creep up during the off cycle, so the compressor short cycles with the thermostat satisfied.",
     src:["pdc","sgloc","kolpak"],faults:["llsStuck","llsLeak"]},
@@ -2330,7 +2330,7 @@ function mkWalk(lt){
     if(S.starts.length>=4&&!S.logs2.sc){S.logs2.sc=1;log(sim,"Short cycling: 4 compressor starts in 15 minutes.","b")}
     if(S.mig>0.3){S.flood+=S.mig*900;log(sim,"Liquid migrated into the crankcase during the off cycle. The oil foams and liquid slugs at startup.","b")}
     S.mig=0;log(sim,S.llsOpen?"Low pressure control closed. Compressor started.":"Compressor started with the solenoid closed.")}
-   if(!S.comp&&was){S.offT=0;log(sim,S.ol?"Compressor stopped on overload.":S.hp?"Compressor stopped on high pressure.":S.calling&&S.llsOpen?`Low pressure control opened at ${fmtP(S.Ps)} while the box still calls. Something is starving the coil.`:`Pumped down. Low pressure control opened at ${fmtP(S.Ps)}; compressor off.`,S.calling&&S.llsOpen||S.hp||S.ol?"b":"")}
+   if(!S.comp&&was){S.offT=0;log(sim,S.ol?"Compressor stopped on overload.":S.hp?"Compressor stopped on high pressure.":S.calling&&S.llsOpen?`Low pressure control opened at ${fmtP(Math.max(S.Ps,V.lpo))} while the box still calls. Something is starving the coil.`:`Pumped down. Low pressure control opened at ${fmtP(Math.max(S.Ps,V.lpo))}; compressor off.`,S.calling&&S.llsOpen||S.hp||S.ol?"b":"")}
    if(S.starts.length&&S.t-S.starts[S.starts.length-1]>1800)S.logs2.sc=0;
    const T=this.targets();S.feed=T.feed;S.bub=T.bub;S.head=T.head;
    if(S.comp){S.runT+=dt;
