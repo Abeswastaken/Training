@@ -19,17 +19,23 @@ const CLAMP=[["run","Chiller running","g"],["lim","Current limit","a"],["surge",
 
 function cSvg(p){
  const pipe=(id,d,w,col)=>`<path d="${d}" fill="none" stroke="#1d2125" stroke-width="${w+2}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/><path id="${p}${id}" d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 10" opacity=".55"/>`;
+ // solid-color pipe with a sheen (gradients vanish on straight strokes)
+ const sp=(d,w,col="#8d969c")=>`<path d="${d}" fill="none" stroke="#3d4448" stroke-width="${w+2}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="${Math.max(1.2,w*.25)}" stroke-linejoin="round"/>`;
+ const ring=(cx,cy,ry,n=6)=>Array.from({length:n},(_,i)=>rBolt(cx,cy-ry*.8+i*(1.6*ry/(n-1)),1.5)).join("");
+ const motorV=(cx,y1,y2,r)=>`${rCylV(cx,y1,y2,r,"paint",{grain:true})}${Array.from({length:4},(_,i)=>`<path d="M${cx-r+2+i*(2*r-4)/3} ${y1+3} V${y2-1}" stroke="#2f383f" stroke-opacity=".45" stroke-width="1"/>`).join("")}${rCylV(cx,y2,y2+5,r*.45,"galv",{top:false})}`;
  return `
+${zShade(122,212,96,5)}<rect x="62" y="184" width="8" height="24" fill="#5b6268"/><rect x="176" y="184" width="8" height="24" fill="#5b6268"/><rect x="40" y="206" width="164" height="6" fill="#4a5056"/>
 <line x1="10" y1="214" x2="790" y2="214" stroke="#8a7f70" stroke-width="4"/><text class="lblS" x="16" y="208">Roof</text><text class="lblS" x="16" y="230">Mechanical room</text>
 <!-- condenser water piping -->
 <g class="part" data-p="cdwp" tabindex="0">
  ${pipe("cdwS","M120 184 V442 H172",10,"#5a9bd4")}${pipe("cdwS2","M212 442 H238 V352 H262",10,"#5a9bd4")}
- <circle class="hl" cx="192" cy="442" r="20" fill="url(#zSteel)" stroke="#333"/><circle cx="192" cy="442" r="8" fill="#2a2f33"/><g id="${p}cdwImp"><path d="M192 434 V450 M184 442 H200" stroke="#9aa3aa" stroke-width="2.5"/></g>
+ ${zShade(192,464,26,4)}${motorV(192,400,418,11)}<circle class="hl" cx="192" cy="442" r="20" fill="url(#r_blueV)" stroke="#16314f"/><circle cx="192" cy="442" r="8" fill="#2a2f33"/><g id="${p}cdwImp"><path d="M192 434 V450 M184 442 H200" stroke="#9aa3aa" stroke-width="2.5"/></g>
  <text class="lblS" x="192" y="467" text-anchor="middle">Condenser water pump</text></g>
 <g class="part" data-p="strainer" tabindex="0"><rect class="hl" x="128" y="400" width="18" height="26" rx="3" fill="url(#zBrass)" stroke="#6b5200"/><rect x="132" y="406" width="10" height="16" fill="url(#zGrille)"/><rect id="${p}strDirt" x="132" y="410" width="10" height="12" fill="#5b4a2f" opacity="0"/></g>
 <g class="part" data-p="cond" tabindex="0">${pipe("cdwR","M262 324 H226 V84 H206",10,"#d9824a")}<path class="hl" d="M262 324 H226 V84" fill="none" stroke="transparent" stroke-width="12"/></g>
 <!-- cooling tower -->
 <g class="part" data-p="tower" tabindex="0">
+ <path d="M36 60 L46 53 H218 L208 60 Z" fill="url(#r_cabT)"/><path d="M208 60 L218 53 V177 L208 184 Z" fill="url(#r_cabS)"/>
  <rect class="hl" x="36" y="60" width="172" height="124" fill="url(#zCab)" stroke="#5f686d" stroke-width="2"/>
  <rect x="36" y="134" width="12" height="22" fill="#3b444b"/><rect x="196" y="134" width="12" height="22" fill="#3b444b"/>${[0,1,2,3].map(i=>`<path d="M36 ${139+i*5} l12 -4 M196 ${135+i*5} l12 4" stroke="#c3cacf" stroke-width="2.2"/>`).join("")}<path d="M10 146 H32 M234 146 H212" stroke="var(--air-cool)" stroke-width="2" marker-end="url(#zArrow)"/>${[70,104,138,172].map(x=>`<path d="M${x} 60 V184" stroke="#9aa3aa" stroke-width=".8"/>`).join("")}<text class="cht" x="22" y="140" text-anchor="middle">air</text>
  <path d="M56 84 H206" stroke="#d9824a" stroke-width="5"/>${[70,100,130,160,190].map(x=>`<path d="M${x} 86 l-5 7 M${x} 86 l5 7 M${x} 86 v8" stroke="#5a9bd4" stroke-width="1.2"/>`).join("")}
@@ -38,7 +44,7 @@ function cSvg(p){
  <path d="${Array.from({length:14},(_,i)=>`M${54+i*10} 100 l8 15 l-8 15`).join(" ")}" fill="none" stroke="#8c979d" stroke-width="1.2"/>
  <rect id="${p}fillScale" x="52" y="98" width="140" height="34" fill="#b7a27a" opacity="0"/>
  <path id="${p}rain" d="${[62,78,94,110,126,142,158,174].map(x=>`M${x} 96 V158`).join(" ")}" stroke="#5a9bd4" stroke-width="1.6" stroke-dasharray="3 6" opacity=".8"/></g>
-<g class="part" data-p="tfan" tabindex="0"><path class="hl" d="M74 60 L84 34 H160 L170 60 Z" fill="url(#zSteel)" stroke="#5f686d"/><rect x="80" y="26" width="84" height="10" rx="2" fill="#7b868c"/>
+<g class="part" data-p="tfan" tabindex="0"><path class="hl" d="M76 57 V34 H168 V57 Z" fill="transparent"/>${rCylV(122,36,56,46,"galv",{top:false,grain:true,ry:7})}<ellipse cx="122" cy="36" rx="46" ry="9" fill="url(#r_galvT)"/><ellipse cx="122" cy="37" rx="41" ry="7" fill="#1f2427"/>
  <g id="${p}blades">${[0,1,2].map(i=>`<rect id="${p}bl${i}" x="120" y="40" width="2" height="5" fill="#2a2f33"/>`).join("")}</g><circle cx="122" cy="42" r="3" fill="#2a2f33"/><rect x="114" y="46" width="16" height="10" rx="2" fill="#4d555a"/><path d="M122 46 V43" stroke="#2a2f33" stroke-width="2"/>
  <rect x="168" y="38" width="22" height="14" rx="2" fill="#4d555a"/><text class="cht" x="179" y="48" text-anchor="middle" style="fill:#e8f0fa">VFD</text>
  <text class="val" id="${p}fanTxt" x="122" y="20" text-anchor="middle" font-size="11">fan 60%</text></g>
@@ -52,36 +58,42 @@ function cSvg(p){
 <g class="part" data-p="panel" tabindex="0"><rect class="hl" x="300" y="50" width="300" height="154" rx="6" fill="#1b1f22" stroke="#444"/><text class="cht" x="310" y="64" style="fill:#c9d1d6">CHILLER CONTROL PANEL</text>
  ${[0,1,2,3,4,5,6,7,8].map(i=>`<text id="${p}d${i}" x="310" y="${82+i*13.5}" font-family="var(--mono)" font-size="10.5" fill="#9fe0a8"></text>`).join("")}</g>
 <!-- chiller -->
-<g class="part" data-p="cond" tabindex="0"><rect class="hl" x="262" y="312" width="240" height="46" rx="20" fill="url(#zSteelH)" stroke="#4d555a" stroke-width="2"/><rect x="256" y="314" width="12" height="42" rx="3" fill="#5f686d"/>${[318,326,334,342,350].map(y=>`<circle cx="262" cy="${y}" r="1.4" fill="#c3cacf"/>`).join("")}<rect x="250" y="320" width="8" height="10" fill="#4d555a"/><rect x="250" y="342" width="8" height="10" fill="#4d555a"/>
+<g class="part" data-p="cond" tabindex="0">${zShade(382,446,128,6)}
+ ${rCylH(268,496,335,23,"galv",{grain:true})}<ellipse cx="496" cy="335" rx="8" ry="23" fill="url(#r_galvV)"/><ellipse cx="496" cy="335" rx="8" ry="23" fill="none" stroke="#4b5150" stroke-width=".8"/>
+ ${rCylH(250,268,335,26,"paint",{grain:true})}<ellipse cx="250" cy="335" rx="8" ry="26" fill="url(#r_paintV)"/>${rBand(264,335,27,5,"paint")}${ring(250,335,26)}${ring(266,335,27)}
+ ${rBandV(330,358,5,22,"paint")}${rBandV(440,358,5,22,"paint")}
  <rect id="${p}condLiq" x="280" y="346" width="204" height="8" rx="3" fill="#7fb0dc" opacity=".8"/><rect id="${p}condScale" x="270" y="318" width="226" height="34" rx="14" fill="#b7a27a" opacity="0"/>
- <text class="cht onm" x="380" y="338" text-anchor="middle">CONDENSER · R-134a</text></g>
-<g class="part" data-p="evap" tabindex="0"><rect class="hl" x="262" y="380" width="240" height="50" rx="22" fill="url(#zSteelH)" stroke="#4d555a" stroke-width="2"/><rect x="496" y="382" width="12" height="46" rx="3" fill="#5f686d"/>${[386,394,402,410,418,426].map(y=>`<circle cx="502" cy="${y}" r="1.4" fill="#c3cacf"/>`).join("")}
+ <text class="cht onm" x="380" y="338" text-anchor="middle">CONDENSER · R-134a</text><rect class="hl" x="246" y="309" width="258" height="52" rx="20" fill="transparent"/></g>
+<g class="part" data-p="evap" tabindex="0">
+ ${rBox(318,428,26,14,8,"paint",{r:1})}${rBox(430,428,26,14,8,"paint",{r:1})}
+ ${rCylH(270,496,405,25,"galv",{grain:true})}<ellipse cx="270" cy="405" rx="8" ry="25" fill="url(#r_galvV)"/><ellipse cx="270" cy="405" rx="8" ry="25" fill="none" stroke="#4b5150" stroke-width=".8"/>
+ ${rCylH(496,512,405,28,"paint",{grain:true,end:true})}${rBand(494,405,29,5,"paint")}${ring(496,405,28)}${ring(512,405,26)}
  <rect id="${p}evLiq" x="276" y="402" width="212" height="22" rx="8" fill="#7fb0dc" opacity=".75"/>
  <g id="${p}boil">${[300,330,360,390,420,450].map((x,i)=>`<circle cx="${x}" cy="${404+(i%2)*6}" r="2.2" fill="#fff" opacity=".8"/>`).join("")}</g>
- <text class="cht onm" x="380" y="398" text-anchor="middle">EVAPORATOR</text></g>
+ <text class="cht onm" x="380" y="398" text-anchor="middle">EVAPORATOR</text><rect class="hl" x="262" y="377" width="256" height="56" rx="22" fill="transparent"/></g>
 <g class="part" data-p="orifice" tabindex="0"><path class="hl" d="M478 358 V380" stroke="#4d555a" stroke-width="6"/><rect x="472" y="364" width="12" height="8" fill="url(#zBrass)" stroke="#6b5200"/></g>
 <g class="part" data-p="comp" tabindex="0"><g id="${p}compG">
- <path d="M440 300 V292 H470 V380" fill="none" stroke="#4d555a" stroke-width="10"/><path d="M440 300 V292 H470 V380" fill="none" stroke="#9aa3aa" stroke-width="7"/>
- <rect class="hl" x="290" y="250" width="86" height="46" rx="10" fill="url(#zSteel)" stroke="#4d555a"/>${[300,310,320,346,356,366].map(x=>`<path d="M${x} 254 V292" stroke="#9aa3aa" stroke-width="1.2"/>`).join("")}<text class="cht onm" x="333" y="277" text-anchor="middle">MOTOR</text>
- <circle cx="412" cy="272" r="30" fill="url(#zSteelH)" stroke="#4d555a" stroke-width="2"/><circle cx="412" cy="272" r="14" fill="#5f686d"/>
+ ${sp("M440 300 V292 H470 V380",9)}
+ ${rCylH(296,374,274,22,"paint",{grain:true})}${[304,312,320,350,358,366].map(x=>`<path d="M${x} 254 V294" stroke="#2f383f" stroke-opacity=".5" stroke-width="1.4"/>`).join("")}<ellipse cx="296" cy="274" rx="7" ry="22" fill="url(#r_paintV)"/>${rBox(318,244,30,10,8,"paint",{r:1})}<rect class="hl" x="290" y="250" width="86" height="48" rx="10" fill="transparent"/><text class="cht" x="333" y="278" text-anchor="middle" style="fill:#eef1f3">MOTOR</text>
+ ${zShade(412,304,34,4)}<circle cx="412" cy="272" r="31" fill="url(#r_galvV)" stroke="#4b5150" stroke-width="1"/><circle cx="412" cy="272" r="27" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="3"/>${Array.from({length:10},(_,i)=>rBolt(412+28*Math.cos(i*.628),272+28*Math.sin(i*.628),1.6)).join("")}<circle cx="412" cy="272" r="15" fill="#3f474d"/>
  <g id="${p}igv">${[0,1,2,3,4,5].map(i=>`<path d="M412 272 L${412+12*Math.cos(i*1.047)} ${272+12*Math.sin(i*1.047)}" stroke="#d9dee1" stroke-width="2"/>`).join("")}</g>
- <path d="M396 300 V312" stroke="#4d555a" stroke-width="10"/></g>
+ ${rCylV(396,300,314,6,"galv",{top:false})}${rBand(388,313,3,16,"galv").replace(/rx="[^"]*"/,'rx="1"')}</g>
  <text class="val" id="${p}igvTxt" x="412" y="244" text-anchor="middle" font-size="10">vanes 75%</text></g>
 <g class="part" data-p="panel" tabindex="0"><path d="M535 315 V322 H500" fill="none" stroke="#b8732e" stroke-width="2"/><path d="M300 436 V430" stroke="#b8732e" stroke-width="2"/>${zGauge(535,296,14,"#c0392b")}<line id="${p}cNeedle" x1="535" y1="296" x2="535" y2="284" stroke="#b3261e" stroke-width="1.8" stroke-linecap="round"/><circle cx="535" cy="296" r="2" fill="#222"/>
  ${zGauge(300,450,13,"#2f6fd6")}<line id="${p}eNeedle" x1="300" y1="450" x2="300" y2="439" stroke="#b3261e" stroke-width="1.8" stroke-linecap="round"/><circle cx="300" cy="450" r="2" fill="#222"/></g>
 <text class="val" id="${p}cPress" x="512" y="330" font-size="10">101 psig</text><text class="val" id="${p}ePress" x="320" y="455" font-size="10">38 psig</text>
 <!-- chilled water piping and air handler -->
-<g class="part" data-p="chwp" tabindex="0">${pipe("chwS","M508 398 H560 V446 H594",10,"#2f6fd6")}${pipe("chwS2","M634 446 H770 V186",10,"#2f6fd6")}
- <circle class="hl" cx="614" cy="446" r="20" fill="url(#zSteel)" stroke="#333"/><circle cx="614" cy="446" r="8" fill="#2a2f33"/><g id="${p}chwImp"><path d="M614 438 V454 M606 446 H622" stroke="#9aa3aa" stroke-width="2.5"/></g>
+<g class="part" data-p="chwp" tabindex="0">${pipe("chwS","M516 416 H560 V446 H594",10,"#2f6fd6")}${pipe("chwS2","M634 446 H770 V186",10,"#2f6fd6")}
+ ${zShade(614,468,26,4)}${motorV(614,406,422,11)}<circle class="hl" cx="614" cy="446" r="20" fill="url(#r_blueV)" stroke="#16314f"/><circle cx="614" cy="446" r="8" fill="#2a2f33"/><g id="${p}chwImp"><path d="M614 438 V454 M606 446 H622" stroke="#9aa3aa" stroke-width="2.5"/></g>
  <text class="lblS" x="700" y="436" text-anchor="middle">Chilled water pump</text></g>
 <g class="part" data-p="fs" tabindex="0"><rect class="hl" x="522" y="384" width="12" height="10" fill="#c9ccce" stroke="#444"/><path d="M528 394 v4" stroke="#444" stroke-width="2"/><circle id="${p}fsL" cx="528" cy="379" r="3" fill="var(--ok)"/></g>
-<g class="part" data-p="ahu" tabindex="0">${pipe("chwR","M716 70 H660 V416 H508",10,"#7a5cd0")}
- <rect class="hl" x="680" y="56" width="110" height="150" rx="4" fill="url(#zCab)" stroke="#5f686d"/><rect x="700" y="70" width="34" height="120" fill="url(#zFins)" stroke="#5f686d"/>
+<g class="part" data-p="ahu" tabindex="0">${pipe("chwR","M716 70 H660 V398 H516",10,"#7a5cd0")}
+ ${zShade(738,210,58,4)}<path d="M680 56 L688 50 H798 L790 56 Z" fill="url(#r_cabT)"/><path d="M790 56 L798 50 V200 L790 206 Z" fill="url(#r_cabS)"/><rect class="hl" x="680" y="56" width="110" height="150" rx="4" fill="url(#zCab)" stroke="#5f686d"/><rect x="700" y="70" width="34" height="120" fill="url(#zFins)" stroke="#5f686d"/>
  <circle cx="762" cy="110" r="16" fill="#3b444b" stroke="#222"/><g id="${p}ahuFan"><path d="M762 98 V122 M750 110 H774" stroke="#9aa3aa" stroke-width="3"/></g>
  <path id="${p}airIn" d="M684 150 H700" stroke="var(--air-warm)" stroke-width="3" marker-end="url(#zArrow)"/><path id="${p}airOut" d="M740 160 H786" stroke="var(--air-cool)" stroke-width="3" marker-end="url(#zArrow)"/>
  <g transform="translate(770 236)"><path d="M-7 -6 v12 l7 -6 z M7 -6 v12 l-7 -6 z" fill="url(#zBrass)" stroke="#6b5200"/><path d="M0 0 H-12" stroke="#2a2f33" stroke-width="2"/><rect x="-26" y="-7" width="14" height="14" rx="2" fill="#2a2f33"/></g><text class="cht onm" x="735" y="202" text-anchor="middle">Air handler coil</text>
  <text class="val" id="${p}roomTxt" x="735" y="48" text-anchor="middle" font-size="11">Building 74°F</text></g>
-${[["tLC","180","300"],["tEC","176","372"],["tLCH","566","392"],["tECH","566","434"],["tSup","676","240"],["tRet","576","282"]].map(([id,x,y])=>`<text class="val" id="${p}${id}" x="${x}" y="${y}" font-size="10"></text>`).join("")}`}
+${[["tLC","180","300"],["tEC","176","372"],["tLCH","516","438"],["tECH","566","392"],["tSup","676","240"],["tRet","576","282"]].map(([id,x,y])=>`<text class="val" id="${p}${id}" x="${x}" y="${y}" font-size="10"></text>`).join("")}`}
 
 const CHILL={id:"chill",p:"c_",name:"Chiller and cooling tower",svg:cSvg("c_"),lamps:CLAMP,txvOnly:[],
  sliders:[
