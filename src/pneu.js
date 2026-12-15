@@ -562,4 +562,8 @@ document.addEventListener("click",e=>{const id=e.target.id;
  else if(id==="feedback"){$("fbStatus").textContent="";refreshFb();$("fb").hidden=false;$("fbMsg").focus()}
  else if(id==="fbCancel")$("fb").hidden=true;else if(id==="fbSend")sendFb()});
 {let seen=null;try{seen=localStorage.getItem("pn-disc")}catch(_){}if(seen!==DISC_VER)$("disc").hidden=false}
+/* Escape closes the Feedback and message boxes, and the About box once the disclaimer has been accepted */
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;let ok=null;try{ok=localStorage.getItem("pn-disc")}catch(_){}
+ for(const id of ["fb","modal"])if(!$(id).hidden){$(id).hidden=true;e.stopImmediatePropagation();return}
+ if(!$("disc").hidden&&ok===DISC_VER){$("disc").hidden=true;e.stopImmediatePropagation()}},true);
 })();
