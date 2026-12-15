@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="How the board meters refrigerant with a stepper valve, what its sensors tell it, and how to test both.">
 <title>EEVs and the thermistors the board reads | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1520,7 +1521,7 @@ MS.solve=S=>{const n=S.ref,heat=S.mode==="heat"&&!S.defrost,act=[];for(let i=0;i
  for(let k=0;k<45;k++){
   cy=RF.cycle(n,{Te,Tc,sh,sc,eff});const ve=Math.max(0.45,1-0.05*(cy.Pd/cy.Ps-1));mdot=disp*S.Hz*ve/cy.v1*inj;
   const mref=disp*60*0.9/0.45,dP=Math.max(30,cy.Pd-cy.Ps);req=200*(mdot/mref)*Math.sqrt(250/dP)/liqF;
-  const avail=f==="eevC"?45:f==="eevO"?480:Math.min(480,req*(1/kinkF));steps=avail;const effSteps=avail*kinkF;
+  const avail=f==="eevC"?45:f==="eevO"?Math.max(480,req*1.8):Math.min(480,req*(1/kinkF));steps=Math.min(480,avail);const effSteps=avail*kinkF;
   fe=Math.min(1,effSteps/req);const over=effSteps/req;
   const shN=fe<1?8+(1-fe)*55:over>1.25?Math.max(0,8-(over-1)*22):8;sh+=0.3*(shN-sh);
   const scN=Math.max(0,Math.min(25,8+(c-1)*55+(f==="kink"?7:0)+(fe<1&&c>=0.85?(1-fe)*14:0)));sc+=0.3*(scN-sc);
@@ -1600,7 +1601,7 @@ MS.scene=(S,R,o={})=>{const n=S.heads,heat=S.mode==="heat"&&!S.defrost,sens=MS.s
  s+=`<rect x="560" y="0" width="340" height="470" fill="#d6e6f2"/><rect x="560" y="470" width="340" height="50" fill="#8c9a6a"/><rect x="0" y="470" width="560" height="50" fill="url(#zTan)"/>`;
  const top=14,H=456/n,run=S.Hz>0&&!S.code&&!S.defrost;
  for(let i=0;i<n;i++){const y=top+i*H,on=S.on[i]&&run,fed=R.fed&&R.fed.includes(i),hh=H-8;
-  const supply=heat?(R.Tc||S.tin[i])-12:(R.Te||S.tin[i])+12;
+  const supply=heat?(R.Tc||S.tin[i])-12:Math.min((R.Te||S.tin[i])+12,S.tin[i]-10,64);
   s+=`<rect x="20" y="${y}" width="540" height="${hh}" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`;
   // room details: window and floor line, plus a couch when there's room for it
   if(hh>120){const wy=y+Math.min(70,hh*0.28),wh=Math.min(120,hh*0.4);s+=`<rect x="48" y="${wy}" width="110" height="${wh}" fill="#d6e6f2" stroke="#8d969c" stroke-width="3"/><path d="M103 ${wy} V${wy+wh} M48 ${wy+wh/2} H158" stroke="#8d969c" stroke-width="2"/>`}
@@ -1653,8 +1654,8 @@ MSK.box=(x,y,w,h,t,sub,col)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"
 /* ============ Lesson: EEVs and the thermistors the board reads ============ */
 (()=>{
 const valve=(steps,x=0,y=0)=>{const open=Math.max(0,Math.min(1,steps/480)),ny=150-open*46;
- return `<g transform="translate(${x} ${y})"><rect x="62" y="20" width="156" height="80" rx="10" fill="#2a2f33"/>`+K.lbl(140,52,"STEPPER COIL",{fill:"#dfe5e8",size:13})+K.txt(140,74,"the board pulses it",{fill:"#c9d0d4"})
- +`<rect x="112" y="100" width="56" height="70" fill="url(#zBrass)" stroke="#5a4310" stroke-width="2"/><rect x="126" y="${ny-40}" width="28" height="40" fill="#8d969c"/><path d="M126 ${ny} L140 ${ny+22} L154 ${ny}Z" fill="#5f686d"/>`
+ return `<g transform="translate(${x} ${y})"><rect x="112" y="100" width="56" height="70" fill="url(#zBrass)" stroke="#5a4310" stroke-width="2"/><rect x="126" y="${ny-40}" width="28" height="40" fill="#8d969c"/><path d="M126 ${ny} L140 ${ny+22} L154 ${ny}Z" fill="#5f686d"/>`
+ +`<rect x="62" y="20" width="156" height="80" rx="10" fill="#2a2f33"/>`+K.lbl(140,52,"STEPPER COIL",{fill:"#dfe5e8",size:13})+K.txt(140,74,"the board pulses it",{fill:"#c9d0d4"})
  +`<rect x="20" y="186" width="240" height="34" fill="url(#zBrass)" stroke="#5a4310" stroke-width="2"/><rect x="128" y="170" width="24" height="18" fill="url(#zBrass)" stroke="#5a4310"/><circle cx="140" cy="182" r="${3+open*8}" fill="#e6eef5"/>`
  +K.arrow("M30 203 H118","#c06a2a",3)+K.arrow("M162 203 H250","#2f6fd6",3)+K.txt(70,240,"liquid in")+K.txt(210,240,"mix out")+K.lcd(140,280,K.f0(steps)+" / 480",120)+`</g>`};
 const steps=[
@@ -1667,10 +1668,10 @@ const steps=[
    return K.chart({x:90,y:40,w:540,h:280,X:[60,120],Y:[0,520],xt:[60,70,80,90,100,110,120],xf:v=>v+"%",yt:[0,100,200,300,400,500],title:"EEV STEPS AND SUPERHEAT (×10) AS CHARGE CHANGES, 50 Hz",xl:"charge, % of nameplate",
     series:[{pts,c:"#9a6f1f",lbl:"EEV steps",lblAt:100,dy:-12},{pts:sh,c:"#c0392b",lbl:"superheat ×10",lblAt:66,a:"start",dx:6}],bands:[{y0:470,y1:520,c:"#c0392b"}],dots:[{x:62,y:495,r:0.1,c:"#c0392b",lbl:"valve at the end of its travel",dy:5}]})}},
  {t:"Thermistors: hotter means less resistance",body:`<p>Mini-split thermistors are <b>NTC</b>: negative temperature coefficient. The resistance <b>drops</b> as they warm up. A very common type reads 10 kΩ at 77°F (25°C).</p><p>To test one: unplug it from the board, measure its resistance, measure the actual temperature at the sensor, and compare against the manufacturer's chart. Ten kΩ at 77°F is common, but some boards use 5 kΩ, 15 kΩ or 50 kΩ sensors, so always use the right chart.</p>`,
-  draw:()=>K.chart({x:90,y:40,w:540,h:280,X:[0,140],Y:[0,60],xt:[0,20,40,60,80,100,120,140],xf:v=>v+"°F",yt:[0,10,20,30,40,50,60],yf:v=>v+"k",title:"10 kΩ NTC THERMISTOR (B = 3950)",xl:"temperature",yl:"kΩ",
+  draw:()=>K.chart({x:90,y:40,w:540,h:280,X:[0,140],Y:[0,100],xt:[0,20,40,60,80,100,120,140],xf:v=>v+"°F",yt:[0,20,40,60,80,100],yf:v=>v+"k",title:"10 kΩ NTC THERMISTOR (B = 3950)",xl:"temperature",yl:"kΩ",
    series:[{f:F=>MSK.ntc(F)/1000,c:"#2f6fd6",n:80}],dots:[{x:32,y:MSK.ntc(32)/1000,c:"#2f6fd6",lbl:"32°F: "+MSK.ohm(MSK.ntc(32))},{x:77,y:10,c:"#c06a2a",lbl:"77°F: 10 kΩ"},{x:120,y:MSK.ntc(120)/1000,c:"#c0392b",lbl:"120°F: "+MSK.ohm(MSK.ntc(120)),dy:-16}]})},
  {t:"When a sensor lies",body:`<p>A thermistor can fail two ways:</p><ul><li><b>Open or shorted</b>: the board sees an impossible reading and shows a sensor code. Easy.</li><li><b>Drifted</b>: it reads a believable but wrong temperature. No code. The board just does the wrong thing: a room sensor that reads low makes the unit stop cooling early; a coil sensor that reads high can let the coil freeze.</li></ul><p>When the unit's behavior doesn't match the room, compare what the board says to your own thermometer before you touch the refrigerant.</p>`,
-  draw:()=>{const a=MSK.at({tout:94,Hz:12,tin:80,sp:74,fault:"thermRoom"});a.S.tin[0]=80;return MS.defs()+`<g transform="scale(.8)">${MSK.scene(a.S,a.R,true)}</g>`+K.tag(370,420,"ROOM IS 80°F · BOARD THINKS 74°F",{fill:"var(--bad)"})},vb:"0 0 720 440"}];
+  draw:()=>{const a=MSK.at({tout:94,Hz:12,tin:80,sp:74,fault:"thermRoom"});a.S.tin[0]=80;a.S.on[0]=false;return MS.defs()+`<g transform="scale(.8)">${MSK.scene(a.S,a.R,true)}</g>`+K.tag(370,420,"ROOM IS 80°F · BOARD THINKS 74°F",{fill:"var(--bad)"})},vb:"0 0 720 440"}];
 const FL=[["none","No fault"],["low","Low charge"],["eevC","EEV stuck nearly closed"],["eevO","EEV stuck open"],["over","Overcharge"]];
 const see=K.see({vb:MSK.VB,init:{f:0,hz:50,t:95},sliders:[["f","Fault",0,FL.length-1,1,v=>FL[v][1]],["hz","Compressor speed",15,100,1,v=>v+" Hz"],["t","Outdoor",75,110,1,v=>v+"°F"]],
  model:S=>MSK.at({tout:S.t,Hz:S.hz,tin:75,fault:FL[S.f][0]}),draw:r=>MSK.scene(r.S,r.R,true),
@@ -1691,7 +1692,7 @@ window.LESSON={id:"ms-eev",sec:"Mini-splits",secHref:"/mini-split/",title:"EEVs 
   table:[["EEV","Superheat","Subcooling","Points to"],["Wide open","High","Low","Low charge"],["Commanded open","High","High","EEV stuck closed or a restriction"],["Commanded closed","Near 0","Normal","EEV stuck open"],["Middle","Normal","High","Overcharge"]],tableT:"Reading the EEV",
   steps:["Power off. Unplug the sensor from the board.","Measure resistance across its two wires.","Measure the actual temperature right at the sensor.","Compare to the manufacturer's resistance chart. More than about 10% off: replace it.","Check the EEV coil: each winding to common should read the same (often 40 to 50 Ω)."],stepsT:"Testing a thermistor and EEV coil",
   mistakes:["Adding refrigerant when the EEV is stuck closed.","Replacing a board when one thermistor reads wrong.","Forgetting that a drifted sensor shows no code."]}),
- sources:[["The Engineering Mindset: how electronic expansion valves work","https://theengineeringmindset.com/how-electronic-expansion-valves-work/"],["The Engineering Mindset: thermostatic expansion valves","https://theengineeringmindset.com/thermostatic-expansion-valves-work/"],["US DOE Energy Saver: ductless mini-split heat pumps","https://www.energy.gov/energysaver/ductless-mini-split-heat-pumps"]]};
+ sources:[["The Engineering Mindset: how electronic expansion valves work","https://theengineeringmindset.com/how-electronic-expansion-valves-work/"],["Fujitsu General (Airstage) technical reference: EEV explanation and testing (0 to 480 pulses, closes about 500 pulses at power-up, held to a discharge temperature target)","https://assist.generalairstage.com.au/support/solutions/articles/6000264046-electronic-expansion-valve-eev-explanation-and-testing"],["Saginomiya EEV driver manual (480 or 500 pulse valves, 12 V DC coil, zero point set at power-up)","https://saginomiya.co.jp/en/auto/expansion/kn8e6q0000000jg3-att/LNEC_en_manual.pdf"],["The Engineering Mindset: thermostatic expansion valves","https://theengineeringmindset.com/thermostatic-expansion-valves-work/"],["US DOE Energy Saver: ductless mini-split heat pumps","https://www.energy.gov/energysaver/ductless-mini-split-heat-pumps"]]};
 })();
 
 })();
@@ -1703,7 +1704,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");

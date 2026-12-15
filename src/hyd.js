@@ -2,6 +2,7 @@
 SRC.hwc=["First Co HWC hot water coil data: HWC1520 at 1200 CFM, 70°F entering air: 66.3 MBH at 3 GPM / 180°F, 74.3 at 5 GPM, 42.2 at 3 GPM / 140°F","https://firstco.com/wp-content/uploads/2021/08/HWC_09_15_2025.pdf"];
 SRC.hctl=["IRC hydronic heating controls (zone valve end switches fire the boiler, high limit no more than 210°F, outdoor reset)","https://www.jaspector.com/codes/irc-2024/ch20-boilers-water-heaters/hydronic-heating-controls-irc-2024/"];
 SRC.hair=["BC Plumbing textbook: air elimination, air locks (gurgling, uneven heat), bleeding from the highest point","https://opentextbc.ca/plumbing4f/wp-json/pressbooks/v2/chapters/136"];
+SRC.hfill=["ACHR News: Pressurization of closed hydronic systems (standard 12 psig cold fill, tank air charge matched to fill pressure, relief should never open in normal operation)","https://www.achrnews.com/articles/97047-pressurization-of-closed-hydronic-systems"];
 SRC.hdt=["Heating coil delta T: Btu/h = 500 × GPM × water ΔT, and 1.08 × CFM × air ΔT","https://industrialmonitordirect.com/blogs/knowledgebase/hvac-heating-coil-delta-t-calculating-heat-transfer-when-boiler-temperature-drops"];
 
 PHOTOS.ahu={boiler:[gimg("cast iron hot water boiler residential")],trid:[gimg("boiler tridicator pressure temperature gauge")],aquastat:[gimg("boiler aquastat L8148")],expt:[gimg("hydronic expansion tank")],fill:[gimg("boiler fill valve pressure reducing")],
@@ -90,7 +91,7 @@ ${zBlower(366,384,42,p+"blades")}<text class="zl" x="366" y="444" text-anchor="m
 <g class="part" data-p="trid" tabindex="0">
  <circle class="hl" cx="70" cy="282" r="18" fill="#f4f4f0" stroke="#4d555a" stroke-width="2" filter="url(#zShadow)"/>
  <path id="${p}tNeedle" d="M70 282 L58 276" stroke="#d23a26" stroke-width="1.6"/><path id="${p}pNeedle" d="M70 282 L80 292" stroke="#1d2327" stroke-width="1.6"/>
- <text class="val" id="${p}psiTxt" x="40" y="318" font-size="10">12 psi</text>
+ <text class="valD" fill="#1d2327" id="${p}psiTxt" x="40" y="318" font-size="10">12 psi</text>
 </g>
 <g class="part" data-p="aquastat" tabindex="0">
  <rect class="hl" x="104" y="262" width="40" height="32" rx="3" fill="url(#zPlasticDk)" stroke="#000" filter="url(#zShadow)"/>
@@ -166,11 +167,11 @@ const AHU={id:"ahu",p:"w_",name:"Hydronic air handler",svg:wSvg("w_"),lamps:WLAM
    y:"Heat out of the water = 500 × GPM × water ΔT. Heat into the air = 1.08 × CFM × air ΔT. They should match within your measurement error. More flow helps a little; hotter water helps a lot.",
    f:"Air-bound: gurgling, the top tubes stay cool, almost no heat. Dirty fins: low airflow and less heat. A coil exposed to freezing air with no flow can freeze and split.",src:["hwc","hdt","hair"],faults:["air","coilDirty","freeze"]},
   vent:{n:"Coil air vent",s:"Lets trapped air out of the coil's high point.",w:"A manual bleeder or automatic float vent at the top of the coil.",y:"Bleed with the pump off until solid water comes out with no sputtering.",f:"If air keeps coming back, the system pressure is low or something is drawing air in.",src:["hair"],faults:["air","lowP"]},
-  trid:{n:"Tridicator",s:"Boiler pressure and temperature gauge.",w:"One gauge reading psi and °F.",y:"A typical residential system is filled to about 12 psi cold (enough to lift water to the top of the system plus a few psi) and rises a few psi when hot.",f:"Low pressure: air comes out of solution at the high points. Pressure that climbs to the relief setting (30 psi) when hot: waterlogged expansion tank.",src:["hair"],faults:["lowP"]},
+  trid:{n:"Tridicator",s:"Boiler pressure and temperature gauge.",w:"One gauge reading psi and °F.",y:"A typical residential system is filled to about 12 psi cold (enough to lift water to the top of the system plus a few psi) and rises a few psi when hot.",f:"Low pressure: air comes out of solution at the high points. Pressure that climbs to the relief setting (30 psi) when hot: waterlogged expansion tank.",src:["hfill","hair"],faults:["lowP"]},
   aquastat:{n:"Boiler aquastat",s:"Holds the boiler water temperature.",w:"An operating control (L8148 style) that fires the burner below its setting minus a differential.",y:"180°F is common for coils and baseboard; outdoor reset lowers it in mild weather. The L8148 dial goes to 240°F, but keep the high limit at or below the boiler maker's maximum (often 200–220°F).",f:"Set too low: the coil can't make enough heat. Boiler cycling on its aquastat while the house is cold means the heat isn't leaving the boiler.",src:["hctl"],faults:[]},
   boiler:{n:"Boiler",s:"Heats the water.",w:`About ${BOILER_IN/1000},000 Btu/h input, ${Math.round(BOILER_EFF*100)}% efficient here.`,y:"It fires on the call from the zone valve end switch.",f:"Locked out: the coil stays cold even though the valve and pump work.",src:["hctl"],faults:["boiler"]},
-  expt:{n:"Expansion tank",s:"Absorbs the water's expansion as it heats.",w:"A diaphragm tank with an air charge set to the fill pressure.",y:"Pump away from it so the circulator raises loop pressure instead of lowering it.",f:"Waterlogged: pressure swings to the relief valve when hot.",src:["hair"],faults:[]},
-  fill:{n:"Fill valve",s:"Feeds water in to hold the cold fill pressure.",w:"A pressure-reducing valve set to about 12 psi, with a backflow preventer.",y:"",f:"Closed or failed: a slow leak lets pressure fall and air gets in.",src:["hair"],faults:["lowP"]},
+  expt:{n:"Expansion tank",s:"Absorbs the water's expansion as it heats.",w:"A diaphragm tank with an air charge set to the fill pressure.",y:"Pump away from it so the circulator raises loop pressure instead of lowering it.",f:"Waterlogged: pressure swings to the relief valve when hot.",src:["hfill","hair"],faults:[]},
+  fill:{n:"Fill valve",s:"Feeds water in to hold the cold fill pressure.",w:"A pressure-reducing valve set to about 12 psi, with a backflow preventer.",y:"",f:"Closed or failed: a slow leak lets pressure fall and air gets in.",src:["hfill","hair"],faults:["lowP"]},
   bal:{n:"Balancing valve",s:"Sets the water flow to the coil.",w:"A valve with a flow readout or pressure taps.",y:"Set for the design flow, here about 4 GPM.",f:"Nearly closed: big water ΔT, low heat.",src:["hdt"],faults:[]},
   fdelay:{n:"Fan delay sensor",s:"Keeps the blower off until the coil is hot.",w:"A strap-on sensor on the coil supply pipe.",y:"Blower on at about 110°F of coil water, off about 10°F lower.",f:"Failed reading cold: the coil gets hot but the blower never starts.",src:[],faults:["fdelay"]},
   blower:{n:"Blower",s:"Moves house air across the coil.",w:"",y:"",f:"",src:[],faults:["blower"]},
@@ -259,7 +260,7 @@ const AHU={id:"ahu",p:"w_",name:"Hydronic air handler",svg:wSvg("w_"),lamps:WLAM
   at(p+"led","fill",S.calling?(blink(1000)?"var(--ok)":"var(--lamp-off)"):"var(--lamp-off)");txt(p+"brdTxt",this.stText(S).toUpperCase().slice(0,14));
   at(p+"tstatLamp","fill",S.calling?"#e0662a":"var(--lamp-off)");
   at(p+"tNeedle","transform",`rotate(${clamp((S.Tb-60)*1.4,0,240).toFixed(0)} 70 282)`);at(p+"pNeedle","transform",`rotate(${clamp(S.psi*6,0,240).toFixed(0)} 70 282)`);
-  txt(p+"psiTxt",`${S.psi.toFixed(0)} psi`);at(p+"psiTxt","fill",S.psi<8?"var(--bad)":"var(--ink)");txt(p+"btTxt",`${f0(S.Tb)}°F`);
+  txt(p+"psiTxt",`${S.psi.toFixed(0)} psi`);at(p+"psiTxt","fill",S.psi<8?"#c0281c":"#1d2327");txt(p+"btTxt",`${f0(S.Tb)}°F`);
   at(p+"burst","opacity",F.freeze?1:0);at(p+"spit","opacity",0);
   txt(p+"coilTxt",`Coil water ${f0(S.Twc)}°F`);
   const on=S.gpm>0.05;

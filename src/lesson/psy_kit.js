@@ -74,7 +74,7 @@ PK.steam=(R,o={})=>{let s="";const yT=70,yB=210;
  s+=`<rect x="90" y="${yT-34}" width="40" height="26" rx="3" fill="url(#zPlastic)" stroke="#222"/><path d="M110 ${yT-8} V${yT+34}" stroke="#2a2f33" stroke-width="2"/><rect x="100" y="${yT+34}" width="20" height="26" rx="2" fill="#aeb6bb" stroke="#2a2f33"/>`+K.txt(110,yT-42,"airflow switch");
  const hx=o.hl||585;
  s+=`<rect x="${hx-25}" y="${yT-36}" width="50" height="28" rx="3" fill="url(#zPlastic)" stroke="#222"/><path d="M${hx} ${yT-8} V${yT+40}" stroke="#8a6a2a" stroke-width="5"/>`+K.txt(Math.max(hx,330),yT-44,"high limit humidistat");
- s+=`<path d="M208 ${yB+26} H${hx}" stroke="var(--muted)" stroke-width="1.4"/><path d="M208 ${yB+20} v12M${hx} ${yB+20} v12" stroke="var(--muted)" stroke-width="1.4"/>`+K.txt(o.hl?hx+10:396,o.hl?yB+31:yB+22,o.hlT||"10 ft or more",o.hl?{a:"start"}:{});
+ s+=`<path d="M208 ${yB+26} H${hx}" stroke="var(--muted)" stroke-width="1.4"/><path d="M208 ${yB+20} v12M${hx} ${yB+20} v12" stroke="var(--muted)" stroke-width="1.4"/>`+K.txt(o.hl?hx+10:396,o.hl?yB+31:yB+22,o.hlT||"absorption distance or more",o.hl?{a:"start"}:{});
  /* air */
  [100,140,180].forEach(y=>{s+=AK.air(`M26 ${y} H190`,R.in.T,3)+AK.air(`M214 ${y} H694`,R.out.T,3)});s+=AK.aarrow(`M40 ${yB-12} h40`,R.in.T)+AK.aarrow(`M640 ${yB-12} h40`,R.out.T);
  const rd=st=>K.f1(st.T)+"°F "+Math.round(Math.min(1,st.rh)*100)+"%";

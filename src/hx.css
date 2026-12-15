@@ -5,7 +5,7 @@
 .hxGraph{padding:8px 8px 4px}.hxGraph h3{font:700 14px var(--display);text-transform:uppercase;letter-spacing:.06em;margin:0 0 4px;color:var(--brass)}
 #hxSvg{display:block;width:100%;min-width:600px;height:auto}
 #graph{display:block;width:100%;min-width:560px;height:auto}
-.hxL{font:700 11px var(--display);letter-spacing:.05em;fill:var(--ink)}.hxL.m{fill:var(--muted);font-weight:600}.hxL.bad{fill:var(--bad)}
+.hxL{font:700 11px var(--display);letter-spacing:.05em;fill:var(--ink)}.hxL.m{fill:var(--muted);font-weight:600}.hxL.bad{fill:var(--bad)}.hxL.onm{fill:#3a4146;font-weight:600}
 .hxT{font:600 11px var(--mono);fill:var(--ink)}
 .hxG{font:500 11px var(--body);fill:var(--muted)}
 .hxNums{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-bottom:6px}

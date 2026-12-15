@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="How the evaporator, compressor, condenser and metering device move heat out of a house, and where to find each one on a split system.">
 <title>The 4-part refrigeration cycle | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1728,7 +1729,7 @@ const tasks=[
 window.LESSON={id:"ref-cycle",sec:"Refrigeration",secHref:"/refrigeration/",title:"The 4-part refrigeration cycle",lead:"How the evaporator, compressor, condenser and metering device move heat out of a house, and where to find each one on a split system.",
  steps,see,tryIntro:"Two in See it, then a service call.",tasks,
  job:K.job({read:["<b>Suction line</b> (big, insulated): cool and sweating in cooling. Warm or dry means the coil isn't getting refrigerant.","<b>Liquid line</b> (small): a little warmer than outdoor air. Much colder than that, or frosted at one spot, means a restriction there.","<b>Hot gas line</b> (compressor to condenser): too hot to hold. Don't grab it.","<b>Air leaving the condenser</b>: warm, about 15 to 25°F over outdoor."],
-  table:[["Reading","Typical","Points to"],["Suction (R-410A)","115 to 140 psig (evaporating 38 to 48°F)","Low: low charge, low airflow, restriction"],["Head (R-410A, 95°F out)","340 to 420 psig (condensing 110 to 120°F)","High: dirty condenser, overcharge, air in the system"],["Condensing over outdoor","15 to 25°F (lower on high-efficiency units)","Above 30°F: condenser problem"],["Hot gas leaving the compressor","150 to 200°F","Over 225°F: overheating compressor"]],tableT:"Normal cooling readings at 95°F outdoor, 75°F room",
+  table:[["Reading","Typical","Points to"],["Suction (R-410A)","115 to 140 psig (evaporating 38 to 48°F)","Low: low charge, low airflow, restriction"],["Head (R-410A, 95°F out)","365 to 420 psig (condensing 110 to 120°F)","High: dirty condenser, overcharge, air in the system"],["Condensing over outdoor","15 to 25°F (lower on high-efficiency units)","Above 30°F: condenser problem"],["Hot gas leaving the compressor","150 to 200°F","Over 225°F: overheating compressor"]],tableT:"Normal cooling readings at 95°F outdoor, 75°F room",
   steps:["Before gauges, look and feel: filter, indoor coil, outdoor coil, both fans running.","Feel the suction line at the condensing unit (cool and sweating?) and the liquid line (warm?).","Check the air: temperature drop across the indoor coil (about 16 to 22°F) and warm air off the condenser.","Only then put gauges on, if the readings point to the refrigerant side."],stepsT:"A quick look before gauges",
   safety:["Hot gas lines can run over 200°F. R-410A high side runs over 400 psig on hot days: use gauges and hoses rated for it.","Shut off and lock out power before opening either unit.","Liquid refrigerant causes frostbite. Wear gloves and safety glasses when connecting hoses.","In the US you need EPA Section 608 certification to open a system or buy refrigerant."],
   mistakes:["Thinking the AC adds cold. It removes heat; the condenser has to be hotter than outside.","Judging head pressure without knowing the outdoor temperature.","Going straight to gauges when the filter or a coil is dirty.","Calling the big line the liquid line. Big and insulated is suction."]}),
@@ -1744,7 +1745,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");

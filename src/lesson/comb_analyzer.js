@@ -14,7 +14,7 @@ const ea2=e=>({O2:20.9*e/(100+e)});
 const steps=[
  {t:"Where the sample comes from",
   body:`<p>A <b>combustion analyzer</b> pulls flue gas through a probe. Its sensors <b>measure</b> oxygen (O2), carbon monoxide (CO) and the flue temperature. It <b>calculates</b> the rest: CO2, excess air, air-free CO and efficiency.</p><p>Sample the gas <b>before</b> any room air mixes in:</p><ul><li>80% fan-assisted furnace: a small hole in the vent about <b>12 to 18 in. above the inducer</b>.</li><li>Draft-hood appliance: in the flue <b>before</b> the draft hood, not out in the vent where dilution air has joined.</li></ul><p>Zero the analyzer in <b>outdoor air</b> before you start.</p>`,
-  draw:()=>{const S={ea:55,flue:390,air:70};return scene(M(S),S)}},
+  draw:()=>{const S={ea:55,flue:320,air:70};return scene(M(S),S)}},
  {t:"O2 and CO2 tell you the air",
   body:`<p>Air is <b>20.9% oxygen</b>. Burning natural gas with exactly the air it needs leaves <b>0% O2</b> and the most CO2 possible, about <b>11.7%</b> (13.7% on propane).</p><p>Burners run with <b>excess air</b> so every bit of gas finds oxygen. The extra air comes out the flue, so <b>O2 goes up and CO2 goes down</b> together. Read either one; they tell the same story.</p><p>A typical natural gas furnace runs about <b>6 to 9% O2</b>: roughly 40 to 75% excess air.</p>`,
   math:`<p>Excess air ≈ O2 ÷ (20.9 − O2). 7% O2: 7 ÷ 13.9 = 0.50, so 50% excess air.</p><p>CO2 = CO2 max × (20.9 − O2) ÷ 20.9. Natural gas at 7% O2: 11.7 × 13.9 ÷ 20.9 = 7.8%.</p>`,
@@ -35,7 +35,7 @@ const steps=[
    {t:"NOT ENOUGH AIR",c:"var(--bad)",inner:CK.analyzer(16,36,[["O2","2.0 %",true],["CO AF","900 ppm",true]],{w:150,h:96})+K.txt(240,80,"yellow, sooty")},
    {t:"TOO MUCH AIR",c:"#9a6f1f",inner:CK.analyzer(16,36,[["O2","12.5 %",true],["EFF","74 %",true]],{w:150,h:96})+K.txt(240,80,"heat out the vent")},
    {t:"IMPINGEMENT",c:"var(--bad)",inner:CK.analyzer(16,36,[["O2","7.5 %"],["CO AF","290 ppm",true]],{w:150,h:96})+K.txt(240,80,"flame hits metal")}])}];
-const see=K.see({init:{ea:55,flue:420,air:70,lp:false,imp:false},
+const see=K.see({init:{ea:55,flue:320,air:70,lp:false,imp:false},
  sliders:[["ea","Excess air (burner air setting)",0,200,5,v=>v+"%"],["flue","Flue temperature at the probe",200,600,10,v=>v+"°F"],["air","Combustion air temperature",40,95,5,v=>v+"°F"]],
  checks:[["lp","Propane"],["imp","Flame touching the heat exchanger"]],
  model:M,draw:(R,S)=>scene(R,S,{imp:S.imp,yel:R.coaf>400}),
@@ -43,14 +43,14 @@ const see=K.see({init:{ea:55,flue:420,air:70,lp:false,imp:false},
  note:(R,S)=>R.coaf>400?"Over 400 ppm air-free: shut it down and find the cause.":R.coaf>100&&S.imp&&R.O2>4?"O2 is normal but CO is high: the flame is hitting the heat exchanger.":R.coaf>100?"Not enough air: CO climbs fast once O2 drops below about 4%.":R.O2>10?"Lots of excess air: CO is low, but heat is going up the vent.":R.O2>=6&&R.O2<=9?"In the usual 6 to 9% O2 range with low CO.":"",
  log:[["EA",R=>K.f0(R.eaEst)],["O2",R=>K.f1(R.O2)],["CO AF",R=>K.f0(R.coaf)],["Eff",R=>K.f1(R.eff)]]});
 const tasks=[
- K.goal({t:"Set it up like a tune-up",intro:"Natural gas, no impingement, 70°F room, flue <b>420°F</b>. Set the air so O2 is in the <b>6 to 9%</b> range and CO air-free is under <b>100 ppm</b>.",
-  check:(S,R)=>S.lp||S.imp?"Natural gas, no impingement.":S.air!==70||S.flue!==420?"Set 70°F room and 420°F flue.":R.O2<6?`O2 ${K.f1(R.O2)}%: more air.`:R.O2>9?`O2 ${K.f1(R.O2)}%: less air.`:R.coaf>=100?"CO is too high.":true,
+ K.goal({t:"Set it up like a tune-up",intro:"Natural gas, no impingement, 70°F room, flue <b>320°F</b> (an 80% fan-assisted furnace). Set the air so O2 is in the <b>6 to 9%</b> range and CO air-free is under <b>100 ppm</b>.",
+  check:(S,R)=>S.lp||S.imp?"Natural gas, no impingement.":S.air!==70||S.flue!==320?"Set 70°F room and 320°F flue.":R.O2<6?`O2 ${K.f1(R.O2)}%: more air.`:R.O2>9?`O2 ${K.f1(R.O2)}%: less air.`:R.coaf>=100?"CO is too high.":true,
   ok:(S,R)=>`O2 ${K.f1(R.O2)}%, CO2 ${K.f1(R.CO2)}%, CO ${K.f0(R.coaf)} ppm air-free, ${K.f1(R.eff)}% efficient.`}),
  K.goal({t:"Find where CO takes off",intro:"Natural gas, no impingement. Turn the air down until CO air-free goes over <b>100 ppm</b>, then <b>log</b> that reading.",
   check:(S,R,L)=>L.some(l=>!l.S.lp&&!l.S.imp&&l.R.coaf>100&&l.R.coaf<1000)?true:"Log a reading with CO air-free between 100 and 1,000 ppm (natural gas, no impingement).",
   ok:()=>{const l=K.LOG.filter(l=>!l.S.lp&&!l.S.imp&&l.R.coaf>100).pop();return `CO passed 100 ppm at about ${K.f1(l.R.O2)}% O2 (${K.f0(l.R.eaEst)}% excess air). Below that it climbs steeply: that's why burners run with excess air.`}}),
  K.caseTask({t:"Service call: CO alarm, flame looks fine",intro:"80% furnace on natural gas. O2 looks normal, but the CO is high and stays high after 10 minutes.",
-  state:{ea:58,flue:400,air:70,imp:true},model:M,draw:(R,S)=>scene(R,S),reads:R=>[["O2",K.f1(R.O2)+" %"],["CO air-free",K.f0(R.coaf)+" ppm",true],["Net stack",K.f0(R.net)+"°F"],["Efficiency",K.f1(R.eff)+" %"]],
+  state:{ea:58,flue:320,air:70,imp:true},model:M,draw:(R,S)=>scene(R,S),reads:R=>[["O2",K.f1(R.O2)+" %"],["CO air-free",K.f0(R.coaf)+" ppm",true],["Net stack",K.f0(R.net)+"°F"],["Efficiency",K.f1(R.eff)+" %"]],
   actions:[["Watch the flames with a mirror",()=>"Burner 2 sits crooked. Its flame runs up onto the heat exchanger."],["Clock the meter",()=>"79,000 Btu/h on an 80,000 plate."]],
   causes:[["imp","Flame impingement (burner out of line)"],["air","Not enough combustion air"],["over","Overfired"],["excess","Too much excess air"]],ans:"imp",
   why:"Normal O2 rules out an air shortage, and the clock rules out overfiring. A flame touching the cool heat exchanger is quenched before its CO can burn out. Realign or replace the burner and test again.",hint:"O2 is in the normal range and the input is right. What else makes CO?"})];

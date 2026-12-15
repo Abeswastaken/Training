@@ -78,3 +78,6 @@ svg.diagram .pt{fill:#fff!important;stroke:#000!important}
 }
 header .tools{flex-wrap:wrap;min-width:0;max-width:100%}
 @media (max-width:640px){header .tools .exSel{flex:1 1 100%;max-width:100%}}
+#board .pp:focus,#board .port:focus{outline:none}
+#board .pp:focus-visible .hl{stroke:var(--brass);stroke-dasharray:3 2}
+#board .port:focus-visible .pt{stroke-width:3;fill:#ffd84a}

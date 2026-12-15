@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A small voltage imbalance makes six to ten times as much current imbalance and heat, and losing a phase entirely is the worst case.">
 <title>Single phasing and voltage imbalance | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1467,7 +1468,7 @@ TPK.A1=TPK.pol(1,120);TPK.A2=TPK.pol(1,240);
 /* NEMA MG 1 unbalance: largest deviation from the average, divided by the average, x 100 */
 TPK.nema=v=>{const avg=(v[0]+v[1]+v[2])/3;const dev=Math.max(...v.map(x=>Math.abs(x-avg)));return {avg,dev,pct:100*dev/avg}};
 /* Engineering ToolBox / NEMA MG 1 derating factor vs % voltage unbalance */
-TPK.DER=[[0,1],[.5,1],[1.5,.97],[2,.95],[2.5,.93],[3,.89],[3.5,.85],[4,.82],[4.5,.78],[5,.76]];
+TPK.DER=[[0,1],[.5,1],[1,1],[1.5,.97],[2,.95],[2.5,.93],[3,.89],[3.5,.85],[4,.82],[4.5,.78],[5,.76]];
 TPK.derate=p=>p>5?NaN:TPK.lerp(TPK.DER,p);
 /* contactor with its overload relay plugged in underneath, drawn at scale sc. Returns {s, top:[x..], yTop, bot:[x..], yBot} in drawing units */
 TPK.starter=(G,x,y,sc,o={})=>{let s=`<g transform="translate(${x} ${y}) scale(${sc})">`+TPK.contactor(G,0,0,{on:o.on,aux:o.aux||"NO",tag:o.tag,tagA:o.tagA});
@@ -1556,7 +1557,7 @@ const steps=[
  {t:"Single phasing: the worst unbalance",
   body:`<p>Lose a whole phase (a blown fuse, a burned contact, a broken lead) and the motor is <b>single phasing</b>:</p><ul><li><b>Running</b>: it keeps turning on two lines, but those lines carry about <b>1.73 times</b> normal current. It heats fast. Near full load it may stall.</li><li><b>Stopped</b>: it can't start. It hums at locked-rotor current.</li></ul><p>One line reads zero amps. The overload relay must sense all three lines so it trips. Suspect single phasing when a motor won't start.</p>`,draw:single},
  {t:"Supply or motor? Roll the leads",
-  body:`<p>Found one line drawing more current? Find out whether the supply or the motor causes it:</p><ol><li>Record the amps on L1, L2, L3.</li><li>Lock out and move every motor lead one place (A to L2, B to L3, C to L1). Moving all three keeps the rotation the same.</li><li>Run it and read the amps again.</li></ol><p>If the high current <b>stays on the same supply line</b>, the problem is the supply. If it <b>follows the motor lead</b>, it's the motor (a winding or a connection in the box).</p>`,draw:roll}];
+  body:`<p>Found one line drawing more current? Find out whether the supply or the motor causes it:</p><ol><li>Record the amps on L1, L2, L3.</li><li>Lock out and move every motor lead one place (A to L3, B to L1, C to L2, as drawn). Moving all three keeps the rotation the same.</li><li>Run it and read the amps again.</li></ol><p>If the high current <b>stays on the same supply line</b>, the problem is the supply. If it <b>follows the motor lead</b>, it's the motor (a winding or a connection in the box).</p>`,draw:roll}];
 /* ---------- See it ---------- */
 const see=K.see({vb:"0 0 720 380",init:{v12:462,v23:463,v31:455,load:100,lra:6,sp:0},
  sliders:[["v12","Volts L1-L2",420,500,1,v=>v+" V"],["v23","Volts L2-L3",420,500,1,v=>v+" V"],["v31","Volts L3-L1",420,500,1,v=>v+" V"],["load","Motor load",25,115,5,v=>v+"%"],["lra","Locked-rotor amps",5,8,0.5,v=>v+"× FLA"]],
@@ -1581,7 +1582,7 @@ const tasks=[
   reads:()=>[["Before roll","L2 high (16.9 A)"],["After roll","L2 still high (16.8 A)"],["Motor lead on L2","changed from B to C"],["Megger, all windings","good"]],
   actions:[["Measure the voltages",()=>"468, 462 and 452 V line to line: 1.9% unbalance."],["Check the disconnect",()=>"A lug on L3 is discolored and warm."]],
   causes:[["supply","Voltage unbalance from the supply"],["wind","A bad motor winding"],["sp","Single phasing"],["ol","Overload set too low"]],ans:"supply",
-  why:"The high current stayed on the same supply line after rolling, so the motor isn't the cause. 1.9% voltage unbalance (here helped by a hot lug) gives about 10 times that in current unbalance. Fix the connection and recheck the voltages.",
+  why:"The high current stayed on the same supply line after rolling, so the motor isn't the cause. 1.9% voltage unbalance (here helped by a hot lug) gives about 12% current unbalance (14.2, 16.9, 14.0 A), more than 6 times as much. Fix the connection and recheck the voltages.",
   hint:"Did the high current follow the motor lead, or stay with the supply line?"})];
 window.LESSON={id:"tph-imbalance",sec:"3-Phase Motor Control",secHref:"/threephase/",title:"Single phasing and voltage imbalance",lead:"A small voltage imbalance makes six to ten times as much current imbalance and heat, and losing a phase entirely is the worst case.",
  steps,see,tryIntro:"Two settings in See it, then a service call.",tasks,
@@ -1602,7 +1603,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");

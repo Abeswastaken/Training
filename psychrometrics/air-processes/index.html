@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Heating, cooling, drying and humidifying each move air in its own direction on the psychrometric chart. Learn the directions and how to get Btu/h from the line.">
 <title>Air processes on the chart | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1665,7 +1666,7 @@ PK.steam=(R,o={})=>{let s="";const yT=70,yB=210;
  s+=`<rect x="90" y="${yT-34}" width="40" height="26" rx="3" fill="url(#zPlastic)" stroke="#222"/><path d="M110 ${yT-8} V${yT+34}" stroke="#2a2f33" stroke-width="2"/><rect x="100" y="${yT+34}" width="20" height="26" rx="2" fill="#aeb6bb" stroke="#2a2f33"/>`+K.txt(110,yT-42,"airflow switch");
  const hx=o.hl||585;
  s+=`<rect x="${hx-25}" y="${yT-36}" width="50" height="28" rx="3" fill="url(#zPlastic)" stroke="#222"/><path d="M${hx} ${yT-8} V${yT+40}" stroke="#8a6a2a" stroke-width="5"/>`+K.txt(Math.max(hx,330),yT-44,"high limit humidistat");
- s+=`<path d="M208 ${yB+26} H${hx}" stroke="var(--muted)" stroke-width="1.4"/><path d="M208 ${yB+20} v12M${hx} ${yB+20} v12" stroke="var(--muted)" stroke-width="1.4"/>`+K.txt(o.hl?hx+10:396,o.hl?yB+31:yB+22,o.hlT||"10 ft or more",o.hl?{a:"start"}:{});
+ s+=`<path d="M208 ${yB+26} H${hx}" stroke="var(--muted)" stroke-width="1.4"/><path d="M208 ${yB+20} v12M${hx} ${yB+20} v12" stroke="var(--muted)" stroke-width="1.4"/>`+K.txt(o.hl?hx+10:396,o.hl?yB+31:yB+22,o.hlT||"absorption distance or more",o.hl?{a:"start"}:{});
  /* air */
  [100,140,180].forEach(y=>{s+=AK.air(`M26 ${y} H190`,R.in.T,3)+AK.air(`M214 ${y} H694`,R.out.T,3)});s+=AK.aarrow(`M40 ${yB-12} h40`,R.in.T)+AK.aarrow(`M640 ${yB-12} h40`,R.out.T);
  const rd=st=>K.f1(st.T)+"°F "+Math.round(Math.min(1,st.rh)*100)+"%";
@@ -1726,7 +1727,7 @@ const steps=[
   draw:()=>chart({title:"DRY COIL: COIL SURFACE ABOVE THE DEW POINT",segs:[go(S1,S2,"#2f6fd6"),{a:[S2.T,S2.W],b:[S1.dp,S1.W],c:"var(--muted)",dash:"3 4",w:2}],pts:[pt(S1,"#c0392b",f0(S1.T)+"°F "+f0(S1.rh*100)+"% RH",{dy:-14}),pt(S2,"#2f6fd6",f0(S2.T)+"°F "+f0(S2.rh*100)+"% RH",{a:"end",dx:-4,dy:28}),{T:S1.dp,W:S1.W,c:"var(--muted)",r:5,lbl:"DEW POINT "+f0(S1.dp)+"°F",a:"end",dx:-10,dy:-10}]})},
  {t:"Cooling and dehumidifying: down and left",body:`<p>A coil colder than the dew point cools the air <b>and</b> wrings water out of it. The point moves down and to the left, heading toward the temperature of the coil surface.</p><p>Standard rating air, ${f0(D1.T)}°F dry bulb and ${f0(D1.wb)}°F wet bulb, leaves this coil at ${f0(D2.T)}°F and ${f1(D2.wb)}°F wet bulb. It dropped ${f0(D1.T-D2.T)}°F and gave up ${f0(D1.gr-D2.gr)} grains per pound.</p><p>The total heat removed comes from the <b>enthalpy</b> at each end of the line.</p>`,
   math:`<p>Total heat, Btu/h = 4.5 × CFM × Δh</p><p>4.5 × 1200 × (${f1(D1.h)} − ${f1(D2.h)}) = ${n0(-LD.qt)} Btu/h, about ${(-LD.qt/12000).toFixed(1)} tons.</p>`,
-  draw:()=>chart({title:"WET COIL: COOLER AND DRIER",hs:[20,25,30,35],segs:[go(D1,D2,"#7a5cd0")],pts:[pt(D1,"#c0392b","ENTERING "+f0(D1.T)+" / "+f0(D1.wb),{dy:-14}),pt(D2,"#2f6fd6","LEAVING "+f0(D2.T)+" / "+f1(D2.wb),{a:"end",dx:-12,dy:-12})]})},
+  draw:()=>chart({title:"WET COIL: COOLER AND DRIER",hs:[20,30,35],segs:[go(D1,D2,"#7a5cd0")],pts:[pt(D1,"#c0392b","ENTERING "+f0(D1.T)+" / "+f0(D1.wb),{dy:-14}),pt(D2,"#2f6fd6","LEAVING "+f0(D2.T)+" / "+f1(D2.wb),{a:"end",dx:-12,dy:-12})]})},
  {t:"Splitting the line: sensible and latent",body:`<p>Any slanted line can be split into two legs:</p><ul><li>The <b>horizontal</b> leg is the sensible heat (the temperature change).</li><li>The <b>vertical</b> leg is the latent heat (the moisture change).</li></ul><p>For the coil in the last step: sensible ${n0(-LD.qs)} Btu/h, latent ${n0(-LD.ql)} Btu/h. The <b>sensible heat ratio</b> (SHR) is sensible ÷ total = ${(LD.shr).toFixed(2)}.</p><p>A steep line (low SHR) means a lot of drying. A flat line (SHR near 1.0) means almost all temperature drop.</p>`,
   math:`<p>Latent heat, Btu/h = 0.68 × CFM × Δgrains</p><p>0.68 × 1200 × ${f0(D1.gr-D2.gr)} = ${n0(0.68*1200*(D1.gr-D2.gr))} Btu/h. It lands within a few percent of total minus sensible (${n0(-LD.ql)}); the three constants are rounded.</p><p>Water removed, lb/h = 4.5 × CFM × Δgrains ÷ 7000 = ${f1(-LD.lb)} lb/h, about ${(-LD.lb/8.34).toFixed(1)} gallons an hour down the drain.</p>`,
   draw:()=>chart({title:"SHR = SENSIBLE ÷ TOTAL = "+LD.shr.toFixed(2),segs:[{a:[D1.T,D1.W],b:[D2.T,D1.W],c:"#c0392b",w:3},{a:[D2.T,D1.W],b:[D2.T,D2.W],c:"#2f6fd6",w:3},{a:[D1.T,D1.W],b:[D2.T,D2.W],c:"var(--ink)",dash:"6 4",w:2.2}],pts:[pt(D1,"#c0392b"),pt(D2,"#2f6fd6")]})+K.tag((M.X(D1.T)+M.X(D2.T))/2,M.Y(D1.W)-12,"SENSIBLE "+n0(-LD.qs),{fill:"#c0392b"})+K.tag(M.X(D2.T)-10,(M.Y(D1.W)+M.Y(D2.W))/2+6,"LATENT "+n0(-LD.ql),{a:"end",fill:"#2f6fd6"})},
@@ -1763,7 +1764,7 @@ window.LESSON={id:"psy-proc",sec:"Psychrometrics",secHref:"/psychrometrics/",tit
   steps:["Plot the entering air and the leaving air.","Draw the line and name the direction: that tells you what the equipment did.","Split it into a horizontal leg (sensible) and a vertical leg (latent).","Work out Btu/h from the measured airflow.","Compare with what the equipment is rated to do."],stepsT:"Working a process",
   safety:["Take readings in the airstream, well clear of blower wheels, belts and electric heat elements.","Don't open access doors on the blower side with the fan running."],
   mistakes:["Using 1.08 × CFM × ΔT on a wet cooling coil and calling it total capacity.","Reading entering and leaving air minutes apart while the system is still changing.","Expecting condensate from a coil that is above the air's dew point.","Using sea-level constants at altitude."]}),
- sources:[["The Engineering Mindset: Air handling units explained (heating, cooling and dehumidifying coils, humidifiers)","https://theengineeringmindset.com/air-handling-units-explained/"],["Engineering ToolBox: Air heating, cooling, mixing, humidifying or dehumidifying processes","https://www.engineeringtoolbox.com/air-heating-cooling-mixing-d_26.html"],["CaptiveAire Toolbox: Cooling load (1.08, 0.69 and 4.5 with a density factor)","https://toolbox.captiveaire.com/cooling/cooling-load"],["Engineering ToolBox: Cooling and heating equations","https://engineeringtoolbox.com/cooling-heating-equations-d_747.html"],["Air Reps: Effects of altitude on psychrometric calculations (where the constants come from)","https://airreps.com/wp-content/uploads/2022/06/Airreps_EWP_26—Effects-of-Altitude-on-Psychrometric-calculations-Fan-selections.pdf"]]};
+ sources:[["The Engineering Mindset: Air handling units explained (heating, cooling and dehumidifying coils, humidifiers)","https://theengineeringmindset.com/air-handling-units-explained/"],["Engineering ToolBox: Air heating, cooling, mixing, humidifying or dehumidifying processes","https://www.engineeringtoolbox.com/air-heating-cooling-mixing-d_26.html"],["CaptiveAire Toolbox: Cooling load (1.08 and 0.69 with a density factor)","https://toolbox.captiveaire.com/cooling/cooling-load"],["Engineering ToolBox: Cooling and heating equations","https://engineeringtoolbox.com/cooling-heating-equations-d_747.html"],["Air Reps: Effects of altitude on psychrometric calculations (where the constants come from)","https://airreps.com/wp-content/uploads/2022/06/Airreps_EWP_26—Effects-of-Altitude-on-Psychrometric-calculations-Fan-selections.pdf"]]};
 })();
 
 })();
@@ -1775,7 +1776,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");

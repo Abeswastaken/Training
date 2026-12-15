@@ -17,7 +17,7 @@ const C={x:60,y:30,w:580,h:280,T:[40,85],gr:100,gs:10};
 /* coil process on the chart: return, supply, the sensible and latent legs, the line to the ADP */
 const proc=(R,o={})=>{const Wm=R.Wout;let s=AK.psy({...C,rh:[0.2,0.4,0.6,0.8],wb:o.wb,hs:o.hs,title:o.title,
   segs:(o.legs?[{a:[R.Tin,R.Win],b:[R.Tout,R.Win],c:"#c0392b",w:3},{a:[R.Tout,R.Win],b:[R.Tout,Wm],c:"#2f6fd6",w:3}]:[]).concat(o.adp?[{a:[R.Tout,R.Wout],b:[R.adp,P.Ws(R.adp)],c:"var(--muted)",dash:"3 4",w:2}]:[]).concat([{a:[R.Tin,R.Win],b:[R.Tout,R.Wout],c:"var(--ink)",w:2.4,dash:"6 4"}]),
-  pts:[{T:R.Tin,W:R.Win,c:"var(--hot)",lbl:"RETURN "+f0(R.Tin)+"°F",a:"end",dx:-12,dy:-16},{T:R.Tout,W:R.Wout,c:AK.COOL,lbl:"SUPPLY "+f0(R.Tout)+"°F",a:"start",dx:14,dy:30}].concat(o.adp?[{T:R.adp,W:P.Ws(R.adp),c:"var(--muted)",r:5,lbl:"ADP "+f0(R.adp)+"°F",a:"end",dx:-12,dy:-10}]:[])});
+  pts:[{T:R.Tin,W:R.Win,c:"var(--hot)",lbl:"RETURN "+f0(R.Tin)+"°F",...(o.legs?{a:"start",dx:12,dy:-12}:{a:"end",dx:-12,dy:-16})},{T:R.Tout,W:R.Wout,c:AK.COOL,lbl:"SUPPLY "+f0(R.Tout)+"°F",a:"start",dx:14,dy:30}].concat(o.adp?[{T:R.adp,W:P.Ws(R.adp),c:"var(--muted)",r:5,lbl:"ADP "+f0(R.adp)+"°F",a:"end",dx:-12,dy:-10}]:[])});
  const M=AK.psyMap(C);
  if(o.legs)s+=K.tag((M.X(R.Tin)+M.X(R.Tout))/2,M.Y(R.Win)-12,"SENSIBLE "+f1(R.split)+"°F",{fill:"#c0392b"})+K.tag(M.X(R.Tout)-10,(M.Y(R.Win)+M.Y(Wm))/2+6,"LATENT "+f0(R.dgr)+" GR",{a:"end",fill:"#2f6fd6"});
  return s};

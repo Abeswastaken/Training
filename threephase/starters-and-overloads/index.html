@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A contactor switches the motor, a seal-in contact keeps it running after you let go of START, and an overload relay set from the nameplate keeps it from cooking.">
 <title>Starters and overloads | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1467,7 +1468,7 @@ TPK.A1=TPK.pol(1,120);TPK.A2=TPK.pol(1,240);
 /* NEMA MG 1 unbalance: largest deviation from the average, divided by the average, x 100 */
 TPK.nema=v=>{const avg=(v[0]+v[1]+v[2])/3;const dev=Math.max(...v.map(x=>Math.abs(x-avg)));return {avg,dev,pct:100*dev/avg}};
 /* Engineering ToolBox / NEMA MG 1 derating factor vs % voltage unbalance */
-TPK.DER=[[0,1],[.5,1],[1.5,.97],[2,.95],[2.5,.93],[3,.89],[3.5,.85],[4,.82],[4.5,.78],[5,.76]];
+TPK.DER=[[0,1],[.5,1],[1,1],[1.5,.97],[2,.95],[2.5,.93],[3,.89],[3.5,.85],[4,.82],[4.5,.78],[5,.76]];
 TPK.derate=p=>p>5?NaN:TPK.lerp(TPK.DER,p);
 /* contactor with its overload relay plugged in underneath, drawn at scale sc. Returns {s, top:[x..], yTop, bot:[x..], yBot} in drawing units */
 TPK.starter=(G,x,y,sc,o={})=>{let s=`<g transform="translate(${x} ${y}) scale(${sc})">`+TPK.contactor(G,0,0,{on:o.on,aux:o.aux||"NO",tag:o.tag,tagA:o.tagA});
@@ -1496,22 +1497,23 @@ const whole=()=>{const G=TPK.defs();let s=G.s;const st=TPK.starter(G,262,22,.8,{
  return s};
 /* step 2: contactor cutaway, coil off and coil on */
 const cut=(ox,on)=>{const G=TPK.defs();let s=G.s;const d=on?16:0;const g=(x,y)=>`translate(${ox+x} ${y})`;
+ /* the coil pulls the armature DOWN; the bridge rides on it and comes down onto the fixed contacts below it */
  s+=`<g transform="${g(0,0)}"><rect x="0" y="22" width="300" height="290" rx="10" fill="url(#${G.pl})" stroke="#6b7378"/>`;
- s+=`<rect x="34" y="52" width="86" height="12" fill="url(#${G.cu})" stroke="#6b3a14"/><rect x="180" y="52" width="86" height="12" fill="url(#${G.cu})" stroke="#6b3a14"/>`;
- s+=`<rect x="106" y="64" width="12" height="8" fill="#d5d9dc" stroke="#6b7378"/><rect x="182" y="64" width="12" height="8" fill="#d5d9dc" stroke="#6b7378"/>`+TPK.screw(46,44,7)+TPK.screw(254,44,7);
- const by=88-d;s+=`<rect x="140" y="${by+10}" width="20" height="${82}" fill="#a9b0b5" stroke="#5d666c"/>`;
- s+=`<rect x="98" y="${by}" width="104" height="11" fill="url(#${G.cu})" stroke="#6b3a14"/><rect x="106" y="${by-6}" width="12" height="6" fill="#d5d9dc" stroke="#6b7378"/><rect x="182" y="${by-6}" width="12" height="6" fill="#d5d9dc" stroke="#6b7378"/>`;
- const ay=180-d;s+=`<rect x="88" y="${ay}" width="124" height="26" fill="url(#${G.mt})" stroke="#4d555a"/>`;for(let i=1;i<10;i++)s+=`<path d="M${88+i*12.4} ${ay+2} V${ay+24}" stroke="#4d555a" stroke-width=".6"/>`;
- const zz=(x)=>{const y0=ay+26,y1=222,n=6,h=(y1-y0)/n;let p=`M${x} ${y0}`;for(let i=0;i<n;i++)p+=` L${x+(i%2?-6:6)} ${y0+h*(i+.5)}`;return `<path d="${p} L${x} ${y1}" stroke="#5d666c" stroke-width="2" fill="none"/>`};
- s+=zz(98)+zz(202);
+ s+=`<rect x="34" y="112" width="86" height="12" fill="url(#${G.cu})" stroke="#6b3a14"/><rect x="180" y="112" width="86" height="12" fill="url(#${G.cu})" stroke="#6b3a14"/>`;
+ s+=`<rect x="106" y="104" width="12" height="8" fill="#d5d9dc" stroke="#6b7378"/><rect x="182" y="104" width="12" height="8" fill="#d5d9dc" stroke="#6b7378"/>`+TPK.screw(46,118,7)+TPK.screw(254,118,7);
+ const by=71+d,ay=180+d;s+=`<rect x="140" y="${by+11}" width="20" height="${ay-by-11}" fill="#a9b0b5" stroke="#5d666c"/>`;
+ s+=`<rect x="98" y="${by}" width="104" height="11" fill="url(#${G.cu})" stroke="#6b3a14"/><rect x="106" y="${by+11}" width="12" height="6" fill="#d5d9dc" stroke="#6b7378"/><rect x="182" y="${by+11}" width="12" height="6" fill="#d5d9dc" stroke="#6b7378"/>`;
+ s+=`<rect x="70" y="${ay}" width="160" height="26" fill="url(#${G.mt})" stroke="#4d555a"/>`;for(let i=1;i<13;i++)s+=`<path d="M${70+i*12.3} ${ay+2} V${ay+24}" stroke="#4d555a" stroke-width=".6"/>`;
+ const zz=(x)=>{const y0=ay+26,y1=286,n=8,h=(y1-y0)/n;let p=`M${x} ${y0}`;for(let i=0;i<n;i++)p+=` L${x+(i%2?-5:5)} ${y0+h*(i+.5)}`;return `<path d="${p} L${x} ${y1}" stroke="#5d666c" stroke-width="2" fill="none"/>`};
+ s+=zz(78)+zz(222)+`<path d="M68 286 H88 M212 286 H232" stroke="#5d666c" stroke-width="3"/>`;
  s+=`<path d="M88 222 H212 V286 H88z M110 222 V270 M150 222 V270 M190 222 V270" fill="url(#${G.mt})" stroke="#4d555a"/>`;
  s+=`<rect x="118" y="230" width="64" height="44" rx="4" fill="url(#${G.cu})" stroke="#6b3a14"/>`;for(let i=1;i<6;i++)s+=`<path d="M118 ${230+i*7.3} H182" stroke="#6b3a14" stroke-width=".7"/>`;
  s+=`<path d="M118 252 H64 M182 252 H236" stroke="${on?TPK.LIVE:"#5d666c"}" stroke-width="2.4"/>`+TPK.sm(54,256,"A1",{a:"end",size:12})+TPK.sm(246,256,"A2",{a:"start",size:12});
- if(on){s+=`<path d="M46 58 H112 V${by+5} H188 V58 H254" stroke="${TPK.LIVE}" stroke-width="3" fill="none" stroke-dasharray="7 6" class="lsFlow"/>`;
-  for(let i=0;i<3;i++)s+=`<path d="M${120+i*30} 214 v-10" stroke="${TPK.LIVE}" stroke-width="2" marker-end="url(#mag)"/>`}
- s+=TPK.sm(46,30+2,"L1",{size:12})+TPK.sm(254,32,"T1",{size:12})+`</g>`;
- s+=K.lbl(ox+150,342,on?"COIL ON: CONTACTS CLOSED":"COIL OFF: SPRINGS HOLD IT OPEN",{size:14,fill:on?"var(--ok)":"var(--ink)"});return s};
-const cutaway=()=>K.arrowDef("mag",TPK.LIVE)+cut(30,false)+cut(390,true)+K.tag(360,190,"ARMATURE",{})+K.tag(360,140,"BRIDGE",{})+K.tag(360,258,"COIL",{})+K.tag(360,80,"FIXED",{});
+ if(on){s+=`<path d="M46 118 H112 V${by+5} H188 V118 H254" stroke="${TPK.LIVE}" stroke-width="3" fill="none" stroke-dasharray="7 6" class="lsFlow"/>`;
+  for(const x of [104,196])s+=`<path d="M${x} ${ay+4} v14" stroke="${TPK.LIVE}" stroke-width="2" marker-end="url(#mag)"/>`}
+ s+=TPK.sm(46,100,"L1",{size:12})+TPK.sm(254,100,"T1",{size:12})+`</g>`;
+ s+=K.lbl(ox+150,342,on?"COIL ON: PULLED DOWN, CONTACTS CLOSED":"COIL OFF: SPRINGS HOLD IT OPEN",{size:14,fill:on?"var(--ok)":"var(--ink)"});return s};
+const cutaway=()=>K.arrowDef("mag",TPK.LIVE)+cut(30,false)+cut(390,true)+K.tag(360,196,"ARMATURE",{})+K.tag(360,80,"BRIDGE",{})+K.tag(360,258,"COIL",{})+K.tag(360,124,"FIXED",{});
 /* step 3: 3-wire start/stop rung. ph 0 idle, 1 START held, 2 START released (sealed in), 3 STOP pressed */
 const PH=["Ready: nothing pressed","START held: coil M pulls in","START released: sealed in by M 13-14","STOP pressed: M drops out"];
 const rung=(ph,o={})=>{const stop=ph!==3,start=ph===1,M=o.forceM!=null?o.forceM:(ph===1||ph===2),aux=o.auxOpen?false:M,flow=M&&stop&&(start||aux)||M;
@@ -1638,7 +1640,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");

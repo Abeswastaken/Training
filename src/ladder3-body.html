@@ -23,7 +23,7 @@
       <div class="mRow"><div class="mBody"><div class="mLcd" id="mLcd"><b>----</b></div><div class="seg" role="group" aria-label="Meter mode"><button data-mmode="v">V AC</button><button data-mmode="o">Ω</button><button data-mmode="c">Continuity</button></div><div class="mJacks" id="mJacks"></div></div>
       <div class="mInfo"><p class="note" id="mLeads"></p><p class="mNote" id="mNote"></p><button class="btn" id="mClear">Clear leads</button></div></div>
     </div>
-    <div class="group p3pwr"><h3>Power circuit</h3><div class="ladWrap"><svg id="p3svg" role="img" aria-label="3-phase power circuit"></svg></div></div>
+    <style>.p3swipe{margin:6px 0 0}@media(min-width:900px){.p3swipe{display:none}}</style><div class="group p3pwr"><h3>Power circuit</h3><div class="ladWrap"><svg id="p3svg" role="img" aria-label="3-phase power circuit"></svg></div><p class="note p3swipe">On a phone, swipe the drawing sideways to see the control transformer.</p></div>
     <p class="hint" id="hint" aria-live="polite"></p>
     <div class="ladWrap" id="wrapL"><svg id="ladder" role="img" aria-label="Ladder diagram"></svg></div>
     <div class="btns"><button class="btn" id="addRung">Add rung</button><button class="btn" id="delRung">Remove last rung</button><button class="btn" id="addLo" hidden>Add 24 V rung</button><button class="btn" id="delLo" hidden>Remove last 24 V rung</button></div>

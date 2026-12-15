@@ -227,7 +227,7 @@ chim:(()=>{const win="M110 30 H190 V230 H110 Z";
  ${rL(40,200,20,240,6,246,"Cold outdoor air is heavier")}`})(),
 anal:(()=>`${rSh(130,240,80,6)}
  ${rBox(70,30,120,200,16,"blue",{r:14})}<rect x="80" y="40" width="100" height="180" rx="9" fill="url(#r_blackF)"/>
- ${rLcd(88,52,84,92,["O2 8.4%","CO 12 ppm","CO2 7.0%","T 458°F","EFF 78%"],12)}
+ ${rLcd(88,52,84,92,["O2 8.4%","CO 12 ppm","CO2 7.0%","T 413°F","EFF 80%"],12)}
  ${[[110,166],[150,166],[110,196],[150,196]].map(([x,y],i)=>`<rect x="${x-15}" y="${y-9}" width="30" height="18" rx="6" fill="url(#r_paintF)"/><text x="${x}" y="${y+3}" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="7" font-weight="700" fill="#eef">${["MENU","PUMP","PRINT","HOLD"][i]}</text>`).join("")}
  ${rCylV(100,18,32,5,"chrome",{ry:1.6})}${rHose("M100 18 C100 0 210 0 230 60 L232 100","#2a2f33",4.4)}
  ${rCylV(236,96,124,9,"cu",{ry:3})}<path d="M232 124 H240 L238 150 H234 Z" fill="url(#r_alV)"/>${rCylH(266,334,190,3,"chrome")}${rHose("M234 150 V176 Q234 190 248 190","#2a2f33",3.6)}${rBox(244,182,20,16,6,"black",{r:4})}

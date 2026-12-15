@@ -1,7 +1,7 @@
 /* ============ Lesson: Tower water treatment (cycles and blowdown) ============ */
 (()=>{const P=v=>plant(v);
 // water balance at steady state. sp = controller setpoint µS, mk = makeup µS, stuck = blowdown valve stuck closed
-const W=(R,sp,mk,stuck)=>{const E=R.E,D=0.0002*R.gcdw;const C=stuck?Math.min(14,(E+D)/D):Math.max(1.2,sp/mk);const B=stuck?0:Math.max(0,E/(C-1)-D);return {E,D,B,M:E+D+B,C,cnd:C*mk,day:(E+D+B)*1440,bday:B*1440}};
+const W=(R,sp,mk,stuck)=>{const E=R.E,D=0.00005*R.gcdw;const C=stuck?Math.min(14,(E+D)/D):Math.max(1.2,sp/mk);const B=stuck?0:Math.max(0,E/(C-1)-D);return {E,D,B,M:E+D+B,C,cnd:C*mk,day:(E+D+B)*1440,bday:B*1440}};
 const meter=(x,y,val,lab,c)=>`<rect x="${x-60}" y="${y-30}" width="120" height="74" rx="10" fill="url(#zSteel)" stroke="#4d555a"/><rect x="${x-48}" y="${y-20}" width="96" height="30" rx="4" fill="#15191c"/><text x="${x}" y="${y+1}" class="lsLcd">${val}</text>`+K.txt(x,y+32,"µS/cm",{fill:"#1d2327"})+K.lbl(x,y-42,lab,{fill:c});
 function balSVG(R,w,o={}){let s=`<g transform="translate(110 34) scale(.8)">${towerSVG(R,{noRead:true})}</g>`;
  const f=v=>K.f1(v)+" gpm";
@@ -14,7 +14,7 @@ const steps=[
   body:`<p>A tower cools by evaporating water, and only pure water evaporates. The dissolved minerals in it (calcium, magnesium, silica, salts) stay behind in the basin.</p><p>So the tower water gets <b>more and more concentrated</b>. Left alone it would turn into a mineral soup that coats the condenser tubes and fill with scale.</p>`,
   draw:()=>{const R=P({}),w=W(R,1200,300);return balSVG(R,w)}},
  {t:"Cycles of concentration",
-  body:`<p><b>Cycles of concentration</b> tell you how many times more concentrated the tower water is than the makeup water. You measure it with a conductivity meter.</p><p class="lsKey">Cycles = tower water conductivity ÷ makeup water conductivity</p><p>1,200 µS/cm in the tower ÷ 300 µS/cm makeup = 4 cycles. Most towers run about 3 to 6 cycles; the right number depends on your makeup water and the treatment program.</p>`,
+  body:`<p><b>Cycles of concentration</b> tell you how many times more concentrated the tower water is than the makeup water. You measure it with a conductivity meter.</p><p class="lsKey">Cycles = tower water conductivity ÷ makeup water conductivity</p><p>1,200 µS/cm in the tower ÷ 300 µS/cm makeup = 4 cycles. Many towers run 2 to 4 cycles, and 6 or more is possible; the right number depends on your makeup water and the treatment program.</p>`,
   draw:()=>meter(220,180,"1200","TOWER WATER","#a0662a")+meter(500,180,"300","MAKEUP WATER","#2f6fd6")+K.lbl(360,186,"÷",{size:30})+K.tag(360,320,"1200 ÷ 300 = 4 CYCLES",{c:"v",w:220})},
  {t:"Blowdown controls the cycles",
   body:`<p>To keep the minerals in check, a <b>conductivity controller</b> opens the <b>blowdown</b> valve when the tower water passes its setpoint, dumping some concentrated water to drain. The float valve then lets in fresh <b>makeup</b> water.</p><p>The water balance is always: <b>makeup = evaporation + drift + blowdown</b>. Evaporation is set by the load; you choose the cycles, and that sets the blowdown.</p>`,
@@ -22,7 +22,7 @@ const steps=[
   draw:()=>{const R=P({}),w=W(R,1200,300);return balSVG(R,w)}},
  {t:"More cycles saves water, up to a point",
   body:`<p>Going from 2 to 4 cycles cuts blowdown by two thirds. Going from 6 to 8 saves much less. Past a certain point the minerals can't stay dissolved and <b>scale</b> forms, even with chemical treatment.</p><p>Too few cycles wastes water and treatment chemicals. Too many scales the condenser and fill. The water treatment company sets the target from a makeup water test.</p>`,
-  draw:()=>{const R=P({});const E=R.E,D=0.0002*R.gcdw;const pts=[],ptsM=[];for(let c=1.5;c<=10.01;c+=0.25){const b=Math.max(0,E/(c-1)-D);pts.push([c,b*1440/1000]);ptsM.push([c,(E+D+b)*1440/1000])}
+  draw:()=>{const R=P({});const E=R.E,D=0.00005*R.gcdw;const pts=[],ptsM=[];for(let c=1.5;c<=10.01;c+=0.25){const b=Math.max(0,E/(c-1)-D);pts.push([c,b*1440/1000]);ptsM.push([c,(E+D+b)*1440/1000])}
    return K.chart({x:90,y:50,w:540,h:250,X:[1.5,10],Y:[0,30],xt:[2,4,6,8,10],yt:[0,10,20,30],yf:v=>v+"k",xl:"cycles of concentration",yl:"gallons per day",title:"300 TONS AT FULL LOAD: WATER PER DAY",bands:[{y0:0,y1:30,c:"transparent"}],
     series:[{pts:ptsM,c:"#2f6fd6",lbl:"MAKEUP",lblAt:9,dy:-10},{pts,c:"#a0662a",lbl:"BLOWDOWN",lblAt:9,dy:-10}],vlines:[{x:6.5,lbl:"scale risk rises",c:"var(--bad)"}]})}},
  {t:"The rest of the treatment program",
@@ -54,5 +54,5 @@ window.LESSON={id:"chill-water",sec:"Chiller and cooling tower",secHref:"/chille
   log:"Weekly: tower and makeup conductivity, cycles, meter readings, chemical levels. Keep the water management plan (ASHRAE 188) up to date.",
   safety:["Treatment chemicals are corrosive and oxidizers: goggles, gloves, and never mix them.","Wear a respirator in tower spray or when cleaning fill; Legionella spreads in mist."],
   mistakes:["Not recalibrating the conductivity probe: a coated probe reads low and lets the cycles run away.","Changing the cycles target without telling the water treatment company."]}),
- sources:[["EPA WaterSense at Work 6.3: cooling towers (cycles, blowdown, makeup)","https://www.epa.gov/system/files/documents/2023-05/ws-commercial-watersense-at-work_Section_6.3_Cooling_Towers.pdf"],["The Engineering Mindset: how cooling towers work","https://theengineeringmindset.com/cooling-tower-basics/"],["Cooling towers: evaporation and cycles (PE exam guide)","https://open-exam-prep.com/study-guides/pe-mechanical-hvac/hvac-equipment-machinery/cooling-towers-approach-cycles"],["CDC: Legionella water management programs","https://www.cdc.gov/control-legionella/php/toolkit/wmp-toolkit.html"]]};
+ sources:[["EPA WaterSense at Work 6.3: cooling towers (cycles, blowdown, makeup)","https://www.epa.gov/system/files/documents/2023-05/ws-commercial-watersense-at-work_Section_6.3_Cooling_Towers.pdf"],["The Engineering Mindset: how cooling towers work","https://theengineeringmindset.com/how-cooling-towers-work/"],["Cooling towers: evaporation and cycles (PE exam guide)","https://open-exam-prep.com/study-guides/pe-mechanical-hvac/hvac-equipment-machinery/cooling-towers-approach-cycles"],["CDC: Legionella water management programs","https://www.cdc.gov/control-legionella/php/toolkit/wmp-toolkit.html"]]};
 })();

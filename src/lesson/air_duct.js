@@ -20,7 +20,7 @@ const wedge=(R,o)=>{const X=[0,0.5],Y=[0,800];const x0=o.x,y0=o.y,w=o.w,h=o.h;co
   series:[{f:a=>a*100/0.06,c:"#2f6fd6",w:2,lbl:o.small?"0.06":"0.06 PER 100 FT",lblAt:0.46,a:"end",dx:-4,dy:-6},{f:a=>a*100/0.18,c:"#c0392b",w:2,lbl:o.small?"0.18":"0.18 PER 100 FT",lblAt:0.48,a:"end",dx:-2,dy:-6}]});
  const poly=[];for(let a=0;a<=0.5;a+=0.01)poly.push([px(a),py(Math.min(800,a*100/0.06))]);for(let a=0.5;a>=0;a-=0.01)poly.push([px(a),py(a*100/0.18)]);
  s=`<path d="M${poly.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" L")}Z" fill="#2f8f3a" opacity=".12"/>`+s;
- if(!o.small)s+=K.lbl(px(0.40),py(330),"DESIGN AREA",{size:13,fill:"#2f8f3a"});
+ if(!o.small)s+=K.lbl(px(0.44),py(560),"DESIGN AREA",{size:13,fill:"#2f8f3a"});
  if(R)s+=`<circle cx="${px(Math.max(0,Math.min(0.5,R.asp)))}" cy="${py(Math.min(800,R.tel))}" r="6" fill="var(--ink)" stroke="var(--paper)" stroke-width="2"/>`+(o.dot?K.tag(px(Math.max(0,R.asp))+14,py(Math.min(800,R.tel))+6,o.dot,{a:"start"}):"");
  return s};
 /* duct plan for TEL */

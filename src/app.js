@@ -1025,7 +1025,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1130,7 +1130,7 @@ ${zScrew(cb.x+4,cb.y+4,2)}${zScrew(cb.x+cb.w-4,cb.y+4,2)}
 <!-- discharge line (cooling: to the condenser; heat pump: C port to the outdoor coil) -->
 <path id="${p}pDis" class="rpipe" d="${dis}" stroke="var(--r-dis)" stroke-width="7"/>
 <path id="${p}fDis" class="rflow" d="${dis}"/>
-<text class="valD" fill="#1d2327" id="${p}dTxt" x="${hp?650:608}" y="${hp?307:250}">Discharge 160°F</text>
+<text class="valD" fill="#1d2327" id="${p}dTxt" x="${hp?716:608}" y="${hp?307:250}"${hp?' text-anchor="end"':""}>Discharge 160°F</text>
 
 <g class="part" data-p="hps" tabindex="0">${zPswitch(hps.x,hps.y,p+"hpsLamp",hps.w,hps.h)}<text class="zt" x="${hps.tx}" y="${hps.ty}" text-anchor="${hps.a}">HPS</text></g>
 
@@ -1219,7 +1219,7 @@ function hpExtras(p){return `
  <text class="zt" x="566" y="244" text-anchor="end">E</text><text class="zt" x="606" y="246">S</text><text class="zt" x="636" y="246">C</text><text class="zt" x="594" y="284" text-anchor="end">D</text>
  <text class="zt" x="650" y="244">REV. VALVE</text>
 </g>
-<g class="part" data-p="ometer" tabindex="0">${zHex(738,430,6)}<rect class="hl" x="740" y="425" width="12" height="10" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".6"/>${zHex(754,430,6)}<text class="zt" x="760" y="420">PISTON</text></g>
+<g class="part" data-p="ometer" tabindex="0">${zHex(738,430,6)}<rect class="hl" x="740" y="425" width="12" height="10" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".6"/>${zHex(754,430,6)}<text class="zt" x="746" y="463" text-anchor="middle">PISTON</text></g>
 <g class="part" data-p="defrost" tabindex="0">
  <rect class="hl" x="648" y="372" width="66" height="30" rx="2" fill="url(#zGreen)" stroke="#0e2414"/>
  <rect x="652" y="376" width="8" height="5" fill="#111"/><rect x="662" y="376" width="8" height="5" fill="#111"/>
@@ -1723,7 +1723,7 @@ HP.parts=Object.assign({},SPLIT.parts,{
  drier:Object.assign({},SPLIT.parts.drier,{n:"Bi-flow filter drier",s:"A drier that filters in both directions, because the liquid line reverses on a heat pump.",
   w:"A desiccant shell with two internal check valves, so the refrigerant passes through the core the right way in cooling and in heating. It is marked with a double arrow.",
   y:"In cooling, liquid flows from the outdoor coil to the indoor metering device; in heating it flows the other way. A one-way drier would be backwards half the year, and debris it caught would wash out.",
-  src:["air","testo","em_hp"]}),
+  src:["air","testo","em_hp"],faults:[]}),
  compressor:Object.assign({},SPLIT.parts.compressor,{faults:["comp","olFail"]})
 });
 HP.init=function(){const V=this.V;const peq=psat(50)*Math.min(1,V.charge/15);
@@ -1923,6 +1923,8 @@ SRC.rsg=["RSG condensing unit and refrigeration system manual (pressure controls
 SRC.kolpak=["Kolpak walk-in manual: electric defrost timer (55°F termination, fan delay, pump-down at defrost)","https://www.manualslib.com/manual/2235869/Kolpak-Pr.html?page=22"];
 SRC.achrfd=["ACHR News, The Professor: Defrost termination / fan delay controls","https://achrnews.com/articles/110659-the-professor-defrost-termination-fan-delay-controls"];
 SRC.dftxv=["Danfoss: Walk-in coolers, TXVs and solenoid valves","https://www.danfoss.com/en-us/service-and-support/case-stories/dcs/walk-in-coolers-thermostatic-expansion-valves-and-solenoid-valves"];
+SRC.pdc=["HVAC School: Refrigeration pump-down cycle","https://www.hvacrschool.com/refrigeration-pump-cycle"];
+SRC.hcuc=["Heatcraft unit cooler installation manual H-IM-UC","https://heatcraftrpd.com/dA/372b2b9e1e/H-IM-UC.pdf"];
 SRC.sgloc=["AC Service Tech: Filter drier, solenoid valve and sight glass locations","https://www.acservicetech.com/post/filter-drier-solenoid-valve-and-liquid-line-sight-locations-in-a-refrigeration-system"];
 
 PHOTOS.cooler={compressor:[gimg("walk-in condensing unit hermetic compressor")],condenser:[gimg("walk-in condensing unit condenser coil")],fan:[gimg("condensing unit condenser fan motor")],
@@ -2231,7 +2233,7 @@ function mkWalk(lt){
     w:"A normally closed valve with an electric coil. Power on the coil lifts the plunger and lets liquid through.",
     y:"Thermostat calls: the solenoid opens, liquid feeds the TXV, suction pressure rises and the low pressure control starts the compressor. Thermostat satisfied: the solenoid closes and the compressor pumps the refrigerant into the receiver until the low pressure control stops it. That is a pump-down system, and it keeps liquid out of the compressor during the off cycle.",
     f:"A burned-out coil leaves the valve shut: the box warms while the compressor sits pumped down. A valve that leaks through lets pressure creep up during the off cycle, so the compressor short cycles with the thermostat satisfied.",
-    src:["dftxv","sgloc","kolpak"],faults:["llsStuck","llsLeak"]},
+    src:["pdc","sgloc","kolpak"],faults:["llsStuck","llsLeak"]},
    txv:{n:"Thermostatic expansion valve",s:"Meters liquid into the coil to hold a steady superheat.",
     w:"Brass valve at the coil inlet. A bulb clamped to the suction line pushes it open; a spring and the coil pressure push it closed.",
     y:"It keeps the coil as full as possible while making sure the refrigerant all boils before it leaves. Typical setting: 8–10°F superheat at the evaporator.",
@@ -2242,8 +2244,8 @@ function mkWalk(lt){
     y:`The coil typically runs about 10°F below the box temperature. ${lt?"At -10°F box that is a coil near -20°F, so frost builds on every cycle and needs heater defrosts.":"At 35°F box the coil is around 25°F, below freezing, so it frosts while running and clears in the off cycle."}`,
     f:"Frost and ice block the air: suction pressure drops, the box warms, and the compressor runs longer. Heavy door traffic or a bad gasket adds moisture and frost.",
     src:["rsg","em_cycle"],faults:["efan","defTimer"]},
-   efans:{n:"Evaporator fans",s:"Move box air through the coil.",w:"Small shaded-pole or ECM motors with guards.",y:lt?"In a freezer they stop during defrost and stay off after it until the coil is cold again (fan delay), so they don't blow heat and water into the box.":"In a cooler they usually run all the time, including during off-cycle defrost, which uses box air to melt the frost.",f:"Dead fans: the coil can't pick up heat, suction drops, the box warms and liquid can flood back to the compressor.",src:["achrfd","kolpak"],faults:["efan"]},
-   ...(lt?{heaters:{n:"Defrost heaters",s:"Electric rods in the coil that melt the frost.",w:"Resistance heaters threaded through the coil fins, plus a heater in the drain pan.",y:"The timer switches power from the solenoid and fans to the heaters. They stay on until the termination thermostat sees about 55°F or the fail-safe time runs out.",f:"Burned-out heaters: frost builds every cycle until the coil is a block of ice. A heater safety (limit) opens if they overheat.",src:["kolpak","achrfd"],faults:["heater","term"]}}:{}),
+   efans:{n:"Evaporator fans",s:"Move box air through the coil.",w:"Small shaded-pole or ECM motors with guards.",y:lt?"In a freezer they stop during defrost and stay off after it until the coil is cold again (fan delay), so they don't blow heat and water into the box.":"In a cooler they usually run all the time, including during off-cycle defrost, which uses box air to melt the frost.",f:"Dead fans: the coil can't pick up heat, suction drops, the box warms and liquid can flood back to the compressor.",src:["achrfd","hcuc","kolpak"],faults:["efan"]},
+   ...(lt?{heaters:{n:"Defrost heaters",s:"Electric rods in the coil that melt the frost.",w:"Resistance heaters threaded through the coil fins, plus a heater in the drain pan.",y:"The timer switches power from the solenoid and fans to the heaters. They stay on until the termination thermostat sees about 55°F or the fail-safe time runs out.",f:"Burned-out heaters: frost builds every cycle until the coil is a block of ice. A heater safety (limit) opens if they overheat.",src:["kolpak","hcuc","achrfd"],faults:["heater","term"]}}:{}),
    ...(lt?{term:{n:"Defrost termination / fan delay",s:"Ends each heater defrost and holds the fans off until the coil is cold again.",
     w:"A snap-disc control clamped to the coil (for example a Heatcraft DTFD or Kolpak termination thermostat). One switch closes on a rise at about 55°F; the other closes on a fall at about 25°F.",
     y:"When the coil reaches about 55°F the termination switch ends defrost early, before the fail-safe time. After the drip time, cooling restarts but the fan delay keeps the evaporator fans off until the coil drops to about 25°F, so the fans don't blow warm, wet air and leftover water into the box. Lamp: green = normal, amber = defrost or drip, blue = fan delay holding the fans.",
@@ -2258,7 +2260,7 @@ function mkWalk(lt){
     f:"A low side stuck closed lets the compressor run in a vacuum. Cut-in set below the off-cycle pressure causes short cycling.",
     src:["rsg","acd"],faults:["lpsFail","hpsFail"]},
    cch:{n:"Crankcase heater",s:"Keeps refrigerant from soaking into the compressor oil while it's off.",w:"A band or insert heater on the compressor shell, powered whenever the compressor is off.",y:"Refrigerant is drawn to the oil, most of all when the condensing unit is cold. Keeping the oil warm stops it from collecting there.",f:"Failed heater plus a cold night: liquid collects in the crankcase and the oil foams or slugs at startup.",src:["rsg"],faults:["cch"]},
-   tstat:{n:"Box thermostat",s:"Opens the liquid line solenoid when the box is warm.",w:"Mounted inside the box, out of the fan blast.",y:"On a pump-down system it switches the solenoid, not the compressor.",f:"",src:["kolpak"],faults:[]},
+   tstat:{n:"Box thermostat",s:"Opens the liquid line solenoid when the box is warm.",w:"Mounted inside the box, out of the fan blast.",y:"On a pump-down system it switches the solenoid, not the compressor.",f:"",src:["pdc","kolpak"],faults:[]},
    door:{n:"Door and gasket",s:"Biggest source of heat and moisture.",w:"Insulated door with a magnetic gasket and, on freezers, a heater wire in the frame.",y:"Every opening brings in warm, wet air that ends up as frost on the coil.",f:"A torn gasket or a propped door: the box can't hold temperature and the coil frosts fast.",src:["rsg"],faults:["door"]},
    drain:{n:"Condensate drain",s:"Carries defrost water out of the box.",w:`Pipe from the drain pan out through the wall to a trap and floor drain.${lt?" In a freezer it carries heater tape so the water can't refreeze in it.":""}`,y:"Water from every defrost has to leave before it refreezes.",f:lt?"A failed drain heater lets the line freeze; water backs up into the pan and freezes into the bottom of the coil.":"A plugged drain overflows the pan.",src:["kolpak"],faults:lt?["drainH"]:[]},
    gauges:{n:"Gauges and line temperatures",s:"Pressures, saturation temperatures, superheat.",w:"Compound gauge on the suction service valve, high side on the receiver or liquid line.",y:`R-404A: ${lt?"a -10°F freezer runs about -20°F coil, near 16 psig":"a 35°F cooler runs about 25°F coil, near 62 psig"}. Head at 90°F outdoors about 110°F condensing, near 270 psig.`,f:"",src:["r404","rsg"],faults:[]},
@@ -2768,7 +2770,7 @@ function renderParts(){const sim=cur;
 function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k)+(k==="rv"&&typeof rvToggle==="function"?rvToggle():"");let h=im?im+`<div class="illNote">Drawing of a typical part. Photo search link below.</div><h4>Where it is</h4>`+thumb(k,"thumb"):thumb(k,"thumb");
   h+=`<h4>What it is</h4><p>${d.w}</p><h4>In the system</h4><p>${d.y}</p>`;
   if(d.f)h+=`<h4>When it goes wrong</h4><p>${d.f}</p>`;
-  if(d.faults.length)h+=`<h4>Simulate a failure</h4><div class="checks">${d.faults.map(f=>`<label><input type="checkbox" data-f="${f}"> ${sim.faults.find(x=>x[0]===f)[1]}</label>`).join("")}</div>`;
+  if(d.faults.length)h+=`<h4>Simulate a failure</h4><div class="checks">${d.faults.map(f=>`<label><input type="checkbox" data-f="${f}"> ${(sim.faults.find(x=>x[0]===f)||[f,f])[1]}</label>`).join("")}</div>`;
   const ph=(PHOTOS[sim.id][k]||[]);
   if(ph.length)h+=`<h4>See it</h4><ul>${ph.map(([l,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${l}</a></li>`).join("")}</ul>`;
   if(d.src.length)h+=`<h4>Sources</h4><ul>${d.src.map(s=>`<li><a href="${SRC[s][1]}" target="_blank" rel="noopener">${SRC[s][0]}</a></li>`).join("")}</ul>`;

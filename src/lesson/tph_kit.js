@@ -91,7 +91,7 @@ TPK.A1=TPK.pol(1,120);TPK.A2=TPK.pol(1,240);
 /* NEMA MG 1 unbalance: largest deviation from the average, divided by the average, x 100 */
 TPK.nema=v=>{const avg=(v[0]+v[1]+v[2])/3;const dev=Math.max(...v.map(x=>Math.abs(x-avg)));return {avg,dev,pct:100*dev/avg}};
 /* Engineering ToolBox / NEMA MG 1 derating factor vs % voltage unbalance */
-TPK.DER=[[0,1],[.5,1],[1.5,.97],[2,.95],[2.5,.93],[3,.89],[3.5,.85],[4,.82],[4.5,.78],[5,.76]];
+TPK.DER=[[0,1],[.5,1],[1,1],[1.5,.97],[2,.95],[2.5,.93],[3,.89],[3.5,.85],[4,.82],[4.5,.78],[5,.76]];
 TPK.derate=p=>p>5?NaN:TPK.lerp(TPK.DER,p);
 /* contactor with its overload relay plugged in underneath, drawn at scale sc. Returns {s, top:[x..], yTop, bot:[x..], yBot} in drawing units */
 TPK.starter=(G,x,y,sc,o={})=>{let s=`<g transform="translate(${x} ${y}) scale(${sc})">`+TPK.contactor(G,0,0,{on:o.on,aux:o.aux||"NO",tag:o.tag,tagA:o.tagA});

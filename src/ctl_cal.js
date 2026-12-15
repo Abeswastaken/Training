@@ -22,7 +22,7 @@ const BENCH={
   screw:"calibration screw",screwHow:"With the dial set to the room temperature, turn the calibration screw until the output sits at the middle of the controlled device's spring range. This job's valve is 5-10 psi, so the target is 7.5 psi.",
   sensHow:"Default sensitivity is 2.5 psi/°F (high-volume units adjust 0.75 to 4). Move the sensitivity slider, reset the output with the slider adjusting screw, then change the dial at least 5°F and divide the output change by the dial change.",
   notes:["Before recalibrating, check the controlled device, the water temperature and whether the room load is just too big.","The target is not always 8 psi: JCI calibrates to the middle of the device's spring range."],
-  link:["Johnson Controls T-4000 series catalog page (Kele)","https://assets.kele.com/Catalog/16%20Pneumatics%20and%20Fittings/PDFs/T-4000%20Series%20Catalog%20Page.pdf"],look:{base:"#dfe3e6",accent:"#3b4a59",bimetal:"strip"}},
+  link:["Johnson Controls T-4002, T-4054, T-4003, T-4100, T-4110 adjusting instructions","https://manualmachine.com/johnsoncontrols/t4054/22736205-adjusting-instructions"],look:{base:"#dfe3e6",accent:"#3b4a59",bimetal:"strip"}},
  th192:{n:"Siemens (Powers) TH 192",sub:"Spiral bimetal",sup:18,supTol:1,supMax:25,tgt:7.5,tol:0.5,sens:2.5,sensMin:1,sensMax:4,act:["DA","RA"],wait:5,
   gauge:"Moisten the needle and insert the 192-633 test gauge and needle adapter into the test port, through the 8th opening from the top (no need to take the cover off for this).",
   screw:"calibration screw (192-632 tool or a 1/8 in. wrench)",screwHow:"With the dial at room temperature and after about 5 minutes to settle, the gauge should read 7 to 8 psi (factory: 7.5 psi at 72°F). If not, turn the calibration screw until it does.",
@@ -31,7 +31,7 @@ const BENCH={
   link:["Siemens TH 192 technical instructions","https://manualmachine.com/siemens/powerth192s/22272691-technical-instructions"],look:{base:"#ebe8e1",accent:"#5b6a50",bimetal:"spiral"}},
  tk:{n:"TK-1001 / TK-1101",sub:"Robertshaw design, now Crandall Stats & Sensors",sup:15,supTol:1,tgt:8,tol:1,sens:2.5,sensMin:1.25,sensMax:5,tr:true,act:["DA","RA"],
   gauge:"Back the test point screw out one full turn with a 5/64 in. Allen wrench, then push the test gauge's rubber seal onto the boss.",
-  screw:"calibration nut (0.48 in. six-spline wrench)",screwHow:"With the setpoint matched to an accurate thermometer, turn the calibration nut clockwise if the gauge reads above 8 psi and counterclockwise if below, until it reads 8 psi (±1). Don't loosen the hex nuts: they're tension devices.",
+  screw:"calibration screw (0.48 in. six-spline wrench)",screwHow:"With the setpoint matched to an accurate thermometer, turn the calibration screw clockwise if the gauge reads above 8 psi and counterclockwise if below, until it reads 8 psi (±1). Don't loosen the hex nuts: they're tension devices.",
   sensHow:"Throttling range is factory set at 4°F per 10 psi. Set it to the lowest value that controls without cycling, then recheck calibration.",
   notes:["TK-1001 is direct acting (output rises on a temperature rise). TK-1101 is reverse acting.","Retighten the test point screw when you take the gauge off."],
   link:["TK-1001/1101 installer's guide","https://northstock.com/content/product-catalogs/crandall-stats-&-sensors/crandall-stats-&-sensors-tk-1001-tk1101-tk-12-1-and-tk-13-1-cs&s-series-thermostat-installers-guide.pdf"],look:{base:"#e4e0d6",accent:"#8a5a2b",bimetal:"strip"}}};

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Walk a gas furnace from the thermostat call to the blower: safeties in series, relays that pull in, and contacts that start the loads.">
 <title>Following a sequence of operation | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1600,7 +1601,7 @@ window.LESSON={id:"lad-seq",sec:"Ladder Builder",secHref:"/ladder/",title:"Follo
   steps:["Read the sequence for this model first.","Start a heat call and watch every step happen.","Note the last step that worked and the first one that didn't.","Test the part that should have made the next step happen (switch, igniter, sensor), with your meter.","Fix the cause, then run a full cycle and watch it all again."],stepsT:"Troubleshooting by the sequence",
   safety:["Never jumper a pressure switch, limit or rollout switch to \"see if it runs\". They're the only thing between a fault and a fire or CO.","A manual-reset rollout that tripped means flame came out of the burner box. Find out why before resetting it.","Line voltage is on the board and the inducer and blower terminals even with no call."],
   mistakes:["Resetting a lockout and leaving.","Replacing the board when the pressure switch hose is just full of water.","Not counting the LED flashes before cycling power (cycling clears the code)."]}),
- sources:[["The Engineering Mindset: how relays work","https://theengineeringmindset.com/how-relays-work/"],["The Engineering Mindset: time delay relays explained","https://theengineeringmindset.com/time-delay-relays/"],["Bryant 383KAV furnace: sequence of operation (ManualsLib)","https://www.manualslib.com/manual/1115647/Bryant-383kav.html?page=12"],["Daikin/Goodman 80% furnace service manual RS6621301","https://mobile.goodmanmfg.com/mobileapp/stellent/pdf/infoPdf/Lit/RS6621301.pdf"]]};
+ sources:[["The Engineering Mindset: how relays work","https://theengineeringmindset.com/how-relays-work/"],["The Engineering Mindset: time delay relays explained","https://theengineeringmindset.com/time-delay-relays/"],["Bryant 383KAV furnace: sequence of operation (ManualsLib)","https://www.manualslib.com/manual/1115647/Bryant-383kav.html?page=12"],["Daikin/Goodman 80% furnace service manual RS6621301","https://mobile.goodmanmfg.com/mobileapp/stellent/pdf/infoPdf/Lit/RS6621301.pdf"],["Bryant 373LAV furnace instructions: heating sequence (15 s prepurge, 17 s warm-up, 2 s flame proving, 45 s blower delay, 3 retries then lockout)","https://www.manualsdir.com/manuals/48220/bryant-373lav.html?page=14"]]};
 })();
 
 })();
@@ -1612,7 +1613,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");

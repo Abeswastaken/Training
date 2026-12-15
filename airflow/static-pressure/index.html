@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="How to read supply and return static with a manometer, add them into total external static pressure, and find which part is choking the airflow.">
 <title>Static pressure and TESP | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1671,7 +1672,7 @@ window.LESSON={id:"air-static",sec:"Airflow",secHref:"/airflow/",title:"Static p
   steps:["Run the blower on the speed it uses for the mode you're testing (cooling tap for cooling).","Zero the manometer with both hoses open to the room.","Read P2 (return, −) and P3 (supply, +). Add them, ignoring the signs: that's TESP.","Read P1 and P4 too, then work out the filter drop and the coil drop.","Find TESP on the blower table to estimate airflow. Compare with 400 CFM per ton.","Plug every hole with a test port cap."],stepsT:"How to do a static test",
   safety:["Before drilling, look inside or check the drawing: never drill near the A-coil, the drain pan, wiring or the heat exchanger.","On a horizontal unit, keep away from electric heat strips.","Plug every test hole. An open hole on the return side pulls in dust or flue gas from the furnace room."],
   mistakes:["Reading P4 above the coil and calling it the supply static without adding the coil drop.","Testing on fan-only (low tap) and judging the cooling airflow from it.","Pointing the static tip across or away from the airflow.","Blaming the blower when the filter or coil drop is two or three times normal."]}),
- sources:[["The Engineering Mindset: Air handling units explained (fans, filters, coils)","https://theengineeringmindset.com/air-handling-units-explained/"],["measureQuick: Total external static pressure (0.5 in. w.c. rating, port locations, ranges)","https://support.measurequick.com/portal/en/kb/articles/total-external-static-pressure"],["measureQuick: Component pressure drops (filters by MERV, coils, ducts)","https://support.measurequick.com/portal/en/kb/articles/component-pressure-drops"],["National Comfort Institute: Measure and interpret static pressures","https://trutechtools.com/content/brands/testo/documents/National%20Comfort%20Institute%20-%20Measure%20and%20Interpret%20Static%20Pressures.pdf"]]};
+ sources:[["The Engineering Mindset: Air handling units explained (fans, filters, coils)","https://theengineeringmindset.com/air-handling-units-explained/"],["measureQuick: Total external static pressure (0.5 in. w.c. rating and TESP ranges)","https://support.measurequick.com/portal/en/kb/articles/total-external-static-pressure"],["measureQuick: Component pressure drops (filters by MERV, coils, ducts)","https://support.measurequick.com/portal/en/kb/articles/component-pressure-drops"],["National Comfort Institute: Measure and interpret static pressures","https://trutechtools.com/content/brands/testo/documents/National%20Comfort%20Institute%20-%20Measure%20and%20Interpret%20Static%20Pressures.pdf"]]};
 })();
 
 })();
@@ -1683,7 +1684,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");

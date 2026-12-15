@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Build ladder diagrams from ready-made parts: contactors, relays, timers, switches and a 24 V thermostat. Then run them.">
 <title>Ladder Builder</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -258,7 +259,7 @@ details .group{gap:10px}
 .pRing{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;border:3px solid #c9a227;border-radius:50%;pointer-events:none;z-index:999;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
 body.probing{cursor:grabbing;user-select:none;-webkit-user-select:none}body.probing .ladWrap{touch-action:none}
 </style>
-<style>.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:var(--brass,#9a6f1f);text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
+<style>.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
 </head>
 <body>
 <nav class="crumb" aria-label="Breadcrumb"><a href="/">← All trainers</a><span aria-hidden="true">/</span><span>Ladder Builder</span></nav>
@@ -1277,7 +1278,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1323,7 +1324,7 @@ const E={
  aq:{n:"Aquastat high limit (opens at 180°F)",cat:"Switches & controls",load:0,al:"aquastat limit boiler water temperature l8148 hi limit",info:"Boiler water temperature limit. Opens when the water reaches 180°F and closes again at 165°F (15° differential). It follows the boiler water temperature shown under the thermostat."},
  bts:{n:"Box thermostat (closes on rise)",cat:"Switches & controls",load:0,al:"box thermostat walk-in cooler temperature control",info:"Walk-in box thermostat. Closes at 38°F (cut-in) and opens at 34°F (cut-out). It follows the box temperature shown under the thermostat."},
  lpc:{n:"Low pressure control (pump-down)",cat:"Switches & controls",load:0,al:"low pressure control lpc pump down penn ranco cut in cut out",info:"Pump-down control on the suction line. Closes when suction rises to 35 psig (cut-in) and opens at 15 psig (cut-out). It starts and stops the compressor in a pump-down system."},
- dtr:{n:"Defrost timer: cooling contact (N.C. in defrost: opens)",cat:"Switches & controls",load:0,manual:"defrost",al:"defrost timer paragon grasslin precision clock cool",info:"Time clock contact that is closed during refrigeration and opens during defrost. In this example the clock runs 4 defrosts a day, sped up: about 90 s between defrosts and 20 s of defrost. Tap to push the clock into defrost now."},
+ dtr:{n:"Defrost timer: cooling contact (closed in cooling, opens in defrost)",cat:"Switches & controls",load:0,manual:"defrost",al:"defrost timer paragon grasslin precision clock cool",info:"Time clock contact that is closed during refrigeration and opens during defrost. In this example the clock runs 4 defrosts a day, sped up: about 90 s between defrosts and 20 s of defrost. Tap to push the clock into defrost now."},
  dtd:{n:"Defrost timer: defrost contact (closes in defrost)",cat:"Switches & controls",load:0,manual:"defrost",al:"defrost timer heater paragon grasslin",info:"Time clock contact that closes during defrost, usually to power defrost heaters. Tap to push the clock into defrost now."},
  tterm:{n:"Terminal (R, Y, G, W...)",cat:"Thermostat",load:0,al:"terminal r c y g w o b",info:"A labeled wiring terminal. It passes power straight through and shows where a wire leaves the thermostat or a board."},
  coil:{n:"Relay coil (CR)",cat:"Loads",load:1,coil:"CR",al:"relay cr control relay fan relay",info:"Control relay coil. Energized, it flips every contact tagged with its name."},
@@ -1531,7 +1532,7 @@ function meterReading(){const {red,black,mode}=meter;if(!red||!black)return {txt
  if(sa!==sb)return {txt:"OL",unit:"Ω",note:"Different circuits: the line side and the 24 V side aren't connected."};
  const o=resistance(red,black);
  if(mode==="o")return {txt:o===Infinity?"OL":o<0.05?"0.0":o<100?o.toFixed(1):o<10000?Math.round(o).toString():(o/1000).toFixed(1)+"k",unit:"Ω",note:o===Infinity?"OL means open: no path between the leads (an open contact, switch, fuse or winding).":o<0.5?"About 0 Ω: a closed contact, a wire, or a good fuse.":"A load's resistance. A coil reading OL is an open coil; near 0 Ω is a shorted coil."};
- return {txt:o<2?"0.0":"OL",unit:o<2?"BEEP":"",note:o<2?"Continuity: the meter beeps. The path is closed.":"No beep: the path is open, or there's a load in it (continuity mode only beeps below about 2 Ω)."}}
+ const bp=o<30,ot=o===Infinity||o>=400?"OL":o<0.05?"0.0":o.toFixed(1);return {txt:ot,unit:bp?"Ω BEEP":ot==="OL"?"":"Ω",note:bp?(o<0.5?"Continuity: the meter beeps. The path is closed.":"It beeps, but read the number: a meter beeps below about 30 Ω, so a low-resistance load (a motor winding, a heater, a small coil) beeps too."):ot==="OL"?"No beep, OL: the path is open.":"No beep: there's a load in the path with more resistance than the beep limit (about 30 Ω). Use Ω to read it."}}
 
 function renderTstat(){const el=$("tRoom");if(!el)return;el.textContent=Math.round(LTS.room)+"°";
  document.querySelectorAll("[data-sys]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sys===LTS.sys));document.querySelectorAll("[data-fan]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fan===LTS.fan));
@@ -2020,7 +2021,7 @@ function loadEx(n){idn=1;coilOn={};timers={};motorOL={};shortRung=null;power=tru
   put(l6,0,"no",{tag:"IDR"});put(l6,1,"aps",{tag:"IND"});put(l6,2,"tdno",{tag:"TD1"});put(l6,7,"td",{tag:"TD2",secs:30});
   put(l7,0,"tg");put(l7,7,"coil",{tag:"BR"});
   LTS.sys="heat";LTS.fan="auto";LTS.room=66;LTS.hs=68;LTS.cs=74;
-  say("Example: gas furnace sequence (hot surface ignition), drawn as relays and timers the way the control board works. W through the high limit and rollout pulls in the inducer relay IDR. The inducer runs, the pressure switch proves draft, and the igniter relay IGR heats the igniter (HSI) for a 15 s warm-up (TD1). Then the gas valve GV opens; 4 s later (TD3) the igniter shuts off; 30 s after that (TD2) the blower starts. A real board also proves flame with a flame sensor and keeps the blower on 60 to 120 s after the call ends; this ladder skips those.")}
+  say("Example: gas furnace sequence (hot surface ignition), drawn as relays and timers the way the control board works. W through the high limit and rollout pulls in the inducer relay IDR. The inducer runs, the pressure switch proves draft, and the igniter relay IGR heats the igniter (HSI) for a 15 s warm-up (TD1). Then the gas valve GV opens; 4 s later (TD3) the igniter shuts off; 30 s after that (TD2) the blower starts. A real board also proves flame with a flame sensor and keeps the blower on for an off-delay after the call ends (135 s on a Bryant 373LAV, for example); this ladder skips those.")}
  if(n==="hp"){$("volt").value="120";rungs=[R(),R(),R(),R(),R("lo"),R("lo"),R("lo"),R("lo")];const[a,b,c,x,l1,l2,l3,l4]=rungs;
   put(a,0,"no",{tag:"CC"});put(a,7,"motor",{tag:"COMP"});br(a,7,7,[[7,"motor",{tag:"OFAN"}]]);
   put(b,0,"no",{tag:"BR"});put(b,7,"motor",{tag:"BLWR"});br(b,0,0,[[0,"no",{tag:"HR"}]]);put(c,0,"no",{tag:"HR"});put(c,7,"heat",{tag:"STRIPS"});put(x,7,"xfmr");

@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mini-split simulator | HVAC Lessons</title>
+<meta name="description" content="An inverter heat pump with one to four wall heads. Change the weather, install it with a long line set, break it, and work service calls with error codes.">
+<title>Mini-split simulator | HVAC Trainers</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1520,7 +1521,7 @@ MS.solve=S=>{const n=S.ref,heat=S.mode==="heat"&&!S.defrost,act=[];for(let i=0;i
  for(let k=0;k<45;k++){
   cy=RF.cycle(n,{Te,Tc,sh,sc,eff});const ve=Math.max(0.45,1-0.05*(cy.Pd/cy.Ps-1));mdot=disp*S.Hz*ve/cy.v1*inj;
   const mref=disp*60*0.9/0.45,dP=Math.max(30,cy.Pd-cy.Ps);req=200*(mdot/mref)*Math.sqrt(250/dP)/liqF;
-  const avail=f==="eevC"?45:f==="eevO"?480:Math.min(480,req*(1/kinkF));steps=avail;const effSteps=avail*kinkF;
+  const avail=f==="eevC"?45:f==="eevO"?Math.max(480,req*1.8):Math.min(480,req*(1/kinkF));steps=Math.min(480,avail);const effSteps=avail*kinkF;
   fe=Math.min(1,effSteps/req);const over=effSteps/req;
   const shN=fe<1?8+(1-fe)*55:over>1.25?Math.max(0,8-(over-1)*22):8;sh+=0.3*(shN-sh);
   const scN=Math.max(0,Math.min(25,8+(c-1)*55+(f==="kink"?7:0)+(fe<1&&c>=0.85?(1-fe)*14:0)));sc+=0.3*(scN-sc);
@@ -1600,7 +1601,7 @@ MS.scene=(S,R,o={})=>{const n=S.heads,heat=S.mode==="heat"&&!S.defrost,sens=MS.s
  s+=`<rect x="560" y="0" width="340" height="470" fill="#d6e6f2"/><rect x="560" y="470" width="340" height="50" fill="#8c9a6a"/><rect x="0" y="470" width="560" height="50" fill="url(#zTan)"/>`;
  const top=14,H=456/n,run=S.Hz>0&&!S.code&&!S.defrost;
  for(let i=0;i<n;i++){const y=top+i*H,on=S.on[i]&&run,fed=R.fed&&R.fed.includes(i),hh=H-8;
-  const supply=heat?(R.Tc||S.tin[i])-12:(R.Te||S.tin[i])+12;
+  const supply=heat?(R.Tc||S.tin[i])-12:Math.min((R.Te||S.tin[i])+12,S.tin[i]-10,64);
   s+=`<rect x="20" y="${y}" width="540" height="${hh}" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`;
   // room details: window and floor line, plus a couch when there's room for it
   if(hh>120){const wy=y+Math.min(70,hh*0.28),wh=Math.min(120,hh*0.4);s+=`<rect x="48" y="${wy}" width="110" height="${wh}" fill="#d6e6f2" stroke="#8d969c" stroke-width="3"/><path d="M103 ${wy} V${wy+wh} M48 ${wy+wh/2} H158" stroke="#8d969c" stroke-width="2"/>`}
@@ -1635,12 +1636,12 @@ const setCharge=S=>{S.charge=fMul(S.fault)*haveOz(S)/reqOz(S)};
 const fresh=o=>{const S=MS.init(o);S.len=o.len??25;S.add=o.add??0;S.fault=o.fault||"none";setCharge(S);S.hist=[];S.lastH=-1e9;return S};
 const MODE=S=>S.code?"Stopped: code "+S.code:S.defrost?"Defrost":S.Hz>0?(S.mode==="heat"?"Heating":"Cooling"):S.on.some((o,i)=>o&&i<S.heads)?"Starting":"Idle (satisfied)";
 const sat=(S,P)=>RF.Tsat(S.ref,P,"Pd");
-function readsOf(S,R){const X=MS.sense(S,R),cool=S.mode==="cool"&&!S.defrost,run=S.Hz>0&&!R.off,cap=R.off?0:cool||S.defrost?R.Q:R.Q+R.W;
+function readsOf(S,R){const X=MS.sense(S,R),cool=S.mode==="cool"&&!S.defrost,dfr=!!S.defrost,run=S.Hz>0&&!R.off,cap=R.off||dfr?0:cool?R.Q:R.Q+R.W;
  const port=X.port;
  return [["State",MODE(S),!!S.code],["Compressor",run?f0(S.Hz)+" Hz":"off"],["EEV (board command)",run?f0(S.fault==="eevC"?480:S.fault==="eevO"?Math.max(20,R.req*0.3):R.steps)+" of 480 steps":"closed",run&&(R.steps>=470||S.fault==="eevC")],
-  [cool?"Capacity (cooling)":"Capacity (heating)",run?f0(cap/100)*100+" Btu/h":"0"],["Power",f0(R.watts)+" W"],
-  [cool?"EER (Btu/h per W)":"COP",run?(cool?f1(cap/R.watts):K.f2(cap/3.412/R.watts)):"--"],
-  ["Gas line port ("+(cool?"suction":"head")+")",f0(port-14.7)+" psig / "+f0(sat(S,port))+"°F"],
+  [cool?"Capacity (cooling)":"Capacity (heating)",dfr?"0 (defrosting)":run?f0(cap/100)*100+" Btu/h":"0"],["Power",f0(R.watts)+" W"],
+  [cool?"EER (Btu/h per W)":"COP",run&&!dfr?(cool?f1(cap/R.watts):K.f2(cap/3.412/R.watts)):"--"],
+  ["Gas line port ("+(S.mode==="heat"&&!dfr?"head":"suction")+")",f0(port-14.7)+" psig / "+f0(sat(S,port))+"°F"],
   ["Superheat at the port",cool&&run?f0(R.sh)+"°F":"--",cool&&run&&(R.sh>20||R.sh<2)],
   ["Subcooling (liquid line)",run?f0(R.sc)+"°F":"--",run&&(R.sc<3||R.sc>16)],
   ["Discharge temp",f0(X.dis)+"°F",X.dis>220],["Indoor coil thermistor",X.coilIn==null?"OPEN":f0(X.coilIn)+"°F",X.coilIn==null],["Outdoor coil thermistor",f0(X.coilOut)+"°F"]]}
@@ -1730,13 +1731,13 @@ const CALLS=[
  {t:"New install, starved coil",say:"Just installed with a long line set routed behind a cabinet. Cooling is weak.",f:"kink",o:{tout:95},acts:[["Feel the liquid line",()=>"The liquid line is cold and sweating past a sharp bend behind the cabinet."],["Check subcooling",()=>"Subcooling is high: liquid is piling up behind something."]],why:"High superheat with high subcooling is a restriction. Here the liquid line was kinked during the install. Replace the damaged section; don't try to bend it back."},
  {t:"Trips on a hot afternoon",say:"The outdoor unit runs hot and the customer says it 'smells hot' by late afternoon.",f:"dirtyOut",o:{tout:105},acts:[["Look at the outdoor coil",()=>"The coil face is matted with cottonwood fluff and grass clippings."],["Check the clearance",()=>"A bush is growing against the coil."]],why:"Head pressure and discharge temperature are high with normal superheat and subcooling: the outdoor coil can't reject the heat. Clean it and clear the plants away."},
  {t:"High bills after another tech 'topped it off'",say:"Last month another company added refrigerant without weighing it.",f:"over",o:{tout:95},acts:[["Read the nameplate",()=>"Factory charge with a 25 ft line set, 0.2 oz per foot beyond that."],["Measure the line set",()=>"The line set is only 15 ft long."]],why:"High head pressure and high subcooling: too much refrigerant is backed up in the condenser. Recover it all and weigh in the nameplate charge."},
- {t:"Cold air in heating",say:"In heating mode the head blows cool air and shows a code after a while.",f:"thermCoil",o:{mode:"heat",tout:35,sp:70,tin:62},acts:[["Ohm the indoor coil thermistor",()=>"Open: infinite resistance."]],why:"The board needs the indoor coil sensor to run (and to stop cold air in heating). With it open, it shows a sensor code and won't run. Replace the thermistor."},
- {t:"One room freezes when the other calls",say:"A two-zone system. When the office calls for cooling, the bedroom gets cold instead.",f:"cross",o:{heads:2,tout:92,tin:78},acts:[["Trace the line sets",()=>"Port A's line set goes to the bedroom; zone A's wire goes to the office."],["Run each zone alone",()=>"Calling the office makes the bedroom's coil get cold."]],why:"On a multi-zone, the line set and the interconnect wire for each port must go to the same head. Here they're crossed. Many outdoor units have a wiring check mode that finds this."},
+ {t:"Cold air in heating",say:"In heating mode the head never puts out warm air and shows a code.",f:"thermCoil",o:{mode:"heat",tout:35,sp:70,tin:62},acts:[["Ohm the indoor coil thermistor",()=>"Open: infinite resistance."]],why:"The board needs the indoor coil sensor to run (and to stop cold air in heating). With it open, it shows a sensor code and won't run. Replace the thermistor."},
+ {t:"One room freezes when the other calls",say:"A two-zone system. When the office calls for cooling, the bedroom gets cold instead.",f:"cross",o:{heads:2,tout:92,tin:78,spz:[74,86]},acts:[["Trace the line sets",()=>"Port A's line set goes to the bedroom; zone A's wire goes to the office."],["Run each zone alone",()=>"Calling the office makes the bedroom's coil get cold."]],why:"On a multi-zone, the line set and the interconnect wire for each port must go to the same head. Here they're crossed. Many outdoor units have a wiring check mode that finds this."},
  {t:"Getting weaker every week",say:"Cooled fine at the start of summer, now it struggles.",f:"leak",o:{tout:98,mins:60,tin:82},start:0.8,acts:[["Electronic leak detector",()=>"Alarm at the indoor flare on the gas line."],["Check the flare",()=>"The flare face is off center and the nut is under-torqued."]],why:"Charge is dropping over time: a leak. A bad flare is the most common one on mini-splits. Recut the flare, torque to spec, pressure test and vacuum, then weigh in the charge."},
  {t:"Loud hiss, warm air, then a code",say:"The unit starts cooling, then gets warmer and warmer and shows a code.",f:"eevC",o:{tout:95,mins:40},acts:[["Check the EEV coil",()=>"The EEV coil is on, but the valve doesn't click through its steps at startup."],["Check subcooling",()=>"Subcooling is high: the liquid is stuck behind the valve."]],why:"The board is opening the EEV but the valve body is stuck nearly shut. High superheat and high subcooling, like any restriction. Test the coil and replace the valve body if it doesn't move."}];
 let CI=0,SCORE={};try{SCORE=JSON.parse(localStorage.getItem("ms-calls")||"{}")}catch(e){}
 const saveScore=()=>{try{localStorage.setItem("ms-calls",JSON.stringify(SCORE))}catch(e){}};
-const callSim=c=>{const o={mode:"cool",sp:74,tin:80,heads:1,...c.o};const S=fresh({...o,fault:c.f});if(c.start)S.charge=c.start;
+const callSim=c=>{const o={mode:"cool",sp:74,tin:80,heads:1,...c.o};const S=fresh({...o,fault:c.f});if(c.start)S.charge=c.start;if(o.spz)S.sp=S.sp.map((v,i)=>o.spz[i]??v);
  let snap=null,R=null;const codes=[];
  for(let t=0;t<(o.mins||45)*60;t+=2){R=MS.step(S,2);if(S.code&&!codes.includes(S.code))codes.push(S.code);if(S.Hz>20&&!S.code&&!S.defrost){const {R:_r,hist:_h,...rest}=S;snap={S:JSON.parse(JSON.stringify(rest)),R}}}
  let out=S;if(snap&&(S.code||S.Hz<1)){out=snap.S;out.R=snap.R;out.hist=[]}else S.R=R;out.codes=codes;return out};
@@ -1790,7 +1791,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");

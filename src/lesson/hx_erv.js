@@ -12,7 +12,7 @@ const core=(S,To)=>{const t=TYPES[S.type],I=indoor(S.to),Cs=1.08*S.sa,Ce=1.08*S.
  const Tsa=To+e*Cmin/Cs*(I.T-To),Tea=I.T-e*Cmin/Ce*(I.T-To),gs=go+el*Cmin/Cs*(gi-go),gea=gi-el*Cmin/Ce*(gi-go);
  const corner=(To+Tea)/2,dew=HXK.dew(gea),frost=corner<32&&dew>corner;
  return {t,I,e,el,Tsa,Tea,gs,go,gi,gea,corner,dew,frost,Cs,Ce}};
-const frostPoint=S=>{for(let T=50;T>=-30;T-=0.5)if(core({...S,pre:false},T).frost)return T;return -30};
+const frostPoint=S=>{for(let T=50;T>=-30;T-=0.5)if(core({...S,pre:false,to:T},T).frost)return T;return -30};
 const mdl=S=>{const fp=frostPoint(S);const To0=S.to;const Tpre=S.pre&&To0<=fp?fp+1:To0;const c=core(S,Tpre);
  const kw=1.08*S.sa*(Tpre-To0)/3412;const Qs=1.08*S.sa*(c.Tsa-Tpre),Ql=0.68*S.sa*(c.gs-c.go),Qvent=1.08*S.sa*(c.I.T-To0)+0.68*S.sa*(c.gi-c.go);
  const app=(c.Tsa-To0)/(c.I.T-To0);

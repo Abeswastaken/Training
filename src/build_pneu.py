@@ -1,6 +1,7 @@
 css=open('base.css').read()+open('pneu.css').read()
 body=open('pneu-body.html').read();js=open('pneu.js').read()
 rz=open('rz.js').read()+open('rz_cards.js').read()
+assert '/*@PARTS@*/' in js and '/*@CARDS@*/' in js and js.startswith('(()=>{'), 'pneu.js markers missing'
 js=js.replace('/*@PARTS@*/',open('pneu_parts.js').read(),1).replace('/*@CARDS@*/',open('pneu_cards.js').read(),1)
 js=js.replace('(()=>{','(()=>{\n'+rz+'\nrzEnsureDefs();\n',1)
 hd='''<title>Pneumatic Builder FB-Enable</title>

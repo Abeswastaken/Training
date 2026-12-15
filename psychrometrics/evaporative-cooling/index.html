@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="How a swamp cooler cools with nothing but water and a blower, why the wet bulb sets the limit, and how to tell a weak pad from a humid day.">
 <title>Evaporative cooling | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1271,7 +1272,7 @@ Object.assign(RILL,{
  ${rCylH(160,250,190,22,"blue",{end:true})}${rBox(250,166,50,48,8,"paint",{r:4})}<path d="M296 166 L300 142" stroke="#444" stroke-width="6"/><rect x="150" y="212" width="160" height="10" fill="url(#r_ironH)"/>
  ${rL(200,190,140,230,6,240,"Motor")}${rL(275,190,300,236,336,240,"Gearbox","end")}${RT(6,30,"Constant torque: near full")}${RT(6,44,"current even at low speed")}`)()},
 "vfd:plate":{s:(()=>`${rSh(170,232,150,6)}<rect x="30" y="30" width="280" height="190" rx="8" fill="url(#r_chromeV)"/><rect x="38" y="38" width="264" height="174" rx="5" fill="none" stroke="#7c8388"/>${[[50,50],[290,50],[50,200],[290,200]].map(([x,y])=>rBolt(x,y,4)).join("")}
- ${[["HP 10","V 460"],["FLA 13.3","RPM 1760"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
+ ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
 
@@ -1665,7 +1666,7 @@ PK.steam=(R,o={})=>{let s="";const yT=70,yB=210;
  s+=`<rect x="90" y="${yT-34}" width="40" height="26" rx="3" fill="url(#zPlastic)" stroke="#222"/><path d="M110 ${yT-8} V${yT+34}" stroke="#2a2f33" stroke-width="2"/><rect x="100" y="${yT+34}" width="20" height="26" rx="2" fill="#aeb6bb" stroke="#2a2f33"/>`+K.txt(110,yT-42,"airflow switch");
  const hx=o.hl||585;
  s+=`<rect x="${hx-25}" y="${yT-36}" width="50" height="28" rx="3" fill="url(#zPlastic)" stroke="#222"/><path d="M${hx} ${yT-8} V${yT+40}" stroke="#8a6a2a" stroke-width="5"/>`+K.txt(Math.max(hx,330),yT-44,"high limit humidistat");
- s+=`<path d="M208 ${yB+26} H${hx}" stroke="var(--muted)" stroke-width="1.4"/><path d="M208 ${yB+20} v12M${hx} ${yB+20} v12" stroke="var(--muted)" stroke-width="1.4"/>`+K.txt(o.hl?hx+10:396,o.hl?yB+31:yB+22,o.hlT||"10 ft or more",o.hl?{a:"start"}:{});
+ s+=`<path d="M208 ${yB+26} H${hx}" stroke="var(--muted)" stroke-width="1.4"/><path d="M208 ${yB+20} v12M${hx} ${yB+20} v12" stroke="var(--muted)" stroke-width="1.4"/>`+K.txt(o.hl?hx+10:396,o.hl?yB+31:yB+22,o.hlT||"absorption distance or more",o.hl?{a:"start"}:{});
  /* air */
  [100,140,180].forEach(y=>{s+=AK.air(`M26 ${y} H190`,R.in.T,3)+AK.air(`M214 ${y} H694`,R.out.T,3)});s+=AK.aarrow(`M40 ${yB-12} h40`,R.in.T)+AK.aarrow(`M640 ${yB-12} h40`,R.out.T);
  const rd=st=>K.f1(st.T)+"°F "+Math.round(Math.min(1,st.rh)*100)+"%";
@@ -1713,7 +1714,7 @@ const steps=[
   draw:()=>PK.evap(PH,{title:"DIRECT EVAPORATIVE COOLER, 4,000 CFM"})},
  {t:"On the chart: up the wet bulb line",body:`<p>The air supplies the heat that evaporates the water, so no heat is added or removed overall. Sensible heat turns into latent heat: the dry bulb falls, the grains rise, and the <b>wet bulb and enthalpy stay the same</b>.</p><p>On the chart the air slides <b>up and to the left along its wet bulb line</b>, toward the saturation curve.</p><p>The entering wet bulb is the floor. If the air stayed in the pad long enough to saturate, it would leave at the wet bulb temperature, ${f0(PH.in.wb)}°F here. A real pad gets most of the way.</p>`,
   draw:()=>proc(PH,{title:"108°F DRY BULB, 70°F WET BULB"})},
- {t:"Saturation effectiveness",body:`<p>How far along the line the air gets is the pad's <b>saturation effectiveness</b>:</p><p><b>Leaving DB = entering DB − effectiveness × (entering DB − entering WB)</b></p><p>${f0(PH.in.T)} − 0.85 × (${f0(PH.in.T)} − ${f0(PH.in.wb)}) = ${f0(PH.in.T)} − ${f1(0.85*(PH.in.T-PH.in.wb))} = <b>${f1(PH.out.T)}°F</b></p><ul><li>Old 2-inch aspen (excelsior) pads: roughly 50 to 80%. On this day, 60% gives ${f0(A5.out.T)}°F.</li><li>Thick rigid media, 8 to 12 inches: about 90% or a little better. 93% gives ${f0(A9.out.T)}°F.</li></ul><p>Scaled, sagging or partly dry pads lose effectiveness fast, because air goes through the dry spots untouched.</p>`,
+ {t:"Saturation effectiveness",body:`<p>How far along the line the air gets is the pad's <b>saturation effectiveness</b>:</p><p><b>Leaving DB = entering DB − effectiveness × (entering DB − entering WB)</b></p><p>${f0(PH.in.T)} − 0.85 × (${f0(PH.in.T)} − ${f0(PH.in.wb)}) = ${f0(PH.in.T)} − ${f1(0.85*(PH.in.T-PH.in.wb))} = <b>${f1(PH.out.T)}°F</b></p><ul><li>Old 2-inch aspen (excelsior) pads: roughly 50 to 80%. On this day, 60% gives ${f0(A5.out.T)}°F.</li><li>Thick rigid media, 10 to 12 inches or more, working properly: up to about 93%. 93% gives ${f0(A9.out.T)}°F.</li></ul><p>Scaled, sagging or partly dry pads lose effectiveness fast, because air goes through the dry spots untouched.</p>`,
   draw:()=>proc(PH,{title:"HOW FAR ALONG THE LINE",sup:"85%: "+f0(PH.out.T)+"°F",pts:[{T:A5.out.T,W:A5.out.W,c:"#9a6f1f",r:5,lbl:"60%: "+f0(A5.out.T)+"°F",dx:12,dy:-12},{T:A9.out.T,W:A9.out.W,c:"#7a5cd0",r:5,lbl:"93%: "+f0(A9.out.T)+"°F",a:"end",dx:-6,dy:30}]})},
  {t:"It only works in dry air",body:`<p>The cooling you get is a share of the <b>wet bulb depression</b>, the gap between dry bulb and wet bulb. Dry air has a big gap. Humid air doesn't.</p><ul><li>Desert: ${f0(PH.in.T)}°F with a ${f0(PH.in.wb)}°F wet bulb. A ${f0(PH.in.T-PH.in.wb)}°F gap: ${f0(PH.out.T)}°F supply air.</li><li>Humid: ${f0(HU.in.T)}°F with a ${f0(HU.in.wb)}°F wet bulb. A ${f0(HU.in.T-HU.in.wb)}°F gap: ${f0(HU.out.T)}°F supply air at ${f0(HU.out.rh*100)}% RH. Nobody is comfortable in that.</li></ul><p>As a guide, places where the summer design wet bulb is 70°F or lower cool well with a direct evaporative cooler, and up to about 75°F is workable for many people. That describes much of the dry West, outside of monsoon humidity.</p>`,
   draw:()=>chart({title:"SAME COOLER, DRY DAY AND HUMID DAY",wb:[70,78],wbLbl:false,segs:[go(PH.in,PH.out,"#2f6fd6"),go(HU.in,HU.out,"#c0392b")],pts:[{T:PH.in.T,W:PH.in.W,c:"var(--ink)",lbl:"108 / 70",a:"end",dx:-4,dy:28},{T:PH.out.T,W:PH.out.W,c:"#2f6fd6",lbl:"DRY DAY: "+f0(PH.out.T)+"°F",a:"end",dx:-12,dy:-10},{T:HU.in.T,W:HU.in.W,c:"var(--ink)",lbl:"95 / 78",dx:12,dy:6},{T:HU.out.T,W:HU.out.W,c:"#c0392b",lbl:"HUMID DAY: "+f0(HU.out.T)+"°F",a:"end",dx:-12,dy:-10}]})},
@@ -1733,7 +1734,7 @@ const see=K.see({init:{db:100,wb:66,eff:85,cfm:4000,chart:false},
 const tasks=[
  K.goal({t:"What pad does the job?",intro:"A shop wants supply air at <b>76°F or cooler</b> on a <b>108°F</b> day with a <b>70°F</b> wet bulb. Find the <b>lowest</b> pad effectiveness that does it.",
   check:(S,R)=>S.db!==108||S.wb!==70?"Set 108°F dry bulb and 70°F wet bulb.":R.out.T>76.05?`Supply air is ${f1(R.out.T)}°F. The pad needs to do better.`:S.eff<=86?true:`${S.eff}% works, but a lower effectiveness would still make 76°F.`,
-  ok:(S,R)=>`${S.eff}%: (108 − 76) ÷ (108 − 70) = 32 ÷ 38 = 84%. Old 2-inch aspen pads won't get there. Thick rigid media will.`}),
+  ok:(S,R)=>`${S.eff}%: (108 − 76) ÷ (108 − 70) = 32 ÷ 38 = 84.2%, so 85% is the lowest whole number that makes it. Old 2-inch aspen pads won't get there. Thick rigid media will.`}),
  K.goal({t:"Monsoon day",intro:"The same cooler, <b>85%</b> effective, on a <b>100°F</b> day. Humidity is rising. Find the <b>highest</b> outdoor wet bulb at which it can still deliver <b>80°F</b> air.",
   check:(S,R)=>S.db!==100||S.eff!==85?"Set 100°F dry bulb and 85% effectiveness.":R.out.T>80.05?`Supply air is ${f1(R.out.T)}°F: the wet bulb is too high.`:S.wb>=76?true:`${f1(R.out.T)}°F. It can take a higher wet bulb than ${S.wb}°F.`,
   ok:(S,R)=>`${S.wb}°F wet bulb is the limit, and the supply air is ${f0(R.out.rh*100)}% RH. That's ${f0(R.in.rh*100)}% RH outdoors at 100°F: a muggy day. Above it the cooler just makes the building damp.`}),
@@ -1746,7 +1747,7 @@ const tasks=[
 window.LESSON={id:"psy-evap",sec:"Psychrometrics",secHref:"/psychrometrics/",title:"Evaporative cooling",lead:"How a swamp cooler cools with nothing but water and a blower, why the wet bulb sets the limit, and how to tell a weak pad from a humid day.",
  steps,see,tryIntro:"Two days to work out in See it, then a service call.",tasks,
  job:K.job({read:["<b>Outdoor dry bulb and wet bulb</b>, in the shade at the cooler's intake.","<b>Supply air dry bulb</b> at the discharge.","<b>Pad condition and wetting:</b> evenly wet top to bottom, no dry streaks, no heavy scale."],
-  table:[["Item","Value"],["Leaving dry bulb","DB − effectiveness × (DB − WB)"],["Effectiveness from readings","(DB − supply) ÷ (DB − WB)"],["2-inch aspen pads","Roughly 50 to 80%"],["Thick rigid media (8 to 12 in.)","About 90% or a little better"],["Works well where","Design wet bulb about 70°F or lower"],["Relief opening","About 2 ft² per 1,000 CFM"],["Water evaporated, lb/h","4.5 × CFM × Δgrains ÷ 7000"]],tableT:"Numbers to know",
+  table:[["Item","Value"],["Leaving dry bulb","DB − effectiveness × (DB − WB)"],["Effectiveness from readings","(DB − supply) ÷ (DB − WB)"],["2-inch aspen pads","Roughly 50 to 80%"],["Thick rigid media (10 to 12 in. or more)","Up to about 93%"],["Works well where","Design wet bulb about 70°F or lower"],["Relief opening","About 2 ft² per 1,000 CFM"],["Water evaporated, lb/h","4.5 × CFM × Δgrains ÷ 7000"]],tableT:"Numbers to know",
   steps:["Read outdoor dry bulb and wet bulb, and the supply air temperature.","Calculate the effectiveness. If it's well under what the pad type should give, the problem is at the pad.","Check the sump level and float valve, the pump, and that every distribution tube is feeding water.","Check pads for scale, sagging and gaps at the edges.","Check the bleed-off or dump system, the belt and the relief path out of the building."],stepsT:"Checking a cooler",
   safety:["Disconnect power before opening the cabinet: the pump and blower are in a wet metal box.","Rooftop coolers: watch footing and edges. Wet roofs are slick.","Drain and dry the sump at the end of the season."],
   mistakes:["Blaming the cooler on a humid day. Check the wet bulb first.","Running with the building closed up.","No bleed-off: pads scale solid in a season on hard water.","Expecting refrigerated-air temperatures. Supply air can't go below the outdoor wet bulb."]}),
@@ -1762,7 +1763,7 @@ const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
-document.title=L.title+" | "+L.sec;
+document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
