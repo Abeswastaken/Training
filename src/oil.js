@@ -3,6 +3,7 @@ SRC.r7184=["Honeywell R7184 oil primary guide 69-1384: 15 s valve-on delay, 15/3
 SRC.oilsys=["HVAC Excellence study guide: oil burners, pumps, nozzles, electrodes, cad cells and combustion benchmarks","https://open-exam-prep.com/study-guides/hvac-excellence/electric-oil-hydronics/oil-heating-systems"];
 SRC.suntec=["Suntec A2VA-7116 pump bulletin: 100–200 psi, factory 100 psi, 6 in. Hg max vacuum single pipe, 12 in. Hg two pipe","https://image.stockpileexpress.com/ProductInfo/A2-VA-7116-B20_Ed4-jan2020.pdf"];
 SRC.nora=["NORA combustion analysis chart: smoke 0, CO2 12–13%, O2 3–5%, CO under 50 ppm (0–10 ideal), efficiency 84–88%, overfire -0.01 to -0.02, breech -0.02 to -0.04 in. w.c., net stack 350–500°F","https://learning.noraweb.org/wp-content/uploads/2026/06/NORA-Combustion-Analysis-chart-2.pdf"];
+SRC.sieg=["Wikipedia (German): Abgasverlust, Siegert fuel factors: leichtes Heizöl A2 0.68, B 0.007","https://de.wikipedia.org/wiki/Abgasverlust"];
 SRC.testoOil=["Testo 300 manual: flue gas loss qA = (flue − air temp) × (A2 ÷ (21 − O2) + B); light fuel oil A2 0.68, B 0.007, CO2max 15.4%","https://www.manualslib.com/manual/1286672/Testo-300-Xxl.html?page=77"];
 SRC.puff=["InspectAPedia: oil burner puffbacks (unburned oil in the chamber, repeated resets, dripping nozzle, failing pump cutoff, draft)","https://inspectapedia.com/heat/Oil_Burner_Puffbacks.htm"];
 SRC.l4064=["Resideo L4064B fan and limit control: fan on 125°F, fan off 100°F, limit 200°F","https://www.supplyhouse.com/Resideo-L4064B2236-Fan-and-Limit-Controller-w-125-F-Fan-on-100-F-Fan-off-200-F-High-Limit-8-Insertion-L4064B2236"];
@@ -314,7 +315,7 @@ const OIL={id:"oil",p:"o_",name:"Oil furnace",svg:oSvg("o_"),lamps:OLAMP,txvOnly
   afilter:{n:"Air filter",s:"Cleans the return air.",w:"",y:"",f:"Dirty: low airflow, high temperature rise, limit trips.",src:[],faults:["afilter"]},
   analyzer:{n:"Combustion analyzer",s:"What a combustion test reads in the flue pipe.",w:"Smoke from a smoke pump and paper (Bacharach scale 0–9), CO2 or O2, CO, net stack temperature, and the calculated efficiency.",
    y:"Targets for a modern flame-retention burner (NORA): smoke 0, CO2 about 11.5–13%, O2 about 3–5%, CO under 50 ppm (ideally under 10), net stack 350–500°F, efficiency about 84–88% (82–90% acceptable; US analyzers report it on the oil's higher heating value). Check smoke first, then set air for the CO2.",
-   f:"High smoke: not enough air, poor atomization (low pressure, bad nozzle) or poor draft. High CO with low smoke: too little air or flame impingement.",src:["nora","oilsys","testoOil"],faults:[]},
+   f:"High smoke: not enough air, poor atomization (low pressure, bad nozzle) or poor draft. High CO with low smoke: too little air or flame impingement.",src:["nora","oilsys","testoOil","sieg"],faults:[]},
   tstat:{n:"Thermostat",s:"Calls for heat when the house is cool.",w:"",y:"",f:"",src:[],faults:[]},
   coalarm:{n:"CO alarm",s:"Warns the people in the house about carbon monoxide.",w:"A UL 2034 listed alarm: it must sound within 1 to 4 hours at 70 ppm and within 4 to 15 minutes at 400 ppm.",y:"",f:"A dead battery means no warning.",src:["ul2034"],faults:["coDead"]},
   house:{n:"House",s:"Where the heat goes.",w:"",y:"Colder outdoors means longer burner run times.",f:"",src:[],faults:[]}},
