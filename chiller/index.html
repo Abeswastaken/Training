@@ -1337,7 +1337,7 @@ ${zShade(122,212,96,5)}<rect x="62" y="184" width="8" height="24" fill="#5b6268"
 <g class="part" data-p="cdwp" tabindex="0">
  ${pipe("cdwS","M120 184 V442 H172",10,"#5a9bd4")}${pipe("cdwS2","M212 442 H238 V352 H262",10,"#5a9bd4")}
  ${zShade(192,464,26,4)}${motorV(192,400,418,11)}<circle class="hl" cx="192" cy="442" r="20" fill="url(#r_blueV)" stroke="#16314f"/><circle cx="192" cy="442" r="8" fill="#2a2f33"/><g id="${p}cdwImp"><path d="M192 434 V450 M184 442 H200" stroke="#9aa3aa" stroke-width="2.5"/></g>
- <text class="lblS" x="192" y="467" text-anchor="middle">Condenser water pump</text></g>
+ <text class="lblS wiH" x="192" y="467" text-anchor="middle">Condenser water pump</text></g>
 <g class="part" data-p="strainer" tabindex="0"><rect class="hl" x="128" y="400" width="18" height="26" rx="3" fill="url(#zBrass)" stroke="#6b5200"/><rect x="132" y="406" width="10" height="16" fill="url(#zGrille)"/><rect id="${p}strDirt" x="132" y="410" width="10" height="12" fill="#5b4a2f" opacity="0"/></g>
 <g class="part" data-p="cond" tabindex="0">${pipe("cdwR","M262 324 H226 V84 H206",10,"#d9824a")}<path class="hl" d="M262 324 H226 V84" fill="none" stroke="transparent" stroke-width="12"/></g>
 <!-- cooling tower -->
@@ -1392,7 +1392,7 @@ ${zShade(122,212,96,5)}<rect x="62" y="184" width="8" height="24" fill="#5b6268"
 <!-- chilled water piping and air handler -->
 <g class="part" data-p="chwp" tabindex="0">${pipe("chwS","M516 416 H560 V446 H594",10,"#2f6fd6")}${pipe("chwS2","M634 446 H770 V186",10,"#2f6fd6")}
  ${zShade(614,468,26,4)}${motorV(614,406,422,11)}<circle class="hl" cx="614" cy="446" r="20" fill="url(#r_blueV)" stroke="#16314f"/><circle cx="614" cy="446" r="8" fill="#2a2f33"/><g id="${p}chwImp"><path d="M614 438 V454 M606 446 H622" stroke="#9aa3aa" stroke-width="2.5"/></g>
- <text class="lblS" x="700" y="436" text-anchor="middle">Chilled water pump</text></g>
+ <text class="lblS wiH" x="700" y="436" text-anchor="middle">Chilled water pump</text></g>
 <g class="part" data-p="fs" tabindex="0"><rect class="hl" x="522" y="384" width="12" height="10" fill="#c9ccce" stroke="#444"/><path d="M528 394 v4" stroke="#444" stroke-width="2"/><circle id="${p}fsL" cx="528" cy="379" r="3" fill="var(--ok)"/></g>
 <g class="part" data-p="ahu" tabindex="0">${pipe("chwR","M716 70 H660 V398 H516",10,"#7a5cd0")}
  ${zShade(738,210,58,4)}<path d="M680 56 L688 50 H798 L790 56 Z" fill="url(#r_cabT)"/><path d="M790 56 L798 50 V200 L790 206 Z" fill="url(#r_cabS)"/><rect class="hl" x="680" y="56" width="110" height="150" rx="4" fill="url(#zCab)" stroke="#5f686d"/><rect x="700" y="70" width="34" height="120" fill="url(#zFins)" stroke="#5f686d"/>
@@ -1400,7 +1400,7 @@ ${zShade(122,212,96,5)}<rect x="62" y="184" width="8" height="24" fill="#5b6268"
  <path id="${p}airIn" d="M684 150 H700" stroke="var(--air-warm)" stroke-width="3" marker-end="url(#zArrow)"/><path id="${p}airOut" d="M740 160 H786" stroke="var(--air-cool)" stroke-width="3" marker-end="url(#zArrow)"/>
  <g transform="translate(770 236)"><path d="M-7 -6 v12 l7 -6 z M7 -6 v12 l-7 -6 z" fill="url(#zBrass)" stroke="#6b5200"/><path d="M0 0 H-12" stroke="#2a2f33" stroke-width="2"/><rect x="-26" y="-7" width="14" height="14" rx="2" fill="#2a2f33"/></g><text class="cht onm" x="735" y="202" text-anchor="middle">Air handler coil</text>
  <text class="val" id="${p}roomTxt" x="735" y="48" text-anchor="middle" font-size="11">Building 74°F</text></g>
-${[["tLC","180","300"],["tEC","176","372"],["tLCH","516","438"],["tECH","566","392"],["tSup","676","240"],["tRet","576","282"]].map(([id,x,y])=>`<text class="val" id="${p}${id}" x="${x}" y="${y}" font-size="10"></text>`).join("")}`}
+${[["tLC","180","300"],["tEC","176","372"],["tLCH","516","446"],["tECH","566","392"],["tSup","676","264"],["tRet","576","282"]].map(([id,x,y])=>`<text class="val wiH" id="${p}${id}" x="${x}" y="${y}" font-size="10"></text>`).join("")}`}
 
 const CHILL={id:"chill",p:"c_",name:"Chiller and cooling tower",svg:cSvg("c_"),lamps:CLAMP,txvOnly:[],
  sliders:[
