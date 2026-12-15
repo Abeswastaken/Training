@@ -384,7 +384,7 @@ const OIL={id:"oil",p:"o_",name:"Oil furnace",svg:oSvg("o_"),lamps:OLAMP,txvOnly
    const O2=lam>=1?20.9*(lam-1)/lam:0;S.o2=O2;S.co2=lam>=1?15.4*(1-O2/20.9):15.4*lam;
    let sm=Math.max(0,(1.27-lam)*22)+(P<120?(120-P)/9:0)+(F.nozzle?2.4:0)+Math.max(0,S.over)*60+(F.water?1:0);S.smoke=clamp(sm,0,9);
    S.co=6+Math.max(0,1.22-lam)*3800+S.smoke*18+(S.over>0?260:0)+(lam>1.9?(lam-1.9)*120:0);
-   S.net=440+(gph/GPH0-1)*260+S.soot*260+Math.max(0,lam-1.32)*300;
+   S.net=360+(gph/GPH0-1)*260+S.soot*260+Math.max(0,lam-1.32)*300;
    S.eff=clamp((100-(S.net/1.8)*(0.68/Math.max(1,21-S.o2)+0.007))*0.938-(S.co>200?1.5:0),40,92);   // Testo light-oil flue loss (A2 0.68, B 0.007), × LHV/HHV for a US-style reading
    if(S.smoke>2)S.soot=Math.min(1,S.soot+(S.smoke-2)*dt/9000);
   }else{S.o2=20.9;S.co2=0;S.co=0;S.smoke=0;S.net=Math.max(0,S.net-dt*3);S.eff=0}
