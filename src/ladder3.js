@@ -48,7 +48,7 @@ function p3Tick(dt){p3PowerShort();
   const pu=I/F;if(pu>1.15)M.heat+=(pu*pu-1.3225)*(pu<3?12:1)*dt;else M.heat=Math.max(0,M.heat-10*dt);
   if(M.heat>=200&&!motorOL[M.tag]){motorOL[M.tag]=true;M.heat=200;say(`${M.tag} overload tripped: its NC contact (95-96) opened and dropped the coil.`,"b");
    if(n===2)flashModal("Overload tripped: single phasing",`<p>${M.tag} lost a phase. A running motor keeps turning on two lines but draws about 1.73 times its normal current on them; a stopped motor just hums at locked-rotor current. The overload heaters saw the high current and opened the control circuit.</p><p>Find the open line before resetting: check volts line to line at the fuses and across each fuse.</p>`)}}
- if(CIRC[P3S.circ].motors<2){P3S.m[1].s=0;P3S.m[1].I=[0,0,0]}}
+ if(CIRC[P3S.circ].motors<2){P3S.m[1].s=0;P3S.m[1].I=[0,0,0];P3S.m[1].st="Stopped"}}
 function p3Short(ri){P3S.cfuse=true;shortRung=ri;say(`Control short on rung ${ri+1}: X1 straight to X2. The control transformer's secondary fuse blew.`,"b");
  flashModal("Control fuse blown",`<p>Rung ${ri+1} connects X1 straight to X2 with no coil or light in the path. The fuse on the transformer's X1 lead blew, so the whole control circuit is dead and every contactor dropped out.</p><p>Fix the short, then replace the control fuse in the panel on the right.</p>`)}
 // meter on the power circuit: phasors, line-to-line volts
@@ -91,7 +91,7 @@ function p3Render(){const sv=$("p3svg");if(!sv)return;const c=P3S.circ,col=PCOL[
   let g=`<circle cx="${cx}" cy="${cy}" r="36" fill="${run?"var(--hotf)":"var(--paper)"}" stroke="var(--ink)" stroke-width="3"/><text x="${cx}" y="${cy+7}" class="tg" style="font-size:20px">M</text>`;
   g+=`<g transform="rotate(${M.ang.toFixed(1)} ${cx} ${cy})"><line x1="${cx}" y1="${cy+36}" x2="${cx}" y2="${cy+24}" stroke="var(--ink)" stroke-width="4"/></g>`;
   if(run){const cw=M.s>0;g+=`<path d="${cw?`M${cx-30} ${cy+46} A44 44 0 0 0 ${cx+30} ${cy+46}`:`M${cx+30} ${cy+46} A44 44 0 0 1 ${cx-30} ${cy+46}`}" fill="none" stroke="var(--ok)" stroke-width="3" marker-end="url(#ah3)"/>`}
-  const tx=cx+56;g+=`<text x="${tx}" y="${cy-14}" class="tg" style="text-anchor:start;font-size:12px">${esc(M.tag)} · ${M.hp} hp · FLA ${fla(i)} A</text>`;
+  const tx=cx+56;g+=`<text x="${tx}" y="${cy-14}" class="tg" style="text-anchor:start;font-size:12px">${esc(M.tag)} · ${M.hp} hp · NEC table ${fla(i)} A</text>`;
   g+=txt(tx,cy+2,ol?"OVERLOAD TRIPPED":M.st,"start","tg"+(ol||/SINGLE/.test(M.st)?" bad":""));
   g+=txt(tx,cy+18,"Line amps: "+M.I.map((a,k)=>`L${k+1} ${a.toFixed(1)}`).join("  "),"start");
   g+=txt(tx,cy+34,run?(M.s>0?"Rotation: clockwise (forward)":"Rotation: counterclockwise (reverse)"):"Not turning","start");return g};
@@ -184,7 +184,7 @@ function p3Load(n,{R,put,br,set}){const pb=(r,i,k,tag)=>put(r,i,k,{tag});
   put(r2,0,"no",{tag:"M"});put(r2,7,"td",{tag:"TD1",secs:6});
   put(r3,0,"no",{tag:"M"});put(r3,1,"tdnc",{tag:"TD1"});put(r3,2,"nc",{tag:"D"});put(r3,7,"mcoil",{tag:"S"});
   put(r4,0,"no",{tag:"M"});put(r4,1,"tdno",{tag:"TD1"});put(r4,2,"nc",{tag:"S"});put(r4,7,"mcoil",{tag:"D"});
-  say("Example: wye-delta (star-delta) open-transition start on a 6-lead motor. START pulls in M and S: the windings are in wye, so each sees line voltage divided by 1.73 and the motor draws about one third of across-the-line starting current. After the timer, S drops out and D pulls in: delta, full voltage. S and D are interlocked with each other's NC contacts.")}
+  say("Example: wye-delta (star-delta) open-transition start on a 6-lead motor. START pulls in M and S: the windings are in wye, so each sees line voltage divided by 1.73 and the motor draws about one third of across-the-line starting current. After the timer, S drops out and D pulls in: delta, full voltage. S and D are interlocked with each other's NC contacts. Here the overload sits in the line ahead of the delta tap, so it carries line current and is set to the nameplate FLA; when it sits in the winding circuit (as in the wye-delta lesson) it is set to 58% of FLA.")}
  P3S.fuse=[false,false,false];P3S.cfuse=false;P3S.m.forEach(M=>{M.s=0;M.heat=0;M.I=[0,0,0]});$("volt").value=$("volt").value||"120";
  return true}
 const SVC3={
