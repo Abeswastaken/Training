@@ -145,7 +145,7 @@ ${zTstat(720,230,44,50,p+"tstatTxt",p+"tstatLamp","70")}
  <rect id="${p}hxBody" class="hl" x="196" y="126" width="188" height="92" rx="40" fill="#9aa1a8" stroke="var(--line)" stroke-width="1.4"/>
  <path d="M216 132 H364" stroke="rgba(255,255,255,.45)" stroke-width="4" stroke-linecap="round"/><path d="M216 212 H364" stroke="rgba(0,0,0,.22)" stroke-width="4" stroke-linecap="round"/>
  <rect id="${p}soot" x="206" y="150" width="168" height="50" rx="22" fill="#1e1e1e" opacity="0"/>
- <text class="valD" fill="#1d2327" id="${p}hxTxt" x="290" y="176" text-anchor="middle">HX 70°F</text>
+ <text class="valD" fill="#1d2327" id="${p}hxTxt" x="290" y="176" text-anchor="middle">Air at HX 70°F</text>
 </g>
 <!-- flue to the chimney, draft regulator -->
 <text class="valD" fill="#1d2327" id="${p}brTxt" x="410" y="122" font-size="9" text-anchor="end">Breech 0.00"</text>
@@ -443,7 +443,7 @@ const OIL={id:"oil",p:"o_",name:"Oil furnace",svg:oSvg("o_"),lamps:OLAMP,txvOnly
   if(S.coHouse<35)S.logs2.co=0;
   if(S.coHouse>=400){explode(sim,"co");return}
   if(S.Thx>=700){explode(sim,"melt");return}
-  if(S.Thx>=480&&!S.logs2.hx){S.logs2.hx=1;log(sim,`Heat exchanger at ${f0(S.Thx)}°F and climbing.`,"b")}
+  if(S.Thx>=480&&!S.logs2.hx){S.logs2.hx=1;log(sim,`Air around the heat exchanger at ${f0(S.Thx)}°F and climbing.`,"b")}
   if(S.dead)return;
  },
  light(){const S=this.S,sim=this;S.flame=true;S.ignDelay=0;
@@ -476,7 +476,7 @@ const OIL={id:"oil",p:"o_",name:"Oil furnace",svg:oSvg("o_"),lamps:OLAMP,txvOnly
   at(p+"vNeedle","transform",`rotate(${(S.vac/30*240).toFixed(0)} 52 330)`);txt(p+"vacTxt",`${S.vac.toFixed(1)}" Hg`);at(p+"vacTxt","fill",S.vac>6?"var(--bad)":"var(--ink)");
   txt(p+"cadTxt",S.cadR>=20000?"dark":`${f0(S.cadR)} Ω`);at(p+"cadTxt","fill",S.flame&&S.cadR>=1600?"var(--bad)":"var(--ink)");
   txt(p+"brTxt",`Breech ${S.breech.toFixed(3)}"`);txt(p+"ofTxt",`Overfire ${S.over>0?"+":""}${S.over.toFixed(3)}"`);at(p+"ofTxt","fill",S.over>-0.005?"#c0281c":"#1d2327");
-  txt(p+"hxTxt",`HX ${f0(S.Thx)}°F`);txt(p+"plTxt",`${f0(S.Tpl)}°F`);
+  txt(p+"hxTxt",`Air at HX ${f0(S.Thx)}°F`);txt(p+"plTxt",`${f0(S.Tpl)}°F`);
   const tl=S.tank/275;at(p+"oilLvl","height",(32*clamp(tl/0.73,0,1)).toFixed(1));at(p+"oilLvl","y",(452-32*clamp(tl/0.73,0,1)).toFixed(1));txt(p+"tankTxt",`${f0(S.tank)} gal`);
   // analyzer
   const on=S.flame;
