@@ -1091,6 +1091,10 @@ ${[156,324].map(x=>[160,420].map(y=>zScrew(x-2,y,2.2)).join("")).join("")}
  <text class="zl" x="240" y="300" text-anchor="middle"${hp?` id="${p}inName"`:""}>${hp?"Indoor coil":"Evaporator"}</text>
 </g>
 
+${hp?`<!-- true suction (S port to the accumulator and compressor), drawn before the vapor line so the vapor line passes in front of it on its way into the E port -->
+<path id="${p}pS" class="rpipe" d="M600 250 V238 H520 V380 H560" stroke="var(--r-suc)" stroke-width="8"/>
+<path id="${p}fS" class="rflow" d="M600 250 V238 H520 V380 H560"/>
+<path d="M561 232 V244 M579 232 V244" stroke="#000" stroke-opacity=".3" stroke-width="3"/>`:""}
 <!-- vapor / suction line -->
 <g class="part" data-p="suction" tabindex="0">
  <path class="ins" d="${vap}" stroke-width="15"/>
@@ -1198,9 +1202,6 @@ ${hp?hpExtras(p):""}
 function hpExtras(p){return `
 <!-- discharge (compressor to D) and true suction (S port to the accumulator and compressor) -->
 <path id="${p}pD2" class="rpipe" d="M600 300 V272" stroke="var(--r-dis)" stroke-width="7"/>
-<path d="M561 238 H579" stroke="#cdd3d7" stroke-width="16"/>
-<path id="${p}pS" class="rpipe" d="M600 250 V238 H520 V380 H560" stroke="var(--r-suc)" stroke-width="8"/>
-<path id="${p}fS" class="rflow" d="M600 250 V238 H520 V380 H560"/>
 <g class="part" data-p="accum" tabindex="0">
  <g filter="url(#zShadow)"><rect class="hl" x="508" y="262" width="24" height="58" rx="10" fill="url(#zGreen)" stroke="#12301a"/></g>
  <path d="M512 270 V312" stroke="rgba(255,255,255,.25)" stroke-width="3" stroke-linecap="round"/>
@@ -1216,7 +1217,7 @@ function hpExtras(p){return `
  <path id="${p}rvCup" d="M570 256 Q585 266 600 256" fill="none" stroke="#6fb3e8" stroke-width="2"/>
  <path d="M642 261 H648" stroke="#9aa3aa" stroke-width="2"/>
  <rect x="646" y="251" width="20" height="20" rx="3" fill="url(#zPlasticDk)" stroke="#000"/><circle id="${p}rvLamp" cx="656" cy="261" r="4" fill="var(--lamp-off)" stroke="#000" stroke-width=".6"/>
- <text class="zt" x="566" y="244" text-anchor="end">E</text><text class="zt" x="606" y="246">S</text><text class="zt" x="636" y="246">C</text><text class="zt" x="594" y="284" text-anchor="end">D</text>
+ <text class="zt" x="555" y="258" text-anchor="end">E</text><text class="zt" x="606" y="246">S</text><text class="zt" x="636" y="246">C</text><text class="zt" x="594" y="284" text-anchor="end">D</text>
  <text class="zt" x="650" y="244">REV. VALVE</text>
 </g>
 <g class="part" data-p="ometer" tabindex="0">${zHex(738,430,6)}<rect class="hl" x="740" y="425" width="12" height="10" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".6"/>${zHex(754,430,6)}<text class="zt" x="746" y="463" text-anchor="middle">PISTON</text></g>
