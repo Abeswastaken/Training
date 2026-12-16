@@ -1501,7 +1501,7 @@ const steps=[
   body:`<p>A pressure-enthalpy (P-H) chart is a map of everything a refrigerant can be.</p><ul><li><b>Up</b> is <b>pressure</b>. The scale is stretched (logarithmic) so low and high pressures both fit. Charts use <b>psia</b>, absolute pressure: gauge plus the atmosphere.</li><li><b>Across</b> is <b>enthalpy</b>: how much heat a pound of refrigerant holds, in Btu per pound. Moving right means the refrigerant picked up heat; moving left means it gave heat away.</li></ul><p>This one is for R-410A, drawn from property tables.</p>`,
   draw:()=>{const G=RF.std(n0,{iso:false,labels:false});return G.s+K.arrow("M640 300 V70","var(--brass)",3)+K.tag(632,64,"MORE PRESSURE",{a:"end",c:"v"})+K.arrow("M420 300 H630","var(--brass)",3)+K.tag(525,290,"MORE HEAT PER POUND",{c:"v"})}},
  {t:"The dome",
-  body:`<p>The curved line in the middle is the <b>saturation dome</b>.</p><ul><li>The <b>left side</b> (blue) is <b>saturated liquid</b>: liquid right at its boiling point.</li><li>The <b>right side</b> (red) is <b>saturated vapor</b>: vapor with the very last drop just boiled off.</li><li>Where they meet at the top is the <b>critical point</b>. Above it there's no boiling, so no refrigeration. For R-410A it's about 162°F and 711 psia.</li></ul><p>The width of the dome is the heat it takes to boil one pound at that pressure (the latent heat).</p>`,
+  body:`<p>The curved line in the middle is the <b>saturation dome</b>.</p><ul><li>The <b>left side</b> (blue) is <b>saturated liquid</b>: liquid right at its boiling point.</li><li>The <b>right side</b> (red) is <b>saturated vapor</b>: vapor with the very last drop just boiled off.</li><li>Where they meet at the top is the <b>critical point</b>. Above it there's no boiling, so no refrigeration. For R-410A it's about 160°F and 711 psia.</li></ul><p>The width of the dome is the heat it takes to boil one pound at that pressure (the latent heat).</p>`,
   math:`<p>Width of the dome at 40°F for R-410A: h<sub>g</sub> − h<sub>f</sub> = ${K.f1(RF.at(n0,40,"hg"))} − ${K.f1(RF.at(n0,40,"hf"))} = ${K.f1(RF.at(n0,40,"hg")-RF.at(n0,40,"hf"))} Btu/lb. That's the latent heat of vaporization at 40°F.</p>`,
   draw:()=>{const G=RF.std(n0,{iso:false,labels:false});const P40=RF.at(n0,40,"Pd");
    return G.s+K.tag(90,G.Y(450),"SATURATED LIQUID",{a:"start",fill:"#2f6fd6"})+K.arrow(`M200 ${G.Y(400)} L${G.X(RF.at(n0,100,"hf"))-4} ${G.Y(RF.at(n0,100,"Pb"))}`,"#2f6fd6",2)+K.tag(G.X(RF.at(n0,30,"hg"))+12,G.Y(RF.at(n0,30,"Pd")),"SATURATED VAPOR",{a:"start",fill:"#c0392b"})+K.tag(G.X(RF.at(n0,158,"hf")),G.Y(RF.at(n0,158,"Pb"))-14,"TOP: NEAR THE CRITICAL POINT",{c:"v"})
@@ -1561,6 +1561,7 @@ $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textConten
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
  L.tabs.forEach(t=>{const sc=document.createElement("section");sc.className="lsPanel";sc.id="tab-"+t.id;sc.hidden=true;sc.innerHTML=`<div id="tb-${t.id}"></div>`;$("lsMain").appendChild(sc)});
+ if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul>`;$("lsMain").appendChild(sc)}
  if(!L.tabs.some(t=>t.id===ST.tab))ST.tab=L.tabs[0].id}
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
@@ -1585,9 +1586,10 @@ document.addEventListener("click",e=>{const t=e.target;
  const d=t.closest("[data-ldot]");if(d){showStep(+d.dataset.ldot);return}
  if(t.id==="lsBack")showStep(ST.step-1);
  if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");window.scrollTo({top:0})}else showStep(ST.step+1)}
- if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("ls-theme",r.dataset.theme)}catch(_){}}});
+ if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(_){}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
 document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight")showStep(ST.step+1);if(e.key==="ArrowLeft")showStep(ST.step-1)});
-try{const t=localStorage.getItem("ls-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 if(!L.tabs)showStep(ST.step);showTab(ST.tab);
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

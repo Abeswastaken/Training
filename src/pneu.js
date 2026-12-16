@@ -289,7 +289,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b
   case "mOk":$("modal").hidden=true;break;
   case "drLoad":drillLoad(false);break;case "drCheck":drillCheck();break;case "drAns":drillLoad(true);break;
   case "tsStart":tsStart();break;case "tsSubmit":tsSubmit();break;case "tsGive":tsGive();break;
-  case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("wt-theme",r.dataset.theme)}catch(e){}break}
+  case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}break}
  }});
 document.addEventListener("keydown",e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if((e.key==="Delete"||e.key==="Backspace")&&sel){const l=links.find(x=>x.id===sel),p=byId(sel);if(l){snapshot();links=links.filter(x=>x!==l)}else if(p){snapshot();links=links.filter(x=>x.a.p!==p.id&&x.b.p!==p.id);parts=parts.filter(x=>x!==p);say(`Deleted ${p.label}.`)}sel=null;$("sheet").hidden=true;save();render()}if(e.key==="Escape"){pending=null;sel=null;$("sheet").hidden=true;render()}
  const f=document.activeElement;if(f&&svg.contains(f)&&(e.key==="Enter"||e.key===" ")){e.preventDefault();if(f.classList.contains("port"))portTap(f.dataset.p,f.dataset.t);else if(f.dataset.id){const p=byId(f.dataset.id);if(p)openSheet(p)}return}
@@ -322,12 +322,12 @@ const EX={
   const r=supply();const rm=A("room",760,300,"Office",{T:76,gain:4000});const ts=A("tstat",800,330,"Thermostat",{sp:74});const fc=A("fcoil",900,430,"Fan coil");
   const v=A("v2",560,470,"Cooling valve",{normal:"NC",spring:"9-13"});const ch=A("chiller",120,560,"Chiller",{Tb:46}),pu=A("pump",330,540,"Pump");
   L(ch,"S",pu,"IN");L(pu,"OUT",v,"W1");L(v,"W2",fc,"W1");L(fc,"W2",ch,"R",[{x:1050,y:740},{x:310,y:740}]);L(r,"OUT",ts,"M",[{x:560,y:200},{x:760,y:260}]);L(ts,"B",v,"A",[{x:858,y:500},{x:700,y:500}])}},
- raMix:{n:"RA thermostat, boiler, 3-way mixing valve (Fig. 2-11: failsafe bypass)",m:"Your book's Figure 2-11, HW boiler with an RA thermostat: the boiler pipes to the NC port, so it fails to bypass. Press Air off and watch the boiler port close.",f(){figBuild({eq:"boiler",valve:"mixing",act:"RA"},true)}},
+ raMix:{n:"RA thermostat, boiler, 3-way mixing valve (Fig. 2-11: failsafe bypass)",m:"The class textbook (Ch. 2), Figure 2-11: HW boiler with an RA thermostat: the boiler pipes to the NC port, so it fails to bypass. Press Air off and watch the boiler port close.",f(){figBuild({eq:"boiler",valve:"mixing",act:"RA"},true)}},
  raRev:{n:"RA thermostat + reversing relay: failsafe heat",m:"Same boiler and mixing valve, but the boiler is on the NO port (failsafe heat). An RA thermostat alone would run away, so a reversing relay (16 − input) flips its signal. Air off: the valve fails to heat.",f(){
   figBuild({eq:"boiler",valve:"mixing",act:"DA"},true);const ts=parts.find(p=>p.type==="tstat");ts.st.act="RA";const v=parts.find(p=>p.type==="v3");
   links=links.filter(l=>!(l.k==="air"&&(l.a.p===ts.id&&l.a.t==="B"||l.b.p===ts.id&&l.b.t==="B")));const rv=A("rev",ts.x-140,ts.y+150,"Reversing relay");const prv=parts.find(p=>p.type==="prv");
   L(prv,"OUT",rv,"M");L(ts,"B",rv,"P");L(rv,"B",v,"A")}},
- reset:{n:"Boiler outdoor reset + warm weather shutdown",m:"An outdoor transmitter resets the hot water setpoint on a dual-input receiver-controller (0°F outdoor: 180°F water; 60°F: 130°F). The RC (reverse acting) drives the mixing valve; the boiler is on the NC port, so it fails to bypass (book Fig. 2-11, boiler + RA). A PE switch on the outdoor signal stops the pump and boiler in warm weather (its R-B contact opens as the outdoor signal rises). Slide Outdoor and watch the setpoint move.",f(){
+ reset:{n:"Boiler outdoor reset + warm weather shutdown",m:"An outdoor transmitter resets the hot water setpoint on a dual-input receiver-controller (0°F outdoor: 180°F water; 60°F: 130°F). The RC (reverse acting) drives the mixing valve; the boiler is on the NC port, so it fails to bypass (class textbook Ch. 2, Fig. 2-11, boiler + RA). A PE switch on the outdoor signal stops the pump and boiler in warm weather (its R-B contact opens as the outdoor signal rises). Slide Outdoor and watch the setpoint move.",f(){
   const r=supply();const rm=A("room",980,560,"Building",{T:68,loss:600,gain:3000});const fc=A("baseboard",1080,700,"Baseboard");const fc2=A("baseboard",1080,640,"Baseboard 2");
   const bo=A("boiler",120,560,"Boiler",{hoa:"auto",Tb:175});const v=A("v3",330,494,"Mixing valve",{body:"mixing",spring:"3-7"});const pu=A("pump",520,544,"Pump",{hoa:"auto"});const xw=A("xwell",680,538,"Supply water transmitter");const tr=A("tee",365,700,"Bypass tee",{up:true});
   L(bo,"S",v,"NC");L(v,"COM",pu,"IN");L(pu,"OUT",xw,"W1");L(xw,"W2",fc2,"W1");L(fc2,"W2",fc,"W2");L(fc,"W1",tr,"B",[{x:1040,y:810},{x:600,y:810}]);L(tr,"A",bo,"R");L(tr,"C",v,"NO");
@@ -367,7 +367,7 @@ const EX={
 function loadEx(k){snapshot();reset();const e=EX[k]||EX.heat;if(EX[k])$("exSel").value=k;Tout=e.oa??30;$("outT").value=Tout;$("outTv").textContent=Tout+"°F";e.f();settle();say((EX[k]||EX.heat).m);save();render();$("checkOut").innerHTML=""}
 function settle(){for(let i=0;i<40;i++)tick(3)}
 
-/* ---------- valve piping drill: the book's Figures 2-11 (mixing) and 2-12 (diverting) ---------- */
+/* ---------- valve piping drill: the class textbook's (Ch. 2) Figures 2-11 (mixing) and 2-12 (diverting) ---------- */
 const EQN={conv:"HW converter",boiler:"HW boiler",chiller:"CW chiller",hwcoil:"HW coil",cwcoil:"CW coil"};
 const FIGS=[];["mixing","diverting"].forEach(v=>["conv","boiler","chiller","hwcoil","cwcoil"].forEach(eq=>["DA","RA"].forEach(act=>FIGS.push({eq,valve:v,act}))));
 const heatingEq=eq=>eq==="conv"||eq==="boiler"||eq==="hwcoil";
@@ -524,7 +524,7 @@ function frame(now){try{const dt=Math.min(0.25,(now-last)/1000);last=now;acc+=dt
 
 /* ---------- start ---------- */
 speed=+$("speed").value||1;zoom=innerWidth<700?0.7:innerWidth<1100?0.7:0.9;applyZoom();
-try{const t=localStorage.getItem("wt-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 renderPalette();
 $("exSel").innerHTML=Object.entries(EX).map(([k,e])=>`<option value="${k}">${esc(e.n)}</option>`).join("");
 $("figList").innerHTML=FIGS.map((f,i)=>`<button class="btn sm" data-fig="${i}">2-${f.valve==="mixing"?11:12} · ${EQN[f.eq]} · ${f.act} → ${failsafeOf(f)}</button>`).join("");
@@ -562,4 +562,8 @@ document.addEventListener("click",e=>{const id=e.target.id;
  else if(id==="feedback"){$("fbStatus").textContent="";refreshFb();$("fb").hidden=false;$("fbMsg").focus()}
  else if(id==="fbCancel")$("fb").hidden=true;else if(id==="fbSend")sendFb()});
 {let seen=null;try{seen=localStorage.getItem("pn-disc")}catch(_){}if(seen!==DISC_VER)$("disc").hidden=false}
+/* Escape closes the Feedback and message boxes, and the About box once the disclaimer has been accepted */
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;let ok=null;try{ok=localStorage.getItem("pn-disc")}catch(_){}
+ for(const id of ["fb","modal"])if(!$(id).hidden){$(id).hidden=true;e.stopImmediatePropagation();return}
+ if(!$("disc").hidden&&ok===DISC_VER){$("disc").hidden=true;e.stopImmediatePropagation()}},true);
 })();

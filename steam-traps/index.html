@@ -1925,7 +1925,7 @@ const CSS=`.taT{font:600 14px var(--display,"Barlow Condensed"),sans-serif;lette
 .taPC ul{margin:4px 0 0;padding-left:18px;font-size:14px}.taPC h4{margin:0}.taKey{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);padding:6px 10px}
 .taKey i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .taTbl{width:100%;border-collapse:collapse;font-size:13.5px}.taTbl th,.taTbl td{border-bottom:1px solid var(--panel-edge,#ccd);padding:6px 8px;text-align:left;vertical-align:top}.taTbl th{font:600 12px var(--display,sans-serif);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.taWrap{overflow-x:auto}.taG{color:var(--ok,#1e9a4a);font-weight:600}.taP{color:var(--bad,#c0392b);font-weight:600}`;
+.taWrap{overflow-x:auto}.taG{color:var(--ok,#1e9a4a);font-weight:600}.taP{color:var(--bad,#c0392b);font-weight:600}@media (max-width:600px){.taT{font-size:21px;letter-spacing:.02em}.taB{font-size:19px;letter-spacing:.04em}}`;
 const srcList=keys=>`<ul class="lsSrc">${keys.map(k=>`<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${SRC[k][0]}</a></li>`).join("")}</ul>`;
 /* ---------- Cutaways ---------- */
 let V={k:"ib",play:true,spd:1,lab:true,s:0,p:0,t:0},raf=0,last=0,acc=0;
@@ -2037,6 +2037,7 @@ $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textConten
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
  L.tabs.forEach(t=>{const sc=document.createElement("section");sc.className="lsPanel";sc.id="tab-"+t.id;sc.hidden=true;sc.innerHTML=`<div id="tb-${t.id}"></div>`;$("lsMain").appendChild(sc)});
+ if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul>`;$("lsMain").appendChild(sc)}
  if(!L.tabs.some(t=>t.id===ST.tab))ST.tab=L.tabs[0].id}
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
@@ -2061,9 +2062,10 @@ document.addEventListener("click",e=>{const t=e.target;
  const d=t.closest("[data-ldot]");if(d){showStep(+d.dataset.ldot);return}
  if(t.id==="lsBack")showStep(ST.step-1);
  if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");window.scrollTo({top:0})}else showStep(ST.step+1)}
- if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("ls-theme",r.dataset.theme)}catch(_){}}});
+ if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(_){}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
 document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight")showStep(ST.step+1);if(e.key==="ArrowLeft")showStep(ST.step-1)});
-try{const t=localStorage.getItem("ls-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 if(!L.tabs)showStep(ST.step);showTab(ST.tab);
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

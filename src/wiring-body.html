@@ -17,7 +17,7 @@
   <aside class="side">
     <div class="group"><h3>How to</h3><p class="note">Tap a part below to add it, then drag it anywhere. Tap one terminal, then another, to run a wire. Tap a wire to select it (delete, recolor, or drag its round handles to reroute it; the small dots add a bend). Tap a part to operate it, replace it, or delete it.</p></div>
     <div class="group"><h3>Wire color</h3><div class="colors" id="colors"></div><button class="btn red" id="delSel" hidden>Delete selected wire</button> <button class="btn" id="resetRoute" hidden>Reset route</button></div>
-    <div class="group" id="palette"></div>
+    <details class="partsBox" id="partsBox" open><summary>Parts</summary><div class="group" id="palette"></div></details>
   </aside>
   <div class="mainCol">
     <div class="boardWrap" id="boardWrap">

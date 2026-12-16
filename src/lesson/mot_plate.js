@@ -19,7 +19,7 @@ const tbox=(x,y,high,o={})=>{let s=`<rect x="${x}" y="${y}" width="300" height="
  const link=(a,b,c="var(--brass)")=>{const A=pt(a),B=pt(b);return `<path d="M${A[0]} ${A[1]} L${B[0]} ${B[1]}" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`};
  if(high){s+=link(4,7)+link(5,8)+link(6,9)}else{s+=link(1,7)+link(2,8)+link(3,9)+link(4,5)+link(5,6)}
  Object.keys(P).forEach(k=>{const [a,b]=pt(k);s+=`<circle cx="${a}" cy="${b}" r="13" fill="#e9ecee" stroke="#59636a" stroke-width="1.5"/><text x="${a}" y="${b+5}" class="lsGn" style="font-size:13px;font-weight:600">${k}</text>`});
- ["L1","L2","L3"].forEach((n,i)=>{const [a,b]=pt(i+1);s+=MK.wire(`M${a} ${b-14} V${y+42}`,MK.COLS[n],3)+K.txt(a+16,y+50,n,{a:"start",fill:MK.COLS[n]})});
+ ["L1","L2","L3"].forEach((n,i)=>{const [a,b]=pt(i+1);s+=MK.wire(`M${a} ${b-14} V${y+42}`,MK.COLS[n],3)+K.txt(a+16,y+50,n,{a:"start"})});
  return s};
 const steps=[
  {t:"The nameplate is the motor's data sheet",

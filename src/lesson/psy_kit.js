@@ -25,7 +25,7 @@ PK.damper=(x,y1,y2,open,o={})=>{const n=o.n||5,len=(y2-y1)/n,ang=(1-open)*82*(o.
   for(let i=0;i<n;i++){const cx=y1+len*(i+0.5);s+=`<g transform="translate(${cx} ${x}) rotate(${90-ang+ (i%2?2*ang-180:0)})"><rect x="${-len/2+1}" y="-2.5" width="${len-2}" height="5" rx="2" fill="url(#zAlu)" stroke="#2a2f33" stroke-width=".8"/></g><circle cx="${cx}" cy="${x}" r="2.4" fill="#2a2f33"/>`}
   return s}
  s+=`<rect x="${x-5}" y="${y1}" width="10" height="${y2-y1}" fill="#5f686d" stroke="#2a2f33"/>`;
- for(let i=0;i<n;i++){const cy=y1+len*(i+0.5);s+=`<g transform="translate(${x} ${cy}) rotate(${(i%2?-1:1)*ang})"><rect x="-2.5" y="${-len/2+1}" width="5" height="${len-2}" rx="2" fill="url(#zAlu)" stroke="#2a2f33" stroke-width=".8"/></g><circle cx="${x}" cy="${cy}" r="2.4" fill="#2a2f33"/>`}
+ for(let i=0;i<n;i++){const cy=y1+len*(i+0.5);s+=`<g transform="translate(${x} ${cy}) rotate(${(i%2?-1:1)*(90-ang)})"><rect x="-2.5" y="${-len/2+1}" width="5" height="${len-2}" rx="2" fill="url(#zAlu)" stroke="#2a2f33" stroke-width=".8"/></g><circle cx="${x}" cy="${cy}" r="2.4" fill="#2a2f33"/>`}
  return s};
 /* actuator box with a crank arm */
 const act=(x,y)=>`<rect x="${x-17}" y="${y-11}" width="34" height="22" rx="3" fill="#e2a614" stroke="#6b4e00"/><rect x="${x-12}" y="${y-6}" width="14" height="12" rx="2" fill="#2a2f33"/><circle cx="${x+9}" cy="${y}" r="3.4" fill="#2a2f33"/>`;

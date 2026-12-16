@@ -27,7 +27,7 @@ const PSRC={
  imd:["Industrial Monitor Direct: 3-way valve selection, mixing vs diverting","https://industrialmonitordirect.com/blogs/knowledgebase/3-way-valve-selection-mixing-vs-diverting-applications"],
  emAhu:["The Engineering Mindset: air handling units explained (dampers, coils, fans)","https://theengineeringmindset.com/air-handling-units-explained/"],
  emVav:["The Engineering Mindset: variable air volume (VAV) boxes","https://theengineeringmindset.com/variable-air-volume/"],
- book:["Class textbook, Chapter 2 Control Valves, Figures 2-11 and 2-12: three-way mixing and diverting valve piping guides (thermostat action and failsafe)",""]
+ book:["The class textbook (Ch. 2, Control Valves), Figures 2-11 and 2-12: three-way mixing and diverting valve piping guides (thermostat action and failsafe)",""]
 };
 /* s: one line. w: what it is and how it works. y: normal values. f: how it fails. src: sources */
 const CARD={

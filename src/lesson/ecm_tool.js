@@ -10,6 +10,7 @@ const SRC={
  bx:["Bard W18AA-A manual: Troubleshooting GE X13-series ECM 2.3","https://www.manualslib.com/manual/1369481/Bard-W18aa-A.html?page=23"],
  bg:["Bard C24H1-A manual: Troubleshooting GE ECM (symptom table)","https://www.manualslib.com/manual/1128897/Bard-C24h1-A.html?page=24"],
  bg2:["Bard C24H1-A manual: GE ECM motor (winding) check and moisture","https://www.manualslib.com/manual/1128897/Bard-C24h1-A.html?page=25"],
+ ast2:["AC Service Tech: 6 reasons why a furnace blower won't shut off (an ECM that keeps running: the module may be at fault)","https://www.acservicetech.com/post/6-reasons-why-a-furnace-blower-fan-motor-won-t-shut-off"],
  act:["AC Service Tech: ECM troubleshooting for constant torque (X13) motors","https://www.acservicetech.com/post/ecm-fan-motor-troubleshooting-for-constant-torque-motors-x-13-and-broad-ocean"],
  rg:["Regal Rexnord (Genteq): how to diagnose constant torque ECM motors (9-terminal plug, line voltage within ±10%, 24 VAC C to the tap)","https://www.regalrexnord.com/-/media/project/rglb/regalbeloit/files/motor-mastery-university-training/motor-minute/how-to-diagnose-constant-torque-ecm-motors.pdf"],
  ln:["Lennox 507832-01 ECM blower control module kit: wait 5 minutes, pins to end plate over 100 kΩ, pins match within an ohm, connectors between 4 and 8 o'clock, drip loop","https://www.lennox.com/dA/e06aed6e2b/507832-01.pdf"],
@@ -133,20 +134,25 @@ const SYM=[
  ["Hunts or puffs at high airflow","Too much restriction: try with the filter out or a panel off; clear the restriction or lower the max airflow","bg"],
  ["Wrong speed","Wrong tap, wrong programming, or the board's command","uh"],
  ["Stuck at low (or high) airflow","Check low-voltage wiring and delay settings; R missing at the motor (variable speed; Bard table, typical)","bg"],
- ["Won't shut off","Leakage current from the controls into G, Y or W (triac thermostat or solid-state relay; Bard table, typical)","bg"],
+ ["Won't shut off","Failed module (AC Service Tech). A control that leaks a little current into G, Y or W, such as a triac thermostat or solid-state relay (Bard table; typical, check the motor maker's chart)","bg"],
  ["Noisy, growls, vibrates","Bearings, wheel balance or mounting; air noise from high static or loose panels","uh"]];
 const ACT=[["spin","Spin the wheel by hand (power off)"],["line","Line voltage at the power plug"],["tap","24 V: C to each tap, fan call on"],["look","Look at the plugs, harness and module"],["wind","Winding test (power off 5 min, module off)"],["sp","Total external static pressure"]];
 const OKS={spin:"Turns freely and coasts.",line:"238 V at the power plug.",tap:"24.6 VAC from C to tap 1. 0 V on taps 2 to 5.",look:"Plugs point down, drip loops in place, no water marks, no burnt smell.",wind:"1–2, 2–3 and 1–3 read low and match (6.2 Ω each, example). Every lead to the shell: OL (open, well over 100 kΩ).",sp:"0.48 in. w.c. (example)."};
 const CASES=[
- {k:"line",t:"Nothing happens on a fan call. No hum, no click.",causes:"line",r:{line:"0 V at the power plug. 24 V is fine at the board.",tap:"24.5 VAC from C to tap 1 on a fan call."},why:"The 24 V call is there but the motor has no line voltage, so the fault is upstream: breaker, fuse, door switch or the power harness. The motor isn't proven bad.",src:["uh","act"]},
- {k:"call",t:"Fan doesn't run on a fan call. Heating and cooling equipment otherwise powered.",causes:"call",r:{tap:"0 V from C to every tap (1 to 5) with the fan called."},why:"No 24 V on any tap means there is no call for the motor. Look at the thermostat, the board's output and the low-voltage wiring, not the motor.",src:["act","bx"]},
- {k:"module",t:"Fan call, the motor doesn't turn. Faint burnt smell at the motor.",causes:"module",r:{look:"Plugs down, drip loops OK. A burnt smell from the module; a bulged capacitor is visible through the vents."},why:"Line voltage and the 24 V call are both there and the wheel turns free. The windings test good (low, matching, open to the shell), so the module failed. Most X13 modules aren't sold separately: the motor and module are replaced and programmed for the unit.",src:["act","uh","bx"]},
+ {k:"line",x13:1,t:"Nothing happens on a fan call. No hum, no click.",causes:"line",r:{line:"0 V at the power plug. 24 V is fine at the board.",tap:"24.5 VAC from C to tap 1 on a fan call."},why:"The 24 V call is there but the motor has no line voltage, so the fault is upstream: breaker, fuse, door switch or the power harness. The motor isn't proven bad.",src:["uh","act"]},
+ {k:"call",x13:1,t:"Fan doesn't run on a fan call. Heating and cooling equipment otherwise powered.",causes:"call",r:{tap:"0 V from C to every tap (1 to 5) with the fan called."},why:"No 24 V on any tap means there is no call for the motor. Look at the thermostat, the board's output and the low-voltage wiring, not the motor.",src:["act","bx"]},
+ {k:"module",x13:1,t:"Fan call, the motor doesn't turn. Faint burnt smell at the motor.",causes:"module",r:{look:"Plugs down, drip loops OK. A burnt smell from the module; a bulged capacitor is visible through the vents."},why:"Line voltage and the 24 V call are both there and the wheel turns free. The windings test good (low, matching, open to the shell), so the module failed. Most X13 modules aren't sold separately: the motor and module are replaced and programmed for the unit.",src:["act","uh","bx"]},
  {k:"winding",t:"Fan call, motor doesn't run. Breaker held.",causes:"winding",r:{wind:"1–2: 6.2 Ω, 1–3: 6.3 Ω, 2–3: 6.2 Ω, but lead 2 to the shell reads 1.8 kΩ (example)."},why:"A winding to the shell must read more than 100 kΩ. 1.8 kΩ means a winding is leaking to ground, so the motor is condemned (a new module won't fix it).",src:["bg2","uh"]},
  {k:"seized",t:"Motor hums and rocks on a call but never comes up to speed.",causes:"seized",r:{spin:"The wheel is very stiff and grinds. With the wheel off the shaft is still tight."},why:"Power and call are fine but the shaft won't turn freely: a seized bearing. With the shaft tight and the wheel off, the motor is condemned.",src:["uh","bg"]},
  {k:"static",t:"Variable-speed air handler: loud and puffing on high, customer says the bill went up.",causes:"static",r:{sp:"1.15 in. w.c. Filter is caked. Pull the filter: it drops to 0.62 in. w.c. and the puffing stops (example).",tap:"Variable-speed motor: no speed taps. 24.4 VAC R to C at the motor; G and Y signals present on the call (example)."},why:"Too much restriction. A constant-airflow ECM speeds up to hold airflow, so it gets loud and draws more watts, and high static over about 1 in. w.c. shortens ECM life. Fix the filter or duct, don't replace the motor.",src:["bg","pnnl"]},
- {k:"tap",t:"Constant-torque furnace: low airflow in heat, high temperature rise.",causes:"tap",r:{tap:"On a heat call 24 VAC is on tap 1 (the low fan-only tap). The board's heat output wire is landed on the wrong tap."},why:"An X13's speed is set by which tap gets 24 V. Here heat is landed on the low tap. Move it to the tap the manufacturer specifies and check the temperature rise.",src:["uh","uhw","bx"]},
+ {k:"tap",x13:1,t:"Constant-torque furnace: low airflow in heat, high temperature rise.",causes:"tap",r:{tap:"On a heat call 24 VAC is on tap 1 (the low fan-only tap). The board's heat output wire is landed on the wrong tap."},why:"An X13's speed is set by which tap gets 24 V. Here heat is landed on the low tap. Move it to the tap the manufacturer specifies and check the temperature rise.",src:["uh","uhw","bx"]},
  {k:"wet",t:"Motor dead after the AC season. Rust streaks down the side of the blower.",causes:"wet",r:{look:"Both plugs point straight up, no drip loop. Water marks run down the harness into the module. Condensate pan above is overflowing."},why:"Water ran down the harness into the module. Replace the motor, mount it with the plugs between 4 and 8 o'clock with drip loops, and fix the water source.",src:["bg2","bg"]}];
 const CAUSES=[["line","No line voltage at the motor (upstream)"],["call","No 24 V call reaching the motor"],["module","Failed control module"],["winding","Failed motor: winding to ground"],["seized","Seized bearing"],["static","High static (restriction)"],["tap","Wrong speed tap"],["wet","Water got into the module"]];
+/* what would prove each cause: shown when that cause is picked and it's wrong */
+const HINT={line:"No line voltage would read 0 V at the power plug. What does yours read?",call:"No call would read 0 V on every tap (or no G, Y, W signal on a variable-speed motor). Check the low voltage at the motor.",
+ module:"A failed module is the answer only after line voltage and the call are proven and the windings test good.",winding:"A bad winding shows in the winding test: open, unequal, or under 100 kΩ to the shell.",
+ seized:"A seized bearing shows when you spin the wheel by hand with the power off.",static:"A restriction shows as high total external static pressure.",
+ tap:"A wrong tap shows as 24 V on a tap that doesn't match the call.",wet:"Water damage shows when you look at the plugs, the harness and the module."};
 let TS={i:0,done:{}};
 function mountTrouble(el){
  el.innerHTML=`${css()}<div class="eaGrid two">
@@ -159,21 +165,23 @@ function mountTrouble(el){
   <li><b>Windings good:</b> module. <b>Open, unequal or under 100 kΩ to the shell:</b> motor.</li></ol>
   <details><summary>Sources</summary>${srcList(["uh","act","bx","bg","bg2"])}</details></div>
  <div class="group"><h3>Symptoms</h3><table class="lsTbl"><tr><th>Symptom</th><th>Likely causes</th></tr>${SYM.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>
-  <details><summary>Sources</summary>${srcList(["uh","cm","bg"])}</details></div></div>
+  <details><summary>Sources</summary>${srcList(["uh","cm","bg","ast2"])}</details></div></div>
  <div class="group" style="margin-top:12px"><h3>Service calls</h3><p class="note">Pick a call, take readings in any order, then name the cause. Readings marked "example" are made-up but realistic values.</p>
   <div class="btns" id="eaCases">${CASES.map((c,i)=>`<button class="btn" data-case="${i}">Call ${i+1}</button>`).join("")}</div>
-  <div class="lsSee" style="margin-top:10px"><div class="drawing">${box("eaT","The blower motor on this call","50 30 750 380")}<p class="note">The drawing shows the plugs of a variable-speed motor. On an X13 call, read the plug as the single 9-terminal plug.</p></div>
+  <div class="lsSee" style="margin-top:10px"><div class="drawing">${box("eaT","The blower motor on this call","50 30 750 380")}<p class="note" id="eaTn"></p></div>
   <div class="lsSide"><div class="group"><h3 id="eaCt"></h3><p id="eaCs"></p></div><div class="group"><h3>Checks</h3><div class="eaAct">${ACT.map(a=>`<button class="btn" data-act="${a[0]}">${a[1]}</button>`).join("")}</div></div>
    <div class="group eaLog" id="eaLog"></div>
    <div class="group"><label class="lsPick">What's causing it? <select id="eaPick"><option value="">Choose...</option>${CAUSES.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("")}</select></label><div class="btns"><button class="btn blue" id="eaChk">Check</button></div><div id="eaRes"></div></div></div></div></div>`;
  el.addEventListener("click",e=>{const c=e.target.closest("[data-case]");if(c){setCase(+c.dataset.case);return}
   const a=e.target.closest("[data-act]");if(a){TS.done[a.dataset.act]=1;logCase();return}
   if(e.target.id==="eaChk"){const v=$("eaPick").value,C=CASES[TS.i],r=$("eaRes");if(!v){r.innerHTML=`<p class="note">Pick a cause first.</p>`;return}
-   r.innerHTML=v===C.causes?`<p class="lsRes ok"><b>Right.</b> ${C.why}</p><details><summary>Sources</summary>${srcList(C.src)}</details>`:`<p class="lsRes no"><b>Not this one.</b> Take more readings: work through power, call, then module or motor.</p>`}});
+   const proven=TS.done.line&&TS.done.tap;
+   r.innerHTML=v===C.causes?(proven?`<p class="lsRes ok"><b>Right.</b> ${C.why}</p><details><summary>Sources</summary>${srcList(C.src)}</details>`:`<p class="note"><b>You guessed it.</b> Take the readings to confirm: at least line voltage at the power plug and the 24 V call at the motor.</p>`):`<p class="lsRes no"><b>Not this one.</b> ${HINT[v]} Work through power, call, then module or motor.</p>`}});
  setCase(0)}
 function setCase(i){TS={i,done:{}};const C=CASES[i];document.querySelectorAll("[data-case]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.case===i));
  $("eaCt").textContent=`Call ${i+1}`;$("eaCs").textContent=C.t;$("eaPick").value="";$("eaRes").innerHTML="";
- $("eaT").innerHTML=EA.motor({p:"eaS",lab:false,run:false,wet:C.k==="wet"});logCase()}
+ $("eaT").innerHTML=EA.motor({p:"eaS",lab:false,run:false,wet:C.k==="wet",x13:!!C.x13});
+ $("eaTn").textContent=C.x13?"Constant-torque (X13) motor: one 9-terminal plug carries line voltage (L, N, ground) and the 24 VAC speed taps (C, 1 to 5).":"Variable-speed motor: a separate power plug and control plug.";logCase()}
 function logCase(){const C=CASES[TS.i];const ks=ACT.filter(a=>TS.done[a[0]]);
  $("eaLog").innerHTML=`<h3>Your readings</h3>`+(ks.length?ks.map(a=>`<p><b>${a[1]}:</b> ${C.r[a[0]]||OKS[a[0]]}</p>`).join(""):`<p class="note" style="border:0;background:none;padding:0">No readings yet.</p>`);
  document.querySelectorAll("[data-act]").forEach(b=>b.setAttribute("aria-pressed",!!TS.done[b.dataset.act]))}

@@ -51,10 +51,11 @@ EA.motor=(o={})=>{const cy=200,r=100,sp=o.spin||0,H=k=>o.hl===k;let s=EA.defs("e
   `<rect x="${x+6}" y="${(up?y-4:y+14)}" width="${w-12}" height="2.5" rx="1" fill="#6a7277" opacity=".55"/>`};
  const W=o.wet,pY=W?cy-r-20:cy+r-14,cY=W?cy-r-24:cy+r-14,pH=W?26:30,cH=W?30:34;
  const pwBox=W?[501,cy-r-26,44,26]:[501,cy+r-2,44,24],ctBox=W?[563,cy-r-30,64,30]:[563,cy+r-2,64,28];
- const pw=`<g class="part" data-p="power">${mated(498,pY,50,pH,W)}${EA.hl(H("power"),`<rect x="${pwBox[0]}" y="${pwBox[1]}" width="${pwBox[2]}" height="${pwBox[3]}" rx="3"/>`)}</g>`;
- const ct=`<g class="part" data-p="control">${mated(560,cY,70,cH,W)}${EA.hl(H("control"),`<rect x="${ctBox[0]}" y="${ctBox[1]}" width="${ctBox[2]}" height="${ctBox[3]}" rx="3"/>`)}</g>`;
+ const X=o.x13&&!W;
+ const pw=X?`<g class="part" data-p="power">${mated(510,cY,112,cH,false)}${EA.hl(H("power"),`<rect x="513" y="${cy+r-2}" width="106" height="28" rx="3"/>`)}</g>`:`<g class="part" data-p="power">${mated(498,pY,50,pH,W)}${EA.hl(H("power"),`<rect x="${pwBox[0]}" y="${pwBox[1]}" width="${pwBox[2]}" height="${pwBox[3]}" rx="3"/>`)}</g>`;
+ const ct=X?"":`<g class="part" data-p="control">${mated(560,cY,70,cH,W)}${EA.hl(H("control"),`<rect x="${ctBox[0]}" y="${ctBox[1]}" width="${ctBox[2]}" height="${ctBox[3]}" rx="3"/>`)}</g>`;
  /* harnesses: right install: down out of the plug, a drip loop, then up to the unit's board. Wet install: straight down onto the top plugs, no loop */
- const dp=W?`M523 ${cy-r-26}V0`:`M523 ${cy+r+22}C523 ${cy+r+76} 600 ${cy+r+84} 650 ${cy+r+34}S720 ${cy-30} 790 ${cy-62}`;
+ const dp=W?`M523 ${cy-r-26}V0`:X?`M540 ${cy+r+26}C540 ${cy+r+76} 600 ${cy+r+88} 650 ${cy+r+34}S720 ${cy-30} 790 ${cy-62}`:`M523 ${cy+r+22}C523 ${cy+r+76} 600 ${cy+r+84} 650 ${cy+r+34}S720 ${cy-30} 790 ${cy-62}`;
  const dc=W?`M595 ${cy-r-30}V0`:`M595 ${cy+r+26}C595 ${cy+r+64} 650 ${cy+r+66} 680 ${cy+r+14}S736 ${cy-52} 800 ${cy-86}`;
  s+=`<g class="part" data-p="drip">${EA.wire(dp,"#262a2d",8)}${EA.wire(dc,"#9aa2a8",7)}${EA.hl(H("drip"),`<path d="${W?`M523 ${cy-r-26}V40`:`M523 ${cy+r+30}C523 ${cy+r+76} 600 ${cy+r+84} 650 ${cy+r+34}`}"/>`)}</g>`;
  s+=pw+ct;
@@ -103,7 +104,7 @@ EA.motor=(o={})=>{const cy=200,r=100,sp=o.spin||0,H=k=>o.hl===k;let s=EA.defs("e
  fc+=`<ellipse cx="${c1}" cy="${cy}" rx="11" ry="30" fill="url(#eaFace)" stroke="#2a3034" stroke-width="1.2"/>`;
  s+=`<g class="part" data-p="can">${fc}</g>`;
  /* nameplate on the can, two of the bolts that hold the module on */
- s+=`<rect x="300" y="${cy+30}" width="104" height="40" rx="3" fill="#d9dee1" stroke="#4d555a" stroke-width="1"/><text x="352" y="${cy+46}" class="eaPh" style="text-anchor:middle;fill:#2a3238">ECM BLOWER MOTOR</text><text x="352" y="${cy+61}" class="eaPh" style="text-anchor:middle;fill:#2a3238">1/2 HP · 120/240 VAC</text>`;
+ s+=`<rect x="300" y="${cy+30}" width="104" height="40" rx="3" fill="#d9dee1" stroke="#4d555a" stroke-width="1"/><text x="352" y="${cy+44}" class="eaPh" style="text-anchor:middle;fill:#2a3238">ECM BLOWER MOTOR</text><text x="352" y="${cy+57}" class="eaPh" style="text-anchor:middle;fill:#2a3238">${o.x13?"CONSTANT TORQUE":"VARIABLE SPEED"}</text>`+[0,1].map(k=>`<rect x="${312+k*44}" y="${cy+65}" width="36" height="2" fill="#8e979c"/>`).join("");
  [cy-78,cy+78].forEach(y=>s+=`<path d="M474 ${y-6}l5 0 3 6 -3 6 -5 0 -3 -6z" fill="#c7ced2" stroke="#2a3034" stroke-width="1"/>`);
  /* end view inset: 6 slots wound A B C A B C around the bore, a 4-pole magnet rotor. The lit slots show which phase the module is driving; the field turns and the rotor follows it, a little behind */
  {const ex=125,ey=318;let iv=`<circle cx="${ex}" cy="${ey}" r="70" fill="#20262a" stroke="#14181b" stroke-width="1.5"/><circle cx="${ex}" cy="${ey}" r="58" fill="#8e979d" stroke="#262b2f" stroke-width="1.2"/><circle cx="${ex}" cy="${ey}" r="38.5" fill="#20262a"/>`;
@@ -115,8 +116,8 @@ EA.motor=(o={})=>{const cy=200,r=100,sp=o.spin||0,H=k=>o.hl===k;let s=EA.defs("e
  /* shaft stub in front of the face */
  s+=`<rect x="${c1-24}" y="${cy-9}" width="22" height="18" fill="url(#eaSh)" stroke="#2a3034" stroke-width="1"/>`;
  if(o.lab){s+=EA.lab(130,cy-6,110,cy-70,"SHAFT","middle")+EA.lab(266,cy-22,190,cy-122,"BEARING","end")+EA.lab(330,cy-80,300,cy-140,"STATOR (3-PHASE)","end")
-  +EA.lab(408,cy-70,420,cy-140,"WINDINGS","start")+EA.lab(388,cy-10,250,cy+138,"MAGNET ROTOR","start")+EA.lab(600,cy-60,600,cy-140,"CONTROL MODULE","middle")
-  +(o.wet?"":EA.lab(500,cy+r+12,450,cy+r+80,"POWER PLUG","end")+EA.lab(628,cy+r+12,722,cy+r+70,"CONTROL PLUG","middle")+EA.lab(600,cy+r+70,640,cy+r+104,"DRIP LOOP","start"))}
+  +EA.lab(408,cy-70,420,cy-140,"WINDINGS","start")+EA.lab(290,cy-10,250,cy+138,"MAGNET ROTOR","start")+EA.lab(600,cy-60,600,cy-140,"CONTROL MODULE","middle")
+  +(o.wet?"":X?EA.lab(516,cy+r+12,450,cy+r+80,"ONE 9-PIN PLUG: L, G, N, C, TAPS 1-5","end"):EA.lab(500,cy+r+12,450,cy+r+80,"POWER PLUG","end")+EA.lab(628,cy+r+12,722,cy+r+70,"CONTROL PLUG","middle")+EA.lab(600,cy+r+70,640,cy+r+104,"DRIP LOOP","start"))}
  return EA.uniq(s,o.p)};
 
 /* ---------- bench: module pulled off, meter on the 3-pin motor plug ----------

@@ -39,7 +39,7 @@ const T={
  xfmr:{name:"Transformer 240/24 V",cat:"Power",w:110,h:110,terms:[["H1",25,0,"H1"],["H2",85,0,"H2"],["X1",25,110,"R"],["X2",85,110,"C"]],init:()=>({burned:false}),
   elems(p,m){if(m==="ohm")return [["H1","H2",30,"load"],["X1","X2",0.8,"load"]];const e=[{a:"H1",b:"H2",r:2400,rated:240}];if(!p.st.burned)e.push({a:"X1",b:"X2",xfmr:true,r:0.6});return e},
   draw(p){return rect(0,0,110,110,"#4a5258")+`<path d="M18 30 q7 -8 14 0 q7 -8 14 0 q7 -8 14 0 q7 -8 14 0 q7 -8 14 0" fill="none" stroke="#c87f4f" stroke-width="3"/><path d="M18 80 q7 8 14 0 q7 8 14 0 q7 8 14 0 q7 8 14 0 q7 8 14 0" fill="none" stroke="#c87f4f" stroke-width="3"/><line x1="16" y1="55" x2="94" y2="55" stroke="#9aa1a8" stroke-width="3"/>`+tx(55,20,"240 V PRIMARY",8,"middle","#e9ecee")+tx(55,100,"24 V · 40 VA",8,"middle","#e9ecee")+(p.st.burned?tx(55,60,"BURNED",14,"middle","var(--bad)",700):"")},
-  info:"Steps 240 V down to 24 V for the controls. Secondary R (X1) and C (X2). Rated 40 VA, about 1.7 A. A short on the secondary burns it up unless a 3 A fuse catches it."},
+  info:"Steps 240 V down to 24 V for the controls. Secondary R (X1) and C (X2). Rated 40 VA, about 1.7 A. It rides through a brief overload, but a short or a long overload burns it up unless a 3 A fuse in the R wire blows first."},
  tstat:{name:"Thermostat",cat:"Controls",w:120,h:80,terms:[["R",15,80,"R"],["Y",40,80,"Y"],["G",65,80,"G"],["W",90,80,"W"],["C",110,80,"C"]],init:()=>({mode:"off"}),
   click(p){const o=["off","cool","heat","fan"];p.st.mode=o[(o.indexOf(p.st.mode)+1)%4];say(`Thermostat: ${p.st.mode}${p.st.mode==="cool"?" (R to Y and G)":p.st.mode==="heat"?" (R to W)":p.st.mode==="fan"?" (R to G)":""}.`)},
   elems(p){const m=p.st.mode,e=[];if(m==="cool"){e.push(["R","Y",SW,"w"],["R","G",SW,"w"])}if(m==="heat")e.push(["R","W",SW,"w"]);if(m==="fan")e.push(["R","G",SW,"w"]);e.push({a:"R",b:"C",r:4000,rated:24,low:1});return e},
@@ -181,7 +181,11 @@ function simulate(dt){
  for(const e of net.el){if(e.fuse){const i=Math.abs(iOf(V,e));const p=e.part;if(i>e.fuse*3){p.st.blown=true;pop([p]);say(`${p.label} blew (${i.toFixed(i<10?1:0)} A on a ${e.fuse} A fuse).`,"b");return simulate(0)}
   if(i>e.fuse){p.st.over=(p.st.over||0)+dt;if(p.st.over>(e.fuse>=10?10:2)){p.st.blown=true;p.st.over=0;pop([p]);say(`${p.label} blew on overload (${i.toFixed(1)} A for several seconds).`,"b");return simulate(0)}}else p.st.over=0}}
  // 24 V secondary overload or short
- for(const e of net.el){if(e.xfmr){const i=Math.abs(iOf(V,e));if(i>2.6){e.part.st.burned=true;smoke(e.part,`Transformer burned: ${i.toFixed(0)} A on a 40 VA (1.7 A) secondary.`,describe24(net,V));return simulate(0)}}}
+ // a 40 VA transformer rides through a brief overload (a fuse in its path gets there first), but a hard short or a long overload burns it
+ for(const e of net.el){if(e.xfmr){const i=Math.abs(iOf(V,e)),p=e.part;
+  const fused=net.el.some(f=>f.fuse&&f.fuse<=5&&Math.abs(Math.abs(iOf(V,f))-i)<0.1*i);
+  if(i>2.6)p.st.over=(p.st.over||0)+dt;else p.st.over=Math.max(0,(p.st.over||0)-dt);
+  if(i>10||p.st.over>8){p.st.burned=true;p.st.over=0;smoke(p,`Transformer burned: ${i.toFixed(i<10?1:0)} A on a 40 VA (1.7 A) secondary${i>10?"":" for several seconds"}.`,describe24(net,V,i,fused));return simulate(0)}}}
  // overvoltage burns
  for(const e of net.el){if(e.rated&&!e.part.st.burned){const v=Math.abs(vOf(V,e));if(v>e.rated*1.6&&(e.coil||e.lamp||e.low||e.m120||(e.heat&&e.rated<240))){
    if(e.part.type==="tstat"){smoke(e.part,`Thermostat fried: ${Math.round(v)} V across R and C. Thermostats are 24 V devices.`,"High voltage reached the thermostat wiring. Check that R and C come from the transformer secondary, not from L1 or L2.");e.part.st.mode="off";return simulate(0)}
@@ -214,7 +218,11 @@ function zeroPath(net,a,b){if(a===b)return true;const seen=new Set([a]),q=[a];wh
 function describeShort(big){const names=[...new Set(big.filter(e=>!e.wire&&e.part&&e.part.type!=="supply").map(e=>e.part.label))];
  const ws=big.filter(e=>e.wire).map(e=>wireName(e.wire));
  return `The current path: ${ws.length?ws.join("; "):"(no wire)"}${names.length?` through ${names.join(", ")}`:""}. Nothing with resistance was in the path, so the current was limited only by the supply.`}
-function describe24(net,V){const hot=net.el.filter(e=>Math.abs(iOf(V,e))>2&&e.wire).map(e=>wireName(e.wire));return `The 24 V circuit had almost no resistance in it${hot.length?`: ${hot.join("; ")}`:""}. R went straight to C without a coil in between, so the transformer was shorted. A 3 A fuse in the R wire would have blown instead.`}
+function describe24(net,V,i=99,fused=false){
+ if(i<=3)return `The 24 V loads drew ${i.toFixed(1)} A, more than the 1.7 A a 40 VA transformer can supply, and kept it up until the windings overheated. ${fused?"The 3 A fuse in the path did not blow because the current stayed under its 3 A rating: a fuse cannot protect the transformer from this.":"A 3 A fuse would not catch this either: the current is under its rating."} Too many coils on one transformer: use a bigger transformer or split the loads.`;
+ const hot=net.el.filter(e=>Math.abs(iOf(V,e))>2&&e.wire).map(e=>wireName(e.wire));
+ if(i<=10)return `The 24 V circuit drew ${i.toFixed(1)} A for several seconds${hot.length?`: ${hot.join("; ")}`:""}. That is a partial short or far too much load for a 1.7 A secondary. A 3 A fuse in the R wire would have blown first.`;
+ return `The 24 V circuit had almost no resistance in it${hot.length?`: ${hot.join("; ")}`:""}. R went straight to C without a coil in between, so the transformer was shorted. A 3 A fuse in the R wire would have blown instead.`}
 function wireName(w){const pa=partById(w.a.p),pb=partById(w.b.p);return `${pa?pa.label:"?"} ${tl(pa,w.a.t)} to ${pb?pb.label:"?"} ${tl(pb,w.b.t)}`}
 const tl=(p,t)=>{if(!p)return t;const x=T[p.type].terms.find(z=>z[0]===t);return x&&x[3]?x[3]:t};
 
@@ -339,7 +347,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b
   case "zoomOut":zoom=Math.max(0.5,zoom-0.2);applyZoom();break;
   case "sheetX":$("sheet").hidden=true;sel=null;render();break;
   case "mOk":$("modal").hidden=true;break;
-  case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("wt-theme",r.dataset.theme)}catch(e){}break}
+  case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}break}
  }});
 document.addEventListener("keydown",e=>{if((e.key==="Delete"||e.key==="Backspace")&&sel&&sel.startsWith("w")&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){$("delSel").click()}if(e.key==="Escape"){pending=null;$("sheet").hidden=true;render()}});
 
@@ -406,7 +414,7 @@ function frame(now){const dt=Math.min(0.2,(now-last)/1000);last=now;acc+=dt;
 /* ---------- start ---------- */
 let zoom=1;function applyZoom(){svg.style.width=Math.round(1200*zoom)+"px";svg.style.height=Math.round(800*zoom)+"px"}
 zoom=window.innerWidth<700?0.7:1;applyZoom();
-try{const t=localStorage.getItem("wt-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 renderPalette();
 let loaded=false;try{const s=JSON.parse(localStorage.getItem("wt-board")||"null");if(s&&s.parts){parts=s.parts;wires=s.wires;nid=s.nid;loaded=true}}catch(e){}
 if(!loaded)loadExample();
@@ -435,3 +443,5 @@ document.addEventListener("click",e=>{const id=e.target.id;
  else if(id==="fbCancel")$("fb").hidden=true;else if(id==="fbSend")sendFb()});
 {let seen=null;try{seen=localStorage.getItem("wt-disc")}catch(_){}if(seen!==DISC_VER)$("disc").hidden=false}
 })();
+/* phone: the part list starts folded under the board; desktop always shows it */
+(()=>{const pb=document.getElementById("partsBox");if(!pb)return;const mq=matchMedia("(max-width:999px)");pb.open=!mq.matches;mq.addEventListener("change",()=>{pb.open=!mq.matches})})();

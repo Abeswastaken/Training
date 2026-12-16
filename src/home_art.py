@@ -127,11 +127,13 @@ def a():
     sx=x+w
     s+=path('M%s %sL%s %sL%s %sL%s %sZ'%(sx+8,y+38,sx+26,y+29,sx+26,y+62,sx+8,y+71),F('#8f989e'))
     s+=hexnut(sx+11,y+44,5,5)+hexnut(sx+11,y+56,4,4)
+    # service ports (gauge hoses connect here)
+    s+=rect(sx+6,y+45,6,3,G(BR,'h'),.6)+rect(sx+6,y+56.5,6,3,G(BR,'h'),.6)
     # line set
     s+=pipe('M%s %sC%s %s 300 120 318 118'%(sx+14,y+47,sx+30,y+52),5.5,'#22272b')+pipe('M%s %sC%s %s 300 132 318 131'%(sx+13,y+58,sx+28,y+64),2.6,CU)
     # manifold
     s+=shadow(70,153,48,3.5,.2)
-    s+=pipe('M40 92C30 130 70 150 150 %s'%(y+70),2.6,'#2f6fd0')+pipe('M100 92C108 122 126 128 %s %s'%(x+20,y+80),2.6,'#c8372d')+pipe('M70 96C70 126 52 142 86 149C104 152 60 156 44 150',2.6,'#e2b93b')
+    s+=pipe('M40 92C30 146 90 160 180 159C236 158 238 %s %s %s'%(y+48,sx+6,y+46.5),2.6,'#2f6fd0')+pipe('M100 92C108 136 150 164 204 162C246 160 246 %s %s %s'%(y+60,sx+6,y+58),2.6,'#c8372d')+pipe('M70 96C70 126 52 142 86 149C104 152 60 156 44 150',2.6,'#e2b93b')
     s+=rect(30,76,80,13,G(BR,'h'),2)+rect(64,88,12,7,G(BR,'v'),1)+hexnut(36,88,8,6)+hexnut(96,88,8,6)
     s+=rect(22,78,10,8,F('#2f6fd0'),2)+rect(108,78,10,8,F('#c8372d'),2)
     s+=rect(66,40,8,10,F('#3a4146'),2)+path('M62 40Q70 28 78 40','none','stroke="#3a4146" stroke-width="3" stroke-linecap="round"')
@@ -185,11 +187,12 @@ def a():
     # outdoor unit
     s+=rect(184,152,128,6,F('#b2b6b6'),1)+shadow(250,160,66,3.5)
     x,y,w,h,d=196,84,96,66,20
-    s+=pipe('M190 102L190 128L200 128',3.4,'#23292d')+pipe('M186 102L186 136L200 136',2,CU)
+    s+=pipe('M190 102L190 118L200 118',3.4,'#23292d')+pipe('M186 102L186 122L200 122',2,CU)
     s+=box(x,y,w,h,d,'#eceeec',3)
     s+=fan(x+38,y+34,27,None,3,'#454d53')
     s+=rect(x+72,y+6,19,h-12,F('#dfe2e0'),1.5,'stroke="#b8bec2" stroke-width=".5"')+louvers(x+74,y+10,15,26,7,'#9aa2a8',.7)+rect(x+75,y+44,13,8,F('#3b83c4'),1)
     s+=rect(x+6,y+h,10,4,'#4a5258')+rect(x+w-16,y+h,10,4,'#4a5258')
+    s+=pipe('M%s %sC%s %s %s %s %s %s'%(x+w+d+4,y+34,x+w+d,y+38,x+w+14,y+42,x+w+10,y+42),3.4,'#23292d')+pipe('M%s %sC%s %s %s %s %s %s'%(x+w+d+4,y+48,x+w+d,y+50,x+w+14,y+51.7,x+w+10,y+51.7),2,CU)
     s+=hexnut(x+w+6,y+40,5,4)+hexnut(x+w+6,y+50,4,3.4)
     return s
 ART['mini-split']=a()
@@ -224,7 +227,7 @@ def a():
     # discharge + suction service valves
     s+=rect(121,52,16,24,G(c,'v'),2)+rect(116,48,26,6,G(sh(c,.8),'h'),1.5)+bolts([(120,51),(138,51)],1.2)
     s+=cylv(123,22,12,26,CU)+rect(137,58,14,6,G(BR,'h'),1)+rect(150,56,5,10,F('#23292d'),1.5)
-    s+=cylv(250,10,9,30,CU)+rect(246,38,17,9,G(BR,'v'),1.5)+rect(262,40,10,5,G(BR,'h'),1)+rect(271,38,4,9,F('#23292d'),1.2)
+    s+=cylv(238,12,9,30,CU)+rect(232,47,22,3,G(sh(c,.8),'h'),.8)+rect(234,39,17,9,G(BR,'v'),1.5)+rect(250,41,10,5,G(BR,'h'),1)+rect(259,39,4,9,F('#23292d'),1.2)
     # terminal box
     s+=box(72,58,40,20,8,sh(c,.9),1.5)+bolts([(76,62),(108,62),(76,74),(108,74)],1.1)+rect(84,64,16,8,'#e2b93b',.8)+path('M92 65.2l3 5.4h-6z','#1d262c')
     # nameplate
@@ -243,18 +246,18 @@ def a():
     # upper louvered door (burner compartment, door off -> show inside)
     s+=rect(x+5,y+6,w-10,58,F('#23282c'),1.5)
     # heat exchanger tubes back
-    s+=''.join(rect(x+12+i*22,y+9,14,22,G('#5d666c','v'),4) for i in range(4))
+    s+=''.join(rect(x+29+i*19,y+9,14,22,G('#5d666c','v'),4) for i in range(4))
     # inducer
     s+=circ(x+78,y+22,12,R('#3a4146'))+circ(x+78,y+22,7.5,R('#6f787e'))+circ(x+78,y+22,2.2,'#1b2023')+rect(x+84,y+8,10,7,F('#4c555b'),1)
     # manifold + burners + flames
-    s+=rect(x+8,y+52,w-36,5,G('#3d454a','h'),1.5)
+    s+=rect(x+22,y+52,w-28,5,G('#3d454a','h'),1.5)
     for i in range(4):
-        bx=x+19+i*22
+        bx=x+36+i*19
         s+=rect(bx-4,y+44,8,9,G('#8d969c','v'),1)+flame(bx,y+44,8,15)
     # gas valve
-    s+=box(x+76,y+44,18,14,3,'#6f787e',1.5)+rect(x+79,y+40,8,5,F('#2b6fd0'),1)+circ(x+90,y+51,1.6,'#e2b93b')
+    s+=box(x+6,y+44,16,14,3,'#6f787e',1.5)+rect(x+9,y+40,8,5,F('#2b6fd0'),1)+circ(x+18,y+51,1.6,'#e2b93b')
     # pressure switch + igniter wire
-    s+=circ(x+16,y+36,5,R('#d8d2c0'))+path('M%s %sq8 6 20 2'%(x+20,y+38),'none','stroke="#c8372d" stroke-width=".9"')
+    s+=circ(x+16,y+30,5,R('#d8d2c0'))+path('M%s %sq8 4 16 6'%(x+20,y+32),'none','stroke="#c8372d" stroke-width=".9"')
     # lower door
     s+=rect(x+5,y+68,w-10,h-74,F('#cfd4d7'),1.5,'stroke="#9aa2a8" stroke-width=".5"')+louvers(x+14,y+76,w-28,16,5,'#7d868c',1)
     s+=rect(x+34,y+100,36,10,F('#e9ecee'),1)+line(x+38,y+104,x+62,y+104,'#7d868c',.6)+line(x+38,y+107,x+56,y+107,'#7d868c',.6)
@@ -447,8 +450,8 @@ def a():
     s+=cylh(26,60,30,72,sh(c,.9),False)+path('M26 60Q8 96 26 132Z',G(sh(c,.9),'h'))+ell(26,96,9,36,G(sh(c,.9),'h'))
     s+=cylh(263,60,22,72,sh(c,.9),False)+path('M285 60Q306 96 285 132Z',G(sh(c,.9),'h'))
     # tube side nozzles on channel
-    s+=cylv(32,40,14,22,sh(c,.9),False)+flange(27,35,24,5)+pipe('M39 35L39 -4',10,'#3b83c4')
-    s+=cylv(32,130,14,16,sh(c,.9),False)+flange(27,144,24,5)+pipe('M39 149L39 176',10,'#7fb4e0')
+    s+=cylv(32,40,14,22,sh(c,.9),False)+flange(27,35,24,5)+pipe('M39 35L39 -4',10,'#d9824a')
+    s+=cylv(32,130,14,16,sh(c,.9),False)+flange(27,144,24,5)+pipe('M39 149L39 176',10,'#3b83c4')
     # nameplate
     s+=rect(218,92,30,16,F('#d6dbde'),1)+line(222,97,244,97,'#6d777d',.6)+line(222,101,240,101,'#6d777d',.6)+line(222,105,236,105,'#6d777d',.6)
     return s
@@ -458,7 +461,7 @@ ART['hx']=a()
 def a():
     s=bg('#e8e9e4','#bdbfb8',156)
     # pipe run with 3-way valve
-    s+=pipe('M96 132L236 132',13,'#c8553d')+pipe('M166 138L166 180',13,'#3b83c4')
+    s+=pipe('M96 132L236 132',13,'#c8553d')+pipe('M166 138L166 180',13,'#8f2f22')
     s+=flange(118,121,5,22,'#8d969c')+flange(209,121,5,22,'#8d969c')+flange(155,160,22,5,'#8d969c')
     s+=path('M124 122L208 122L208 142L182 142L178 158L154 158L150 142L124 142Z',G(BR,'h'),'stroke="#6a4a12" stroke-width=".6"')+rect(156,112,20,11,G(BR,'v'),1.5)
     # yoke + stem + actuator

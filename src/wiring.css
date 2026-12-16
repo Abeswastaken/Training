@@ -51,3 +51,13 @@
 #board .wp text{paint-order:stroke}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wire{filter:drop-shadow(0 0 1.3px rgba(255,255,255,.6))}}
 :root[data-theme="dark"] .wire{filter:drop-shadow(0 0 1.3px rgba(255,255,255,.6))}
+
+/* phone: board first, part list folded into a "Parts" box (desktop: always open, no summary) */
+.partsBox{border-top:0;padding-top:0}.partsBox>summary{display:none}
+@media (max-width:999px){.partsBox>summary{display:flex;align-items:center;justify-content:space-between;font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px;min-height:44px;cursor:pointer;list-style:none}
+ .partsBox>summary::-webkit-details-marker{display:none}
+ .partsBox>summary::after{content:"tap to open";font:500 13px var(--body);letter-spacing:0;text-transform:none;color:var(--muted)}
+ .partsBox[open]>summary::after{content:"tap to close"}
+ .partsBox[open]>summary{border-radius:8px 8px 0 0;border-bottom:0;margin-bottom:0}
+ .partsBox[open]>#palette{border-radius:0 0 8px 8px}}
+@media (max-width:999px){.wl .side{order:2}}

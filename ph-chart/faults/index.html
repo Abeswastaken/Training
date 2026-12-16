@@ -1510,7 +1510,7 @@ const steps=[
  {t:"Restriction: starved below, stacked above",
   body:`<p>A plugged filter-drier, kinked liquid line or stuck metering device:</p><ul><li><b>Low suction and high superheat</b>, like low charge...</li><li>...but <b>high subcooling</b>, because the liquid piles up behind the restriction.</li></ul><p>High superheat with high subcooling is the giveaway that tells a restriction from low charge. Check for a temperature drop across the filter-drier.</p>`,draw:()=>view(F("restr"),"RESTRICTION")},
  {t:"Dirty condenser: the top line climbs",
-  body:`<p>The condenser can't reject heat, so the condensing temperature rises until it can:</p><ul><li><b>Head pressure way up</b>; suction up a little.</li><li>Superheat and subcooling about <b>normal</b>.</li><li>The compression line gets longer: more HOC, hotter discharge, lower COP.</li></ul>`,draw:()=>view(F("cond"),"DIRTY CONDENSER")},
+  body:`<p>The condenser can't reject heat, so the condensing temperature rises until it can:</p><ul><li><b>Head pressure way up</b>; suction up a little.</li><li>Superheat and subcooling about <b>normal</b>. Subcooling can also read <b>low</b>: with poor airflow the liquid leaves the condenser less cooled. On a piston system superheat drops too.</li><li>The compression line gets longer: more HOC, hotter discharge, lower COP.</li></ul>`,draw:()=>view(F("cond"),"DIRTY CONDENSER")},
  {t:"Low airflow over the evaporator",
   body:`<p>A dirty filter, dirty coil or slow blower gives the evaporator too little heat:</p><ul><li><b>Suction drops</b> and so does head pressure a bit.</li><li><b>Superheat drops</b> toward zero: liquid makes it all the way through.</li></ul><p>Low suction with <b>low</b> superheat points to airflow. Low suction with <b>high</b> superheat points to charge or a restriction.</p>`,draw:()=>view(F("evap"),"LOW AIRFLOW")},
  {t:"Worn compressor: the box flattens",
@@ -1529,10 +1529,10 @@ const tasks=[
  cs("over","Service call: high bill after a recharge","Another company 'topped it off' last month.","High head pressure, high subcooling and low superheat after a top-off: overcharged. Recover to the charging chart's subcooling.","Which way did subcooling move?",[["Read the nameplate",()=>"Charge to 10°F subcooling at the service valve."]])];
 window.LESSON={id:"ph-faults",sec:"P-H charts",secHref:"/ph-chart/",title:"What faults look like on the chart",lead:"Low charge, overcharge, restrictions, dirty coils, low airflow and worn compressors each bend the cycle a different way.",
  steps,see,tryIntro:"Four service calls. Read the shape, then pick the cause.",tasks,
- job:K.job({table:[["Fault","Suction","Head","Superheat","Subcooling"],["Low charge","Low","Low","High","Low"],["Overcharge","High","High","Low","High"],["Restriction","Low","Normal to low","High","High"],["Dirty condenser","High","High","Normal","Normal"],["Low indoor airflow","Low","Low","Low","Normal"],["Worn compressor","High","Low","Normal to high","Low"]],tableT:"Quick chart",
+ job:K.job({table:[["Fault","Suction","Head","Superheat","Subcooling"],["Low charge","Low","Low","High","Low"],["Overcharge","High","High","Low","High"],["Restriction","Low","Normal to low","High","High"],["Dirty condenser","High","High","Normal (piston: low)","Normal to low"],["Low indoor airflow","Low","Low","Low","Normal"],["Worn compressor","High","Low","Normal to high","Low"]],tableT:"Quick chart",
   read:["Suction and head pressure, superheat and subcooling, all at steady conditions.","Indoor and outdoor temperatures, so you know what normal should be.","Amps, to back up a compressor call."],
   mistakes:["Adding refrigerant because suction is low, when the filter is plugged.","Calling a restriction 'low charge' without checking subcooling.","Diagnosing in the first 5 minutes before the system settles."]}),
- sources:[["The Engineering Mindset: R410A pressure enthalpy chart","https://theengineeringmindset.com/r410a-pressure-enthalpy-chart/"],["The Engineering Mindset: heat pump design data","https://theengineeringmindset.com/heat-pump-design-data/"],["Sporlan (Parker): Using P-T analysis as a service tool, superheat and subcooling (form 10-135)","https://www.parker.com/content/dam/parker/na/united-states/industries/hvacr/pdfs-hvacr2/Using%20P-T%20Analysis%20as%20a%20Service%20Tool.pdf"],["ACHR News: troubleshooting with superheat and subcooling","https://achrnews.com/articles/93445-troubleshooting-with-superheat-subcooling"]]};
+ sources:[["The Engineering Mindset: R410A pressure enthalpy chart","https://theengineeringmindset.com/r410a-pressure-enthalpy-chart/"],["The Engineering Mindset: heat pump design data","https://theengineeringmindset.com/heat-pump-design-data/"],["Sporlan (Parker): Using P-T analysis as a service tool, superheat and subcooling (form 10-135)","https://www.parker.com/content/dam/parker/na/united-states/industries/hvacr/pdfs-hvacr2/Using%20P-T%20Analysis%20as%20a%20Service%20Tool.pdf"],["ACHR News: troubleshooting with superheat and subcooling","https://achrnews.com/articles/93445-troubleshooting-with-superheat-subcooling"],["TruTech / Testo 550 troubleshooting guide (symptom tables)","https://trutechtools.com/content/assets/blog/images/ttt-testo-550-troubleshooting-guide1.pdf"]]};
 })();
 
 })();
@@ -1550,6 +1550,7 @@ $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textConten
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
  L.tabs.forEach(t=>{const sc=document.createElement("section");sc.className="lsPanel";sc.id="tab-"+t.id;sc.hidden=true;sc.innerHTML=`<div id="tb-${t.id}"></div>`;$("lsMain").appendChild(sc)});
+ if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul>`;$("lsMain").appendChild(sc)}
  if(!L.tabs.some(t=>t.id===ST.tab))ST.tab=L.tabs[0].id}
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
@@ -1574,9 +1575,10 @@ document.addEventListener("click",e=>{const t=e.target;
  const d=t.closest("[data-ldot]");if(d){showStep(+d.dataset.ldot);return}
  if(t.id==="lsBack")showStep(ST.step-1);
  if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");window.scrollTo({top:0})}else showStep(ST.step+1)}
- if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("ls-theme",r.dataset.theme)}catch(_){}}});
+ if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(_){}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
 document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight")showStep(ST.step+1);if(e.key==="ArrowLeft")showStep(ST.step-1)});
-try{const t=localStorage.getItem("ls-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 if(!L.tabs)showStep(ST.step);showTab(ST.tab);
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

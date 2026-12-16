@@ -7,7 +7,7 @@ MK.MAG=0.35;                                                // magnetizing curre
 /* current at a torque fraction tq (1 = rated) with rated flux: magnetizing and torque parts add at right angles */
 MK.amps=(tq,fla=MK.M.FLA)=>fla*Math.sqrt(MK.MAG*MK.MAG+(1-MK.MAG*MK.MAG)*tq*tq);
 MK.sync=(f,p)=>120*f/p;
-MK.COLS={L1:"#2c3034",L2:"#c0392b",L3:"#2f6fd6",dc:"#c0392b",dcn:"#2c3034",gnd:"#1e9a4a"};
+MK.COLS={L1:"#8b5a2b",L2:"#e07b1a",L3:"#cfae0c",dc:"#c0392b",dcn:"#2c3034",gnd:"#1e9a4a"};
 MK.n0=x=>Math.round(x).toLocaleString("en-US");
 /* gradients (each drawing defines its own) */
 MK.lin=(id,stops,vert=true)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${vert?0:1}" y2="${vert?1:0}">${stops.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join("")}</linearGradient>`;

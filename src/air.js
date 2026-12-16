@@ -49,7 +49,7 @@ function aCoil(cfm,Tin,Win,odt,ua){
 // fan and system curve chart and psychrometric chart, drawn into the SVG
 const FC={x0:548,x1:782,y0:206,y1:42,qmax:2000,pmax:1.4};
 const fcX=q=>FC.x0+(FC.x1-FC.x0)*q/FC.qmax,fcY=s=>FC.y0-(FC.y0-FC.y1)*s/FC.pmax;
-const PC={x0:548,x1:782,y0:446,y1:282,tmin:30,tmax:110,wmax:0.022};
+const PC={x0:548,x1:772,y0:438,y1:282,tmin:30,tmax:110,wmax:0.022};
 const pcX=T=>PC.x0+(PC.x1-PC.x0)*(T-PC.tmin)/(PC.tmax-PC.tmin),pcY=W=>PC.y0-(PC.y0-PC.y1)*W/PC.wmax;
 function aCharts(p){
  const fg=[];for(let q=0;q<=2000;q+=500)fg.push(`<line x1="${fcX(q)}" y1="${FC.y0}" x2="${fcX(q)}" y2="${FC.y1}" stroke="var(--line)" stroke-width=".4"/><text class="cht" x="${fcX(q)}" y="${FC.y0+11}" text-anchor="middle">${q}</text>`);
@@ -62,7 +62,7 @@ function aCharts(p){
  <rect class="hl" x="508" y="18" width="286" height="214" rx="6" fill="var(--paper)" stroke="var(--panel-edge)"/>
  <text class="lblS" x="516" y="32">Blower curve vs system curve</text>
  ${fg.join("")}
- <text class="cht" x="${(FC.x0+FC.x1)/2}" y="${FC.y0+22}" text-anchor="middle">CFM</text><text class="cht" x="514" y="${FC.y1-4}">in. w.c.</text>
+ <text class="cht" x="${(FC.x0+FC.x1)/2}" y="${FC.y0+22}" text-anchor="middle">CFM</text><text class="cht" x="519" y="${(FC.y0+FC.y1)/2}" text-anchor="middle" transform="rotate(-90 519 ${(FC.y0+FC.y1)/2})">in. w.c.</text>
  <line x1="${FC.x0}" y1="${fcY(0.5)}" x2="${FC.x1}" y2="${fcY(0.5)}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="4 3"/><text class="cht" x="${FC.x1-2}" y="${fcY(0.5)-3}" text-anchor="end" fill="var(--warn)">rated 0.5"</text>
  <polyline id="${p}fanCurve" fill="none" stroke="var(--cold)" stroke-width="2"/>
  <polyline id="${p}sysCurve" fill="none" stroke="var(--hot)" stroke-width="2"/>
@@ -76,8 +76,8 @@ function aCharts(p){
  ${pg.join("")}
  <polyline points="${curve(1)}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
  <polyline points="${curve(0.5)}" fill="none" stroke="var(--muted)" stroke-width=".9" stroke-dasharray="3 2"/><text class="cht" x="${pcX(98)}" y="${pcY(PSY.Wrh(98,0.5))-3}" fill="var(--muted)">50%</text>
- <text class="cht" x="${pcX(58)}" y="${pcY(PSY.Ws(62))}" fill="var(--ink)">100%</text>
- <text class="cht" x="${(PC.x0+PC.x1)/2}" y="${PC.y0+22}" text-anchor="middle">dry bulb °F</text>
+ <text class="cht" x="${pcX(64)-5}" y="${pcY(PSY.Ws(64))}" text-anchor="end" fill="var(--ink)">100%</text>
+ <text class="cht" x="${(PC.x0+PC.x1)/2}" y="${PC.y0+21}" text-anchor="middle">dry bulb °F</text>
  <line id="${p}pLine" stroke="var(--cold)" stroke-width="2" stroke-dasharray="4 2"/>
  <line id="${p}pAdp" stroke="var(--cold)" stroke-width="1" stroke-dasharray="1 3"/>
  <circle id="${p}pRet" r="4.5" fill="var(--hot)"/><circle id="${p}pSup" r="4.5" fill="var(--cold)"/><circle id="${p}pOut" r="3.5" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
@@ -152,9 +152,9 @@ ${duct("M164 441 H200",30)}
 ${flow("M235 362 V314 H484","fPl",4)}
 <!-- test ports -->
 <g class="part" data-p="ports" tabindex="0">
- ${[[134,448,"P1"],[184,441,"P2"],[276,366,"P3"],[276,322,"P4"]].map(([x,y,l])=>`<circle class="hl" cx="${x}" cy="${y}" r="4" fill="#ffd34d" stroke="#6b5200"/><text class="cht${l!=="P3"?" onm":""}" x="${x+ (x>200?7:-2)}" y="${y-7}" ${x>200?"":'text-anchor="end"'} font-weight="600">${l}</text>`).join("")}
- <text id="${p}pv1" class="cht" x="128" y="430" text-anchor="middle"></text><text id="${p}pv2" class="cht" x="186" y="420" text-anchor="middle"></text>
- <text id="${p}pv3" class="cht" x="282" y="378"></text><text id="${p}pv4" class="cht" x="282" y="334"></text>
+ ${[[134,448,"P1"],[184,441,"P2"],[276,366,"P3"],[276,322,"P4"]].map(([x,y,l])=>`<circle class="hl" cx="${x}" cy="${y}" r="4" fill="#ffd34d" stroke="#6b5200"/>`+(l==="P1"?`<path d="M134 444 V430" stroke="var(--muted)" stroke-width=".8"/><text class="cht" x="131" y="425" text-anchor="end" font-weight="600">P1</text>`:`<text class="cht${l!=="P3"?" onm":""}" x="${x+ (x>200?7:-2)}" y="${y-7}" ${x>200?"":'text-anchor="end"'} font-weight="600">${l}</text>`)).join("")}
+ <text id="${p}pv1" class="cht" x="136" y="425"></text><text id="${p}pv2" class="cht" x="186" y="420" text-anchor="middle"></text>
+ <text id="${p}pv3" class="cht" x="298" y="359"></text><text id="${p}pv4" class="cht" x="282" y="334"></text>
  <rect x="40" y="336" width="92" height="64" rx="7" fill="#f2b632" stroke="#7a5600"/><rect x="48" y="344" width="76" height="28" rx="3" fill="url(#zLcd)" stroke="#6e7f71"/>
  <text id="${p}mano" x="86" y="364" text-anchor="middle" font-family="var(--mono)" font-size="15" fill="#1f2a22">0.00</text>
  <text class="cht" x="86" y="384" text-anchor="middle" fill="#3a2a00" font-weight="600">TESP in. w.c.</text><text class="cht" x="86" y="394" text-anchor="middle" fill="#3a2a00">|P2| + P3</text>
@@ -178,9 +178,9 @@ const AIR={id:"air",p:"a_",name:"Airflow and ducts",svg:aSvg("a_"),lamps:ALAMP,t
   {k:"d1",l:"Damper: Kitchen",u:"%",min:10,max:100,step:5,v:100,more:1},
   {k:"d2",l:"Damper: Bed 1",u:"%",min:10,max:100,step:5,v:100,more:1},
   {k:"d3",l:"Damper: Bed 2",u:"%",min:10,max:100,step:5,v:100,more:1},
-  {k:"lat",l:"Indoor moisture (people, cooking, showers)",u:" lb/day",min:5,max:40,step:1,v:15,n:[8,20],note:"A family of four adds roughly 15–20 lb of water a day.",more:1}],
+  {k:"lat",l:"Indoor moisture (people, cooking, showers)",u:" lb/day",min:5,max:40,step:1,v:15,n:[8,20],note:"Rough typical figure: a family of four adds something like 15–20 lb of water a day. It varies a lot with cooking, showers and drying clothes indoors.",more:1}],
  faults:[["filterDirty","Filter loaded with dust"],["coilDirty","Evaporator coil fouled"],["wheelDirty","Blower wheel caked with dirt"],["capWeak","PSC run capacitor weak"],["wrongTap","Cooling wired to the low speed tap"],
-  ["ecmSet","ECM set up for a 2-ton unit"],["returnBlock","Return grille blocked (furniture, closed door)"],["crushed","Flex duct to Bed 2 crushed in the attic"],["disc","Bed 1 branch disconnected in the attic"],
+  ["ecmSet","ECM set up for a 2-ton unit (ECM blower only)"],["returnBlock","Return grille blocked (furniture, closed door)"],["crushed","Flex duct to Bed 2 crushed in the attic"],["disc","Bed 1 branch disconnected in the attic"],
   ["closedRegs","Homeowner closed the bedroom registers"],["supplyLeak","Supply trunk joints leaking into the attic"],["returnLeak","Return duct leaking attic air in"]],
  hidden:[],
  scenarios:[{l:"Iced coil: loaded filter, small return, 68°F setpoint on a mild night",f:["filterDirty"],v:{ret:12,set:68,merv:11,out:78},speed:60},
@@ -188,7 +188,7 @@ const AIR={id:"air",p:"a_",name:"Airflow and ducts",svg:aSvg("a_"),lamps:ALAMP,t
   {l:"Cool but clammy: ECM at 450 CFM/ton, muggy day, leaky return",f:["returnLeak"],v:{cpt:450,dew:72},s:{motor:"ecm"},speed:60},
   {l:"Furnace cycling on its high limit: loaded MERV 13 filter, small return",f:["filterDirty"],v:{ret:11,merv:13,out:15,set:72},s:{mode:"heat"},speed:60}],
  svcS:{},
- startMsg(){return `3-ton system started in ${this.S.mode} mode. Rooms ${this.S.T[0].toFixed(0)}°F, outdoors ${this.V.out}°F. Blower: ${this.S.motor==="ecm"?"ECM":"PSC"}.`},
+ startMsg(){return `3-ton system started in ${this.S.mode} mode. Rooms ${this.S.T[0].toFixed(0)}°F, outdoors ${this.V.out}°F. Blower: ${this.S.motor==="ecm"?"ECM":"PSC"}. This house starts with a 16 in. return, smaller than the 18 in. Manual D calls for, so TESP opens at about 0.56 in. w.c., over the 0.5 rating: try a bigger return.`},
  parts:{
   filt:{n:"Filter rack",s:"Catches dust before the blower and coil.",w:"A 16×25 filter in a rack beside the furnace. A 1-inch pleated MERV 8 drops about 0.10 in. w.c. at 1200 CFM; MERV 13 about twice that. A 4-inch media filter has much more surface and drops about half as much.",
    y:"Everything the blower moves passes through it, so its drop comes straight out of the blower's static budget. Read P1 and P2: the difference is the filter drop.",
@@ -199,7 +199,7 @@ const AIR={id:"air",p:"a_",name:"Airflow and ducts",svg:aSvg("a_"),lamps:ALAMP,t
   furn:{n:"Furnace",s:`${FURN_IN/1000},000 Btu/h input, ${Math.round(FURN_EFF*100)}% efficient.`,w:"An upflow gas furnace. The blower sits below the heat exchanger and pushes air up through it and the coil.",
    y:"Temperature rise method: output Btu/h ÷ (1.08 × rise) = CFM. The nameplate gives an allowed rise range (this one 35–65°F). Rise over the range means low airflow.",
    f:"Low airflow in heating: the rise climbs past the nameplate range and the high limit opens the burner circuit. Repeated limit trips crack heat exchangers.",src:["heq"],faults:[]},
-  ecoil:{n:"Evaporator coil",s:"Cased A-coil on top of the furnace.",w:"Copper tubes and aluminum fins. Dry it drops about 0.20\" at 1200 CFM; wet with condensate about 20% more.",
+  ecoil:{n:"Evaporator coil",s:"Cased A-coil on top of the furnace.",w:"Copper tubes and aluminum fins. Dry it drops about 0.20\" at 1200 CFM; wet with condensate this trainer adds about 20% (typical; measureQuick gives 0.10–0.25\" for a clean coil).",
    y:"It cools and dries the air. The split (return minus supply dry bulb) is usually 18–22°F at normal indoor humidity. Lower airflow makes a colder coil and more moisture removal; higher airflow the reverse.",
    f:"A fouled coil adds static and loses capacity. With low airflow or a cool house the coil drops below 32°F and frost builds, which cuts airflow more until the coil is a block of ice. Thaw it fully (fan on, cooling off) and fix the airflow.",src:["mqcpt","cptEV","mqdrop"],faults:["coilDirty"]},
   plen:{n:"Supply plenum",s:"Box on top of the coil feeding the trunk.",w:"Sheet metal. P3 is drilled between the furnace and the coil, P4 above the coil.",y:"P3 minus P4 is the coil drop. P3 is the supply half of the furnace's external static, since the add-on coil is outside the furnace's rating.",f:"",src:["nci"],faults:[]},
@@ -215,7 +215,7 @@ const AIR={id:"air",p:"a_",name:"Airflow and ducts",svg:aSvg("a_"),lamps:ALAMP,t
    y:"P1: return before the filter. P2: between filter and blower. P3: between furnace and coil. P4: above the coil. Furnace TESP = |P2| + P3. Filter drop = P1 − P2 (−0.12 and −0.24 means 0.12\"). Coil drop = P3 − P4.",
    f:"Most residential equipment is rated for 0.5\". 0.5–0.7\" is over the limit, above 0.7\" is badly restricted. If the only supply port is above the coil, add the coil drop.",src:["mqtesp","nci"],faults:[]},
   tstat:{n:"Thermostat",s:"In the hallway by the kitchen.",w:"",y:"It reads roughly the house average, so one starved room can be miserable while the thermostat is satisfied.",f:"",src:[],faults:[]},
-  attic:{n:"Attic",s:"Where the ducts live.",w:"On a 95°F day the attic runs about 25°F hotter. Its moisture follows the outdoors.",y:"Even insulated ducts pick up some heat. Leaks are worse: supply leaks waste cooling, return leaks bring attic air straight into the system.",f:"",src:[],faults:[]},
+  attic:{n:"Attic",s:"Where the ducts live.",w:"On a 95°F day this trainer runs the attic about 25°F hotter than outdoors, a typical figure: real attics vary a lot with roof color, venting and insulation. Its moisture follows the outdoors.",y:"Even insulated ducts pick up some heat. Leaks are worse: supply leaks waste cooling, return leaks bring attic air straight into the system.",f:"",src:[],faults:[]},
   rooms:{n:"Rooms",s:"Four rooms with design airflows.",w:"Design CFM comes from each room's load (Manual J) and adds up to 1200 CFM for 3 tons.",y:"Each room's number above the register is what a flow hood would read.",f:"",src:["mqcpt"],faults:[]},
   fanchart:{n:"Blower and system curves",s:"Where the airflow comes from.",w:"Blue: the blower's curve at its current speed (static it can make at each CFM). Red: this duct system's curve, static = K × CFM². The dot is where they cross.",
    y:"A restriction makes the red curve steeper and the dot slides up and left: more static, less air. A faster tap or an ECM raises the blue curve. Fan law 2: double the airflow and static goes up four times.",f:"",src:["fanlaw","ecm"],faults:[]},

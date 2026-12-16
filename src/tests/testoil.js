@@ -23,7 +23,7 @@ OUT.resets=await R();console.log('resets',JSON.stringify(OUT.resets),(await logs
 await ev(()=>{const s=window.__rt.SIMS.oil;s.F.igniter=false;const r=s.resets(s.S);r.forEach(x=>{if(/30 s|reset button/i.test(x[0]))x[1]()})});await run(60);
 OUT.fixed=await R();console.log('fixed ',JSON.stringify(OUT.fixed),(await logs(3)).join(' | ').slice(0,300));
 await fresh();await run(120);await p.screenshot({path:'oil.png'});
-const T=OUT.t660;chk(T.st==='firing'&&T.P===140&&T.cad<1600&&T.smoke<=1,'normal burner should fire clean at 140 psi');chk(T.co2>=11&&T.co2<=13.5,'normal CO2 '+T.co2);
+const T=OUT.t660;chk(T.st==='firing'&&T.P===140&&T.cad<1600&&T.smoke<=1,'normal burner should fire clean at 140 psi');chk(T.co2>=11&&T.co2<=13.5,'normal CO2 '+T.co2);chk(T.eff>=84&&T.eff<=88,'normal efficiency inside NORA 84-88% ideal: '+T.eff);chk(T.net>=350&&T.net<=500,'normal net stack inside NORA 350-500 F: '+T.net);
 chk(OUT.air34.smoke>2||OUT.air34.st!=='firing','closed air band should smoke');chk(OUT.air80.co2<OUT.t660.co2,'open air band lowers CO2');
 ['coupling','motorOL','igniter','empty','cad'].forEach(k=>chk(/lockout/.test(OUT[k].st),k+' should lock out'));chk(OUT.cadLight.st!=='firing','stray light should block start');
 chk(OUT.ofilter.vac>6||/recycle|lockout/.test(OUT.ofilter.st),'clogged filter should starve the pump');chk(OUT.chimney.coH>0,'blocked chimney should put CO in the house');chk(OUT.blower.st==='limit open'||/limit/.test(OUT.blower.st),'dead blower should open the limit');

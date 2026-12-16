@@ -11,3 +11,7 @@
 .lblS{font-family:var(--display);font-size:11px;font-weight:600;letter-spacing:.05em;fill:var(--muted);text-transform:uppercase}
 .st{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .gface{fill:var(--paper);stroke:var(--line);stroke-width:2}
+
+.wiH{paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+:root[data-theme="dark"] .wiCold{fill:#6fb3e8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wiCold{fill:#6fb3e8}}

@@ -209,6 +209,6 @@ AK.house=(rooms,o={})=>{let s="";const n=rooms.length,x0=24,x1=696,wR=(x1-x0)/n,
   s+=K.txt(cx,yC+(o.hood===i?156:126),"design "+r.design);
   if(o.showPct!==false)s+=`<text x="${cx}" y="${yC+(o.hood===i?174:146)}" class="lsG" style="font-size:13px;fill:${off?"var(--bad)":"var(--muted)"}">${Math.round(pct*100)}% of design${o.keyI===i?" (KEY)":""}</text>`});
  if(o.hood!=null){const cx=x0+wR*(o.hood+0.5),r=rooms[o.hood];
-  s+=`<path d="M${cx-34} ${yC+2} L${cx-14} ${yC+58} H${cx+14} L${cx+34} ${yC+2} Z" fill="#3a3f44" opacity=".88" stroke="#111"/><rect x="${cx-14}" y="${yC+58}" width="28" height="16" rx="3" fill="#f2b632" stroke="#7a5600"/><rect x="${cx-4}" y="${yC+74}" width="8" height="34" fill="#555"/>`;
+  s+=`<path d="M${cx-34} ${yC+2} L${cx-14} ${yC+58} H${cx+14} L${cx+34} ${yC+2} Z" fill="#3a3f44" opacity=".88" stroke="#111"/><rect x="${cx-14}" y="${yC+58}" width="28" height="16" rx="3" fill="#f2b632" stroke="#7a5600"/><rect x="${cx-4}" y="${yC+74}" width="8" height="26" fill="#555"/>`;
   s+=K.lcd(cx+(o.hood>=n-1?-70:70),yC+48,Math.round(r.q)+" CFM",92)+K.lbl(cx+(o.hood>=n-1?-70:70),yC+24,"FLOW HOOD",{size:12})}
  return s};

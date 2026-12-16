@@ -217,6 +217,16 @@ details .group{gap:10px}
 #board .wp text{paint-order:stroke}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wire{filter:drop-shadow(0 0 1.3px rgba(255,255,255,.6))}}
 :root[data-theme="dark"] .wire{filter:drop-shadow(0 0 1.3px rgba(255,255,255,.6))}
+
+/* phone: board first, part list folded into a "Parts" box (desktop: always open, no summary) */
+.partsBox{border-top:0;padding-top:0}.partsBox>summary{display:none}
+@media (max-width:999px){.partsBox>summary{display:flex;align-items:center;justify-content:space-between;font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px;min-height:44px;cursor:pointer;list-style:none}
+ .partsBox>summary::-webkit-details-marker{display:none}
+ .partsBox>summary::after{content:"tap to open";font:500 13px var(--body);letter-spacing:0;text-transform:none;color:var(--muted)}
+ .partsBox[open]>summary::after{content:"tap to close"}
+ .partsBox[open]>summary{border-radius:8px 8px 0 0;border-bottom:0;margin-bottom:0}
+ .partsBox[open]>#palette{border-radius:0 0 8px 8px}}
+@media (max-width:999px){.wl .side{order:2}}
 </style>
 <style>.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
 </head>
@@ -242,7 +252,7 @@ details .group{gap:10px}
   <aside class="side">
     <div class="group"><h3>How to</h3><p class="note">Tap a part below to add it, then drag it anywhere. Tap one terminal, then another, to run a wire. Tap a wire to select it (delete, recolor, or drag its round handles to reroute it; the small dots add a bend). Tap a part to operate it, replace it, or delete it.</p></div>
     <div class="group"><h3>Wire color</h3><div class="colors" id="colors"></div><button class="btn red" id="delSel" hidden>Delete selected wire</button> <button class="btn" id="resetRoute" hidden>Reset route</button></div>
-    <div class="group" id="palette"></div>
+    <details class="partsBox" id="partsBox" open><summary>Parts</summary><div class="group" id="palette"></div></details>
   </aside>
   <div class="mainCol">
     <div class="boardWrap" id="boardWrap">
@@ -629,7 +639,7 @@ const T={
  xfmr:{name:"Transformer 240/24 V",cat:"Power",w:110,h:110,terms:[["H1",25,0,"H1"],["H2",85,0,"H2"],["X1",25,110,"R"],["X2",85,110,"C"]],init:()=>({burned:false}),
   elems(p,m){if(m==="ohm")return [["H1","H2",30,"load"],["X1","X2",0.8,"load"]];const e=[{a:"H1",b:"H2",r:2400,rated:240}];if(!p.st.burned)e.push({a:"X1",b:"X2",xfmr:true,r:0.6});return e},
   draw(p){return rect(0,0,110,110,"#4a5258")+`<path d="M18 30 q7 -8 14 0 q7 -8 14 0 q7 -8 14 0 q7 -8 14 0 q7 -8 14 0" fill="none" stroke="#c87f4f" stroke-width="3"/><path d="M18 80 q7 8 14 0 q7 8 14 0 q7 8 14 0 q7 8 14 0 q7 8 14 0" fill="none" stroke="#c87f4f" stroke-width="3"/><line x1="16" y1="55" x2="94" y2="55" stroke="#9aa1a8" stroke-width="3"/>`+tx(55,20,"240 V PRIMARY",8,"middle","#e9ecee")+tx(55,100,"24 V · 40 VA",8,"middle","#e9ecee")+(p.st.burned?tx(55,60,"BURNED",14,"middle","var(--bad)",700):"")},
-  info:"Steps 240 V down to 24 V for the controls. Secondary R (X1) and C (X2). Rated 40 VA, about 1.7 A. A short on the secondary burns it up unless a 3 A fuse catches it."},
+  info:"Steps 240 V down to 24 V for the controls. Secondary R (X1) and C (X2). Rated 40 VA, about 1.7 A. It rides through a brief overload, but a short or a long overload burns it up unless a 3 A fuse in the R wire blows first."},
  tstat:{name:"Thermostat",cat:"Controls",w:120,h:80,terms:[["R",15,80,"R"],["Y",40,80,"Y"],["G",65,80,"G"],["W",90,80,"W"],["C",110,80,"C"]],init:()=>({mode:"off"}),
   click(p){const o=["off","cool","heat","fan"];p.st.mode=o[(o.indexOf(p.st.mode)+1)%4];say(`Thermostat: ${p.st.mode}${p.st.mode==="cool"?" (R to Y and G)":p.st.mode==="heat"?" (R to W)":p.st.mode==="fan"?" (R to G)":""}.`)},
   elems(p){const m=p.st.mode,e=[];if(m==="cool"){e.push(["R","Y",SW,"w"],["R","G",SW,"w"])}if(m==="heat")e.push(["R","W",SW,"w"]);if(m==="fan")e.push(["R","G",SW,"w"]);e.push({a:"R",b:"C",r:4000,rated:24,low:1});return e},
@@ -710,6 +720,7 @@ const T={
 };
 /* ---------- realistic part drawings (shared rz library) + extra parts ---------- */
 const tz=(x,y,s,sz=10,a="middle",f="#1d2327",w=600)=>`<text x="${x}" y="${y}" font-size="${sz}" text-anchor="${a}" fill="${f}" font-family="var(--display)" font-weight="${w}">${s}</text>`;
+const zStat=(x,y,s,f)=>s?`<rect x="${x-24}" y="${y-8}" width="48" height="12" rx="3" fill="rgba(14,17,19,.82)"/>`+tz(x,y+1.5,s,8,"middle",f,700):"";
 const mbox=(x,y,w,h,f="url(#zSteelH)",r=4,st="#5f686d")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="${st}" stroke-width="1.2" filter="url(#zShadow)"/>`;
 const lugs=(xs,y)=>xs.map(x=>`<rect x="${x-6}" y="${y-4}" width="12" height="8" rx="1.5" fill="url(#zBrassH)" stroke="#6a4a12" stroke-width=".6"/>${zScrew(x,y,3)}`).join("");
 const swBody=(lbl,col,open,shape="pswitch")=>shape==="pswitch"
@@ -746,7 +757,7 @@ const RZD={
   `<rect x="16" y="38" width="68" height="42" rx="4" fill="rgba(14,17,19,.78)"/>`+tz(50,54,"COMPRESSOR",10,"middle","#e9ecee")+tz(50,72,s.burned?"BURNED":s.ol?"OVERLOAD":s.run?"RUNNING":s.hum>0?"HUMMING":"OFF",10,"middle",s.burned||s.ol?"#ff8a7a":s.run?"#6fdc8c":s.hum>0?"#f2c84a":"#c4cacf")+
   `<rect x="34" y="88" width="32" height="18" rx="3" fill="url(#zPlasticDk)" stroke="#000"/></g>`},
  fan(p){return `<circle cx="50" cy="44" r="42" fill="url(#zInside)" stroke="#111"/><g class="spin" data-spin="${p.id}" transform="rotate(${p.st.ang||0} 50 44)">${[0,1,2].map(i=>`<path d="M50 44 C38 30 40 10 52 6 C62 12 60 30 50 44 Z" fill="url(#zAlu)" stroke="#5f686d" stroke-width=".6" transform="rotate(${i*120} 50 44)"/>`).join("")}</g>`+
-  `<circle cx="50" cy="44" r="42" fill="url(#zGrille)" opacity=".55"/><circle cx="50" cy="44" r="9" fill="url(#zMotor)" stroke="#000"/>`+tz(50,98,p.st.run?"RUNNING":p.st.hum>0?"HUMMING":"",8,"middle",p.st.run?"#1e7a3a":"#a8461a",700)},
+  `<circle cx="50" cy="44" r="42" fill="url(#zGrille)" opacity=".55"/><circle cx="50" cy="44" r="9" fill="url(#zMotor)" stroke="#000"/>`+zStat(50,80,p.st.run?"RUNNING":p.st.hum>0?"HUMMING":"",p.st.run?"#6fdc8c":"#f2c84a")},
  cap(p){return mbox(5,4,60,82,"url(#zAlu)",6,"#5f686d")+`<ellipse cx="35" cy="6" rx="30" ry="5" fill="url(#zAluTop)" stroke="#5f686d"/>`+(p.st.bad?`<path d="M5 8 Q35 -14 65 8" fill="url(#zAluTop)" stroke="#c0281c" stroke-width="1.6"/>`:"")+
   `<rect x="8" y="30" width="54" height="34" fill="#f2f0e9"/>`+tz(35,46,"45/5 µF",10)+tz(35,58,"440 VAC",7,"middle","#3b4449",500)+tz(35,78,p.st.bad?"FAILED":"tap to fail",7,"middle",p.st.bad?"#c0281c":"#3b4449",600)},
  lamp24(p){const on=p.st.v>12&&!p.st.burned;return `<rect x="10" y="30" width="30" height="16" rx="2" fill="url(#zSteelH)" stroke="#5f686d"/><circle cx="25" cy="24" r="17" fill="${on?"#ffd84a":"#9aa1a6"}" stroke="#4d555a" ${on?'filter="url(#zGlow)"':""}/><ellipse cx="20" cy="18" rx="6" ry="4" fill="rgba(255,255,255,.45)"/>`+tz(25,56,p.st.burned?"BURNED":"24V",8,"middle",p.st.burned?"#c0281c":"#3b4449",700)},
@@ -776,13 +787,13 @@ Object.assign(T,{
   draw(p){const on=p.st.v>18&&!p.st.burned;return `<rect x="4" y="22" width="72" height="12" rx="6" fill="url(#zBrassH)" stroke="#5e400e"/>`+mbox(22,4,36,40,"url(#zPlasticDk)",3,"#000")+`<circle cx="40" cy="18" r="4" fill="${on?"#e8892b":"#4b555b"}"/>`+tz(40,36,on?"COOL":"HEAT",8,"middle","#e9ecee",700)+(p.st.burned?tz(40,56,"BURNED",8,"middle","#c0281c",700):"")},
   info:"The solenoid on the reversing valve's pilot. On an O system it is energized in cooling, so a dead coil leaves the unit stuck in heat."},
  blower:m120("Blower motor 120 V",100,100,"Indoor blower (simplified: no capacitor needed here). Runs on 120 V between L and N. Put 240 V on it and it burns out.",
-  p=>`<circle cx="50" cy="46" r="42" fill="url(#zSteelH)" stroke="#4d555a"/><circle cx="50" cy="46" r="34" fill="url(#zInside)"/><g transform="rotate(${p.st.ang||0} 50 46)">${Array.from({length:18},(_,i)=>{const a=i*20*Math.PI/180;return `<line x1="${(50+20*Math.cos(a)).toFixed(1)}" y1="${(46+20*Math.sin(a)).toFixed(1)}" x2="${(50+32*Math.cos(a+.25)).toFixed(1)}" y2="${(46+32*Math.sin(a+.25)).toFixed(1)}" stroke="#b9c1c6" stroke-width="2"/>`}).join("")}</g><circle cx="50" cy="46" r="11" fill="url(#zMotor)" stroke="#000"/>`+tz(50,98,p.st.burned?"BURNED":p.st.run?"RUNNING":"",8,"middle",p.st.burned?"#c0281c":"#1e7a3a",700)),
+  p=>`<circle cx="50" cy="46" r="42" fill="url(#zSteelH)" stroke="#4d555a"/><circle cx="50" cy="46" r="34" fill="url(#zInside)"/><g transform="rotate(${p.st.ang||0} 50 46)">${Array.from({length:18},(_,i)=>{const a=i*20*Math.PI/180;return `<line x1="${(50+20*Math.cos(a)).toFixed(1)}" y1="${(46+20*Math.sin(a)).toFixed(1)}" x2="${(50+32*Math.cos(a+.25)).toFixed(1)}" y2="${(46+32*Math.sin(a+.25)).toFixed(1)}" stroke="#b9c1c6" stroke-width="2"/>`}).join("")}</g><circle cx="50" cy="46" r="11" fill="url(#zMotor)" stroke="#000"/>`+zStat(50,82,p.st.burned?"BURNED":p.st.run?"RUNNING":"",p.st.burned?"#ff8a7a":"#6fdc8c")),
  inducer:m120("Inducer motor 120 V",90,80,"Draft inducer. When it runs it pulls a draft through the heat exchanger, which closes the pressure switch.",
-  p=>`<path d="M45 6 A34 34 0 1 1 11 40 H24 V6 Z" fill="url(#zSteelH)" stroke="#4d555a"/><circle cx="45" cy="40" r="26" fill="url(#zInside)"/><g transform="rotate(${p.st.ang||0} 45 40)">${[0,45,90,135].map(a=>`<line x1="${45-20*Math.cos(a*Math.PI/180)}" y1="${40-20*Math.sin(a*Math.PI/180)}" x2="${45+20*Math.cos(a*Math.PI/180)}" y2="${40+20*Math.sin(a*Math.PI/180)}" stroke="#c4cacf" stroke-width="3"/>`).join("")}</g><rect x="68" y="30" width="18" height="22" rx="3" fill="url(#zMotor)" stroke="#000"/>`+tz(45,78,p.st.burned?"BURNED":p.st.run?"RUNNING":"",8,"middle",p.st.burned?"#c0281c":"#1e7a3a",700)),
+  p=>`<path d="M45 6 A34 34 0 1 1 11 40 H24 V6 Z" fill="url(#zSteelH)" stroke="#4d555a"/><circle cx="45" cy="40" r="26" fill="url(#zInside)"/><g transform="rotate(${p.st.ang||0} 45 40)">${[0,45,90,135].map(a=>`<line x1="${45-20*Math.cos(a*Math.PI/180)}" y1="${40-20*Math.sin(a*Math.PI/180)}" x2="${45+20*Math.cos(a*Math.PI/180)}" y2="${40+20*Math.sin(a*Math.PI/180)}" stroke="#c4cacf" stroke-width="3"/>`).join("")}</g><rect x="68" y="30" width="18" height="22" rx="3" fill="url(#zMotor)" stroke="#000"/>`+zStat(45,70,p.st.burned?"BURNED":p.st.run?"RUNNING":"",p.st.burned?"#ff8a7a":"#6fdc8c")),
  hsi:{name:"Hot surface igniter 120 V",cat:"Loads",w:90,h:50,terms:[["1",15,50,"1"],["2",75,50,"2"]],init:()=>({v:0,burned:false}),
   elems(p,m){return p.st.burned?[]:[{a:"1",b:"2",r:m==="ohm"?60:40,rated:120,heat:1}]},
   draw(p){const g=p.st.burned?0:clamp(p.st.v/120,0,1);return `<rect x="4" y="16" width="26" height="16" rx="2" fill="#efe9dc" stroke="#8f887a"/><rect x="30" y="19" width="54" height="10" rx="4" fill="${g>0.5?`rgb(255,${Math.round(150+80*g)},${Math.round(60*g)})`:"#3a3f44"}" ${g>0.5?'filter="url(#zGlow)"':""}/>`+tz(45,46,p.st.burned?"CRACKED":g>0.5?"GLOWING":"",8,"middle",p.st.burned?"#c0281c":"#a8461a",700)},
-  info:"Silicon carbide or nitride element. Heats to about 2500°F on 120 V and lights the gas. Fragile: 240 V cracks it."},
+  info:"Silicon carbide or nitride element. Glows orange-hot on 120 V, far above the gas ignition temperature, and lights the gas (CoorsTek lists its 120 V silicon carbide igniters at 1800°F at 102 V up to 3100°F at 132 V). Fragile: 240 V cracks it."},
  gasvalve:{name:"Gas valve 24 V",cat:"Loads",w:100,h:70,terms:[["1",20,70,"MV"],["2",80,70,"COM"]],init:()=>({v:0,burned:false}),
   elems(p,m){return p.st.burned?[]:[{a:"1",b:"2",r:m==="ohm"?50:60,rated:24,lamp:1}]},
   draw(p){const on=p.st.v>18&&!p.st.burned;return `<rect x="0" y="26" width="100" height="12" fill="url(#zSteelH)" stroke="#4d555a"/>`+mbox(18,4,64,52,"url(#zAlu)",4)+`<rect x="24" y="10" width="34" height="40" rx="3" fill="url(#zPlasticDk)"/>`+tz(41,26,"GAS",9,"middle","#e9ecee",700)+tz(41,40,on?"OPEN":"SHUT",8,"middle",on?"#ffb35a":"#9aa3a9",700)+(on?`<path d="M72 18 q-6 -10 0 -16 q6 6 0 16" fill="#3d7de0" filter="url(#zGlow)"/>`:"")},
@@ -834,7 +845,7 @@ Object.assign(T,{
    if(s.closed&&s.psi<=10){s.closed=false;say(`Low pressure control opened at ${Math.round(s.psi)} psig: pumped down, compressor off.`)}else if(!s.closed&&s.psi>=30){s.closed=true;say(`Low pressure control closed at ${Math.round(s.psi)} psig (cut-in).`)}},
   draw(p){const s=p.st;return mbox(5,0,80,54,"url(#zSteelH)",4)+`<circle cx="30" cy="27" r="18" fill="#fbfbf8" stroke="#2f6fd6" stroke-width="3"/><line x1="30" y1="27" x2="${(30+14*Math.sin((-135+clamp(s.psi,0,80)/80*270)*Math.PI/180)).toFixed(1)}" y2="${(27-14*Math.cos((-135+clamp(s.psi,0,80)/80*270)*Math.PI/180)).toFixed(1)}" stroke="#c0281c" stroke-width="2"/>`+
    tz(64,22,`${Math.round(s.psi)}`,12)+tz(64,34,"psig",7,"middle","#3b4449",500)+tz(45,66,s.closed?"CLOSED":"OPEN",8,"middle",s.closed?"#1e7a3a":"#c0281c",700)},
-  info:"Opens on falling suction pressure (cut-out 10 psig here) and closes on rising pressure (cut-in 30 psig). In a pump-down system it, not the thermostat, starts and stops the compressor."}
+  info:"Opens on falling suction pressure (cut-out 10 psig here; most pump-down systems cut out between 5 and 10 psig) and closes on rising pressure (cut-in 30 psig here). In a pump-down system it, not the thermostat, starts and stops the compressor."}
 });
 
 const CATS=["Power","Controls","Switches","Loads"];
@@ -900,7 +911,11 @@ function simulate(dt){
  for(const e of net.el){if(e.fuse){const i=Math.abs(iOf(V,e));const p=e.part;if(i>e.fuse*3){p.st.blown=true;pop([p]);say(`${p.label} blew (${i.toFixed(i<10?1:0)} A on a ${e.fuse} A fuse).`,"b");return simulate(0)}
   if(i>e.fuse){p.st.over=(p.st.over||0)+dt;if(p.st.over>(e.fuse>=10?10:2)){p.st.blown=true;p.st.over=0;pop([p]);say(`${p.label} blew on overload (${i.toFixed(1)} A for several seconds).`,"b");return simulate(0)}}else p.st.over=0}}
  // 24 V secondary overload or short
- for(const e of net.el){if(e.xfmr){const i=Math.abs(iOf(V,e));if(i>2.6){e.part.st.burned=true;smoke(e.part,`Transformer burned: ${i.toFixed(0)} A on a 40 VA (1.7 A) secondary.`,describe24(net,V));return simulate(0)}}}
+ // a 40 VA transformer rides through a brief overload (a fuse in its path gets there first), but a hard short or a long overload burns it
+ for(const e of net.el){if(e.xfmr){const i=Math.abs(iOf(V,e)),p=e.part;
+  const fused=net.el.some(f=>f.fuse&&f.fuse<=5&&Math.abs(Math.abs(iOf(V,f))-i)<0.1*i);
+  if(i>2.6)p.st.over=(p.st.over||0)+dt;else p.st.over=Math.max(0,(p.st.over||0)-dt);
+  if(i>10||p.st.over>8){p.st.burned=true;p.st.over=0;smoke(p,`Transformer burned: ${i.toFixed(i<10?1:0)} A on a 40 VA (1.7 A) secondary${i>10?"":" for several seconds"}.`,describe24(net,V,i,fused));return simulate(0)}}}
  // overvoltage burns
  for(const e of net.el){if(e.rated&&!e.part.st.burned){const v=Math.abs(vOf(V,e));if(v>e.rated*1.6&&(e.coil||e.lamp||e.low||e.m120||(e.heat&&e.rated<240))){
    if(e.part.type==="tstat"){smoke(e.part,`Thermostat fried: ${Math.round(v)} V across R and C. Thermostats are 24 V devices.`,"High voltage reached the thermostat wiring. Check that R and C come from the transformer secondary, not from L1 or L2.");e.part.st.mode="off";return simulate(0)}
@@ -933,7 +948,11 @@ function zeroPath(net,a,b){if(a===b)return true;const seen=new Set([a]),q=[a];wh
 function describeShort(big){const names=[...new Set(big.filter(e=>!e.wire&&e.part&&e.part.type!=="supply").map(e=>e.part.label))];
  const ws=big.filter(e=>e.wire).map(e=>wireName(e.wire));
  return `The current path: ${ws.length?ws.join("; "):"(no wire)"}${names.length?` through ${names.join(", ")}`:""}. Nothing with resistance was in the path, so the current was limited only by the supply.`}
-function describe24(net,V){const hot=net.el.filter(e=>Math.abs(iOf(V,e))>2&&e.wire).map(e=>wireName(e.wire));return `The 24 V circuit had almost no resistance in it${hot.length?`: ${hot.join("; ")}`:""}. R went straight to C without a coil in between, so the transformer was shorted. A 3 A fuse in the R wire would have blown instead.`}
+function describe24(net,V,i=99,fused=false){
+ if(i<=3)return `The 24 V loads drew ${i.toFixed(1)} A, more than the 1.7 A a 40 VA transformer can supply, and kept it up until the windings overheated. ${fused?"The 3 A fuse in the path did not blow because the current stayed under its 3 A rating: a fuse cannot protect the transformer from this.":"A 3 A fuse would not catch this either: the current is under its rating."} Too many coils on one transformer: use a bigger transformer or split the loads.`;
+ const hot=net.el.filter(e=>Math.abs(iOf(V,e))>2&&e.wire).map(e=>wireName(e.wire));
+ if(i<=10)return `The 24 V circuit drew ${i.toFixed(1)} A for several seconds${hot.length?`: ${hot.join("; ")}`:""}. That is a partial short or far too much load for a 1.7 A secondary. A 3 A fuse in the R wire would have blown first.`;
+ return `The 24 V circuit had almost no resistance in it${hot.length?`: ${hot.join("; ")}`:""}. R went straight to C without a coil in between, so the transformer was shorted. A 3 A fuse in the R wire would have blown instead.`}
 function wireName(w){const pa=partById(w.a.p),pb=partById(w.b.p);return `${pa?pa.label:"?"} ${tl(pa,w.a.t)} to ${pb?pb.label:"?"} ${tl(pb,w.b.t)}`}
 const tl=(p,t)=>{if(!p)return t;const x=T[p.type].terms.find(z=>z[0]===t);return x&&x[3]?x[3]:t};
 
@@ -1058,7 +1077,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b
   case "zoomOut":zoom=Math.max(0.5,zoom-0.2);applyZoom();break;
   case "sheetX":$("sheet").hidden=true;sel=null;render();break;
   case "mOk":$("modal").hidden=true;break;
-  case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("wt-theme",r.dataset.theme)}catch(e){}break}
+  case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}break}
  }});
 document.addEventListener("keydown",e=>{if((e.key==="Delete"||e.key==="Backspace")&&sel&&sel.startsWith("w")&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){$("delSel").click()}if(e.key==="Escape"){pending=null;$("sheet").hidden=true;render()}});
 
@@ -1125,7 +1144,7 @@ function frame(now){const dt=Math.min(0.2,(now-last)/1000);last=now;acc+=dt;
 /* ---------- start ---------- */
 let zoom=1;function applyZoom(){svg.style.width=Math.round(1200*zoom)+"px";svg.style.height=Math.round(800*zoom)+"px"}
 zoom=window.innerWidth<700?0.7:1;applyZoom();
-try{const t=localStorage.getItem("wt-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 renderPalette();
 let loaded=false;try{const s=JSON.parse(localStorage.getItem("wt-board")||"null");if(s&&s.parts){parts=s.parts;wires=s.wires;nid=s.nid;loaded=true}}catch(e){}
 if(!loaded)loadExample();
@@ -1154,6 +1173,8 @@ document.addEventListener("click",e=>{const id=e.target.id;
  else if(id==="fbCancel")$("fb").hidden=true;else if(id==="fbSend")sendFb()});
 {let seen=null;try{seen=localStorage.getItem("wt-disc")}catch(_){}if(seen!==DISC_VER)$("disc").hidden=false}
 })();
+/* phone: the part list starts folded under the board; desktop always shows it */
+(()=>{const pb=document.getElementById("partsBox");if(!pb)return;const mq=matchMedia("(max-width:999px)");pb.open=!mq.matches;mq.addEventListener("change",()=>{pb.open=!mq.matches})})();
 </script>
 <script>
 /* Feedback "About" line: says which trainer, tab and part the feedback is about.

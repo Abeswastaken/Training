@@ -22,6 +22,8 @@ const dGauge=(cx,cy,r,v,max,lbl="PSIG")=>{let t="";for(let i=0;i<=10;i++){const 
   `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-r*.82}" stroke="#c0281c" stroke-width="1.6" stroke-linecap="round" transform="rotate(${ang.toFixed(1)} ${cx} ${cy})"/><circle cx="${cx}" cy="${cy}" r="2" fill="#222"/>`};
 const dLcd=(x,y,w,h,s,col="#1f2a22",sz=12)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#zLcd)" stroke="#6e7f71"/>`+dTx(x+w/2,y+h/2+sz*.36,s,sz,"middle",col,700);
 const dHex=(x,y,r=4)=>zHex(x,y,r);
+/* slotted screw head (cover screws, adjust screws); brass=true for terminal screws */
+const dScrew=(x,y,r=2.5,brass=false)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${brass?"zBrass":"zSteel"})" stroke="#3a4146" stroke-width=".5"/><path d="M${x-r*.7} ${y+r*.25} L${x+r*.7} ${y-r*.25}" stroke="#2a2f33" stroke-width="${(r*.28).toFixed(2)}" stroke-linecap="round"/>`;
 const dBarbs=(p)=>portsOf(p).filter(q=>q[1]!=null&&q[4]==="air").map(q=>`<rect x="${q[1]-3}" y="${q[2]-3}" width="6" height="6" rx="1" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".5"/>`).join("");
 const dStub=(p)=>portsOf(p).filter(q=>q[1]!=null&&q[4]==="water").map(q=>{const t=T[p.type];const v=q[2]<=2||q[2]>=t.h-2;return v?`<rect x="${q[1]-5}" y="${q[2]<=2?q[2]:q[2]-8}" width="10" height="8" fill="url(#zCuV)" stroke="#5a2a12" stroke-width=".6"/>`:`<rect x="${q[1]<=2?q[1]:q[1]-8}" y="${q[2]-5}" width="8" height="10" fill="url(#zCuH)" stroke="#5a2a12" stroke-width=".6"/>`}).join("");
 /* actuator: diaphragm housing on a yoke, left half cut away (air above the diaphragm, return spring below it), stem down to the packing nut on the bonnet.
@@ -151,7 +153,7 @@ tstat:{name:"Room thermostat (pneumatic)",cat:"Controllers",w:80,h:110,ports:[["
   if(s.fault==="rupt"||(pm>25&&s.over>30))A.g(s.pipes===1?"B":"M","atm",25)},
  step(p,S,dt){const s=p.st;s.P=S.P("B");const pm=S.P("M");if(pm>25)s.over=(s.over||0)+dt;},
  draw(p){const s=p.st,on=s.pipes===2;return zShade(40,104,34,4)+dBox(8,6,64,96,"url(#zPlastic)",10,"#8f887a")+`<rect x="14" y="12" width="52" height="34" rx="4" fill="#efece4" stroke="#b9b2a2"/>`+
-  `<path d="M22 40 q8 -26 36 -18" stroke="#b5651d" stroke-width="3" fill="none"/><circle cx="40" cy="28" r="3" fill="#8b949a"/>`+dTx(40,60,(s._tr??72).toFixed(1)+"°F",14,"middle","#1d2327",700)+
+  `<path d="M20 40 q6 -20 28 -18" stroke="#b5651d" stroke-width="3" fill="none"/><path d="M20 40 q6 -20 28 -18" stroke="#e8b07a" stroke-width=".8" fill="none" transform="translate(-.6 -.8)"/><path d="M48 22 l8 4" stroke="#7d868c" stroke-width="2" stroke-linecap="round"/><rect x="54" y="28" width="6" height="9" rx="1" fill="url(#zBrass)" stroke="#6a4a12" stroke-width=".4"/><circle cx="57" cy="27.5" r="1" fill="#1d2327"/>`+dScrew(24,20,3)+dScrew(12,54,2)+dScrew(68,54,2)+dTx(40,60,(s._tr??72).toFixed(1)+"°F",14,"middle","#1d2327",700)+
   dTx(40,74,`SP ${s._sp??s.sp}°F ${s._act||s.act}`,8,"middle","#5b666d",700)+dTx(40,86,(on?"2-PIPE":"1-PIPE")+(s.mode==="dn"?" D/N":s.mode==="hc"?" H/C":""),7,"middle","#5b666d",700)+dTx(40,98,(s.P||0).toFixed(1)+" psig",8,"middle","#0b6e69",700)+(on?"":`<rect x="12" y="104" width="20" height="6" fill="#cfcfcf"/>`)},
  diag(p){return `<rect x="10" y="20" width="60" height="70" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(40,58,"T",22,"middle","#000",700)+dTx(40,80,p.st.act+(p.st.pipes===1?" 1P":""),9,"middle","#000",700)}},
 xroom:{name:"Room temperature transmitter (50 to 100°F)",cat:"Controllers",w:60,h:80,ports:[["B",30,80,"B","air"]],init:()=>({rng:"50-100"}),
@@ -202,7 +204,7 @@ booster:{name:"Capacity (booster) relay 1:1",cat:"Relays and switches",w:70,h:70
  air(p,A){relay(p,A,A.P("P"))},step:relStep,draw:p=>relDraw(p,"1:1","repeat"),diag:p=>relDiag(p,"1:1")},
 ratio:{name:"Ratio relay (sequencing)",cat:"Relays and switches",w:70,h:70,ports:[["M",10,70,"M","air"],["P",35,70,"PILOT","air"],["B",60,70,"OUT","air"]],init:()=>({start:3,span:5}),
  settings:[["start","Start point (psi)","num",0,10,0.5],["span","Pilot span (psi)","sel",[[3,"3 psi"],[5,"5 psi"]]]],
- air(p,A){const s=p.st;relay(p,A,A.P("P")<s.start?0:clampv(3+12*(A.P("P")-s.start)/s.span,0,30))},step:relStep,draw:p=>relDraw(p,"RATIO",p.st.start+"+"+p.st.span),diag:p=>relDiag(p,"RATIO")},
+ air(p,A){const s=p.st;relay(p,A,clampv(3+12*(A.P("P")-s.start)/s.span,0,30))/* proportional on both sides of the start point (RP971A: "modulating pressure output proportional to pilot input changes"), so no step from 0 to 3 psi */},step:relStep,draw:p=>relDraw(p,"RATIO",p.st.start+"+"+p.st.span),diag:p=>relDiag(p,"RATIO")},
 swr:{name:"Switching (diverting) relay",cat:"Relays and switches",w:90,h:70,ports:[["P",10,70,"PILOT","air"],["X",33,70,"NO","air"],["Y",56,70,"NC","air"],["C",80,70,"COM","air"]],init:()=>({sw:9}),
  settings:[["sw","Switch point (psi)","num",2,18,0.5]],
  air(p,A){const s=p.st;const P=A.P("P");s.on=P>=s.sw+0.5||(s.on&&P>s.sw-0.5);A.g("C",s.on?"X":"Y",60)},
@@ -221,7 +223,7 @@ pe:{name:"PE switch (pneumatic-electric)",cat:"Relays and switches",w:80,h:90,po
  settings:[["sp","Setpoint: breaks R-W on fall to (psi)","num",2,20,0.5],["diff","Differential (psi)","num",1,24,0.5]],
  step(p,S){const s=p.st;const P=S.P("P");let sp=s.sp;if(s.fault==="peSet")sp=s.sp+8;if(P>=sp+s.diff)s.on=true;else if(P<=sp)s.on=false;s.P=P},
  eo(p){return {W:p.st.on,Bk:!p.st.on}},
- draw(p){const s=p.st;return zShade(40,88,34,3)+dBox(8,8,64,72,"url(#zSteel)",3,"#4d555a")+`<rect x="14" y="14" width="52" height="26" rx="2" fill="#2a2f33"/>`+dTx(40,31,s.on?"R-W MADE":"R-B MADE",9,"middle",s.on?"#9fe0b0":"#f2c84a",700)+
+ draw(p){const s=p.st;return zShade(40,88,34,3)+dBox(8,8,64,72,"url(#zSteel)",3,"#4d555a")+dScrew(20,13,3.2,true)+dScrew(60,13,3.2,true)+`<rect x="14" y="19" width="52" height="22" rx="2" fill="#2a2f33"/>`+dScrew(15,61,2.4)+dScrew(65,61,2.4)+`<ellipse cx="40" cy="80" rx="15" ry="4" fill="url(#zSteel)" stroke="#4d555a" stroke-width=".6"/>`+dTx(40,34,s.on?"R-W MADE":"R-B MADE",9,"middle",s.on?"#9fe0b0":"#f2c84a",700)+
   dTx(40,54,"SET "+s.sp+" +"+s.diff+" psi",8,"middle","#1d2327",700)+dTx(40,68,(s.P||0).toFixed(1)+" psig",8,"middle","#0b6e69",700)+`<rect x="36" y="80" width="8" height="10" fill="url(#zBrass)"/>`},
  diag(p){return `<rect x="10" y="14" width="60" height="62" fill="#fff" stroke="#000" stroke-width="1.5"/>`+dTx(40,48,"PE",16,"middle","#000",700)}},
 ep:{name:"EP valve (3-way solenoid air valve)",cat:"Relays and switches",w:80,h:80,ports:[["E",40,0,"COIL","ei"],["NC",12,80,"NC","air"],["C",40,80,"COM","air"],["NO",68,80,"NO/EXH","air"]],init:()=>({}),

@@ -29,6 +29,15 @@ ok(conv.id&&Math.abs(conv.Tho-conv.sat)<1&&conv.Tco<conv.sat,'steam converter co
 const fu=await p.evaluate(()=>{const c=__hx.calc('cfurn'),s=__hx.calc('sfurn');__hx.ST.F.cfurn={fDirtySec:true};const d=__hx.calc('cfurn');__hx.ST.F.cfurn={};__hx.ST.F.sfurn={fLowAir:true};const l=__hx.calc('sfurn');__hx.ST.F.sfurn={};return {ce:c.eff,se:s.eff,T2:c.T2,dew:c.dew,gph:c.gph,sT1:s.T1,dT2:d.T2,dgph:d.gph,lrise:l.rise,srise:s.rise}});
 ok(fu.se>0.77&&fu.se<0.84,'80% furnace efficiency '+fu.se);ok(fu.ce>0.90&&fu.ce<0.98,'condensing efficiency '+fu.ce);ok(fu.T2<fu.dew&&fu.T2<140,'vent gas below dew point and PVC limit '+fu.T2);ok(fu.gph>0.3&&fu.gph<1,'condensate '+fu.gph);
 ok(fu.sT1>300&&fu.sT1<450,'80% flue temp '+fu.sT1);ok(fu.dT2>fu.T2&&fu.dgph<fu.gph,'dirty secondary: hotter vent, less condensate');ok(fu.lrise>fu.srise+15,'low airflow raises the rise');
+// every water/steam/refrigerant type: the graph ends exactly on the inlet and outlet temperatures, and Q = UA x LMTD
+const pr=await p.evaluate(()=>Object.keys(__hx.SUBS).filter(k=>!['hr','furn'].includes(__hx.SUBS[k].arr)).map(k=>{const R=__hx.calc(k),n=R.pc.length-1,pf=R.arr==='pf';
+ return {k,h0:R.ph[0]-R.Th,hN:R.ph[n]-R.Tho,c0:R.pc[0]-(pf?R.Tc:R.Tco),cN:R.pc[n]-(pf?R.Tco:R.Tc),dq:R.Q-R.UA*R.lmtd,Q:R.Q}}));
+ok(pr.length>=10,'water-side types found '+pr.length);
+for(const r of pr){ok(Math.max(Math.abs(r.h0),Math.abs(r.hN),Math.abs(r.c0),Math.abs(r.cN))<0.1,`${r.k} graph ends off the inlet/outlet temps ${JSON.stringify(r)}`);ok(Math.abs(r.dq)<Math.max(1,r.Q*1e-4),`${r.k} Q != UA x LMTD ${JSON.stringify(r)}`)}
+// shell-and-tube defaults show the typical 5 to 10°F approach the info text gives
+for(const k of ['straight','utube','dwtube']){const a=await p.evaluate(k=>__hx.calc(k).appr,k);ok(a>=5&&a<=10,`${k} default approach ${a.toFixed(1)}°F not 5 to 10`)}
 await p.click('[data-sim="basics"]');await p.screenshot({path:'hx_full.png'});
-await p.setViewportSize({width:390,height:844});await p.waitForTimeout(200);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=392),'no phone overflow');await p.screenshot({path:'hx_phone.png',fullPage:true});
-console.log('FAILS',fails);console.log('ERR',errs);await b.close()})();
+await p.setViewportSize({width:390,height:844});await p.waitForTimeout(200);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=392),'no phone overflow');
+const fit=await p.evaluate(()=>{const w=document.getElementById('drawWrap'),g=document.querySelector('.hxGraph');return {svg:document.getElementById('hxSvg').getBoundingClientRect().width,wrap:w.clientWidth,sw:w.querySelector('.scroller').scrollWidth,gr:document.getElementById('graph').getBoundingClientRect().width,gw:g.clientWidth}});
+ok(fit.svg<=fit.wrap+1&&fit.sw<=fit.wrap+1&&fit.gr<=fit.gw+1,'phone: drawing and graph fit the width with no sideways scroll '+JSON.stringify(fit));await p.screenshot({path:'hx_phone.png',fullPage:true});
+console.log('FAILS',fails);console.log('ERR',errs);await b.close();if(fails.length||errs.length)process.exit(1)})();

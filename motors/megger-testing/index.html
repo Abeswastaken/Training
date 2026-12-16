@@ -1384,7 +1384,7 @@ MK.MAG=0.35;                                                // magnetizing curre
 /* current at a torque fraction tq (1 = rated) with rated flux: magnetizing and torque parts add at right angles */
 MK.amps=(tq,fla=MK.M.FLA)=>fla*Math.sqrt(MK.MAG*MK.MAG+(1-MK.MAG*MK.MAG)*tq*tq);
 MK.sync=(f,p)=>120*f/p;
-MK.COLS={L1:"#2c3034",L2:"#c0392b",L3:"#2f6fd6",dc:"#c0392b",dcn:"#2c3034",gnd:"#1e9a4a"};
+MK.COLS={L1:"#8b5a2b",L2:"#e07b1a",L3:"#cfae0c",dc:"#c0392b",dcn:"#2c3034",gnd:"#1e9a4a"};
 MK.n0=x=>Math.round(x).toLocaleString("en-US");
 /* gradients (each drawing defines its own) */
 MK.lin=(id,stops,vert=true)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${vert?0:1}" y2="${vert?1:0}">${stops.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join("")}</linearGradient>`;
@@ -1487,7 +1487,7 @@ const rig=(R,S,o={})=>{let s=MK.motor(70,170,0.85,{box:true});
  s+=MK.wire(`M${mx+30} ${my+184} C ${mx-60} 330, 260 70, 168 152`,"#c0392b",3)+`<circle cx="168" cy="152" r="5" fill="#c0392b"/>`;
  s+=MK.wire(`M${mx+120} ${my+184} C ${mx+100} 360, 300 360, 250 262`,"#2c3034",3)+`<rect x="242" y="256" width="16" height="10" rx="2" fill="#2c3034"/>`;
  // lifted leads T1 T2 T3
- [0,1,2].forEach(i=>{s+=MK.wire(`M${150+i*14} 146 q ${-30+i*6} -60 ${-60+i*10} -90`,["#2c3034","#c0392b","#2f6fd6"][i],2.4)});
+ [0,1,2].forEach(i=>{s+=MK.wire(`M${150+i*14} 146 q ${-30+i*6} -60 ${-60+i*10} -90`,[MK.COLS.L1,MK.COLS.L2,MK.COLS.L3][i],2.4)});
  s+=K.txt(120,48,"T1, T2, T3 lifted from the drive",{a:"start"});
  if(S.drive)s+=MK.wire("M90 56 H40",'var(--bad)',3)+K.tag(160,92,"STILL LANDED ON THE DRIVE",{fill:"var(--bad)",w:250});
  return s};
@@ -1576,6 +1576,7 @@ $("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textConten
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
  L.tabs.forEach(t=>{const sc=document.createElement("section");sc.className="lsPanel";sc.id="tab-"+t.id;sc.hidden=true;sc.innerHTML=`<div id="tb-${t.id}"></div>`;$("lsMain").appendChild(sc)});
+ if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul>`;$("lsMain").appendChild(sc)}
  if(!L.tabs.some(t=>t.id===ST.tab))ST.tab=L.tabs[0].id}
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
@@ -1600,9 +1601,10 @@ document.addEventListener("click",e=>{const t=e.target;
  const d=t.closest("[data-ldot]");if(d){showStep(+d.dataset.ldot);return}
  if(t.id==="lsBack")showStep(ST.step-1);
  if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");window.scrollTo({top:0})}else showStep(ST.step+1)}
- if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("ls-theme",r.dataset.theme)}catch(_){}}});
+ if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(_){}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
 document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight")showStep(ST.step+1);if(e.key==="ArrowLeft")showStep(ST.step-1)});
-try{const t=localStorage.getItem("ls-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 if(!L.tabs)showStep(ST.step);showTab(ST.tab);
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

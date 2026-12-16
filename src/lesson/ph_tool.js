@@ -7,7 +7,7 @@ const ftLbl=()=>ST.atm==="ft"?`${f0(ST.ft)} ft (${f1(RF.atmAt(ST.ft))})`:"Pick a
 const atmOpts=sel=>ATM.map(([v,l])=>`<option value="${v}"${v===sel?" selected":""}>${v==="ft"?ftLbl():l}</option>`).join("");
 const refOpts=sel=>RF.list.map(n=>`<option${n===sel?" selected":""}>${n}</option>`).join("");
 const f1=K.f1,f2=K.f2,f0=K.f0;
-let ST={n:"R-410A",atm:"14.7",ft:5000};try{Object.assign(ST,JSON.parse(localStorage.getItem("ph-tool")||"{}"))}catch(e){}
+let ST={n:"R-410A",atm:"12.2",ft:5000};try{Object.assign(ST,JSON.parse(localStorage.getItem("ph-tool")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("ph-tool",JSON.stringify(ST))}catch(e){}};
 const atmV=()=>ST.atm==="ft"?RF.atmAt(ST.ft):+ST.atm;
 const UPD={};
@@ -98,7 +98,7 @@ function mountCalc(el){
   const n=CV.n,G=RF.chart(n,{x:70,y:24,w:610,h:330,points:false});
   const h1=r.t.enter,h2=r.t.leave,h5=r.t.evap,p=(h,P,nm,dx,dy)=>`<circle cx="${G.X(h)}" cy="${G.Y(P)}" r="6" fill="var(--brass)" stroke="var(--paper)" stroke-width="2"/>`+K.lbl(G.X(h)+dx,G.Y(P)+dy,nm,{size:13,fill:"var(--brass)"});
   const path=`M${G.X(h5)} ${G.Y(r.Ps)} H${G.X(h1)} L${G.X(h2)} ${G.Y(r.Pd)} H${G.X(h5)} Z`;
-  $("pcSvg").innerHTML=G.s+`<path d="${path}" fill="rgba(210,162,76,.14)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>`+p(h5,r.Pd,"LIQUID LINE",-8,-12).replace('text-anchor:middle','text-anchor:end')+p(h5,r.Ps,"ENTERING EVAP",0,24)+p(h1,r.Ps,"ENTERING COMP",10,24)+p(h2,r.Pd,"LEAVING COMP",10,-12)};
+  $("pcSvg").innerHTML=G.s+`<path d="${path}" fill="rgba(210,162,76,.14)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>`+p(h5,r.Pd,"LIQUID LINE",-12,5).replace('text-anchor:middle','text-anchor:end')+p(h5,r.Ps,"ENTERING EVAP",0,24)+p(h1,r.Ps,"ENTERING COMP",12,24).replace('text-anchor:middle','text-anchor:start')+p(h2,r.Pd,"LEAVING COMP",10,-12)};
  el.addEventListener("input",e=>{const k=e.target.dataset.c;if(k&&k!=="n"){const v=parseFloat(e.target.value);if(isFinite(v)){CV[k]=v;upd()}}});
  el.addEventListener("change",e=>{const t=e.target;if(t.dataset.c==="n"){CV.n=t.value;upd()}if(t.id==="pcAtm")pickAtm(t)});
  el.addEventListener("click",e=>{if(e.target.id==="pcEx"){Object.assign(CV,{n:"R-134a",dp:190,llt:112,dlt:172,sp:35,slt:47});el.querySelectorAll("[data-c]").forEach(i=>i.value=CV[i.dataset.c]);upd()}});

@@ -1,12 +1,14 @@
+// Heat pump simulator: runs each case and asserts the physics signature (exit 1 on failure)
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:900}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+process.cwd()+'/full.html');await p.waitForTimeout(400);
+const R={},fails=[],ok=(c,m)=>{if(!c)fails.push(m)};
 const run=async(name,setup,n=1200)=>{const r=await p.evaluate(([setup,n])=>{const sim=window.__rt.SIMS.hp;
  sim.sliders.forEach(s=>sim.V[s.k]=s.v);sim.faults.forEach(f=>sim.F[f[0]]=false);sim.S=sim.init();Object.assign(sim.S,setup.s||{});
  Object.assign(sim.V,setup.v||{});(setup.f||[]).forEach(k=>sim.F[k]=true);const ev=[];
  for(let i=0;i<n&&!sim.S.dead;i++){sim.step(0.5);if(!setup.free){sim.S.Troom=setup.room||70;sim.V.set=setup.mode==="cool"?55:85}}
- const S=sim.S;return {rv:S.rv,Ps:Math.round(S.Ps),Pd:Math.round(S.Pd),sst:Math.round(S.sst),sct:Math.round(S.sct),sh:Math.round(S.sh),sc:Math.round(S.sc),sup:Math.round(S.Tsup),Tdis:Math.round(S.Tdis),amps:S.amps.toFixed(1),comp:S.comp,frost:S.frost.toFixed(2),coil:Math.round(S.coilT),df:S.defrost,aux:S.auxOn,dead:S.dead,hps:S.hps,lps:S.lps,lock:S.lock,room:S.Troom.toFixed(1),logs:sim.logs.slice(0,4).map(l=>l[1]).join(' | ')}},[setup,n]);console.log(name.padEnd(22),JSON.stringify(r))};
+ const S=sim.S;return {rv:S.rv,Ps:Math.round(S.Ps),Pd:Math.round(S.Pd),sst:Math.round(S.sst),sct:Math.round(S.sct),sh:Math.round(S.sh),sc:Math.round(S.sc),sup:Math.round(S.Tsup),Tdis:Math.round(S.Tdis),amps:S.amps.toFixed(1),comp:S.comp,frost:S.frost.toFixed(2),coil:Math.round(S.coilT),df:S.defrost,aux:S.auxOn,dead:S.dead,hps:S.hps,lps:S.lps,lock:S.lock,room:S.Troom.toFixed(1),logs:sim.logs.slice(0,4).map(l=>l[1]).join(' | ')}},[setup,n]);console.log(name.padEnd(22),JSON.stringify(r));R[name]=r;return r};
 await run('heat 47',{v:{out:47}});
 await run('heat 35',{v:{out:35}});
 await run('heat 17',{v:{out:17}});
@@ -20,5 +22,18 @@ await run('scn burn',{v:{out:40},f:['blower','hpsFail','olFail']},6000);
 await run('free heat 20',{v:{out:20},free:1},14000);
 await run('em heat',{v:{out:20},s:{mode:'em'},free:1},6000);
 console.log('ERR',errs);
+const H=R['heat 47'],j=x=>JSON.stringify(x);
+ok(H.rv==='heat'&&H.comp&&H.Pd>=280&&H.Pd<=360&&H.sh>=4&&H.sh<=14&&H.sc>=6&&H.sc<=14&&H.sup>=100&&H.sup<=140,'heating at 47°F '+j(H));
+ok(H.Ps>R['heat 35'].Ps&&R['heat 35'].Ps>R['heat 17'].Ps,'suction falls as it gets colder outside');
+ok(R['heat 47'].sup>R['heat 17'].sup,'supply air cooler at 17°F');
+ok(/Defrost ended/.test(R['heat 35 long'].logs),'defrost runs and ends at 35°F');ok(+R['dfFail 30'].frost>0.7,'defrost board failed: coil ices');
+const C=R['cool 95'];ok(C.rv==='cool'&&C.Ps>=105&&C.Ps<=135&&C.Pd>=360&&C.Pd<=420&&C.sup<60,'cooling at 95°F '+j(C));
+ok(R['rvStuck'].rv==='cool'&&R['rvStuck'].Pd<H.Pd-100,'reversing valve stuck in cooling: no heat from the coil');
+ok(R['rvLeak'].Ps>H.Ps+10&&R['rvLeak'].Pd<H.Pd-20,'reversing valve leaking: high suction, low head '+j(R['rvLeak']));
+ok(R['blower heat'].lock,'indoor blower fails in heat: high pressure trips lock out');
+ok(R['scn burn'].dead==='burn','safeties defeated: burnout');ok(!R['free heat 20'].dead&&+R['free heat 20'].room>65,'free run at 20°F holds the room');
+ok(!R['em heat'].comp&&R['em heat'].aux,'emergency heat: strips only');
+ok(errs.length===0,'page errors '+errs.join(' | '));
+console.log(fails.length?'FAIL\n'+fails.join('\n'):'testhp.js: heat pump checks passed');
 await p.evaluate(()=>{document.getElementById('discOk')?.click();document.querySelector('[data-sim=hp]')?.click();window.__rt.step(3000)});await p.waitForTimeout(500);await p.screenshot({path:'hp.png'});
-await b.close()})();
+await b.close();process.exit(fails.length?1:0)})();
