@@ -70,7 +70,7 @@ C6.PARTS=[
  ["glass","Oil sight glass",455,304,"Running level should sit between 1/4 and 3/4 of the glass."],
  ["pickup","Oil pickup tube and screen",548,322,"The pump draws oil through this screen. A plugged screen starves the pump."],
  ["pump","Oil pump and pump end bearing head",622,236,"A reversible pump on the end of the crankshaft, built into the pump end bearing head. Pump and bearing are serviced as one assembly."],
- ["heater","Crankcase heater",420,342,"Keeps the oil 15 to 25°F warmer than the rest of the system while the compressor is off, so refrigerant doesn't settle in the oil."]];
+ ["heater","Crankcase heater",420,342,"Keeps the oil warmer than the coldest part of the system (about 18°F over saturated suction) while the compressor is off, so refrigerant doesn't settle in the oil."]];
 C6.part=k=>C6.PARTS.find(p=>p[0]===k);
 C6.cut=(o={})=>{const th=o.th??0.9,CR=o.CR||4,r=17.5,Lr=96,cy=235,gas=o.gas!==false;
  const sT=gas?"#cfe0f5":"#e2e7ea",dT=gas?"#f3cbc4":"#e2e7ea",cT="#dde4e9";
