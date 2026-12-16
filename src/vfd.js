@@ -13,7 +13,7 @@ SRC.bypint=["Plant Services: bypass contactors with VFDs (drive output contactor
 SRC.refl=["Eaton: the reflected wave phenomenon (peaks up to about 2× the DC bus on long leads; NEMA MG 1 Part 31 motors withstand 1600 V)","https://www.eaton.com/content/dam/eaton/products/industrialcontrols-drives-automation-sensors/variable-frequency-drives/the-reflective-wave-phenomena-ap040013en.pdf"];
 SRC.brgcur=["Pumps & Systems: reducing bearing failure on VFD motors (EDM fluting, shaft grounding rings, insulated bearings)","https://www.pumpsandsystems.com/reducing-bearing-failure-variable-frequency-drives"];
 SRC.yol=["Yaskawa P1000 (CIMR-PU) quick start guide p.251, L1-01: for a standard fan-cooled motor the drive automatically lowers the oL1 overload level below rated speed","https://www.manualsdir.com/manuals/802128/yaskawa-cimr-puxa.html?page=251"];
-SRC.abbol=["ABB ACS580 firmware manual, 35.51 to 35.53: motor load curve, zero speed load and break point (45 Hz) for the motor thermal model (manualslib page: blocks automated checks, not re-verified in Dec 2026; open it in a browser)","https://www.manualslib.com/manual/1636864/Abb-Acs580.html?page=274"];
+SRC.abbol=["ABB ACS580 firmware manual, 35.51 to 35.53: motor load curve, zero speed load and break point (45 Hz) for the motor thermal model","https://www.manualslib.com/manual/1636864/Abb-Acs580.html?page=274"];
 SRC.affin=["Fan affinity laws for VFD control (flow ∝ speed, power ∝ speed³)","https://industrialmonitordirect.com/blogs/knowledgebase/fan-affinity-laws-for-vfd-control-centrifugal-vs-axial-comparison"];
 
 PHOTOS.vfd={disconnect:[gimg("fused disconnect switch 3 phase 480V")],contactor:[gimg("VFD bypass contactor panel")],rectifier:[gimg("VFD diode bridge rectifier module")],
