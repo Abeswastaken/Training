@@ -51,7 +51,7 @@ await p.screenshot({path:'/tmp/xw-desk-solved.png'});
 const q=await p.evaluate(()=>location.search);const g1=await p.evaluate(()=>JSON.stringify(window.__xw.P.pz.cells));
 const p2=await open({width:1280,height:900},q,()=>{if(!sessionStorage.getItem('y')){localStorage.clear();sessionStorage.setItem('y',1)}localStorage.setItem('ls-disc','1')});ok(await p2.evaluate(()=>JSON.stringify(window.__xw.P.pz.cells))===g1,'link replays same grid');
 // resume after reload keeps letters
-await p2.click('.xwC[data-r]');await p2.keyboard.type('A');const before=await p2.evaluate(()=>JSON.stringify(window.__xw.P.fill));
+await p2.click('.xwC[data-r]');await p2.keyboard.type('A');await p2.waitForTimeout(300);const before=await p2.evaluate(()=>JSON.stringify(window.__xw.P.fill));
 await p2.goto(url);await p2.waitForTimeout(400);ok(await p2.evaluate(()=>window.__xw.P&&JSON.stringify(window.__xw.P.fill))===before,'resume keeps progress');
 // print layout: two pages, key on second
 await p2.emulateMedia({media:'print'});await p2.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
