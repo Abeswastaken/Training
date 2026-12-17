@@ -2237,6 +2237,7 @@ const OIL={id:"oil",p:"o_",name:"Oil furnace",svg:oSvg("o_"),lamps:OLAMP,txvOnly
 OIL.lampOn=S=>({call:S.calling,mot:S.mot&&!OIL.F.motorOL,ign:S.ign,valve:S.valve,flame:S.cadR<1600,fan:S.blowerOn,lim:S.limOpen,lock:S.lock});
 
 /* ============ HYDRONIC AIR HANDLER (boiler, circulator, zone valve, hot water coil) ============ */
+SRC.hadp=["ADP B Series hydronic air handler instructions: with the factory aquastat the blower waits for 130°F water (60 s delay without it) and stops 30 s after the thermostat call ends","https://www.adpnow.com/dA/b3e937bd08/BSeries_Installation_Instruction_A1.pdf"];
 SRC.hfd=["HeatingHelp forum: hydro-air blower runs on after the thermostat is satisfied (pipe aquastat, sensor placement, 10-15°F differential)","https://forum.heatinghelp.com/discussion/198729/hydronic-gas-heating-w-blower-cold-air-blowing-long-after-thermostat-reaches-temp-set"];
 SRC.hwc=["First Co HWC hot water coil data: HWC1520 at 1200 CFM, 70°F entering air: 66.3 MBH at 3 GPM / 180°F, 74.3 at 5 GPM, 42.2 at 3 GPM / 140°F","https://firstco.com/wp-content/uploads/2021/08/HWC_09_15_2025.pdf"];
 SRC.hctl=["IRC hydronic heating controls (zone valve end switches fire the boiler, high limit no more than 210°F, outdoor reset)","https://www.jaspector.com/codes/irc-2024/ch20-boilers-water-heaters/hydronic-heating-controls-irc-2024/"];
@@ -2388,7 +2389,7 @@ const AHU={id:"ahu",p:"w_",name:"Hydronic air handler",svg:wSvg("w_"),lamps:WLAM
   {k:"bset",l:"Boiler water temperature",u:"°F",min:110,max:210,step:5,v:180,n:[160,190],note:"Aquastat setting. The coil was sized for 180°F water; at 140°F it gives about a third less heat."},
   {k:"gpm",l:"Water flow (balancing valve)",u:" GPM",min:0.5,max:9,step:0.5,v:4,n:[3,6],note:"About 4 GPM here. This coil drops the water 30–40°F at that flow; baseboard is usually designed for 20°F."},
   {k:"cfm",l:"Blower airflow",u:" CFM",min:400,max:2000,step:50,v:1200,n:[1000,1400],note:"Rated 1200 CFM for this coil.",more:1},
-  {k:"fdon",l:"Fan delay: blower on at",u:"°F",min:80,max:160,step:5,v:110,n:[100,120],note:"Coil water temperature before the blower starts, so it doesn't blow cold air.",more:1}],
+  {k:"fdon",l:"Fan delay: blower on at",u:"°F",min:80,max:160,step:5,v:110,n:[100,120],note:"Coil water temperature before the blower starts, so it doesn't blow cold air. ADP's factory aquastat uses 130°F.",more:1}],
  faults:[["zvMotor","Zone valve motor burned out"],["endSw","Zone valve end switch fails open"],["circ","Circulator seized"],["air","Air trapped in the coil"],["lowP","System pressure low (air keeps coming back)"],
   ["strainer","Strainer clogged with sludge"],["boiler","Boiler locked out (won't fire)"],["coilDirty","Coil fins clogged with dust"],["afilter","Dirty air filter"],["blower","Blower motor fails"],["fdelay","Fan delay sensor failed (reads cold)"],
   ["freeze","Coil froze and split (no heat during a cold snap)"]],
@@ -2412,17 +2413,18 @@ const AHU={id:"ahu",p:"w_",name:"Hydronic air handler",svg:wSvg("w_"),lamps:WLAM
   expt:{n:"Expansion tank",s:"Absorbs the water's expansion as it heats.",w:"A diaphragm tank with an air charge set to the fill pressure.",y:"Pump away from it so the circulator raises loop pressure instead of lowering it.",f:"Waterlogged: pressure swings to the relief valve when hot.",src:["hfill","hair"],faults:[]},
   fill:{n:"Fill valve",s:"Feeds water in to hold the cold fill pressure.",w:"A pressure-reducing valve set to about 12 psi, with a backflow preventer.",y:"",f:"Closed or failed: a slow leak lets pressure fall and air gets in.",src:["hfill","hair"],faults:["lowP"]},
   bal:{n:"Balancing valve",s:"Sets the water flow to the coil.",w:"A valve with a flow readout or pressure taps.",y:"Set for the design flow, here about 4 GPM.",f:"Nearly closed: big water ΔT, low heat.",src:["hdt"],faults:[]},
-  fdelay:{n:"Fan delay sensor",s:"Keeps the blower off until the coil is hot.",w:"A strap-on sensor on the coil supply pipe.",y:"Blower on at about 110°F of coil water, off about 10°F lower (typical settings in this trainer). It switches on pipe temperature, not on the thermostat, so when the call ends the blower keeps running until the pipe cools (fan purge). That pulls the leftover heat out of the coil.",f:"Failed reading cold: the coil gets hot but the blower never starts. Strapped too far from the coil, or with stuck contacts, it can keep the blower running cool air long after the call.",src:["hfd"],faults:["fdelay"]},
+  fdelay:{n:"Fan delay sensor",s:"Keeps the blower off until the coil is hot.",w:"A sensor on the coil supply pipe: a factory aquastat wired to the air handler board, or a strap-on pipe aquastat added in the field.",y:"Blower on at about 110°F of coil water here (ADP's factory aquastat: 130°F). Use the Fan control switch to compare. Board timer: the board stops the blower a fixed 30 s after the call ends (ADP and Rinnai manuals). Strap-on pipe aquastat: the blower switches on pipe temperature, not on the thermostat, so after the call it keeps running until the pipe cools about 10°F below the on point (fan purge). That pulls the leftover heat out of the coil.",f:"Failed reading cold: the coil gets hot but the blower never starts. Strapped too far from the coil, or with stuck contacts, it can keep the blower running cool air long after the call.",src:["hadp","hfd"],faults:["fdelay"]},
   blower:{n:"Blower",s:"Moves house air across the coil.",w:"",y:"",f:"",src:[],faults:["blower"]},
   afilter:{n:"Air filter",s:"Keeps dust off the coil.",w:"",y:"",f:"Dirty: low airflow. The leaving air gets hotter but the house gets less heat.",src:[],faults:["afilter"]},
   readout:{n:"Water-side readings",s:"What thermometers and a flow readout on the coil piping would show.",w:"EWT: entering water. LWT: leaving water. Btu/h from the water and from the air.",y:"500 × GPM × (EWT − LWT) should match 1.08 × CFM × (supply air − return air).",f:"",src:["hdt"],faults:[]},
   tstat:{n:"Thermostat",s:"Calls for heat when the house is cool.",w:"",y:"",f:"",src:[],faults:[]},
   house:{n:"House",s:"Where the heat goes.",w:"",y:"",f:"",src:[],faults:[]}},
- init(){const V=this.V;return {t:0,dead:null,Troom:V.set-2,mode:"heat",fan:"auto",calling:false,zv:0,es:false,fire:false,pump:false,Tb:V.bset-10,Twc:V.set-2,ewt:0,lwt:0,gpm:0,Q:0,Tsup:V.set-2,blowerOn:false,
+ init(){const V=this.V;return {t:0,dead:null,Troom:V.set-2,mode:"heat",fan:"auto",calling:false,zv:0,es:false,fire:false,pump:false,Tb:V.bset-10,Twc:V.set-2,ewt:0,lwt:0,gpm:0,Q:0,Tsup:V.set-2,blowerOn:false,fctl:"board",callEnd:-999,
   air:0,airDone:false,manual:false,psi:12,labels:true,ang:0,iang:0,aoff:0,woff:0,logs2:{}}},
  switches:[
   {l:S=>`Thermostat: ${S.mode}`,on:S=>S.mode==="heat",act(sim){sim.S.mode=sim.S.mode==="heat"?"off":"heat";log(sim,`Thermostat set to ${sim.S.mode}.`)}},
   {l:S=>`Fan: ${S.fan}`,on:S=>S.fan==="on",act(sim){sim.S.fan=sim.S.fan==="auto"?"on":"auto";log(sim,`Fan set to ${sim.S.fan}.`)}},
+  {l:S=>`Fan control: ${S.fctl==="board"?"board timer (30 s off delay)":"strap-on pipe aquastat"}`,on:S=>S.fctl==="pipe",act(sim){sim.S.fctl=sim.S.fctl==="board"?"pipe":"board";log(sim,sim.S.fctl==="board"?"Fan control: air handler board. Blower starts when the coil water is hot, stops 30 s after the call ends (how ADP and Rinnai air handlers ship).":"Fan control: strap-on pipe aquastat (field-added). Blower runs on pipe temperature, so it keeps going after the call until the pipe cools.")}},
   {l:S=>`Zone valve lever: ${S.manual?"manual open":"auto"}`,on:S=>S.manual,act(sim){sim.S.manual=!sim.S.manual;log(sim,sim.S.manual?"Zone valve lever set to manual open. The end switch doesn't close in manual, so the boiler and pump still need a call.":"Zone valve lever back to auto.")}},
   {l:S=>`Labels: ${S.labels===false?"off":"on"}`,on:S=>S.labels!==false,act(sim){sim.S.labels=sim.S.labels===false}}],
  actions:[],
@@ -2472,7 +2474,9 @@ const AHU={id:"ahu",p:"w_",name:"Hydronic air handler",svg:wSvg("w_"),lamps:WLAM
   const sensed=F.fdelay?50:S.Twc;
   const fanOK=S.blowerOn?sensed>V.fdon-10:sensed>=V.fdon;
   if(S.calling&&fanOK&&!S.blowerOn&&S.fan==="auto"&&!F.blower)log(sim,`Coil water at ${f0(S.Twc)}°F. Blower on.`);
-  S.blowerOn=!F.blower&&(S.fan==="on"||(fanOK&&(S.calling||S.Twc>V.fdon-10)&&S.Twc>S.Troom+5));/* after the call the strap-on fan delay keeps the blower on until the coil pipe cools (fan purge) */
+  if(S.calling)S.callEnd=S.t;
+  const after=S.fctl==="pipe"?fanOK&&S.Twc>V.fdon-10&&S.Twc>S.Troom+5:S.blowerOn&&S.t-S.callEnd<30;
+  S.blowerOn=!F.blower&&(S.fan==="on"||(S.calling?fanOK&&S.Twc>S.Troom+5:after));/* board: fixed 30 s off delay (maker manuals); pipe aquastat: runs until the coil pipe cools (fan purge) */
   // house
   S.Troom+=((cfm>0?Q:0)-857*(S.Troom-V.out))/3600/3000*dt;
   // logs
