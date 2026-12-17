@@ -775,7 +775,49 @@ def a():
     s+=rect(14,20,44,14,F('#2b3236'),2)+txt(18,30,'20 PSI',6,'#7fe0d6')
     return s
 ART['pneumatics']=a()
-ORDER=['refrigeration','ph-chart','mini-split','carlyle-06d','heating','airflow','psychrometrics','combustion','chiller','hx','hydronics','steam','steam-traps','controls','pneumatics','wiring','ladder','threephase','motors','ecm']
+def a():
+    # study crossword: a clipboard lying on the bench in 3/4 view, half-solved grid, clip and a pencil
+    s=bg('#e8eaec','#c4c9cc',150)
+    s+=shadow(170,160,124,8,.3)
+    M='matrix(.95,-.14,.34,.62,34,72)'   # flat board coords (0..230 x 0..150) laid back onto the bench
+    g=''
+    # hardboard: edge thickness first, then the face
+    g+=rect(4,6,224,150,'#5e3c1c',9)+rect(0,0,224,150,F('#9a6634'),9)
+    g+=''.join(line(10,14+k*17,214,10+k*17,'#8a5a2b',.6,'opacity=".5"') for k in range(8))
+    # paper with a slight lift at one corner
+    g+=rect(18,22,190,122,'#d9d5c8',2)+rect(16,20,190,122,F('#fbfaf5'),2)
+    g+=path('M190 142L206 126L206 142Z','#e8e4d8')
+    g+=rect(24,26,70,5,'#3a4248',1)+rect(24,34,46,3,'#9aa3a9',1)
+    # criss-cross grid: across words and down words, some letters filled
+    cs=12;ox,oy=28,42
+    cells={}
+    def word(r,c,d,w):
+        for i,ch in enumerate(w):cells[(r+(i if d=='D' else 0),c+(i if d=='A' else 0))]=ch
+    word(1,0,'A','SUPERHEAT');word(0,2,'D','APPROACH');word(4,0,'A','FLOOD');word(0,6,'D','VENT');word(6,2,'A','COIL')
+    fill={(1,0),(1,1),(1,2),(1,3),(1,4),(1,5),(0,2),(2,2),(3,2),(4,2),(4,0),(4,1),(0,6),(2,6),(5,2)}
+    for (r,c),ch in cells.items():
+        x,y=ox+c*cs,oy+r*cs
+        g+=rect(x,y,cs,cs,'#f6f3ec',0,'stroke="#2b3236" stroke-width=".8"')
+        if (r,c) in fill:g+=txt(x+2.8,y+9.4,ch,8.6,'#2f3b8f')
+    for (r,c,n) in [(0,2,1),(0,6,2),(1,0,3),(4,0,4),(6,2,5)]:g+=txt(ox+c*cs+.8,oy+r*cs+3.6,str(n),3,'#3b4349','font-weight="400"')
+    # clue lines on the right
+    g+=''.join(rect(152,48+k*9,46-(k%3)*9,2.4,'#aeb6bb',1) for k in range(10))
+    # steel clip: base plate, rolled hinge and lever
+    g+=rect(80,10,70,18,'#3a2a16',3,'opacity=".25"')+rect(78,6,70,18,G('#9aa3a9','h'),3)+rect(84,2,58,6,G('#c9d0d4','h'),3)
+    g+=path('M92 2L98 -10L128 -10L134 2Z',F('#b4bcc1'))+path('M100 -8L126 -8','none','stroke="#eef1f2" stroke-width="1.4" stroke-linecap="round"')
+    g+=bolts([(86,16),(140,16)],1.6)
+    s+='<g transform="%s">%s</g>'%(M,g)
+    # pencil lying across the board: hex body, ferrule, eraser, sharpened tip
+    s+=shadow(250,166,44,2.5,.25)
+    s+='<g transform="translate(214 166) rotate(-8)">'
+    s+=rect(0,-4,78,8,G('#e2b93b','h'),1)+line(0,-1.3,78,-1.3,'#f4dc86',.8)+line(0,1.6,78,1.6,'#b08a24',.8)
+    s+=rect(78,-4.2,10,8.4,G('#b4bcc1','h'),1)+line(81,-4,81,4,'#7c868c',.6)+line(85,-4,85,4,'#7c868c',.6)
+    s+=rect(88,-4,9,8,G('#d9837a','h'),2.5)
+    s+=path('M0 -4L-14 0L0 4Z',F('#e8c9a0'))+path('M-9 -1.3L-14 0L-9 1.3Z','#2b3236')
+    s+='</g>'
+    return s
+ART['crosswords']=a()
+ORDER=['refrigeration','ph-chart','mini-split','carlyle-06d','heating','airflow','psychrometrics','combustion','chiller','hx','hydronics','steam','steam-traps','controls','pneumatics','wiring','ladder','threephase','motors','ecm','crosswords']
 DEFS='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+''.join(defs.values())+'</defs></svg>'
 def svg(k):return '<svg class="art" viewBox="0 0 320 180" aria-hidden="true">'+ART[k]+'</svg>'
 if __name__=='__main__':

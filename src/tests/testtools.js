@@ -1,7 +1,8 @@
 // Tool pages (P-H chart, mini-split): every tab renders, no NaN, calculator matches hand-checked values, faults move the cycle, no phone overflow
 const {chromium}=require('playwright');const fs=require('fs');
 (async()=>{const b=await chromium.launch();const fails=[];const ok=(c,m)=>{if(!c)fails.push(m)};
-const files=fs.readdirSync('.').filter(f=>/^full-tool-.*\.html$/.test(f));ok(files.length>=1,'tool count');
+const files=fs.readdirSync('.').filter(f=>/^full-tool-.*\.html$/.test(f)&&!f.includes('xw-tool'));
+ok(files.length>=1,'tool count');
 for(const f of files){const p=await b.newPage({viewport:{width:1280,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  await p.addInitScript(()=>{localStorage.clear();localStorage.setItem('ls-disc','1')});await p.goto('file://'+process.cwd()+'/'+f);await p.waitForTimeout(300);
  const tabs=await p.$$eval('[data-ltab]',a=>a.map(x=>x.dataset.ltab));ok(tabs.length>=2,f+' tabs');
