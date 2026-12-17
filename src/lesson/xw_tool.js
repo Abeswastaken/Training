@@ -215,12 +215,21 @@ function showPlay(){
  v.querySelector(".xwClues").addEventListener("click",e=>{const li=e.target.closest("[data-w]");if(!li)return;const w=pz.words[+li.dataset.w];
   const firstEmpty=cellsOf(w).find(([r,c])=>!P.fill[r][c])||cellsOf(w)[0];cur={r:firstEmpty[0],c:firstEmpty[1],dir:w.dir};focusKey();paint()});
  v.querySelector(".xwBar").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)act(b.dataset.act,b)});
- k.value="\u200b";
- k.addEventListener("beforeinput",e=>{const t=e.inputType;
-  if(t==="insertText"||t==="insertCompositionText"||t==="insertReplacementText"){e.preventDefault();for(const ch of (e.data||""))if(/[a-z]/i.test(ch))type(ch.toUpperCase())}
-  else if(t==="deleteContentBackward"){e.preventDefault();back()}
-  else e.preventDefault()});
- k.addEventListener("input",()=>{const s=k.value.replace(/\u200b/g,"");for(const ch of s)if(/[a-z]/i.test(ch))type(ch.toUpperCase());k.value="\u200b"});
+ // One path for typed text: the input event. Phone keyboards (Gboard and others) send a letter as keydown + beforeinput + composition,
+ // so handling more than one of them doubled letters. Only the newest character counts, because a keyboard that is still
+ // composing can resend the whole word so far. The field holds one zero-width space so Backspace has something to delete.
+ // While a keyboard is composing, the composition text (e.data) grows one letter per key and is resent on commit: type only what is new.
+ k.value="\u200b";let comp=null;
+ k.addEventListener("compositionstart",()=>{comp=0});
+ k.addEventListener("compositionend",()=>{comp=null;k.value="\u200b";try{k.setSelectionRange(1,1)}catch(e){}});
+ k.addEventListener("input",e=>{
+  if(e.isComposing||comp!==null){const d=(e.data||"").replace(/[^a-z]/gi,"");if(comp===null)comp=0;
+   if(d.length>comp)for(const ch of d.slice(comp))type(ch.toUpperCase(),true);else for(let i=d.length;i<comp;i++)back(true);
+   comp=d.length;return}
+  const v=k.value;
+  if(!v.includes("\u200b")&&!v.replace(/\s/g,""))back();
+  else{const ch=v.replace(/\u200b/g,"").slice(-1);if(/[a-z]/i.test(ch))type(ch.toUpperCase());else if(ch===" "){toggleDir();paint()}}
+  k.value="\u200b";try{k.setSelectionRange(1,1)}catch(e){}});
  k.addEventListener("keydown",onKey);
  window.addEventListener("resize",sizeGrid);
  focusKey(true)}
@@ -241,27 +250,24 @@ function paint(){if(!P)return;const w=curWord();const inW=new Set(w?cellsOf(w).m
  if(w)$("xwNow").innerHTML=`<b>${w.num}${w.dir==="A"?" Across":" Down"}</b>${esc(w.word.entry.clue)} <span style="color:var(--muted);font-family:var(--mono);font-size:12px">${enumeration(w.word.entry.answer)}</span>`;
  const on=document.querySelector(".xwCl.on");if(on&&matchMedia("(min-width:901px)").matches){const box=on.getBoundingClientRect();if(box.top<0||box.bottom>innerHeight)on.scrollIntoView({block:"nearest"})}}
 function step(d){const w=curWord();if(!w)return;const cs=cellsOf(w);const i=cs.findIndex(([r,c])=>r===cur.r&&c===cur.c);const j=i+d;if(j>=0&&j<cs.length){cur.r=cs[j][0];cur.c=cs[j][1]}}
-function type(ch){if(P.solved)return;const k=cur.r+","+cur.c;
+function type(ch,keep){if(P.solved)return;const k=cur.r+","+cur.c;
  if(!P.rev[k]){P.fill[cur.r][cur.c]=ch;delete P.wrong[k]}
  const w=curWord();const cs=cellsOf(w);const i=cs.findIndex(([r,c])=>r===cur.r&&c===cur.c);
  const nxt=cs.slice(i+1).find(([r,c])=>!P.fill[r][c])||cs[i+1];if(nxt){cur.r=nxt[0];cur.c=nxt[1]}
- after()}
-function back(){if(P.solved)return;const k=cur.r+","+cur.c;
+ after(keep)}
+function back(keep){if(P.solved)return;const k=cur.r+","+cur.c;
  if(P.fill[cur.r][cur.c]&&!P.rev[k]){P.fill[cur.r][cur.c]="";delete P.wrong[k]}
  else{step(-1);const k2=cur.r+","+cur.c;if(!P.rev[k2]){P.fill[cur.r][cur.c]="";delete P.wrong[k2]}}
- after()}
+ after(keep)}
 function move(dr,dc){let r=cur.r+dr,c=cur.c+dc;while(r>=0&&c>=0&&r<P.pz.rows&&c<P.pz.cols){if(cell(r,c)){cur.r=r;cur.c=c;const want=dr?"D":"A";if(wordsAt(r,c).some(w=>w.dir===want))cur.dir=want;break}r+=dr;c+=dc}paint();focusKey()}
 function nextWord(d=1){const ws=P.pz.words;const i=ws.indexOf(curWord());
  for(let k=1;k<=ws.length;k++){const w=ws[(i+d*k+ws.length*2)%ws.length];const e=cellsOf(w).find(([r,c])=>!P.fill[r][c]);if(e){cur={r:e[0],c:e[1],dir:w.dir};break}}
  paint();focusKey()}
 function onKey(e){if(e.ctrlKey||e.metaKey||e.altKey)return;const K=e.key;
- if(/^[a-z]$/i.test(K)){e.preventDefault();type(K.toUpperCase());return}
- if(K==="Backspace"){e.preventDefault();back();return}
  if(K==="Delete"){e.preventDefault();const k=cur.r+","+cur.c;if(!P.rev[k]){P.fill[cur.r][cur.c]="";delete P.wrong[k]}after();return}
- if(K===" "){e.preventDefault();toggleDir();paint();return}
  if(K==="Tab"||K==="Enter"){e.preventDefault();nextWord(e.shiftKey?-1:1);return}
  const m={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[K];if(m){e.preventDefault();move(...m)}}
-function after(){save();paint();focusKey();checkSolved()}
+function after(keep){save();paint();if(!keep)focusKey();checkSolved()}
 function checkSolved(){if(P.solved)return;if(P.pz.words.every(wordRight)){P.solved=true;stopTimer();save();paint();solvedMsg()}}
 function solvedMsg(){const n=Object.keys(P.rev).length;$("xwDone").innerHTML=`<p class="xwMsg">Solved in ${fmt(P.elapsed)}, ${n} letter${n===1?"":"s"} revealed.</p>`;try{localStorage.removeItem(LS+"-cur")}catch(e){}}
 function act(a,b){const w=curWord();

@@ -63,6 +63,13 @@ const ph=await open({width:390,height:844},'?p=4821&s=X&f=1',()=>{localStorage.c
 ok(await ph.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'phone page overflow');
 await ph.tap('.xwC[data-r]');ok(await ph.evaluate(()=>document.activeElement.id==='xwKey'),'hidden input focused on tap');
 await ph.keyboard.type('ab');ok(await ph.evaluate(()=>window.__xw.P.fill.flat().filter(Boolean).length===2),'phone typing');
+// Android keyboards: a composing keyboard (CDP IME) must add one letter per key, and Backspace must clear one
+const cdp=await ph.context().newCDPSession(ph);const cnt=()=>ph.evaluate(()=>window.__xw.P.fill.flat().filter(Boolean).length);
+for(const ch of 'cd'){await cdp.send('Input.imeSetComposition',{text:ch,selectionStart:1,selectionEnd:1});await cdp.send('Input.insertText',{text:ch})}
+ok(await cnt()===4,'IME typing adds one letter per key: '+await cnt());
+await cdp.send('Input.imeSetComposition',{text:'e',selectionStart:1,selectionEnd:1});await cdp.send('Input.imeSetComposition',{text:'ef',selectionStart:2,selectionEnd:2});await cdp.send('Input.insertText',{text:'ef'});
+ok(await cnt()===6,'composing word adds each letter once: '+await cnt());
+await ph.keyboard.press('Backspace');ok(await cnt()===5,'backspace clears one: '+await cnt());
 await ph.screenshot({path:'/tmp/xw-phone-dark.png',fullPage:false});
 await p.click('[data-act="new"]');await p.waitForTimeout(150);ok(await p.isVisible('#xwSetupV'),'new puzzle returns to setup');ok(await p.$$eval('.xwRecent li',a=>a.length)>=1,'recent list');
 await p.screenshot({path:'/tmp/xw-desk-setup.png'});
