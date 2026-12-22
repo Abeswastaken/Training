@@ -31,7 +31,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 .btn{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--panel-edge);background:var(--paper);color:var(--ink);border-radius:6px;padding:8px 12px;cursor:pointer;min-height:40px}
 .btn:hover{border-color:var(--brass)}
-.btn[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate)}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .btn.red{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn.danger{border-color:var(--bad);color:var(--bad-t);text-align:left}
 .btn.blue{background:var(--cold);color:#fff;border-color:var(--cold)}

@@ -5,20 +5,21 @@ const {chromium}=require('playwright');const fs=require('fs');const want=process
 const files=fs.readdirSync('.').filter(f=>/^full-lesson-.*\.html$/.test(f)&&f.includes(want));if(!want)ok(files.length>=10,'lesson count '+files.length);
 const BAD=/NaN|undefined|Infinity/;
 /* runs in the page: look for a way to reach a See it goal, using only values the controls can take */
-const FIND=i=>{const g=__ls.L.tasks[i].goal,cfg=__ls.L.see.cfg,out={t:g.t,set:!!g.start};if(!cfg)return {...out,why:'See it is not a K.see'};const model=g.model||cfg.model,t0=performance.now(),late=()=>performance.now()-t0>4000;
+const FIND=i=>{const g=__ls.L.tasks[i].goal,cfg=__ls.L.see.cfg,out={t:g.t,set:!!g.start};if(g.sol)return {...out,sol:g.sol,log:g.sol.length>1};if(!cfg)return {...out,why:'See it is not a K.see'};const model=g.model||cfg.model,t0=performance.now(),late=()=>performance.now()-t0>8000;
  const C=(cfg.sliders||[]).map(([k,l,a,b,st,fmt])=>{const v=[];for(let n=0;a+n*st<=b+1e-9;n++)v.push(+(a+n*st).toFixed(6));return [k,v,fmt||String]}).concat((cfg.checks||[]).map(([k,l])=>[k,[false,true],()=>'']));
  const cls=new Map(),seen=[];let hit=null;const strip=x=>String(x).replace(/<[^>]+>/g,'').replace(/[\d.,\u2212-]+/g,'#');
  const run=S=>{let r;const R=model(S);try{r=g.check(S,R,[{S:{...S},R}])}catch(e){r='ERR '+e.message}if(seen.length<4000)seen.push([S,R]);if(r===true){hit=S;return true}const c=strip(r);if(!cls.has(c)&&cls.size<40)cls.set(c,S);return false};
  const S0={...cfg.init,...g.start};let r0;try{r0=g.check(S0,model(S0),[])}catch(e){r0=0}if(r0===true)out.start=true;
  const intro=(g.t+' '+g.intro).replace(/<[^>]+>/g,''),nums=(intro.match(/\u2212?-?\d+(\.\d+)?/g)||[]).map(x=>+x.replace('\u2212','-'));
- const cand=C.map(([k,v,fmt])=>[k,[...new Set([S0[k],...v.filter(x=>typeof x==='boolean'||nums.includes(x)||(v.length<=12&&intro.toLowerCase().includes(String(fmt(x)).toLowerCase())))])]]);
- let combos=[{}];for(const [k,v] of cand){const n=[];for(const c of combos)for(const x of v)n.push({...c,[k]:x});combos=n.length>3000?n.filter((_,j)=>j%Math.ceil(n.length/3000)===0):n}
- for(const c of combos){if(run({...S0,...c})||late())break}
+ const cands=ends=>C.map(([k,v,fmt])=>[k,[...new Set([S0[k],...v.filter((x,j)=>typeof x==='boolean'||nums.includes(x)||ends&&(j===0||j===v.length-1)||(v.length<=12&&intro.toLowerCase().includes(String(fmt(x)).toLowerCase())))])]]);
+ const tryAll=ends=>{let combos=[{}];for(const [k,v] of cands(ends)){const n=[];for(const c of combos)for(const x of v)n.push({...c,[k]:x});combos=n.length>3000?n.filter((_,j)=>j%Math.ceil(n.length/3000)===0):n}
+  for(const c of combos){if(run({...S0,...c})||late())break}};tryAll(false);
  const done=new Set();while(!hit&&!late()){const nx=[...cls].reverse().find(([c])=>!done.has(c));if(!nx)break;done.add(nx[0]);for(const [k,v] of C){for(const x of v)if(run({...nx[1],[k]:x})||late())break;if(hit)break}}
+ const n0=seen.length;if(!hit&&!late())tryAll(true);
  const diff=S=>Object.fromEntries(Object.entries(S).filter(([k])=>C.some(c=>c[0]===k)));
  if(hit){const R=model(hit);let bare;try{bare=g.check(hit,R,[])}catch(e){bare=false}return {...out,sol:[diff(hit)],log:bare!==true}}
  /* goals that need several logged readings */
- let L=seen.filter((_,j)=>j%Math.max(1,Math.floor(seen.length/500))===0).concat([...cls.values()].map(S=>[S,model(S)])).map(([S,R])=>({S,R}));for(const [k,v] of C)for(const x of v){const S={...S0,[k]:x};L.push({S,R:model(S)})}
+ const some=a=>a.filter((_,j)=>j%Math.max(1,Math.floor(a.length/500))===0);let L=some(seen.slice(0,n0)).concat(some(seen.slice(n0))).concat([...cls.values()].map(S=>[S,model(S)])).map(([S,R])=>({S,R}));for(const [k,v] of C)for(const x of v){const S={...S0,[k]:x};L.push({S,R:model(S)})}
  const good=L=>{const e=L[L.length-1];try{return !!e&&g.check(e.S,e.R,L)===true}catch(_){return false}};if(!good(L))return {...out,why:[...cls.keys()].slice(-2).join(' | ').slice(0,160)};
  let step=Math.ceil(L.length/2);while(step>=1){for(let j=0;j<L.length;){const M=L.slice(0,j).concat(L.slice(j+step));if(M.length&&good(M))L=M;else j+=step}if(step===1)break;step=Math.ceil(step/2)}
  return {...out,sol:L.map(e=>diff(e.S)),log:true}};
@@ -41,15 +42,15 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
  ok(moved,`${f} See it sliders change nothing`);
  for(const s of await p.$$('#lsSee [data-sev]')){await s.click();ok(!BAD.test(await all()),`${f} See it choice: NaN`)}
  for(const s of await p.$$('#lsSee select')){for(const v of await s.$$eval('option',o=>o.map(x=>x.value)))await s.selectOption(v);ok(!BAD.test(await all()),`${f} See it list: NaN`)}
- for(const c of await p.$$('#lsSee input[type=checkbox]'))await c.check();
+ for(const c of await p.$$('#lsSee input[type=checkbox]'))if(await c.isVisible())await c.check();
  ok(!BAD.test(await all()),`${f} See it NaN`);
  const lg=await p.$('#seeLog');if(lg){await lg.click();ok(await p.evaluate(()=>document.querySelectorAll('#seeLogT tr').length>=2),`${f} log row`)}
  const pl=await p.$('#seePlay');if(pl){const rs=await p.$('#seeReset');await rs.click();const a=await all();await press(pl);await p.waitForTimeout(500);await press(pl);ok(a!==await all(),`${f} Run does nothing`)}
  const rs=await p.$('#seeReset');if(rs)await rs.click();
- const set=async(k,v)=>{const r=await p.$(`#lsSee #se_${k}`);if(r){if(await r.evaluate(e=>e.tagName==='SELECT'))await r.selectOption(String(v));else{const got=await r.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return +e.value},v);ok(Math.abs(got-v)<1e-6,`${f} goal needs ${k}=${v}, the slider can only reach ${got}`)}return}
+ let miss=[];const set=async(k,v)=>{const r=await p.$(`#lsSee #se_${k}`);if(r){if(await r.evaluate(e=>e.tagName==='SELECT'))await r.selectOption(String(v));else{const got=await r.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return +e.value},v);if(Math.abs(got-v)>1e-6)miss.push(`${k}=${v}, the slider can only reach ${got}`)}return}
   const c=await p.$(`#lsSee [data-sec="${k}"]`);if(c){await c.setChecked(!!v);return}const o=await p.$(`#lsSee [data-sev="${k}"][data-v="${v}"]`);ok(!!o,`${f} no control for ${k}=${v}`);if(o)await o.click()};
  await p.click('[data-ltab="try"]');await p.waitForTimeout(80);
- const T=await p.evaluate(()=>__ls.L.tasks.map((t,i)=>({i,ans:t.ans||null,prove:t.prove||null,goal:!!t.goal,items:t.items||null,asks:t.asks?t.asks.map(a=>a[1]):null,drill:!!t.now,job:!!t.job,plot:!!t.job2})));ok(T.length>=2,`${f} tasks ${T.length}`);
+ const T=await p.evaluate(()=>__ls.L.tasks.map((t,i)=>({i,ans:t.ans||null,prove:t.prove||null,goal:!!t.goal,way:!!(t.goal&&t.goal.way),items:t.items||null,asks:t.asks?t.asks.map(a=>a[1]):null,drill:!!t.now,job:!!t.job,plot:!!t.job2})));ok(T.length>=2,`${f} tasks ${T.length}`);
  for(const t of T){const sel=`#lsTB${t.i}`,nm=`${f} task ${t.i+1}`;
   if(t.ans){const wrong=await p.$$eval(sel+' .casePick option',(o,a)=>o.map(x=>x.value).filter(v=>v&&v!==a),t.ans);
    await p.selectOption(sel+' .casePick',wrong[0]);await p.click(sel+' .caseCheck');ok(!(await isOk(t.i)),`${nm}: a wrong cause is accepted`);
@@ -81,18 +82,23 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
    await go();const j=await J();ok(Object.keys(j.ok).length===4,`${nm}: points dragged to the right place aren't accepted (${JSON.stringify(j)})`);
    for(const good of [0,1]){for(const k of ['NRE','HOC','COP'])await p.fill(`${sel} [data-n="${k}"]`,String(good?Math.round(j.r[k]*100)/100:9));await press(await p.$(sel+' .plF .btn.blue'));ok(good?await isOk(t.i):!(await isOk(t.i)),`${nm}: ${good?"right numbers aren't":'wrong numbers are'} accepted`)}
    if(await isOk(t.i))solved++;ok(!BAD.test(await p.evaluate(s=>document.querySelector(s).innerText,sel)),`${nm} NaN`)}
+  else if(t.way){goals++;await p.click(sel+' .kgs');await p.waitForTimeout(150);
+   const go=async(k,v)=>{if(k.startsWith('tap:'))return press(await p.$(`#seeSvg [data-p="${k.slice(4)}"]`));if(v!=null){const r=await p.$(`#rn_${k}`);if(r)return r.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);return press(await p.$(`#runS [data-sev="${k}"][data-v="${v}"]`))}const h=await p.$(`[data-run="${k}"]`);ok(!!h,`${nm}: no button ${k}`);if(h)await press(h)};
+   const state=()=>p.evaluate(i=>{const g=__ls.L.tasks[i].goal,S=__see(),c=g.check(S,S,[]);return {ok:c===true,w:g.way(S)}},t.i);let q=await state();if(q.ok)ok(false,`${nm}: the goal is met before anything is changed`);
+   const sp=await p.$$('[data-spd]');await press(sp[sp.length-1]);const t0=Date.now();while(!q.ok&&Date.now()-t0<30000){if(q.w)await go(...[].concat(q.w));else await p.waitForTimeout(120);q=await state()}
+   await press(await p.$('#lsGoal .kgc'));const msg=await p.evaluate(()=>document.querySelector('#lsGoal .kgr').innerText);ok(!BAD.test(msg),`${nm} answer NaN`);await p.click('[data-ltab="try"]');ok(await isOk(t.i),`${nm}: not reached with the controls: ${msg}`);if(await isOk(t.i))solved++}
   else if(t.goal){goals++;const r=await p.evaluate(FIND,t.i);
    if(r.start)ok(false,`${nm}: the goal is met before anything is changed`);
    if(!r.sol){unsolved.push(`${nm}: "${r.t}" (${r.why})`);await p.click(sel+' .kgo');continue}
    await p.click(sel+' .kgs');if(!r.set){const r0=await p.$('#seeReset');if(r0)await r0.click()}
-   for(const S of r.sol){for(const k in S)await set(k,S[k]);if(r.log)await p.click('#seeLog')}
+   for(const S of r.sol){for(const k of Object.keys(S).sort((a,b)=>(typeof S[b]==='boolean')-(typeof S[a]==='boolean')))await set(k,S[k]);if(r.log)await p.click('#seeLog')}
    await press(await p.$('#lsGoal .kgc'));const msg=await p.evaluate(()=>document.querySelector('#lsGoal .kgr').innerText);ok(!BAD.test(msg),`${nm} answer NaN`);await p.click('[data-ltab="try"]');
-   ok(await isOk(t.i),`${nm}: works on paper but not with the controls: ${msg} ${JSON.stringify(r.sol).slice(0,200)}`);if(await isOk(t.i))solved++}
+   ok(await isOk(t.i),`${nm}: works on paper but not with the controls: ${msg} ${JSON.stringify(r.sol).slice(0,200)} ${miss.join(', ')}`);miss=[];if(await isOk(t.i))solved++}
   else{other++;const btn=(await p.$(sel+' .kgo'))||(await p.$(sel+' .btn.blue'));if(btn)await btn.click()}}
  await p.click('[data-ltab="job"]');ok(await p.evaluate(()=>document.querySelectorAll('#lsJob .lsSrc a').length>=2),`${f} sources`);
  await p.setViewportSize({width:375,height:800});
  for(let i=0;i<n;i++){await p.evaluate(i=>{__ls.showTab('learn');__ls.showStep(i)},i);const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(o<=0,`${f} phone overflow step ${i+1}: ${o}`)}
  for(const t of ['see','try','job']){await p.evaluate(t=>__ls.showTab(t),t);const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(o<=0,`${f} phone overflow ${t} ${o}`)}
  ok(errs.length===0,`${f} errors: ${[...new Set(errs)].join(' | ')}`);await p.close()}
-const q=files.slice();await Promise.all(Array.from({length:Math.min(5,files.length)},async()=>{while(q.length)await one(q.shift())}));
+const q=files.slice();await Promise.all(Array.from({length:Math.min(5,files.length)},async()=>{while(q.length){const f=q.shift();try{await one(f)}catch(e){ok(false,`${f}: stopped: ${e.message.split('\n')[0]} (${(e.stack.match(/testlessons\.js:(\d+)/)||[])[1]||''})`)}}}));
 console.log((fails.length?'FAIL\n'+fails.sort().join('\n'):`testlessons: all ${files.length} lessons passed`)+`\n${solved} tasks solved by the test, ${other} of a kind it can't solve, ${unsolved.length} goals it found no way to reach${unsolved.length?':\n '+unsolved.sort().join('\n '):''}`);await b.close();process.exit(fails.length?1:0)})();

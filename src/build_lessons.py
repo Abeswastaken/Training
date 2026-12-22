@@ -21,7 +21,7 @@ PH=[('ph-read','Reading the P-H chart','ph-chart/reading-the-chart',PHF+['lesson
  ('ph-faults','What faults look like on the chart','ph-chart/faults',PHF+['lesson/ph_faults.js']),
  ('ph-compare','Comparing refrigerants','ph-chart/comparing-refrigerants',PHF+['lesson/ph_compare.js'])]
 LESSONS+=PH
-MSF=RF+['lesson/ms.js','lesson/ms_kit.js']
+MSF=RF+['lesson/ref_kit.js','lesson/ref_art.js','lesson/ms.js','lesson/ms_kit.js','lesson/ms_art.js','lesson/ms_look.js']
 MSL=[('ms-vs','How a mini-split differs from a ducted split','mini-split/vs-ducted-split',MSF+['lesson/ms_vs.js']),
  ('ms-inv','Inverter compressors and variable speed','mini-split/inverter-compressors',MSF+['lesson/ms_inv.js']),
  ('ms-eev','EEVs and the thermistors the board reads','mini-split/eev-and-thermistors',MSF+['lesson/ms_eev.js']),
@@ -36,7 +36,7 @@ for _sec in ['ref','boil','hx','heat','comb','air','psy','ctl','wire','lad','tph
   _f=_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),f'lessons_{_sec}.py')
   if _os.path.exists(_f):
     _ns={'RF':RF,'PL':PL,'MSF':MSF};exec(open(_f).read(),_ns);LESSONS+=_ns['L']
-TOOLS=[('ph-tool','Pressure-enthalpy chart','ph-chart',PHF+['lesson/ph_tool.js']),('ms-tool','Mini-split simulator','mini-split',RF+['lesson/ms.js','lesson/ms_tool.js']),('comp-tool','Carlyle 06D compressor','carlyle-06d',RF+['lesson/comp_kit.js','lesson/comp_tool.js']),('psy-tool','Psychrometric chart','psychrometrics',['lesson/kit.js','lesson/air_kit.js','lesson/psy_kit.js','lesson/psy_tool.js']),('trap-tool','Steam traps','steam-traps',['lesson/kit.js','lesson/trap_art.js','lesson/trap_tool.js']),('ecm-tool','ECM blower motors','ecm',['lesson/kit.js','lesson/ecm_art.js','lesson/ecm_sim.js','lesson/ecm_tool.js']),('xw-tool','Crosswords','crosswords',['dist/xw_core.js','dist/xw_data.js','lesson/xw_tool.js'])]
+TOOLS=[('ph-tool','Pressure-enthalpy chart','ph-chart',PHF+['lesson/ph_tool.js']),('ms-tool','Mini-split simulator','mini-split',MSF+['lesson/ms_tool.js']),('comp-tool','Carlyle 06D compressor','carlyle-06d',RF+['lesson/comp_kit.js','lesson/comp_tool.js']),('psy-tool','Psychrometric chart','psychrometrics',['lesson/kit.js','lesson/air_kit.js','lesson/psy_kit.js','lesson/psy_tool.js']),('trap-tool','Steam traps','steam-traps',['lesson/kit.js','lesson/trap_art.js','lesson/trap_tool.js']),('ecm-tool','ECM blower motors','ecm',['lesson/kit.js','lesson/ecm_art.js','lesson/ecm_sim.js','lesson/ecm_tool.js']),('xw-tool','Crosswords','crosswords',['dist/xw_core.js','dist/xw_data.js','lesson/xw_tool.js'])]
 # A section's lessons in page order. ALSO: lessons that cover two systems and are listed in both.
 ALSO={'hydronics':['steam/low-water-cutoffs'],'steam':['hydronics/relief-valves']}
 def section(d):return [(sl,t,p,fs) for sl,t,p,fs in LESSONS if p.split('/')[0]==d or p in ALSO.get(d,[])]

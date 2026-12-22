@@ -4,9 +4,11 @@ MSK.ZONES=["A","B","C","D"];
 /* a steady snapshot at a fixed compressor speed */
 MSK.at=o=>{const S=MS.init(o);S.fault=o.fault||"none";S.charge=o.charge??(S.fault==="low"?0.7:S.fault==="over"?1.25:1);
  S.Hz=o.Hz??50;S.on=S.on.map((_,i)=>o.on?!!o.on[i]:i<S.heads);if(o.tin!=null)S.tin=S.tin.map(()=>o.tin);if(o.sp!=null)S.sp=S.sp.map(()=>o.sp);
- if(o.frost)S.frost=o.frost;if(o.defrost)S.defrost=o.defrost;if(o.code)S.code=o.code;const R=MS.solve(S);S.R=R;return {S,R}};
+ if(o.frost)S.frost=o.frost;if(o.defrost)S.defrost=o.defrost;if(o.code)S.code=o.code;if(o.map)S.map=o.map;if(o.zp)S.zp=o.zp;const R=MS.solve(S);S.R=R;return {S,R}};
 MSK.cap=(S,R)=>R.off?0:S.mode==="heat"&&!S.defrost?R.Q+R.W:R.Q;
 MSK.maxHz=o=>o.hyper?130:100;
+/* air leaving head i, °F */
+MSK.supply=(S,R,i=0)=>{const q=(R.qH||[])[i]||0;if(R.off||!q)return S.tin[i];const c=1.08*360*Math.max(.3,R.fanA);return R.heat?S.tin[i]+q/c:Math.max(R.Te+4,S.tin[i]-.75*q/c)};
 /* find the speed that meets a load (Btu/h); returns {S,R,short} */
 MSK.match=(o,load)=>{let lo=10,hi=MSK.maxHz(o),best=null;const top=MSK.at({...o,Hz:hi});if(MSK.cap(top.S,top.R)<=load)return {...top,short:true};
  const bot=MSK.at({...o,Hz:lo});if(MSK.cap(bot.S,bot.R)>=load)return {...bot,cycles:true};
