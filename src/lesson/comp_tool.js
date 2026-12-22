@@ -14,7 +14,9 @@ function mountCut(el){
   <label class="lsChk"><input type="checkbox" id="c6Oil"> Show the oil path</label>
   <p class="note">A real 06D turns about 1750 rpm: each piston makes 29 strokes a second.</p></div>
  <div class="group"><h3>Parts (tap one, or tap the drawing)</h3><div class="btns" id="c6Parts">${C6.PARTS.map(p=>`<button class="btn" data-part="${p[0]}">${p[1]}</button>`).join("")}</div><div id="c6Info"><p class="note">Pick a part to see what it does.</p></div></div></div></div>`;
- const draw=()=>{$("c6Svg").innerHTML=C6.cut({th:V.th,CR:V.CR,gas:V.gas,oilpath:V.oil,hl:V.hl})+C6.spots();
+ /* the tap spots stay put while the drawing under them is redrawn, so a press that lasts longer than one frame still lands */
+ $("c6Svg").innerHTML=`<g id="c6Art"></g>${C6.spots()}`;
+ const draw=()=>{$("c6Art").innerHTML=C6.cut({th:V.th,CR:V.CR,gas:V.gas,oilpath:V.oil,hl:V.hl});
   const a=C6.pv(V.th,V.CR),b=C6.pv(V.th+Math.PI,V.CR);$("c6Ph").innerHTML=`<b>Left cylinder:</b> ${C6.PHASE[a.ph]}.<br><b>Right cylinder:</b> ${C6.PHASE[b.ph]}.`;
   $("c6Pv").innerHTML=K.lbl(70,20,"LEFT CYLINDER, ONE TURN OF THE CRANK",{a:"start"})+C6.card(70,40,420,140,V.CR,V.th)+K.txt(520,70,"Fill of the cylinder with",{a:"start"})+K.txt(520,90,"fresh gas (typical): "+K.f0(C6.ve(V.CR)*100)+"%",{a:"start"})+K.txt(520,124,"Higher ratio: the trapped gas",{a:"start"})+K.txt(520,144,"takes more of the stroke to",{a:"start"})+K.txt(520,164,"re-expand, so less comes in.",{a:"start"});
   $("c6oSpd").textContent=V.spd;$("c6oCR").textContent=K.f1(V.CR)+" : 1"};

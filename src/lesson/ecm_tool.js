@@ -1,218 +1,276 @@
-/* ============ ECM blower motors page: how it works, plugs and signals, troubleshoot (service calls), motor test ============ */
+/* ============ ECM blower motors page: Run it, Inside the motor, Plugs and meter, Service calls, Bench test ============
+ Drawings: ecm_art.js. Airflow, voltages and faults: ecm_sim.js. */
 (()=>{
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id),q=(r,k)=>r.querySelector(`[data-u="${k}"]`),qa=(r,k)=>r.querySelectorAll(`[data-u="${k}"]`);
+const CALM=matchMedia("(prefers-reduced-motion:reduce)");
+const f0=v=>Math.round(v).toLocaleString("en-US"),f2=v=>v.toFixed(2);
 const SRC={
  em:["The Engineering Mindset: DC motor explained (brushes and commutator)","https://theengineeringmindset.com/dc-motor-explained/"],
+ hm:["HowToMechatronics: how a brushless motor and its controller work (six steps, two phases on at a time)","https://howtomechatronics.com/how-it-works/how-brushless-motor-and-esc-work/"],
  eep:["EEPower: What is an electronically commutated motor (ECM)?","https://eepower.com/technical-articles/what-is-an-electronically-commutated-motor-ecm/"],
  pnnl:["PNNL Building America Solution Center: ECM air handler fans","https://basc.pnnl.gov/resource-guides/ecm-air-handler-fans"],
+ ach1:["ACHR News: Comparing motor technologies (efficiency, cooling and continuous-fan watts)","https://www.achrnews.com/articles/113147-comparing-motor-technologies-1"],
+ ach2:["ACHR News: PSC, ECM 2.3 and X13 motors compared (how each reacts to static)","https://www.achrnews.com/articles/152989-comparing-and-contrasting-psc-ecm-23-and-x13-hvacr-motors"],
+ lp:["Lennox CBA25UH engineering handbook: PSC blower table, -036","https://www.lennox.com/dA/9697dce75a/ehb_cba25uh_2503.pdf"],
+ lx:["Lennox CBA25UHE service manual: constant torque blower table and tap uses, -036","https://www.lennox.com/dA/bb6585950c/100073.pdf"],
+ lv:["Lennox CBA25UHV engineering handbook: variable speed CFM and watts, -036","https://www.lennox.com/dA/c9cbab4ddb/ehb_cba25uhv_2501.pdf"],
+ tex:["GE ECM textbook (copy): line voltage on 4 and 5, jumper 1 to 2 on 120 V only, X13 taps take 24 VAC or 9 to 23 VDC","https://cdn.hackaday.io/files/1668027136456768/ecm_textbook.pdf"],
+ sg:["Genteq ECM service guide (copy): under 20 Ω and within 10%, over 100 kΩ to the shell, spin check","https://cdn.hackaday.io/files/1668027136456768/ECM%20Service%20Guide.pdf"],
+ york:["York: ECM troubleshooting (line voltage on pins 4 and 5, jumper on 120 V)","https://us-ac.com/wp-content/uploads/ECM-trobleshooting-York-Spec.pdf"],
+ pin:["ECM troubleshooting chart (publisher not named): 5-pin and 16-pin layout with wire colors","https://hf-files-oregon.s3.amazonaws.com/hdpjswmi_kb_attachments/2024/01-25/24ef3b12-efc1-4aea-9bda-bc2429ae3aad/ECM_troubleshoot.pdf"],
+ nid:["Nidec US Motors: ECM troubleshooting training (L to N, taps 18 to 30 VAC, under 20 Ω within 10%)","https://acim.nidec.com/motors/usmotors/-/media/USMotors/Documents/Literature/Products/MotorPro_Training_ECM_Troubleshooting.pdf"],
+ ez:["Nidec Rescue EZ13: aftermarket replacement for X13 type motors, 5.6 in. diameter","https://acim.nidec.com/motors/usmotors/-/media/USMotors/Documents/Catalogs/FL600/HVAC-RESCUE-ECM-EZ13.pdf"],
+ hs:["HVAC School: diagnosing ECM and X13 motors (the shaft feels stepped when you turn it)","https://hvacrschool.com/diagnosing-ecm-x13-motors"],
+ tec:["Regal Rexnord (Genteq): diagnosing constant airflow ECMs with the TECINspect","https://www.regalrexnord.com/-/media/project/rglb/regalbeloit/files/motor-mastery-university-training/motor-minute/how-to-diagnose-genteq-constant-airflow-variable-speed-ecm-motors.pdf"],
  uh:["United HVAC Motors: ECM motor testing and diagnostics","https://unitedhvacmotors.com/blogs/hvac-technical/ecm-motor-testing-diagnostics"],
  uhw:["United HVAC Motors: ECM motor wiring diagrams","https://unitedhvacmotors.com/blogs/hvac-technical/ecm-motor-wiring-diagrams"],
+ uhx:["United HVAC Motors: wiring an X13 (only one tap at a time)","https://unitedhvacmotors.com/blogs/hvac-technical/wiring-an-x13-blower-motor"],
  bx:["Bard W18AA-A manual: Troubleshooting GE X13-series ECM 2.3","https://www.manualslib.com/manual/1369481/Bard-W18aa-A.html?page=23"],
  bg:["Bard C24H1-A manual: Troubleshooting GE ECM (symptom table)","https://www.manualslib.com/manual/1128897/Bard-C24h1-A.html?page=24"],
  bg2:["Bard C24H1-A manual: GE ECM motor (winding) check and moisture","https://www.manualslib.com/manual/1128897/Bard-C24h1-A.html?page=25"],
- ast2:["AC Service Tech: 6 reasons why a furnace blower won't shut off (an ECM that keeps running: the module may be at fault)","https://www.acservicetech.com/post/6-reasons-why-a-furnace-blower-fan-motor-won-t-shut-off"],
+ ast2:["AC Service Tech: why a blower won't shut off","https://www.acservicetech.com/post/6-reasons-why-a-furnace-blower-fan-motor-won-t-shut-off"],
  act:["AC Service Tech: ECM troubleshooting for constant torque (X13) motors","https://www.acservicetech.com/post/ecm-fan-motor-troubleshooting-for-constant-torque-motors-x-13-and-broad-ocean"],
- rg:["Regal Rexnord (Genteq): how to diagnose constant torque ECM motors (9-terminal plug, line voltage within ±10%, 24 VAC C to the tap)","https://www.regalrexnord.com/-/media/project/rglb/regalbeloit/files/motor-mastery-university-training/motor-minute/how-to-diagnose-constant-torque-ecm-motors.pdf"],
- ln:["Lennox 507832-01 ECM blower control module kit: wait 5 minutes, pins to end plate over 100 kΩ, pins match within an ohm, connectors between 4 and 8 o'clock, drip loop","https://www.lennox.com/dA/e06aed6e2b/507832-01.pdf"],
- cm:["ClimateMaster ECM blower motor replacement guide (GE ECM 2.3): wait 5 minutes, over 100 kΩ to the shell, 4 to 8 o'clock, drip loop, a reversed plug fails the module, rocks slightly on start-up","https://files.climatemaster.com/ECM-Blower-Motor-Replacement-Guide.pdf"]};
-const srcList=keys=>`<ul class="lsSrc">${keys.map(k=>`<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${SRC[k][0]}</a></li>`).join("")}</ul>`;
-const CSS=`.eaT{font:600 13px var(--display,"Barlow Condensed"),sans-serif;letter-spacing:.07em;fill:#2a3238}.eaPh{font:700 10px var(--mono,monospace)}
-@media(max-width:600px){.eaT{font-size:19px}.eaPh{font-size:13px}}
-.eaLcd{font:500 30px var(--mono,"IBM Plex Mono"),monospace}
+ rg:["Regal Rexnord (Genteq): diagnosing constant torque ECM motors (9-terminal plug, ±10%, 24 VAC C to the tap)","https://www.regalrexnord.com/-/media/project/rglb/regalbeloit/files/motor-mastery-university-training/motor-minute/how-to-diagnose-constant-torque-ecm-motors.pdf"],
+ ln:["Lennox 507832-01 ECM module kit: wait 5 minutes, over 100 kΩ to the end plate, plugs between 4 and 8 o'clock, drip loop","https://www.lennox.com/dA/e06aed6e2b/507832-01.pdf"],
+ cm:["ClimateMaster ECM replacement guide: wait 5 minutes, 4 to 8 o'clock, drip loop, a reversed plug fails the module, rocks on start-up","https://files.climatemaster.com/ECM-Blower-Motor-Replacement-Guide.pdf"]};
+const srcs=keys=>`<details><summary>Sources</summary><ul class="lsSrc">${keys.map(k=>`<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${SRC[k][0]}</a></li>`).join("")}</ul></details>`;
+const CSS=`.eaT{font:600 14px var(--display,"Barlow Condensed"),sans-serif;letter-spacing:.06em;fill:#2a3238}.eaPh{font:700 10px var(--mono,monospace)}
+.eaPn{font:700 14px var(--mono,monospace);fill:#1d2327;text-anchor:middle}.eaPin{font:700 17px var(--mono,monospace);fill:#fff;text-anchor:middle}
+.eaMn{font:600 24px var(--mono,monospace);fill:#7CFFB2}.eaMs{font:600 14px var(--display),sans-serif;letter-spacing:.06em;fill:#cfe0d8}.eaLcd{font:500 28px var(--mono,monospace)}
+@media(max-width:600px){.eaWide .eaT{font-size:21px}.eaWide .eaMs{font-size:17px}}
 .eaBox{background:#eef1f3;border-radius:8px;border:1px solid var(--panel-edge,#c9d0d4)}.eaBox svg{display:block;width:100%;height:auto}
 :root[data-theme="dark"] .eaBox{background:#cfd6da}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .eaBox{background:#cfd6da}}.eaBox+.note{margin-top:8px}
-#eaM .part{cursor:pointer}.eaGrid{display:grid;gap:12px}@media(min-width:760px){.eaGrid.two{grid-template-columns:1fr 1fr}}
-.eaFlow{counter-reset:f;list-style:none;padding:0;margin:0;display:grid;gap:8px}.eaFlow li{counter-increment:f;border:1px solid var(--panel-edge);border-radius:8px;padding:10px 12px 10px 46px;position:relative;background:var(--paper)}
+.eaBox .part,.eaBox .pin{cursor:pointer}.eaBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}.pin:focus{outline:none}.pin:focus-visible>rect:first-child{stroke:#f5b400;stroke-width:5}
+.eaGrid{display:grid;gap:12px;margin-top:12px}.eaGrid>*{min-width:0}@media(min-width:760px){.eaGrid.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.eaPair{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}@media(min-width:620px){.eaPair{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}.eaHalf{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.eaSay{margin:0;padding:10px 12px;border-left:4px solid var(--brass);border-radius:6px;background:var(--bg);font-size:15px!important;line-height:1.45;color:var(--ink)!important}
+.eaReads{margin-top:8px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:10px}
+.group.eaTxt p,.eaTxt li{font-size:14.5px;line-height:1.5;color:var(--ink)}.eaTxt ul,.eaTxt ol{margin:0;padding-left:20px;display:grid;gap:6px}.group.eaTxt p.note{font-size:12.5px;color:var(--muted)}
+.eaFlow{counter-reset:f;list-style:none;padding:0!important;margin:0;display:grid;gap:8px}.eaFlow li{counter-increment:f;border:1px solid var(--panel-edge);border-radius:8px;padding:10px 12px 10px 46px;position:relative;background:var(--paper)}
 .eaFlow li::before{content:counter(f);position:absolute;left:10px;top:10px;width:26px;height:26px;border-radius:50%;background:var(--plate);color:var(--plate-ink);font:700 14px var(--display);display:grid;place-items:center}
-.eaFlow b.ok{color:var(--good,#2e7d32)}.eaFlow b.no{color:var(--bad)}
-.eaAct{display:grid;gap:6px}.eaAct .btn{text-align:left}.eaLog p{margin:6px 0;padding:8px 10px;border-left:3px solid var(--brass);background:var(--paper);border-radius:4px}
-.eaPts .btn[aria-pressed="true"]{outline:2px solid var(--brass)}`;
-const css=()=>{if(!$("eaCss")){const st=document.createElement("style");st.id="eaCss";st.textContent=CSS;document.head.appendChild(st)}return ""};
-const box=(id,label,vb="0 0 800 470")=>`<div class="eaBox"><svg id="${id}" viewBox="${vb}" role="img" aria-label="${label}"></svg></div>`;
+.eaAct{display:grid;gap:6px}.eaAct .btn{text-align:left;text-transform:none;letter-spacing:.02em}.eaAct .btn[disabled]{opacity:.5;cursor:not-allowed}
+.eaLog p{margin:0;padding:8px 10px;border-left:3px solid var(--brass);background:var(--paper);border-radius:4px;color:var(--ink)!important;font-size:14px!important}
+.eaGoals{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14.5px}.eaGoals li{display:flex;gap:8px}.eaGoals li::before{content:"○";color:var(--muted)}.eaGoals li.ok::before{content:"✓";color:var(--ok);font-weight:700}
+.eaKey{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.eaScroll{overflow-x:auto}.group p.lsRes{font-size:14.5px;color:var(--ink)}#eaLog,#eaInfo,#eaRes{display:grid;gap:8px}
+.eaCalls{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.eaCalls>*{min-width:0}@media(min-width:900px){.eaCalls{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);align-items:start}}.eaCalls .eaReads{margin:0}#eaPrint{display:none}
+@media print{@page{size:letter;margin:.5in}body>*:not(#eaPrint){display:none!important}#eaPrint{display:block;color:#000;background:#fff;font:9.6pt/1.35 Helvetica,Arial,sans-serif}#eaPrint h1{font:700 16pt Helvetica,Arial,sans-serif;margin:0 0 6pt}#eaPrint h2{font:700 11pt Helvetica,Arial,sans-serif;margin:8pt 0 3pt;letter-spacing:0;text-transform:none;color:#000}#eaPrint ol{margin:0;padding-left:16pt}#eaPrint li{margin:0 0 2.5pt}#eaPrint table{border-collapse:collapse;width:100%}#eaPrint td,#eaPrint th{border:.6pt solid #777;padding:2.4pt 5pt;text-align:left;vertical-align:top}#eaPrint p{margin:5pt 0 0;font-size:8.5pt}}`;
+if(!$("eaCss")){const st=document.createElement("style");st.id="eaCss";st.textContent=CSS;document.head.appendChild(st)}
+const box=(id,label,vb,cls="eaWide",role="img")=>`<div class="eaBox ${cls}"><svg id="${id}" viewBox="${vb}" role="${role}" aria-label="${label}"></svg></div>`;
+const btns=(k,list,cur)=>`<div class="btns">${list.map(([v,t])=>`<button class="btn" data-${k}="${v}" aria-pressed="${v===cur}">${t}</button>`).join("")}</div>`;
+const press=(el,k,cur)=>el.querySelectorAll(`[data-${k}]`).forEach(b=>b.setAttribute("aria-pressed",b.dataset[k]===String(cur)));
+const live=id=>`<div id="${id}" aria-live="polite"></div>`;
+const MN={psc:"PSC",x13:"X13",vs:"Variable speed"},COL={psc:"#b0713f",x13:"#3f83dc",vs:"#d2483a"};
+const CALL=[["off","Off"],["fan","Fan"],["heat","Heat"],["cool","Cool"]];
+/* one clock for every moving drawing. Each entry moves its own pieces and is skipped while its tab is hidden */
+const MOVE=[];let last=0;const tick=t=>{const dt=Math.min(.05,(t-last)/1000||0);last=t;MOVE.forEach(m=>{if(!$("tab-"+m.tab).hidden)m.f(dt)});requestAnimationFrame(tick)};requestAnimationFrame(tick);
+/* turn the wheel and run the air for a given airflow */
+const drive=(svg,W,q0,dt)=>{if(!CALM.matches){W.a=(W.a+dt*q0*.3)%360;W.d=(W.d+dt*q0*.075)%2400}q(svg,"wheel").setAttribute("transform",`rotate(${EA.n(W.a)} ${EA.U.cx} ${EA.U.cy})`);
+ for(const k of ["airR","airS"])qa(svg,k).forEach(p=>{p.setAttribute("stroke-dashoffset",EA.n(-W.d));p.setAttribute("opacity",q0>5?.85:0)})};
 
-/* ---------- How it works ---------- */
+/* ---------- Run it ---------- */
+const RP={filter:["Filter","Dust closes it up. The blower has to pull harder on the return side, so the return static goes further below zero."],housing:["Blower housing","The scroll widens toward the outlet, so the fast air off the wheel slows down and turns into pressure."],wheel:["Blower wheel","Set-screwed straight onto the motor shaft. It turns only as fast as the motor does."],
+ motor:["Motor","It sits in the wheel's inlet on a belly band with three arms. Change the motor to see the same blower act differently."],board:["Control board","Takes the thermostat's R, C, G, Y and W and passes the call to the motor. It also carries the blower off delay."],drip:["Drip loop","The harness hangs below the motor, so water drips off before it can run into the plug."],
+ plug:["Plugs","They point down, between 4 and 8 o'clock. See the Plugs tab for what each pin carries."],damper:["Duct damper","Stands in for ducts that are too small, closed dampers and shut registers."],mano:["Manometer","One hose in the return after the filter, one in the supply. It shows the total external static: the two added together."],cap:["Run capacitor","A PSC motor needs one. An ECM doesn't have one out here."]};
+const R={m:"x13",call:"cool",duct:15,filt:5};
+const solve=(m=R.m)=>R.call==="off"?ES.off:ES.solve(m,ES.M[m].call[R.call],R.duct,R.filt);
+function mountRun(el){
+ el.innerHTML=`<div class="lsSee"><div><div class="drawing">${box("eaRun","Air handler blower section with the door off: return duct, filter, blower with its motor, control board, supply duct and damper","0 0 800 440")}</div>
+  <div class="eaReads"><div class="reads lsReads" id="eaRR"></div></div><p class="note" id="eaRP" style="margin-top:8px">Tap a part to see what it does.</p></div>
+ <div class="lsSide"><div class="group"><h3>Motor</h3>${btns("m",Object.entries(MN),R.m)}</div><div class="group"><h3>Thermostat call</h3>${btns("call",CALL,R.call)}</div>
+  <div class="group"><div class="row"><label for="eaFil">Filter dirt</label><output id="eaFilO"></output><input type="range" id="eaFil" min="0" max="100" step="5" value="${R.filt}"></div>
+  <div class="row"><label for="eaDuc">Duct damper closed</label><output id="eaDucO"></output><input type="range" id="eaDuc" min="0" max="100" step="5" value="${R.duct}"></div></div>
+  <div class="group"><h3>What just happened</h3><p class="eaSay" id="eaSay" aria-live="polite"></p></div></div></div>
+ <div class="eaGrid two"><div class="group"><h3>Where the motor meets the ducts</h3><svg id="eaCh" viewBox="0 0 460 312" role="img" aria-label="Airflow against static pressure: the motor's curve, the duct curve and where they cross" style="width:100%;height:auto"></svg><p class="note">The blower runs where the two lines cross. Dirt and a closed damper tilt the gray line down. Dashed: past the end of the maker's table, so it is an estimate.</p></div>
+ <div class="group"><h3>All three on these ducts</h3><div class="eaScroll"><table class="lsTbl" id="eaCmp"></table></div><p class="note">Each motor is on the speed it uses for this call, so compare how much each one changes, not only who moves more air.</p>
+  <p class="note">Airflow and watts are from Lennox blower tables for one 3-ton air handler sold with all three motors (size 036). The heat and cool settings for the PSC and the variable speed motor are our picks from those tables. The ducts are a simple model. On a real unit, use its own blower table.</p>${srcs(["lp","lx","lv","ach2"])}</div></div>`;
+ const svg=$("eaRun"),W={a:0,d:0};let was=solve(),shown="";
+ const draw=()=>{if(shown===R.m)return;shown=R.m;svg.innerHTML=EA.scene({p:"eaR",m:R.m})};
+ const say=(key,a,b)=>{const m=R.m,n=MN[m],df=b.q-a.q,dw=b.w-a.w,up=v=>v>0?"up":"down",ab=v=>f0(Math.abs(v));
+  if(b.off)return "No call, so the blower is stopped and the static is zero. The motor still has line voltage on it.";
+  const nowT=`${f0(b.q)} CFM at ${f2(b.e)} in. and ${f0(b.w)} W`;
+  if(a.off||key==="call")return `${n} motor, ${R.call} call: ${nowT}.`+(m==="vs"?" It aims for an airflow.":m==="x13"?" The 24 V on that tap picks a torque.":" The board feeds line voltage to that speed winding.");
+  if(key==="m"||!key)return `${n} motor on the same ducts: ${nowT}. `+{psc:"It has no way to push back when the static rises, so watch the airflow fall as you add restriction.",x13:"It holds its torque. Add restriction and it speeds up a little, but still loses some air.",vs:"It holds its airflow. Add restriction and watch the watts instead."}[m];
+  if(Math.abs(b.e-a.e)<.004)return `No real change: ${nowT}.`;const more=b.e>a.e,why=key==="filt"?(more?"The filter loaded up":"Cleaner filter"):(more?"The ducts closed down":"The ducts opened up"),st=`static went from ${f2(a.e)} to ${f2(b.e)} in.`;
+  if(m==="vs")return b.past?`${why}: ${st} That is past the 0.80 in. this unit's table covers, so it can't hold its airflow any more: ${f0(b.q)} CFM, and it is working as hard as it can.`:a.past?`${why}: ${st} It is back in range and holding ${f0(b.q)} CFM.`:`${why}: ${st} The motor ${more?"sped up":"slowed down"} and still moves ${f0(b.q)} CFM. The change shows up as ${ab(dw)} W ${more?"more":"less"}.`;
+  if(m==="x13")return `${why}: ${st} The motor held its torque and ${more?"sped up":"slowed down"}. Airflow is ${up(df)} ${ab(df)} CFM and power is ${up(dw)} ${ab(dw)} W.`;
+  return `${why}: ${st} Airflow is ${up(df)} ${ab(df)} CFM. Power went ${up(dw)} ${ab(dw)} W, because a PSC blower moving less air does less work.`};
+ const upd=key=>{draw();const r=solve();$("eaFilO").textContent=R.filt+"%";$("eaDucO").textContent=R.duct+"%";
+  q(svg,"dirt").setAttribute("opacity",EA.n(R.filt/100*.95*10)/10);q(svg,"damper").setAttribute("transform",`rotate(${EA.n(4+R.duct*.78)} 716 160)`);q(svg,"mano").textContent=f2(r.e)+" in.";q(svg,"led").setAttribute("fill",r.off?"#3a4a3f":"#7CFFB2");
+  $("eaRR").innerHTML=K.reads([["Airflow",f0(r.q)+" CFM"],["Total static",f2(r.e)+" in. w.c.",r.e>.8],["Return side",(r.ret?"−":"")+f2(-r.ret)+" in."],["Supply side",(r.sup?"+":"")+f2(r.sup)+" in."],["Power",f0(r.w)+" W"],["Speed setting",r.off?"none":ES.M[R.m].set[ES.M[R.m].call[R.call]].n]]);
+  $("eaSay").textContent=say(key,was,r)+(r.est&&!r.past?" (Past the end of the maker's table, so this is an estimate.)":"");was=r;
+  const call=R.call==="off"?"cool":R.call,ser=[];for(const m in MN){const k=ES.M[m].call[call],end=ES.end(m),pts=(a,b)=>Array.from({length:21},(_,i)=>{const e=a+(b-a)*i/20;return [e,ES.cfm(m,k,Math.max(.02,e))]}),on=m===R.m;ser.push({pts:pts(.05,end),c:COL[m],w:on?4.5:2},{pts:pts(end,1.3),c:COL[m],w:on?3:1.5,dash:"5 5"})}
+  const kk=ES.duct(R.duct)+ES.filt(R.filt);ser.push({f:e=>1200*Math.sqrt(e/kk),c:"var(--muted)",w:3});
+  $("eaCh").innerHTML=K.chart({x:62,y:14,w:385,h:250,X:[0,1.3],Y:[0,1700],xt:[0,.2,.4,.6,.8,1,1.2],yt:[0,400,800,1200,1600],xf:v=>v.toFixed(1),yf:v=>f0(v),xl:"Total external static (in. w.c.)",yl:"Airflow (CFM)",series:ser,dots:r.off?[]:[{x:r.e,y:r.q,r:8,c:COL[R.m]}]});
+  $("eaCmp").innerHTML=`<tr><th>Motor</th><th>Airflow</th><th>Static</th><th>Power</th></tr>`+Object.keys(MN).map(m=>{const s=solve(m);return `<tr${m===R.m?' style="font-weight:700"':""}><td><span class="eaKey" style="background:${COL[m]}"></span>${MN[m]}</td><td>${f0(s.q)} CFM</td><td>${f2(s.e)} in.</td><td>${f0(s.w)} W</td></tr>`}).join("")};
+ el.addEventListener("click",e=>{const p=e.target.closest(".part"),b=e.target.closest("button");if(p){svg.querySelectorAll(".part").forEach(x=>x.classList.toggle("on",x.dataset.p===p.dataset.p));const t=RP[p.dataset.p];if(t)$("eaRP").innerHTML=`<b>${t[0]}.</b> ${t[1]}`;return}
+  if(b&&b.dataset.m){R.m=b.dataset.m;press(el,"m",R.m);upd("m")}if(b&&b.dataset.call){R.call=b.dataset.call;press(el,"call",R.call);upd("call")}});
+ el.addEventListener("input",e=>{if(e.target.id==="eaFil"){R.filt=+e.target.value;upd("filt")}if(e.target.id==="eaDuc"){R.duct=+e.target.value;upd("duct")}});
+ upd("");MOVE.push({tab:"run",f:dt=>drive(svg,W,was.q,dt)})}
+
+/* ---------- Inside the motor ---------- */
 const PARTS=[
- ["shaft","Shaft","Direct drive: the blower wheel is set-screwed straight onto the shaft. With the power off, the wheel should turn freely by hand. If the shaft is seized with the wheel off, the motor is bad.",["uh","act"]],
- ["bearing","Bearings","Standard ball bearings. Worn bearings growl, vibrate, or let the motor hum and rock without spinning up.",["eep","uh"]],
- ["rotor","Magnet rotor","The rotor carries permanent magnets: each magnet runs the full length of the rotor, and the poles (N, S, N, S) alternate around it. It carries no current and has no brushes or commutator, so there is nothing to wear out the way brushes do in a brushed DC motor.",["eep","pnnl","em"]],
- ["stator","Stator","The stator is wound three-phase, with the phases (A, B, C) in slots around the bore. The control module switches current into the three phases in turn, so the magnetic field turns around the bore and the magnet rotor follows it (see the end view).",["eep"]],
- ["wind","Windings","Three windings. The winding test is done on these (module off): the three pairs should read low and match each other, and each lead to the shell must read more than 100,000 ohms.",["bg2","uh","act"]],
- ["can","Motor can (shell)","The steel shell and end bells hold the stator and bearings. The bare shell is the ground point for the winding-to-ground check.",["bg2"]],
- ["module","Control module","The electronics. It turns the 120 or 240 V single-phase supply into DC and pulses it to the three windings. It sets speed by the frequency it sends, so it is not tied to 60 Hz like a PSC motor. It also holds the program for this unit, so a replacement has to be programmed for the equipment. Its capacitors hold a charge: wait at least 5 minutes after power off before you open it.",["eep","act","ln","cm","bg"]],
- ["power","Power plug (5-pin)","On a variable-speed motor (ECM 2.3, 2.5, 3.0): line voltage and chassis ground, there whenever the unit has power, even with no call. Plugging it in backwards fails the module immediately, and it must never be forced. Turn the power off before you pull or plug any connector. A constant-torque (X13) motor has no separate power plug: line voltage lands on L, N and ground in its one 9-terminal plug.",["uhw","rg","cm","act","bg2"]],
- ["control","Control plug (16-pin)","On a variable-speed motor (ECM 2.3, 2.5): low voltage only, line voltage never goes to this plug. It takes the thermostat signals (G, Y, W, R, C) or a command from the board, depending on the model. An ECM 3.0 uses a 4-pin plug for digital serial communication instead. A constant-torque (X13) motor takes 24 VAC on one speed tap (1 to 5) against C, in the same 9-terminal plug as its line voltage.",["uhw","rg","uh"]],
- ["drip","Drip loop","Water running down the harness into the module kills it. Point the plugs down (between the 4 and 8 o'clock positions) and leave a drip loop so water drips off below the motor.",["ln","cm","bg2"]]];
-let HV={hl:null,lab:true,run:true,spin:0},hraf=0;
+ ["shaft","Shaft","Direct drive: the blower wheel is set-screwed onto it.",["uh","act"]],
+ ["bearing","Bearings","Ball bearings. Worn ones growl, vibrate, or let the motor hum and rock without coming up to speed.",["eep","uh"]],
+ ["rotor","Magnet rotor","Permanent magnets around the rotor, north and south in turn. It carries no current and has no brushes. Turn it by hand with the power off and you feel soft steps as the magnets pass the teeth. That is normal. Grinding, dragging or a stuck shaft is not.",["eep","em","hs"]],
+ ["stator","Stator","Steel teeth around the rotor, wound as three phases: A, B and C.",["eep"]],
+ ["wind","Windings","Three windings, one per phase. Lead to lead they read under 20 Ω and within 10% of each other. Each lead to the shell reads over 100 kΩ.",["sg","nid"]],
+ ["can","Shell","Steel can and end bells. A bare metal spot on it is your ground point for the winding test.",["bg2"]],
+ ["module","Control module","Turns the AC supply into DC, then switches the DC onto the three phases. It holds the program for this unit. Its capacitors stay charged: power off and wait at least 5 minutes before you open it.",["eep","ln","cm"]],
+ ["power",{x13:"9-terminal plug",vs:"Power plug",v30:"Power plug"},{x13:"One plug for everything: line voltage on L, N and G, and the 24 V speed taps on C and 1 to 5.",vs:"5 pins, line voltage and ground. It is live whenever the unit has power, call or no call. Plugged in backwards it kills the module.",v30:"5 pins, line voltage and ground. It is live whenever the unit has power, call or no call."},["rg","cm","york"]],
+ ["control",{vs:"Control plug",v30:"4-pin plug"},{vs:"16 pins, low voltage only. It brings the 24 V supply and the calls, or an airflow command from the board.",v30:"Digital messages from the board. There is no 24 V call to measure here."},["uhw","tec"]],
+ ["drip","Drip loop","Leave the harness hanging lower than the plug, so water drips off instead of running in.",["ln","cm"]]];
+const PH=[["AC comes in","Line voltage from the 5-pin or 9-terminal plug reaches the module. It swings back and forth 60 times a second."],
+ ["The module makes DC","A bridge rectifier turns both halves of the wave the same way and the two big capacitors smooth it out. 240 V AC gives about 340 V DC (240 × 1.41). The capacitors hold that after the power is off, which is why you wait 5 minutes."]];
+const H={m:"vs",hl:null,k:0,play:false,e:-150,t:0};
 function mountHow(el){
- el.innerHTML=`${css()}<div class="lsSee"><div class="drawing">${box("eaM","ECM blower motor with the top of the can cut away, and an end view of the stator and rotor","40 36 760 384")}
-  <p class="note">Tap a part. The top of the can is cut away: the magnets and the slot copper run the full length of the motor. In the end view the lit slots show the module switching current into phases A, B and C in turn, so the field turns around the bore and the 4-pole magnet rotor follows it (slowed right down). The drawing shows a variable-speed motor (5-pin power and 16-pin control plugs); a constant-torque X13 has one 9-terminal plug.</p></div>
- <div class="lsSide"><div class="group"><h3>Run it</h3><div class="btns"><button class="btn blue" id="eaRun">Pause</button></div><label class="lsChk"><input type="checkbox" id="eaLab" checked> Show part names</label></div>
-  <div class="group"><h3>Parts</h3><div class="btns">${PARTS.map(p=>`<button class="btn" data-ep="${p[0]}">${p[1]}</button>`).join("")}</div><div id="eaInfo"><p class="note">Pick a part, or tap it in the drawing.</p></div></div></div></div>
- <div class="eaGrid two" style="margin-top:12px">
- <div class="group"><h3>ECM vs PSC blower motor</h3><table class="lsTbl"><tr><th></th><th>PSC</th><th>ECM</th></tr>
-  <tr><td>What it is</td><td>AC induction motor with a run capacitor</td><td>Three-phase brushless DC motor with a magnet rotor and a control module</td></tr>
-  <tr><td>Efficiency</td><td>60% at best</td><td>About 80%</td></tr>
-  <tr><td>Speeds</td><td>A few fixed speed taps</td><td>Variable, programmed for the unit; can ramp up and down slowly</td></tr>
-  <tr><td>Fan-only power</td><td colspan="2">ECM about one-fourth of a PSC; as little as 80 W on continuous fan</td></tr>
-  <tr><td>Life (PNNL table)</td><td>40,000 to 50,000 h</td><td>About 90,000 h</td></tr>
-  <tr><td>When static is too high</td><td>Moves less air</td><td>Works harder to push the air through: more watts, and ducts over about 1 in. w.c. have burned ECMs out early</td></tr></table>
-  <details><summary>Sources</summary>${srcList(["pnnl","eep"])}</details></div>
- <div class="group"><h3>Two families</h3>
-  <p><b>Constant torque (X13 and similar).</b> One 9-terminal plug: L, N and ground for line voltage, and C plus five speed taps. 24 VAC on one tap (against common C) picks a torque that was programmed for that tap. Line voltage is always there. Think of it as a PSC replacement with taps that switch 24 V instead of line voltage.</p>
-  <p><b>Variable speed / constant airflow (ECM 2.3, 2.5).</b> A 5-pin power plug and a 16-pin control plug (an ECM 3.0 has a 4-pin serial plug in place of the 16-pin). The 16-pin plug takes the thermostat signals or a command from the board, and dip switches or the board set the airflow (often 400 CFM per ton, with 350 selectable). It ramps up and down slowly (some boards over 5 to 8 minutes) and speeds up to hold its airflow as the filter loads or the ducts restrict.</p>
-  <div class="scroller"><svg id="eaCurve" viewBox="0 0 720 300" role="img" aria-label="Typical airflow against static pressure for the three motor types"></svg></div>
-  <p class="note">Curve shapes are typical, drawn to show the idea, not from one maker's data. The constant-torque line in particular is not from a fetched source: check the unit's blower table.</p>
-  <details><summary>Sources</summary>${srcList(["rg","uhw","act","bx","eep","pnnl"])}</details></div></div>`;
- $("eaCurve").innerHTML=K.chart({x:70,y:30,w:600,h:200,X:[0.1,1.2],Y:[40,120],xt:[0.2,0.4,0.6,0.8,1.0,1.2],yt:[40,60,80,100,120],xf:v=>v.toFixed(1),yf:v=>v+"%",xl:"External static pressure (in. w.c.)",yl:"Airflow",
-  series:[{f:x=>112-52*x,c:"#8d6e63",lbl:"PSC",lblAt:1.15,dy:18},{f:x=>106-24*x,c:"#2f6fd6",lbl:"Constant torque",lblAt:0.88,dy:20,a:"middle"},{f:x=>x<0.95?100:100-90*(x-0.95),c:"#c0392b",lbl:"Constant airflow",lblAt:0.5,dy:-10,a:"middle"}],vlines:[{x:1.0,lbl:"ECM limit zone",c:"#c0392b"}]});
- el.addEventListener("click",e=>{const b=e.target.closest("[data-ep],[data-p]");if(b){pick(b.dataset.ep||b.dataset.p);return}
-  if(e.target.id==="eaRun"){HV.run=!HV.run;e.target.textContent=HV.run?"Pause":"Play";drawHow()}});
- $("eaLab").addEventListener("change",e=>{HV.lab=e.target.checked;drawHow()});
- drawHow();let last=0;const loop=t=>{hraf=requestAnimationFrame(loop);if($("tab-how").hidden||!HV.run)return;if(t-last<60)return;last=t;HV.spin+=0.12;drawHow()};hraf=requestAnimationFrame(loop)}
-function pick(k){const p=PARTS.find(x=>x[0]===k);if(!p)return;HV.hl=HV.hl===k?null:k;
- document.querySelectorAll("[data-ep]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ep===HV.hl));
- $("eaInfo").innerHTML=HV.hl?`<p class="lsRes"><b>${p[1]}.</b> ${p[2]}</p><details><summary>Sources</summary>${srcList(p[3])}</details>`:`<p class="note">Pick a part, or tap it in the drawing.</p>`;drawHow()}
-function drawHow(){$("eaM").innerHTML=EA.motor({p:"eaH",hl:HV.hl,lab:HV.lab,run:HV.run,spin:HV.spin})}
+ el.innerHTML=`<div class="lsSee"><div class="drawing">${box("eaM","ECM blower motor with the top cut away, showing the stator, windings and magnet rotor, and the control module on its end","60 40 680 390")}<p class="note">Tap a part. Proportions are typical, not one model's.</p></div>
+ <div class="lsSide"><div class="group"><h3>Motor</h3>${btns("hm",[["x13","X13"],["vs","Variable speed"],["v30","ECM 3.0"]],H.m)}</div><div class="group"><h3>Parts</h3><div class="btns" id="eaPB"></div>${live("eaInfo")}</div></div></div>
+ <div class="group" style="margin-top:12px"><h3>Follow the power</h3><div class="eaPair">${box("eaBd","The control module opened, with a scope showing the power at this step","0 -18 510 351","")}${box("eaSe","End view: six wound teeth around a four-pole magnet rotor","18 0 304 314","")}</div>
+  <div class="btns"><button class="btn" id="eaPrev">Back</button><button class="btn blue" id="eaNext">Next step</button><button class="btn" id="eaPlay" aria-pressed="false">Let it run</button></div><p class="eaSay" id="eaPh" aria-live="polite"></p>
+  <p class="note">Simplified and slowed way down. Real motors have more teeth, and the module switches so fast that the steps blend together.</p>${srcs(["hm","eep","em"])}</div>
+ <div class="eaGrid two"><div class="group"><h3>Three blower motors</h3><div class="eaScroll"><table class="lsTbl"><tr><th></th><th>PSC</th><th>X13 (constant torque)</th><th>Variable speed (constant airflow)</th></tr>
+  <tr><td>What it is</td><td>AC motor with a run capacitor</td><td>ECM set to hold its torque</td><td>ECM set to hold its airflow</td></tr>
+  <tr><td>Speed picked by</td><td>Line voltage on a speed wire</td><td>24 V on one of 5 taps</td><td>Calls or a command on the control plug</td></tr>
+  <tr><td>Static goes up</td><td>Airflow drops</td><td>Speeds up some, airflow still drops</td><td>Speeds up to hold airflow, watts climb</td></tr>
+  <tr><td>Efficiency</td><td>60% at best</td><td>About 80%</td><td>About 80%</td></tr>
+  <tr><td>Cooling, example</td><td>552 W</td><td>413 W</td><td>413 W</td></tr>
+  <tr><td>Continuous fan, example</td><td>515 W</td><td>200 W</td><td>83 W</td></tr></table></div>${srcs(["ach1","ach2","pnnl"])}</div>
+ <div class="group eaTxt"><h3>Too much static</h3><p>An ECM hides a duct problem. The airflow feels fine while the motor runs faster and louder and uses more power.</p><p>One article gives 0.8 in. w.c. as the ECM 2.3's limit. Another says it typically holds airflow up to 1.0. Go by the unit's own blower table: past the last column, nobody promises the airflow.</p>
+  <p>The <a href="/airflow/fan-curves-and-fan-laws/">lesson on fan curves and fan laws</a> shows why the watts climb so fast.</p>${srcs(["ach1","ach2","pnnl"])}</div></div>`;
+ const svg=$("eaM"),bd=$("eaBd"),se=$("eaSe"),nm=v=>typeof v==="string"?v:v[H.m];
+ const show=()=>{svg.innerHTML=EA.motor({p:"eaH",m:H.m,lab:true});const L=PARTS.filter(p=>nm(p[1]));$("eaPB").innerHTML=L.map(p=>`<button class="btn" data-ep="${p[0]}">${nm(p[1])}</button>`).join("");if(!L.some(p=>p[0]===H.hl))H.hl=null;pick(H.hl)};
+ const pick=k=>{H.hl=k;press(el,"ep",k);svg.querySelectorAll(".part").forEach(x=>x.classList.toggle("on",x.dataset.p===k));const p=PARTS.find(x=>x[0]===k);$("eaInfo").innerHTML=p?`<p class="lsRes"><b>${nm(p[1])}.</b> ${nm(p[2])}</p>${srcs(p[3])}`:`<p class="note">Pick a part, or tap it in the drawing.</p>`};
+ bd.innerHTML=EA.board({p:"eaD"});se.innerHTML=EA.section({p:"eaE"});
+ const turn=()=>q(se,"rotor").setAttribute("transform",`rotate(${EA.n(H.e/2)} 170 158)`);
+ const step=()=>{const k=H.k,i=k-2,[n,s]=i>=0?EA.STEPS[i]:[];["A","B","C"].forEach(p=>{const on=p===n||p===s;qa(se,"pole"+p).forEach(x=>x.setAttribute("fill",p===n?"#c0392b":p===s?"#2f6fd6":"#9aa3a9"));qa(se,"glow"+p).forEach(x=>x.setAttribute("opacity",on?.85:0));q(bd,"sw"+p).setAttribute("fill",p===n?"#c0392b":p===s?"#2f6fd6":"#24292c")});
+  const g={gAc:k===0,gRec:k===1,gCap:k===1,gInv:i>=0,gOut:i>=0};for(const x in g)q(bd,x).setAttribute("opacity",g[x]?.9:0);q(bd,"scope").innerHTML=EA.trace(k);q(bd,"scT").textContent=k===0?"AC IN":k===1?"DC INSIDE":"PHASES A, B, C";
+  if(!H.play||k<2)$("eaPh").innerHTML=k<2?`<b>${k+1}. ${PH[k][0]}.</b> ${PH[k][1]}`:`<b>Switching step ${i+1} of 6: ${n} and ${s}.</b> Current goes in through ${n} and back out through ${s}. The ${n} teeth become north and pull the rotor's south magnets; the ${s} teeth become south and pull the norths. The third phase rests. The rotor moves up, and the module switches to the next pair.`};
+ const go=k=>{const from=H.k;H.k=(k+8)%8;if(H.k>=2){H.e=-150+60*(H.k-2)+(k<from?60:0);H.t=k<from?0:60}else H.t=0;if(CALM.matches){H.e+=H.t;H.t=0}step();turn()};
+ el.addEventListener("click",e=>{const b=e.target.closest("[data-ep],.part"),m=e.target.closest("[data-hm]");if(m){H.m=m.dataset.hm;press(el,"hm",H.m);show();return}if(b){const k=b.dataset.ep||b.dataset.p;pick(H.hl===k?null:k);return}
+  if(e.target.id==="eaNext"||e.target.id==="eaPrev"){if(H.play){H.play=false;$("eaPlay").setAttribute("aria-pressed",false);$("eaPlay").textContent="Let it run"}go(H.k+(e.target.id==="eaNext"?1:-1))}
+  if(e.target.id==="eaPlay"){H.play=!H.play;e.target.setAttribute("aria-pressed",H.play);e.target.textContent=H.play?"Stop":"Let it run";if(H.play){if(H.k<2){H.k=2;H.e=-150}H.t=0;step();$("eaPh").innerHTML="<b>Running.</b> The module keeps switching to the pair of teeth just ahead of the magnets, so the rotor never catches up. Switch faster and the motor runs faster: it isn't tied to 60 Hz."}else step()}});
+ show();step();turn();
+ MOVE.push({tab:"how",f:dt=>{if(H.play){H.e+=dt*75;if(H.e>=210)H.e-=360;const k=2+((Math.floor((H.e+150)/60)%6)+6)%6;if(k!==H.k){H.k=k;step()}turn()}else if(H.t>0){const d=Math.min(H.t,dt*70);H.t-=d;H.e+=d;turn()}}})}
 
-/* ---------- Plugs and signals ---------- */
+/* ---------- Plugs and meter ---------- */
+const P={m:"x13",v:240,call:"off",dc:false,mode:"vac",a:null,b:null,next:"a",ok:{}};
+const GOALS={x13:[["Prove line voltage at the motor.",(S,r)=>r.k==="line"&&r.v>100&&S.a+S.b!=="GL"&&![S.a,S.b].includes("G")],["Call for fan and find the live tap.",(S,r)=>S.call==="fan"&&r.k==="lv"&&r.v>0],["Call for cooling. Which tap is live now?",(S,r)=>S.call==="cool"&&r.k==="lv"&&r.v>0]],
+ vs:[["Prove line voltage at the motor.",(S,r)=>r.k==="line"&&r.v>100&&!["p3"].some(x=>[S.a,S.b].includes(x))],["Prove the module's 24 V supply (R to C).",(S,r)=>r.v>0&&[S.a,S.b].includes("c12")],["Call for fan and find it on G.",(S,r)=>S.call==="fan"&&r.v>0&&[S.a,S.b].includes("c15")],["Switch to a 120 V unit and check the jumper.",(S,r)=>S.v===120&&r.k==="jump"]],
+ v30:[["Prove line voltage at the motor.",(S,r)=>r.k==="line"&&r.v>100&&![S.a,S.b].includes("p3")],["Try to find the call on the 4-pin plug.",(S,r)=>[S.a,S.b].every(x=>x&&x[0]==="c")]]};
+const PT={x13:`<h3>X13: one 9-terminal plug</h3><ul><li><b>L, N and G</b> are line voltage and ground. The voltage is there all the time. It should be within 10% of the motor's rating.</li><li><b>C and 1 to 5</b> are the speed taps. 24 V from C to a tap picks a torque that was programmed for that tap. Which call uses which tap depends on the unit, so read its diagram. These follow one Lennox air handler: fan on 1, cooling on 3, electric heat on 4.</li><li>Check C to <b>every</b> tap, not only the one you expect.</li><li>Most units send 24 VAC to the taps. GE says an X13 also takes <b>9 to 23 VDC</b>. If every tap looks dead on AC, try DC before you blame the board. (That last step is our advice, worked out from GE's range.)</li><li>Two taps live at once: GE says it runs the higher tap number. Another motor supplier says you can't predict what it does. Wire one tap per call unless the unit's diagram shows two.</li></ul>${srcs(["rg","nid","tex","lx","uhx","act"])}`,
+ vs:`<h3>Variable speed: two plugs</h3><ul><li><b>5-pin power plug.</b> Line voltage is on pins 4 and 5, ground on 3. It is live with or without a call.</li><li><b>Jumper from 1 to 2 on 120 V only.</b> On 240 V there must be none: with the jumper in, 240 V destroys the motor.</li><li><b>16-pin control plug.</b> Low voltage only. This layout is <b>one maker's example</b>. Pins 1 and 3 are common, 12 is R, 15 is G. The setup pins (4, 5, 7, 11) change with the unit, so check its diagram.</li><li>R to C first. With no 24 V supply the module can't listen to anything.</li><li>A <b>TECINspect</b> tester runs GE/Genteq 2.0, 2.3, Eon and 3.0 motors without the board. It isn't listed for the 2.5 or for X13.</li><li>Plugging the power plug in backwards kills the module at once. Never force it.</li></ul>${srcs(["tex","york","pin","sg","tec","cm"])}`,
+ v30:`<h3>ECM 3.0: power plug and a 4-pin data plug</h3><ul><li><b>5-pin power plug.</b> Line voltage on 4 and 5, ground on 3, jumper 1 to 2 on 120 V only.</li><li><b>4-pin plug.</b> The board and motor send digital messages here, so a meter can't show you the call. Read the board's fault codes, then use the maker's tester. The TECINspect has a 4-pin lead for this motor.</li><li>We found no published Genteq voltages for these four pins, so none are shown.</li></ul>${srcs(["tec","uhw","tex"])}`};
 function mountPlugs(el){
- el.innerHTML=`${css()}<div class="group" style="margin-bottom:12px"><h3>Which plugs your motor has</h3>${box("eaPl","Module end view with the plug zone between 4 and 8 o'clock, the plugs, and a right and a wrong harness","0 0 800 300")}
-  <p class="note">Generic drawing: pin numbers and positions differ by model, so none are shown. Use the unit's wiring diagram.</p></div><div class="eaGrid two">
- <div class="group"><h3>Power plug (5-pin, variable speed)</h3><ul>
-  <li>Line voltage and chassis ground. The ground is part of the circuit, not decoration.</li>
-  <li>Measure it <b>at the motor's power plug</b>, not at the board or the disconnect. It should match the motor's rated voltage within ±10% (120 V on a 120 V unit, 240 V on a 240 V unit).</li>
-  <li>It is there whenever the unit has power, with or without a call. If a door switch kills power, hold it shut (with a magnet) to test.</li>
-  <li>No voltage at the plug: the problem is upstream (breaker, fuse, door switch, wiring). Low or unsteady voltage: check the supply and connections.</li>
-  <li><b>Never</b> plug it in backwards or force it: a reversed plug fails the module instantly.</li></ul>
-  <p class="note">The 120 V vs 240 V setup and pin positions differ by motor model, so they are not shown here. Use the unit's wiring diagram.</p>
-  <details><summary>Sources</summary>${srcList(["uhw","rg","uh","cm","act"])}</details></div>
- <div class="group"><h3>Low voltage: taps or control plug</h3><ul>
-  <li>Line voltage never goes to a low-voltage input.</li>
-  <li><b>Constant torque (X13):</b> one 9-terminal plug. Line voltage on L to N (and ground); speed taps 1 to 5 and common C. On a call, measure 24 VAC from C to the tap the unit uses. Which tap the fan, cool and heat calls use varies by unit: read the diagram. Only one tap at a time: 24 V on two taps at once gives unpredictable results.</li>
-  <li>No 24 V on any tap during a call: there is no call for the motor, so the motor isn't the problem. Look at the thermostat, board and wiring.</li>
-  <li><b>Variable speed (ECM 2.3, 2.5):</b> 16-pin control plug. Check 24 VAC R to C at the motor, then the G, Y, W signals. An erratic airflow command (the "BK" signal on some boards) makes it run erratically. A missing R at the motor can leave it stuck at low or high airflow (from the Bard troubleshooting table; typical).</li>
-  <li><b>ECM 3.0 and communicating motors:</b> a 4-pin plug for digital serial communication instead of the 16-pin plug.</li>
-  <li>Unseated pins in either harness connector cause no-start and erratic running. Look into the plug.</li></ul>
-  <details><summary>Sources</summary>${srcList(["rg","uhw","act","bx","bg"])}</details></div>
- <div class="group"><h3>Protect the module</h3><ul>
-  <li>Plugs point down, between the 4 and 8 o'clock positions, never up.</li>
-  <li>Leave a drip loop in both harnesses so water drips off below the motor.</li>
-  <li>Any sign of moisture in the motor: replace it and find where the water came from (sweating duct, blocked drain, a leak above).</li>
-  <li>Power off before you pull or push either plug, and wait at least 5 minutes before opening the motor.</li></ul>
-  <details><summary>Sources</summary>${srcList(["ln","cm","bg2","bg"])}</details></div>
- <div class="group"><h3>Don't</h3><ul>
-  <li>Assume the motor is bad because it doesn't run: prove line voltage and the 24 V call first.</li>
-  <li>Swap in a different motor or module model unless it is an authorized replacement. The module holds the program for the unit.</li>
-  <li>Measure only the tap you think is used. Check C to every tap so you aren't fooled by the wrong one.</li></ul>
-  <details><summary>Sources</summary>${srcList(["cm","act","bg"])}</details></div></div>`;
- $("eaPl").innerHTML=plugArt()}
-/* end view of the module: the 4 to 8 o'clock zone where the plugs belong, and a right and a wrong harness */
-function plugArt(){const cx=150,cy=150,R=110;let s=EA.defs("eaP");
- const pt=(h,r)=>{const a=h*30*Math.PI/180;return [cx+r*Math.sin(a),cy-r*Math.cos(a)]};
- s+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#eaPFaceAl)" stroke="#22282c" stroke-width="1.6"/>`;
- const [x4,y4]=pt(4,R),[x8,y8]=pt(8,R);s+=`<path d="M${cx} ${cy}L${EA.n(x4)} ${EA.n(y4)}A${R} ${R} 0 0 1 ${EA.n(x8)} ${EA.n(y8)}Z" fill="#2e7d32" opacity=".25"/>`;
- for(let h=1;h<=12;h++){const [a,b]=pt(h,R-4),[c,d]=pt(h,R-14),[tx,ty]=pt(h,R-26);s+=`<path d="M${EA.n(a)} ${EA.n(b)}L${EA.n(c)} ${EA.n(d)}" stroke="#22282c" stroke-width="2"/>`+(h%2===0||h===4||h===8?`<text x="${EA.n(tx)}" y="${EA.n(ty+4)}" class="eaT" style="text-anchor:middle">${h}</text>`:"")}
- s+=`<rect x="${cx-62}" y="${cy+52}" width="44" height="22" rx="3" fill="url(#eaPPl)" stroke="#0c0e10"/><rect x="${cx-6}" y="${cy+50}" width="62" height="26" rx="3" fill="url(#eaPPl)" stroke="#0c0e10"/>`;
- s+=`<text x="${cx-40}" y="${cy+46}" class="eaPh" style="text-anchor:middle;fill:#8a1f12">LINE</text><text x="${cx+25}" y="${cy+46}" class="eaPh" style="text-anchor:middle;fill:#1d4f9a">24 VAC</text>`;
- s+=`<text x="${cx}" y="${cy-34}" class="eaT" style="text-anchor:middle">MODULE END</text><text x="${cx}" y="${cy-16}" class="eaT" style="text-anchor:middle">PLUGS: 4 TO 8 O'CLOCK</text>`;
- s+=`<text x="320" y="40" class="eaT">5-PIN POWER (LINE VOLTAGE, 120 OR 240 V) + 16-PIN CONTROL (24 VAC): ECM 2.3 / 2.5</text><text x="320" y="62" class="eaT">ECM 3.0: 5-PIN POWER + 4-PIN SERIAL.   X13: ONE 9-TERMINAL PLUG (L, N, G, C, TAPS 1-5)</text>`;
- /* right: plugs down, drip loop. wrong: plugs up, water runs in */
- const can=(x,y)=>`<rect x="${x}" y="${y}" width="150" height="90" rx="8" fill="url(#eaPAl)" stroke="#22282c" stroke-width="1.4"/>`;
- s+=can(330,110)+`<rect x="380" y="200" width="40" height="16" rx="3" fill="url(#eaPPl)" stroke="#0c0e10"/>`+EA.wire("M400 216C400 270 470 272 480 220S500 120 520 96","#262a2d",6);
- s+=`<text x="405" y="96" class="eaT" style="text-anchor:middle;fill:#2e7d32">RIGHT: DOWN, DRIP LOOP</text>`;
- s+=can(590,110)+`<rect x="640" y="94" width="40" height="16" rx="3" fill="url(#eaPPl)" stroke="#0c0e10"/>`+EA.wire("M660 94V74","#262a2d",6)+`<path d="M666 78q5 8 0 13q-5 -5 0 -13zM666 116q5 8 0 13q-5 -5 0 -13z" fill="#5aa0e6"/><path d="M664 112C668 140 660 170 666 196" stroke="#7a4a1e" stroke-width="4" fill="none" opacity=".6"/>`;
- s+=`<text x="665" y="230" class="eaT" style="text-anchor:middle;fill:#b0281a">WRONG: UP, NO LOOP</text>`;
- return EA.uniq(s,"eaP")}
+ el.innerHTML=`<div class="lsSee"><div class="drawing">${box("eaPl","Plug faces with numbered terminals and a meter. Pick two terminals to take a reading.","0 0 460 446","","group")}<p class="note">You are looking at the plug on the harness, pulled off the motor. Turn the power off to pull a plug, then back on to measure.</p></div>
+ <div class="lsSide"><div class="group"><h3>Motor</h3>${btns("pm",[["x13","X13"],["vs","Variable speed"],["v30","ECM 3.0"]],P.m)}</div><div class="group"><h3>Unit voltage</h3>${btns("v",[["120","120 V"],["240","240 V"]],"240")}</div>
+  <div class="group" id="eaPC"><h3>Thermostat call</h3>${btns("pc",CALL,P.call)}</div><div class="group" id="eaPD"><h3>Tap signal on this unit</h3>${btns("dc",[["0","24 VAC"],["1","DC"]],"0")}</div>
+  <div class="group"><h3>Meter dial</h3>${btns("mode",[["vac","V~ (AC)"],["vdc","V⎓ (DC)"]],P.mode)}</div>
+  <div class="group"><h3>Reading</h3><p class="eaSay" id="eaRd" aria-live="polite"></p><div class="btns"><button class="btn" id="eaLift">Lift the leads</button></div></div>
+  <div class="group"><h3>Try these</h3><ul class="eaGoals" id="eaGo"></ul></div></div></div>
+ <div class="eaGrid two"><div class="group eaTxt" id="eaPT"></div>
+ <div class="group eaTxt"><h3>Keep water out of the module</h3><div class="eaHalf"><div>${box("eaW1","Right: plugs at the bottom of the motor with a drip loop","262 96 250 290","")}<p class="note"><b>Right.</b> Plugs between 4 and 8 o'clock, drip loop below.</p></div><div>${box("eaW2","Wrong: plugs at the top of the motor, water running down the harness into it","262 96 250 290","")}<p class="note"><b>Wrong.</b> Plugs up. Water runs straight in.</p></div></div>
+  <ul><li>Any sign of water in the motor: replace it, and fix where the water came from.</li><li>Power off before you pull or push a plug.</li></ul>${srcs(["ln","cm","bg2"])}</div></div>`;
+ $("eaW1").innerHTML=EA.scene({p:"eaU",m:"vs",lab:false});$("eaW2").innerHTML=EA.scene({p:"eaV",m:"vs",wet:true,lab:false});for(const i of ["eaW1","eaW2"]){for(const k of ["airR","airS"])qa($(i),k).forEach(x=>x.setAttribute("opacity",0))}
+ const cap=t=>t[0].toUpperCase()+t.slice(1),svg=$("eaPl"),name=t=>P.m==="x13"?t:`${t[0]==="p"?"power":"control"} pin ${t.slice(1)}`;
+ const upd=()=>{const S={m:P.m,v:P.v,call:P.call,dc:P.dc&&P.m==="x13"},r=ES.dial(ES.read(S,P.a,P.b),P.mode),[rd,un]=r?(r.t.includes(" ")?r.t.split(" "):[r.t,""]):["--",""];const f=document.activeElement&&svg.contains(document.activeElement)&&document.activeElement.dataset.pin;
+  svg.innerHTML=EA.plugs({p:"eaQ",m:P.m,v:P.v,a:P.a,b:P.b,read:rd,unit:un==="V"?(P.mode==="vdc"?"VDC":"VAC"):un,mode:P.mode});if(f){const n=svg.querySelector(`[data-pin="${f}"]`);if(n)n.focus()}
+  $("eaRd").innerHTML=r?`<b>${cap(name(P.a))} to ${name(P.b)}: ${r.t}.</b> ${r.n}`:P.a||P.b?"Now tap a second terminal for the other lead.":"Tap two terminals on the plug.";
+  const G=GOALS[P.m],ok=P.ok[P.m]=P.ok[P.m]||{};if(r)G.forEach((g,i)=>{if(g[1]({...S,a:P.a,b:P.b},r))ok[i]=1});$("eaGo").innerHTML=G.map((g,i)=>`<li class="${ok[i]?"ok":""}"><span>${g[0]}${ok[i]?'<span class="note"> Done.</span>':""}</span></li>`).join("")};
+ const motor=()=>{P.a=P.b=null;P.next="a";$("eaPC").hidden=P.m==="v30";$("eaPD").hidden=P.m!=="x13";$("eaPT").innerHTML=PT[P.m];upd()};
+ const lead=t=>{if(t===P.a||t===P.b)return;P[P.next]=t;P.next=P.next==="a"?"b":"a";upd()};
+ el.addEventListener("click",e=>{const p=e.target.closest("[data-pin]"),b=e.target.closest("button");if(p){lead(p.dataset.pin);return}if(!b)return;const d=b.dataset;
+  if(d.pm){P.m=d.pm;press(el,"pm",P.m);motor()}else if(d.v){P.v=+d.v;press(el,"v",P.v);upd()}else if(d.pc){P.call=d.pc;press(el,"pc",P.call);upd()}else if(d.dc){P.dc=d.dc==="1";press(el,"dc",d.dc);upd()}else if(d.mode){P.mode=d.mode;press(el,"mode",P.mode);upd()}else if(b.id==="eaLift"){P.a=P.b=null;P.next="a";upd()}});
+ el.addEventListener("keydown",e=>{const p=e.target.closest&&e.target.closest("[data-pin]");if(p&&(e.key==="Enter"||e.key===" ")){e.preventDefault();lead(p.dataset.pin)}});
+ motor()}
 
-/* ---------- Troubleshoot: symptom table + service calls ---------- */
-const SYM=[
- ["No movement, no hum, no click","No line voltage at the power plug, or no 24 V call at the control plug","uh"],
- ["Rocks a little when it starts","Normal for an ECM","cm"],
- ["Hums or rocks but won't spin up","Seized bearing, jammed or loose wheel, loose motor mount, failed module","uh"],
- ["Starts, then stops after a few seconds","Overload, high static, failing module","uh"],
- ["Runs erratically","Line voltage sag, loose low-voltage wires or unseated pins, erratic command (variable speed), thermostat, moisture","bg"],
- ["Hunts or puffs at high airflow","Too much restriction: try with the filter out or a panel off; clear the restriction or lower the max airflow","bg"],
- ["Wrong speed","Wrong tap, wrong programming, or the board's command","uh"],
- ["Stuck at low (or high) airflow","Check low-voltage wiring and delay settings; R missing at the motor (variable speed; Bard table, typical)","bg"],
- ["Won't shut off","Failed module (AC Service Tech). A control that leaks a little current into G, Y or W, such as a triac thermostat or solid-state relay (Bard table; typical, check the motor maker's chart)","bg"],
- ["Noisy, growls, vibrates","Bearings, wheel balance or mounting; air noise from high static or loose panels","uh"]];
-const ACT=[["spin","Spin the wheel by hand (power off)"],["line","Line voltage at the power plug"],["tap","24 V: C to each tap, fan call on"],["look","Look at the plugs, harness and module"],["wind","Winding test (power off 5 min, module off)"],["sp","Total external static pressure"]];
-const OKS={spin:"Turns freely and coasts.",line:"238 V at the power plug.",tap:"24.6 VAC from C to tap 1. 0 V on taps 2 to 5.",look:"Plugs point down, drip loops in place, no water marks, no burnt smell.",wind:"1–2, 2–3 and 1–3 read low and match (6.2 Ω each, example). Every lead to the shell: OL (open, well over 100 kΩ).",sp:"0.48 in. w.c. (example)."};
+/* ---------- Service calls ---------- */
 const CASES=[
- {k:"line",x13:1,t:"Nothing happens on a fan call. No hum, no click.",causes:"line",r:{line:"0 V at the power plug. 24 V is fine at the board.",tap:"24.5 VAC from C to tap 1 on a fan call."},why:"The 24 V call is there but the motor has no line voltage, so the fault is upstream: breaker, fuse, door switch or the power harness. The motor isn't proven bad.",src:["uh","act"]},
- {k:"call",x13:1,t:"Fan doesn't run on a fan call. Heating and cooling equipment otherwise powered.",causes:"call",r:{tap:"0 V from C to every tap (1 to 5) with the fan called."},why:"No 24 V on any tap means there is no call for the motor. Look at the thermostat, the board's output and the low-voltage wiring, not the motor.",src:["act","bx"]},
- {k:"module",x13:1,t:"Fan call, the motor doesn't turn. Faint burnt smell at the motor.",causes:"module",r:{look:"Plugs down, drip loops OK. A burnt smell from the module; a bulged capacitor is visible through the vents."},why:"Line voltage and the 24 V call are both there and the wheel turns free. The windings test good (low, matching, open to the shell), so the module failed. Most X13 modules aren't sold separately: the motor and module are replaced and programmed for the unit.",src:["act","uh","bx"]},
- {k:"winding",t:"Fan call, motor doesn't run. Breaker held.",causes:"winding",r:{wind:"1–2: 6.2 Ω, 1–3: 6.3 Ω, 2–3: 6.2 Ω, but lead 2 to the shell reads 1.8 kΩ (example)."},why:"A winding to the shell must read more than 100 kΩ. 1.8 kΩ means a winding is leaking to ground, so the motor is condemned (a new module won't fix it).",src:["bg2","uh"]},
- {k:"seized",t:"Motor hums and rocks on a call but never comes up to speed.",causes:"seized",r:{spin:"The wheel is very stiff and grinds. With the wheel off the shaft is still tight."},why:"Power and call are fine but the shaft won't turn freely: a seized bearing. With the shaft tight and the wheel off, the motor is condemned.",src:["uh","bg"]},
- {k:"static",t:"Variable-speed air handler: loud and puffing on high, customer says the bill went up.",causes:"static",r:{sp:"1.15 in. w.c. Filter is caked. Pull the filter: it drops to 0.62 in. w.c. and the puffing stops (example).",tap:"Variable-speed motor: no speed taps. 24.4 VAC R to C at the motor; G and Y signals present on the call (example)."},why:"Too much restriction. A constant-airflow ECM speeds up to hold airflow, so it gets loud and draws more watts, and high static over about 1 in. w.c. shortens ECM life. Fix the filter or duct, don't replace the motor.",src:["bg","pnnl"]},
- {k:"tap",x13:1,t:"Constant-torque furnace: low airflow in heat, high temperature rise.",causes:"tap",r:{tap:"On a heat call 24 VAC is on tap 1 (the low fan-only tap). The board's heat output wire is landed on the wrong tap."},why:"An X13's speed is set by which tap gets 24 V. Here heat is landed on the low tap. Move it to the tap the manufacturer specifies and check the temperature rise.",src:["uh","uhw","bx"]},
- {k:"wet",t:"Motor dead after the AC season. Rust streaks down the side of the blower.",causes:"wet",r:{look:"Both plugs point straight up, no drip loop. Water marks run down the harness into the module. Condensate pan above is overflowing."},why:"Water ran down the harness into the module. Replace the motor, mount it with the plugs between 4 and 8 o'clock with drip loops, and fix the water source.",src:["bg2","bg"]}];
-const CAUSES=[["line","No line voltage at the motor (upstream)"],["call","No 24 V call reaching the motor"],["module","Failed control module"],["winding","Failed motor: winding to ground"],["seized","Seized bearing"],["static","High static (restriction)"],["tap","Wrong speed tap"],["wet","Water got into the module"]];
-/* what would prove each cause: shown when that cause is picked and it's wrong */
-const HINT={line:"No line voltage would read 0 V at the power plug. What does yours read?",call:"No call would read 0 V on every tap (or no G, Y, W signal on a variable-speed motor). Check the low voltage at the motor.",
- module:"A failed module is the answer only after line voltage and the call are proven and the windings test good.",winding:"A bad winding shows in the winding test: open, unequal, or under 100 kΩ to the shell.",
- seized:"A seized bearing shows when you spin the wheel by hand with the power off.",static:"A restriction shows as high total external static pressure.",
- tap:"A wrong tap shows as 24 V on a tap that doesn't match the call.",wet:"Water damage shows when you look at the plugs, the harness and the module."};
-let TS={i:0,done:{}};
-function mountTrouble(el){
- el.innerHTML=`${css()}<div class="eaGrid two">
- <div class="group"><h3>Order of checks</h3><ol class="eaFlow">
-  <li><b>Read the symptom</b> (table below) and any error or flash code on the board. Look it up before condemning anything.</li>
-  <li><b>Power off, spin the wheel.</b> It should turn freely. Stiff, grinding or tight with the wheel off: bearing or motor.</li>
-  <li><b>Line voltage at the motor's power plug</b> (and ground). <b class="no">None:</b> fix upstream.</li>
-  <li><b>Make a call and check the low voltage at the motor.</b> X13: 24 VAC from C to the tap. Variable speed: R to C, then G, Y, W. <b class="no">None:</b> thermostat, board or wiring, not the motor.</li>
-  <li><b>Power and call both good but it won't run:</b> module or motor. Power off, wait 5 minutes, take the module off and do the winding test.</li>
-  <li><b>Windings good:</b> module. <b>Open, unequal or under 100 kΩ to the shell:</b> motor.</li></ol>
-  <details><summary>Sources</summary>${srcList(["uh","act","bx","bg","bg2"])}</details></div>
- <div class="group"><h3>Symptoms</h3><table class="lsTbl"><tr><th>Symptom</th><th>Likely causes</th></tr>${SYM.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>
-  <details><summary>Sources</summary>${srcList(["uh","cm","bg","ast2"])}</details></div></div>
- <div class="group" style="margin-top:12px"><h3>Service calls</h3><p class="note">Pick a call, take readings in any order, then name the cause. Readings marked "example" are made-up but realistic values.</p>
-  <div class="btns" id="eaCases">${CASES.map((c,i)=>`<button class="btn" data-case="${i}">Call ${i+1}</button>`).join("")}</div>
-  <div class="lsSee" style="margin-top:10px"><div class="drawing">${box("eaT","The blower motor on this call","50 30 750 380")}<p class="note" id="eaTn"></p></div>
-  <div class="lsSide"><div class="group"><h3 id="eaCt"></h3><p id="eaCs"></p></div><div class="group"><h3>Checks</h3><div class="eaAct">${ACT.map(a=>`<button class="btn" data-act="${a[0]}">${a[1]}</button>`).join("")}</div></div>
-   <div class="group eaLog" id="eaLog"></div>
-   <div class="group"><label class="lsPick">What's causing it? <select id="eaPick"><option value="">Choose...</option>${CAUSES.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("")}</select></label><div class="btns"><button class="btn blue" id="eaChk">Check</button></div><div id="eaRes"></div></div></div></div></div>`;
- el.addEventListener("click",e=>{const c=e.target.closest("[data-case]");if(c){setCase(+c.dataset.case);return}
-  const a=e.target.closest("[data-act]");if(a){TS.done[a.dataset.act]=1;logCase();return}
-  if(e.target.id==="eaChk"){const v=$("eaPick").value,C=CASES[TS.i],r=$("eaRes");if(!v){r.innerHTML=`<p class="note">Pick a cause first.</p>`;return}
-   const proven=TS.done.line&&TS.done.tap;
-   r.innerHTML=v===C.causes?(proven?`<p class="lsRes ok"><b>Right.</b> ${C.why}</p><details><summary>Sources</summary>${srcList(C.src)}</details>`:`<p class="note"><b>You guessed it.</b> Take the readings to confirm: at least line voltage at the power plug and the 24 V call at the motor.</p>`):`<p class="lsRes no"><b>Not this one.</b> ${HINT[v]} Work through power, call, then module or motor.</p>`}});
- setCase(0)}
-function setCase(i){TS={i,done:{}};const C=CASES[i];document.querySelectorAll("[data-case]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.case===i));
- $("eaCt").textContent=`Call ${i+1}`;$("eaCs").textContent=C.t;$("eaPick").value="";$("eaRes").innerHTML="";
- $("eaT").innerHTML=EA.motor({p:"eaS",lab:false,run:false,wet:C.k==="wet",x13:!!C.x13});
- $("eaTn").textContent=C.x13?"Constant-torque (X13) motor: one 9-terminal plug carries line voltage (L, N, ground) and the 24 VAC speed taps (C, 1 to 5).":"Variable-speed motor: a separate power plug and control plug.";logCase()}
-function logCase(){const C=CASES[TS.i];const ks=ACT.filter(a=>TS.done[a[0]]);
- $("eaLog").innerHTML=`<h3>Your readings</h3>`+(ks.length?ks.map(a=>`<p><b>${a[1]}:</b> ${C.r[a[0]]||OKS[a[0]]}</p>`).join(""):`<p class="note" style="border:0;background:none;padding:0">No readings yet.</p>`);
- document.querySelectorAll("[data-act]").forEach(b=>b.setAttribute("aria-pressed",!!TS.done[b.dataset.act]))}
+ {t:"Dead on a fan call",m:"x13",v:240,fault:"line",s:"The customer turned the fan on and nothing happens. No hum, no click. The thermostat screen is lit.",why:"The 24 V side is alive but the motor has no line voltage, so the fault is upstream: breaker, fuse, door switch or the power harness. Nothing says the motor is bad.",src:["uh","act"]},
+ {t:"Outdoor unit runs, no air inside",m:"x13",v:240,fault:"call",s:"The condenser is running and the suction line is icing up. The indoor blower is still.",why:"Line voltage is there, but no tap gets 24 V during a call. The motor was never told to run. Look at the board's output, the thermostat and the low-voltage wiring.",src:["act","rg"]},
+ {t:"Blower won't start, board looks normal",m:"x13",v:120,fault:"module",s:"The furnace board shows no fault code. The blower doesn't move on any call.",why:"Line voltage and the call are both at the motor, the shaft turns freely, and the windings test good. The module is what's left. Most X13 modules aren't sold alone, so the whole motor gets replaced with one that is right for the unit.",src:["act","sg","bx"]},
+ {t:"No blower, breaker still on",m:"vs",v:240,fault:"winding",s:"No airflow on any call. The breaker hasn't tripped.",why:"A lead to the shell must read over 100 kΩ. This one leaks to ground, so the motor is bad. A new module on it would be wasted, so replace both.",src:["sg","bg2","york"]},
+ {t:"Hums and rocks, never comes up",m:"vs",v:240,fault:"seized",s:"On a call the motor hums and twitches, then gives up and tries again.",why:"Power and call are fine, but the shaft binds. With the wheel off it is still tight, so it's the motor's bearings and not a rubbing wheel. A little rocking at start-up is normal. This never gets past it.",src:["uh","sg","bg"]},
+ {t:"Loud in cooling, bill went up",m:"vs",v:240,fault:"static",s:"The air handler roars and surges on high. The rooms are comfortable, but the electric bill climbed.",why:"The filter is packed. A variable speed motor speeds up to hold its airflow, so you hear it and pay for it before you feel it. Fix the restriction. The motor is doing its job.",src:["bg","ach2","pnnl"]},
+ {t:"Air too hot in heat",m:"x13",v:240,fault:"tap",s:"Electric heat runs, but the air is very hot, there isn't much of it, and the high limit has opened twice. Someone else worked on the wiring last month.",why:"The heat call lands on tap 1, the low fan-only tap. Move it to the tap the unit's diagram gives for heat (tap 4 on this one), then check the temperature rise.",src:["lx","uh","uhw"]},
+ {t:"Dead after cooling season",m:"vs",v:240,fault:"wet",s:"It ran all summer. Now there is no blower on any call.",why:"Water ran down the harness into the module. Replace the motor, mount it with the plugs between 4 and 8 o'clock and a drip loop, and fix the leak, or the next one dies too.",src:["bg2","ln","cm"]}];
+const ACT=[["look","Take the door off and look"],["spin","Spin the wheel by hand (power off)"],["line","Line voltage at the motor"],["lv","24 V at the motor on this call"],["sp","Total external static on this call"],["wind","Winding test (power off 5 min, module off)"]];
+const NEED={look:"take the door off and look",spin:"spin the wheel by hand",line:"read line voltage at the motor",lvOn:"read the 24 V at the motor with a call on",lvHeat:"read the 24 V at the motor on a heat call",spHi:"read the static with the blower running on high",wind:"do the winding test"};
+const NOTFIT={line:"Line voltage is good at the motor.",call:"The call is reaching the motor.",module:"Something else already explains it.",winding:"All three windings match and nothing leaks to the shell.",seized:"The wheel turns freely.",static:"The static is not high.",tap:"The call is on the right tap.",wet:"The plugs point down and everything is dry."};
+let SCORE={};try{SCORE=JSON.parse(localStorage.getItem("ea-calls")||"{}")}catch(e){}
+const T={i:0,call:"off",log:[],got:{},door:true,over:false,hand:0,meter:""};
+function mountCalls(el){
+ el.innerHTML=`<div class="lsSide" style="margin-bottom:12px"><div class="group"><label for="eaSel">Service call</label><select id="eaSel"></select><p class="eaSay" id="eaCs"></p><p class="note" id="eaCnt"></p></div></div>
+ <div class="eaCalls"><div class="drawing">${box("eaT","The air handler on this call","0 0 800 440")}<p class="note" id="eaTn"></p></div>
+ <div class="lsSide"><div class="group"><h3>Set the thermostat</h3>${btns("tc",CALL,"off")}</div><div class="group"><h3>Checks</h3><div class="eaAct">${ACT.map(a=>`<button class="btn" data-act="${a[0]}">${a[1]}</button>`).join("")}</div></div></div>
+ <div class="group eaLog eaReads"><h3>Your readings</h3>${live("eaLog")}</div>
+ <div class="lsSide"><div class="group"><label for="eaPick">What's causing it?</label><select id="eaPick"><option value="">Choose...</option>${Object.entries(ES.FAULTS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select><div class="btns"><button class="btn blue" id="eaChk">Check</button><button class="btn" data-ltab="test">Field card</button></div>${live("eaRes")}</div></div></div>
+ <p class="note" style="margin-top:10px">Voltages, ohms and static are worked out from the fault and are realistic examples, not one unit's data.</p>`;
+ const svg=$("eaT"),W={a:0,d:0},C=()=>({...CASES[T.i],call:T.call}),L=c=>c.m==="x13"?"L to N":"pins 4 to 5";
+ const list=()=>{$("eaSel").innerHTML=CASES.map((c,i)=>`<option value="${i}"${i===T.i?" selected":""}>${i+1}. ${c.t}${SCORE[i]?" ✓":""}</option>`).join("");$("eaCnt").textContent=`${CASES.filter((_,i)=>SCORE[i]).length} of ${CASES.length} solved.`};
+ const scene=()=>{const c=C(),wet=c.fault==="wet";svg.innerHTML=EA.scene({p:"eaS",m:c.m,wet:wet&&!T.door,door:T.door,lab:false,meter:true});q(svg,"dirt").setAttribute("opacity",c.fault==="static"?.95:.1);live0()};
+ const live0=()=>{const c=C(),r=ES.op(c);q(svg,"mano").textContent=T.meter==="sp"?f2(r.e)+" in.":"--";q(svg,"led").setAttribute("fill",c.call==="off"||c.fault==="line"&&c.m!=="x13"?"#3a4a3f":"#7CFFB2");
+  const w=c.fault==="wet"&&!T.door,g=q(svg,"meter");let h="";if(T.meter==="line"){const v=ES.lineV(c);h=EA.uniq(EA.probe(...(w?EA.SPOT.lineW:EA.SPOT.line),v,"VAC","vac"),"eaS")}
+  if(T.meter==="lv"){const hot=ES.hot(c).filter(x=>x!==12);h=EA.uniq(EA.probe(...(w?EA.SPOT.lvW:EA.SPOT.lv),hot.length?ES.LV:"0.0","VAC","vac"),"eaS")}
+  if(T.meter==="wind"){const bad=c.fault==="winding";h=EA.uniq(EA.probe(EA.U.cx,EA.U.cy,bad?"1.8":"6.2",bad?"kΩ":"Ω","ohm"),"eaS")}g.innerHTML=h};
+ const start=i=>{Object.assign(T,{i,call:"off",log:[],got:{},door:true,over:false,hand:0,meter:""});const c=CASES[i];$("eaCs").textContent=c.s;$("eaTn").textContent=(c.m==="x13"?"X13 motor":"Variable speed motor")+`, ${c.v} V unit.`;$("eaPick").value="";$("eaRes").innerHTML="";press(el,"tc","off");list();scene();log()};
+ const log=()=>{$("eaLog").innerHTML=T.log.length?T.log.map(x=>`<p><b>${x[0]}:</b> ${x[1]}</p>`).join(""):`<p style="border:0;background:none;padding:0">None yet. Set the thermostat, then take the door off.</p>`;
+  el.querySelectorAll("[data-act]").forEach(b=>{const lock=T.door&&!["look","sp"].includes(b.dataset.act);b.disabled=lock;b.title=lock?"Take the door off first":"";b.setAttribute("aria-pressed",T.log.some(x=>x[2]===b.dataset.act))})};
+ const read=(k,c)=>{const cl=c.call==="off"?"no call":c.call+" call",r=ES.op(c);
+  if(k==="look")return ["Door off",c.fault==="wet"?"The plugs point straight up with no drip loop. Water marks run down the harness, there is rust on the module, and the drain pan above has overflowed.":"Plugs point down, the harness has a drip loop, everything is dry. You tape the door switch in so you can test."];
+  if(k==="spin")return ["Wheel by hand, power off",c.fault==="seized"?"Very stiff and it grinds. With the wheel off, the shaft is still tight.":"Turns freely with soft, even steps. That is the magnets, and it's normal."];
+  if(k==="line")return ["Line voltage, "+L(c),ES.lineV(c)?`${ES.lineV(c)} V. Good for a ${c.v} V unit.`:"0 V."];
+  if(k==="lv")return [`24 V at the motor, ${cl}`,ES.lvText(c)+(c.call==="off"?" You'd expect that with nothing calling.":"")];
+  if(k==="sp")return [`Static, ${cl}`,r.off?"0.00 in. w.c. The blower isn't moving any air.":`${f2(r.e)} in. w.c. total: ${f2(-r.ret)} below zero on the return side, ${f2(r.sup)} above on the supply side.`];
+  const w=(a,b)=>ES.wind(c.fault,a,b);return ["Winding test",`1 to 2: ${w("1","2")}, 2 to 3: ${w("2","3")}, 1 to 3: ${w("1","3")}. To the shell: lead 1 ${w("1","G")}, lead 2 ${w("2","G")}, lead 3 ${w("3","G")}.`]};
+ const act=k=>{const c=C();T.meter=k;if(k==="look")T.door=false;T.hand=k==="spin"&&c.fault!=="seized"&&!CALM.matches?1:0;ES.proves(k,c).forEach(x=>T.got[x]=1);const x=[...read(k,c),k];T.log=T.log.filter(y=>y[0]!==x[0]);T.log.push(x);if(k==="look")scene();else live0();log()};
+ const check=()=>{const v=$("eaPick").value,c=C(),r=$("eaRes");if(!v){r.innerHTML=`<p class="note">Pick a cause first.</p>`;return}
+  const miss=ES.PROOF[v].filter(x=>!T.got[x]).map(x=>NEED[x]);
+  if(miss.length){r.innerHTML=`<p class="lsRes"><b>Not proven yet.</b> Before you can call it that, ${miss.length>1?miss.slice(0,-1).join(", ")+" and "+miss[miss.length-1]:miss[0]}.</p>`;return}
+  if(v!==c.fault){r.innerHTML=`<p class="lsRes no"><b>Not this one.</b> ${v==="module"&&c.fault==="wet"?"The module is dead, but your look at the plugs shows what killed it. Name that.":NOTFIT[v]} Go back over your readings.</p>`;return}
+  SCORE[T.i]=1;try{localStorage.setItem("ea-calls",JSON.stringify(SCORE))}catch(e){}list();const h={...c,call:"heat"},g={...c,call:"cool"};
+  const x=c.fault==="tap"?` It was moving about ${f0(ES.op(h).q)} CFM in heat. On tap 4 it would move about ${f0(ES.op({...h,fault:""}).q)}.`:c.fault==="static"?` In cooling it reads ${f2(ES.op(g).e)} in. at ${f0(ES.op(g).w)} W. With a clean filter it would be ${f2(ES.op({...g,fault:""}).e)} in. at ${f0(ES.op({...g,fault:""}).w)} W.`:"";
+  r.innerHTML=`<p class="lsRes ok"><b>Right.</b> ${c.why}${x}</p>${srcs(c.src)}<div class="btns"><button class="btn" id="eaNx">Next call</button></div>`};
+ el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.act)act(b.dataset.act);else if(b.dataset.tc){T.call=b.dataset.tc;T.meter="";T.hand=0;press(el,"tc",T.call);live0()}else if(b.id==="eaChk")check();else if(b.id==="eaNx"){const n=CASES.findIndex((_,i)=>!SCORE[i]);start(n<0?(T.i+1)%CASES.length:n);$("eaSel").focus()}});
+ $("eaSel").addEventListener("change",e=>start(+e.target.value));start(0);
+ MOVE.push({tab:"fix",f:dt=>{const c=C(),stop=["spin","wind"].includes(T.meter),r=stop?ES.off:ES.op(c);drive(svg,W,r.q,dt);
+  if(T.hand>0){W.a+=T.hand*140*dt;T.hand=Math.max(0,T.hand-dt*.35)}if(!stop&&!T.door&&c.fault==="seized"&&c.call!=="off"&&!CALM.matches){W.r=(W.r||0)+dt;q(svg,"wheel").setAttribute("transform",`rotate(${EA.n(3*Math.sin(W.r*16))} ${EA.U.cx} ${EA.U.cy})`)}}})}
 
-/* ---------- Motor (winding) test ---------- */
-const COND={good:["Good motor (a bad module would read like this)",{}],open:["Open winding",{"2-3":"OL","1-3":"OL"}],gnd:["Winding leaking to the shell",{"2-G":"1.8 kΩ"}]};
+/* ---------- Bench test and field card ---------- */
+const COND={good:"Good motor",winding:"Leaking to the shell",open:"Open winding",unequal:"Unequal windings"};
+const VERD={good:"Windings are good, so the module failed",winding:"Bad motor: leaking to the shell",open:"Bad motor: open winding",unequal:"Bad motor: windings don't match"};
 const PAIRS=[["1","2"],["2","3"],["1","3"],["1","G"],["2","G"],["3","G"]];
-let MT={c:"good",p:0};
-function reading(c,a,b){const k=a+"-"+b;const o=COND[c][1][k];if(o)return o;return b==="G"?"OL":["6.2","6.3","6.2"][PAIRS.findIndex(p=>p[0]===a&&p[1]===b)]+" Ω"}
-function mountTest(el){
- el.innerHTML=`${css()}<div class="lsSee"><div class="drawing">${box("eaB","Control module off and a meter on the three-pin motor plug","50 50 700 400")}
-  <p class="note">Phase-to-phase numbers are examples. Lennox says the three readings should match within about an ohm. The 100 kΩ limit to the shell is from the manufacturers' checks (Lennox, ClimateMaster).</p></div>
- <div class="lsSide"><div class="group"><h3>The motor</h3><div class="btns">${Object.entries(COND).map(([k,v])=>`<button class="btn" data-cond="${k}">${v[0]}</button>`).join("")}</div></div>
-  <div class="group eaPts"><h3>Put the leads on</h3><div class="btns">${PAIRS.map((p,i)=>`<button class="btn" data-pair="${i}">${p[0]} to ${p[1]==="G"?"shell":p[1]}</button>`).join("")}</div><div id="eaVerdict"></div></div></div></div>
- <div class="group" style="margin-top:12px"><h3>How to do it</h3><ol>
-  <li>Turn the power off and <b>wait at least 5 minutes</b>: the module's capacitors hold a charge. Treat them as live until proven otherwise.</li>
-  <li>Unplug the power and control plugs, then take the module off the motor end (its bolts) and unplug the 3-pin motor plug from it.</li>
-  <li>Ohms across 1–2, 2–3 and 1–3. All three should be low and about the same (within about an ohm). An open (OL) or a very different reading means a bad winding.</li>
-  <li>Ohms from each pin to bare metal on the shell. Each must be <b>more than 100 kΩ</b>. Less means the motor is defective.</li>
-  <li>Windings good and the module had power and a call but wouldn't run it: the module is bad. Look for a bulged capacitor or burnt parts and smell it.</li>
-  <li>Replace only with an authorized replacement for that unit, programmed for it. Many X13 modules aren't sold on their own, so the whole motor is replaced.</li></ol>
-  <details><summary>Sources</summary>${srcList(["ln","cm","uh","act","bg2"])}</details></div>`;
- el.addEventListener("click",e=>{const c=e.target.closest("[data-cond]");if(c){MT.c=c.dataset.cond;drawTest();return}const p=e.target.closest("[data-pair]");if(p){MT.p=+p.dataset.pair;drawTest()}});
- drawTest()}
-function drawTest(){const [a,b]=PAIRS[MT.p],r=reading(MT.c,a,b);const ground=b==="G";const bad=ground?r!=="OL":r==="OL";
- const v=r.replace(/ ?(Ω|kΩ)$/,"");const unit=r.endsWith("kΩ")?"kΩ":"Ω";
- $("eaB").innerHTML=EA.bench({p:"eaB",a,b,read:v,unit,bad});
- document.querySelectorAll("[data-cond]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.cond===MT.c));document.querySelectorAll("[data-pair]").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.pair===MT.p));
- $("eaVerdict").innerHTML=`<p class="lsRes ${bad?"no":"ok"}"><b>${a} to ${ground?"shell":b}: ${r}.</b> ${ground?(bad?"Under 100 kΩ to the shell: the motor is defective.":"Open to the shell (over 100 kΩ): good."):(bad?"Open winding: the motor is bad.":"Low reading. Compare it with the other two pairs: they should match.")}</p>`}
+const SYM=[["No movement, hum or click","No line voltage, or no 24 V call at the motor","uh"],["Rocks a little, then starts","Normal for an ECM","cm"],["Hums or rocks, won't come up","Seized bearing, jammed or loose wheel, failed module","uh"],["Starts, then stops","Overload, high static, failing module","uh"],["Runs erratically","Loose pins or low-voltage wires, voltage sag, water","bg"],["Loud or surging on high","High static: filter, dampers, coil, ducts","bg"],["Wrong airflow","Wrong tap, wrong switch settings, wrong program","uh"],["Won't shut off","Failed module, or a control leaking current into G, Y or W","ast2"],["Growls or vibrates","Bearings, wheel balance or mounting","uh"]];
+const ORDER=["<b>Read the board.</b> Look up any fault code first.","<b>Power off, spin the wheel.</b> Soft steps are normal. Grinding, dragging or stuck: pull the wheel and try the bare shaft.","<b>Line voltage at the motor.</b> X13: L to N. Variable speed: pins 4 to 5. Within 10% of the rating. None: go upstream.","<b>Call at the motor.</b> X13: C to every tap. Variable speed: R to C, then G, Y, W. None: board, thermostat or wiring.","<b>Runs, but loud or low on air?</b> Total external static, checked against the unit's blower table.","<b>Power and call good, won't run?</b> Power off, wait 5 minutes, module off, winding test.","<b>Windings good:</b> module. <b>Bad:</b> motor."];
+const NUMS=[["Line voltage","Motor rating ±10%"],["5-pin power plug","Line on 4 and 5, ground on 3, jumper 1 to 2 on 120 V only"],["X13 tap to C","24 VAC (18 to 30). Some send 9 to 23 VDC"],["Lead to lead","Under 20 Ω, all three within 10%"],["Lead to shell","Over 100 kΩ"],["Static","Stay inside the unit's blower table, often 0.8 in. w.c."],["Before opening the module","Power off, wait 5 minutes"],["Plugs","4 to 8 o'clock, drip loop"]];
+const M={c:"good",a:"1",b:"2",myst:null,got:{}};
+function mountBench(el){
+ const card=h=>`<${h}>Order of checks</${h}><ol class="eaFlowX">${ORDER.map(x=>`<li>${x}</li>`).join("")}</ol><${h}>Numbers</${h}><table class="lsTbl">${NUMS.map(r=>`<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</table><${h}>Symptoms</${h}><table class="lsTbl"><tr><th>Symptom</th><th>Look at</th></tr>${SYM.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`;
+ el.innerHTML=`<div class="lsSee"><div class="drawing">${box("eaB","Module off, meter on the three motor leads","50 16 710 468")}<p class="note">Tap two of the points on the drawing, or use the buttons. Ohm values are examples.</p></div>
+ <div class="lsSide"><div class="group"><h3>The motor</h3>${btns("cond",[...Object.entries(COND),["myst","Mystery motor"]],"good")}</div><div class="group"><h3>Put the leads on</h3><div class="btns">${PAIRS.map((p,i)=>`<button class="btn" data-pair="${i}">${p[0]} to ${p[1]==="G"?"shell":p[1]}</button>`).join("")}</div>${live("eaVd")}<table class="lsTbl" id="eaMt"></table></div>
+  <div class="group" id="eaMy" hidden><label for="eaMp">Your verdict on the mystery motor</label><select id="eaMp"><option value="">Choose...</option>${Object.entries(VERD).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select><div class="btns"><button class="btn blue" id="eaMc">Check</button><button class="btn" id="eaMn">Another motor</button></div>${live("eaMr")}</div></div></div>
+ <div class="eaGrid two"><div class="group eaTxt"><h3>How to do it</h3><ol><li>Power off and <b>wait at least 5 minutes</b>. The module's capacitors hold a charge.</li><li>Pull the plugs, take the module off the end of the motor, and unplug the three motor leads from it.</li><li>Ohms across 1 to 2, 2 to 3 and 1 to 3. All under 20 Ω and within 10% of each other.</li><li>Ohms from each lead to bare metal on the shell. All over 100 kΩ.</li><li>All good, the shaft turns freely, and it had power and a call: the module failed.</li></ol>${srcs(["sg","nid","ln","cm","act"])}</div>
+ <div class="group eaTxt"><h3>Replacing it</h3><ul><li>The factory motor or module holds the unit's program. Order it by the unit's model number.</li><li>Many X13 modules aren't sold alone, so you replace the whole motor.</li><li><b>Aftermarket motors</b> made to replace X13 types are sold too. They don't know your unit, so set the speed for each call, then measure static and airflow against the blower table.</li><li>Find out what killed the old one first: water, high static or a loose plug will kill the next one too.</li></ul>${srcs(["act","ez","cm","bg2"])}</div></div>
+ <div class="group eaTxt" style="margin-top:12px" id="eaCard"><div class="btns" style="justify-content:space-between;align-items:center"><h3 style="font-size:18px">Field card</h3><button class="btn blue" id="eaPr">Print it (one page)</button></div>${card("h3").replace("eaFlowX","eaFlow")}${srcs(["uh","act","sg","nid","bg","cm","ast2"])}</div>`;
+ let pr=$("eaPrint");if(!pr){pr=document.createElement("div");pr.id="eaPrint";document.body.appendChild(pr)}pr.innerHTML=`<h1>ECM blower motor field card</h1>${card("h2")}<p>training.colvinj.com/ecm. General guide: the unit's own manual and wiring diagram win.</p>`;
+ const f=()=>M.c==="myst"?M.myst:M.c;let half=null;
+ const upd=()=>{const r=ES.wind(f(),M.a,M.b),g=M.b==="G",i=PAIRS.findIndex(p=>p[0]===M.a&&p[1]===M.b);M.got[i]=r;const [n,u]=r==="OL"?["OL",g?"kΩ":"Ω"]:r.split(" "),bad=g?r!=="OL":r==="OL";
+  $("eaB").innerHTML=EA.bench({p:"eaB",a:half||M.a,b:half?null:M.b,read:half?"--":n,unit:half?"":u,bad:!half&&bad});press(el,"cond",M.c);press(el,"pair",half?-1:i);
+  const ph=[0,1,2].map(k=>parseFloat(M.got[k])),all=ph.every(x=>x>0),off=all&&(Math.max(...ph)-Math.min(...ph))/Math.max(...ph)>.1;
+  $("eaVd").innerHTML=half?`<p class="note">Now tap the second point.</p>`:`<p class="lsRes ${bad||!g&&off?"no":"ok"}"><b>${M.a} to ${g?"shell":M.b}: ${r==="OL"?"OL (open)":r}.</b> ${g?(bad?"Under 100 kΩ to the shell. The motor is bad.":"Nothing leaking to the shell. Good."):bad?"No path through the winding. The motor is bad.":all?(off?"The three readings are more than 10% apart, so a winding is damaged.":"All three match within 10%. Good."):"Low, as it should be. Now see if the other two match it."}</p>`;
+  $("eaMt").innerHTML=`<tr><th>Leads</th><th>Reading</th></tr>`+PAIRS.map((p,k)=>`<tr><td>${p[0]} to ${p[1]==="G"?"shell":p[1]}</td><td>${M.got[k]||"not taken"}</td></tr>`).join("");$("eaMy").hidden=M.c!=="myst"};
+ const set=c=>{M.c=c;M.got={};M.a="1";M.b="2";half=null;if(c==="myst"){const k=Object.keys(COND).filter(x=>x!==M.myst);M.myst=k[Math.floor(Math.random()*k.length)];$("eaMr").innerHTML="";$("eaMp").value=""}upd()};
+ el.addEventListener("click",e=>{const p=e.target.closest("[data-pin]"),b=e.target.closest("button");
+  if(p){const t=p.dataset.pin;if(!half){half=t;upd();return}if(t===half)return;const o=[half,t].sort((x,y)=>x==="G"?1:y==="G"?-1:x-y);half=null;M.a=o[0];M.b=o[1];upd();return}
+  if(!b)return;if(b.dataset.cond)set(b.dataset.cond);else if(b.dataset.pair){half=null;[M.a,M.b]=PAIRS[+b.dataset.pair];upd()}else if(b.id==="eaMn")set("myst");else if(b.id==="eaPr")window.print();
+  else if(b.id==="eaMc"){const v=$("eaMp").value,n=Object.keys(M.got).length,r=$("eaMr");r.innerHTML=!v?`<p class="note">Pick a verdict first.</p>`:n<6?`<p class="lsRes"><b>Finish the test.</b> You have ${n} of 6 readings.</p>`:v===M.myst?`<p class="lsRes ok"><b>Right.</b> ${{good:"Low, matching, and nothing to the shell. If it had power and a call, the module failed.",winding:"A good motor reads over 100 kΩ to the shell on every lead.",open:"Two of the pairs read open, and both use lead 3. That's the broken one.",unequal:"Both pairs that use lead 3 read low, so that winding has shorted turns. No open and no leak, but still a bad motor."}[v]}</p>`:`<p class="lsRes no"><b>Not that.</b> Look at the table again: which pairs are different, and what do the shell readings say?</p>`}});
+ upd()}
 
+/* a link can open one tab: /ecm/#plugs. The page shell opens whichever tab was saved last */
+const TABS=[{id:"run",label:"Run it",mount:mountRun},{id:"how",label:"Inside",mount:mountHow},{id:"plugs",label:"Plugs",mount:mountPlugs},{id:"fix",label:"Calls",mount:mountCalls},{id:"test",label:"Bench",mount:mountBench}];
+if(TABS.some(t=>t.id===location.hash.slice(1)))try{localStorage.setItem("ls-ecm-tool",JSON.stringify({tab:location.hash.slice(1)}))}catch(e){}
 window.LESSON={id:"ecm-tool",sec:"Motors",secHref:"/motors/",title:"ECM blower motors",
- lead:"How an ECM blower motor works, what its two plugs carry, and how to find out whether it is the motor, the module or something upstream, with practice service calls and the winding test.",
- tabs:[{id:"how",label:"How it works",mount:mountHow},{id:"plugs",label:"Plugs and signals",mount:mountPlugs},{id:"fix",label:"Troubleshoot",mount:mountTrouble},{id:"test",label:"Motor test",mount:mountTest}]};
+ lead:"Run a blower with three different motors, see inside an ECM, put a meter on its plugs, and find the fault on eight service calls.",
+ tabs:TABS};
+window.__ecm={R,H,P,T,M,CASES,SCORE};
 })();

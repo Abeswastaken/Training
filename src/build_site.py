@@ -81,7 +81,7 @@ EXTRA['hydronics']=['Hot water boiler: circulator, expansion tank, air separator
 EXTRA['steam']=['<b>Tabs:</b> Steam, Steam stations','Gauge glass, LWCOs, pressuretrol, 15 psi safety valve, Hartford loop','One-pipe (parallel flow or counterflow) and two-pipe steam','Steam stations: PRV, trap and drip, in 2D and isometric','Failures, service calls and explosion scenarios']
 EXTRA['steam-traps']=['<b>Tabs:</b> Cutaways, Compare, Choose, Test']
 EXTRA['pneumatics']=['Air supply to end device: compressor, dryer, PRV, thermostats, transmitters, receiver-controllers, relays, PE/EP switches','2-way and 3-way valves and dampers on water and duct, with Air off to show failsafe','Valve piping drill from the class textbook (Ch. 2) figures, 8 examples, service calls, build checker, printable Diagram view']
-EXTRA['ecm']=['<b>Tabs:</b> How it works, Plugs and signals, Troubleshoot, Motor test']
+EXTRA['ecm']=['<b>Tabs:</b> Run it, Inside the motor, Plugs and meter, Service calls, Bench test and field card']
 def tabs_of(d):
     if d in ONLY:return []
     f={'boiler-trainer':'boiler'}.get(d,d)
