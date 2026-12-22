@@ -42,7 +42,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 .btn{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--panel-edge);background:var(--paper);color:var(--ink);border-radius:6px;padding:8px 12px;cursor:pointer;min-height:40px}
 .btn:hover{border-color:var(--brass)}
-.btn[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate)}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .btn.red{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn.danger{border-color:var(--bad);color:var(--bad-t);text-align:left}
 .btn.blue{background:var(--cold);color:#fff;border-color:var(--cold)}
@@ -245,7 +245,7 @@ details .group{gap:10px}
 .lsHead p{margin:0;color:var(--muted);line-height:1.45;max-width:70ch}
 .lsTabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px;position:sticky;top:0;z-index:5}
 .lsTabs button{flex:1;font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:0;border-radius:5px;background:transparent;color:var(--muted);padding:8px 4px;cursor:pointer;min-height:42px}
-.lsTabs button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink)}
+.lsTabs button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);box-shadow:inset 0 -3px 0 var(--brass)}
 .lsPanel{display:flex;flex-direction:column;gap:12px}
 .lsLearn{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:900px){.lsLearn{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);align-items:start}}
@@ -285,7 +285,7 @@ details .group{gap:10px}
 /* See it */
 .lsSee,.lsCase{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:900px){.lsSee,.lsCase{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);align-items:start}}
-.lsSide{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}
+.runG{display:flex;flex-direction:column;gap:12px}.lsSide{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}
 .lsReads{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lsChk{display:flex;gap:8px;align-items:center;font-size:14px;min-height:32px}
 .lsChk input{width:20px;height:20px;accent-color:var(--brass)}
@@ -294,6 +294,8 @@ details .group{gap:10px}
 .lsTbl th{font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;font-size:13px;color:var(--muted)}
 .lsTbl td{font-variant-numeric:tabular-nums}
 .note{font-size:12.5px;color:var(--muted);margin:0;line-height:1.4}
+.lsSide>.note{font-size:15px;color:var(--ink);line-height:1.45}.runN{min-height:4.4em}
+.lsSide .btn:disabled{opacity:.45;cursor:default}
 /* Try it */
 .lsIntro{margin:0;line-height:1.5}
 .lsTask{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}
@@ -323,7 +325,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .lsCase label{font-size:14px}
 .lsJob .lsJob{border:0;padding:0;background:none}
 .lsJob table{margin-bottom:10px}
-.lsJob p{margin:0 0 8px}
+.lsJob p{margin:0 0 8px}.lsJob .group p{color:var(--ink)}
 @keyframes lsSpin{to{transform:rotate(360deg)}}
 .lsSpin{animation:lsSpin .8s linear infinite}
 @keyframes lsSpinS{0%{transform:rotate(0)}40%{transform:rotate(200deg)}55%{transform:rotate(150deg)}100%{transform:rotate(360deg)}}
@@ -389,7 +391,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .tapS{fill:transparent;stroke:transparent;stroke-width:3;cursor:pointer;outline:none}.tapS:hover,.tapS:focus-visible{stroke:var(--brass);stroke-dasharray:7 5}.tapS.ok{stroke:var(--ok);stroke-dasharray:none}.tapS.no{stroke:var(--bad);stroke-dasharray:none}
 .caseA{margin:6px 0 0;font-size:14.5px;line-height:1.45}.caseAct[aria-pressed="true"]{border-color:var(--brass)}
 .lsReads b{white-space:normal;overflow-wrap:anywhere}
-.rowC{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.rowC>span,.rowC>label{font-size:15px;flex:1 1 130px}.segC{display:flex;flex-wrap:wrap;gap:5px}.segC .btn[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate)}
+.rowC{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.rowC>span,.rowC>label{font-size:15px;flex:1 1 130px}.segC{display:flex;flex-wrap:wrap;gap:5px}.segC .btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border:1px solid var(--ink)}
 .rowC select{flex:0 1 190px;width:auto!important}
 .lsOrd{display:grid;gap:12px}@media (min-width:760px){.lsOrd{grid-template-columns:1fr 1fr}}.lsOrd p{margin:0 0 6px}
 .ordL{margin:0;padding:10px 12px 10px 34px;min-height:52px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px}.ordL li{padding:4px 0;font-size:14.5px;line-height:1.4}.ordL:empty::before{content:"Your list builds up here.";color:var(--muted);font-size:14px;margin-left:-20px}
@@ -1447,7 +1449,8 @@ K.arrowDef=(id,col)=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY
 K.arrow=(d,col,w=2.4)=>{const id=K.uid("ar");return K.arrowDef(id,col)+`<path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" marker-end="url(#${id})"/>`};
 /* Keep drawing text readable in both themes. Theme-colored text (light in dark mode) can land on a shape with a fixed light fill, or the reverse,
    and a fluid color that reads well as a pipe is often too pale as words. For each <text>, find what is behind its centre (topmost filled shape, or the page)
-   and, if the contrast is under 4.5 to 1, move the text's own color darker or lighter until it passes. The hue stays, so color still means the same thing. */
+   and, if the contrast is under 4.5 to 1, move the text's own color darker or lighter until it passes. The hue stays, so color still means the same thing.
+   Text with a halo brings its own background, so it only needs a halo that contrasts with it. */
 K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._lg=0;try{
  const rgb=c=>{const m=(c||"").match(/[\d.]+/g);if(!m||m.length<3)return null;if(m.length>3&&+m[3]<0.6)return null;return /^color\(srgb/.test(c)?m.slice(0,3).map(v=>v*255):m.slice(0,3).map(Number)};
  const lin=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},L=a=>.2126*lin(a[0])+.7152*lin(a[1])+.0722*lin(a[2]),lum=c=>{const a=rgb(c);return a&&L(a)};
@@ -1461,6 +1464,7 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
  const seeThrough=e=>{for(let n=e;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(+cs.opacity<0.6||cs.visibility==="hidden"||cs.display==="none")return true}return false};
  all.forEach((t,i)=>{if(t.tagName!=="text"||t.closest("defs"))return;const r=t.getBoundingClientRect();if(!r.width)return;const cx=r.left+r.width/2,cy=r.top+r.height/2;
   if(t.dataset.lg0!==undefined)t.style.fill=t.dataset.lg0;
+  if(t.classList.contains("lsHalo")){const h=rgb(getComputedStyle(t).fill);if(h)t.style.stroke=L(h)<.3?"#fdfcf8":"#14181a";return}
   let bl=page;for(let k=geo.length-1;k>=0;k--){const [gi,e,gr]=geo[k];if(gi>i||cx<gr.left||cx>gr.right||cy<gr.top||cy>gr.bottom)continue;
    const cs=getComputedStyle(e);if(cs.fill==="none"||+cs.fillOpacity<0.6)continue;let hit=false;try{hit=e.isPointInFill(new DOMPoint(cx,cy).matrixTransform(e.getScreenCTM().inverse()))}catch(_){}
    if(!hit||seeThrough(e))continue;const u=cs.fill.match(/url\(["']?#([^"')]+)/);const l=u?grad(u[1]):lum(cs.fill);if(l==null)continue;bl=l;break}
@@ -1527,6 +1531,18 @@ K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S
   if(e.target.id==="seeLog"){const R=cfg.model(S);K.LOG.push({S:{...S},R,cells:cfg.log.map(c=>c[1](R,S))});renderLog()}
   if(e.target.id==="seeReset"){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init);upd()}});
  upd();renderLog()}});
+/* See it as a job you work on while time passes. run: {vb, init(start)=>S, step(S,dt): dt in the lesson's own time unit, draw(S), reads(S), note(S), groups(S)=>[[heading, [[key,label,{on,off,blue}], ...]], ...], act(key,S), tap(key,S), speeds:[[label, time units per real second], ...]}
+ S.spd = index into speeds. The state is kept in K.SEE, so goals can check it. Presses are caught on the drawing itself and buttons are only rebuilt when they change, so nothing is lost while it redraws. */
+K.run=run=>({run,mount(el){let S;const q=id=>document.getElementById(id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;K.SEE=S;K.R=S;K.LOG=[]};fresh(K.START);K.START=null;
+ el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${run.tap?" lsTap":""}"><svg id="seeSvg" viewBox="${run.vb||"0 0 720 420"}" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="seeReads"></div></div>
+ <div class="lsSide"><p class="note runN" id="seeNote" aria-live="polite"></p><div class="runG" id="runG"></div><div class="group"><h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div><div class="btns"><button type="button" class="btn" id="seeReset">Start over</button></div></div></div></div>`;
+ let last="",lastR="",lastN="";const upd=()=>{K.paint(q("seeSvg"),run.draw(S));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join("");
+  if(r!==lastR)q("seeReads").innerHTML=lastR=r;if(n!==lastN)q("seeNote").innerHTML=lastN=n;if(g!==last)q("runG").innerHTML=last=g;el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd))};
+ K.seeSet=o=>{fresh(o);upd()};
+ el.addEventListener("click",e=>{const b=e.target.closest("[data-run]"),t=e.target.closest("[data-spd]");if(b)run.act(b.dataset.run,S);else if(t)S.spd=+t.dataset.spd;else if(e.target.id==="seeReset")fresh(S.start);else return;upd()});
+ if(run.tap){let d=null;const sv=q("seeSvg");sv.addEventListener("pointerdown",e=>{const p=e.target.closest("[data-p]");d=p?[p.dataset.p,e.clientX,e.clientY]:null});window.addEventListener("pointerup",e=>{if(d&&Math.hypot(e.clientX-d[1],e.clientY-d[2])<12){run.tap(d[0],S);upd()}d=null});window.addEventListener("pointercancel",()=>{d=null})}
+ let t0=performance.now();setInterval(()=>{const t=performance.now(),dt=Math.min(.5,(t-t0)/1000);t0=t;const v=run.speeds[S.spd][1];if(!v||el.offsetParent===null)return;run.step(S,v*dt);upd()},120);
+ upd()}});
 /* a task done in See it. check(S,R,LOG) returns true, or a string saying what is still wrong.
  "Do it in See it" carries the goal along: a bar over the drawing holds the goal, its Check button and the result.
  start:{...}: how "Do it in See it" sets the controls, for a goal the normal starting state would already meet. */
@@ -2014,6 +2030,9 @@ RA.defs=()=>REF.defs()+TXVA.defs+`<defs>
  <linearGradient id="rfBodyH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a681e"/><stop offset=".25" stop-color="#ecca72"/><stop offset=".6" stop-color="#cda03a"/><stop offset="1" stop-color="#6f5014"/></linearGradient>
  <linearGradient id="rfDark" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#17191b"/><stop offset=".4" stop-color="#596369"/><stop offset="1" stop-color="#131516"/></linearGradient>
  <linearGradient id="rfCyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f958b"/><stop offset=".3" stop-color="#dde1d6"/><stop offset=".7" stop-color="#b9beb2"/><stop offset="1" stop-color="#7d8379"/></linearGradient>
+ <linearGradient id="rfN2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4b555b"/><stop offset=".28" stop-color="#b4bec4"/><stop offset=".62" stop-color="#77838a"/><stop offset="1" stop-color="#343c41"/></linearGradient>
+ <linearGradient id="rfPmp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4c8c"/><stop offset=".3" stop-color="#5b95dc"/><stop offset=".7" stop-color="#2f6bb8"/><stop offset="1" stop-color="#173c70"/></linearGradient>
+ <linearGradient id="rfMicB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0803c"/><stop offset="1" stop-color="#b8480f"/></linearGradient>
 </defs>`;
 RA.tube=TXVA.tube;RA.bub=TXVA.bub;RA.txv=TXVA.valve;RA.bulb=TXVA.bulb;
 RA.at=(x,y,k,g)=>`<g transform="translate(${x} ${y}) scale(${k})">${g}</g>`;
@@ -2065,12 +2084,34 @@ RA.pair=(r,o={})=>{const C=REF.COL,W=o.w||132,H=66;const c=REF.slab({x:0,y:0,w:W
 RA.ptRows=(n,T0,cnt=8,st=5)=>{const g=RF.at(n,40,"Pb")-RF.at(n,40,"Pd")>1,rows=[];for(let i=0;i<cnt;i++){const T=T0+i*st;rows.push([T,RF.at(n,T,"Pd")-14.7,RF.at(n,T,"Pb")-14.7])}return {g,rows}};
 RA.ptHTML=(n,T0,cnt,st)=>{const {g,rows}=RA.ptRows(n,T0,cnt,st);return `<table class="lsTbl raPT"><caption>${n} PT chart, psig</caption><tr><th>°F</th>${g?"<th>Dew (vapor)</th><th>Bubble (liquid)</th>":"<th>psig</th>"}</tr>${rows.map(([T,d,b])=>`<tr><td>${T}</td><td>${K.f0(d)}</td>${g?`<td>${K.f0(b)}</td>`:""}</tr>`).join("")}</table>`};
 /* refrigerant cylinder standing on a scale, valve down so liquid comes out. (0,0) = centre of the scale top. o: {n, lcd} */
-RA.cyl=(o={})=>`<ellipse cx="0" cy="38" rx="104" ry="7" fill="#000" opacity=".16"/><path d="M-100 6 H100 L108 30 Q108 36 100 36 H-100 Q-108 36 -108 30 Z" fill="#2b3134" stroke="#111"/><rect x="-96" y="0" width="192" height="8" rx="3" fill="#7d868c"/><rect x="-44" y="12" width="88" height="20" rx="3" fill="#0f1315"/><text x="0" y="27" class="lsLcd" style="font-size:14px">${o.lcd||"0 lb 0 oz"}</text>
+/* refrigerant cylinder on a scale. o.n = refrigerant, o.lcd = what the scale shows, o.rec = gray and yellow recovery cylinder */
+RA.cyl=(o={})=>`<ellipse cx="0" cy="38" rx="104" ry="7" fill="#000" opacity=".16"/><path d="M-100 6 H100 L108 30 Q108 36 100 36 H-100 Q-108 36 -108 30 Z" fill="#2b3134" stroke="#111"/><rect x="-96" y="0" width="192" height="8" rx="3" fill="#7d868c"/><rect x="-62" y="12" width="124" height="20" rx="3" fill="#0f1315"/><text x="0" y="27" class="lsLcd" style="font-size:14px">${o.lcd||"0 lb 0 oz"}</text>
  <path d="M-46 0 V-22 Q-46 -30 -38 -30 H38 Q46 -30 46 -22 V0" fill="none" stroke="#8a9094" stroke-width="7"/><rect x="-9" y="-26" width="18" height="16" rx="2" fill="url(#rfBrassV)" stroke="#5e400e"/><rect x="7" y="-22" width="16" height="8" rx="2" fill="url(#rfBrass)" stroke="#5e400e"/>
- <path d="M-58 -52 Q-58 -30 -34 -30 H34 Q58 -30 58 -52 V-176 Q58 -206 28 -206 H-28 Q-58 -206 -58 -176 Z" fill="url(#rfCyl)" stroke="#6e7468" stroke-width="1.4"/><rect x="-58" y="-152" width="116" height="62" fill="#fbfbf8" stroke="#8d938a" stroke-width=".7"/><rect x="-58" y="-152" width="116" height="9" fill="#d98aa4"/><text x="0" y="-120" class="lsL" style="font-size:19px;text-anchor:middle;fill:#22282b">${o.n||"R-410A"}</text><text x="0" y="-102" class="lsG" style="font-size:10px;text-anchor:middle;fill:#4a5257">25 lb</text><path d="M-46 -172 V-60" stroke="#fff" stroke-width="5" opacity=".35" stroke-linecap="round"/>`;
+ <path d="M-58 -52 Q-58 -30 -34 -30 H34 Q58 -30 58 -52 V-176 Q58 -206 28 -206 H-28 Q-58 -206 -58 -176 Z" fill="url(#rfCyl)" stroke="#6e7468" stroke-width="1.4"/><rect x="-58" y="-152" width="116" height="62" fill="#fbfbf8" stroke="#8d938a" stroke-width=".7"/><rect x="-58" y="-152" width="116" height="9" fill="#d98aa4"/><text x="0" y="-120" class="lsL" style="font-size:19px;text-anchor:middle;fill:#22282b">${o.n||"R-410A"}</text><text x="0" y="-102" class="lsG" style="font-size:10px;text-anchor:middle;fill:#4a5257">${o.rec?"recovery":"25 lb"}</text>${o.rec?`<path d="M-58 -154 V-176 Q-58 -206 -28 -206 H28 Q58 -206 58 -176 V-154 Z" fill="#e3bd22" stroke="#6e5a08" stroke-width="1.2"/><path d="M-46 -180 Q-44 -196 -28 -198" stroke="#fff" stroke-width="4" opacity=".5" fill="none" stroke-linecap="round"/>`:""}<path d="M-46 ${o.rec?-84:-172} V-60" stroke="#fff" stroke-width="5" opacity=".35" stroke-linecap="round"/>`;
 /* pleated filter seen at an angle. dirt 0..1 */
 RA.filter=(dirt=0)=>{let s=`<path d="M0 0 L92 -16 V74 L0 90 Z" fill="${dirt>.5?"#8f8b80":"#f2f2ec"}" stroke="#7b5f38" stroke-width="1"/>`;for(let i=1;i<12;i++)s+=`<path d="M${i*7.6} ${-i*1.32} V${90-i*1.32}" stroke="${dirt>.5?"#5c584e":"#c4c8c4"}" stroke-width="2"/>`;
  return s+`<path d="M0 0 L92 -16 V74 L0 90 Z" fill="none" stroke="#b08a55" stroke-width="7" stroke-linejoin="miter"/><path d="M-3 0 L-12 -4 V84 L-3 91 Z" fill="#8f6d3f"/><path d="M-12 -4 L82 -21 L95 -17 L-3 0 Z" fill="#cba873"/>`};
+/* ---- service tools: nitrogen, vacuum pump, micron gauge, hoses ---- */
+const maPr=v=>Math.round(v*10)/10;
+/* small round pressure dial. f = needle position 0 to 1 */
+RA.dial=(x,y,r,f,o={})=>{const a=(-135+270*Math.max(0,Math.min(1,f)))*Math.PI/180,p=(b,q)=>`${maPr(x+q*Math.sin(b))} ${maPr(y-q*Math.cos(b))}`;let t="";for(let i=0;i<=8;i++){const b=(-135+i*33.75)*Math.PI/180;t+=`M${p(b,r*.8)} L${p(b,r*.62)} `}
+ return `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#zSteel)" stroke="#2b3134" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="${maPr(r*.84)}" fill="#fbfbf8" stroke="#8a9094" stroke-width=".6"/><path d="${t}" stroke="#2b3134" stroke-width="1"/><path d="M${p(a+Math.PI,r*.2)} L${p(a,r*.7)}" stroke="${o.c||"#c0392b"}" stroke-width="2" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="${maPr(r*.12)}" fill="#2b3134"/>`};
+/* nitrogen cylinder and regulator. Origin = the floor under the cylinder; the hose leaves the regulator at (96,-206). o.p = outlet psig, o.on = cylinder valve open */
+RA.n2=(o={})=>`<ellipse cx="0" cy="3" rx="46" ry="7" fill="#000" opacity=".2"/><path d="M-34 -6 V-168 Q-34 -200 -11 -207 H11 Q34 -200 34 -168 V-6 Q34 2 24 2 H-24 Q-34 2 -34 -6 Z" fill="url(#zSteelH)" stroke="#3a4247" stroke-width="1.4"/><path d="M-34 -6 V-168 Q-34 -200 -11 -207 H11 Q34 -200 34 -168 V-6 Q34 2 24 2 H-24 Q-34 2 -34 -6 Z" fill="url(#rfN2)"/>
+ <rect x="-34" y="-136" width="68" height="54" fill="#f6f7f2"/><path d="M-34 -136 H34 M-34 -82 H34" stroke="#59636a" stroke-width=".7"/><rect x="-34" y="-136" width="68" height="14" fill="#2f8f4e"/><text x="0" y="-97" class="lsL" style="font-size:14px;text-anchor:middle;fill:#22282b">NITROGEN</text>
+ <path d="M-9 -222 H9 V-206 H-9 Z" fill="url(#zBrassH)" stroke="#5e400e"/><rect x="-5" y="-234" width="10" height="13" fill="url(#zSteelH)" stroke="#59636a" stroke-width=".7"/><path d="M-17 -243 H17 Q21 -238 17 -233 H-17 Q-21 -238 -17 -243 Z" fill="${o.on===false?"#59636a":"#2f8f4e"}" stroke="#15181a"/><path d="M-10 -243 V-233 M0 -243 V-233 M10 -243 V-233" stroke="#15181a" stroke-width=".8" opacity=".6"/>
+ <rect x="9" y="-219" width="26" height="11" fill="url(#zBrassH)" stroke="#5e400e"/><path d="M29 -226 h9 v25 h-9 Z" fill="url(#zBrassH)" stroke="#5e400e"/><circle cx="58" cy="-212" r="19" fill="url(#zBrass)" stroke="#5e400e" stroke-width="1.4"/><circle cx="58" cy="-212" r="11" fill="url(#zPlasticDk)" stroke="#0c0e10"/><path d="M50 -212 H66 M58 -220 V-204" stroke="#8a959b" stroke-width="2" stroke-linecap="round"/><rect x="76" y="-212" width="22" height="10" fill="url(#zBrassH)" stroke="#5e400e"/>
+ <path d="M44 -226 L36 -240 M72 -226 L82 -240" stroke="#b8902e" stroke-width="6"/>${RA.dial(34,-254,17,o.on===false?0:.62)}${RA.dial(86,-254,17,(o.p||0)/800)}`;
+/* two-stage vacuum pump. Origin = the floor under the middle; the intake is at (44,-86) */
+RA.vac=(o={})=>`<ellipse cx="0" cy="3" rx="92" ry="7" fill="#000" opacity=".2"/><path d="M-80 -8 H80 V0 H-80 Z" fill="url(#zPlasticDk)" stroke="#0c0e10"/><path d="M-82 -62 Q-88 -36 -82 -10 H8 V-62 Z" fill="url(#rfPmp)" stroke="#12315c" stroke-width="1.300"/>${[-70,-60,-50,-40].map(x=>`<path d="M${x} -58 V-14" stroke="#12315c" stroke-width="2" opacity=".55"/>`).join("")}<rect x="-30" y="-50" width="30" height="24" rx="3" fill="#f6f7f2" stroke="#59636a" stroke-width=".7"/><rect x="-24" y="-44" width="18" height="12" rx="2" fill="${o.on?"#2f8f4e":"#59636a"}" stroke="#15181a" stroke-width=".8"/>
+ <path d="M8 -66 H70 Q76 -66 76 -60 V-10 H8 Z" fill="url(#zAlu)" stroke="#59636a" stroke-width="1.300"/><path d="M8 -52 H76 M8 -24 H76" stroke="#8a9499" stroke-width="1"/><circle cx="44" cy="-38" r="11" fill="url(#zSteel)" stroke="#59636a"/><circle cx="44" cy="-38" r="7.500" fill="#f3e3b0"/><path d="M36.700 -36 H51.300 A7.500 7.500 0 0 1 36.700 -36 Z" fill="#c9962e"/>${[[14,-60],[70,-60],[14,-16],[70,-16]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.600" fill="url(#zScrew)"/>`).join("")}
+ <rect x="38" y="-82" width="12" height="17" fill="url(#zBrassH)" stroke="#5e400e"/><rect x="58" y="-80" width="12" height="15" rx="3" fill="#23282b" stroke="#0c0e10"/><path d="M-62 -62 V-80 Q-62 -90 -52 -90 H6 Q16 -90 16 -80 V-66" fill="none" stroke="#15181a" stroke-width="9" stroke-linecap="round"/><path d="M-62 -62 V-80 Q-62 -90 -52 -90 H6 Q16 -90 16 -80 V-66" fill="none" stroke="#3d474d" stroke-width="5.600" stroke-linecap="round"/>`;
+/* handheld vacuum gauge, 96 x 128. v = microns, or null for "above its range" */
+RA.mic=(x,y,v,o={})=>`<rect x="${x+4}" y="${y+7}" width="96" height="128" rx="14" fill="#000" opacity=".25" filter="url(#zSoft)"/><rect x="${x}" y="${y}" width="96" height="128" rx="14" fill="url(#rfMicB)" stroke="#7a2806" stroke-width="1.4"/><rect x="${x+7}" y="${y+7}" width="82" height="114" rx="9" fill="#23282b" stroke="#0c0e10"/><rect x="${x+12}" y="${y+14}" width="72" height="46" rx="4" fill="url(#zLcd)" stroke="#0c0e10" stroke-width="1.4"/><text x="${x+48}" y="${y+40}" class="lsLcd" style="font-size:${v==null?20:v>=99500?15:v>=9950?17:v>=1000?21:24}px;text-anchor:middle;fill:#1f2a22">${v==null?"- - -":K.f0(v>=9950?Math.round(v/100)*100:v>=1000?Math.round(v/10)*10:v).replace(/\B(?=(\d{3})+(?!\d))/g,",")}</text><text x="${x+48}" y="${y+54}" class="lsGn" style="font-size:11px;font-weight:700;text-anchor:middle;fill:#1f2a22">microns</text>${[[28,80,"#2f8f4e"],[68,80,"#59636a"],[28,102,"#59636a"],[68,102,"#59636a"]].map(([a,b,c])=>`<rect x="${x+a-12}" y="${y+b-7}" width="24" height="13" rx="4" fill="${c}" stroke="#0c0e10"/>`).join("")}<rect x="${x+42}" y="${y+126}" width="12" height="14" fill="url(#zBrassH)" stroke="#5e400e"/>`;
+/* service hose */
+RA.hose=(d,col,w=9)=>`<path d="${d}" stroke="#0c0e10" stroke-width="${w+3}" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="#fff" stroke-width="${maPr(w*.22)}" opacity=".45" fill="none" stroke-linecap="round" transform="translate(-1 -1.500)"/>`;
+/* recovery machine. Origin = the floor under the middle; inlet at (-44,-62), outlet at (44,-62) */
+RA.recm=(o={})=>`<ellipse cx="0" cy="3" rx="78" ry="7" fill="#000" opacity=".2"/><rect x="-68" y="-94" width="136" height="92" rx="9" fill="url(#rfMicB)" stroke="#7a2806" stroke-width="1.500"/><rect x="-60" y="-86" width="120" height="76" rx="5" fill="#23282b" stroke="#0c0e10"/>${RA.dial(-30,-64,17,o.in??.2,{c:"#2f6fd6"})}${RA.dial(30,-64,17,o.out??.4)}<rect x="-52" y="-38" width="44" height="20" rx="3" fill="${o.on?"#2f8f4e":"#59636a"}" stroke="#0c0e10"/><circle cx="-30" cy="-28" r="5" fill="#f2f4f4"/>${[0,1,2,3].map(i=>`<path d="M6 ${-37+i*6} H52" stroke="#59636a" stroke-width="2.600"/>`).join("")}<path d="M-40 -94 V-104 Q-40 -112 -32 -112 H32 Q40 -112 40 -104 V-94" fill="none" stroke="#15181a" stroke-width="9"/><path d="M-40 -94 V-104 Q-40 -112 -32 -112 H32 Q40 -112 40 -104 V-94" fill="none" stroke="#4b555b" stroke-width="5"/><rect x="-80" y="-66" width="14" height="10" fill="url(#zBrassH)" stroke="#5e400e"/><rect x="66" y="-66" width="14" height="10" fill="url(#zBrassH)" stroke="#5e400e"/>`;
 
 /* ============ Mini-split model: inverter compressor, EEV, thermistors, defrost, multi-zone, faults ============
  One outdoor unit (12,000 Btu/h per head nominal), 1 to 4 wall heads. The EEV sits in the outdoor unit, so in cooling the
@@ -2176,6 +2217,8 @@ MSK.at=o=>{const S=MS.init(o);S.fault=o.fault||"none";S.charge=o.charge??(S.faul
  if(o.frost)S.frost=o.frost;if(o.defrost)S.defrost=o.defrost;if(o.code)S.code=o.code;const R=MS.solve(S);S.R=R;return {S,R}};
 MSK.cap=(S,R)=>R.off?0:S.mode==="heat"&&!S.defrost?R.Q+R.W:R.Q;
 MSK.maxHz=o=>o.hyper?130:100;
+/* air leaving head i, °F */
+MSK.supply=(S,R,i=0)=>{const q=(R.qH||[])[i]||0;if(R.off||!q)return S.tin[i];const c=1.08*360*Math.max(.3,R.fanA);return R.heat?S.tin[i]+q/c:Math.max(R.Te+4,S.tin[i]-.75*q/c)};
 /* find the speed that meets a load (Btu/h); returns {S,R,short} */
 MSK.match=(o,load)=>{let lo=10,hi=MSK.maxHz(o),best=null;const top=MSK.at({...o,Hz:hi});if(MSK.cap(top.S,top.R)<=load)return {...top,short:true};
  const bot=MSK.at({...o,Hz:lo});if(MSK.cap(bot.S,bot.R)>=load)return {...bot,cycles:true};
@@ -2522,14 +2565,14 @@ ML.ntc=(T,ohm,o={})=>{const X0=o.X||[40,120],Y0=o.Y||[0,30],nY=(Y0[1]-Y0[0])%6?5
 /* the outdoor unit with its covers off, large. add(G) draws on top, with G(u,v) = place of a unit coordinate */
 ML.odu=(S,R,o={},add)=>{const k=1.62,x0=30,y0=28,G=(u,v)=>[maP(x0+u*k),maP(y0+v*k)];return ML.wrap("out",`<rect y="412" width="720" height="8" fill="#8c9a6a"/><g transform="translate(${x0} ${y0}) scale(${k})">${MA.odu(S,R,o)}</g>`+(add?add(G):""))};
 /* a service valve cut in half: stem, seat, side pipe to the unit, flare to the line set below. open 0 to 1 */
-ML.valveCut=(open,o={})=>{const lift=open*44,c=o.col||REF.COL.mix;let s="";
+ML.valveCut=(open,o={})=>{const lift=open*44,c=o.col||REF.COL.mix,lo=o.low||c;let s="";
  // side pipe to the unit
  s+=`<path d="M-150 -14 H-40 V14 H-150 Z" fill="url(#zCuH)" stroke="#5a2a12"/><rect x="-150" y="-9" width="116" height="18" fill="${c}"/>`;
  // body
  s+=`<path d="M-44 -92 H44 V70 H30 V122 H-30 V70 H-44 Z" fill="url(#rfBody)" stroke="#5e400e" stroke-width="1.6"/><path d="M-36 -86 H36 V64 H22 V116 H-22 V64 H-36 Z" fill="url(#rfCut)"/>`;
  // passages: chamber, seat, outlet
- s+=`<path d="M-44 -9 H-17 V-84 H17 V34 H9 V48 H13 V122 H-13 V48 H-9 V34 H-17 V9 H-44 Z" fill="${c}"/>`;
- if(o.port)s+=`<path d="M13 74 H92 V88 H13 Z" fill="${c}"/><path d="M30 66 H86 V96 H30 Z" fill="none" stroke="#5e400e"/><path d="M44 66 H92 V74 H44 Z M44 88 H92 V96 H44 Z" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".8"/><rect x="92" y="60" width="20" height="42" rx="4" fill="#23282b" stroke="#0c0e10"/>`;
+ s+=`<path d="M-44 -9 H-17 V-84 H17 V34 H9 V48 H13 V122 H-13 V48 H-9 V34 H-17 V9 H-44 Z" fill="${c}"/><path d="M9 38 V48 H13 V122 H-13 V48 H-9 V38 Z" fill="${lo}"/>`;
+ if(o.port)s+=`<path d="M13 74 H92 V88 H13 Z" fill="${lo}"/><path d="M30 66 H86 V96 H30 Z" fill="none" stroke="#5e400e"/><path d="M44 66 H92 V74 H44 Z M44 88 H92 V96 H44 Z" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".8"/><rect x="92" y="60" width="20" height="42" rx="4" fill="#23282b" stroke="#0c0e10"/>`;
  // stem with its cone and hex socket
  const y=-lift;s+=`<g transform="translate(0 ${maP(y)})"><path d="M-16 -70 H16 V18 L8 38 H-8 L-16 18 Z" fill="url(#rfRod)" stroke="#4c555b" stroke-width="1.2"/>${[...Array(8)].map((_,i)=>`<path d="M-16 ${-62+i*8} L16 ${-58+i*8}" stroke="#59636a" stroke-width="1.2"/>`).join("")}<path d="M-8 -70 H8 V-50 L0 -45 L-8 -50 Z" fill="#23282b"/></g>`;
  // o-ring packing and the open neck
@@ -2537,7 +2580,7 @@ ML.valveCut=(open,o={})=>{const lift=open*44,c=o.col||REF.COL.mix;let s="";
  // hex key in the socket
  if(o.key!==false)s+=`<g transform="translate(0 ${maP(y)})"><path d="M0 -54 V-128 H${o.keyL||78}" fill="none" stroke="#15181a" stroke-width="13" stroke-linejoin="round"/><path d="M0 -54 V-128 H${o.keyL||78}" fill="none" stroke="#59636a" stroke-width="9" stroke-linejoin="round"/><path d="M-2 -56 V-130" stroke="#c9d0d4" stroke-width="2"/></g>`;
  // flare nut and tube to the line set
- s+=`<path d="M-26 122 H26 L30 128 V156 L22 166 H-22 L-30 156 V128 Z" fill="url(#zBrass)" stroke="#5e400e"/><path d="M-10 124 V166 M10 124 V166" stroke="#7a5a18"/><rect x="-15" y="166" width="30" height="30" fill="url(#rfTubeL)" stroke="#5a2a12"/><rect x="-10" y="166" width="20" height="30" fill="${c}"/>`;return s};
+ s+=`<path d="M-26 122 H26 L30 128 V156 L22 166 H-22 L-30 156 V128 Z" fill="url(#zBrass)" stroke="#5e400e"/><path d="M-10 124 V166 M10 124 V166" stroke="#7a5a18"/><rect x="-15" y="166" width="30" height="30" fill="url(#rfTubeL)" stroke="#5a2a12"/><rect x="-10" y="166" width="20" height="30" fill="${lo}"/>`;return s};
 ML.stems=(small,gas,S)=>{const heat=S.mode==="heat",C=REF.COL,tag=(x,f)=>K.lbl(x+42,372,f>=1?"FULLY OPEN":"BARELY OPEN",{a:"start",size:18,fill:f>=1?ML.gn:ML.rd});
  return ML.wrap("out",K.lbl(24,34,"SMALL VALVE",{a:"start",size:20,fill:ML.dk})+K.lbl(372,34,"GAS VALVE",{a:"start",size:20,fill:ML.dk})+`<g transform="translate(180 214) scale(.92)">${ML.valveCut(small,{col:heat?C.liq:C.mix})}</g><g transform="translate(520 214) scale(.92)">${ML.valveCut(gas,{col:heat?C.dis:C.suc,port:1})}</g><path d="M352 20 V400" stroke="#8fa3b0" opacity=".6"/>`+tag(180,small)+tag(520,gas)+K.txt(636,262,"service port",{fill:ML.dk})+K.txt(24,196,"to the unit",{a:"start",fill:ML.dk})+K.txt(372,196,"to the unit",{a:"start",fill:ML.dk}))};
 /* a flare joint from the outside: fitting, nut, copper, insulation pulled back. o.bub = foam growing, o.oil = oil stain */
@@ -2649,7 +2692,7 @@ const fMul=f=>f==="low"?0.7:f==="over"?1.25:1;
 const setCharge=S=>{S.charge=fMul(S.fault)*haveOz(S)/reqOz(S)};
 const fresh=o=>{const S=MS.init(o);S.len=o.len??25;S.add=o.add??0;S.fault=o.fault||"none";setCharge(S);S.hist=[];S.lastH=-1e9;S.zp=[true,true,true,true];return S};
 /* air leaving a head: sensible heat over the airflow (about 360 CFM on high) */
-const supply=(S,R,i)=>{const q=(R.qH||[])[i]||0;if(R.off||!q)return S.tin[i];const c=1.08*360*Math.max(.3,R.fanA);return R.heat?S.tin[i]+q/c:Math.max(R.Te+4,S.tin[i]-.75*q/c)};
+const supply=MSK.supply;
 const sat=(S,P)=>RF.Tsat(S.ref,P,"Pd");
 const cap1=s=>s[0].toUpperCase()+s.slice(1);
 const MODE=S=>S.code?"Stopped: "+S.code:S.defrost?"Defrost":S.Hz>0?cap1((S.test>0?"test run, ":"")+(MS.isHeat(S)?"heating":"cooling")):S.on.some((o,i)=>o&&i<S.heads)?"Starting":[...Array(S.heads)].some((_,i)=>MS.zoneOn(S,i))?"Satisfied":"Off";

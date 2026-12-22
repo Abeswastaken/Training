@@ -46,7 +46,7 @@ const fMul=f=>f==="low"?0.7:f==="over"?1.25:1;
 const setCharge=S=>{S.charge=fMul(S.fault)*haveOz(S)/reqOz(S)};
 const fresh=o=>{const S=MS.init(o);S.len=o.len??25;S.add=o.add??0;S.fault=o.fault||"none";setCharge(S);S.hist=[];S.lastH=-1e9;S.zp=[true,true,true,true];return S};
 /* air leaving a head: sensible heat over the airflow (about 360 CFM on high) */
-const supply=(S,R,i)=>{const q=(R.qH||[])[i]||0;if(R.off||!q)return S.tin[i];const c=1.08*360*Math.max(.3,R.fanA);return R.heat?S.tin[i]+q/c:Math.max(R.Te+4,S.tin[i]-.75*q/c)};
+const supply=MSK.supply;
 const sat=(S,P)=>RF.Tsat(S.ref,P,"Pd");
 const cap1=s=>s[0].toUpperCase()+s.slice(1);
 const MODE=S=>S.code?"Stopped: "+S.code:S.defrost?"Defrost":S.Hz>0?cap1((S.test>0?"test run, ":"")+(MS.isHeat(S)?"heating":"cooling")):S.on.some((o,i)=>o&&i<S.heads)?"Starting":[...Array(S.heads)].some((_,i)=>MS.zoneOn(S,i))?"Satisfied":"Off";

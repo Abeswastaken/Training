@@ -10,7 +10,8 @@ K.arrowDef=(id,col)=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY
 K.arrow=(d,col,w=2.4)=>{const id=K.uid("ar");return K.arrowDef(id,col)+`<path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" marker-end="url(#${id})"/>`};
 /* Keep drawing text readable in both themes. Theme-colored text (light in dark mode) can land on a shape with a fixed light fill, or the reverse,
    and a fluid color that reads well as a pipe is often too pale as words. For each <text>, find what is behind its centre (topmost filled shape, or the page)
-   and, if the contrast is under 4.5 to 1, move the text's own color darker or lighter until it passes. The hue stays, so color still means the same thing. */
+   and, if the contrast is under 4.5 to 1, move the text's own color darker or lighter until it passes. The hue stays, so color still means the same thing.
+   Text with a halo brings its own background, so it only needs a halo that contrasts with it. */
 K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._lg=0;try{
  const rgb=c=>{const m=(c||"").match(/[\d.]+/g);if(!m||m.length<3)return null;if(m.length>3&&+m[3]<0.6)return null;return /^color\(srgb/.test(c)?m.slice(0,3).map(v=>v*255):m.slice(0,3).map(Number)};
  const lin=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},L=a=>.2126*lin(a[0])+.7152*lin(a[1])+.0722*lin(a[2]),lum=c=>{const a=rgb(c);return a&&L(a)};
@@ -24,6 +25,7 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
  const seeThrough=e=>{for(let n=e;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(+cs.opacity<0.6||cs.visibility==="hidden"||cs.display==="none")return true}return false};
  all.forEach((t,i)=>{if(t.tagName!=="text"||t.closest("defs"))return;const r=t.getBoundingClientRect();if(!r.width)return;const cx=r.left+r.width/2,cy=r.top+r.height/2;
   if(t.dataset.lg0!==undefined)t.style.fill=t.dataset.lg0;
+  if(t.classList.contains("lsHalo")){const h=rgb(getComputedStyle(t).fill);if(h)t.style.stroke=L(h)<.3?"#fdfcf8":"#14181a";return}
   let bl=page;for(let k=geo.length-1;k>=0;k--){const [gi,e,gr]=geo[k];if(gi>i||cx<gr.left||cx>gr.right||cy<gr.top||cy>gr.bottom)continue;
    const cs=getComputedStyle(e);if(cs.fill==="none"||+cs.fillOpacity<0.6)continue;let hit=false;try{hit=e.isPointInFill(new DOMPoint(cx,cy).matrixTransform(e.getScreenCTM().inverse()))}catch(_){}
    if(!hit||seeThrough(e))continue;const u=cs.fill.match(/url\(["']?#([^"')]+)/);const l=u?grad(u[1]):lum(cs.fill);if(l==null)continue;bl=l;break}
@@ -90,6 +92,18 @@ K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S
   if(e.target.id==="seeLog"){const R=cfg.model(S);K.LOG.push({S:{...S},R,cells:cfg.log.map(c=>c[1](R,S))});renderLog()}
   if(e.target.id==="seeReset"){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init);upd()}});
  upd();renderLog()}});
+/* See it as a job you work on while time passes. run: {vb, init(start)=>S, step(S,dt): dt in the lesson's own time unit, draw(S), reads(S), note(S), groups(S)=>[[heading, [[key,label,{on,off,blue}], ...]], ...], act(key,S), tap(key,S), speeds:[[label, time units per real second], ...]}
+ S.spd = index into speeds. The state is kept in K.SEE, so goals can check it. Presses are caught on the drawing itself and buttons are only rebuilt when they change, so nothing is lost while it redraws. */
+K.run=run=>({run,mount(el){let S;const q=id=>document.getElementById(id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;K.SEE=S;K.R=S;K.LOG=[]};fresh(K.START);K.START=null;
+ el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${run.tap?" lsTap":""}"><svg id="seeSvg" viewBox="${run.vb||"0 0 720 420"}" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="seeReads"></div></div>
+ <div class="lsSide"><p class="note runN" id="seeNote" aria-live="polite"></p><div class="runG" id="runG"></div><div class="group"><h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div><div class="btns"><button type="button" class="btn" id="seeReset">Start over</button></div></div></div></div>`;
+ let last="",lastR="",lastN="";const upd=()=>{K.paint(q("seeSvg"),run.draw(S));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join("");
+  if(r!==lastR)q("seeReads").innerHTML=lastR=r;if(n!==lastN)q("seeNote").innerHTML=lastN=n;if(g!==last)q("runG").innerHTML=last=g;el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd))};
+ K.seeSet=o=>{fresh(o);upd()};
+ el.addEventListener("click",e=>{const b=e.target.closest("[data-run]"),t=e.target.closest("[data-spd]");if(b)run.act(b.dataset.run,S);else if(t)S.spd=+t.dataset.spd;else if(e.target.id==="seeReset")fresh(S.start);else return;upd()});
+ if(run.tap){let d=null;const sv=q("seeSvg");sv.addEventListener("pointerdown",e=>{const p=e.target.closest("[data-p]");d=p?[p.dataset.p,e.clientX,e.clientY]:null});window.addEventListener("pointerup",e=>{if(d&&Math.hypot(e.clientX-d[1],e.clientY-d[2])<12){run.tap(d[0],S);upd()}d=null});window.addEventListener("pointercancel",()=>{d=null})}
+ let t0=performance.now();setInterval(()=>{const t=performance.now(),dt=Math.min(.5,(t-t0)/1000);t0=t;const v=run.speeds[S.spd][1];if(!v||el.offsetParent===null)return;run.step(S,v*dt);upd()},120);
+ upd()}});
 /* a task done in See it. check(S,R,LOG) returns true, or a string saying what is still wrong.
  "Do it in See it" carries the goal along: a bar over the drawing holds the goal, its Check button and the result.
  start:{...}: how "Do it in See it" sets the controls, for a goal the normal starting state would already meet. */

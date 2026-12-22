@@ -41,14 +41,14 @@ ML.ntc=(T,ohm,o={})=>{const X0=o.X||[40,120],Y0=o.Y||[0,30],nY=(Y0[1]-Y0[0])%6?5
 /* the outdoor unit with its covers off, large. add(G) draws on top, with G(u,v) = place of a unit coordinate */
 ML.odu=(S,R,o={},add)=>{const k=1.62,x0=30,y0=28,G=(u,v)=>[maP(x0+u*k),maP(y0+v*k)];return ML.wrap("out",`<rect y="412" width="720" height="8" fill="#8c9a6a"/><g transform="translate(${x0} ${y0}) scale(${k})">${MA.odu(S,R,o)}</g>`+(add?add(G):""))};
 /* a service valve cut in half: stem, seat, side pipe to the unit, flare to the line set below. open 0 to 1 */
-ML.valveCut=(open,o={})=>{const lift=open*44,c=o.col||REF.COL.mix;let s="";
+ML.valveCut=(open,o={})=>{const lift=open*44,c=o.col||REF.COL.mix,lo=o.low||c;let s="";
  // side pipe to the unit
  s+=`<path d="M-150 -14 H-40 V14 H-150 Z" fill="url(#zCuH)" stroke="#5a2a12"/><rect x="-150" y="-9" width="116" height="18" fill="${c}"/>`;
  // body
  s+=`<path d="M-44 -92 H44 V70 H30 V122 H-30 V70 H-44 Z" fill="url(#rfBody)" stroke="#5e400e" stroke-width="1.6"/><path d="M-36 -86 H36 V64 H22 V116 H-22 V64 H-36 Z" fill="url(#rfCut)"/>`;
  // passages: chamber, seat, outlet
- s+=`<path d="M-44 -9 H-17 V-84 H17 V34 H9 V48 H13 V122 H-13 V48 H-9 V34 H-17 V9 H-44 Z" fill="${c}"/>`;
- if(o.port)s+=`<path d="M13 74 H92 V88 H13 Z" fill="${c}"/><path d="M30 66 H86 V96 H30 Z" fill="none" stroke="#5e400e"/><path d="M44 66 H92 V74 H44 Z M44 88 H92 V96 H44 Z" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".8"/><rect x="92" y="60" width="20" height="42" rx="4" fill="#23282b" stroke="#0c0e10"/>`;
+ s+=`<path d="M-44 -9 H-17 V-84 H17 V34 H9 V48 H13 V122 H-13 V48 H-9 V34 H-17 V9 H-44 Z" fill="${c}"/><path d="M9 38 V48 H13 V122 H-13 V48 H-9 V38 Z" fill="${lo}"/>`;
+ if(o.port)s+=`<path d="M13 74 H92 V88 H13 Z" fill="${lo}"/><path d="M30 66 H86 V96 H30 Z" fill="none" stroke="#5e400e"/><path d="M44 66 H92 V74 H44 Z M44 88 H92 V96 H44 Z" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".8"/><rect x="92" y="60" width="20" height="42" rx="4" fill="#23282b" stroke="#0c0e10"/>`;
  // stem with its cone and hex socket
  const y=-lift;s+=`<g transform="translate(0 ${maP(y)})"><path d="M-16 -70 H16 V18 L8 38 H-8 L-16 18 Z" fill="url(#rfRod)" stroke="#4c555b" stroke-width="1.2"/>${[...Array(8)].map((_,i)=>`<path d="M-16 ${-62+i*8} L16 ${-58+i*8}" stroke="#59636a" stroke-width="1.2"/>`).join("")}<path d="M-8 -70 H8 V-50 L0 -45 L-8 -50 Z" fill="#23282b"/></g>`;
  // o-ring packing and the open neck
@@ -56,7 +56,7 @@ ML.valveCut=(open,o={})=>{const lift=open*44,c=o.col||REF.COL.mix;let s="";
  // hex key in the socket
  if(o.key!==false)s+=`<g transform="translate(0 ${maP(y)})"><path d="M0 -54 V-128 H${o.keyL||78}" fill="none" stroke="#15181a" stroke-width="13" stroke-linejoin="round"/><path d="M0 -54 V-128 H${o.keyL||78}" fill="none" stroke="#59636a" stroke-width="9" stroke-linejoin="round"/><path d="M-2 -56 V-130" stroke="#c9d0d4" stroke-width="2"/></g>`;
  // flare nut and tube to the line set
- s+=`<path d="M-26 122 H26 L30 128 V156 L22 166 H-22 L-30 156 V128 Z" fill="url(#zBrass)" stroke="#5e400e"/><path d="M-10 124 V166 M10 124 V166" stroke="#7a5a18"/><rect x="-15" y="166" width="30" height="30" fill="url(#rfTubeL)" stroke="#5a2a12"/><rect x="-10" y="166" width="20" height="30" fill="${c}"/>`;return s};
+ s+=`<path d="M-26 122 H26 L30 128 V156 L22 166 H-22 L-30 156 V128 Z" fill="url(#zBrass)" stroke="#5e400e"/><path d="M-10 124 V166 M10 124 V166" stroke="#7a5a18"/><rect x="-15" y="166" width="30" height="30" fill="url(#rfTubeL)" stroke="#5a2a12"/><rect x="-10" y="166" width="20" height="30" fill="${lo}"/>`;return s};
 ML.stems=(small,gas,S)=>{const heat=S.mode==="heat",C=REF.COL,tag=(x,f)=>K.lbl(x+42,372,f>=1?"FULLY OPEN":"BARELY OPEN",{a:"start",size:18,fill:f>=1?ML.gn:ML.rd});
  return ML.wrap("out",K.lbl(24,34,"SMALL VALVE",{a:"start",size:20,fill:ML.dk})+K.lbl(372,34,"GAS VALVE",{a:"start",size:20,fill:ML.dk})+`<g transform="translate(180 214) scale(.92)">${ML.valveCut(small,{col:heat?C.liq:C.mix})}</g><g transform="translate(520 214) scale(.92)">${ML.valveCut(gas,{col:heat?C.dis:C.suc,port:1})}</g><path d="M352 20 V400" stroke="#8fa3b0" opacity=".6"/>`+tag(180,small)+tag(520,gas)+K.txt(636,262,"service port",{fill:ML.dk})+K.txt(24,196,"to the unit",{a:"start",fill:ML.dk})+K.txt(372,196,"to the unit",{a:"start",fill:ML.dk}))};
 /* a flare joint from the outside: fitting, nut, copper, insulation pulled back. o.bub = foam growing, o.oil = oil stain */
