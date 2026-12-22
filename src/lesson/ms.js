@@ -14,9 +14,14 @@ MS.CODES={E1:"Room sensor open or shorted",E2:"Indoor coil sensor open or shorte
 MS.ZN=["A","B","C","D"];
 MS.TEST=60;   // Hz the test run locks at
 MS.init=(o={})=>{const n=o.heads||1;return {mode:o.mode||"cool",tout:o.tout??95,heads:n,sp:Array(4).fill(o.sp??74),tin:Array(4).fill(o.tin??80),on:Array(4).fill(true),pwr:true,fan:o.fan||"auto",hyper:!!o.hyper,ref:o.ref||"R-410A",
- fault:o.fault||"none",charge:o.fault==="low"?0.7:o.fault==="over"?1.25:1,frost:0,ice:0,defrost:0,pan:0,t:0,Hz:0,I:0,code:null,lock:0,shHi:0,run:0,try:0,test:0}};
+ rh:o.rh??85,ua:o.ua??250,fault:o.fault||"none",charge:o.fault==="low"?0.7:o.fault==="over"?1.25:1,frost:0,ice:0,defrost:0,clr:0,hold:0,cold:0,pan:0,t:0,Hz:0,I:0,code:null,lock:0,shHi:0,run:0,try:0,test:0}};
 /* each head has its own remote: S.zp[i]===false = that head is switched off */
 MS.zoneOn=(S,i)=>S.pwr!==false&&!(S.zp&&S.zp[i]===false);
+/* water a pound of air can hold at T °F (over ice below freezing). Frost grows on the difference between the air and the coil */
+MS.wsat=T=>{const c=(T-32)/1.8,e=c<0?6.1115*Math.exp((23.036-c/333.7)*c/(279.82+c)):6.1121*Math.exp((18.678-c/234.5)*c/(257.14+c));return .62198*e/(1013.25-e)};
+/* frost added per hour (1 = coil packed solid). Nothing when the coil is above freezing or the air is dry enough */
+MS.frostRate=(S,Te)=>Te+1>=32?0:Math.max(0,800*((S.rh??85)/100*MS.wsat(S.tout)-MS.wsat(Te+1)));
+MS.DF={at:.7,end:55,max:900,wait:35};   // defrost: frost that starts it, coil sensor °F that ends it, time limit s, compressor pause while the valve shifts s
 const msFanF=f=>({low:0.62,med:0.82,high:1,auto:1}[f]||1);
 /* is the refrigerant side running as a heater right now? (not in defrost, and not with the reversing valve stuck) */
 MS.isHeat=S=>S.mode==="heat"&&!S.defrost&&S.fault!=="rv";
@@ -25,9 +30,9 @@ MS.solve=S=>{const n=S.ref,heat=MS.isHeat(S),act=[];for(let i=0;i<S.heads;i++)if
  const disp=0.0185*(1+(S.heads-1)*0.35),f=S.fault,c=S.charge;
  const fanA=(S.fan==="auto"?Math.min(1,0.6+S.Hz/150):msFanF(S.fan))*(f==="dirtyIn"?0.55:1);
  const UAh=430*Math.pow(fanA,0.6)*(f==="dirtyIn"?0.72:1)*(1-0.6*(S.ice||0));
- const crossed=f==="cross"&&S.heads>1;
+ /* S.map[i] = the head that gets the refrigerant when zone i calls */const map=S.heads>1?S.map||(f==="cross"?[1,0,2,3]:null):null,crossed=!!map&&map.some((v,i)=>v!==i);
  // indoor coils that actually get refrigerant
- const fed=act.map(i=>crossed&&i<2?1-i:i);const UAin=UAh*Math.max(1,fed.length)*(S.defrost?0.4:1);
+ const fed=act.map(i=>map?map[i]:i);const UAin=UAh*Math.max(1,fed.length)*(S.defrost?0.4:1);
  const Tin=fed.length?fed.reduce((a,i)=>a+S.tin[i],0)/fed.length:S.tin[0];
  const UAout=1000*(1+(S.heads-1)*0.35)*(f==="dirtyOut"?0.45:f==="ofan"?0.1:1)*(1-0.55*S.frost)*Math.max(0.55,Math.min(1,0.5+S.Hz/120));
  const R={act,fed,crossed,Hz:S.Hz,UAin,UAout,Tin,fanA,heat};
@@ -53,11 +58,13 @@ MS.solve=S=>{const n=S.ref,heat=MS.isHeat(S),act=[];for(let i=0;i<S.heads;i++)if
  return R};
 /* pressure with the unit off and everything at temperature T (psia). Air adds its own pressure on top of the refrigerant's */
 MS.static=(S,T)=>RF.at(S.ref,Math.max(RF.Tmin(S.ref)+3,Math.min(RF.Tmax(S.ref)-3,T)),"Pd")+(S.fault==="air"?34:0);
+/* the outdoor coil sensor in defrost: melting ice holds it just above 32°F, then it climbs fast */
+MS.dfCoil=S=>S.frost>0?33+3*(1-S.frost/MS.DF.at):Math.min(60,36+S.clr*.22);
 /* what the board is telling the EEV to do (it can't see a stuck valve) */
 MS.eevCmd=(S,R)=>R.off?0:S.fault==="eevC"?480:S.fault==="eevO"?Math.max(20,R.req*0.3):R.steps;
 MS.sense=(S,R)=>{const f=S.fault,heat=MS.isHeat(S);// indoor coil sensor on each head: cold (or hot) only on the heads that actually get refrigerant
  const coilH=S.tin.map((t,i)=>f==="thermCoil"&&i===0?null:R.off||!((R.fed||[]).includes(i)||S.defrost&&i<S.heads)?t:heat?R.Tc-6:R.Te+3);
- return {room:S.tin.map(t=>t-(f==="thermRoom"?6:0)),coilH,coilIn:coilH[0],coilOut:R.off?S.tout:heat?R.Te+2:R.Tc-6,dis:R.off?S.tout:R.T2,amb:S.tout,
+ return {room:S.tin.map(t=>t-(f==="thermRoom"?6:0)),coilH,coilIn:coilH[0],coilOut:S.defrost>MS.DF.wait?MS.dfCoil(S):R.off?S.tout:heat?R.Te+2:R.Tc-6,dis:R.off?S.tout:R.T2,amb:S.tout,
  port:heat?R.Pd:R.Ps,portSide:heat?"head (gas line is the discharge in heating)":"suction"}};
 /* one tick of dt sim seconds */
 MS.step=(S,dt)=>{const f=S.fault,heat=S.mode==="heat";S.t+=dt;
@@ -72,14 +79,14 @@ MS.step=(S,dt)=>{const f=S.fault,heat=S.mode==="heat";S.t+=dt;
  if((f==="ipm"||f==="comp")&&any){S.try+=dt;if(S.try>20)code="P3"}
  if(S.lock>0){S.lock-=dt;code=S.code||"E4"}
  // defrost
- if(S.defrost>0){S.defrost-=dt;S.frost=Math.max(0,S.frost-dt/240);if(S.defrost<=0){S.defrost=0}}
+ if(S.defrost>0){S.defrost+=dt;if(S.defrost>MS.DF.wait+20){if(S.frost>0)S.frost=Math.max(0,S.frost-dt/240);else S.clr+=dt}if(S.clr>0&&MS.dfCoil(S)>=MS.DF.end||S.defrost>=MS.DF.max){S.defrost=0;S.clr=0;S.cold=0;S.hold=MS.DF.wait;S.dfn=(S.dfn||0)+1}}else if(S.hold>0)S.hold=Math.max(0,S.hold-dt);
  let target=0;const mx=S.hyper?130:100,mn=10;
  if(!code&&f!=="ipm"&&f!=="comp"&&(any||S.defrost)){const err=Math.max(...S.on.map((o,i)=>o&&i<S.heads?(heat?S.sp[i]-sens[i]:sens[i]-S.sp[i]):-9));
-  const raw=30+30*err+S.I;if(!S.test&&Math.abs(err)<1.5&&!((raw>=mx&&err>0)||(raw<=mn&&err<0)))S.I=Math.max(-25,Math.min(70,S.I+err*dt/60*0.4));
-  target=S.defrost?70:S.test>0?MS.TEST:Math.max(mn,Math.min(mx,30+30*err+S.I));if(S.run<180&&!S.defrost)target=Math.min(target,40);S.run+=dt}else{S.run=0}
- const rate=dt*1.0;S.Hz+=Math.max(-rate,Math.min(rate,target-S.Hz));if(target===0&&S.Hz<10)S.Hz=0;
+  const raw=30+30*err+S.I;if(!S.test&&Math.abs(err)<1.5&&!((raw>=mx&&err>0)||(raw<=mn&&err<0)))S.I=Math.max(-25,Math.min(70,S.I+err*dt/60*(S.ki??0.4)));
+  target=S.defrost?(S.defrost<MS.DF.wait?0:70):S.hold>0?0:S.test>0?MS.TEST:Math.max(mn,Math.min(mx,30+30*err+S.I));if(S.run<180&&!S.defrost)target=Math.min(target,40);S.run+=dt}else{S.run=0}
+ const rate=dt*(target===0?4:1);S.Hz+=Math.max(-rate,Math.min(rate,target-S.Hz));if(target===0&&S.Hz<10)S.Hz=0;
  const R=MS.solve(S);
- if(heat&&!S.defrost&&S.Hz>0&&R.heat){const Tcoil=R.Te;if(Tcoil<30&&S.tout<42)S.frost=Math.min(1,S.frost+dt/3600*1.4*Math.max(0.2,Math.min(1,(S.tout+5)/40)));if(S.frost>0.7){S.defrost=300}}
+ if(heat&&!S.defrost&&S.Hz>0&&R.heat){const Tcoil=R.Te;S.frost=Math.min(1,S.frost+dt/3600*MS.frostRate(S,Tcoil));if(Tcoil+2<=26)S.cold+=dt;if(S.frost>MS.DF.at||S.cold>14400){S.defrost=1;S.clr=0}}
  // ice on the indoor coil: grows below freezing in cooling, melts when the coil is warmer
  if(!R.heat&&!S.defrost&&S.Hz>0&&R.Te<31)S.ice=Math.min(1,S.ice+dt/3600*1.6*Math.min(1,(31-R.Te)/10));else S.ice=Math.max(0,S.ice-dt/1500);
  const trip=(c,sec)=>{S.lock=sec;S.code=c};
@@ -90,5 +97,5 @@ MS.step=(S,dt)=>{const f=S.fault,heat=S.mode==="heat";S.t+=dt;
  if(!R.heat&&!S.defrost&&R.Q>0&&R.Te<55){const pints=R.Q/12000*dt/3600*1.2;if(f==="drain")S.pan=Math.min(1.2,S.pan+pints/0.7)}
  S.code=code||(S.lock>0?S.code:null);
  // rooms: envelope load plus what the head moves
- for(let i=0;i<S.heads;i++){const load=250*(S.tout-S.tin[i])+(heat?600:1200);const q=R.heat?R.qH[i]:-R.qH[i];S.tin[i]+=(load+q)*dt/3600/1300}
+ for(let i=0;i<S.heads;i++){const load=(S.ua??250)*(S.tout-S.tin[i])+(heat?600:1200);const q=(R.heat?R.qH[i]:-R.qH[i])*(MS.zoneOn(S,i)?1:.2);S.tin[i]+=(load+q)*dt/3600/1300}
  S.R=R;return R};

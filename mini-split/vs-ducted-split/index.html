@@ -377,7 +377,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .lsPrac{align-self:flex-start;font-size:15px;color:var(--cold-t);padding:4px 2px}
 /* goal bar in See it: over the drawing on a wide screen, pinned to the bottom on a phone */
 .lsGoal{order:-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--paper);border:1px solid var(--brass);border-left-width:5px;border-radius:8px;padding:10px 14px}
-.lsGoalT b{font:600 16px var(--display);letter-spacing:.05em;text-transform:uppercase}.lsGoalT p{margin:2px 0 0;font-size:14.5px;line-height:1.4}
+.lsGoalT b{font:600 16px var(--display);letter-spacing:.05em;text-transform:uppercase}.lsGoalT p{margin:2px 0 0;font-size:14.5px;line-height:1.4}.lsGoalT p b{font:inherit;font-weight:700;letter-spacing:0;text-transform:none}
 .lsGoal .kgr{grid-column:1/-1;margin:0}.lsGoal .kgr:empty{display:none}.lsGoal .btns{margin:0;flex-wrap:nowrap}
 @media (max-width:760px){.lsGoal{order:0;position:sticky;bottom:6px;z-index:4;grid-template-columns:1fr;padding:8px 10px;box-shadow:0 2px 14px rgba(0,0,0,.3)}.lsGoalT p{font-size:13.5px}.lsGoal .kgr{order:-1;font-size:13.5px}}
 .lsRes.mid{background:color-mix(in srgb,var(--warn) 16%,transparent);border-left:4px solid var(--warn)}.lsRes a{color:var(--cold-t)}
@@ -1531,19 +1531,21 @@ K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S
   if(e.target.id==="seeLog"){const R=cfg.model(S);K.LOG.push({S:{...S},R,cells:cfg.log.map(c=>c[1](R,S))});renderLog()}
   if(e.target.id==="seeReset"){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init);upd()}});
  upd();renderLog()}});
-/* See it as a job you work on while time passes. run: {vb, init(start)=>S, step(S,dt): dt in the lesson's own time unit, draw(S), reads(S), note(S), groups(S)=>[[heading, [[key,label,{on,off,blue}], ...]], ...], act(key,S), tap(key,S), speeds:[[label, time units per real second], ...]}
+/* See it as a job you work on while time passes. run: {vb, init(start)=>S, step(S,dt): dt in the lesson's own time unit, draw(S), reads(S), note(S), groups(S)=>[[heading, [[key,label,{on,off,blue}], ...]], ...], act(key,S), tap(key,S), sliders:[slider rows, bound to S[key]], set(key,S): after a slider moved, speeds:[[label, time units per real second], ...], every: least ms between two drawings}
  S.spd = index into speeds. The state is kept in K.SEE, so goals can check it. Presses are caught on the drawing itself and buttons are only rebuilt when they change, so nothing is lost while it redraws. */
-K.run=run=>({run,mount(el){let S;const q=id=>document.getElementById(id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;K.SEE=S;K.R=S;K.LOG=[]};fresh(K.START);K.START=null;
+K.run=run=>({run,mount(el){let S;const q=id=>document.getElementById(id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;K.SEE=S;K.R=S;K.LOG=[]};fresh(K.START);K.START=null;window.__see=()=>S;
  el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${run.tap?" lsTap":""}"><svg id="seeSvg" viewBox="${run.vb||"0 0 720 420"}" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="seeReads"></div></div>
- <div class="lsSide"><p class="note runN" id="seeNote" aria-live="polite"></p><div class="runG" id="runG"></div><div class="group"><h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div><div class="btns"><button type="button" class="btn" id="seeReset">Start over</button></div></div></div></div>`;
- let last="",lastR="",lastN="";const upd=()=>{K.paint(q("seeSvg"),run.draw(S));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join("");
+ <div class="lsSide"><p class="note runN" id="seeNote" aria-live="polite"></p>${run.sliders?`<div class="group" id="runS"><h3>${run.sliderT||"Change it"}</h3>${run.sliders.map(r=>K.ctlRow(r,"rn")).join("")}</div>`:""}<div class="runG" id="runG"></div><div class="group"><h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div><div class="btns"><button type="button" class="btn" id="seeReset">Start over</button></div></div></div></div>`;
+ let last="",lastR="",lastN="",seen=0;const upd=()=>{seen=performance.now();K.paint(q("seeSvg"),run.draw(S));(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=f?f(S[k]):S[k];if(o.textContent!==String(t))o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll("#runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join("");
   if(r!==lastR)q("seeReads").innerHTML=lastR=r;if(n!==lastN)q("seeNote").innerHTML=lastN=n;if(g!==last)q("runG").innerHTML=last=g;el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd))};
  K.seeSet=o=>{fresh(o);upd()};
- el.addEventListener("click",e=>{const b=e.target.closest("[data-run]"),t=e.target.closest("[data-spd]");if(b)run.act(b.dataset.run,S);else if(t)S.spd=+t.dataset.spd;else if(e.target.id==="seeReset")fresh(S.start);else return;upd()});
+ const slid=(k,v)=>{S[k]=+v;if(run.set)run.set(k,S);upd()};el.addEventListener("input",e=>{if(e.target.dataset.se)slid(e.target.dataset.se,e.target.value)});
+ el.addEventListener("click",e=>{const b=e.target.closest("[data-run]"),t=e.target.closest("[data-spd]"),v=e.target.closest("#runS [data-sev]");if(v)return slid(v.dataset.sev,v.dataset.v);if(b)run.act(b.dataset.run,S);else if(t)S.spd=+t.dataset.spd;else if(e.target.id==="seeReset")fresh(S.start);else return;upd()});
  if(run.tap){let d=null;const sv=q("seeSvg");sv.addEventListener("pointerdown",e=>{const p=e.target.closest("[data-p]");d=p?[p.dataset.p,e.clientX,e.clientY]:null});window.addEventListener("pointerup",e=>{if(d&&Math.hypot(e.clientX-d[1],e.clientY-d[2])<12){run.tap(d[0],S);upd()}d=null});window.addEventListener("pointercancel",()=>{d=null})}
- let t0=performance.now();setInterval(()=>{const t=performance.now(),dt=Math.min(.5,(t-t0)/1000);t0=t;const v=run.speeds[S.spd][1];if(!v||el.offsetParent===null)return;run.step(S,v*dt);upd()},120);
+ let t0=performance.now();setInterval(()=>{const t=performance.now(),dt=Math.min(.5,(t-t0)/1000);t0=t;const v=run.speeds[S.spd][1];if(!v||el.offsetParent===null)return;run.step(S,v*dt);if(t-seen>=(run.every||0))upd()},120);
  upd()}});
 /* a task done in See it. check(S,R,LOG) returns true, or a string saying what is still wrong.
+ way(S), for a goal in a K.run panel: the next button, [slider, value] or "tap:part" on the way to the goal, or null to wait. Only the site's own test uses it.
  "Do it in See it" carries the goal along: a bar over the drawing holds the goal, its Check button and the result.
  start:{...}: how "Do it in See it" sets the controls, for a goal the normal starting state would already meet. */
 K.goalRun=(o,p)=>{if(!K.SEE){p.className="kgr lsRes no";p.textContent="Open See it first and set it up there.";return false}
@@ -2129,9 +2131,14 @@ MS.CODES={E1:"Room sensor open or shorted",E2:"Indoor coil sensor open or shorte
 MS.ZN=["A","B","C","D"];
 MS.TEST=60;   // Hz the test run locks at
 MS.init=(o={})=>{const n=o.heads||1;return {mode:o.mode||"cool",tout:o.tout??95,heads:n,sp:Array(4).fill(o.sp??74),tin:Array(4).fill(o.tin??80),on:Array(4).fill(true),pwr:true,fan:o.fan||"auto",hyper:!!o.hyper,ref:o.ref||"R-410A",
- fault:o.fault||"none",charge:o.fault==="low"?0.7:o.fault==="over"?1.25:1,frost:0,ice:0,defrost:0,pan:0,t:0,Hz:0,I:0,code:null,lock:0,shHi:0,run:0,try:0,test:0}};
+ rh:o.rh??85,ua:o.ua??250,fault:o.fault||"none",charge:o.fault==="low"?0.7:o.fault==="over"?1.25:1,frost:0,ice:0,defrost:0,clr:0,hold:0,cold:0,pan:0,t:0,Hz:0,I:0,code:null,lock:0,shHi:0,run:0,try:0,test:0}};
 /* each head has its own remote: S.zp[i]===false = that head is switched off */
 MS.zoneOn=(S,i)=>S.pwr!==false&&!(S.zp&&S.zp[i]===false);
+/* water a pound of air can hold at T °F (over ice below freezing). Frost grows on the difference between the air and the coil */
+MS.wsat=T=>{const c=(T-32)/1.8,e=c<0?6.1115*Math.exp((23.036-c/333.7)*c/(279.82+c)):6.1121*Math.exp((18.678-c/234.5)*c/(257.14+c));return .62198*e/(1013.25-e)};
+/* frost added per hour (1 = coil packed solid). Nothing when the coil is above freezing or the air is dry enough */
+MS.frostRate=(S,Te)=>Te+1>=32?0:Math.max(0,800*((S.rh??85)/100*MS.wsat(S.tout)-MS.wsat(Te+1)));
+MS.DF={at:.7,end:55,max:900,wait:35};   // defrost: frost that starts it, coil sensor °F that ends it, time limit s, compressor pause while the valve shifts s
 const msFanF=f=>({low:0.62,med:0.82,high:1,auto:1}[f]||1);
 /* is the refrigerant side running as a heater right now? (not in defrost, and not with the reversing valve stuck) */
 MS.isHeat=S=>S.mode==="heat"&&!S.defrost&&S.fault!=="rv";
@@ -2140,9 +2147,9 @@ MS.solve=S=>{const n=S.ref,heat=MS.isHeat(S),act=[];for(let i=0;i<S.heads;i++)if
  const disp=0.0185*(1+(S.heads-1)*0.35),f=S.fault,c=S.charge;
  const fanA=(S.fan==="auto"?Math.min(1,0.6+S.Hz/150):msFanF(S.fan))*(f==="dirtyIn"?0.55:1);
  const UAh=430*Math.pow(fanA,0.6)*(f==="dirtyIn"?0.72:1)*(1-0.6*(S.ice||0));
- const crossed=f==="cross"&&S.heads>1;
+ /* S.map[i] = the head that gets the refrigerant when zone i calls */const map=S.heads>1?S.map||(f==="cross"?[1,0,2,3]:null):null,crossed=!!map&&map.some((v,i)=>v!==i);
  // indoor coils that actually get refrigerant
- const fed=act.map(i=>crossed&&i<2?1-i:i);const UAin=UAh*Math.max(1,fed.length)*(S.defrost?0.4:1);
+ const fed=act.map(i=>map?map[i]:i);const UAin=UAh*Math.max(1,fed.length)*(S.defrost?0.4:1);
  const Tin=fed.length?fed.reduce((a,i)=>a+S.tin[i],0)/fed.length:S.tin[0];
  const UAout=1000*(1+(S.heads-1)*0.35)*(f==="dirtyOut"?0.45:f==="ofan"?0.1:1)*(1-0.55*S.frost)*Math.max(0.55,Math.min(1,0.5+S.Hz/120));
  const R={act,fed,crossed,Hz:S.Hz,UAin,UAout,Tin,fanA,heat};
@@ -2168,11 +2175,13 @@ MS.solve=S=>{const n=S.ref,heat=MS.isHeat(S),act=[];for(let i=0;i<S.heads;i++)if
  return R};
 /* pressure with the unit off and everything at temperature T (psia). Air adds its own pressure on top of the refrigerant's */
 MS.static=(S,T)=>RF.at(S.ref,Math.max(RF.Tmin(S.ref)+3,Math.min(RF.Tmax(S.ref)-3,T)),"Pd")+(S.fault==="air"?34:0);
+/* the outdoor coil sensor in defrost: melting ice holds it just above 32°F, then it climbs fast */
+MS.dfCoil=S=>S.frost>0?33+3*(1-S.frost/MS.DF.at):Math.min(60,36+S.clr*.22);
 /* what the board is telling the EEV to do (it can't see a stuck valve) */
 MS.eevCmd=(S,R)=>R.off?0:S.fault==="eevC"?480:S.fault==="eevO"?Math.max(20,R.req*0.3):R.steps;
 MS.sense=(S,R)=>{const f=S.fault,heat=MS.isHeat(S);// indoor coil sensor on each head: cold (or hot) only on the heads that actually get refrigerant
  const coilH=S.tin.map((t,i)=>f==="thermCoil"&&i===0?null:R.off||!((R.fed||[]).includes(i)||S.defrost&&i<S.heads)?t:heat?R.Tc-6:R.Te+3);
- return {room:S.tin.map(t=>t-(f==="thermRoom"?6:0)),coilH,coilIn:coilH[0],coilOut:R.off?S.tout:heat?R.Te+2:R.Tc-6,dis:R.off?S.tout:R.T2,amb:S.tout,
+ return {room:S.tin.map(t=>t-(f==="thermRoom"?6:0)),coilH,coilIn:coilH[0],coilOut:S.defrost>MS.DF.wait?MS.dfCoil(S):R.off?S.tout:heat?R.Te+2:R.Tc-6,dis:R.off?S.tout:R.T2,amb:S.tout,
  port:heat?R.Pd:R.Ps,portSide:heat?"head (gas line is the discharge in heating)":"suction"}};
 /* one tick of dt sim seconds */
 MS.step=(S,dt)=>{const f=S.fault,heat=S.mode==="heat";S.t+=dt;
@@ -2187,14 +2196,14 @@ MS.step=(S,dt)=>{const f=S.fault,heat=S.mode==="heat";S.t+=dt;
  if((f==="ipm"||f==="comp")&&any){S.try+=dt;if(S.try>20)code="P3"}
  if(S.lock>0){S.lock-=dt;code=S.code||"E4"}
  // defrost
- if(S.defrost>0){S.defrost-=dt;S.frost=Math.max(0,S.frost-dt/240);if(S.defrost<=0){S.defrost=0}}
+ if(S.defrost>0){S.defrost+=dt;if(S.defrost>MS.DF.wait+20){if(S.frost>0)S.frost=Math.max(0,S.frost-dt/240);else S.clr+=dt}if(S.clr>0&&MS.dfCoil(S)>=MS.DF.end||S.defrost>=MS.DF.max){S.defrost=0;S.clr=0;S.cold=0;S.hold=MS.DF.wait;S.dfn=(S.dfn||0)+1}}else if(S.hold>0)S.hold=Math.max(0,S.hold-dt);
  let target=0;const mx=S.hyper?130:100,mn=10;
  if(!code&&f!=="ipm"&&f!=="comp"&&(any||S.defrost)){const err=Math.max(...S.on.map((o,i)=>o&&i<S.heads?(heat?S.sp[i]-sens[i]:sens[i]-S.sp[i]):-9));
-  const raw=30+30*err+S.I;if(!S.test&&Math.abs(err)<1.5&&!((raw>=mx&&err>0)||(raw<=mn&&err<0)))S.I=Math.max(-25,Math.min(70,S.I+err*dt/60*0.4));
-  target=S.defrost?70:S.test>0?MS.TEST:Math.max(mn,Math.min(mx,30+30*err+S.I));if(S.run<180&&!S.defrost)target=Math.min(target,40);S.run+=dt}else{S.run=0}
- const rate=dt*1.0;S.Hz+=Math.max(-rate,Math.min(rate,target-S.Hz));if(target===0&&S.Hz<10)S.Hz=0;
+  const raw=30+30*err+S.I;if(!S.test&&Math.abs(err)<1.5&&!((raw>=mx&&err>0)||(raw<=mn&&err<0)))S.I=Math.max(-25,Math.min(70,S.I+err*dt/60*(S.ki??0.4)));
+  target=S.defrost?(S.defrost<MS.DF.wait?0:70):S.hold>0?0:S.test>0?MS.TEST:Math.max(mn,Math.min(mx,30+30*err+S.I));if(S.run<180&&!S.defrost)target=Math.min(target,40);S.run+=dt}else{S.run=0}
+ const rate=dt*(target===0?4:1);S.Hz+=Math.max(-rate,Math.min(rate,target-S.Hz));if(target===0&&S.Hz<10)S.Hz=0;
  const R=MS.solve(S);
- if(heat&&!S.defrost&&S.Hz>0&&R.heat){const Tcoil=R.Te;if(Tcoil<30&&S.tout<42)S.frost=Math.min(1,S.frost+dt/3600*1.4*Math.max(0.2,Math.min(1,(S.tout+5)/40)));if(S.frost>0.7){S.defrost=300}}
+ if(heat&&!S.defrost&&S.Hz>0&&R.heat){const Tcoil=R.Te;S.frost=Math.min(1,S.frost+dt/3600*MS.frostRate(S,Tcoil));if(Tcoil+2<=26)S.cold+=dt;if(S.frost>MS.DF.at||S.cold>14400){S.defrost=1;S.clr=0}}
  // ice on the indoor coil: grows below freezing in cooling, melts when the coil is warmer
  if(!R.heat&&!S.defrost&&S.Hz>0&&R.Te<31)S.ice=Math.min(1,S.ice+dt/3600*1.6*Math.min(1,(31-R.Te)/10));else S.ice=Math.max(0,S.ice-dt/1500);
  const trip=(c,sec)=>{S.lock=sec;S.code=c};
@@ -2205,7 +2214,7 @@ MS.step=(S,dt)=>{const f=S.fault,heat=S.mode==="heat";S.t+=dt;
  if(!R.heat&&!S.defrost&&R.Q>0&&R.Te<55){const pints=R.Q/12000*dt/3600*1.2;if(f==="drain")S.pan=Math.min(1.2,S.pan+pints/0.7)}
  S.code=code||(S.lock>0?S.code:null);
  // rooms: envelope load plus what the head moves
- for(let i=0;i<S.heads;i++){const load=250*(S.tout-S.tin[i])+(heat?600:1200);const q=R.heat?R.qH[i]:-R.qH[i];S.tin[i]+=(load+q)*dt/3600/1300}
+ for(let i=0;i<S.heads;i++){const load=(S.ua??250)*(S.tout-S.tin[i])+(heat?600:1200);const q=(R.heat?R.qH[i]:-R.qH[i])*(MS.zoneOn(S,i)?1:.2);S.tin[i]+=(load+q)*dt/3600/1300}
  S.R=R;return R};
 
 /* ============ Mini-split lesson helpers (on top of MS and RF) ============ */
@@ -2214,7 +2223,7 @@ MSK.ZONES=["A","B","C","D"];
 /* a steady snapshot at a fixed compressor speed */
 MSK.at=o=>{const S=MS.init(o);S.fault=o.fault||"none";S.charge=o.charge??(S.fault==="low"?0.7:S.fault==="over"?1.25:1);
  S.Hz=o.Hz??50;S.on=S.on.map((_,i)=>o.on?!!o.on[i]:i<S.heads);if(o.tin!=null)S.tin=S.tin.map(()=>o.tin);if(o.sp!=null)S.sp=S.sp.map(()=>o.sp);
- if(o.frost)S.frost=o.frost;if(o.defrost)S.defrost=o.defrost;if(o.code)S.code=o.code;const R=MS.solve(S);S.R=R;return {S,R}};
+ if(o.frost)S.frost=o.frost;if(o.defrost)S.defrost=o.defrost;if(o.code)S.code=o.code;if(o.map)S.map=o.map;if(o.zp)S.zp=o.zp;const R=MS.solve(S);S.R=R;return {S,R}};
 MSK.cap=(S,R)=>R.off?0:S.mode==="heat"&&!S.defrost?R.Q+R.W:R.Q;
 MSK.maxHz=o=>o.hyper?130:100;
 /* air leaving head i, °F */
@@ -2372,10 +2381,12 @@ MA.odu=(S,R,o={})=>{const C=REF.COL,run=S.Hz>0&&!R.off,heat=S.mode==="heat"&&!S.
  s+=`<rect x="-3" y="${H-7}" width="${W+6}" height="11" rx="2" fill="url(#zSteelH)" stroke="#5f686d"/><rect x="0" y="0" width="7" height="${H-6}" fill="url(#zSteel)" stroke="#7d868c" stroke-width=".7"/><rect x="${W-7}" y="0" width="7" height="${H-6}" fill="url(#zSteel)" stroke="#7d868c" stroke-width=".7"/><rect x="22" y="${H+4}" width="34" height="7" rx="1.5" fill="#23282b"/><rect x="${W-60}" y="${H+4}" width="34" height="7" rx="1.5" fill="#23282b"/>`;
  if(o.panHeat)s+=`<rect x="12" y="${H-10}" width="196" height="4" rx="2" fill="#ff5a3a" class="lsPulse"/>`;
  return s};
+/* steam off a defrosting coil: soft puffs that rise from (x,y) across w */
+MA.steam=(x,y,w,n=5)=>`<g>${[...Array(n)].map((_,i)=>{const X=x+w*(i+.5)/n,Y=y-10-(i*17)%30,r=11+(i*7)%8;return `<g class="lsBub" style="animation-duration:2.4s;animation-delay:calc(var(--ph,0s) - ${maP((i*7)%12/5)}s)"><circle cx="${maP(X)}" cy="${maP(Y)}" r="${r}" fill="#fff" stroke="#b4c8d4" stroke-width="1"/><circle cx="${maP(X+r*.8)}" cy="${maP(Y-r*.7)}" r="${maP(r*.72)}" fill="#fff" stroke="#b4c8d4" stroke-width="1"/><circle cx="${maP(X-r*.6)}" cy="${maP(Y-r*.9)}" r="${maP(r*.6)}" fill="#fff" stroke="#b4c8d4" stroke-width="1"/><circle cx="${maP(X)}" cy="${maP(Y-r*.3)}" r="${maP(r*.8)}" fill="#fff"/></g>`}).join("")}</g>`;
 /* the whole system, one head: wall head in section, line set through the wall, outdoor unit opened up. viewBox 720 x 480.
- o: {therm: show the sensors' readings, key: color key, label: false hides the line labels, hi: part key} */
+ o: {therm: show the sensors' readings, key: color key, label: false hides the line labels, hi: part key, title: heading, fanOff: the head is waiting for a warm coil, noSteam} */
 MA.VB="0 0 720 480";
-MA.sys=(S,R,o={})=>{const C=REF.COL,run=S.Hz>0&&!R.off,heat=S.mode==="heat"&&!S.defrost,X=MS.sense(S,R),off="#8e979c",gc=run?(heat?C.dis:C.suc):off,lc=run?(heat?C.liq:C.mix):off,f=S.fault,fan=run&&!S.defrost;let s=MA.defs();
+MA.sys=(S,R,o={})=>{const C=REF.COL,run=S.Hz>0&&!R.off,heat=S.mode==="heat"&&!S.defrost,X=MS.sense(S,R),off="#8e979c",gc=run?(heat?C.dis:C.suc):off,lc=run?(heat?C.liq:C.mix):off,f=S.fault,fan=run&&!S.defrost&&!o.fanOff;let s=MA.defs();
  s+=`<rect x="0" y="0" width="214" height="480" fill="url(#rfWl)"/><rect x="0" y="452" width="214" height="28" fill="url(#rfOak)"/><rect x="0" y="444" width="214" height="9" fill="#fbf9f4" stroke="#cfc6b2" stroke-width=".8"/><rect x="236" y="0" width="484" height="480" fill="url(#rfSky)"/><rect x="236" y="462" width="484" height="18" fill="#8c9a6a"/><path d="M246 471 L262 459 H690 L704 471 Z" fill="#c8c2b7"/><rect x="246" y="471" width="458" height="9" fill="#a8a094"/>`;
  s+=MA.wall(214,0,480)+`<path d="M210 164 H240 V206 H210 Z" fill="#23282b"/><path d="M212 163 L238 167 M212 203 L238 207" stroke="#f4f1ea" stroke-width="3"/>`;
  // line set: gas line outside, small line inside it, then the cable
@@ -2388,12 +2399,12 @@ MA.sys=(S,R,o={})=>{const C=REF.COL,run=S.Hz>0&&!R.off,heat=S.mode==="heat"&&!S.
  s+=`<g transform="translate(258 224)">${MA.odu(S,R,{dirtOut:f==="dirtyOut"?1:0,disp:o.disp,panHeat:o.panHeat,fanDead:f==="ofan"})}</g>`;
  const dk="#22272a",bl="#1f5fbf",rd="#a93226";
  if(o.key!==false){[[C.dis,"hot gas"],[C.liq,"warm liquid"],[C.mix,"cold liquid + vapor mix"],[C.suc,"cool vapor"]].forEach(([c,t],i)=>{const x=258+(i%2)*214,y=78+(i>>1)*25;s+=`<path d="M${x} ${y-5} h24" stroke="#6a3418" stroke-width="9"/><path d="M${x} ${y-5} h24" stroke="${c}" stroke-width="6"/>`+K.txt(x+31,y,t,{a:"start",fill:dk})})}
- s+=K.lbl(258,44,S.code?"STOPPED: CODE "+S.code:S.defrost?"DEFROST":!run?"OFF":heat?"HEATING":"COOLING",{a:"start",size:22,fill:dk})+K.txt(700,44,K.f0(S.tout)+"°F outside",{a:"end",fill:dk});
+ s+=K.lbl(258,44,o.title?o.title:S.code?"STOPPED: CODE "+S.code:S.defrost?"DEFROST":!run?"OFF":heat?"HEATING":"COOLING",{a:"start",size:22,fill:dk})+K.txt(700,44,K.f0(S.tout)+"°F outside",{a:"end",fill:dk});
  if(o.label!==false){const st=t=>run?t:"";s+=K.lbl(258,152,"SMALL LINE",{a:"start",size:14,fill:dk})+K.txt(340,152,run?(heat?"warm liquid back from the head":"cold mix, already past the EEV"):"",{a:"start",fill:dk})+`<path d="M264 156 V180" stroke="${dk}" stroke-width="1.2"/><circle cx="264" cy="183" r="2.6" fill="${dk}"/>`+K.lbl(612,152,"GAS LINE",{a:"start",size:14,fill:dk})+`<path d="M640 156 V165" stroke="${dk}" stroke-width="1.2"/><circle cx="640" cy="168" r="2.6" fill="${dk}"/>`}
  s+=K.lbl(100,300,K.f0(S.tin[0])+"°F",{size:26,fill:K.tcol(S.tin[0])})+K.txt(100,322,"room, set "+S.sp[0]+"°F",{fill:dk});
  if(o.therm){const t=(x,y,lab,v,a,tx,ty)=>`<path d="M${x} ${y} L${tx} ${ty-5}" stroke="#d23a26" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="5" fill="#d23a26" stroke="#fff" stroke-width="1.5"/>`+K.tag(tx,ty,lab+" "+(v==null?"OPEN":K.f0(v)+"°F"),{a,fill:"#a93226"});
   s+=t(72,119,"ROOM",X.room[0],"start",6,240)+t(93,138,"COIL",X.coilIn,"start",112,240)+t(506,330,"DISCHARGE",X.dis,"end",470,338)+t(469,438,"OUTDOOR COIL",X.coilOut,"end",446,444)+t(276,238,"OUTDOOR AIR",X.amb,"start",286,246)}
- if(S.defrost)s+=`<g class="lsBub">${[300,360,420].map(x=>`<path d="M${x} 212 q-14 -18 0 -34 q14 -16 0 -34" stroke="#fff" stroke-width="10" fill="none" opacity=".75"/>`).join("")}</g>`;
+ if(S.defrost&&!o.noSteam)s+=MA.steam(270,214,200,5);
  return REF.uniq(s)};
 /* the wall head on its own, with its line set and drain through the wall. viewBox 720 x 420. o: as MA.head, plus labels */
 MA.HVB="0 0 720 420";
@@ -2462,7 +2473,7 @@ MS.headSVG=(x,y,s,o)=>{const id=K.uid("hd"),ie=K.uid("he");const lv=o.on?(o.heat
  <path d="M10 ${50} Q95 ${53+lv*0.3} 180 50" stroke="#f5f6f6" stroke-width="5" fill="none" stroke-linecap="round" transform="rotate(${(lv*0.12).toFixed(1)} 95 50)"/><path d="M10 ${51.8} Q95 ${54.8+lv*0.3} 180 51.8" stroke="#9aa3a8" stroke-width="1.2" fill="none" transform="rotate(${(lv*0.12).toFixed(1)} 95 50)"/>
  <rect x="127" y="25" width="48" height="18" rx="4" fill="#0f1214" stroke="#6b747a" stroke-width="1"/><rect x="129" y="27" width="44" height="3" rx="1.5" fill="#fff" opacity=".08"/><text x="151" y="39.5" class="lsLcd${o.code?" lsPulse":""}" style="font-size:12px${o.code?";fill:#ff6b5a":""}">${o.code||(o.on?K.f0(o.sp)+"°F":"--")}</text>
  <circle cx="20" cy="34" r="3" fill="${o.code?"#ff6b5a":o.on?"#7CFFB2":"#3a4247"}" stroke="#6b747a" stroke-width=".6"/><rect x="28" y="32" width="22" height="3" rx="1.5" fill="#c4cacd"/>`;
- if(o.flow){const col=K.tcol(o.supply);for(let k=0;k<3;k++)g+=`<path d="M${40+k*50} 62 q${o.heat?-6:6} 26 ${o.heat?-20:14} 50" stroke="${col}" stroke-width="3" fill="none" stroke-dasharray="7 6" class="lsFlow" opacity=".85"/>`}
+ if(o.flow){const col=o.supply==null?"#8e979c":K.tcol(o.supply);for(let k=0;k<3;k++)g+=`<path d="M${40+k*50} 62 q${o.heat?-6:6} 26 ${o.heat?-20:14} 50" stroke="${col}" stroke-width="3" fill="none" stroke-dasharray="7 6" class="lsFlow" opacity=".85"/>`}
  if(o.drip)g+=`<g class="lsDrip"><path d="M30 60 q-4 8 0 10 q4 -2 0 -10" fill="#3a8bd6"/><path d="M60 60 q-4 8 0 10 q4 -2 0 -10" fill="#3a8bd6"/></g><rect x="20" y="70" width="60" height="4" rx="2" fill="#3a8bd6" opacity=".4"/>`;
  return g+`</g>`};
 /* outdoor unit closed up, 260 x 170: fan guard, service cover, service valves on the side */
@@ -2494,19 +2505,19 @@ MS.scene=(S,R,o={})=>{const n=S.heads,heat=MS.isHeat(S),X=MS.sense(S,R),run=S.Hz
  // rooms, one floor each
  const top=12,H=466/n;let lines="",heads="",tags="";s+=`<rect x="0" y="478" width="573" height="42" fill="#b7b1a5"/><path d="M0 478 H573 M0 499 H573 M60 478 V499 M180 478 V499 M300 478 V499 M420 478 V499 M540 478 V499 M120 499 V520 M240 499 V520 M360 499 V520 M480 499 V520" stroke="#958e80" stroke-width="1.2" fill="none"/><rect x="0" y="0" width="554" height="${top}" fill="#b08a5c" stroke="#7a5a30"/>`;
  const cl=!!o.closed,us=n>2?.655:.69,k2=us*1.5,UX=cl?572:584,UY=cl?478-k2*174:478-us*244;
- for(let i=0;i<n;i++){const y=top+i*H,h=H-(n>1?9:0),fl=y+h-(n>2?12:22),fed=run&&(R.fed||[]).includes(i),on=S.on[i]&&S.Hz>0&&!S.defrost;
+ for(let i=0;i<n;i++){const y=top+i*H,h=H-(n>1?9:0),fl=y+h-(n>2?12:22),fed=run&&(R.fed||[]).includes(i),zo=MS.zoneOn(S,i),cd=S.codeH==null||S.codeH===i?S.code:null,fan=run&&!cd&&zo&&(S.on[i]||!heat);
   s+=`<rect x="0" y="${y}" width="554" height="${h}" fill="url(#rfWl)"/><rect x="0" y="${fl}" width="554" height="${y+h-fl}" fill="url(#rfOak)"/><rect x="0" y="${fl-6}" width="554" height="7" fill="#fbf9f4" stroke="#cfc6b2" stroke-width=".7"/>`+(n>1&&i<n-1?`<rect x="0" y="${y+h}" width="554" height="9" fill="#b08a5c" stroke="#7a5a30" stroke-width=".8"/><path d="M0 ${y+h+4.5} H554" stroke="#7a5a30" stroke-width=".8" stroke-dasharray="40 3"/>`:"");
   const at=(x,k,sc)=>`<g transform="translate(${x} ${fl+4}) scale(${sc})">${Rm[k]()}</g>`;
   if(n===1)s+=Rm.win(66,96,130,130,out)+`<ellipse cx="236" cy="${fl+13}" rx="190" ry="8" fill="#a5563a" opacity=".55"/>`+at(140,"sofa",1.12)+at(92,"lamp",1.05)+at(400,"plant",1.1);
   else if(n===2)s+=Rm.win(50,y+44,86,84,out)+(i?at(40,"desk",.95)+at(200,"plant",.8):at(40,"bed",.86));
   else s+=Rm.win(44,y+32,56,n===3?56:38,out)+at(34,["bed","desk","sofa","bed"][i],n===3?.6:.44);
-  const sc=n>2?.72:n>1?1:1.45,hx=538-190*sc,hy=y+(n>2?14:22),supply=heat?(R.Tc||S.tin[i])-14:Math.min((R.Te||S.tin[i])+12,S.tin[i]-9,64);
-  heads+=`<g class="part" data-p="head${i}">${MS.headSVG(hx,hy,sc,{on:MS.zoneOn(S,i)&&(on||!!S.code),sp:S.sp[i],code:S.code,flow:fed,heat,supply,drip:S.fault==="drain"&&S.pan>=1&&i===0})}</g>`;
+  const sc=n>2?.72:n>1?1:1.45,hx=538-190*sc,hy=y+(n>2?14:22),supply=!fed?null:heat?(R.Tc||S.tin[i])-14:Math.min((R.Te||S.tin[i])+12,S.tin[i]-9,64);
+  heads+=`<g class="part" data-p="head${i}">${MS.headSVG(hx,hy,sc,{on:zo,sp:S.sp[i],code:cd,flow:fan,heat,supply,drip:S.fault==="drain"&&S.pan>=1&&i===0})}</g>`;
   // readout card
   const cw=n>2?164:n>1?186:196,ch=n>2?46:62,cx=n>2?222:n>1?152:342,cy=n>2?y+16:n>1?y+44:y+206,big=n>2?24:34;
-  tags+=`<g class="part" data-p="zone${i}"><rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="7" fill="#fdfcf8" stroke="#b9b09c"/>${n>1?`<rect x="${cx}" y="${cy}" width="26" height="${ch}" rx="7" fill="${dk}"/><text x="${cx+13}" y="${cy+ch/2+6}" style="font:700 17px var(--display);text-anchor:middle;fill:#fdfcf8">${MS.ZN[i]}</text>`:""}`+K.lbl(cx+(n>1?26:0)+(cw-(n>1?26:0))/2,cy+big*.93,K.f1(S.tin[i])+"°F",{size:big,fill:"#1f2528"})+K.txt(cx+(n>1?26:0)+(cw-(n>1?26:0))/2,cy+ch-(n>2?6:9),"set "+S.sp[i]+"°F · "+(!MS.zoneOn(S,i)?"off":S.on[i]?"calling":"satisfied"),{fill:"#59636a"})+`</g>`;
+  tags+=`<g class="part" data-p="zone${i}"><rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="7" fill="#fdfcf8" stroke="#b9b09c"/>${n>1?`<rect x="${cx}" y="${cy}" width="26" height="${ch}" rx="7" fill="${dk}"/><text x="${cx+13}" y="${cy+ch/2+6}" style="font:700 17px var(--display);text-anchor:middle;fill:#fdfcf8">${MS.ZN[i]}</text>`:""}`+K.lbl(cx+(n>1?26:0)+(cw-(n>1?26:0))/2,cy+big*.93,K.f1(S.tin[i])+"°F",{size:big,fill:"#1f2528"})+K.txt(cx+(n>1?26:0)+(cw-(n>1?26:0))/2,cy+ch-(n>2?6:9),"set "+S.sp[i]+"°F · "+(!zo?"off":cd?"stopped":S.on[i]?"calling":"satisfied"),{fill:"#59636a"})+`</g>`;
   // the pair of lines from this head, along the outside wall and over the unit to its own valves
-  const ly=hy+30*sc,wx=580+i*7,ry=UY-20-i*9,dx=cl?UX+k2*291+i*8:UX+us*424+3+i*8,rw=cl?MS.OROW(n)[i]:MA.ROW[n][i],ya=UY+(cl?k2:us)*rw[0],yb=UY+(cl?k2:us)*rw[1],fl2=fed&&!cl,xe=cl?UX+k2*284:UX+us*418,gc=fl2?(heat?REF.COL.dis:REF.COL.suc):"#4a5258",lc=fl2?(heat?REF.COL.liq:REF.COL.mix):"#4a5258";
+  const ly=hy+30*sc,wx=580+i*7,ry=UY-20-i*9,dx=cl?UX+k2*291+i*8:UX+us*424+3+i*8,rw=cl?MS.OROW(n)[i]:MA.ROW[n][i],ya=UY+(cl?k2:us)*rw[0],yb=UY+(cl?k2:us)*rw[1],fl2=fed&&!cl,xe=cl?UX+k2*284:UX+us*418,idle=run&&heat&&!cl&&n>1,gc=fl2?(heat?REF.COL.dis:REF.COL.suc):idle?"#96695f":"#4a5258",lc=fl2?(heat?REF.COL.liq:REF.COL.mix):"#4a5258";
   if(n===1){lines+=`<g class="part" data-p="lines">${MA.line(`M${hx+190*sc-2} ${ly-5} H${wx+9} V${ry-9} H${dx+13} V${yb} H${xe}`,gc,10,{flow:fl2,rev:heat})}${MA.line(`M${hx+190*sc-2} ${ly+6} H${wx-2} V${ry+2} H${dx+2} V${ya} H${xe}`,lc,7.500,{flow:fl2,rev:!heat})}</g>`}
   else lines+=`<g class="part" data-p="lines">${MA.line(`M${hx+190*sc-2} ${ly} H${wx} V${ry} H${dx} V${(ya+yb)/2} H${cl?xe:UX+us*414}`,gc,7,{flow:fl2,rev:heat})}</g>`;
   s+=`<path d="M${hx+24*sc} ${hy+57*sc} V${hy+66*sc} H552" stroke="#f7f8f8" stroke-width="${n>2?3:4}" fill="none"/>`}
@@ -2515,7 +2526,7 @@ MS.scene=(S,R,o={})=>{const n=S.heads,heat=MS.isHeat(S),X=MS.sense(S,R),run=S.Hz
  s+=lines+(cl?`<g class="part" data-p="out">${`<g transform="translate(${UX} ${maP(UY)}) scale(${maP(k2*100)/100})">${MS.outSVG(0,0,{noPad:1,heads:n,spin:run&&S.fault!=="ofan"})}</g>`}</g>`:`<g transform="translate(${UX} ${maP(UY)}) scale(${us})"><g class="part" data-p="out">${MA.odu(S,R,{dirtOut:S.fault==="dirtyOut"?1:0,fanDead:S.fault==="ofan",disp:o.disp,panHeat:S.hyper&&cold})}</g></g>`);
  if(!cl&&(S.fault==="leak"||S.fault==="low"))s+=`<ellipse cx="${538}" cy="${top+(n>2?14:22)+40}" rx="7" ry="4" fill="#6b5a2a" opacity=".5"/>`;
  s+=`<rect x="596" y="22" width="148" height="34" rx="7" fill="#fdfcf8" stroke="#b9b09c"/>`+K.lbl(670,46,K.f0(S.tout)+"°F outside",{size:19,fill:"#1f2528"});
- if(S.defrost)s+=(cl?"":`<rect x="596" y="64" width="148" height="28" rx="7" fill="#1f5fbf"/>`+K.lbl(670,84,"DEFROST",{size:17,fill:"#fff"}))+`<g class="lsBub">${[640,690,740].map(x=>`<path d="M${x} ${UY-8} q-14 -18 0 -34 q14 -16 0 -34" stroke="#fff" stroke-width="10" fill="none" opacity=".8"/>`).join("")}</g>`;
+ if(S.defrost)s+=(cl?"":`<rect x="596" y="64" width="148" height="28" rx="7" fill="#1f5fbf"/>`+K.lbl(670,84,"DEFROST",{size:17,fill:"#fff"}))+MA.steam(cl?600:596,UY-4,150,5);
  else if(S.test>0&&!cl)s+=`<rect x="596" y="64" width="148" height="28" rx="7" fill="#9a6f1f"/>`+K.lbl(670,84,"TEST RUN "+K.f0(Math.ceil(S.test/60))+" MIN",{size:16,fill:"#fff"});
  if(o.therm){const t=(x,y,lab,v,a,tx,ty)=>`<path d="M${maP(x)} ${maP(y)} L${maP(tx)} ${maP(ty-5)}" stroke="#d23a26" stroke-width="1.5"/><circle cx="${maP(x)}" cy="${maP(y)}" r="5" fill="#d23a26" stroke="#fff" stroke-width="1.5"/>`+K.tag(maP(tx),maP(ty),lab+" "+(v==null?"OPEN":K.f0(v)+"°F"),{a,fill:"#a93226"}),G=(u,v)=>[UX+us*u,UY+us*v];
   for(let i=0;i<n;i++){const sc=n>2?.72:n>1?1:1.45,hx=538-190*sc,hy=top+i*H+(n>2?14:22);s+=n>1?t(hx+26*sc,hy+36*sc,"COIL",X.coilH[i],"end",hx-14,top+i*H+(n>2?88:134)):t(hx+26*sc,hy+36*sc,"COIL",X.coilH[i],"end",hx-16,hy+36*sc+5)}
@@ -2753,7 +2764,7 @@ const tasks=[
  K.drill({t:"Cold, warm or hot?",intro:"The fastest first check on any call is your hand on the lines. Get four in a row.",need:4,make:()=>{let i;do i=Math.floor(Math.random()*FEEL.length);while(i===lastQ);lastQ=i;const [q,a,why]=FEEL[i];return {q,opts:["Cold","Warm","Hot"],ans:a,why}}}),
  K.goal({t:"One room or the whole house",intro:"With <b>4 heads</b>, log a reading with <b>1 head</b> on and another with all <b>4</b> on.",start:{h:4,a:1,b:1,c:0,d:0,t:92},check:(S,R,L)=>{const a=L.some(l=>l.S.h===4&&l.R.c===1),b=L.some(l=>l.S.h===4&&l.R.c===4);return a&&b?true:`Logged so far: ${a?"1 head ✓":"1 head ✗"}, ${b?"4 heads ✓":"4 heads ✗"}.`},
   ok:()=>{const g=c=>K.LOG.filter(l=>l.S.h===4&&l.R.c===c).pop().R;return `1 head: ${K.f0(g(1).S.Hz)} Hz and ${K.f0(g(1).R.watts)} W. 4 heads: ${K.f0(g(4).S.Hz)} Hz and ${K.f0(g(4).R.watts)} W. A ducted system with one thermostat cools the whole house to cool one room.`}}),
- K.goal({t:"Too much for one outdoor unit",intro:"Find a setting where the outdoor unit runs flat out and still can't keep up.",start:{h:3,a:1,b:1,c:0,d:0,t:92},check:(S,R)=>R.short?true:"Not yet. Turn on more heads on a hotter day.",ok:(S,R)=>`${R.c} heads on a ${S.t}°F day. The heads together can be bigger than the outdoor unit. Designers count on not every room needing full cooling at once.`})];
+ K.goal({t:"Too much for one outdoor unit",intro:"Find a setting where the outdoor unit runs flat out and still can't keep up.",start:{h:3,a:1,b:1,c:0,d:0,t:92},check:(S,R)=>R.short?true:R.c<3?`Only ${R.c} head${R.c===1?" is":"s are"} running. Turn on more.`:`${K.f0(R.S.Hz)} of 100 Hz with ${R.c} heads on. It keeps up, so make it hotter outside.`,ok:(S,R)=>`${R.c} heads on a ${S.t}°F day. The heads together can be bigger than the outdoor unit. Designers count on not every room needing full cooling at once.`})];
 window.LESSON={id:"ms-vs",sec:"Mini-splits",secHref:"/mini-split/",title:"How a mini-split differs from a ducted split",lead:"A head in each room, no ducts, the metering valve outdoors: what changes for the customer and for you.",
  steps,see,tryIntro:"Find the parts, then feel the lines, then two in See it.",tasks,
  job:K.job({table:[["","Ducted split","Mini-split"],["Air moved by","One blower and ducts","A blower in each head"],["Zones","One thermostat (or dampers)","Each head is a zone"],["Compressor","Usually one or two speeds","Inverter, many speeds"],["Metering device","Piston or TXV at the indoor coil","EEV, usually in the outdoor unit"],["Small line in cooling","Warm liquid","Cold mix, so it's insulated"],["Service ports","Suction and liquid","Often only one, on the gas valve"],["Line joints","Brazed","Flare fittings"],["Filter","One central filter","A washable filter in each head"]],tableT:"Side by side",
@@ -2766,7 +2777,7 @@ window.LESSON={id:"ms-vs",sec:"Mini-splits",secHref:"/mini-split/",title:"How a 
 })();
 window.LNAV={"name":"mini-split","home":["Practice on the mini-split simulator","/mini-split/"],"list":[["How a mini-split differs from a ducted split","/mini-split/vs-ducted-split/","ms-vs"],["Inverter compressors and variable speed","/mini-split/inverter-compressors/","ms-inv"],["EEVs and the thermistors the board reads","/mini-split/eev-and-thermistors/","ms-eev"],["Install: line set, flares, vacuum and added charge","/mini-split/install/","ms-install"],["Charging and checking charge on a variable-speed system","/mini-split/charging/","ms-charge"],["Heating mode, defrost and low-ambient units","/mini-split/heating-and-defrost/","ms-heat"],["Multi-zone systems and reading error codes","/mini-split/multi-zone-and-codes/","ms-multi"]],"i":0};
 /* ============ Lesson page engine: Learn / See it / Try it / On the job ============
- A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb?, init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
+ A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb? (or vb(st)), init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
 (()=>{
 const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
@@ -2804,7 +2815,7 @@ function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save
 let stepState={};
 /* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */
 function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=document.querySelector("#tab-learn .drawing").getBoundingClientRect(),nav=document.querySelector(".lsTabs").offsetHeight;if(d.top<nav-4)window.scrollBy({top:d.top-nav-8})}
-function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",s.vb||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
+function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",(typeof s.vb==="function"?s.vb(stepState):s.vb)||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
 function showStep(i){playStop();ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
  $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
  $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").open=false}

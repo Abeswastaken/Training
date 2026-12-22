@@ -140,7 +140,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .lsPrac{align-self:flex-start;font-size:15px;color:var(--cold-t);padding:4px 2px}
 /* goal bar in See it: over the drawing on a wide screen, pinned to the bottom on a phone */
 .lsGoal{order:-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--paper);border:1px solid var(--brass);border-left-width:5px;border-radius:8px;padding:10px 14px}
-.lsGoalT b{font:600 16px var(--display);letter-spacing:.05em;text-transform:uppercase}.lsGoalT p{margin:2px 0 0;font-size:14.5px;line-height:1.4}
+.lsGoalT b{font:600 16px var(--display);letter-spacing:.05em;text-transform:uppercase}.lsGoalT p{margin:2px 0 0;font-size:14.5px;line-height:1.4}.lsGoalT p b{font:inherit;font-weight:700;letter-spacing:0;text-transform:none}
 .lsGoal .kgr{grid-column:1/-1;margin:0}.lsGoal .kgr:empty{display:none}.lsGoal .btns{margin:0;flex-wrap:nowrap}
 @media (max-width:760px){.lsGoal{order:0;position:sticky;bottom:6px;z-index:4;grid-template-columns:1fr;padding:8px 10px;box-shadow:0 2px 14px rgba(0,0,0,.3)}.lsGoalT p{font-size:13.5px}.lsGoal .kgr{order:-1;font-size:13.5px}}
 .lsRes.mid{background:color-mix(in srgb,var(--warn) 16%,transparent);border-left:4px solid var(--warn)}.lsRes a{color:var(--cold-t)}

@@ -1,5 +1,5 @@
 /* ============ Lesson page engine: Learn / See it / Try it / On the job ============
- A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb?, init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
+ A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb? (or vb(st)), init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
 (()=>{
 const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
@@ -37,7 +37,7 @@ function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save
 let stepState={};
 /* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */
 function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=document.querySelector("#tab-learn .drawing").getBoundingClientRect(),nav=document.querySelector(".lsTabs").offsetHeight;if(d.top<nav-4)window.scrollBy({top:d.top-nav-8})}
-function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",s.vb||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
+function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",(typeof s.vb==="function"?s.vb(stepState):s.vb)||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
 function showStep(i){playStop();ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
  $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
  $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").open=false}

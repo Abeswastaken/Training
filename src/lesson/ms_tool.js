@@ -64,7 +64,7 @@ const crop=n=>n===1?"250 0 650 520":n===2?"140 0 760 520":"212 0 688 520";
 
 /* ---------- Run it ---------- */
 let SIM,SPD=60,timer=null,lastScene=0,ZN=0;
-const PREF={mode:"cool",tout:95,heads:1,sp:74,tin:80,fan:"auto",hyper:false,ref:"R-410A",fault:"none",len:25,add:0,therm:false};
+const PREF={mode:"cool",tout:95,heads:1,sp:74,tin:80,fan:"auto",hyper:false,ref:"R-410A",fault:"none",len:25,add:0,therm:false,rh:85};
 try{Object.assign(PREF,JSON.parse(localStorage.getItem("ms-tool")||"{}"))}catch(e){}
 const savePref=()=>{try{localStorage.setItem("ms-tool",JSON.stringify(PREF))}catch(e){}};
 /* [what is wrong, what to watch] */
@@ -101,8 +101,10 @@ function whyNote(S,R){const err=MS.isHeat(S)||S.mode==="heat"?S.sp[ZN]-S.tin[ZN]
  if(S.fault==="eevC")return ["ec",`<b>Starved.</b> The board asks for ${f0(cmd)} steps and superheat is ${f0(R.sh)}°F. The valve isn't following.`];
  if(!heat&&R.sh<2)return ["fl","<b>Flooding.</b> Superheat is near zero, so liquid is getting back to the compressor. The valve isn't closing down."];
  if(S.test>0)return ["ts",`<b>Test run.</b> The compressor is held at ${MS.TEST} Hz and ignores the setpoint, so the readings settle. Give it at least 10 minutes, then read superheat.`];
+ if(S.hold>0)return ["hd0","<b>Back to heating.</b> The compressor waits while the reversing valve shifts and the pressures even out."];
  if(S.run<180)return ["ss","<b>Soft start.</b> The board holds the speed down for the first few minutes, then lets it climb."];
  if(S.Hz>=(S.hyper?128:98))return ["mx",`<b>Flat out.</b> ${f0(S.Hz)} Hz is all it has. Your remote says ${S.sp[ZN]}°F and the room is at ${f0(S.tin[ZN])}°F.`];
+ if(heat&&S.frost>.3)return ["fr","<b>Frost is building.</b> It fills the gaps between the outdoor coil's fins, less air gets through, and the coil runs colder. When it gets thick enough the board starts a defrost."];
  if(err>2.5)return ["pd",`<b>${heat?"Warming the room up":"Pulling the room down"}.</b> It's far from the setpoint, so the compressor runs fast.`];
  return ["hd",`<b>Holding.</b> It's close to the setpoint, so the board trims the speed (now about ${f0(S.Hz/5)*5} Hz) instead of shutting off. The EEV follows the speed.`]}
 function mountRun(el){
@@ -110,7 +112,7 @@ function mountRun(el){
   <p class="lsSay" id="msWhy" aria-live="polite" style="margin-top:8px"></p><div class="lsPane" style="margin-top:8px"><div class="reads lsReads msR4" id="msR"></div></div><div class="lsPane" style="margin-top:8px"><div class="lsTwo" style="margin:0" id="msTr"></div></div></div>
  <div class="lsSide"><div class="group"><h3 id="msRemT">Remote</h3><div id="msZones" hidden></div><div class="msRem" role="group" aria-label="Remote control"><div class="msLcd" id="msLcd" aria-live="polite"></div><div class="msKeys">
    <button class="pw" data-rk="pwr">On / off</button><button data-rk="up" aria-label="Warmer">▲</button><button data-rk="mode">Mode</button><button data-rk="fan">Fan</button><button data-rk="dn" aria-label="Cooler">▼</button><button data-rk="test" aria-pressed="false">Test run</button></div></div></div>
-  <div class="group"><div class="row"><label for="msOut">Outdoor temperature</label><output id="msoOut"></output><input type="range" id="msOut" min="-15" max="115" step="1"></div></div>
+  <div class="group"><div class="row"><label for="msOut">Outdoor temperature</label><output id="msoOut"></output><input type="range" id="msOut" min="-15" max="115" step="1"></div><div class="row" id="msRhR" hidden><label for="msRh">Outdoor humidity</label><output id="msoRh"></output><input type="range" id="msRh" min="30" max="100" step="5"></div></div>
   <div class="group"><h3>Clock</h3><div class="btns" id="msSpd">${[[0,"Pause"],[1,"Real time"],[60,"×60"],[300,"×300"]].map(([v,l])=>`<button class="btn" data-spd="${v}" aria-pressed="${v===SPD}">${l}</button>`).join("")}<button class="btn" id="msReset">Start over</button></div></div>
   <div class="group"><h3>Break it</h3><select id="msF" aria-label="Fault">${faultOpts(PREF.fault,"Nothing broken")}</select><div id="msFw"></div></div></div></div>
  <div class="lsTwo"><div class="lsPane"><div class="group"><h3>The system</h3><label class="lsPick">Wall heads <select id="msHeads">${opt([[1,"1 head"],[2,"2 heads, 2 zones"],[3,"3 heads, 3 zones"],[4,"4 heads, 4 zones"]],PREF.heads)}</select></label>
@@ -122,7 +124,7 @@ function mountRun(el){
  let whyK="";
  const lcd=()=>{const S=SIM,on=MS.zoneOn(S,ZN);$("msLcd").innerHTML=`<b>${on?S.sp[ZN]+"°":"--"}</b><span class="t">${on?(S.mode==="heat"?"☀ HEAT":"❄ COOL"):"OFF"}</span><span>FAN ${S.fan.toUpperCase()}</span><span>${S.test>0?"TEST RUN":S.heads>1?"ZONE "+MS.ZN[ZN]:" "}</span>`;
   $("msRemT").textContent=S.heads>1?"Remote for zone "+MS.ZN[ZN]:"Remote";const z=$("msZones");z.hidden=S.heads<2;z.innerHTML=S.heads<2?"":btns("zn",[...Array(S.heads)].map((_,i)=>[i,"Zone "+MS.ZN[i]]),ZN);el.querySelector('[data-rk="test"]').setAttribute("aria-pressed",S.test>0)};
- const sync=()=>{const S=SIM;$("msOut").value=S.tout;$("msoOut").textContent=S.tout+"°F";$("msLen").value=S.len;$("msoLen").textContent=S.len+" ft";$("msAdd").value=S.add;$("msoAdd").textContent=S.add+" oz";$("msF").value=S.fault;$("msHeads").value=S.heads;
+ const sync=()=>{const S=SIM;$("msOut").value=S.tout;$("msoOut").textContent=S.tout+"°F";$("msRhR").hidden=S.mode!=="heat";$("msRh").value=S.rh;$("msoRh").textContent=S.rh+"%";$("msLen").value=S.len;$("msoLen").textContent=S.len+" ft";$("msAdd").value=S.add;$("msoAdd").textContent=S.add+" oz";$("msF").value=S.fault;$("msHeads").value=S.heads;
   const need=PEROZ*Math.max(0,S.len-PRELEN)*S.heads,off=haveOz(S)-reqOz(S);$("msChg").innerHTML=`The factory charge covers ${PRELEN} ft per head. ${need?`This line set needs <b>${f1(need)} oz</b> more (${PEROZ} oz for each foot past ${PRELEN}${S.heads>1?", every head":""}).`:"This line set needs nothing added."} ${Math.abs(off)<.6?"You have it right.":off<0?`You are <b>${f1(-off)} oz short</b>.`:`You are <b>${f1(off)} oz over</b>.`}`;
   const w=FW[S.fault];$("msFw").innerHTML=`<p class="lsRes ${S.fault==="none"?"ok":"mid"}"><b>${w[0]}</b> ${w[1]}</p>`;lcd()};
  function draw(full){const S=SIM,R=S.R||MS.solve(S),now=Date.now();
@@ -130,10 +132,10 @@ function mountRun(el){
   $("msR").innerHTML=K.reads(readsOf(S,R));const [k,t]=whyNote(S,R);if(k!==whyK||full){whyK=k;$("msWhy").innerHTML=t}}
  const redo=()=>{savePref();SIM.R=MS.solve(SIM);sync();draw(true)};
  const restart=()=>{SIM=fresh(PREF);ZN=Math.min(ZN,SIM.heads-1);SIM.R=MS.solve(SIM);sync();draw(true)};
- const setMode=m=>{const S=SIM;PREF.mode=S.mode=m;S.I=0;S.defrost=0;S.frost=0;S.ice=0;S.test=0;S.code=null;S.lock=0;if(m==="heat"&&PREF.tout>65)PREF.tout=S.tout=35;if(m==="cool"&&PREF.tout<70)PREF.tout=S.tout=95;PREF.sp=m==="heat"?70:74;S.sp=S.sp.map(()=>PREF.sp);PREF.tin=m==="heat"?62:80;S.tin=S.tin.map(()=>PREF.tin);S.hist=[];S.lastH=-1e9};
- const load=o=>{Object.assign(PREF,{mode:"cool",tout:95,heads:1,sp:74,tin:80,fan:"auto",len:25,add:0,fault:"none"},o);savePref();ZN=0;restart()};
+ const setMode=m=>{const S=SIM;PREF.mode=S.mode=m;S.I=0;S.defrost=0;S.clr=0;S.hold=0;S.cold=0;S.frost=0;S.ice=0;S.test=0;S.code=null;S.lock=0;if(m==="heat"&&PREF.tout>65)PREF.tout=S.tout=35;if(m==="cool"&&PREF.tout<70)PREF.tout=S.tout=95;PREF.sp=m==="heat"?70:74;S.sp=S.sp.map(()=>PREF.sp);PREF.tin=m==="heat"?62:80;S.tin=S.tin.map(()=>PREF.tin);S.hist=[];S.lastH=-1e9};
+ const load=o=>{Object.assign(PREF,{mode:"cool",tout:95,heads:1,sp:74,tin:80,fan:"auto",len:25,add:0,fault:"none",rh:85},o);savePref();ZN=0;restart()};
  window.__msLoad=(o,spd)=>{load(o);SPD=spd||60;press(el,"spd",SPD)};
- el.addEventListener("input",e=>{const t=e.target,S=SIM;if(t.id==="msOut"){S.tout=PREF.tout=+t.value;redo()}if(t.id==="msLen"||t.id==="msAdd"){S.len=PREF.len=+$("msLen").value;S.add=PREF.add=+$("msAdd").value;setCharge(S);redo()}});
+ el.addEventListener("input",e=>{const t=e.target,S=SIM;if(t.id==="msOut"){S.tout=PREF.tout=+t.value;redo()}if(t.id==="msRh"){S.rh=PREF.rh=+t.value;redo()}if(t.id==="msLen"||t.id==="msAdd"){S.len=PREF.len=+$("msLen").value;S.add=PREF.add=+$("msAdd").value;setCharge(S);redo()}});
  el.addEventListener("change",e=>{const t=e.target,S=SIM;
   if(t.id==="msHeads"){PREF.heads=S.heads=+t.value;ZN=Math.min(ZN,S.heads-1);S.on=S.on.map(()=>true);setCharge(S);redo()}
   if(t.id==="msRef"){PREF.ref=S.ref=t.value;redo()}if(t.id==="msHyp"){PREF.hyper=S.hyper=t.checked;redo()}if(t.id==="msTh"){PREF.therm=t.checked;redo()}
@@ -211,7 +213,7 @@ const CALLS=[
  {f:"thermRoom",o:{tout:94,tin:78,mins:120},say:"The living room is warm, but the unit loafs along as if the room were already at 74."},
  {f:"drain",o:{tout:90,sp:72,tin:78,mins:140},say:"Water ran down the wall under the head. Some time after that it shut itself off."},
  {f:"kink",o:{tout:93},say:"New last week, with the lines run behind the built-in cabinets. It runs all the time and never gets the room down."},
- {f:"none",o:{mode:"heat",tout:33,sp:70,tin:67,mins:200},until:S=>S.defrost>0&&S.defrost<190,say:"Cold, damp morning. Every hour or so the outdoor fan stops, steam pours off the unit and the heat quits for a few minutes. They think it's on fire."},
+ {f:"none",o:{mode:"heat",tout:33,rh:93,sp:70,tin:67,mins:200},until:S=>S.defrost>100&&S.frost>0,say:"Cold, damp morning. Every hour or so the outdoor fan stops, steam pours off the unit and the heat quits for a few minutes. They think it's on fire."},
  {f:"dirtyOut",o:{tout:108,mins:60},say:"It quits in the late afternoon, sits for a few minutes and starts again. Mornings are fine."},
  {f:"cross",o:{heads:2,tout:92,tin:78,spz:[74,86]},say:"New two-room system. Turn on the bedroom, zone A, and the office gets cold instead."},
  {f:"thermCoil",o:{mode:"heat",tout:35,sp:70,tin:62},say:"No heat. The head shows a code and the outdoor unit never starts."},

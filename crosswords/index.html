@@ -377,7 +377,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .lsPrac{align-self:flex-start;font-size:15px;color:var(--cold-t);padding:4px 2px}
 /* goal bar in See it: over the drawing on a wide screen, pinned to the bottom on a phone */
 .lsGoal{order:-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--paper);border:1px solid var(--brass);border-left-width:5px;border-radius:8px;padding:10px 14px}
-.lsGoalT b{font:600 16px var(--display);letter-spacing:.05em;text-transform:uppercase}.lsGoalT p{margin:2px 0 0;font-size:14.5px;line-height:1.4}
+.lsGoalT b{font:600 16px var(--display);letter-spacing:.05em;text-transform:uppercase}.lsGoalT p{margin:2px 0 0;font-size:14.5px;line-height:1.4}.lsGoalT p b{font:inherit;font-weight:700;letter-spacing:0;text-transform:none}
 .lsGoal .kgr{grid-column:1/-1;margin:0}.lsGoal .kgr:empty{display:none}.lsGoal .btns{margin:0;flex-wrap:nowrap}
 @media (max-width:760px){.lsGoal{order:0;position:sticky;bottom:6px;z-index:4;grid-template-columns:1fr;padding:8px 10px;box-shadow:0 2px 14px rgba(0,0,0,.3)}.lsGoalT p{font-size:13.5px}.lsGoal .kgr{order:-1;font-size:13.5px}}
 .lsRes.mid{background:color-mix(in srgb,var(--warn) 16%,transparent);border-left:4px solid var(--warn)}.lsRes a{color:var(--cold-t)}
@@ -2077,7 +2077,7 @@ window.LESSON={id:"xw-tool",sec:"Study",secHref:"/#study",title:"Crosswords",
 
 })();
 window.LNAV=null;/* ============ Lesson page engine: Learn / See it / Try it / On the job ============
- A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb?, init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
+ A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb? (or vb(st)), init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
 (()=>{
 const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
@@ -2115,7 +2115,7 @@ function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save
 let stepState={};
 /* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */
 function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=document.querySelector("#tab-learn .drawing").getBoundingClientRect(),nav=document.querySelector(".lsTabs").offsetHeight;if(d.top<nav-4)window.scrollBy({top:d.top-nav-8})}
-function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",s.vb||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
+function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",(typeof s.vb==="function"?s.vb(stepState):s.vb)||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
 function showStep(i){playStop();ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
  $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
  $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").open=false}

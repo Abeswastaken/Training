@@ -377,7 +377,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .lsPrac{align-self:flex-start;font-size:15px;color:var(--cold-t);padding:4px 2px}
 /* goal bar in See it: over the drawing on a wide screen, pinned to the bottom on a phone */
 .lsGoal{order:-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--paper);border:1px solid var(--brass);border-left-width:5px;border-radius:8px;padding:10px 14px}
-.lsGoalT b{font:600 16px var(--display);letter-spacing:.05em;text-transform:uppercase}.lsGoalT p{margin:2px 0 0;font-size:14.5px;line-height:1.4}
+.lsGoalT b{font:600 16px var(--display);letter-spacing:.05em;text-transform:uppercase}.lsGoalT p{margin:2px 0 0;font-size:14.5px;line-height:1.4}.lsGoalT p b{font:inherit;font-weight:700;letter-spacing:0;text-transform:none}
 .lsGoal .kgr{grid-column:1/-1;margin:0}.lsGoal .kgr:empty{display:none}.lsGoal .btns{margin:0;flex-wrap:nowrap}
 @media (max-width:760px){.lsGoal{order:0;position:sticky;bottom:6px;z-index:4;grid-template-columns:1fr;padding:8px 10px;box-shadow:0 2px 14px rgba(0,0,0,.3)}.lsGoalT p{font-size:13.5px}.lsGoal .kgr{order:-1;font-size:13.5px}}
 .lsRes.mid{background:color-mix(in srgb,var(--warn) 16%,transparent);border-left:4px solid var(--warn)}.lsRes a{color:var(--cold-t)}
@@ -1531,19 +1531,21 @@ K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S
   if(e.target.id==="seeLog"){const R=cfg.model(S);K.LOG.push({S:{...S},R,cells:cfg.log.map(c=>c[1](R,S))});renderLog()}
   if(e.target.id==="seeReset"){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init);upd()}});
  upd();renderLog()}});
-/* See it as a job you work on while time passes. run: {vb, init(start)=>S, step(S,dt): dt in the lesson's own time unit, draw(S), reads(S), note(S), groups(S)=>[[heading, [[key,label,{on,off,blue}], ...]], ...], act(key,S), tap(key,S), speeds:[[label, time units per real second], ...]}
+/* See it as a job you work on while time passes. run: {vb, init(start)=>S, step(S,dt): dt in the lesson's own time unit, draw(S), reads(S), note(S), groups(S)=>[[heading, [[key,label,{on,off,blue}], ...]], ...], act(key,S), tap(key,S), sliders:[slider rows, bound to S[key]], set(key,S): after a slider moved, speeds:[[label, time units per real second], ...], every: least ms between two drawings}
  S.spd = index into speeds. The state is kept in K.SEE, so goals can check it. Presses are caught on the drawing itself and buttons are only rebuilt when they change, so nothing is lost while it redraws. */
-K.run=run=>({run,mount(el){let S;const q=id=>document.getElementById(id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;K.SEE=S;K.R=S;K.LOG=[]};fresh(K.START);K.START=null;
+K.run=run=>({run,mount(el){let S;const q=id=>document.getElementById(id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;K.SEE=S;K.R=S;K.LOG=[]};fresh(K.START);K.START=null;window.__see=()=>S;
  el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${run.tap?" lsTap":""}"><svg id="seeSvg" viewBox="${run.vb||"0 0 720 420"}" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="seeReads"></div></div>
- <div class="lsSide"><p class="note runN" id="seeNote" aria-live="polite"></p><div class="runG" id="runG"></div><div class="group"><h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div><div class="btns"><button type="button" class="btn" id="seeReset">Start over</button></div></div></div></div>`;
- let last="",lastR="",lastN="";const upd=()=>{K.paint(q("seeSvg"),run.draw(S));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join("");
+ <div class="lsSide"><p class="note runN" id="seeNote" aria-live="polite"></p>${run.sliders?`<div class="group" id="runS"><h3>${run.sliderT||"Change it"}</h3>${run.sliders.map(r=>K.ctlRow(r,"rn")).join("")}</div>`:""}<div class="runG" id="runG"></div><div class="group"><h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div><div class="btns"><button type="button" class="btn" id="seeReset">Start over</button></div></div></div></div>`;
+ let last="",lastR="",lastN="",seen=0;const upd=()=>{seen=performance.now();K.paint(q("seeSvg"),run.draw(S));(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=f?f(S[k]):S[k];if(o.textContent!==String(t))o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll("#runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join("");
   if(r!==lastR)q("seeReads").innerHTML=lastR=r;if(n!==lastN)q("seeNote").innerHTML=lastN=n;if(g!==last)q("runG").innerHTML=last=g;el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd))};
  K.seeSet=o=>{fresh(o);upd()};
- el.addEventListener("click",e=>{const b=e.target.closest("[data-run]"),t=e.target.closest("[data-spd]");if(b)run.act(b.dataset.run,S);else if(t)S.spd=+t.dataset.spd;else if(e.target.id==="seeReset")fresh(S.start);else return;upd()});
+ const slid=(k,v)=>{S[k]=+v;if(run.set)run.set(k,S);upd()};el.addEventListener("input",e=>{if(e.target.dataset.se)slid(e.target.dataset.se,e.target.value)});
+ el.addEventListener("click",e=>{const b=e.target.closest("[data-run]"),t=e.target.closest("[data-spd]"),v=e.target.closest("#runS [data-sev]");if(v)return slid(v.dataset.sev,v.dataset.v);if(b)run.act(b.dataset.run,S);else if(t)S.spd=+t.dataset.spd;else if(e.target.id==="seeReset")fresh(S.start);else return;upd()});
  if(run.tap){let d=null;const sv=q("seeSvg");sv.addEventListener("pointerdown",e=>{const p=e.target.closest("[data-p]");d=p?[p.dataset.p,e.clientX,e.clientY]:null});window.addEventListener("pointerup",e=>{if(d&&Math.hypot(e.clientX-d[1],e.clientY-d[2])<12){run.tap(d[0],S);upd()}d=null});window.addEventListener("pointercancel",()=>{d=null})}
- let t0=performance.now();setInterval(()=>{const t=performance.now(),dt=Math.min(.5,(t-t0)/1000);t0=t;const v=run.speeds[S.spd][1];if(!v||el.offsetParent===null)return;run.step(S,v*dt);upd()},120);
+ let t0=performance.now();setInterval(()=>{const t=performance.now(),dt=Math.min(.5,(t-t0)/1000);t0=t;const v=run.speeds[S.spd][1];if(!v||el.offsetParent===null)return;run.step(S,v*dt);if(t-seen>=(run.every||0))upd()},120);
  upd()}});
 /* a task done in See it. check(S,R,LOG) returns true, or a string saying what is still wrong.
+ way(S), for a goal in a K.run panel: the next button, [slider, value] or "tap:part" on the way to the goal, or null to wait. Only the site's own test uses it.
  "Do it in See it" carries the goal along: a bar over the drawing holds the goal, its Check button and the result.
  start:{...}: how "Do it in See it" sets the controls, for a goal the normal starting state would already meet. */
 K.goalRun=(o,p)=>{if(!K.SEE){p.className="kgr lsRes no";p.textContent="Open See it first and set it up there.";return false}
@@ -2158,7 +2160,7 @@ window.LESSON={id:"ph-faults",sec:"P-H charts",secHref:"/ph-chart/",title:"What 
 })();
 window.LNAV={"name":"P-H chart","home":["Open the P-H chart tool","/ph-chart/"],"list":[["Reading the P-H chart","/ph-chart/reading-the-chart/","ph-read"],["Plotting a cycle from gauge readings","/ph-chart/plotting-a-cycle/","ph-plot"],["NRE, HOC, heat of rejection and COP","/ph-chart/nre-hoc-cop/","ph-energy"],["Mass flow and capacity","/ph-chart/mass-flow/","ph-flow"],["What faults look like on the chart","/ph-chart/faults/","ph-faults"],["Comparing refrigerants","/ph-chart/comparing-refrigerants/","ph-compare"]],"i":4};
 /* ============ Lesson page engine: Learn / See it / Try it / On the job ============
- A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb?, init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
+ A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb? (or vb(st)), init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
 (()=>{
 const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
@@ -2196,7 +2198,7 @@ function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save
 let stepState={};
 /* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */
 function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=document.querySelector("#tab-learn .drawing").getBoundingClientRect(),nav=document.querySelector(".lsTabs").offsetHeight;if(d.top<nav-4)window.scrollBy({top:d.top-nav-8})}
-function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",s.vb||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
+function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",(typeof s.vb==="function"?s.vb(stepState):s.vb)||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
 function showStep(i){playStop();ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
  $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
  $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").open=false}

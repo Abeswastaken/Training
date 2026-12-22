@@ -4,7 +4,7 @@ MSK.ZONES=["A","B","C","D"];
 /* a steady snapshot at a fixed compressor speed */
 MSK.at=o=>{const S=MS.init(o);S.fault=o.fault||"none";S.charge=o.charge??(S.fault==="low"?0.7:S.fault==="over"?1.25:1);
  S.Hz=o.Hz??50;S.on=S.on.map((_,i)=>o.on?!!o.on[i]:i<S.heads);if(o.tin!=null)S.tin=S.tin.map(()=>o.tin);if(o.sp!=null)S.sp=S.sp.map(()=>o.sp);
- if(o.frost)S.frost=o.frost;if(o.defrost)S.defrost=o.defrost;if(o.code)S.code=o.code;const R=MS.solve(S);S.R=R;return {S,R}};
+ if(o.frost)S.frost=o.frost;if(o.defrost)S.defrost=o.defrost;if(o.code)S.code=o.code;if(o.map)S.map=o.map;if(o.zp)S.zp=o.zp;const R=MS.solve(S);S.R=R;return {S,R}};
 MSK.cap=(S,R)=>R.off?0:S.mode==="heat"&&!S.defrost?R.Q+R.W:R.Q;
 MSK.maxHz=o=>o.hyper?130:100;
 /* air leaving head i, °F */
