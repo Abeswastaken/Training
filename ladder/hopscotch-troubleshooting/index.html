@@ -1444,7 +1444,7 @@ K.esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':
 K.uid=(()=>{let n=0;return p=>(p||"k")+(++n)})();
 K.lbl=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsL${o.c?" "+o.c:""}${o.halo?" lsHalo":""}" style="text-anchor:${o.a||"middle"}${o.fill?";fill:"+o.fill:""}${o.size?";font-size:"+o.size+"px":""}">${t}</text>`;
 K.txt=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsG${o.halo?" lsHalo":""}" style="text-anchor:${o.a||"middle"}${o.fill?";fill:"+o.fill:""}">${t}</text>`;
-K.tag=(x,y,t,o={})=>{const w=o.w||t.length*8.4+16;const ax=o.a==="start"?x:o.a==="end"?x-w:x-w/2;return `<rect x="${ax}" y="${y-17}" width="${w}" height="24" rx="4" fill="var(--paper)" opacity=".93" stroke="${o.stroke||"none"}"/>`+K.lbl(ax+w/2,y,t,{c:o.c,fill:o.fill})};
+K.tag=(x,y,t,o={})=>{const w=o.w||t.length*8.4+16;const ax=o.a==="start"?x:o.a==="end"?x-w:x-w/2;return `<rect x="${ax}" y="${y-17}" width="${w}" height="24" rx="4" fill="${o.fill&&o.fill[0]==="#"?"#fdfcf8":"var(--paper)"}" opacity=".93" stroke="${o.stroke||"none"}"/>`+K.lbl(ax+w/2,y,t,{c:o.c,fill:o.fill})};
 K.arrowDef=(id,col)=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs>`;
 K.arrow=(d,col,w=2.4)=>{const id=K.uid("ar");return K.arrowDef(id,col)+`<path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" marker-end="url(#${id})"/>`};
 /* Keep drawing text readable in both themes. Theme-colored text (light in dark mode) can land on a shape with a fixed light fill, or the reverse,
@@ -1545,6 +1545,7 @@ K.run=run=>({run,mount(el){let S;const q=id=>document.getElementById(id),fresh=o
  let t0=performance.now();setInterval(()=>{const t=performance.now(),dt=Math.min(.5,(t-t0)/1000);t0=t;const v=run.speeds[S.spd][1];if(!v||el.offsetParent===null)return;run.step(S,v*dt);if(t-seen>=(run.every||0))upd()},120);
  upd()}});
 /* a task done in See it. check(S,R,LOG) returns true, or a string saying what is still wrong.
+ sol:[{...}, ...]: settings that meet it (each one logged when there are several), for goals the site's own test can't find by searching.
  way(S), for a goal in a K.run panel: the next button, [slider, value] or "tap:part" on the way to the goal, or null to wait. Only the site's own test uses it.
  "Do it in See it" carries the goal along: a bar over the drawing holds the goal, its Check button and the result.
  start:{...}: how "Do it in See it" sets the controls, for a goal the normal starting state would already meet. */

@@ -5,20 +5,21 @@ const {chromium}=require('playwright');const fs=require('fs');const want=process
 const files=fs.readdirSync('.').filter(f=>/^full-lesson-.*\.html$/.test(f)&&f.includes(want));if(!want)ok(files.length>=10,'lesson count '+files.length);
 const BAD=/NaN|undefined|Infinity/;
 /* runs in the page: look for a way to reach a See it goal, using only values the controls can take */
-const FIND=i=>{const g=__ls.L.tasks[i].goal,cfg=__ls.L.see.cfg,out={t:g.t,set:!!g.start};if(!cfg)return {...out,why:'See it is not a K.see'};const model=g.model||cfg.model,t0=performance.now(),late=()=>performance.now()-t0>8000;
+const FIND=i=>{const g=__ls.L.tasks[i].goal,cfg=__ls.L.see.cfg,out={t:g.t,set:!!g.start};if(g.sol)return {...out,sol:g.sol,log:g.sol.length>1};if(!cfg)return {...out,why:'See it is not a K.see'};const model=g.model||cfg.model,t0=performance.now(),late=()=>performance.now()-t0>8000;
  const C=(cfg.sliders||[]).map(([k,l,a,b,st,fmt])=>{const v=[];for(let n=0;a+n*st<=b+1e-9;n++)v.push(+(a+n*st).toFixed(6));return [k,v,fmt||String]}).concat((cfg.checks||[]).map(([k,l])=>[k,[false,true],()=>'']));
  const cls=new Map(),seen=[];let hit=null;const strip=x=>String(x).replace(/<[^>]+>/g,'').replace(/[\d.,\u2212-]+/g,'#');
  const run=S=>{let r;const R=model(S);try{r=g.check(S,R,[{S:{...S},R}])}catch(e){r='ERR '+e.message}if(seen.length<4000)seen.push([S,R]);if(r===true){hit=S;return true}const c=strip(r);if(!cls.has(c)&&cls.size<40)cls.set(c,S);return false};
  const S0={...cfg.init,...g.start};let r0;try{r0=g.check(S0,model(S0),[])}catch(e){r0=0}if(r0===true)out.start=true;
  const intro=(g.t+' '+g.intro).replace(/<[^>]+>/g,''),nums=(intro.match(/\u2212?-?\d+(\.\d+)?/g)||[]).map(x=>+x.replace('\u2212','-'));
- const cand=C.map(([k,v,fmt])=>[k,[...new Set([S0[k],...v.filter((x,j)=>typeof x==='boolean'||nums.includes(x)||j===0||j===v.length-1||(v.length<=12&&intro.toLowerCase().includes(String(fmt(x)).toLowerCase())))])]]);
- let combos=[{}];for(const [k,v] of cand){const n=[];for(const c of combos)for(const x of v)n.push({...c,[k]:x});combos=n.length>3000?n.filter((_,j)=>j%Math.ceil(n.length/3000)===0):n}
- for(const c of combos){if(run({...S0,...c})||late())break}
+ const cands=ends=>C.map(([k,v,fmt])=>[k,[...new Set([S0[k],...v.filter((x,j)=>typeof x==='boolean'||nums.includes(x)||ends&&(j===0||j===v.length-1)||(v.length<=12&&intro.toLowerCase().includes(String(fmt(x)).toLowerCase())))])]]);
+ const tryAll=ends=>{let combos=[{}];for(const [k,v] of cands(ends)){const n=[];for(const c of combos)for(const x of v)n.push({...c,[k]:x});combos=n.length>3000?n.filter((_,j)=>j%Math.ceil(n.length/3000)===0):n}
+  for(const c of combos){if(run({...S0,...c})||late())break}};tryAll(false);
  const done=new Set();while(!hit&&!late()){const nx=[...cls].reverse().find(([c])=>!done.has(c));if(!nx)break;done.add(nx[0]);for(const [k,v] of C){for(const x of v)if(run({...nx[1],[k]:x})||late())break;if(hit)break}}
+ const n0=seen.length;if(!hit&&!late())tryAll(true);
  const diff=S=>Object.fromEntries(Object.entries(S).filter(([k])=>C.some(c=>c[0]===k)));
  if(hit){const R=model(hit);let bare;try{bare=g.check(hit,R,[])}catch(e){bare=false}return {...out,sol:[diff(hit)],log:bare!==true}}
  /* goals that need several logged readings */
- let L=seen.filter((_,j)=>j%Math.max(1,Math.floor(seen.length/500))===0).concat([...cls.values()].map(S=>[S,model(S)])).map(([S,R])=>({S,R}));for(const [k,v] of C)for(const x of v){const S={...S0,[k]:x};L.push({S,R:model(S)})}
+ const some=a=>a.filter((_,j)=>j%Math.max(1,Math.floor(a.length/500))===0);let L=some(seen.slice(0,n0)).concat(some(seen.slice(n0))).concat([...cls.values()].map(S=>[S,model(S)])).map(([S,R])=>({S,R}));for(const [k,v] of C)for(const x of v){const S={...S0,[k]:x};L.push({S,R:model(S)})}
  const good=L=>{const e=L[L.length-1];try{return !!e&&g.check(e.S,e.R,L)===true}catch(_){return false}};if(!good(L))return {...out,why:[...cls.keys()].slice(-2).join(' | ').slice(0,160)};
  let step=Math.ceil(L.length/2);while(step>=1){for(let j=0;j<L.length;){const M=L.slice(0,j).concat(L.slice(j+step));if(M.length&&good(M))L=M;else j+=step}if(step===1)break;step=Math.ceil(step/2)}
  return {...out,sol:L.map(e=>diff(e.S)),log:true}};

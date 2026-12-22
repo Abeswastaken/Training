@@ -1444,7 +1444,7 @@ K.esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':
 K.uid=(()=>{let n=0;return p=>(p||"k")+(++n)})();
 K.lbl=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsL${o.c?" "+o.c:""}${o.halo?" lsHalo":""}" style="text-anchor:${o.a||"middle"}${o.fill?";fill:"+o.fill:""}${o.size?";font-size:"+o.size+"px":""}">${t}</text>`;
 K.txt=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsG${o.halo?" lsHalo":""}" style="text-anchor:${o.a||"middle"}${o.fill?";fill:"+o.fill:""}">${t}</text>`;
-K.tag=(x,y,t,o={})=>{const w=o.w||t.length*8.4+16;const ax=o.a==="start"?x:o.a==="end"?x-w:x-w/2;return `<rect x="${ax}" y="${y-17}" width="${w}" height="24" rx="4" fill="var(--paper)" opacity=".93" stroke="${o.stroke||"none"}"/>`+K.lbl(ax+w/2,y,t,{c:o.c,fill:o.fill})};
+K.tag=(x,y,t,o={})=>{const w=o.w||t.length*8.4+16;const ax=o.a==="start"?x:o.a==="end"?x-w:x-w/2;return `<rect x="${ax}" y="${y-17}" width="${w}" height="24" rx="4" fill="${o.fill&&o.fill[0]==="#"?"#fdfcf8":"var(--paper)"}" opacity=".93" stroke="${o.stroke||"none"}"/>`+K.lbl(ax+w/2,y,t,{c:o.c,fill:o.fill})};
 K.arrowDef=(id,col)=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs>`;
 K.arrow=(d,col,w=2.4)=>{const id=K.uid("ar");return K.arrowDef(id,col)+`<path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" marker-end="url(#${id})"/>`};
 /* Keep drawing text readable in both themes. Theme-colored text (light in dark mode) can land on a shape with a fixed light fill, or the reverse,
@@ -1545,6 +1545,7 @@ K.run=run=>({run,mount(el){let S;const q=id=>document.getElementById(id),fresh=o
  let t0=performance.now();setInterval(()=>{const t=performance.now(),dt=Math.min(.5,(t-t0)/1000);t0=t;const v=run.speeds[S.spd][1];if(!v||el.offsetParent===null)return;run.step(S,v*dt);if(t-seen>=(run.every||0))upd()},120);
  upd()}});
 /* a task done in See it. check(S,R,LOG) returns true, or a string saying what is still wrong.
+ sol:[{...}, ...]: settings that meet it (each one logged when there are several), for goals the site's own test can't find by searching.
  way(S), for a goal in a K.run panel: the next button, [slider, value] or "tap:part" on the way to the goal, or null to wait. Only the site's own test uses it.
  "Do it in See it" carries the goal along: a bar over the drawing holds the goal, its Check button and the result.
  start:{...}: how "Do it in See it" sets the controls, for a goal the normal starting state would already meet. */
@@ -2166,7 +2167,7 @@ const tasks=[
   asks:[["Liquid line, 10°F colder than its condensing temperature.","left","liquid that is colder than its boiling point sits left of the dome."],["Halfway through the evaporator: part liquid, part vapor.","dome","anything that is still boiling or condensing is inside the dome."],["Hot gas in the discharge line.","right","vapor hotter than its boiling point is to the right of the dome."],["The very last drop has just boiled off.","curve","that's saturated vapor: right on the red line."],["Above this there's no boiling at all.","crit","the critical point is the top of the dome."]]}),
  K.goal({t:"Half boiled",intro:"Drag the point, or use the sliders. On <b>R-410A</b>, put it inside the dome at a <b>40°F</b> saturation temperature (about 118 psig) and <b>50% vapor</b> (45 to 55%).",
   check:(S,R)=>R.n!=="R-410A"?"Pick R-410A.":R.w.reg!=="mix"?"Move the point inside the dome.":Math.abs(R.w.Td-40)>1.5?`Saturation is ${K.f0(R.w.Td)}°F. Move it ${R.w.Td>40?"down":"up"}.`:Math.abs(R.w.x-0.5)>0.05?`It's ${K.f0(R.w.x*100)}% vapor. Move sideways.`:true,ok:"That's what's in the middle of a running evaporator."}),
- K.goal({t:"Suction line, then liquid line",intro:"On <b>R-410A</b>, log a point that is a <b>suction line</b>: about <b>118 psig</b> (113 to 123) with <b>8 to 14°F</b> of superheat. Then log a <b>liquid line</b>: about <b>365 psig</b> (355 to 375) with <b>8 to 12°F</b> of subcooling.",
+ K.goal({t:"Suction line, then liquid line",sol:[{r:0,p:118,h:123},{r:0,p:365,h:51}],intro:"On <b>R-410A</b>, log a point that is a <b>suction line</b>: about <b>118 psig</b> (113 to 123) with <b>8 to 14°F</b> of superheat. Then log a <b>liquid line</b>: about <b>365 psig</b> (355 to 375) with <b>8 to 12°F</b> of subcooling.",
   check:(S,R,L)=>{const a=L.some(l=>l.R.n==="R-410A"&&l.R.w.reg==="vap"&&Math.abs(psig(l.R.P)-118)<=5.5&&l.R.w.sh>=8&&l.R.w.sh<=14),b=L.some(l=>l.R.n==="R-410A"&&l.R.w.reg==="liq"&&Math.abs(psig(l.R.P)-365)<=10.5&&l.R.w.sc>=8&&l.R.w.sc<=12);if(a&&b)return true;
    const w=R.w,now=w.reg==="vap"?`This point is ${K.f0(psig(R.P))} psig with ${K.f1(w.sh)}°F superheat.`:w.reg==="liq"?`This point is ${K.f0(psig(R.P))} psig with ${K.f1(w.sc)}°F subcooling.`:"This point is inside the dome.";return `Still to log: ${a?"":"the suction line. "}${b?"":"the liquid line. "}${now}`},ok:"Two of the corners of every cooling cycle. The next lesson plots all of them."}),
  readIt];
