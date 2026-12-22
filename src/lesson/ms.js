@@ -75,8 +75,8 @@ MS.step=(S,dt)=>{const f=S.fault,heat=S.mode==="heat";S.t+=dt;
  if(S.defrost>0){S.defrost-=dt;S.frost=Math.max(0,S.frost-dt/240);if(S.defrost<=0){S.defrost=0}}
  let target=0;const mx=S.hyper?130:100,mn=10;
  if(!code&&f!=="ipm"&&f!=="comp"&&(any||S.defrost)){const err=Math.max(...S.on.map((o,i)=>o&&i<S.heads?(heat?S.sp[i]-sens[i]:sens[i]-S.sp[i]):-9));
-  const raw=30+14*err+S.I;if(!S.test&&!((raw>=mx&&err>0)||(raw<=mn&&err<0)))S.I=Math.max(-25,Math.min(70,S.I+err*dt/60*0.9));
-  target=S.defrost?70:S.test>0?MS.TEST:Math.max(mn,Math.min(mx,30+14*err+S.I));if(S.run<180&&!S.defrost)target=Math.min(target,40);S.run+=dt}else{S.run=0}
+  const raw=30+30*err+S.I;if(!S.test&&Math.abs(err)<1.5&&!((raw>=mx&&err>0)||(raw<=mn&&err<0)))S.I=Math.max(-25,Math.min(70,S.I+err*dt/60*0.4));
+  target=S.defrost?70:S.test>0?MS.TEST:Math.max(mn,Math.min(mx,30+30*err+S.I));if(S.run<180&&!S.defrost)target=Math.min(target,40);S.run+=dt}else{S.run=0}
  const rate=dt*1.0;S.Hz+=Math.max(-rate,Math.min(rate,target-S.Hz));if(target===0&&S.Hz<10)S.Hz=0;
  const R=MS.solve(S);
  if(heat&&!S.defrost&&S.Hz>0&&R.heat){const Tcoil=R.Te;if(Tcoil<30&&S.tout<42)S.frost=Math.min(1,S.frost+dt/3600*1.4*Math.max(0.2,Math.min(1,(S.tout+5)/40)));if(S.frost>0.7){S.defrost=300}}

@@ -177,7 +177,20 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 /* ---- tool pages: drawing on a light bench in both themes, two-column rows, service-call pieces ---- */
 .lsBox{position:relative;background:#eef1f3;border-radius:8px;border:1px solid var(--panel-edge);overflow:hidden}.lsBox svg{display:block;width:100%;height:auto}
 :root[data-theme="dark"] .lsBox{background:#cfd6da}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .lsBox{background:#cfd6da}}
-.lsBox .part{cursor:pointer}.lsBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}
+.scroller.lsBox{overflow-x:auto}
+/* See it: the readings sit under the drawing as one strip, and the pair stays in view while the controls scroll */
+.lsView{display:flex;flex-direction:column;min-width:0}.lsView .drawing{border-radius:8px 8px 0 0}
+.lsStrip{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px 14px;background:var(--panel);border:1px solid var(--panel-edge);border-top:0;border-radius:0 0 8px 8px;padding:10px 12px}
+.lsStrip span{white-space:normal;overflow:visible;line-height:1.15}.lsStrip b{font-size:17px}
+@media (min-width:900px){.lsSee>.lsView{position:sticky;top:60px}}
+/* one column: a drawing with controls stays in view while you use them. Grid items only stick inside their own row, so the grid becomes a plain block here */
+@media (max-width:899px){
+ .lsLearn,.lsSee{display:block}.lsLearn>*+*,.lsSee>*+*{margin-top:12px}.lsView svg{max-height:42vh}
+ .lsStrip{position:static;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 10px;padding:7px 10px;border:0;box-shadow:none;background:var(--plate)}.lsStrip span{font-size:10.5px;letter-spacing:.03em}.lsStrip b{font-size:14.5px;line-height:1.15}
+}
+@media (max-width:899px) and (min-height:540px){:root:not(.lsZoom) .lsLearn.ctl>.drawing{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.18)}}
+@media (max-width:899px) and (min-height:640px){:root:not(.lsZoom) .lsSee>.lsView{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.25)}}
+.lsBox .part,.lsTap [data-p]{cursor:pointer}.lsBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}
 .lsTwo{display:grid;gap:12px;margin-top:12px}.lsTwo>*{min-width:0}@media(min-width:760px){.lsTwo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
 .lsPane{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}
 .lsPane select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:8px;min-height:42px}

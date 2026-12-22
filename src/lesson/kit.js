@@ -30,6 +30,8 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
   if(bl==null)return;const tc=rgb(getComputedStyle(t).fill);if(!tc)return;
   if(ct(L(tc),bl)<4.5){if(t.dataset.lg0===undefined)t.dataset.lg0=t.style.fill||"";t.style.fill=mv(tc,bl)}})}catch(_){}})};
 window.KLEG=K.legible;
+/* redraw an svg without making its moving dashes and fans jump back to the start */
+K.paint=window.KPNT=(svg,html)=>{svg.style.setProperty("--ph",`-${(performance.now()/1000).toFixed(2)}s`);svg.innerHTML=html;K.legible(svg)};
 K.lcd=(x,y,t,w=92,lab)=>`<rect x="${x-w/2}" y="${y-15}" width="${w}" height="26" rx="4" fill="#15191c" stroke="#3a4247"/><text x="${x}" y="${y+4}" class="lsLcd">${t}</text>`+(lab?K.lbl(x,y+30,lab):"");
 K.tcol=T=>T<66?`hsl(212,72%,${Math.round(36+Math.max(0,Math.min(1,(T-36)/28))*30)}%)`:`hsl(${Math.round(30-Math.max(0,Math.min(1,(T-75)/30))*22)},78%,${Math.round(62-Math.max(0,Math.min(1,(T-75)/30))*16)}%)`;
 /* line chart. o: {x,y,w,h, X:[min,max], Y:[min,max], xt:[...], yt:[...], xf, yf, xl, yl, title, series:[{f|pts, c, dash, w, lbl, lblAt}], bands:[{y0,y1,c,lbl}], vlines:[{x,lbl}], dots:[{x,y,c,lbl,a}]} */
@@ -47,7 +49,7 @@ K.chart=o=>{const x0=o.x??60,y0=o.y??30,w=o.w??600,h=o.h??260;const X=v=>x0+(v-o
  if(o.xl)s+=K.txt(x0+w/2,y0+h+42,o.xl);if(o.yl)s+=`<text transform="translate(${x0-44} ${y0+h/2}) rotate(-90)" class="lsG">${o.yl}</text>`;if(o.title)s+=K.lbl(x0,y0-12,o.title,{a:"start"});
  return s};
 K.reads=list=>list.map(([a,b,bad])=>`<div><span>${a}</span><b${bad?' class="bad"':''}>${b}</b></div>`).join("");
-/* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick], drag(point,S,key): moves whatever was drawn with K.handle(x,y,key)}
+/* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label,S=>shown?]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick], drag(point,S,key): moves whatever was drawn with K.handle(x,y,key), tap(key,S): a press on a part drawn with data-p="key"}
  A slider with up to 6 positions whose format gives names instead of the number is shown as buttons; up to 12 names, as a list. play adds a Run button that moves that slider by itself. */
 K.names=([,,a,b,st,fmt])=>{const n=Math.round((b-a)/st)+1;if(!fmt||n>12||n<2)return null;const t=[];for(let i=0;i<n;i++){const v=+(a+i*st).toFixed(6);t.push([v,String(fmt(v))])}
  return (n<=6?t.some(([v,x])=>parseFloat(x)!==v):t.every(([,x])=>!/^[^A-Za-z]*\d/.test(x)))?t:null};
@@ -55,7 +57,7 @@ K.ctlRow=(sl,pre)=>{const p=typeof pre==="string"?pre:"se",[k,l,a,b,st]=sl,t=K.n
  return t.length>6?`<div class="row rowC"><label for="${p}_${k}">${l}</label><select id="${p}_${k}" data-se="${k}">${t.map(([v,x])=>`<option value="${v}">${x}</option>`).join("")}</select></div>`
  :`<div class="row rowC"><span id="${p}l_${k}">${l}</span><div class="segC" role="group" aria-labelledby="${p}l_${k}">${t.map(([v,x])=>`<button type="button" class="btn sm" data-sev="${k}" data-v="${v}">${x}</button>`).join("")}</div></div>`};
 /* controls under a Learn drawing. rows use the slider format above; step.init holds the starting values, step.draw(st) reads them */
-K.ctl=(...rows)=>({html:rows.map(r=>K.ctlRow(r,"lc")).join(""),input(t,st){if(t.dataset.se)st[t.dataset.se]=+t.value;else if(t.dataset.sev)st[t.dataset.sev]=+t.dataset.v},
+K.ctl=(...rows)=>({html:rows.map(r=>K.ctlRow(r,"lc")).join(""),rows,input(t,st){if(t.dataset.se)st[t.dataset.se]=+t.value;else if(t.dataset.sev)st[t.dataset.sev]=+t.dataset.v},
  sync(el,st){rows.forEach(([k,,,,,f])=>{const o=el.querySelector("#lco_"+k),i=el.querySelector("#lc_"+k);if(o)o.textContent=f?f(st[k]):st[k];if(i)i.value=st[k]});el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",st[b.dataset.sev]===+b.dataset.v))}});
 /* a round grip to drag, with a bigger invisible target for fingers. The svg itself listens, so a redraw while dragging loses nothing. */
 K.handle=(x,y,key,o={})=>`<g data-drag="${key}" class="lsGrip"><circle cx="${x}" cy="${y}" r="${o.hit||22}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${o.r||9}" fill="${o.c||"var(--brass)"}" stroke="var(--paper)" stroke-width="2.4"/></g>`;
@@ -64,23 +66,24 @@ K.dragger=(svg,fn,down)=>{let k=null;const at=e=>{const p=svg.createSVGPoint();p
  svg.addEventListener("pointermove",e=>{if(k)fn(at(e),k)});["pointerup","pointercancel"].forEach(t=>svg.addEventListener(t,()=>{k=null}))};
 K.SEE=null;K.LOG=[];K.R=null;
 K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S;K.seeSet=o=>{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init,o);upd()};
- el.innerHTML=`<div class="lsSee"><div class="drawing"><div class="scroller"><svg id="seeSvg" viewBox="${cfg.vb||"0 0 720 380"}" role="img" aria-label="Interactive drawing"></svg></div></div>
- <div class="lsSide"><div class="group"><h3>Readings</h3><div class="reads lsReads" id="seeReads"></div><p class="note" id="seeNote"></p></div>
+ el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${cfg.tap?" lsTap":""}"><svg id="seeSvg" viewBox="${cfg.vb||"0 0 720 380"}" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="seeReads"></div></div>
+ <div class="lsSide"><p class="note" id="seeNote"></p>
  <div class="group"><h3>Change it</h3>${(cfg.sliders||[]).map(K.ctlRow).join("")}
  ${(cfg.checks||[]).map(([k,l])=>`<label class="lsChk"><input type="checkbox" data-sec="${k}"> ${l}</label>`).join("")}
  <div class="btns">${cfg.play?`<button class="btn" id="seePlay">▶ Run</button>`:""}${cfg.log?`<button class="btn blue" id="seeLog">Log reading</button>`:""}<button class="btn" id="seeReset">Reset</button></div></div>
  ${cfg.log?`<div class="group"><h3>Your log</h3><div id="seeLogT"><p class="note">${cfg.logHint||"Press Log reading to write down what the gauges say, like a daily log sheet."}</p></div></div>`:""}</div></div>`;
  const q=id=>document.getElementById(id);
- const upd=()=>{const R=cfg.model(S);K.R=R;q("seeSvg").innerHTML=cfg.draw(R,S);K.legible(q("seeSvg"));
+ const upd=()=>{const R=cfg.model(S);K.R=R;K.paint(q("seeSvg"),cfg.draw(R,S));
   (cfg.sliders||[]).forEach(([k,,,,,fmt])=>{const o=q("seo_"+k),i=q("se_"+k);if(o)o.textContent=fmt?fmt(S[k]):S[k];if(i)i.value=S[k]});
   el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));
-  el.querySelectorAll("[data-sec]").forEach(c=>c.checked=!!S[c.dataset.sec]);
+  (cfg.checks||[]).forEach(([k,,show])=>{const c=el.querySelector(`[data-sec="${k}"]`);c.checked=!!S[k];if(show)c.closest("label").hidden=!show(S)});
   q("seeReads").innerHTML=K.reads(cfg.reads(R,S));q("seeNote").innerHTML=cfg.note?cfg.note(R,S):""};
  const renderLog=()=>{const t=q("seeLogT");if(!t||!K.LOG.length)return;t.innerHTML=`<table class="lsTbl"><tr><th>#</th>${cfg.log.map(c=>`<th>${c[0]}</th>`).join("")}</tr>${K.LOG.slice(-8).map((r,i)=>`<tr><td>${K.LOG.length-Math.min(8,K.LOG.length)+i+1}</td>${r.cells.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`};
  let tick=0;const stop=()=>{clearInterval(tick);tick=0;const b=q("seePlay");if(b)b.textContent="▶ Run"};
  const play=()=>{const [k,n,ms]=cfg.play,sl=cfg.sliders.find(s=>s[0]===k);if(tick)return stop();if(S[k]>=sl[3])S[k]=sl[2];q("seePlay").textContent="⏸ Pause";
   tick=setInterval(()=>{if(el.offsetParent===null)return stop();S[k]=Math.min(sl[3],+(S[k]+sl[4]*n).toFixed(6));upd();if(S[k]>=sl[3])stop()},ms)};
  if(cfg.drag)K.dragger(q("seeSvg"),(p,k)=>{cfg.drag(p,S,k);upd()});
+ if(cfg.tap)q("seeSvg").addEventListener("click",e=>{const p=e.target.closest("[data-p]");if(p){cfg.tap(p.dataset.p,S);upd()}});
  el.addEventListener("input",e=>{const k=e.target.dataset.se;if(k){if(cfg.play&&k===cfg.play[0])stop();S[k]=+e.target.value;upd()}});
  el.addEventListener("change",e=>{const k=e.target.dataset.sec;if(k){S[k]=e.target.checked;upd()}});
  el.addEventListener("click",e=>{if(e.target.id==="seePlay")play();const v=e.target.closest("[data-sev]");if(v){S[v.dataset.sev]=+v.dataset.v;upd()}

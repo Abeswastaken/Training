@@ -414,7 +414,20 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 /* ---- tool pages: drawing on a light bench in both themes, two-column rows, service-call pieces ---- */
 .lsBox{position:relative;background:#eef1f3;border-radius:8px;border:1px solid var(--panel-edge);overflow:hidden}.lsBox svg{display:block;width:100%;height:auto}
 :root[data-theme="dark"] .lsBox{background:#cfd6da}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .lsBox{background:#cfd6da}}
-.lsBox .part{cursor:pointer}.lsBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}
+.scroller.lsBox{overflow-x:auto}
+/* See it: the readings sit under the drawing as one strip, and the pair stays in view while the controls scroll */
+.lsView{display:flex;flex-direction:column;min-width:0}.lsView .drawing{border-radius:8px 8px 0 0}
+.lsStrip{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px 14px;background:var(--panel);border:1px solid var(--panel-edge);border-top:0;border-radius:0 0 8px 8px;padding:10px 12px}
+.lsStrip span{white-space:normal;overflow:visible;line-height:1.15}.lsStrip b{font-size:17px}
+@media (min-width:900px){.lsSee>.lsView{position:sticky;top:60px}}
+/* one column: a drawing with controls stays in view while you use them. Grid items only stick inside their own row, so the grid becomes a plain block here */
+@media (max-width:899px){
+ .lsLearn,.lsSee{display:block}.lsLearn>*+*,.lsSee>*+*{margin-top:12px}.lsView svg{max-height:42vh}
+ .lsStrip{position:static;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 10px;padding:7px 10px;border:0;box-shadow:none;background:var(--plate)}.lsStrip span{font-size:10.5px;letter-spacing:.03em}.lsStrip b{font-size:14.5px;line-height:1.15}
+}
+@media (max-width:899px) and (min-height:540px){:root:not(.lsZoom) .lsLearn.ctl>.drawing{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.18)}}
+@media (max-width:899px) and (min-height:640px){:root:not(.lsZoom) .lsSee>.lsView{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.25)}}
+.lsBox .part,.lsTap [data-p]{cursor:pointer}.lsBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}
 .lsTwo{display:grid;gap:12px;margin-top:12px}.lsTwo>*{min-width:0}@media(min-width:760px){.lsTwo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
 .lsPane{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}
 .lsPane select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:8px;min-height:42px}
@@ -1454,6 +1467,8 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
   if(bl==null)return;const tc=rgb(getComputedStyle(t).fill);if(!tc)return;
   if(ct(L(tc),bl)<4.5){if(t.dataset.lg0===undefined)t.dataset.lg0=t.style.fill||"";t.style.fill=mv(tc,bl)}})}catch(_){}})};
 window.KLEG=K.legible;
+/* redraw an svg without making its moving dashes and fans jump back to the start */
+K.paint=window.KPNT=(svg,html)=>{svg.style.setProperty("--ph",`-${(performance.now()/1000).toFixed(2)}s`);svg.innerHTML=html;K.legible(svg)};
 K.lcd=(x,y,t,w=92,lab)=>`<rect x="${x-w/2}" y="${y-15}" width="${w}" height="26" rx="4" fill="#15191c" stroke="#3a4247"/><text x="${x}" y="${y+4}" class="lsLcd">${t}</text>`+(lab?K.lbl(x,y+30,lab):"");
 K.tcol=T=>T<66?`hsl(212,72%,${Math.round(36+Math.max(0,Math.min(1,(T-36)/28))*30)}%)`:`hsl(${Math.round(30-Math.max(0,Math.min(1,(T-75)/30))*22)},78%,${Math.round(62-Math.max(0,Math.min(1,(T-75)/30))*16)}%)`;
 /* line chart. o: {x,y,w,h, X:[min,max], Y:[min,max], xt:[...], yt:[...], xf, yf, xl, yl, title, series:[{f|pts, c, dash, w, lbl, lblAt}], bands:[{y0,y1,c,lbl}], vlines:[{x,lbl}], dots:[{x,y,c,lbl,a}]} */
@@ -1471,7 +1486,7 @@ K.chart=o=>{const x0=o.x??60,y0=o.y??30,w=o.w??600,h=o.h??260;const X=v=>x0+(v-o
  if(o.xl)s+=K.txt(x0+w/2,y0+h+42,o.xl);if(o.yl)s+=`<text transform="translate(${x0-44} ${y0+h/2}) rotate(-90)" class="lsG">${o.yl}</text>`;if(o.title)s+=K.lbl(x0,y0-12,o.title,{a:"start"});
  return s};
 K.reads=list=>list.map(([a,b,bad])=>`<div><span>${a}</span><b${bad?' class="bad"':''}>${b}</b></div>`).join("");
-/* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick], drag(point,S,key): moves whatever was drawn with K.handle(x,y,key)}
+/* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label,S=>shown?]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick], drag(point,S,key): moves whatever was drawn with K.handle(x,y,key), tap(key,S): a press on a part drawn with data-p="key"}
  A slider with up to 6 positions whose format gives names instead of the number is shown as buttons; up to 12 names, as a list. play adds a Run button that moves that slider by itself. */
 K.names=([,,a,b,st,fmt])=>{const n=Math.round((b-a)/st)+1;if(!fmt||n>12||n<2)return null;const t=[];for(let i=0;i<n;i++){const v=+(a+i*st).toFixed(6);t.push([v,String(fmt(v))])}
  return (n<=6?t.some(([v,x])=>parseFloat(x)!==v):t.every(([,x])=>!/^[^A-Za-z]*\d/.test(x)))?t:null};
@@ -1479,7 +1494,7 @@ K.ctlRow=(sl,pre)=>{const p=typeof pre==="string"?pre:"se",[k,l,a,b,st]=sl,t=K.n
  return t.length>6?`<div class="row rowC"><label for="${p}_${k}">${l}</label><select id="${p}_${k}" data-se="${k}">${t.map(([v,x])=>`<option value="${v}">${x}</option>`).join("")}</select></div>`
  :`<div class="row rowC"><span id="${p}l_${k}">${l}</span><div class="segC" role="group" aria-labelledby="${p}l_${k}">${t.map(([v,x])=>`<button type="button" class="btn sm" data-sev="${k}" data-v="${v}">${x}</button>`).join("")}</div></div>`};
 /* controls under a Learn drawing. rows use the slider format above; step.init holds the starting values, step.draw(st) reads them */
-K.ctl=(...rows)=>({html:rows.map(r=>K.ctlRow(r,"lc")).join(""),input(t,st){if(t.dataset.se)st[t.dataset.se]=+t.value;else if(t.dataset.sev)st[t.dataset.sev]=+t.dataset.v},
+K.ctl=(...rows)=>({html:rows.map(r=>K.ctlRow(r,"lc")).join(""),rows,input(t,st){if(t.dataset.se)st[t.dataset.se]=+t.value;else if(t.dataset.sev)st[t.dataset.sev]=+t.dataset.v},
  sync(el,st){rows.forEach(([k,,,,,f])=>{const o=el.querySelector("#lco_"+k),i=el.querySelector("#lc_"+k);if(o)o.textContent=f?f(st[k]):st[k];if(i)i.value=st[k]});el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",st[b.dataset.sev]===+b.dataset.v))}});
 /* a round grip to drag, with a bigger invisible target for fingers. The svg itself listens, so a redraw while dragging loses nothing. */
 K.handle=(x,y,key,o={})=>`<g data-drag="${key}" class="lsGrip"><circle cx="${x}" cy="${y}" r="${o.hit||22}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${o.r||9}" fill="${o.c||"var(--brass)"}" stroke="var(--paper)" stroke-width="2.4"/></g>`;
@@ -1488,23 +1503,24 @@ K.dragger=(svg,fn,down)=>{let k=null;const at=e=>{const p=svg.createSVGPoint();p
  svg.addEventListener("pointermove",e=>{if(k)fn(at(e),k)});["pointerup","pointercancel"].forEach(t=>svg.addEventListener(t,()=>{k=null}))};
 K.SEE=null;K.LOG=[];K.R=null;
 K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S;K.seeSet=o=>{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init,o);upd()};
- el.innerHTML=`<div class="lsSee"><div class="drawing"><div class="scroller"><svg id="seeSvg" viewBox="${cfg.vb||"0 0 720 380"}" role="img" aria-label="Interactive drawing"></svg></div></div>
- <div class="lsSide"><div class="group"><h3>Readings</h3><div class="reads lsReads" id="seeReads"></div><p class="note" id="seeNote"></p></div>
+ el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${cfg.tap?" lsTap":""}"><svg id="seeSvg" viewBox="${cfg.vb||"0 0 720 380"}" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="seeReads"></div></div>
+ <div class="lsSide"><p class="note" id="seeNote"></p>
  <div class="group"><h3>Change it</h3>${(cfg.sliders||[]).map(K.ctlRow).join("")}
  ${(cfg.checks||[]).map(([k,l])=>`<label class="lsChk"><input type="checkbox" data-sec="${k}"> ${l}</label>`).join("")}
  <div class="btns">${cfg.play?`<button class="btn" id="seePlay">▶ Run</button>`:""}${cfg.log?`<button class="btn blue" id="seeLog">Log reading</button>`:""}<button class="btn" id="seeReset">Reset</button></div></div>
  ${cfg.log?`<div class="group"><h3>Your log</h3><div id="seeLogT"><p class="note">${cfg.logHint||"Press Log reading to write down what the gauges say, like a daily log sheet."}</p></div></div>`:""}</div></div>`;
  const q=id=>document.getElementById(id);
- const upd=()=>{const R=cfg.model(S);K.R=R;q("seeSvg").innerHTML=cfg.draw(R,S);K.legible(q("seeSvg"));
+ const upd=()=>{const R=cfg.model(S);K.R=R;K.paint(q("seeSvg"),cfg.draw(R,S));
   (cfg.sliders||[]).forEach(([k,,,,,fmt])=>{const o=q("seo_"+k),i=q("se_"+k);if(o)o.textContent=fmt?fmt(S[k]):S[k];if(i)i.value=S[k]});
   el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));
-  el.querySelectorAll("[data-sec]").forEach(c=>c.checked=!!S[c.dataset.sec]);
+  (cfg.checks||[]).forEach(([k,,show])=>{const c=el.querySelector(`[data-sec="${k}"]`);c.checked=!!S[k];if(show)c.closest("label").hidden=!show(S)});
   q("seeReads").innerHTML=K.reads(cfg.reads(R,S));q("seeNote").innerHTML=cfg.note?cfg.note(R,S):""};
  const renderLog=()=>{const t=q("seeLogT");if(!t||!K.LOG.length)return;t.innerHTML=`<table class="lsTbl"><tr><th>#</th>${cfg.log.map(c=>`<th>${c[0]}</th>`).join("")}</tr>${K.LOG.slice(-8).map((r,i)=>`<tr><td>${K.LOG.length-Math.min(8,K.LOG.length)+i+1}</td>${r.cells.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`};
  let tick=0;const stop=()=>{clearInterval(tick);tick=0;const b=q("seePlay");if(b)b.textContent="▶ Run"};
  const play=()=>{const [k,n,ms]=cfg.play,sl=cfg.sliders.find(s=>s[0]===k);if(tick)return stop();if(S[k]>=sl[3])S[k]=sl[2];q("seePlay").textContent="⏸ Pause";
   tick=setInterval(()=>{if(el.offsetParent===null)return stop();S[k]=Math.min(sl[3],+(S[k]+sl[4]*n).toFixed(6));upd();if(S[k]>=sl[3])stop()},ms)};
  if(cfg.drag)K.dragger(q("seeSvg"),(p,k)=>{cfg.drag(p,S,k);upd()});
+ if(cfg.tap)q("seeSvg").addEventListener("click",e=>{const p=e.target.closest("[data-p]");if(p){cfg.tap(p.dataset.p,S);upd()}});
  el.addEventListener("input",e=>{const k=e.target.dataset.se;if(k){if(cfg.play&&k===cfg.play[0])stop();S[k]=+e.target.value;upd()}});
  el.addEventListener("change",e=>{const k=e.target.dataset.sec;if(k){S[k]=e.target.checked;upd()}});
  el.addEventListener("click",e=>{if(e.target.id==="seePlay")play();const v=e.target.closest("[data-sev]");if(v){S[v.dataset.sev]=+v.dataset.v;upd()}
@@ -1855,7 +1871,7 @@ window.LESSON={id:"air-psych",sec:"Airflow",secHref:"/airflow/",title:"Reading a
 })();
 window.LNAV={"name":"airflow","home":["Practice on the airflow trainer","/airflow/"],"list":[["Static pressure and TESP","/airflow/static-pressure/","air-static"],["Fan curves and fan laws","/airflow/fan-curves-and-fan-laws/","air-fan"],["Friction rate and duct sizing","/airflow/friction-rate-and-duct-sizing/","air-duct"],["Balancing with a hood","/airflow/balancing-with-a-hood/","air-balance"],["Reading a psychrometric chart","/airflow/reading-a-psych-chart/","air-psych"],["What the coil does to the air","/airflow/what-the-coil-does/","air-coil"]],"i":4};
 /* ============ Lesson page engine: Learn / See it / Try it / On the job ============
- A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb?}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
+ A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb?, init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
 (()=>{
 const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
@@ -1893,17 +1909,22 @@ function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save
 let stepState={};
 /* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */
 function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=document.querySelector("#tab-learn .drawing").getBoundingClientRect(),nav=document.querySelector(".lsTabs").offsetHeight;if(d.top<nav-4)window.scrollBy({top:d.top-nav-8})}
-function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",s.vb||"0 0 720 380");$("lsSvg").innerHTML=s.draw(stepState);if(window.KLEG)KLEG($("lsSvg"))}
-function showStep(i){ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
+function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",s.vb||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
+function showStep(i){playStop();ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
  $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
  $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").open=false}
- $("lsCtl").innerHTML=s.ctl?s.ctl.html:"";$("lsCtl").hidden=!s.ctl;ctlSync();
+ $("lsCtl").innerHTML=s.ctl?s.ctl.html+(s.play?`<div class="btns"><button type="button" class="btn blue" id="lcPlay">▶ Run</button></div>`:""):"";$("lsCtl").hidden=!s.ctl;$("lsCtl").closest(".lsLearn").classList.toggle("ctl",!!(s.ctl||s.tap));ctlSync();
  $("lsBack").disabled=ST.step===0;$("lsNext").textContent=ST.step===L.steps.length-1?"Try it →":"Next →";
  $("lsDots").innerHTML=L.steps.map((_,k)=>`<button class="lsDot${k===ST.step?" on":""}${k<ST.step?" seen":""}" data-ldot="${k}" aria-label="Step ${k+1}"></button>`).join("");
  drawStep()}
+/* a step that can run by itself */
+let playT=0;function playStop(){clearInterval(playT);playT=0;const b=$("lcPlay");if(b)b.textContent="▶ Run"}
+function play(){const s=L.steps[ST.step],[k,by,ms]=s.play,r=s.ctl.rows.find(r=>r[0]===k);if(playT)return playStop();if(stepState[k]>=r[3])stepState[k]=r[2];$("lcPlay").textContent="⏸ Pause";
+ playT=setInterval(()=>{if($("lsCtl").offsetParent===null)return playStop();stepState[k]=Math.min(r[3],+(stepState[k]+by).toFixed(6));ctlSync();drawStep();if(stepState[k]>=r[3])playStop()},ms)}
 function ctlSync(){const s=L.steps[ST.step];if(s.ctl&&s.ctl.sync)s.ctl.sync($("lsCtl"),stepState)}
-$("lsCtl").addEventListener("input",e=>{const s=L.steps[ST.step];if(s.ctl&&s.ctl.input){s.ctl.input(e.target,stepState);ctlSync();drawStep()}});
-$("lsCtl").addEventListener("click",e=>{const s=L.steps[ST.step],b=e.target.closest("[data-sev]");if(b&&s.ctl&&s.ctl.sync){s.ctl.input(b,stepState);ctlSync();drawStep()}});
+$("lsCtl").addEventListener("input",e=>{const s=L.steps[ST.step];if(s.play&&e.target.dataset.se===s.play[0])playStop();if(s.ctl&&s.ctl.input){s.ctl.input(e.target,stepState);ctlSync();drawStep()}});
+$("lsCtl").addEventListener("click",e=>{const s=L.steps[ST.step],b=e.target.closest("[data-sev]");if(e.target.id==="lcPlay")return play();if(b&&s.ctl&&s.ctl.sync){s.ctl.input(b,stepState);ctlSync();drawStep()}});
+$("lsSvg").addEventListener("click",e=>{const s=L.steps&&L.steps[ST.step],p=e.target.closest("[data-p]");if(s&&s.tap&&p){s.tap(p.dataset.p,stepState);ctlSync();drawStep()}});
 function mountTasks(){const el=$("lsTry");el.innerHTML=`<p class="lsIntro">${L.tryIntro||""}</p>`+L.tasks.map((t,i)=>`<div class="group lsTask" id="lsTask${i}"><h3><span class="lsTk${ST.done[i]?" ok":""}" id="lsTk${i}">${ST.done[i]?"✓":i+1}</span> ${t.t}</h3><p>${t.intro}</p><div class="lsTaskBody" id="lsTB${i}"></div></div>`).join("");
  L.tasks.forEach((t,i)=>t.mount($("lsTB"+i),ok=>{if(ok){ST.done[i]=true;save();$("lsTk"+i).textContent="✓";$("lsTk"+i).classList.add("ok");allDone()}}));
  el.insertAdjacentHTML("beforeend",`<div class="lsRes ok" id="lsAllD" hidden></div>`);allDone()}
@@ -1924,7 +1945,7 @@ const setHash=h=>{try{history.replaceState(null,"","#"+h)}catch(e){}};
 /* Phones: drawings fit the screen, so their words are small. Enlarge makes every drawing on the page wide enough to read, then you swipe it sideways. */
 let zoomed=false;try{zoomed=localStorage.getItem("ls-zoom")==="1"}catch(e){}
 function zoomBtns(){document.documentElement.classList.toggle("lsZoom",zoomed);
- document.querySelectorAll("#lsMain .drawing").forEach(d=>{if(!d.querySelector("svg"))return;let b=d.querySelector(":scope>.zoomB");if(!b){b=document.createElement("button");b.className="zoomB";b.type="button";d.prepend(b)}b.textContent=zoomed?"Fit to screen":"Enlarge drawing";b.setAttribute("aria-pressed",zoomed)})}
+ document.querySelectorAll("#lsMain .drawing").forEach(d=>{if(!d.querySelector("svg"))return;const h=d.closest(".lsView")?d.closest(".lsSee").querySelector(".lsSide"):d;let b=h.querySelector(":scope>.zoomB");if(!b){b=document.createElement("button");b.className="zoomB";b.type="button";h.prepend(b)}b.textContent=zoomed?"Fit to screen":"Enlarge drawing";b.setAttribute("aria-pressed",zoomed)})}
 document.addEventListener("click",e=>{if(!e.target.closest(".zoomB"))return;zoomed=!zoomed;try{localStorage.setItem("ls-zoom",zoomed?"1":"0")}catch(_){}zoomBtns()});
 new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&n.namespaceURI!=="http://www.w3.org/2000/svg"&&(n.matches(".drawing")||n.querySelector(".drawing")))))zoomBtns()}).observe($("lsMain"),{childList:true,subtree:true});
 zoomBtns();

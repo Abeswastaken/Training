@@ -414,7 +414,20 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 /* ---- tool pages: drawing on a light bench in both themes, two-column rows, service-call pieces ---- */
 .lsBox{position:relative;background:#eef1f3;border-radius:8px;border:1px solid var(--panel-edge);overflow:hidden}.lsBox svg{display:block;width:100%;height:auto}
 :root[data-theme="dark"] .lsBox{background:#cfd6da}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .lsBox{background:#cfd6da}}
-.lsBox .part{cursor:pointer}.lsBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}
+.scroller.lsBox{overflow-x:auto}
+/* See it: the readings sit under the drawing as one strip, and the pair stays in view while the controls scroll */
+.lsView{display:flex;flex-direction:column;min-width:0}.lsView .drawing{border-radius:8px 8px 0 0}
+.lsStrip{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px 14px;background:var(--panel);border:1px solid var(--panel-edge);border-top:0;border-radius:0 0 8px 8px;padding:10px 12px}
+.lsStrip span{white-space:normal;overflow:visible;line-height:1.15}.lsStrip b{font-size:17px}
+@media (min-width:900px){.lsSee>.lsView{position:sticky;top:60px}}
+/* one column: a drawing with controls stays in view while you use them. Grid items only stick inside their own row, so the grid becomes a plain block here */
+@media (max-width:899px){
+ .lsLearn,.lsSee{display:block}.lsLearn>*+*,.lsSee>*+*{margin-top:12px}.lsView svg{max-height:42vh}
+ .lsStrip{position:static;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 10px;padding:7px 10px;border:0;box-shadow:none;background:var(--plate)}.lsStrip span{font-size:10.5px;letter-spacing:.03em}.lsStrip b{font-size:14.5px;line-height:1.15}
+}
+@media (max-width:899px) and (min-height:540px){:root:not(.lsZoom) .lsLearn.ctl>.drawing{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.18)}}
+@media (max-width:899px) and (min-height:640px){:root:not(.lsZoom) .lsSee>.lsView{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.25)}}
+.lsBox .part,.lsTap [data-p]{cursor:pointer}.lsBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}
 .lsTwo{display:grid;gap:12px;margin-top:12px}.lsTwo>*{min-width:0}@media(min-width:760px){.lsTwo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
 .lsPane{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}
 .lsPane select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:8px;min-height:42px}
@@ -1454,6 +1467,8 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
   if(bl==null)return;const tc=rgb(getComputedStyle(t).fill);if(!tc)return;
   if(ct(L(tc),bl)<4.5){if(t.dataset.lg0===undefined)t.dataset.lg0=t.style.fill||"";t.style.fill=mv(tc,bl)}})}catch(_){}})};
 window.KLEG=K.legible;
+/* redraw an svg without making its moving dashes and fans jump back to the start */
+K.paint=window.KPNT=(svg,html)=>{svg.style.setProperty("--ph",`-${(performance.now()/1000).toFixed(2)}s`);svg.innerHTML=html;K.legible(svg)};
 K.lcd=(x,y,t,w=92,lab)=>`<rect x="${x-w/2}" y="${y-15}" width="${w}" height="26" rx="4" fill="#15191c" stroke="#3a4247"/><text x="${x}" y="${y+4}" class="lsLcd">${t}</text>`+(lab?K.lbl(x,y+30,lab):"");
 K.tcol=T=>T<66?`hsl(212,72%,${Math.round(36+Math.max(0,Math.min(1,(T-36)/28))*30)}%)`:`hsl(${Math.round(30-Math.max(0,Math.min(1,(T-75)/30))*22)},78%,${Math.round(62-Math.max(0,Math.min(1,(T-75)/30))*16)}%)`;
 /* line chart. o: {x,y,w,h, X:[min,max], Y:[min,max], xt:[...], yt:[...], xf, yf, xl, yl, title, series:[{f|pts, c, dash, w, lbl, lblAt}], bands:[{y0,y1,c,lbl}], vlines:[{x,lbl}], dots:[{x,y,c,lbl,a}]} */
@@ -1471,7 +1486,7 @@ K.chart=o=>{const x0=o.x??60,y0=o.y??30,w=o.w??600,h=o.h??260;const X=v=>x0+(v-o
  if(o.xl)s+=K.txt(x0+w/2,y0+h+42,o.xl);if(o.yl)s+=`<text transform="translate(${x0-44} ${y0+h/2}) rotate(-90)" class="lsG">${o.yl}</text>`;if(o.title)s+=K.lbl(x0,y0-12,o.title,{a:"start"});
  return s};
 K.reads=list=>list.map(([a,b,bad])=>`<div><span>${a}</span><b${bad?' class="bad"':''}>${b}</b></div>`).join("");
-/* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick], drag(point,S,key): moves whatever was drawn with K.handle(x,y,key)}
+/* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label,S=>shown?]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick], drag(point,S,key): moves whatever was drawn with K.handle(x,y,key), tap(key,S): a press on a part drawn with data-p="key"}
  A slider with up to 6 positions whose format gives names instead of the number is shown as buttons; up to 12 names, as a list. play adds a Run button that moves that slider by itself. */
 K.names=([,,a,b,st,fmt])=>{const n=Math.round((b-a)/st)+1;if(!fmt||n>12||n<2)return null;const t=[];for(let i=0;i<n;i++){const v=+(a+i*st).toFixed(6);t.push([v,String(fmt(v))])}
  return (n<=6?t.some(([v,x])=>parseFloat(x)!==v):t.every(([,x])=>!/^[^A-Za-z]*\d/.test(x)))?t:null};
@@ -1479,7 +1494,7 @@ K.ctlRow=(sl,pre)=>{const p=typeof pre==="string"?pre:"se",[k,l,a,b,st]=sl,t=K.n
  return t.length>6?`<div class="row rowC"><label for="${p}_${k}">${l}</label><select id="${p}_${k}" data-se="${k}">${t.map(([v,x])=>`<option value="${v}">${x}</option>`).join("")}</select></div>`
  :`<div class="row rowC"><span id="${p}l_${k}">${l}</span><div class="segC" role="group" aria-labelledby="${p}l_${k}">${t.map(([v,x])=>`<button type="button" class="btn sm" data-sev="${k}" data-v="${v}">${x}</button>`).join("")}</div></div>`};
 /* controls under a Learn drawing. rows use the slider format above; step.init holds the starting values, step.draw(st) reads them */
-K.ctl=(...rows)=>({html:rows.map(r=>K.ctlRow(r,"lc")).join(""),input(t,st){if(t.dataset.se)st[t.dataset.se]=+t.value;else if(t.dataset.sev)st[t.dataset.sev]=+t.dataset.v},
+K.ctl=(...rows)=>({html:rows.map(r=>K.ctlRow(r,"lc")).join(""),rows,input(t,st){if(t.dataset.se)st[t.dataset.se]=+t.value;else if(t.dataset.sev)st[t.dataset.sev]=+t.dataset.v},
  sync(el,st){rows.forEach(([k,,,,,f])=>{const o=el.querySelector("#lco_"+k),i=el.querySelector("#lc_"+k);if(o)o.textContent=f?f(st[k]):st[k];if(i)i.value=st[k]});el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",st[b.dataset.sev]===+b.dataset.v))}});
 /* a round grip to drag, with a bigger invisible target for fingers. The svg itself listens, so a redraw while dragging loses nothing. */
 K.handle=(x,y,key,o={})=>`<g data-drag="${key}" class="lsGrip"><circle cx="${x}" cy="${y}" r="${o.hit||22}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${o.r||9}" fill="${o.c||"var(--brass)"}" stroke="var(--paper)" stroke-width="2.4"/></g>`;
@@ -1488,23 +1503,24 @@ K.dragger=(svg,fn,down)=>{let k=null;const at=e=>{const p=svg.createSVGPoint();p
  svg.addEventListener("pointermove",e=>{if(k)fn(at(e),k)});["pointerup","pointercancel"].forEach(t=>svg.addEventListener(t,()=>{k=null}))};
 K.SEE=null;K.LOG=[];K.R=null;
 K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S;K.seeSet=o=>{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init,o);upd()};
- el.innerHTML=`<div class="lsSee"><div class="drawing"><div class="scroller"><svg id="seeSvg" viewBox="${cfg.vb||"0 0 720 380"}" role="img" aria-label="Interactive drawing"></svg></div></div>
- <div class="lsSide"><div class="group"><h3>Readings</h3><div class="reads lsReads" id="seeReads"></div><p class="note" id="seeNote"></p></div>
+ el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${cfg.tap?" lsTap":""}"><svg id="seeSvg" viewBox="${cfg.vb||"0 0 720 380"}" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="seeReads"></div></div>
+ <div class="lsSide"><p class="note" id="seeNote"></p>
  <div class="group"><h3>Change it</h3>${(cfg.sliders||[]).map(K.ctlRow).join("")}
  ${(cfg.checks||[]).map(([k,l])=>`<label class="lsChk"><input type="checkbox" data-sec="${k}"> ${l}</label>`).join("")}
  <div class="btns">${cfg.play?`<button class="btn" id="seePlay">▶ Run</button>`:""}${cfg.log?`<button class="btn blue" id="seeLog">Log reading</button>`:""}<button class="btn" id="seeReset">Reset</button></div></div>
  ${cfg.log?`<div class="group"><h3>Your log</h3><div id="seeLogT"><p class="note">${cfg.logHint||"Press Log reading to write down what the gauges say, like a daily log sheet."}</p></div></div>`:""}</div></div>`;
  const q=id=>document.getElementById(id);
- const upd=()=>{const R=cfg.model(S);K.R=R;q("seeSvg").innerHTML=cfg.draw(R,S);K.legible(q("seeSvg"));
+ const upd=()=>{const R=cfg.model(S);K.R=R;K.paint(q("seeSvg"),cfg.draw(R,S));
   (cfg.sliders||[]).forEach(([k,,,,,fmt])=>{const o=q("seo_"+k),i=q("se_"+k);if(o)o.textContent=fmt?fmt(S[k]):S[k];if(i)i.value=S[k]});
   el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));
-  el.querySelectorAll("[data-sec]").forEach(c=>c.checked=!!S[c.dataset.sec]);
+  (cfg.checks||[]).forEach(([k,,show])=>{const c=el.querySelector(`[data-sec="${k}"]`);c.checked=!!S[k];if(show)c.closest("label").hidden=!show(S)});
   q("seeReads").innerHTML=K.reads(cfg.reads(R,S));q("seeNote").innerHTML=cfg.note?cfg.note(R,S):""};
  const renderLog=()=>{const t=q("seeLogT");if(!t||!K.LOG.length)return;t.innerHTML=`<table class="lsTbl"><tr><th>#</th>${cfg.log.map(c=>`<th>${c[0]}</th>`).join("")}</tr>${K.LOG.slice(-8).map((r,i)=>`<tr><td>${K.LOG.length-Math.min(8,K.LOG.length)+i+1}</td>${r.cells.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`};
  let tick=0;const stop=()=>{clearInterval(tick);tick=0;const b=q("seePlay");if(b)b.textContent="▶ Run"};
  const play=()=>{const [k,n,ms]=cfg.play,sl=cfg.sliders.find(s=>s[0]===k);if(tick)return stop();if(S[k]>=sl[3])S[k]=sl[2];q("seePlay").textContent="⏸ Pause";
   tick=setInterval(()=>{if(el.offsetParent===null)return stop();S[k]=Math.min(sl[3],+(S[k]+sl[4]*n).toFixed(6));upd();if(S[k]>=sl[3])stop()},ms)};
  if(cfg.drag)K.dragger(q("seeSvg"),(p,k)=>{cfg.drag(p,S,k);upd()});
+ if(cfg.tap)q("seeSvg").addEventListener("click",e=>{const p=e.target.closest("[data-p]");if(p){cfg.tap(p.dataset.p,S);upd()}});
  el.addEventListener("input",e=>{const k=e.target.dataset.se;if(k){if(cfg.play&&k===cfg.play[0])stop();S[k]=+e.target.value;upd()}});
  el.addEventListener("change",e=>{const k=e.target.dataset.sec;if(k){S[k]=e.target.checked;upd()}});
  el.addEventListener("click",e=>{if(e.target.id==="seePlay")play();const v=e.target.closest("[data-sev]");if(v){S[v.dataset.sev]=+v.dataset.v;upd()}
@@ -2133,8 +2149,8 @@ MS.step=(S,dt)=>{const f=S.fault,heat=S.mode==="heat";S.t+=dt;
  if(S.defrost>0){S.defrost-=dt;S.frost=Math.max(0,S.frost-dt/240);if(S.defrost<=0){S.defrost=0}}
  let target=0;const mx=S.hyper?130:100,mn=10;
  if(!code&&f!=="ipm"&&f!=="comp"&&(any||S.defrost)){const err=Math.max(...S.on.map((o,i)=>o&&i<S.heads?(heat?S.sp[i]-sens[i]:sens[i]-S.sp[i]):-9));
-  const raw=30+14*err+S.I;if(!S.test&&!((raw>=mx&&err>0)||(raw<=mn&&err<0)))S.I=Math.max(-25,Math.min(70,S.I+err*dt/60*0.9));
-  target=S.defrost?70:S.test>0?MS.TEST:Math.max(mn,Math.min(mx,30+14*err+S.I));if(S.run<180&&!S.defrost)target=Math.min(target,40);S.run+=dt}else{S.run=0}
+  const raw=30+30*err+S.I;if(!S.test&&Math.abs(err)<1.5&&!((raw>=mx&&err>0)||(raw<=mn&&err<0)))S.I=Math.max(-25,Math.min(70,S.I+err*dt/60*0.4));
+  target=S.defrost?70:S.test>0?MS.TEST:Math.max(mn,Math.min(mx,30+30*err+S.I));if(S.run<180&&!S.defrost)target=Math.min(target,40);S.run+=dt}else{S.run=0}
  const rate=dt*1.0;S.Hz+=Math.max(-rate,Math.min(rate,target-S.Hz));if(target===0&&S.Hz<10)S.Hz=0;
  const R=MS.solve(S);
  if(heat&&!S.defrost&&S.Hz>0&&R.heat){const Tcoil=R.Te;if(Tcoil<30&&S.tout<42)S.frost=Math.min(1,S.frost+dt/3600*1.4*Math.max(0.2,Math.min(1,(S.tout+5)/40)));if(S.frost>0.7){S.defrost=300}}
@@ -2287,7 +2303,7 @@ MA.odu=(S,R,o={})=>{const C=REF.COL,run=S.Hz>0&&!R.off,heat=S.mode==="heat"&&!S.
  s+=P("ocoil",`<rect x="8" y="10" width="200" height="218" fill="url(#rfFins)" stroke="#7d868c"/><path d="${cs}" stroke="#6a3418" stroke-width="9.4" fill="none"/>${REF.zoned(cs,z,6.4)}${run?`<path d="${cs}" stroke="#fff" stroke-width="1.4" fill="none" stroke-dasharray="4 10" class="lsFlow${rev?" lsRev":""}" opacity=".7"/>`:""}${S.frost>.05?`<rect x="6" y="8" width="204" height="222" fill="#f1faff" opacity="${maP(.2+.72*S.frost)}"/>`+[...Array(Math.round(S.frost*40))].map((_,i)=>`<circle cx="${14+(i*47)%190}" cy="${16+(i*83)%208}" r="${3+(i%4)}" fill="#fff" opacity=".85"/>`).join(""):""}${o.dirtOut?`<rect x="8" y="10" width="200" height="218" fill="#7a6d4d" opacity="${maP(.5*o.dirtOut)}"/>`:""}`);
  // fan and its motor on a strut
  const sp=run&&!S.defrost&&!o.fanDead,bl=a=>`<path d="M10 -6 C22 -34 46 -66 76 -48 C92 -30 80 -4 14 8 Z" fill="#353d43" opacity=".62" stroke="#15181a" stroke-width="1.2" transform="rotate(${a})"/><path d="M22 -18 C36 -40 52 -56 72 -46" fill="none" stroke="#aeb7bc" stroke-width="1.6" opacity=".7" transform="rotate(${a})"/>`;
- s+=P("ofan",`<rect x="101" y="2" width="14" height="${H-8}" fill="url(#zSteel)" stroke="#6f787e" stroke-width=".8"/><g transform="translate(108 120)"><g ${sp?`class="lsSpin" style="transform-origin:0 0;animation-duration:${maP(Math.max(.35,40/Math.max(20,S.Hz+20)))}s"`:""}>${[0,120,240].map(bl).join("")}</g><circle r="17" fill="url(#zDome)" stroke="#0d0f10"/><circle r="6" fill="url(#zScrew)"/></g>`);
+ s+=P("ofan",`<rect x="101" y="2" width="14" height="${H-8}" fill="url(#zSteel)" stroke="#6f787e" stroke-width=".8"/><g transform="translate(108 120)"><circle r="78" fill="transparent"/><g ${sp?`class="lsSpin" style="transform-origin:0 0;animation-duration:${maP(Math.max(.35,40/Math.max(20,S.Hz+20)))}s"`:""}>${[0,120,240].map(bl).join("")}</g><circle r="17" fill="url(#zDome)" stroke="#0d0f10"/><circle r="6" fill="url(#zScrew)"/></g>`);
  // partition with the heat sink poking into the fan's air
  s+=`<path d="M214 3 H221 V${H-6} H214 Z" fill="url(#zSteel)" stroke="#6f787e" stroke-width=".8"/>`;
  // pipes, back to front
@@ -2367,7 +2383,7 @@ MA.board=(o={})=>{const on=o.on!==false,v=o.v??330,pt=o.pt??1,hz=o.hz??60,lit=v>
  [214,262].forEach(x=>[134,196].forEach(y=>{s+=`<ellipse cx="${x+5}" cy="${y+9}" rx="25" ry="24" fill="#000" opacity=".35" filter="url(#zSoft)"/>`+(lit?`<circle cx="${x}" cy="${y}" r="39" fill="url(#rfGlo)" opacity="${maP(Math.min(1,v/340)*.95)}"/>`:"")+`<circle cx="${x}" cy="${y}" r="23" fill="#1c2b45" stroke="#0a111f" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="19.500" fill="url(#zAluTop)" stroke="#8b949a"/><path d="M${x-11} ${y} H${x+11} M${x} ${y-11} V${y+11}" stroke="#8b949a" stroke-width="2"/>`}));
  s+=K.lbl(238,248,"DC BUS CAPACITORS",{size:13,fill:"#f4f1ea"});
  // power module
- s+=sh(318,84,122,94)+`<rect x="318" y="84" width="122" height="94" rx="5" fill="#16191b" stroke="#000"/><rect x="318" y="84" width="122" height="13" fill="#3a4147"/>${scr(328,91)}${scr(430,91)}`+K.lbl(379,124,"POWER MODULE",{size:13,fill:"#e9ecee"})+K.txt(379,143,"6 IGBT switches",{fill:"#c9d0d4"});
+ s+=sh(318,84,122,94)+`<rect x="318" y="84" width="122" height="94" rx="5" fill="#16191b" stroke="#000"/><rect x="318" y="84" width="122" height="13" fill="#3a4147"/>${scr(328,91)}${scr(430,91)}`+K.lbl(379,117,"POWER MODULE",{size:13,fill:"#e9ecee"})+K.txt(379,134,"6 IGBT switches",{fill:"#c9d0d4"});
  [["U","#c0392b",342],["V","#e9ecee",379],["W","#2f6fd6",416]].forEach(([t,c,x])=>{s+=`<rect x="${x-8}" y="158" width="16" height="14" rx="1.500" fill="url(#zSteel)" stroke="#59636a"/>`+K.lbl(x,155,t,{size:12,fill:"#ffd36a"})});
  s+=`<g fill="none" stroke-width="7" stroke-linecap="round"><path d="M342 168 V206 Q346 256 474 274 Q560 284 588 300" stroke="#c0392b"/><path d="M379 168 V204 Q384 246 478 261 Q572 274 600 298" stroke="#e9ecee"/><path d="M416 168 V200 Q422 234 482 248 Q580 264 612 296" stroke="#2f6fd6"/></g>`;
  // control side: processor, plugs, lamp, display
@@ -2489,16 +2505,17 @@ ML.headFront=(o={})=>`<g transform="translate(${o.x??66} ${o.y??60})">${MS.headS
 ML.code=(list,sp,run)=>{const cur=list.length&&!run?list[list.length-1]:null;let s=ML.headFront({y:36,code:cur,sp,on:!!run||!!cur,s:3.1});s+=ML.card(66,264,588,126)+ML.l(88,292,"CODES STORED ON THE BOARD");
  if(!list.length)s+=ML.t(88,330,"None. The history is empty.");list.slice(0,3).forEach((k,i)=>{s+=`<rect x="88" y="${304+i*28}" width="50" height="23" rx="4" fill="#0f1214"/><text x="113" y="${321+i*28}" class="lsLcd" style="font-size:16px;fill:#ff6b5a">${k}</text>`+ML.t(150,321+i*28,MS.CODES[k])});return ML.wrap("in",s)};
 ML.air=(tin,tout,o={})=>ML.wrap("in",ML.headFront({y:120,s:2.7,x:104,flow:o.run,heat:o.heat,supply:tout,sp:o.sp,on:o.on!==false,code:o.code})+ML.therm(420,22,360,128,K.f0(tin)+"°F","going in")+ML.therm(470,330,392,282,K.f0(tout)+"°F","coming out")+ML.card(56,322,280,74)+ML.l(74,350,"DIFFERENCE  "+K.f0(Math.abs(tin-tout))+"°F",{size:20})+ML.t(74,378,o.run?(o.heat?"air warms up across the coil":"air cools down across the coil"):"fan only: nothing is heating or cooling it"));
-/* resistance of a 10 kΩ sensor against its temperature. T = real temperature at the sensor, ohm = reading (null = open) */
-ML.ntc=(T,ohm,o={})=>{const X0=o.X||[40,110],Y0=o.Y||[0,30],px=v=>454+(v-X0[0])/(X0[1]-X0[0])*236,py=v=>330-(v-Y0[0])/(Y0[1]-Y0[0])*250,ok=ohm!=null&&Math.abs(ohm/MSK.ntc(T)-1)<.05;
- let s=ML.dmm(34,34,ohm==null?"OL":K.f1(ohm/1000),ohm==null?"Ω":"kΩ","ohm",!ok);
+/* resistance of a 10 kΩ sensor against its temperature. T = real temperature at the sensor, ohm = reading (null = open). o.ask leaves the verdict to the reader */
+ML.ntc=(T,ohm,o={})=>{const X0=o.X||[40,120],Y0=o.Y||[0,30],nY=(Y0[1]-Y0[0])%6?5:6,px=v=>454+(v-X0[0])/(X0[1]-X0[0])*236,py=v=>330-(v-Y0[0])/(Y0[1]-Y0[0])*250,ok=ohm!=null&&Math.abs(ohm/MSK.ntc(T)-1)<.05,ask=!!o.ask;
+ let s=ML.dmm(34,34,ohm==null?"OL":K.f1(ohm/1000),ohm==null?"Ω":"kΩ","ohm",!ok&&!ask);
  // sensor lead, its white plug and the bead
  s+=`<path d="M300 150 C380 150 398 220 346 262 C300 300 262 262 262 322" stroke="#0c0e10" stroke-width="7" fill="none"/><path d="M300 150 C380 150 398 220 346 262 C300 300 262 262 262 322" stroke="#3a4247" stroke-width="1.6" fill="none"/>`+ML.sh(238,132,62,38,4)+`<rect x="238" y="132" width="62" height="38" rx="4" fill="url(#zPlastic)" stroke="#8e979c"/><rect x="230" y="139" width="12" height="7" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".7"/><rect x="230" y="156" width="12" height="7" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".7"/><rect x="253" y="318" width="18" height="44" rx="9" fill="url(#zCuV)" stroke="#5a2a12"/><rect x="257" y="322" width="4" height="34" rx="2" fill="#fff" opacity=".4"/>`;
  s+=ML.lead(86,224,232,143,"#c0392b",{sag:120})+ML.lead(132,224,232,160,"#23282b",{sag:96})+ML.therm(302,344,274,352,K.f0(T)+"°F",o.lab||"at the sensor");
  // the maker's chart
- s+=ML.card(404,28,304,366)+ML.l(556,54,o.t||"SENSOR CHART",{a:"middle"});for(let i=0;i<=5;i++){const v=Y0[0]+(Y0[1]-Y0[0])*i/5;s+=`<path d="M454 ${maP(py(v))} H690" stroke="#d8d2c2"/>`+K.txt(446,py(v)+5,K.f0(v),{a:"end",fill:ML.dk})}
+ s+=ML.card(404,28,304,366)+ML.l(556,54,o.t||"SENSOR CHART",{a:"middle"});for(let i=0;i<=nY;i++){const v=Y0[0]+(Y0[1]-Y0[0])*i/nY;s+=`<path d="M454 ${maP(py(v))} H690" stroke="#d8d2c2"/>`+K.txt(446,py(v)+5,K.f0(v),{a:"end",fill:ML.dk})}
  for(let i=0;i<=4;i++){const v=X0[0]+(X0[1]-X0[0])*i/4;s+=K.txt(px(v),350,K.f0(v)+"°",{fill:ML.dk})}s+=K.txt(424,58,"kΩ",{a:"start",fill:ML.dk})+K.txt(572,376,"temperature, °F",{fill:ML.dk});
  let d="";for(let i=0;i<=40;i++){const t=X0[0]+(X0[1]-X0[0])*i/40,y=Math.max(Y0[0],Math.min(Y0[1],MSK.ntc(t)/1000));d+=(i?"L":"M")+maP(px(t))+" "+maP(py(y))}s+=`<path d="${d}" fill="none" stroke="#2f6fd6" stroke-width="3.4"/>`;
+ if(ask)return ML.wrap("bench",s);
  const gx=px(Math.max(X0[0],Math.min(X0[1],T)));s+=`<path d="M${maP(gx)} 330 V${maP(py(Math.min(Y0[1],MSK.ntc(T)/1000)))}" stroke="${ML.dk}" stroke-dasharray="4 4"/>`;
  if(ohm!=null){const gy=py(Math.max(Y0[0],Math.min(Y0[1],ohm/1000)));s+=`<circle cx="${maP(gx)}" cy="${maP(gy)}" r="8" fill="${ok?"#2f8f4e":"#d23a26"}" stroke="#fff" stroke-width="2"/>`+K.lbl(gx+14,gy+(ok?-10:-8),ok?"on the line":"off the line",{a:"start",size:14,fill:ok?ML.gn:ML.rd,halo:1})}else s+=K.lbl(572,120,"OPEN: OFF THE CHART",{size:16,fill:ML.rd});
  return ML.wrap("bench",s)};
@@ -2612,6 +2629,7 @@ if(!$("msCss")){const st=document.createElement("style");st.id="msCss";st.textCo
 .msCalls{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.msCalls>*{min-width:0}.msView{position:sticky;top:56px;z-index:3}
 @media(min-width:900px){.msCalls{grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);grid-template-areas:"say side" "view side";grid-template-rows:auto 1fr;align-items:start}.msCalls .a{grid-area:say}.msCalls .v{grid-area:view}.msCalls .s{grid-area:side}}
 .msR4{grid-template-columns:repeat(2,minmax(0,1fr))}@media(min-width:700px){.msR4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.msTbl .btn{white-space:nowrap}.msTbl td:last-child{text-align:right}@media(max-width:620px){.msTbl tr{display:grid;grid-template-columns:46px 1fr;padding:8px 0;border-bottom:1px solid var(--panel-edge)}.msTbl tr:first-child{display:none}.msTbl td{border:0;padding:2px 4px}.msTbl td:nth-child(2){font-weight:700}.msTbl td:nth-child(n+3){grid-column:2;text-align:left}.msTbl td:empty{display:none}}
 .msClock{font:700 17px var(--display);letter-spacing:.05em;color:var(--ink);white-space:nowrap}.msRow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.msRow select{flex:1 1 200px}
 .msCap{margin:0;padding:8px 10px;font-size:14px;line-height:1.45;color:var(--ink);background:var(--panel);border:1px solid var(--panel-edge);border-top:0;border-radius:0 0 8px 8px}.msView .lsBox{border-radius:8px 8px 0 0}`;document.head.appendChild(st)}
 const press=(el,k,cur)=>el.querySelectorAll(`[data-${k}]`).forEach(b=>b.setAttribute("aria-pressed",b.dataset[k]===String(cur)));
@@ -2630,13 +2648,13 @@ const haveOz=S=>BASEOZ+12*(S.heads-1)+S.add;
 const fMul=f=>f==="low"?0.7:f==="over"?1.25:1;
 const setCharge=S=>{S.charge=fMul(S.fault)*haveOz(S)/reqOz(S)};
 const fresh=o=>{const S=MS.init(o);S.len=o.len??25;S.add=o.add??0;S.fault=o.fault||"none";setCharge(S);S.hist=[];S.lastH=-1e9;S.zp=[true,true,true,true];return S};
-/* air leaving a head: sensible heat over the airflow (about 400 CFM on high) */
-const supply=(S,R,i)=>{const q=(R.qH||[])[i]||0;if(R.off||!q)return S.tin[i];const c=1.08*400*Math.max(.3,R.fanA);return R.heat?S.tin[i]+q/c:Math.max(R.Te+4,S.tin[i]-.75*q/c)};
+/* air leaving a head: sensible heat over the airflow (about 360 CFM on high) */
+const supply=(S,R,i)=>{const q=(R.qH||[])[i]||0;if(R.off||!q)return S.tin[i];const c=1.08*360*Math.max(.3,R.fanA);return R.heat?S.tin[i]+q/c:Math.max(R.Te+4,S.tin[i]-.75*q/c)};
 const sat=(S,P)=>RF.Tsat(S.ref,P,"Pd");
 const cap1=s=>s[0].toUpperCase()+s.slice(1);
 const MODE=S=>S.code?"Stopped: "+S.code:S.defrost?"Defrost":S.Hz>0?cap1((S.test>0?"test run, ":"")+(MS.isHeat(S)?"heating":"cooling")):S.on.some((o,i)=>o&&i<S.heads)?"Starting":[...Array(S.heads)].some((_,i)=>MS.zoneOn(S,i))?"Satisfied":"Off";
 function readsOf(S,R){const X=MS.sense(S,R),cool=!MS.isHeat(S),dfr=!!S.defrost,run=S.Hz>0&&!R.off,cap=R.off||dfr?0:cool?R.Q:R.Q+R.W,cmd=MS.eevCmd(S,R),P=X.port-14.7;
- return [["State",MODE(S),!!S.code],["Compressor",run?f0(S.Hz)+" Hz":"off"],["EEV, asked for",run?f0(cmd)+" of 480 steps":"closed",run&&cmd>=470],["Power",f0(R.watts)+" W"],
+ return [["State",MODE(S),!!S.code],["Compressor",run?f0(S.Hz)+" Hz":"off"],["EEV steps, 0 to 480",run?f0(cmd):"shut",run&&cmd>=470],["Power",f0(R.watts)+" W"],
   [S.mode==="heat"?"Heating output":"Cooling output",run&&!dfr?f0(cap/100)*100+" Btu/h":"0 Btu/h"],[S.mode==="heat"?"COP":"EER",run&&!dfr?(S.mode==="heat"?K.f2(cap/3.412/R.watts):f1(cap/R.watts)):"--"],
   ["Gas port",f0(P)+" psig = "+f0(sat(S,X.port))+"°F"],["Superheat",cool&&run&&!dfr?f0(R.sh)+"°F":"--",cool&&run&&!dfr&&(R.sh>20||R.sh<2)],
   ["Air out of the head",f0(supply(S,R,ZN))+"°F"],["Discharge pipe",f0(X.dis)+"°F",X.dis>220],
@@ -2768,7 +2786,7 @@ const PARTS={sys:[
  eev:[["","Coil and magnet","Four coils pulse in turn and walk the magnet rotor around, one step at a time."],["","Needle","The rotor turns on a thread, so turning moves the needle up and down. No power, no movement: it stays where it was."],["","Seat","The opening between needle and seat is the metering device. Dirt here, or a rotor that won't turn, and the board loses control of the coil."]]};
 const IVB={sys:MA.VB,head:MA.HVB,board:MA.BVB,eev:"0 0 720 420"},ISRC={sys:["el","pn","mi","le","hs","em"],head:["hs","dl"],board:["da","mi","ip"],eev:["ev","ee","mi"]};
 function mountIn(el){
- el.innerHTML=`<div class="lsSee"><div><div class="lsBox"><svg id="miSvg" viewBox="${MA.VB}" role="img" aria-label="Inside the mini-split"></svg></div><div id="miI" aria-live="polite" style="margin-top:8px"></div></div>
+ el.innerHTML=`<div class="lsSee"><div><div class="drawing" style="padding:0"><div class="scroller lsBox"><svg id="miSvg" viewBox="${MA.VB}" role="img" aria-label="Inside the mini-split"></svg></div></div><div id="miI" aria-live="polite" style="margin-top:8px"></div></div>
  <div class="lsSide"><div class="group"><h3>Look at</h3>${btns("iv",[["sys","Whole system"],["head","Wall head"],["board","Inverter board"],["eev","EEV"]],IN.view)}</div>
  <div class="group"><h3>Running in</h3>${btns("im",[["cool","Cooling"],["heat","Heating"],["dfr","Defrost"],["off","Off"]],IN.mode)}<div class="row"><label for="miHz">Compressor speed</label><output id="mioHz"></output><input type="range" id="miHz" min="10" max="100" step="5" value="${IN.Hz}"></div></div>
  <div class="group"><h3>Parts</h3><div class="btns" id="miP"></div></div><div id="miS"></div></div></div>`;
@@ -2776,8 +2794,8 @@ function mountIn(el){
  const snap=()=>{const m=IN.mode,heat=m==="heat"||m==="dfr",o=MSK.at({mode:heat?"heat":"cool",tout:heat?35:95,tin:heat?69:76,sp:heat?70:74,Hz:m==="off"?0:IN.Hz,frost:m==="dfr"?.5:0,defrost:m==="dfr"?200:0});if(m==="off"){o.S.on=o.S.on.map(()=>false);o.R=MS.solve(o.S)}return o};
  const card=()=>{const L=PARTS[IN.view],p=L.find((x,i)=>(x[0]||String(i))===IN.pick);svg.querySelectorAll(".part").forEach(x=>x.classList.toggle("on",!!p&&x.dataset.p===IN.pick));press(el,"ip",IN.pick);
   $("miI").innerHTML=p?`<p class="lsSay"><b>${p[1]}.</b> ${p[2]}</p>`:`<p class="lsSay">${{sys:"Tap a part. Then switch between cooling and heating and watch which pipes change.",head:"The head cut in half, seen from the end. Tap a part.",board:"Tap 1, 2 and 3 to move the meter and the scope along the board.",eev:"Change the compressor speed and watch the needle follow."}[IN.view]}</p>`};
- const draw=()=>{const {S,R}=R0=snap(),v=IN.view,run=IN.mode!=="off";svg.setAttribute("viewBox",IVB[v]);
-  paint(svg,v==="sys"?MA.sys(S,R,{}):v==="head"?MA.headScene({labels:1,heat:R.heat,off:!run||!!S.defrost,sp:S.sp[0],ret:S.tin[0],supply:supply(S,R,0),spin:run&&!S.defrost?.7:0,air:1}):v==="board"?MA.board({pt:IN.pt,hz:IN.Hz,on:run,v:run?330:330})
+ const draw=()=>{const {S,R}=R0=snap(),v=IN.view,run=IN.mode!=="off";const sm=innerWidth<620;svg.setAttribute("viewBox",sm&&v==="head"?"118 0 440 420":IVB[v]);
+  paint(svg,v==="sys"?MA.sys(S,R,{}):v==="head"?MA.headScene({labels:!sm,heat:R.heat,off:!run||!!S.defrost,sp:S.sp[0],ret:S.tin[0],supply:supply(S,R,0),spin:run&&!S.defrost?.7:0,air:1}):v==="board"?MA.board({pt:IN.pt,hz:IN.Hz,on:run,v:run?330:330})
    :ML.wrap("bench",`<g transform="translate(250 216) scale(1.05)">${RA.eev({steps:run?R.steps:0,tl:150})}</g>`+K.lbl(94,156,R.heat?"FROM THE HEAD":"FROM THE",{size:15,fill:ML.dk})+K.lbl(94,174,R.heat?"":"OUTDOOR COIL",{size:15,fill:ML.dk})+ML.card(420,96,270,210)+ML.l(440,130,run?f0(R.steps)+" OF 480 STEPS":"SHUT",{size:23})+(run?[["Compressor",f0(IN.Hz)+" Hz"],["Before the valve",f0(R.liqT)+"°F liquid"],["After the valve",f0(R.Te)+"°F mix"],["Flow",f1(R.mdot)+" lb/min"]]:[["Compressor","off"]]).map(([a,b],i)=>ML.t(440,170+i*34,a)+K.lbl(672,170+i*34,b,{a:"end",size:18,fill:ML.dk})).join("")));
   $("mioHz").textContent=run?IN.Hz+" Hz":"off";$("miHz").disabled=!run;$("miP").innerHTML=PARTS[v].map((p,i)=>`<button class="btn" data-ip="${p[0]||i}">${p[1]}</button>`).join("");$("miS").innerHTML=srcs(ISRC[v]);press(el,"iv",v);press(el,"im",IN.mode);card()};
  const pick=k=>{IN.pick=IN.pick===k?null:k;if(/^tp\d$/.test(k)){IN.pt=+k[2];IN.pick=k;draw();return}card()};
@@ -2832,14 +2850,14 @@ const LOOK=[["At the head",[
 const MIN={},LAB={};LOOK.forEach(([,l])=>l.forEach(([k,t,m])=>{MIN[k]=m;LAB[k]=t}));
 const DO={
  code:(S)=>[S.codes.length?`Stored: ${S.codes.map(k=>`<b>${k}</b>, ${MS.CODES[k].toLowerCase()}`).join("; ")}.`:"Nothing on the display and nothing stored.",()=>ML.code(S.codes,S.sp[0],!S.dead)],
- air:(S,R)=>{const i=0,a=S.tin[i],b=supply(S,R,i),on=!R.off&&!S.defrost&&Math.abs(b-a)>1;return [on?`${f0(a)}°F going in, ${f0(b)}°F coming out.${R.heat?"":" In cooling at a good speed you want 40 to 50°F coming out."}${S.fault==="dirtyIn"?" You can barely feel the air.":!R.heat&&S.Hz<25?" At this low speed the air comes out milder.":""}`:S.defrost?"The head's fan is stopped and the louver is shut.":`${f0(a)}°F in and ${f0(a)}°F out. Nothing is cooling or heating it.`,()=>ML.air(a,on?b:a,{run:on,heat:R.heat,sp:S.sp[i],code:S.dead?S.codes[0]:null})]},
+ air:(S,R)=>{const i=0,a=S.tin[i],b=supply(S,R,i),on=!R.off&&!S.defrost&&Math.abs(b-a)>1;return [on?`${f0(a)}°F going in, ${f0(b)}°F coming out.${S.mode==="heat"?" In heating you want 110 to 130°F coming out.":" In cooling at a good speed you want 40 to 50°F coming out."}${S.fault==="dirtyIn"?" You can barely feel the air.":!R.heat&&S.Hz<25?" At this low speed the air comes out milder.":""}`:S.defrost?"The head's fan is stopped and the louver is shut.":`${f0(a)}°F in and ${f0(a)}°F out. Nothing is cooling or heating it.`,()=>ML.air(a,on?b:a,{run:on,heat:R.heat,sp:S.sp[i],code:S.dead?S.codes[0]:null})]},
  filter:(S,R)=>{const d=S.fault==="dirtyIn";return [d?"Both filters are matted, and the wheel's blades are packed with dust.":"A week or two of dust on the filters. The wheel is clean.",()=>headView(S,R,{dirt:d?.9:.12,wheel:d?1:0,ice:S.ice>.1?S.ice:0,off:true})]},
  icoil:(S,R)=>{const st=!R.heat&&!R.off&&R.sh>20,x=S.fault==="cross";return [S.defrost?"Lukewarm. The fan is off.":R.off?"Dry and at room temperature.":x?"Dry and at room temperature, although this zone is calling.":S.mode==="heat"&&!R.heat?"Cold and wet, in heat mode.":R.heat?"Warm all over.":S.ice>.15?"Frost over the front of the coil.":st?"The first few tubes are cold and wet. The rest is warm and dry.":"Cold and wet all over.",()=>headView(S,R,{ice:S.ice>.15?S.ice:0,off:R.off||x||!!S.defrost,col:st?(i,n)=>i<n*.3?REF.COL.mix:"#e4eaee":undefined})]},
  drain:(S,R)=>{const d=S.fault==="drain";return [d?"The water just sits there. The hose is plugged and the float switch is up.":"It runs straight out of the hose.",()=>headView(S,R,{water:d?1.05:.35,off:true})]},
  troom:(S)=>{const T=S.tin[0],o=MSK.ntc(T-(S.fault==="thermRoom"?6:0)),bad=S.fault==="thermRoom";return [`${f1(o/1000)} kΩ with ${f0(T)}°F air on it. The chart says ${f1(MSK.ntc(T)/1000)}. ${bad?"It tells the board the room is "+f0(T-6)+"°F.":"That's right."}`,()=>ML.ntc(T,o,{X:[50,90],Y:[5,20],lab:"room air",t:"ROOM SENSOR CHART"})]},
  tcoil:(S,R,X)=>{const bad=S.fault==="thermCoil",T=bad||X.coilH[0]==null?S.tin[0]:X.coilH[0];return [bad?"OL. The sensor is open, so the board can't see the coil.":`${f1(MSK.ntc(T)/1000)} kΩ with the coil at ${f0(T)}°F. That's on the chart.`,()=>ML.ntc(T,bad?null:MSK.ntc(T),{X:T>95?[60,140]:[0,100],Y:T>95?[0,20]:[0,80],lab:"coil",t:"COIL SENSOR CHART"})]},
  board:(S,R,X)=>{const run=!R.off,cmd=MS.eevCmd(S,R),rows=[["Mode now",S.dead?S.codes[0]:S.defrost?"defrost":S.mode==="heat"?"heating":"cooling",S.dead],["Compressor speed",run?f0(S.Hz)+" Hz":"0 Hz"],["EEV, asked for",run?f0(cmd)+" steps":"0 steps",run&&cmd>=470],["Discharge pipe",f0(X.dis)+"°F",X.dis>220],["Room sensor",f0(X.room[0])+"°F"],["Head coil sensor",X.coilH[0]==null?"open":f0(X.coilH[0])+"°F",X.coilH[0]==null],["Outdoor coil sensor",f0(X.coilOut)+"°F"],["Outdoor fan",S.fault==="ofan"?"0 rpm":!run||S.defrost?"off":"on",S.fault==="ofan"]];
-  return [S.defrost?"It says defrost. The compressor runs, both fans are off, and the outdoor coil is warming up. The log shows one of these about every 50 minutes, 5 minutes long.":S.dead?"Everything is at rest. It won't start with this code on.":`${f0(S.Hz)} Hz, and it asks the EEV for ${f0(cmd)} of 480 steps.${S.Hz<20?" The room is holding within a degree of the setpoint.":""}`,()=>ML.board(rows,S.dead?S.codes[0]:S.defrost?"dF":f0(S.Hz))]},
+  return [S.defrost?"It says defrost. The compressor runs, both fans are off, and the outdoor coil is warming up. The log shows one of these about every 50 minutes, 5 minutes long.":S.fault==="ofan"?"It calls for the outdoor fan, gets 0 rpm back, and stops again.":S.dead?"Everything is at rest. It won't start with this code on.":`${f0(S.Hz)} Hz, and it asks the EEV for ${f0(cmd)} of 480 steps.${S.Hz<20?" The room is holding within a degree of the setpoint.":""}`,()=>ML.board(rows,S.dead?S.codes[0]:S.defrost?"dF":f0(S.Hz))]},
  ocoil:(S,R)=>{const f=S.fault;return [S.defrost?"The fan is stopped on purpose. Frost is melting off the coil, and that is the steam.":f==="dirtyOut"?"The coil is matted with cottonwood fluff and grass clippings.":f==="ofan"?"The coil is clean. The fan doesn't move when the compressor starts.":S.dead?"The coil is clean. Nothing is running.":S.mode==="heat"?"The coil is clear and the fan is running.":"The coil is clean, the fan runs, and warm air comes off it.",()=>ML.odu(S,R,{dirtOut:f==="dirtyOut"?1:0,fanDead:f==="ofan",disp:" "})]},
  flares:(S)=>{const b=S.fault==="low"||S.fault==="leak";return [b?"Bubbles at the gas line flare behind the head, and an oily stain under it.":"No bubbles at any of the four.",()=>ML.flares(b?3:-1)]},
  stems:(S)=>{const v=S.fault==="valve";return [v?"The gas valve is all the way open. The small valve turns out another four turns.":"Both are all the way open.",()=>ML.stems(v?.12:1,1,S)]},
@@ -2852,7 +2870,7 @@ const DO={
   const h=R.heat,P=(h?R.Pd:R.Ps)-14.7,s=sat(S,P+14.7),l=R.Te+R.sh;return [S.defrost?`${f0(P)} psig and moving. Readings during defrost don't tell you anything about the charge.`:h?`${f0(P)} psig. In heating this port is on the hot gas side, so you're reading head pressure: ${f0(s)}°F saturated.`:`${f0(P)} psig is ${f0(s)}°F saturated${s<32?", below freezing":""}. The line is ${f0(l)}°F, so superheat is ${f0(R.sh)}°F.`,()=>ML.gas(S,R)]},
  sub:(S,R)=>{if(R.off||S.defrost)return ["Not steady, so there's nothing to compare.",()=>ML.odu(S,R,{disp:" "})];if(R.heat)return [`In heating this pipe brings liquid back from the head. It's ${f0(R.Tc-R.sc)}°F.`,()=>ML.odu(S,R,{disp:" "},G=>ML.ring(...G(344,205))+ML.therm(300,330,...G(344,205),f0(R.Tc-R.sc)+"°F","into the EEV"))];
   return [`${f0(R.Tc)}°F in the middle of the coil, ${f0(R.liqT)}°F going into the EEV: about ${f0(R.sc)}°F of subcooling. An estimate, because there's no port here to read the pressure.`,()=>ML.odu(S,R,{disp:" "},G=>ML.ring(...G(203,142),15)+ML.therm(212,60,...G(203,142),f0(R.Tc)+"°F","mid-coil")+ML.ring(...G(344,214),15)+ML.therm(400,340,...G(344,214),f0(R.liqT)+"°F","into the EEV"))]},
- static:(S)=>{const T=S.tout,P=MS.static(S,T),a=S.fault==="air";return [`After an hour off everything is ${f0(T)}°F. The chart says ${f0(P-(a?34:0)-14.7)} psig and your gauge says ${f0(P-14.7)}.${a?" The extra 34 psi is not refrigerant.":S.fault==="low"||S.fault==="leak"||S.fault==="over"?" It matches, but any amount of liquid does that. It says nothing about how much is in there.":" It matches."}`,()=>ML.still(S.ref,T,P,a)]},
+ static:(S)=>{const T=S.tout,P=MS.static(S,T),a=S.fault==="air";return [`After an hour off everything is ${f0(T)}°F. The chart says ${f0(P-(a?34:0)-14.7)} psig and your gauge says ${f0(P-14.7)}.${a?" The extra 34 psi is not refrigerant.":" It matches, so there's no air in it. It can't tell you how much refrigerant is in there."}`,()=>ML.still(S.ref,T,P,a)]},
  weigh:(S)=>{const w=haveOz(S),g=S.charge*reqOz(S);return [`${lbOz(g)} came out. The nameplate says ${lbOz(w)}${S.heads>1?" with both heads":""}.`,()=>ML.weigh(S.ref,g,w)]},
  volts:(S)=>{const b=S.fault==="comm";return [b?"231 V on S1 to S2, so the head has power. The signal on S2 to S3 is dead flat. Power off, wire S3 reads open from end to end.":"231 V on S1 to S2, and the signal on S2 to S3 keeps jumping. The boards are talking.",()=>ML.volts(1,!b)]},
  amps:(S,R)=>{const A=R.watts/231/.98;return [R.off?`${f1(Math.max(.2,A))} A. Only the boards are on.`:`${f1(A)} A at ${f0(S.Hz)} Hz. Without a table for that speed it doesn't tell you much.`,()=>ML.amps(Math.max(.2,A),R.off?0:S.Hz)]},
@@ -2937,7 +2955,7 @@ function mountCodes(el){
    <p style="margin:0;font-size:14.5px;line-height:1.45">No display on this one. Count the green blinks, then wait for the pause. Amber dark = E code, amber lit = P code.</p><div class="btns"><button class="btn blue" id="bkGo">Watch the lamps</button></div>
    <label class="lsPick">What does it say? <select id="bkSel"><option value="">Choose…</option>${opt(Object.keys(MS.CODES).map(k=>[k,k]),"")}</select></label><div id="bkRes" aria-live="polite"></div></div></div>
   <div class="lsPane"><div class="group"><h3>Where a code can hide</h3><ul style="margin:0;padding-left:20px;display:grid;gap:8px;font-size:14.5px;line-height:1.5"><li><b>On the head:</b> a display, or lamps that blink a count, pause and repeat.</li><li><b>On the outdoor board:</b> a small display or a row of LEDs behind the service cover. Some also show live values.</li><li><b>In the remote:</b> many brands have a check mode that steps through the codes until the head beeps.</li><li><b>In the history:</b> a code that cleared itself is often still stored. Write them all down before you cut the power.</li></ul></div></div></div>
- <div class="lsPane phScroll" style="margin-top:12px;max-height:none"><table class="lsTbl"><tr><th>Code</th><th>What the board saw</th><th>Check first</th><th></th></tr>${CODEROWS.map(([k,c,o],i)=>`<tr><td><b>${k}</b></td><td>${MS.CODES[k]}</td><td>${c}</td><td>${o?`<button class="btn" data-mk="${i}">Make it happen</button>`:""}</td></tr>`).join("")}</table></div>
+ <div class="lsPane" style="margin-top:12px"><table class="lsTbl msTbl"><tr><th>Code</th><th>What the board saw</th><th>Check first</th><th></th></tr>${CODEROWS.map(([k,c,o],i)=>`<tr><td><b>${k}</b></td><td>${MS.CODES[k]}</td><td>${c}</td><td>${o?`<button class="btn" data-mk="${i}">Make it happen</button>`:""}</td></tr>`).join("")}</table></div>
  <div class="lsPane" style="margin-top:12px"><div class="group"><h3>The real lists</h3><p style="margin:0;font-size:14.5px;line-height:1.5">Look up the model number's service manual at the maker: ${BRANDS.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(", ")}.</p>${srcs(["mr","le","hs"])}</div></div>`;
  let cur="",run=0,tm=[];const keys=Object.keys(MS.CODES),lamp=(g,a)=>{const s=$("bkSvg");s.querySelector("#bkG").setAttribute("fill",g?"#4dff9a":"#33473c");s.querySelector("#bkGg").setAttribute("opacity",g?.8:0);s.querySelector("#bkA").setAttribute("fill",a?"#ffb52e":"#4a3f2a");s.querySelector("#bkAg").setAttribute("opacity",a?.75:0)};
  $("bkSvg").innerHTML=ML.wrap("",`<rect width="640" height="230" fill="#efe9dc"/>${ML.headFront({x:35,y:26,s:3,on:false})}<rect x="412" y="98" width="152" height="60" rx="10" fill="#e9edef" stroke="#8e979c"/>`+[["bkG","bkGg","#4dff9a",452,"run"],["bkA","bkAg","#ffb52e",524,"timer"]].map(([i,g,c,x,t])=>`<circle id="${g}" cx="${x}" cy="118" r="24" fill="${c}" opacity="0" filter="url(#zSoft)"/><circle id="${i}" cx="${x}" cy="118" r="10" fill="#33473c" stroke="#59636a" stroke-width="1.5"/>`+K.txt(x,150,t,{fill:"#22272a"})).join(""));
@@ -2949,7 +2967,7 @@ function mountCodes(el){
   if(v===cur){run++;stop();r.innerHTML=`<p class="lsRes ok"><b>${v}: ${MS.CODES[v]}.</b> ${row[1]}${run>1?" That's "+run+" in a row.":""}</p>`;next();$("bkGo").textContent="Watch the next one";e.target.value=""}
   else{run=0;r.innerHTML=`<p class="lsRes no">It isn't ${v}. ${v[0]!==cur[0]?"Look at the amber lamp.":"Count again, from pause to pause."}</p>`}})}
 
-window.__ms={get SIM(){return SIM},fresh,stepN,readsOf,CALLS,callSim,DO,PROVE,LOOK};
+window.__ms={get SIM(){return SIM},fresh,stepN,readsOf,CALLS,callSim,DO,PROVE,LOOK,MS};
 window.LESSON={id:"ms-tool",sec:"Mini-splits",secHref:"/",title:"Mini-split simulator",lead:"An inverter heat pump with one to four wall heads. Run it from the remote, open it up, break it, and work the service calls.",
  tabs:[{id:"sim",label:"Run it",mount:mountRun},{id:"in",label:"Look inside",mount:mountIn},{id:"calls",label:"Service calls",mount:mountCalls},{id:"codes",label:"Error codes",mount:mountCodes}],steps:[],tasks:[],sources:[]};
 })();
@@ -2957,7 +2975,7 @@ window.LESSON={id:"ms-tool",sec:"Mini-splits",secHref:"/",title:"Mini-split simu
 })();
 window.LNAV={"name":"mini-split","home":["Practice on the mini-split simulator","/mini-split/"],"list":[["How a mini-split differs from a ducted split","/mini-split/vs-ducted-split/","ms-vs"],["Inverter compressors and variable speed","/mini-split/inverter-compressors/","ms-inv"],["EEVs and the thermistors the board reads","/mini-split/eev-and-thermistors/","ms-eev"],["Install: line set, flares, vacuum and added charge","/mini-split/install/","ms-install"],["Charging and checking charge on a variable-speed system","/mini-split/charging/","ms-charge"],["Heating mode, defrost and low-ambient units","/mini-split/heating-and-defrost/","ms-heat"],["Multi-zone systems and reading error codes","/mini-split/multi-zone-and-codes/","ms-multi"]],"i":-1};
 /* ============ Lesson page engine: Learn / See it / Try it / On the job ============
- A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb?}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
+ A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb?, init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
 (()=>{
 const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
@@ -2995,17 +3013,22 @@ function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save
 let stepState={};
 /* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */
 function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=document.querySelector("#tab-learn .drawing").getBoundingClientRect(),nav=document.querySelector(".lsTabs").offsetHeight;if(d.top<nav-4)window.scrollBy({top:d.top-nav-8})}
-function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",s.vb||"0 0 720 380");$("lsSvg").innerHTML=s.draw(stepState);if(window.KLEG)KLEG($("lsSvg"))}
-function showStep(i){ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
+function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",s.vb||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
+function showStep(i){playStop();ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
  $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
  $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").open=false}
- $("lsCtl").innerHTML=s.ctl?s.ctl.html:"";$("lsCtl").hidden=!s.ctl;ctlSync();
+ $("lsCtl").innerHTML=s.ctl?s.ctl.html+(s.play?`<div class="btns"><button type="button" class="btn blue" id="lcPlay">▶ Run</button></div>`:""):"";$("lsCtl").hidden=!s.ctl;$("lsCtl").closest(".lsLearn").classList.toggle("ctl",!!(s.ctl||s.tap));ctlSync();
  $("lsBack").disabled=ST.step===0;$("lsNext").textContent=ST.step===L.steps.length-1?"Try it →":"Next →";
  $("lsDots").innerHTML=L.steps.map((_,k)=>`<button class="lsDot${k===ST.step?" on":""}${k<ST.step?" seen":""}" data-ldot="${k}" aria-label="Step ${k+1}"></button>`).join("");
  drawStep()}
+/* a step that can run by itself */
+let playT=0;function playStop(){clearInterval(playT);playT=0;const b=$("lcPlay");if(b)b.textContent="▶ Run"}
+function play(){const s=L.steps[ST.step],[k,by,ms]=s.play,r=s.ctl.rows.find(r=>r[0]===k);if(playT)return playStop();if(stepState[k]>=r[3])stepState[k]=r[2];$("lcPlay").textContent="⏸ Pause";
+ playT=setInterval(()=>{if($("lsCtl").offsetParent===null)return playStop();stepState[k]=Math.min(r[3],+(stepState[k]+by).toFixed(6));ctlSync();drawStep();if(stepState[k]>=r[3])playStop()},ms)}
 function ctlSync(){const s=L.steps[ST.step];if(s.ctl&&s.ctl.sync)s.ctl.sync($("lsCtl"),stepState)}
-$("lsCtl").addEventListener("input",e=>{const s=L.steps[ST.step];if(s.ctl&&s.ctl.input){s.ctl.input(e.target,stepState);ctlSync();drawStep()}});
-$("lsCtl").addEventListener("click",e=>{const s=L.steps[ST.step],b=e.target.closest("[data-sev]");if(b&&s.ctl&&s.ctl.sync){s.ctl.input(b,stepState);ctlSync();drawStep()}});
+$("lsCtl").addEventListener("input",e=>{const s=L.steps[ST.step];if(s.play&&e.target.dataset.se===s.play[0])playStop();if(s.ctl&&s.ctl.input){s.ctl.input(e.target,stepState);ctlSync();drawStep()}});
+$("lsCtl").addEventListener("click",e=>{const s=L.steps[ST.step],b=e.target.closest("[data-sev]");if(e.target.id==="lcPlay")return play();if(b&&s.ctl&&s.ctl.sync){s.ctl.input(b,stepState);ctlSync();drawStep()}});
+$("lsSvg").addEventListener("click",e=>{const s=L.steps&&L.steps[ST.step],p=e.target.closest("[data-p]");if(s&&s.tap&&p){s.tap(p.dataset.p,stepState);ctlSync();drawStep()}});
 function mountTasks(){const el=$("lsTry");el.innerHTML=`<p class="lsIntro">${L.tryIntro||""}</p>`+L.tasks.map((t,i)=>`<div class="group lsTask" id="lsTask${i}"><h3><span class="lsTk${ST.done[i]?" ok":""}" id="lsTk${i}">${ST.done[i]?"✓":i+1}</span> ${t.t}</h3><p>${t.intro}</p><div class="lsTaskBody" id="lsTB${i}"></div></div>`).join("");
  L.tasks.forEach((t,i)=>t.mount($("lsTB"+i),ok=>{if(ok){ST.done[i]=true;save();$("lsTk"+i).textContent="✓";$("lsTk"+i).classList.add("ok");allDone()}}));
  el.insertAdjacentHTML("beforeend",`<div class="lsRes ok" id="lsAllD" hidden></div>`);allDone()}
@@ -3026,7 +3049,7 @@ const setHash=h=>{try{history.replaceState(null,"","#"+h)}catch(e){}};
 /* Phones: drawings fit the screen, so their words are small. Enlarge makes every drawing on the page wide enough to read, then you swipe it sideways. */
 let zoomed=false;try{zoomed=localStorage.getItem("ls-zoom")==="1"}catch(e){}
 function zoomBtns(){document.documentElement.classList.toggle("lsZoom",zoomed);
- document.querySelectorAll("#lsMain .drawing").forEach(d=>{if(!d.querySelector("svg"))return;let b=d.querySelector(":scope>.zoomB");if(!b){b=document.createElement("button");b.className="zoomB";b.type="button";d.prepend(b)}b.textContent=zoomed?"Fit to screen":"Enlarge drawing";b.setAttribute("aria-pressed",zoomed)})}
+ document.querySelectorAll("#lsMain .drawing").forEach(d=>{if(!d.querySelector("svg"))return;const h=d.closest(".lsView")?d.closest(".lsSee").querySelector(".lsSide"):d;let b=h.querySelector(":scope>.zoomB");if(!b){b=document.createElement("button");b.className="zoomB";b.type="button";h.prepend(b)}b.textContent=zoomed?"Fit to screen":"Enlarge drawing";b.setAttribute("aria-pressed",zoomed)})}
 document.addEventListener("click",e=>{if(!e.target.closest(".zoomB"))return;zoomed=!zoomed;try{localStorage.setItem("ls-zoom",zoomed?"1":"0")}catch(_){}zoomBtns()});
 new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&n.namespaceURI!=="http://www.w3.org/2000/svg"&&(n.matches(".drawing")||n.querySelector(".drawing")))))zoomBtns()}).observe($("lsMain"),{childList:true,subtree:true});
 zoomBtns();
