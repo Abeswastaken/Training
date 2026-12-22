@@ -43,7 +43,7 @@
 @keyframes lsRise{from{transform:translateY(0);opacity:.9}to{transform:translateY(-26px);opacity:0}}
 .lsBub{animation:lsRise 1.8s linear infinite;transform-box:fill-box}
 @keyframes lsDash{to{stroke-dashoffset:-40}}
-.lsFlow{animation:lsDash 1.2s linear infinite}
+.lsFlow{animation:lsDash 1.2s linear infinite}.lsRev{animation-direction:reverse}
 @media (prefers-reduced-motion:reduce){.lsPulse,.lsBub,.lsFlow{animation:none}}
 /* See it */
 .lsSee,.lsCase{display:grid;grid-template-columns:1fr;gap:12px}
@@ -172,3 +172,16 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 @media (min-width:1000px){.phCalc.two{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}.phCalc.two .phChart{max-width:none}}
 .lsHalo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
 .phLeft{display:grid;gap:12px;min-width:0}.phFt[hidden]{display:none}.lsPt{cursor:pointer}.lsPt:focus{outline:none}.lsPt:focus-visible circle:nth-of-type(1){stroke:var(--steel);stroke-width:2}
+/* a drawing that is rebuilt while it runs sets --ph to minus the clock, so its moving dashes and fans carry on instead of jumping back */
+.lsFlow,.lsBub,.lsPulse,.lsSpin,.lsSpinS,.lsSpinY,.lsDrip,.lsFall{animation-delay:var(--ph,0s)}
+/* ---- tool pages: drawing on a light bench in both themes, two-column rows, service-call pieces ---- */
+.lsBox{position:relative;background:#eef1f3;border-radius:8px;border:1px solid var(--panel-edge);overflow:hidden}.lsBox svg{display:block;width:100%;height:auto}
+:root[data-theme="dark"] .lsBox{background:#cfd6da}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .lsBox{background:#cfd6da}}
+.lsBox .part{cursor:pointer}.lsBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}
+.lsTwo{display:grid;gap:12px;margin-top:12px}.lsTwo>*{min-width:0}@media(min-width:760px){.lsTwo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.lsPane{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}
+.lsPane select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:8px;min-height:42px}
+.lsSay{margin:0;padding:10px 12px;border-left:4px solid var(--brass);border-radius:6px;background:var(--bg);font-size:15px!important;line-height:1.45;color:var(--ink)!important}
+.lsAct{display:grid;gap:6px}.lsAct .btn{text-align:left;text-transform:none;letter-spacing:.02em;display:flex;justify-content:space-between;gap:10px;align-items:center}.lsAct .btn i{font-style:normal;font-size:13px;color:var(--muted);white-space:nowrap}.lsAct .btn[data-done]{border-style:dashed}
+.lsLog{display:grid;gap:8px}.lsLog .lg{margin:0;padding:8px 10px;border:0;border-left:3px solid var(--brass);background:var(--paper);border-radius:4px;color:var(--ink);font:inherit;font-size:14px;line-height:1.45;text-align:left;cursor:pointer;width:100%}.lsLog .lg.on{border-left-width:6px}
+.group p.lsRes{font-size:14.5px;color:var(--ink)}

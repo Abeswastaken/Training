@@ -1,20 +1,34 @@
 # Builds lesson/refdata.js from CoolProp (pip install CoolProp). Run: python3 tools/gen_refdata.py
 # Units: °F, psia, Btu/lb, Btu/lb·°R, ft³/lb. Reference: ASHRAE (h = s = 0 for saturated liquid at -40°F; bubble point for blends).
-import json, CoolProp.CoolProp as CP
+import json, math, CoolProp.CoolProp as CP
 FL=[('R-410A','HEOS::R410A'),('R-454B','HEOS::R32[0.8293]&R1234yf[0.1707]'),('R-32','HEOS::R32'),('R-22','HEOS::R22'),('R-134a','HEOS::R134a'),('R-404A','HEOS::R404A')]
 K=lambda F:(F-32)/1.8+273.15
 psia=lambda P:P/6894.757
 hB=lambda h:h/2326.0; sB=lambda s:s/4186.8; vF=lambda v:v*16.01846
 out={}
 for name,f in FL:
-    st=CP.AbstractState(*f.split('::')) if '&' not in f else None
     def P(o,a,b,c,d):
-        # the mixture solver sometimes fails at one exact state: nudge the temperature by a few hundredths of a kelvin
-        for e in (0,0.01,-0.01,0.03,-0.03,0.08,-0.08,0.15,-0.15):
-            try:return CP.PropsSI(o,a,b+(e if a=='T' else 0),c,d,f)
-            except Exception:
-                if a!='T':raise
-        raise ValueError('no solution')
+        try:return CP.PropsSI(o,a,b,c,d,f)
+        except Exception:
+            if a!='T' or c!='Q':raise
+        # the mixture solver fails at isolated saturation states: fit through good neighbours on both sides
+        # (checked: this gives the same table as exact solutions where both exist)
+        lo,hi,x=[],[],.25
+        while (len(lo)<2 or len(hi)<2) and x<9:
+            for L,sg in ((lo,-1),(hi,1)):
+                if len(L)<(2 if x<6 else 3):
+                    try:L.append((b+sg*x/1.8,CP.PropsSI(o,a,b+sg*x/1.8,c,d,f)))
+                    except Exception:pass
+            x+=.25
+        pts=lo+hi
+        if len(pts)<3:raise ValueError('no solution')
+        r=0
+        for i,(u,y) in enumerate(pts):
+            t=math.log(y) if o=='P' else y
+            for j,(w,_) in enumerate(pts):
+                if j!=i:t*=(b-w)/(u-w)
+            r+=t
+        return math.exp(r) if o=='P' else r
     h0=P('H','T',K(-40),'Q',0);s0=P('S','T',K(-40),'Q',0)
     sat={'T0':-50,'dT':2,'Pb':[],'Pd':[],'hf':[],'hg':[],'sf':[],'sg':[],'vg':[]}
     T=-50
