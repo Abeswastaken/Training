@@ -56,7 +56,7 @@ for(const id of ['cooler','freezer']){const g=k=>R[id+' '+k],N=g('nominal'),n=N.
  ok(g('drier').snap.sh>20&&g('drier').snap.Ps<n.Ps,id+' plugged drier: high SH, low suction');ok(g('txvShut').snap.sh>30,id+' TXV shut: very high SH');
  ok(g('txvBulb').snap.sh<2&&g('txvBulb').flood>0,id+' TXV bulb lost: floods');ok(g('defTimer').defs===0,id+' defrost timer failed: no defrosts');
  ok(g('comp').snap.Pd<n.Pd-15&&g('comp').snap.Ps>n.Ps&&g('comp').snap.Q<n.Q*0.8,id+' worn compressor: low head, high suction, low capacity');
- ok(g('noncond').snap.Pd>n.Pd+40&&Math.abs(g('noncond').snap.sc-n.sc)<=2,id+' non-condensables: high head, normal SC');
+ ok(g('noncond').snap.Pd>n.Pd+40&&g('noncond').snap.sc>=n.sc+6,id+' non-condensables: high head, high calculated SC');
  ok(g('contactor').minPs<0,id+' welded contactor pulls a vacuum');
  ok(g('scn fan+hps+ol').dead==='burn'&&g('scn vac').dead==='burn'&&g('scn flood').dead==='slug',id+' failure scenarios end in damage');}
 ok(R['cooler llsLeak'].starts>R['cooler nominal'].starts*1.5,'cooler leaking solenoid short cycles');

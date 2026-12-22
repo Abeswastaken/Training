@@ -20,7 +20,7 @@
 .lpDir{font-size:12px;color:var(--muted);align-self:center;flex:1;min-width:140px}
 .lpTasks{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}.lpTasks li{display:flex;gap:8px;font-size:14px;line-height:1.4}.lpTasks p{margin:4px 0 0;color:var(--ink)}.lpTasks b{font-weight:600}
 .lpTk{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:700 12px var(--display)}.lpTasks li.ok .lpTk{background:var(--ok);border-color:var(--ok);color:#fff}
-.lpLog{font:13px var(--body);display:flex;flex-direction:column;gap:3px;min-height:20px}.lpLog .w{color:var(--warn);font-weight:600}
+.lpLog{font:13px var(--body);display:flex;flex-direction:column;gap:3px;min-height:20px}.lpLog .w{color:var(--warn-t);font-weight:600}
 #lpConds .btn{margin-bottom:8px}
 #lpReads{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
 .lpSec .stBar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}

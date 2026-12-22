@@ -1,9 +1,10 @@
 /* Lesson pages: Learn / See it / Try it / On the job */
-.lsWrap{max-width:1100px}
+.lsWrap{max-width:1320px}
 .lsTop{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.lsCrumb{font-family:var(--display);font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-decoration:none}
-.lsCrumb:hover{color:var(--brass)}
-.lsHead h1{font-size:30px;margin:2px 0 6px}
+.lsTop .tools{margin-left:auto}
+.lsCrumb{display:flex;flex-wrap:wrap;gap:0 7px;align-items:center;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lsCrumb a{color:var(--brass);text-decoration:none;padding:6px 0}.lsCrumb a:hover{text-decoration:underline}.lsCrumb a:not([href]){color:var(--muted);text-decoration:none}
+.lsHead h1{font-size:30px;margin:2px 0 6px;line-height:1.08}
 .lsHead p{margin:0;color:var(--muted);line-height:1.45;max-width:70ch}
 .lsTabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px;position:sticky;top:0;z-index:5}
 .lsTabs button{flex:1;font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:0;border-radius:5px;background:transparent;color:var(--muted);padding:8px 4px;cursor:pointer;min-height:42px}
@@ -75,8 +76,8 @@
 .lsJob h3{font-family:var(--display);font-size:17px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:14px 0 6px}
 .lsJob h3:first-child{margin-top:0}
 .lsJob p,.lsJob li{line-height:1.55;font-size:15px}
-.lsJob ol,.lsJob ul{padding-left:20px}
-.lsSrc a{color:var(--cold)}
+.lsJob ol,.lsJob ul{padding-left:20px;margin:4px 0 12px}
+.lsSrc a{color:var(--cold-t)}
 @media (max-width:560px){.lsHead h1{font-size:25px}.lsTabs button{font-size:14px;letter-spacing:.03em}}
 p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;background:var(--bg);border-radius:4px}
 .lsText ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
@@ -112,3 +113,54 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .phWhyM{margin-top:10px;font-size:14px}.phWhyM summary{cursor:pointer;font-weight:600}
 @media (max-width:560px){.phSheet{font-size:13px}.phSheet td,.phSheet th{padding:4px 3px}}
 .lsJob .group{overflow-x:auto}
+/* phones: Enlarge / Fit to screen */
+.zoomB{display:none}
+@media (max-width:760px){
+ .zoomB{display:block;margin:2px 2px 6px auto;font:600 13px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--brass);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:7px 10px;min-height:34px;cursor:pointer}
+ .lsZoom .lsPage .scroller,.lsZoom .lsPage .taBox{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .lsZoom .lsPage .scroller>svg,.lsZoom .lsPage .taBox>svg{min-width:760px}
+}
+/* reading width and two-column reference sheets on wide screens */
+.lsJob p,.lsJob li,.lsTask>p,.lsIntro{max-width:88ch}
+@media (min-width:1000px){.lsJob>.lsJob{columns:2;column-gap:34px}.lsJob>.lsJob>.group{break-inside:avoid;margin-bottom:10px}.lsJob>.lsJob>.group h3{margin-top:0}}
+/* previous / next lesson */
+.lsFootW{padding-top:0;gap:10px}
+.lsPN{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lsGo{display:flex;flex-direction:column;gap:3px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:10px 14px;text-decoration:none;color:var(--ink);min-height:44px}
+.lsGo span{font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}.lsGo b{font-size:15.5px;font-weight:600;line-height:1.3}
+.lsGo.nx{grid-column:2;text-align:right}.lsGo:hover{border-color:var(--brass)}
+.lsAll{background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:2px 14px}
+.lsAll summary{cursor:pointer;font:600 14.5px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--brass);padding:11px 0;min-height:0}
+.lsAll ol{margin:0 0 12px;padding-left:24px;display:grid;gap:2px 28px}.lsAll li{font-size:15px;line-height:1.35;padding:5px 0}
+.lsAll a{color:var(--cold-t)}.lsAll a[aria-current]{color:var(--ink);font-weight:600;text-decoration:none}
+.lsDone{font-size:12.5px;color:var(--ok-t);margin-left:8px;white-space:nowrap}
+@media (min-width:800px){.lsAll ol{grid-template-columns:1fr 1fr}}
+.lsPrac{align-self:flex-start;font-size:15px;color:var(--cold-t);padding:4px 2px}
+/* goal bar in See it: over the drawing on a wide screen, pinned to the bottom on a phone */
+.lsGoal{order:-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--paper);border:1px solid var(--brass);border-left-width:5px;border-radius:8px;padding:10px 14px}
+.lsGoalT b{font:600 16px var(--display);letter-spacing:.05em;text-transform:uppercase}.lsGoalT p{margin:2px 0 0;font-size:14.5px;line-height:1.4}
+.lsGoal .kgr{grid-column:1/-1;margin:0}.lsGoal .kgr:empty{display:none}.lsGoal .btns{margin:0;flex-wrap:nowrap}
+@media (max-width:760px){.lsGoal{order:0;position:sticky;bottom:6px;z-index:4;grid-template-columns:1fr;padding:8px 10px;box-shadow:0 2px 14px rgba(0,0,0,.3)}.lsGoalT p{font-size:13.5px}.lsGoal .kgr{order:-1;font-size:13.5px}}
+.lsRes.mid{background:color-mix(in srgb,var(--warn) 16%,transparent);border-left:4px solid var(--warn)}.lsRes a{color:var(--cold-t)}
+/* drills and tap-the-part tasks */
+.lsDrill{display:grid;gap:12px}@media (min-width:900px){.lsDrill:has(.drawing:not([hidden])){grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);align-items:start}}
+.drB{display:flex;flex-direction:column;gap:8px;max-width:760px}.drQ,.drQ p,.lsTask .tapQ{margin:0;font-size:16px;line-height:1.5;color:var(--ink)}.lsTask .tapQ{font-weight:600;font-size:17px}
+.raPT{width:auto;margin:8px 0 2px;font-size:14px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px}.raPT caption{text-align:left;font:600 13px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 0 4px}.raPT td,.raPT th{padding:3px 18px 3px 12px}.raPT td{font-family:var(--mono)}
+@media (min-width:760px){.drQ:has(.raPT){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 28px;align-items:start}.drQ .raPT{margin-top:0}}
+.drA{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}.drIn input{width:120px}.drO{text-transform:none;letter-spacing:.01em;font:500 14.5px var(--body)}.drO.on{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}.drO:disabled{opacity:1;color:var(--ink)}
+.drRes:empty,.tapR:empty{display:none}.tapB{display:flex;flex-direction:column;gap:6px}.tapB p{margin:0}
+.tapS{fill:transparent;stroke:transparent;stroke-width:3;cursor:pointer;outline:none}.tapS:hover,.tapS:focus-visible{stroke:var(--brass);stroke-dasharray:7 5}.tapS.ok{stroke:var(--ok);stroke-dasharray:none}.tapS.no{stroke:var(--bad);stroke-dasharray:none}
+.caseA{margin:6px 0 0;font-size:14.5px;line-height:1.45}.caseAct[aria-pressed="true"]{border-color:var(--brass)}
+.lsReads b{white-space:normal;overflow-wrap:anywhere}
+.rowC{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.rowC>span,.rowC>label{font-size:15px;flex:1 1 130px}.segC{display:flex;flex-wrap:wrap;gap:5px}.segC .btn[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate)}
+.rowC select{flex:0 1 190px;width:auto!important}
+.lsOrd{display:grid;gap:12px}@media (min-width:760px){.lsOrd{grid-template-columns:1fr 1fr}}.lsOrd p{margin:0 0 6px}
+.ordL{margin:0;padding:10px 12px 10px 34px;min-height:52px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px}.ordL li{padding:4px 0;font-size:14.5px;line-height:1.4}.ordL:empty::before{content:"Your list builds up here.";color:var(--muted);font-size:14px;margin-left:-20px}
+.ordP{display:flex;flex-direction:column;gap:6px}.ordB{text-transform:none;letter-spacing:.01em;font:500 14.5px/1.35 var(--body);text-align:left}
+.lsCtl .row{margin:0 0 6px}.lsCtl .row:last-child{margin-bottom:0}
+/* charging job */
+.cjB{display:flex;flex-direction:column;gap:8px;min-width:0}.cjB .btns{margin:0}.cjB p{margin:0}.cjB .drIn{font-size:15px;color:var(--ink);gap:8px}.cjB .drIn input{width:84px}
+.cjL{margin:0;padding:8px 10px;list-style:none;background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;font-size:14px;line-height:1.45}.cjL:empty{display:none}.cjL li{padding:2px 0}.cjL b{font-family:var(--mono);font-weight:500;color:var(--muted);margin-right:6px}
+.lsPanel p a,.lsPanel li a{color:var(--cold-t)}
+.lsCase .btns{margin-top:10px}.cjB .btns{margin-top:0}
+@media (max-width:560px){.lsDots{gap:4px}.lsDot{width:11px;height:11px}.lsNav .btn{padding-inline:12px}}

@@ -1,6 +1,6 @@
 css=open('base.css').read()+open('wiring.css').read()
 body=open('wiring-body.html').read();js=open('wiring.js').read()
-rz=open('rz.js').read()+open('rz_cards.js').read()
+rz=open('rz.js').read()+open('txv_art.js').read()+open('rz_cards.js').read()
 js=js.replace('(()=>{','(()=>{\n'+rz+'\nrzEnsureDefs();\n',1).replace('const CATS=',open('wiring_rz.js').read()+'\nconst CATS=',1)
 hd='''<title>Wiring Trainer FB-Enable</title>
 <meta name="claude:viewport-fit-sides" content="cover">

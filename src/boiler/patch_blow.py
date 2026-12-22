@@ -53,4 +53,4 @@ B('''join("")}</div></div>
 B('''if(t.dataset.act){cur.actions.find(a=>a.id===t.dataset.act).act(cur);return}''','''if(t.dataset.act){const a=cur.actions.find(x=>x.id===t.dataset.act),n0=cur.logs.length,top=cur.logs[0];a.act(cur);const e=cur.logs[0]!==top||cur.logs.length!==n0?cur.logs[0]:null,r=$("actRes");
     if(r){r.className="actRes"+(e&&e[2]==="w"?" w":"");r.innerHTML=`<b>${a.l}</b><span>${e?e[1]:"Done. Watch the drawing."}</span>`;r.hidden=false;r.classList.remove("flash");void r.offsetWidth;r.classList.add("flash")}return}''')
 _css=open('../base.css').read();_css=_css[_css.index('/* Result of a check button'):]
-B('.mystery{font-size:14px;color:var(--bad);font-weight:600}','.mystery{font-size:14px;color:var(--bad);font-weight:600}\n'+_css)
+B('.mystery{font-size:14px;color:var(--bad-t);font-weight:600}','.mystery{font-size:14px;color:var(--bad-t);font-weight:600}\n'+_css)

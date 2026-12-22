@@ -1,6 +1,6 @@
 <div class="wrap lsWrap lsPage" id="lsMain">
 <div class="lsTop">
-  <a class="lsCrumb" id="lsSec" href="#">Section</a>
+  <nav class="lsCrumb" aria-label="Breadcrumb"><a href="/">← All trainers</a><span aria-hidden="true">/</span><a id="lsSec" href="#">Section</a><span id="lsNo" hidden></span></nav>
   <div class="tools">
     <button class="btn" id="theme">Theme</button>
     <button class="btn" id="about">About</button>
@@ -27,10 +27,11 @@
     </div>
   </div>
 </section>
-<section class="lsPanel" id="tab-see" hidden><div id="lsSee"></div></section>
+<section class="lsPanel" id="tab-see" hidden><div id="lsSee"></div><div class="lsGoal" id="lsGoal" hidden></div></section>
 <section class="lsPanel" id="tab-try" hidden><div id="lsTry" class="lsPanel"></div></section>
 <section class="lsPanel" id="tab-job" hidden><div id="lsJob" class="lsJob"></div></section>
 </div>
+<div class="wrap lsWrap lsPage lsFootW" id="lsFoot" hidden></div>
 <div class="modal" id="disc" hidden><div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="discT">
   <h2 id="discT">Training aid only</h2>
   <p>These pages explain how equipment works in plain language, with simplified drawings and a simple model. They are not a substitute for the manufacturer's manual, your plant's procedures, or your instructor.</p>

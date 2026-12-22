@@ -2,7 +2,7 @@ b=open('bt.orig.html').read()
 def B(a,c,cnt=1):
     global b
     assert b.count(a)==cnt,(a[:70],b.count(a));b=b.replace(a,c)
-rz=open('../rz.js').read()+open('../rz_cards.js').read()+open('../real.js').read()+open('../real_cards.js').read()+open('../boiler_cards.js').read()
+rz=open('../rz.js').read()+open('../txv_art.js').read()+open('../rz_cards.js').read()+open('../real.js').read()+open('../real_cards.js').read()+open('../boiler_cards.js').read()
 B("<script>\n(()=>{\nconst $=id=>document.getElementById(id);","<script>\n(()=>{\nconst $=id=>document.getElementById(id);\n"+rz+"\nrzEnsureDefs();\n")
 for key in ['const HYD={id:"hyd",p:"h_",name:"Hot water",\n svg:`','const STEAM={id:"steam",p:"s_",name:"Steam",\n svg:`']:
     a=b.index(key);s1=b.index('svg:`',a);e1=b.index('`,\n consts:',s1)

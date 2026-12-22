@@ -1,7 +1,7 @@
 # 3-Phase Motor Control: the ladder engine (ladder.js) plus ladder3.js (power circuit + motor), with window.LD3 set.
 css=open('base.css').read()+open('ladder.css').read()
 body=open('ladder3-body.html').read();js=open('ladder.js').read()
-rz=open('rz.js').read()+open('rz_cards.js').read()+open('real.js').read()+open('real_cards.js').read()
+rz=open('rz.js').read()+open('txv_art.js').read()+open('rz_cards.js').read()+open('real.js').read()+open('real_cards.js').read()
 js=js.replace('(()=>{','(()=>{\n'+rz+'\nrzEnsureDefs();\n',1).replace('/* ---------- drawing ---------- */',open('ladder_rz.js').read()+open('ladder_cards.js').read()+open('ladder3.js').read()+'\n/* ---------- drawing ---------- */',1)
 js='window.LD3=1;\n'+js
 hd='''<title>3-Phase Motor Control FB-Enable</title>

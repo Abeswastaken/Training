@@ -63,7 +63,7 @@ const XCSS=`
 .xwC i{position:absolute;left:2px;top:0;font:600 calc(var(--cs)*.28) var(--body);font-style:normal;line-height:1.1;color:#3b4349}
 .xwC.act{background:var(--act)}
 .xwC.cur{background:var(--cur);outline:2px solid var(--curline);outline-offset:-2px;z-index:1}
-.xwC.bad{color:var(--bad)}
+.xwC.bad{color:var(--bad-t)}
 .xwC.bad::after{content:"";position:absolute;right:2px;top:2px;width:0;height:0;border-top:7px solid var(--bad);border-left:7px solid transparent}
 .xwC.rev{color:var(--rev)}
 .xwC.br{border-right:4px solid #1d2327}

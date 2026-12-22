@@ -50,7 +50,7 @@ const CSS=`.eaT{font:600 14px var(--display,"Barlow Condensed"),sans-serif;lette
 .eaFlow li::before{content:counter(f);position:absolute;left:10px;top:10px;width:26px;height:26px;border-radius:50%;background:var(--plate);color:var(--plate-ink);font:700 14px var(--display);display:grid;place-items:center}
 .eaAct{display:grid;gap:6px}.eaAct .btn{text-align:left;text-transform:none;letter-spacing:.02em}.eaAct .btn[disabled]{opacity:.5;cursor:not-allowed}
 .eaLog p{margin:0;padding:8px 10px;border-left:3px solid var(--brass);background:var(--paper);border-radius:4px;color:var(--ink)!important;font-size:14px!important}
-.eaGoals{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14.5px}.eaGoals li{display:flex;gap:8px}.eaGoals li::before{content:"○";color:var(--muted)}.eaGoals li.ok::before{content:"✓";color:var(--ok);font-weight:700}
+.eaGoals{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14.5px}.eaGoals li{display:flex;gap:8px}.eaGoals li::before{content:"○";color:var(--muted)}.eaGoals li.ok::before{content:"✓";color:var(--ok-t);font-weight:700}
 .eaKey{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .eaScroll{overflow-x:auto}.group p.lsRes{font-size:14.5px;color:var(--ink)}#eaLog,#eaInfo,#eaRes{display:grid;gap:8px}
 .eaCalls{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.eaCalls>*{min-width:0}@media(min-width:900px){.eaCalls{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);align-items:start}}.eaCalls .eaReads{margin:0}#eaPrint{display:none}

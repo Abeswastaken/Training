@@ -1,7 +1,7 @@
 import re,os,shutil
 T='dist/'
 OUT='..'  # the repo root is the published site
-CRUMB_CSS='<style>.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>\n'
+CRUMB_CSS='<style>.lesW{padding-top:0!important}.lesW h2{font:700 14px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0}.lesW ol{margin:0;padding:10px 14px 10px 36px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;display:grid;gap:0 30px}.lesW li{font-size:15px;line-height:1.35;padding:6px 0;color:var(--muted)}.lesW a{color:var(--cold-t)}@media (min-width:760px){.lesW ol{grid-template-columns:1fr 1fr}}.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>\n'
 def crumb(name):return f'<nav class="crumb" aria-label="Breadcrumb"><a href="/">← All trainers</a><span aria-hidden="true">/</span><span>{name}</span></nav>\n'
 def wrap(frag):
     m=re.search(r'<title>.*?</title>',frag)
@@ -16,6 +16,25 @@ def meta_desc(t):return '<meta name="description" content="'+_html.escape(_html.
 SITES=[('refrigeration','refrigeration-trainer.html','Refrigeration'),('heating','heating-trainer.html','Heating'),('controls','controls-trainer.html','Controls'),
  ('wiring','wiring-trainer.html','Wiring Board'),('pneumatics','pneumatics-trainer.html','Pneumatic Builder'),('ladder','ladder-trainer.html','Ladder Builder'),('threephase','threephase-trainer.html','3-Phase Motor Control'),('motors','motors-trainer.html','Motors + VFD'),('boiler-trainer','boiler-trainer.html','Boiler'),('airflow','airflow-trainer.html','Airflow'),('combustion','combustion-trainer.html','Combustion and Gas'),('chiller','chiller-trainer.html','Chiller and Cooling Tower'),('hx','hx-trainer.html','Heat Exchangers')]
 # Hydronics and Steam: the boiler trainer locked to one system (the combined page stays at /boiler-trainer/ for old links).
+from build_lessons import LESSONS,TOOLS,section
+from part_lessons import PART_LESSONS
+import json
+_LT={p:t for sl,t,p,fs in LESSONS}
+for _s,_m in PART_LESSONS.items():
+    for _k,_l in _m.items():
+        for _p in _l:assert _p in _LT,(_s,_k,_p)
+# lesson links under every trainer: its own section, or the lessons that go with it
+WITH={'boiler-trainer':['hydronics','steam'],'pneumatics':['controls']}
+def lesson_row(d):
+    ls=[]
+    for x in WITH.get(d,[d]):ls+=[l for l in section(x) if l not in ls]
+    if d=='pneumatics':ls=[l for l in ls if l[2] in ('controls/pneumatic-basics','controls/spring-ranges','controls/sequencing')]
+    if not ls:return ''
+    return '<nav class="wrap lesW" aria-labelledby="lesH"><h2 id="lesH">Lessons that go with this trainer</h2><ol>'+''.join(f'<li><a href="/{p}/">{t}</a></li>' for sl,t,p,fs in ls)+'</ol></nav>\n'
+SIM_IDS={'refrigeration':['split','hp','cooler','freezer'],'heating':['furnace','oil','ahu'],'controls':['pneu','ddc'],'airflow':['air'],'combustion':['gas','burn'],'chiller':['chill'],'motors':['vfd'],'boiler-trainer':['hyd','steam'],'hydronics':['hyd'],'steam':['steam']}
+def lnav(d):
+    ids=SIM_IDS.get(d,[])
+    return '<script>window.LNAV='+json.dumps({'parts':{i:{k:[[_LT[p],f'/{p}/'] for p in l] for k,l in PART_LESSONS[i].items()} for i in ids}},ensure_ascii=False,separators=(',',':'))+'</script>\n' if ids else ''
 ONLY={'hydronics':('hyd','Hydronic Boiler Trainer','#simSteam,#simSta'),'steam':('steam','Steam Boiler Trainer','#simHyd')}
 SITES+=[('hydronics','boiler-trainer.html','Hydronics'),('steam','boiler-trainer.html','Steam')]
 for d,f,name in SITES:
@@ -31,7 +50,7 @@ for d,f,name in SITES:
     assert '>FB-Enable<' not in s and 'FB-Enable</title>' not in s,f
     head,body=wrap(s)
     desc=CARD_DESC.get(d) or 'A hot water and steam boiler simulator for HVAC apprentices: run it, change the settings, break a part and find the fault.'
-    page='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+meta_desc(desc)+head+'\n'+CRUMB_CSS+'</head>\n<body>\n'+crumb(name)+body+'\n</body>\n</html>\n'
+    page='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+meta_desc(desc)+head+'\n'+CRUMB_CSS+lnav(d)+'</head>\n<body>\n'+crumb(name)+body+lesson_row(d)+'\n</body>\n</html>\n'
     os.makedirs(f'{OUT}/{d}',exist_ok=True);open(f'{OUT}/{d}/index.html','w').write(page)
 def lead_of(files):
     for f in files[::-1]:
@@ -39,7 +58,6 @@ def lead_of(files):
         if m:return m.group(1)
     return ''
 # lesson pages (built by build_lessons.py)
-from build_lessons import LESSONS,TOOLS
 for slug,title,path,files in LESSONS+TOOLS:
     s=open(T+f'lesson-{slug}.html').read()
     s=re.sub(r'<title>(.*?) FB-Enable</title>',r'<title>\1 | HVAC '+('Trainers' if (slug,title,path,files) in TOOLS else 'Lessons')+'</title>',s,count=1)
@@ -97,9 +115,8 @@ assert '<!--inside:' not in h
 # System rows: header, then the simulator card beside its lesson tiles.
 NAMES={d:n for d,f,n in SITES}
 NAMES['chiller']='Chiller and cooling tower';NAMES['combustion']='Combustion and gas';NAMES['ph-chart']='P-H charts';NAMES['mini-split']='Mini-splits';NAMES['carlyle-06d']='Carlyle 06D compressor';NAMES['psychrometrics']='Psychrometrics';NAMES['steam-traps']='Steam traps';NAMES['ecm']='ECM blower motors'
-ALSO={'hydronics':['steam/low-water-cutoffs'],'steam':['hydronics/relief-valves']}  # lessons that cover both systems
 def sysblock(d,card):
-    ls=[(t,p,fs) for sl,t,p,fs in LESSONS if p.split('/')[0]==d or p in ALSO.get(d,[])]
+    ls=[(t,p,fs) for sl,t,p,fs in section(d)]
     if not ls:return None
     tiles=''.join(f'<a class="ltile" href="/{p}/"><span class="ln">Lesson {i+1}</span><b>{t}</b><p>{lead_of(fs)}</p><em>/{p}</em></a>' for i,(t,p,fs) in enumerate(ls))
     cnt=f'{len(ls)} lesson'+('s' if len(ls)!=1 else '')

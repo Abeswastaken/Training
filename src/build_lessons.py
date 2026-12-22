@@ -36,13 +36,24 @@ for _sec in ['ref','boil','hx','heat','comb','air','psy','ctl','wire','lad','tph
   if _os.path.exists(_f):
     _ns={'RF':RF,'PL':PL,'MSF':MSF};exec(open(_f).read(),_ns);LESSONS+=_ns['L']
 TOOLS=[('ph-tool','Pressure-enthalpy chart','ph-chart',RF+['lesson/ph_tool.js']),('ms-tool','Mini-split simulator','mini-split',RF+['lesson/ms.js','lesson/ms_tool.js']),('comp-tool','Carlyle 06D compressor','carlyle-06d',RF+['lesson/comp_kit.js','lesson/comp_tool.js']),('psy-tool','Psychrometric chart','psychrometrics',['lesson/kit.js','lesson/air_kit.js','lesson/psy_kit.js','lesson/psy_tool.js']),('trap-tool','Steam traps','steam-traps',['lesson/kit.js','lesson/trap_art.js','lesson/trap_tool.js']),('ecm-tool','ECM blower motors','ecm',['lesson/kit.js','lesson/ecm_art.js','lesson/ecm_sim.js','lesson/ecm_tool.js']),('xw-tool','Crosswords','crosswords',['dist/xw_core.js','dist/xw_data.js','lesson/xw_tool.js'])]
+# A section's lessons in page order. ALSO: lessons that cover two systems and are listed in both.
+ALSO={'hydronics':['steam/low-water-cutoffs'],'steam':['hydronics/relief-valves']}
+def section(d):return [(sl,t,p,fs) for sl,t,p,fs in LESSONS if p.split('/')[0]==d or p in ALSO.get(d,[])]
+SEC={'refrigeration':'refrigeration','ph-chart':'P-H chart','mini-split':'mini-split','carlyle-06d':'Carlyle 06D','heating':'heating','combustion':'combustion','hydronics':'hydronics','steam':'steam','airflow':'airflow','psychrometrics':'psychrometrics','hx':'heat exchanger','chiller':'chiller','controls':'controls','wiring':'wiring','ladder':'ladder','threephase':'3-phase','motors':'motor'}
+PRACTICE={'ph-chart':'Open the P-H chart tool','mini-split':'Practice on the mini-split simulator','carlyle-06d':'Open the 06D cutaway and teardown','psychrometrics':'Open the psychrometric chart tool','wiring':'Practice on the wiring board','ladder':'Practice on the ladder builder'}
+def nav(slug,path):
+  import json
+  d=path.split('/')[0];ls=section(d) if d in SEC else []
+  if not ls:return 'window.LNAV=null;'
+  i=next((k for k,l in enumerate(ls) if l[0]==slug),-1)
+  return 'window.LNAV='+json.dumps({'name':SEC[d],'home':[PRACTICE.get(d,f'Practice on the {SEC[d]} trainer'),f'/{d}/'],'list':[[t,f'/{p}/',sl] for sl,t,p,_ in ls],'i':i},ensure_ascii=False,separators=(',',':'))+';\n'
 if __name__=='__main__':
   css=open('base.css').read()+open('lesson/lesson.css').read()
   body=open('lesson/lesson-body.html').read()
-  rz=open('rz.js').read()+open('rz_cards.js').read()+open('real.js').read()+open('real_cards.js').read()
+  rz=open('rz.js').read()+open('txv_art.js').read()+open('rz_cards.js').read()+open('real.js').read()+open('real_cards.js').read()
   eng=open('lesson/lesson.js').read()
   for slug,title,path,files in LESSONS+TOOLS:
-    js='(()=>{\n'+rz+'\nrzEnsureDefs();\n'+''.join(open(f).read()+'\n' for f in files)+'})();\n'+eng
+    js='(()=>{\n'+rz+'\nrzEnsureDefs();\n'+''.join(open(f).read()+'\n' for f in files)+'})();\n'+nav(slug,path)+eng
     hd=f'''<title>{title} FB-Enable</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">

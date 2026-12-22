@@ -8,16 +8,18 @@
   --bg:#e7e9ea; --paper:#f7f8f6; --panel:#d3d8db; --edge:#b7bec3; --ink:#1d2327; --muted:#5b666d;
   --brass:#86601a; --plate:#2b3236; --plate-ink:#e9ecee; --plate-muted:#a9b3b8; --art:#eef1f3;
   --hot:#d23a26; --cold:#2f6fd6; --ok:#1e9a4a;
+  /* the same colors dark or light enough to read as text */
+  --hot-t:#b32d1b; --cold-t:#1f55b0; --ok-t:#14703a; --warn-t:#855300; --bad-t:#b3241f;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --plate-muted:#8f9aa0; --art:#dfe4e7; color-scheme:dark}}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --plate-muted:#8f9aa0; --art:#dfe4e7; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --plate-muted:#8f9aa0; --art:#dfe4e7; color-scheme:dark}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --plate-muted:#8f9aa0; --art:#dfe4e7; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
 .wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px;display:grid;gap:28px}
@@ -114,6 +116,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-s
   <section class="news" aria-labelledby="new">
     <h2 id="new">What's new</h2>
     <ul>
+      <li data-s="Refrigeration trainer and lessons: reworked"><time datetime="2026-12-22">Dec 22</time><span>Refrigeration, reworked page by page. In the trainer, readings now follow the fault and the weather more closely, a line under the drawing says what the system is doing, you can put your readings next to a normal system, and a service call only counts once you've taken the reading that proves it. All 8 lessons were rechecked and redrawn: cut-open TXV, piston, EEV and reversing valve that you move yourself, find-the-part drawings, practice problems with new numbers every time, and a charging job where you add or recover refrigerant and wait for the gauges to settle. On every lesson on the site: where you are in the set, previous and next lesson, and an Enlarge button for drawings on phones.</span></li>
       <li data-s="ECM blower motors: rebuilt"><time datetime="2026-12-22">Dec 22</time><span>ECM blower motors, rebuilt from the ground up. Run a blower in its cabinet with a PSC, X13 or variable speed motor, load the filter, close the ducts, and watch airflow, static and watts move along real blower tables. Step the power through the module and the three phases. Put a meter on numbered plug faces. The eight service calls now work their readings out from the fault, and an answer only counts once you have the reading that proves it. Also new: a mystery motor on the bench and a one-page field card to print. Tapping parts on the running ECM and Carlyle 06D drawings now works every time.</span></li>
       <li data-s="Fix: phone typing in Crosswords"><time datetime="2026-12-17">Dec 17</time><span>Fix: on Android phones, Crosswords typed each letter twice. Each key now adds one letter, and Backspace clears one.</span></li>
       <li data-s="New: Crosswords"><time datetime="2026-12-17">Dec 17</time><span>New Study section with Crosswords: puzzles built from the class word lists (about 1,070 words across HVAC, electrical, physics, chemistry and math). Pick topics and a size, check or reveal as you go, share a puzzle by its number or link, and print it with an answer key. Every clue was checked against reference sources before release.</span></li>

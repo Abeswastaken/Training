@@ -51,7 +51,7 @@ ok(R['blower fail'].Ps<N.Ps-20&&+R['blower fail'].ice>0.5,'blower fail: low suct
 ok(R['dirty cond'].Pd>N.Pd+80&&R['dirty cond'].sc<=N.sc&&+R['dirty cond'].amps>+N.amps,'dirty condenser: high head and amps, SC normal to low '+j(R['dirty cond']));
 for(const k of ['drier piston','drier txv'])ok(R[k].Ps<N.Ps-30&&R[k].sh>15&&R[k].sc>15,k+': low suction, high SH and SC');
 ok(R['worn comp'].Ps>N.Ps+10&&R['worn comp'].Pd<N.Pd-30&&+R['worn comp'].amps<+N.amps,'worn compressor: high suction, low head, low amps');
-ok(R['noncond'].Pd>N.Pd+50&&R['noncond'].sh<N.sh&&Math.abs(R['noncond'].sc-N.sc)<=3,'non-condensables: high head, low SH, normal SC '+j(R['noncond']));
+ok(R['noncond'].Pd>N.Pd+50&&R['noncond'].sh<=N.sh+1&&R['noncond'].sc>=N.sc+5,'non-condensables: high head, normal SH, high calculated SC (ACHR 129746, 83925) '+j(R['noncond']));
 ok(R['txvShut'].sh>25,'TXV stuck shut: very high SH');ok(R['txvBulb'].sh<3,'TXV lost bulb: overfeeds');
 ok(R['cap'].ol&&!R['cap'].comp,'failed run capacitor: overload trips');
 ok(R['scn fan+hps+ol'].dead==='burn'&&R['scn leak+lps+ol'].dead==='burn'&&R['scn flood'].dead==='slug','failure scenarios end in damage');
