@@ -14,16 +14,18 @@
   --bg:#e7e9ea; --paper:#f7f8f6; --panel:#d3d8db; --panel-edge:#b7bec3; --ink:#1d2327; --muted:#5b666d; --line:#9aa5ab;
   --brass:#9a6f1f; --plate:#2b3236; --plate-ink:#e9ecee;
   --hot:#d23a26; --cold:#2f6fd6; --lamp-off:#8d979c; --ok:#1e9a4a; --warn:#c77f0a; --bad:#d0312d;
+  /* the same colors dark or light enough to read as text */
+  --hot-t:#b32d1b; --cold-t:#1f55b0; --ok-t:#14703a; --warn-t:#855300; --bad-t:#b3241f;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; color-scheme:dark}}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; color-scheme:dark}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}
 [hidden]{display:none!important}
 html,body{height:100%}
 .ill{display:block;width:100%;aspect-ratio:4/3;height:auto;background:#eef0ee;border-radius:6px}
@@ -42,7 +44,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .btn:hover{border-color:var(--brass)}
 .btn[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate)}
 .btn.red{background:var(--bad);color:#fff;border-color:var(--bad)}
-.btn.danger{border-color:var(--bad);color:var(--bad);text-align:left}
+.btn.danger{border-color:var(--bad);color:var(--bad-t);text-align:left}
 .btn.blue{background:var(--cold);color:#fff;border-color:var(--cold)}
 :focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
@@ -87,7 +89,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .row output{font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums}
 .row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--brass);height:28px;margin:0}
 .row small{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-4px}
-.row.out output,.row.out small{color:var(--bad);font-weight:600}
+.row.out output,.row.out small{color:var(--bad-t);font-weight:600}
 details{border-top:1px solid var(--panel-edge);padding-top:10px}
 summary{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);cursor:pointer;min-height:28px}
 details[open] summary{margin-bottom:10px}
@@ -96,7 +98,7 @@ details .group{gap:10px}
 .checks{display:flex;flex-direction:column;gap:2px}
 .checks label{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer;min-height:34px}
 .checks input{accent-color:var(--bad);width:18px;height:18px;flex:none}
-.mystery{font-size:14px;color:var(--bad);font-weight:600}
+.mystery{font-size:14px;color:var(--bad-t);font-weight:600}
 .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .pcard{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:6px;cursor:pointer;color:var(--ink);font:inherit}
 .pcard:hover{border-color:var(--brass)}
@@ -106,23 +108,23 @@ details .group{gap:10px}
 .photoNote{font-size:12px;color:var(--muted);margin:0}
 .log{font-family:var(--mono);font-size:12px;line-height:1.55;max-height:420px;overflow:auto}
 .log div{display:flex;gap:10px}.log time{color:var(--muted);flex:none}
-.log .w{color:var(--warn)}.log .b{color:var(--bad)}
+.log .w{color:var(--warn-t)}.log .b{color:var(--bad-t)}
 .sheet{position:fixed;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:72vh;overflow:auto;background:var(--paper);border:1px solid var(--brass);border-radius:10px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:20}
 @media (min-width:700px){.sheet{left:auto;width:420px;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
 .sheet h2{font-family:var(--display);font-size:22px;letter-spacing:.04em;text-transform:uppercase;margin:0 70px 8px 0}
 .sheet h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 2px}
 .sheet p{margin:0;line-height:1.45}
 .sheet ul{margin:4px 0 0;padding-left:18px;font-size:13px}
-.sheet a{color:var(--cold)}
+.sheet a{color:var(--cold-t)}
 .sheet .x{position:absolute;top:10px;right:10px}
 .sheet .thumb{display:block;width:100%;max-height:200px;aspect-ratio:16/9;background:var(--bg);border-radius:6px;pointer-events:none}
 .boom{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(0,0,0,.25)}
 .boomCard{width:min(460px,100%);max-height:100%;overflow:auto;background:var(--paper);border:2px solid var(--bad);border-radius:8px;padding:12px 14px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
-.boomCard h2{font-family:var(--display);text-transform:uppercase;letter-spacing:.04em;color:var(--bad);margin:0 0 6px;font-size:21px;line-height:1.1}
+.boomCard h2{font-family:var(--display);text-transform:uppercase;letter-spacing:.04em;color:var(--bad-t);margin:0 0 6px;font-size:21px;line-height:1.1}
 .boomCard p{margin:0 0 8px;line-height:1.4;font-size:14px}
 .boomCard ul{margin:0 0 8px;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:14px}
 .boomCard li b{font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:6px}
-.boomCard .f{color:var(--bad)}.boomCard .k{color:var(--ok)}
+.boomCard .f{color:var(--bad-t)}.boomCard .k{color:var(--ok-t)}
 .boomCard small{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}
 @keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,-3px)}80%{transform:translate(4px,5px)}}
 .drawing.shake svg{animation:shake .12s 6}
@@ -140,8 +142,8 @@ details .group{gap:10px}
 .modalRow{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
 .modalCard .note{font-size:12px;color:var(--muted)}
 .ticket{border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:8px;padding:10px 12px;margin-top:8px;background:var(--paper)}
-.ticket p{margin:6px 0}.ticket select{width:100%;margin:4px 0 8px}.ticket .hint{color:var(--warn);font-weight:600}
-.ticket .good{color:var(--ok);font-weight:700}.svcmeta{font-size:12px;color:var(--muted)}
+.ticket p{margin:6px 0}.ticket select{width:100%;margin:4px 0 8px}.ticket .hint{color:var(--warn-t);font-weight:600}
+.ticket .good{color:var(--ok-t);font-weight:700}.svcmeta{font-size:12px;color:var(--muted)}
 /* System tabs: separate raised buttons so it is obvious there is more than one page */
 .seg{gap:6px;border:0;border-radius:0;overflow:visible;flex-wrap:wrap;align-items:center}
 .seg[aria-label="Simulator"]::before{content:"Systems:";font-family:var(--display);font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
@@ -164,6 +166,75 @@ details .group{gap:10px}
 .actRes.flash{animation:actFlash .7s ease-out}
 @keyframes actFlash{from{background:color-mix(in srgb,var(--brass) 35%,var(--paper))}to{background:var(--paper)}}
 @media (prefers-reduced-motion:reduce){.actRes.flash{animation:none}}
+/* Status line, comparison box, drop-down switches and checks (fw_plus.js) */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.stLine{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;font-size:14.5px;line-height:1.35;min-height:1.35em}
+#stF{color:#ffb3a7;font-weight:600}
+#stF:empty{display:none}
+.cmpBox{background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:8px 12px}
+.cmpBox>summary{min-height:0;padding:2px 0}
+.cmpBox[open]>summary{margin-bottom:4px}
+.cmpBox p{margin:0 0 6px;font-size:13px;color:var(--muted);line-height:1.4}
+.cmpBox .cmpE,.ticket .cmpE{margin:8px 0 2px;color:var(--ink)}
+.cmpT{width:100%;border-collapse:collapse;font-size:14px}
+.cmpT th{font-family:var(--display);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left}
+.cmpT th,.cmpT td{padding:3px 6px 3px 0;border-bottom:1px solid var(--panel-edge);vertical-align:top}
+.cmpT td{font-family:var(--mono);font-size:13px}
+.cmpT td:first-child,.cmpT .t td{font-family:var(--body);font-size:13.5px}
+.cmpT td small{display:block;font-size:11.5px;color:var(--muted)}
+.cmpT i{font-style:normal;font-family:var(--body)}
+.cmpT .up i{color:var(--bad-t)}.cmpT .dn i{color:var(--cold-t)}.cmpT .ne i{color:var(--warn-t)}.cmpT .eq td{color:var(--muted)}
+.cmpT .up td:last-child,.cmpT .dn td:last-child,.cmpT .ne td:last-child{font-weight:600}
+.swSel{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--panel-edge);background:var(--paper);border-radius:6px;padding:0 4px 0 12px;min-height:40px;font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.05em;text-transform:uppercase}
+.swSel select{border:0;background:transparent;color:var(--ink);font:inherit;letter-spacing:.03em;text-transform:none;min-height:38px;padding:0 4px;cursor:pointer}
+.swSel select option{background:var(--paper);color:var(--ink)}
+.swSel:hover{border-color:var(--brass)}
+.btn.sm{font-size:14px;letter-spacing:.03em;padding:4px 10px;min-height:36px}
+.chkB{gap:5px}
+.btn.sm[aria-pressed="true"]{background:transparent;color:var(--muted);border-color:var(--line);border-style:dashed}
+.chkR{list-style:none;margin:8px 0 4px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
+.chkR li{border-left:3px solid var(--brass);padding-left:9px}
+.chkR b{font-family:var(--display);letter-spacing:.04em;text-transform:uppercase;font-size:13px;margin-right:3px}
+.ticket h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 5px}
+.ticket>p{font-size:14px;color:var(--ink)}.ticket .svcmeta{color:var(--muted);font-size:12.5px}
+.ticket>b:first-child{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--brass)}
+.ticket label{display:block;font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);font-weight:700;margin-top:12px}
+.ticket select{font:inherit;font-size:15px;padding:8px;border:1px solid var(--panel-edge);border-radius:6px;background:var(--bg);color:var(--ink);min-height:40px}
+@media (min-width:1000px){.reads{grid-template-columns:repeat(var(--rc,3),minmax(0,1fr))}}
+/* Phones and tablets: the readings stay in sight while you work the controls below them */
+@media (max-width:999px){
+  .layout{display:block}.stage,.strip{display:contents}
+  .stLine,.reads,.lamps,.alerts{background:var(--plate);color:var(--plate-ink);padding:6px 10px;margin:0}
+  .stLine{margin-top:8px;border-radius:8px 8px 0 0;padding-top:9px}
+  .reads{position:sticky;top:0;z-index:6;gap:4px 8px;box-shadow:0 3px 6px rgba(0,0,0,.22)}
+  .lamps{border-radius:0 0 8px 8px;padding-bottom:9px}
+  .cmpBox{margin-top:8px}
+  .layout>div:last-child{margin-top:12px}
+}
+@media (max-width:640px){
+  .reads{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .reads span{font-size:10.5px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:clip}
+  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.02em}
+  .reads small{font-size:10.5px!important;letter-spacing:0}
+}
+/* The header fits on one row on a laptop, and stays short on a phone */
+@media (min-width:1000px) and (max-width:1359px){header{gap:8px}.seg{gap:5px}.seg button{padding-inline:10px;letter-spacing:.04em}.tools{gap:5px}.tools .btn{padding-inline:9px;letter-spacing:.03em}}
+@media (max-width:640px){
+  header{gap:6px}h1{font-size:21px;width:100%}
+  .seg{gap:4px;width:100%}.seg[aria-label="Simulator"]::before{display:none}
+  .seg button{font-size:13.5px;letter-spacing:.01em;padding:6px 5px;min-height:38px;flex:1 1 auto}
+  .tools{gap:4px;width:100%;margin:0}
+  .tools .btn{font-size:14px;letter-spacing:.02em;padding:4px 7px;min-height:38px;flex:1 1 auto}
+}
+/* A phone on its side: drawing and readings on the left, the controls scroll on the right */
+@media (orientation:landscape) and (max-height:520px) and (min-width:600px) and (max-width:999px){
+  .layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+  .stage{display:flex;gap:0;position:sticky;top:0}.stage .legend,.stage .hint{display:none}
+  .scroller svg{min-width:0;max-height:calc(100vh - 96px)}
+  .stLine{display:none}.reads{position:static;grid-template-columns:repeat(4,minmax(0,1fr))}.reads span{font-size:10.5px;letter-spacing:.04em}.reads b{font-size:13px;line-height:1.15}.reads small{font-size:10px!important}
+  .lamps{padding:4px 10px 8px;gap:3px 9px}.lamp span{font-size:10.5px}
+  .layout>div:last-child{margin-top:0}
+}
 /* Refrigeration additions */
 :root{--r-dis:#d23a26;--r-liq:#e8892b;--r-mix:#2f6fd6;--r-suc:#6fb3e8;--air-warm:#e0662a;--air-cool:#3d8fe0;--ice:#eef6fb}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 10px 2px;font-size:12px;color:var(--muted)}
@@ -182,7 +253,8 @@ details .group{gap:10px}
 :root[data-theme="dark"] .wiCold{fill:#6fb3e8}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wiCold{fill:#6fb3e8}}
 .cht{font-family:var(--body);font-size:9px}.cht:not([fill]){fill:var(--muted)}.cht.onm{fill:#353d42}.vmeter{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;font-size:13px}.vmeter select{flex:1;min-width:0;max-width:100%;font:13px var(--body);padding:6px;border-radius:5px;border:1px solid var(--panel-edge);background:var(--paper);color:var(--ink);min-height:36px}.vmeter output{font-family:var(--mono);font-size:17px;background:#b9c7a8;color:#111;padding:4px 10px;border-radius:4px;min-width:120px;text-align:right;text-transform:none;letter-spacing:0}</style>
-<style>.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
+<style>.lesW{padding-top:0!important}.lesW h2{font:700 14px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0}.lesW ol{margin:0;padding:10px 14px 10px 36px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;display:grid;gap:0 30px}.lesW li{font-size:15px;line-height:1.35;padding:6px 0;color:var(--muted)}.lesW a{color:var(--cold-t)}@media (min-width:760px){.lesW ol{grid-template-columns:1fr 1fr}}.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
+<script>window.LNAV={"parts":{"chill":{"tower":[["Cooling tower range and approach","/chiller/cooling-tower/"]],"tfan":[["Cooling tower range and approach","/chiller/cooling-tower/"]],"fill":[["Cooling tower range and approach","/chiller/cooling-tower/"]],"basin":[["Tower water treatment","/chiller/water-treatment/"]],"makeup":[["Tower water treatment","/chiller/water-treatment/"]],"blow":[["Tower water treatment","/chiller/water-treatment/"]],"cdwp":[["Condenser approach","/chiller/condenser-approach/"]],"strainer":[["Condenser approach","/chiller/condenser-approach/"]],"chiller":[["How a centrifugal chiller works","/chiller/how-it-works/"]],"comp":[["Surge","/chiller/surge/"],["Lift","/chiller/lift/"]],"cond":[["Condenser approach","/chiller/condenser-approach/"]],"evap":[["Evaporator approach","/chiller/evaporator-approach/"]],"orifice":[["How a centrifugal chiller works","/chiller/how-it-works/"]],"panel":[["Chiller safeties","/chiller/safeties/"]],"chwp":[["Evaporator approach","/chiller/evaporator-approach/"]],"fs":[["Chiller safeties","/chiller/safeties/"]]}}}</script>
 </head>
 <body>
 <nav class="crumb" aria-label="Breadcrumb"><a href="/">← All trainers</a><span aria-hidden="true">/</span><span>Chiller and Cooling Tower</span></nav>
@@ -296,6 +368,13 @@ const SRC={
   air:["HVAC study guide: Airflow and charge diagnostics","https://open-exam-prep.com/study-guides/ar-hvac-contractor/maintenance-troubleshooting-safety/airflow-charge-diagnostics"],
   testo:["TruTech / Testo 550 troubleshooting guide (symptom tables)","https://trutechtools.com/content/assets/blog/images/ttt-testo-550-troubleshooting-guide1.pdf"],
   hum:["Champion: AC compressor hums but won't start","https://www.championair.com/ac-compressor-hums-wont-start"],
+  zp31:["Copeland ZP31K5E data sheet: rated, locked-rotor and running amps","https://hvacdirect.com/media/pdf/ZP31K5E-PFV-830%20Summary.pdf"],
+  ae1331:["Copeland AE4-1331: scroll functional check, page 24","https://apps.copeland.com/Publications/AEB/AE4_1331_R9.pdf"],
+  rvtest:["HVAC School: Diagnosing a reversing valve","https://hvacrschool.com/diagnosing-a-reversing-valve/"],
+  nctest:["ACHR News: Checking for noncondensables","https://achrnews.com/articles/102428-checking-for-noncondensables"],
+  bulbt:["HVAC School: The TXV powerhead and what it does (bulb test)","https://hvacrschool.com/the-txv-powerhead-and-what-it-does/"],
+  solen:["ACHR News: Troubleshooting liquid line solenoids","https://www.achrnews.com/articles/164153-troubleshooting-liquid-line-solenoids"],
+  frosty:["ACHR News: Troubleshooting frosty freezer problems","https://www.achrnews.com/articles/164021-troubleshooting-frosty-freezer-problems"],
   beacon:["Beacon: Capacitors, contactors and small parts","https://www.beaconsaves.com/blog/capacitors-contactors-small-parts"]
 };
 const gimg=q=>["Photo search: "+q,"https://www.google.com/search?tbm=isch&q="+encodeURIComponent(q)];
@@ -393,7 +472,7 @@ const RZ_DEFS=`<defs>
 <pattern id="zWind" width="6" height="4" patternUnits="userSpaceOnUse"><rect width="6" height="4" fill="url(#zWinding)"/><path d="M0 2 H6" stroke="#5a2e10" stroke-width=".6" opacity=".6"/></pattern>
 <pattern id="zBrick" width="24" height="12" patternUnits="userSpaceOnUse"><rect width="24" height="12" fill="#c4b9a6"/><path d="M0 0 H24 M0 6 H24 M6 0 V6 M18 6 V12" stroke="#9c8f78" stroke-width=".8"/></pattern>
 </defs>`;
-function rzEnsureDefs(){if(document.getElementById("rzDefs"))return;const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.id="rzDefs";s.setAttribute("aria-hidden","true");s.setAttribute("width","0");s.setAttribute("height","0");s.style.cssText="position:absolute;width:0;height:0;overflow:hidden";s.innerHTML=RZ_DEFS;document.body.prepend(s)}
+function rzEnsureDefs(){if(document.getElementById("rzDefs"))return;const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.id="rzDefs";s.setAttribute("aria-hidden","true");s.setAttribute("width","0");s.setAttribute("height","0");s.style.cssText="position:absolute;width:0;height:0;overflow:hidden";s.innerHTML=RZ_DEFS+TXVA.defs;document.body.prepend(s)}
 // Copper tube look: dark copper edge behind each refrigerant line and a highlight along it. The line color still shows the refrigerant state.
 function rzTubes(root){rzEnsureDefs();const NS="http://www.w3.org/2000/svg";
   root.querySelectorAll("path.rpipe:not([data-z]),path.ins:not([data-z]),path.wpipe:not([data-z])").forEach(p=>{p.setAttribute("data-z","1");const w=+(p.getAttribute("stroke-width")||6),d=p.getAttribute("d");
@@ -487,6 +566,51 @@ function zGauge(cx,cy,r,col,needleId,maxLbl){let t="";for(let i=0;i<=20;i++){con
 // ---- part-card drawings, 340x250 ----
 const ZILL={};
 const zillSvg=k=>ZILL[k]?`<svg class="ill" viewBox="0 0 340 250" aria-hidden="true">${typeof ZILL[k]==="function"?ZILL[k]():ZILL[k]}</svg>`:"";
+/* ============ Expansion valve cut open: one drawing shared by the refrigeration lessons and the trainers' part cards ============
+ Drawn around its own origin. Its gradients sit in the shared hidden <svg> (rzEnsureDefs). Their ids start with rf so the lessons can also give each drawing its own copy. */
+const TXVA=(()=>{
+const COL={liq:"#e8892b",mix:"#2f6fd6",suc:"#86bdf0"};
+const defs=`<defs>
+ <linearGradient id="rfBody" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d5d18"/><stop offset=".22" stop-color="#e6c266"/><stop offset=".55" stop-color="#cfa23a"/><stop offset="1" stop-color="#77571a"/></linearGradient>
+ <linearGradient id="rfHead" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7b858b"/><stop offset=".3" stop-color="#eef1f2"/><stop offset=".65" stop-color="#b4bdc2"/><stop offset="1" stop-color="#6d767c"/></linearGradient>
+ <linearGradient id="rfRod" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b757b"/><stop offset=".45" stop-color="#f0f3f4"/><stop offset="1" stop-color="#5d666c"/></linearGradient>
+ <linearGradient id="rfTubeL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d3f1c"/><stop offset=".3" stop-color="#e39a63"/><stop offset="1" stop-color="#6b3214"/></linearGradient>
+ <pattern id="rfCut" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#e2c57c"/><path d="M0 0V7" stroke="#b8943f" stroke-width="1.3"/></pattern></defs>`;
+/* copper tube cut open lengthwise from x1 to x2 at height y: wall, then what's inside */
+const tube=(x1,x2,y,r,col)=>`<rect x="${x1}" y="${y-r-4}" width="${x2-x1}" height="${2*r+8}" fill="url(#rfTubeL)"/><rect x="${x1}" y="${y-r}" width="${x2-x1}" height="${2*r}" fill="${col}"/>`;
+const bub=(pts,r=2.6)=>pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${r*(0.7+0.5*((i*7)%5)/4)}" fill="#f2f8ff" stroke="#9cc3ee" stroke-width=".8"/>`).join("");
+/* TXV cut open. Liquid comes in above the port, the pin sits below it: push the pin down and the port opens.
+ o: {p: pin travel 0 (shut) to 14 (wide open), bulb: 0..1 pressure tint, arrows: [bulb pressure 0..1], tl: tube length, ext: external equalizer fitting instead of the inside passage} */
+const valve=(o={})=>{const C=o.C||COL,p=o.p??6,d=-3+p*0.9,L=o.arrows;let s="";
+ // tubes
+ const tl=o.tl||170;s+=tube(-tl,-56,-34,11,C.liq)+tube(56,tl,44,11,C.mix);
+ if(p>1&&tl>169)s+=bub([[74,40],[96,48],[118,39],[140,47],[160,41],[84,51],[128,52]],3);
+ // body with its cut face
+ s+=`<rect x="-62" y="-80" width="124" height="190" rx="7" fill="url(#rfBody)" stroke="#5e400e" stroke-width="1.6"/><rect x="-54" y="-74" width="108" height="178" rx="3" fill="url(#rfCut)"/>`;
+ s+=`<path d="M-62 -45 H-34 V-60 H34 V-10 H9 V4 H-9 V-10 H-34 V-23 H-62 Z" fill="${C.liq}"/>`;
+ s+=`<path d="M-9 4 H9 V4 H36 V33 H62 V55 H36 V88 H-36 V4 Z" fill="${p>1?"#7fb0ee":"#c3d4e6"}"/><path d="M-9 -10 H9 V5 H-9 Z" fill="${p>1?"#b98f8a":C.liq}"/>`;
+ s+=o.ext?`<path d="M-80 -70 H-46 V-94" stroke="#8fbdf2" stroke-width="7" fill="none"/><rect x="-78" y="-78" width="16" height="16" rx="2" fill="url(#rfBodyH)" stroke="#5e400e"/>`:`<path d="M46 34 V-92" stroke="#7fb0ee" stroke-width="6"/>`;
+ if(p>1)s+=bub([[-24,16],[26,12],[-28,36],[27,26],[20,60],[-26,62],[29,76],[-22,80],[44,44]],2.4);
+ // spring, carrier, pin and push rods
+ const cy=16+p,n=6,sp=(84-cy-9)/n;let z="";for(let i=0;i<n;i++)z+=`<path d="M-15 ${cy+9+i*sp} Q0 ${cy+9+i*sp+sp*0.95} 15 ${cy+9+i*sp+sp*0.35}" stroke="#6b757b" stroke-width="3.4" fill="none"/><path d="M-15 ${cy+9+i*sp} Q0 ${cy+9+i*sp+sp*0.95} 15 ${cy+9+i*sp+sp*0.35}" stroke="#dfe5e8" stroke-width="1.4" fill="none"/>`;
+ s+=z+`<rect x="-21" y="84" width="42" height="8" rx="2" fill="url(#rfRod)" stroke="#4c555b" stroke-width=".8"/><rect x="-6" y="92" width="12" height="26" fill="url(#rfRod)" stroke="#4c555b" stroke-width=".8"/><path d="M-6 97h12M-6 102h12M-6 107h12M-6 112h12" stroke="#6b757b"/>`;
+ s+=`<rect x="-20" y="${cy}" width="5" height="1" fill="none"/>`+[-20,16].map(x=>`<rect x="${x}" y="${-104+p*0.5}" width="4" height="${cy+104-p*0.5}" fill="url(#rfRod)" stroke="#5d666c" stroke-width=".5"/>`).join("");
+ s+=`<path d="M-13 ${cy} L-2 ${cy-26} H2 L13 ${cy} Z" fill="url(#rfRod)" stroke="#4c555b"/><rect x="-24" y="${cy}" width="48" height="8" rx="2" fill="url(#rfRod)" stroke="#4c555b" stroke-width=".8"/>`;
+ // cap over the adjusting stem
+ s+=`<rect x="-20" y="110" width="40" height="22" rx="4" fill="url(#rfBody)" stroke="#5e400e"/><path d="M-10 111v20M0 111v20M10 111v20" stroke="#8a681e" stroke-width="1"/>`;
+ // power head: bulb pressure on top of the diaphragm, evaporator pressure under it
+ s+=`<rect x="-30" y="-94" width="60" height="16" fill="url(#rfBody)" stroke="#5e400e"/>`;
+ s+=`<path d="M-80 -113 Q-72 -156 0 -158 Q72 -156 80 -113 L48 -92 H-48 Z" fill="url(#rfHead)" stroke="#5f686d" stroke-width="1.4"/><path d="M-69 -114 Q-60 -147 0 -148 Q60 -147 69 -114 Q0 ${-114+2*d} -69 -114 Z" fill="#e58fbd" fill-opacity="${(0.45+0.5*(o.bulb??0.5)).toFixed(2)}"/><path d="M-69 -112 Q0 ${-112+2*d} 69 -112 L44 -96 H-44 Z" fill="#8fbdf2"/>`;
+ s+=`<rect x="-26" y="${(-112+d*0.98).toFixed(1)}" width="52" height="5" rx="2" fill="url(#rfRod)" stroke="#5d666c" stroke-width=".6"/><path d="M-70 -113 Q0 ${-113+2*d} 70 -113" stroke="#24292c" stroke-width="3" fill="none"/><rect x="-84" y="-117" width="14" height="8" rx="2" fill="#6d767c"/><rect x="70" y="-117" width="14" height="8" rx="2" fill="#6d767c"/>`;
+ if(L){const ar=(x,y0,len,col)=>`<path d="M${x} ${y0} V${(y0+len-8).toFixed(1)}" stroke="${col}" stroke-width="3.4"/><path d="M${x-7} ${(y0+len-11).toFixed(1)} h14 l-7 12 Z" fill="${col}"/>`;const b=14+22*L[0];[-34,0,34].forEach(x=>s+=ar(x,-150,b,"#b0216f"));}
+ return s};
+/* capillary tube and bulb strapped on a suction line. (x,y) = bulb centre in the valve's own units; the tube starts at the top of the power head */
+const bulb=(x,y,o={})=>{const d=o.path||`M0 -158 C0 -192 ${x*.3} -190 ${x*.45} -174 C${x*.62} -156 ${x*.6} -60 ${x*.6} 0 C${x*.6} ${y-16} ${x*.7} ${y+1} ${x-32} ${y+1}`;return `<path d="${d}" stroke="#7d3f1c" stroke-width="4" fill="none"/><path d="${d}" stroke="#d98f58" stroke-width="2" fill="none"/>
+ <rect x="${x-130}" y="${y+8}" width="260" height="28" rx="3" fill="#1c2022"/><rect x="${x-50}" y="${y+8}" width="100" height="28" fill="url(#rfTubeL)"/><rect x="${x-34}" y="${y-8}" width="68" height="18" rx="8" fill="url(#rfTubeL)" stroke="#5a2a12"/><path d="M${x-20} ${y-10} V${y+38} M${x+20} ${y-10} V${y+38}" stroke="#4c555b" stroke-width="4"/>`};
+/* a part card for the trainers (340 x 250). lbl = the card label function */
+const card=lbl=>`<ellipse cx="150" cy="238" rx="120" ry="6" fill="#000" opacity=".14"/><g transform="translate(116 146) scale(.6)">${valve({p:8,tl:176,arrows:[.5]})}${bulb(262,60,{path:"M0 -158 C0 -196 80 -204 150 -190 C240 -172 252 -80 262 46"})}</g>
+ ${lbl(98,62,60,22,6,16,"Bulb pressure pushes down: opens")}${lbl(24,126,20,96,6,86,"Liquid in")}${lbl(116,146,66,176,6,184,"Pin and port")}${lbl(110,182,60,206,6,212,"Spring closes")}${lbl(196,172,214,150,224,146,"To the coil")}${lbl(116,222,150,236,160,246,"Adjusting stem")}${lbl(292,182,300,204,336,222,"Bulb on suction line","end")}`;
+return {defs,tube,bub,valve,bulb,card}})();
 
 const zL=(x1,y1,x2,y2,tx,ty,t,anchor="start")=>{const w=String(t).length*6.6;if(anchor==="start"&&tx+w>336){anchor="end";tx=336}if(anchor==="end"&&tx-w<4){anchor="start";tx=4}const l=anchor==="end"?tx-w:tx,r=l+w;let ex="";{let px=x2,py=y2;if(x2<l-4){px=l-3;py=ty-4}else if(x2>r+4){px=r+3;py=ty-4}else if(y2<ty-13){py=ty-13}else if(y2>ty+4){py=ty+4}if(Math.hypot(px-x2,py-y2)>5)ex=` L${px} ${py}`}return `<path d="M${x1} ${y1} L${x2} ${y2}${ex}" stroke="#4a5257" stroke-width="1" fill="none"/><circle cx="${x1}" cy="${y1}" r="2" fill="#4a5257"/><text x="${tx}" y="${ty}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round" text-anchor="${anchor}">${t}</text>`};
 const zFA=(d,col)=>`<path d="${d}" stroke="${col}" class="zFlow"/>`;
@@ -527,45 +651,7 @@ ZILL.compressor=`
 `;
 
 
-ZILL.txv=`
- ${zShade(170,236,120)}
- <!-- inlet liquid line -->
- <rect x="0" y="118" width="122" height="14" fill="url(#zCuH)"/>
- <polygon points="104,112 122,112 126,125 122,138 104,138 100,125" fill="url(#zBrassH)" stroke="#5e400e"/>
- ${zFA("M6 125 H98","#f08a2a","tLiq")}
- <!-- outlet -->
- <rect x="163" y="176" width="14" height="66" fill="url(#zCuV)"/>
- <polygon points="158,172 182,172 186,182 182,192 158,192 154,182" fill="url(#zBrassH)" stroke="#5e400e"/>
- ${zFA("M170 196 V240","#3d7de0","tMix")}
- <!-- body -->
- <g filter="url(#zShadow)">
-  <rect x="122" y="100" width="96" height="74" rx="8" fill="url(#zBrass)" stroke="#5e400e"/>
-  <rect x="126" y="70" width="88" height="26" rx="12" fill="url(#zSteel)" stroke="#5f686d"/>
-  <rect x="134" y="94" width="72" height="8" fill="url(#zBrassH)"/>
-  <rect x="200" y="160" width="40" height="8" fill="url(#zCuH)"/>
- </g>
- <!-- capillary + bulb -->
- <path d="M170 70 C170 40 200 30 230 40 C262 50 250 72 232 66 C214 60 226 44 246 50 C272 58 286 120 280 200" fill="none" stroke="#9aa3aa" stroke-width="2.4"/>
- <rect x="226" y="198" width="104" height="18" fill="url(#zCuH)"/>
- <rect x="262" y="194" width="42" height="12" rx="6" fill="url(#zSteelH)" stroke="#5f686d"/>
- <rect x="268" y="192" width="4" height="26" fill="#3a3f44"/><rect x="294" y="192" width="4" height="26" fill="#3a3f44"/>
- ${zFA("M232 207 H330","#6fb3e8","tSuc")}
- <!-- cutaway of body -->
- <clipPath id="zc_tcut"><path d="M132 106 H208 V166 H132 Z"/></clipPath>
- <g clip-path="url(#zc_tcut)">
-  <rect x="128" y="100" width="90" height="72" fill="url(#zInside)"/>
-  <path d="M128 120 H166 V132 H128 Z" fill="url(#zLiq)"/>
-  <path d="M162 138 H178 V172 H162 Z" fill="url(#zMix)"/>
-  <g class="zBub">${[0,1,2,3,4].map(i=>`<circle cx="${166+(i%2)*8}" cy="${142+i*6}" r="1.8" fill="#dfeeff"/>`).join("")}</g>
-  <path d="M160 132 L170 140 L180 132 Z" fill="#7a5a1a"/>
-  <g class="zBob"><rect x="167" y="104" width="6" height="30" fill="url(#zSteel)"/><path d="M167 134 L170 140 L173 134 Z" fill="#c9d0d4"/></g>
-  <path d="M186 140 l6 4 l-6 4 l6 4 l-6 4 l6 4" stroke="#c9d0d4" stroke-width="2" fill="none"/>
- </g>
- <path d="M132 106 H208 V166 H132 Z" fill="none" stroke="#e8cd78" stroke-width="2"/>
- <path d="M132 84 Q170 88 208 84" stroke="#2a3135" stroke-width="2" fill="none"/>
- ${zL(144,126,60,96,6,92,"High-pressure liquid in")}${zL(170,112,96,54,20,50,"Pin and seat (orifice)")}${zL(150,84,110,24,40,20,"Diaphragm (power head)")}
- ${zL(174,214,110,226,6,230,"Low-pressure mix out")}${zL(300,214,300,230,206,244,"Bulb on suction line")}
-`;
+ZILL.txv=TXVA.card(zL);
 
 
 const zScrewL=(x,y)=>`<circle cx="${x}" cy="${y}" r="7" fill="url(#zScrew)" stroke="#4d555a"/><path d="M${x-4.5} ${y-1.5} L${x+4.5} ${y+1.5}" stroke="#3a3f43" stroke-width="1.6"/>`;
@@ -821,14 +907,7 @@ drier:{s:(()=>{const win="M120 100 H220 V160 H120 Z";
  ${rL(170,140,240,200,336,214,"Desiccant core: holds moisture and acid","end")}${rL(40,130,40,60,6,56,"Liquid in")}${rL(300,130,300,60,336,56,"To the metering device","end")}`})()},
 
 /* ---------- TXV ---------- */
-meter:{only:["split","hp"],s:(()=>{const win="M128 112 H196 V168 H128 Z";
- return `${rSh(170,214,110,6)}${rCylH(0,128,150,5,"cu")}${rCylV(162,168,250,5,"cu",{top:false})}
- ${rBox(126,110,72,60,22,"brass",{r:4,grain:true})}
- ${rCylV(162,92,110,10,"brass",{top:false})}<path d="M112 92 Q114 56 162 54 Q210 56 212 92 A50 10 0 0 1 112 92 Z" fill="url(#r_chromeV)"/><ellipse cx="162" cy="92" rx="50" ry="10" fill="url(#r_chromeT)" opacity=".4"/>
- ${rCut(win)}${rClip("rq_t",win,`<rect x="128" y="112" width="68" height="56" fill="#3a3f43"/><rect x="158" y="112" width="8" height="34" fill="url(#r_chromeV)"/><path d="M148 152 L162 140 L176 152 Z" fill="#c9ced1"/><rect x="136" y="152" width="52" height="5" fill="url(#r_brassH)"/>${Array.from({length:4},(_,k)=>`<path d="M154 ${118+k*6} l16 3" stroke="#9aa3a9" stroke-width="1.4"/>`).join("")}`)}
- ${rHose("M212 70 C270 60 290 120 300 190","#b8693a",2)}${rCylH(270,340,210,9,"black",{grain:true})}${rBox(290,196,22,16,4,"cu",{r:3})}
- ${rL(170,56,120,20,6,16,"Power head: bulb pressure pushes down")}${rL(166,140,60,120,6,116,"Pin and seat")}
- ${rL(60,150,40,186,6,198,"Liquid in")}${rL(162,230,200,236,336,244,"Cold mix out to the coil","end")}${rL(300,200,300,170,336,166,"Bulb on the suction line","end")}`})()},
+meter:{only:["split","hp"],s:TXVA.card(rL)},
 
 /* ---------- evaporator A-coil in its case, front cut away ---------- */
 evap:{only:["split","hp"],s:(()=>{const win="M90 40 H250 V200 H90 Z";
@@ -1598,11 +1677,72 @@ COOLER.ill={box:boxIll("WALK-IN COOLER")};
 FREEZER.ill={box:boxIll("WALK-IN FREEZER"),term:`${pipeH(4,156,60,14)}${box(56,30,48,26,"#e8ebe6",4)}<rect x="60" y="56" width="40" height="6" fill="#59626a"/>${label(80,46,"55°F / 25°F",K,7)}<path d="M104 40 C124 40 130 30 150 30" fill="none" stroke="#c0281c" stroke-width="1.6"/><path d="M104 48 C124 48 130 58 150 58" fill="none" stroke="#2f6fd6" stroke-width="1.6"/>${label(80,86,"on the coil: ends defrost warm,",K,6)}${label(80,95,"holds fans off until it's cold",K,6)}${label(80,112,"TERMINATION / FAN DELAY",K,7)}`};}}
 for(const sim of Object.values(SIMS)){sim.V={};sim.sliders.forEach(s=>sim.V[s.k]=s.v);sim.logs=[];reset(sim,true)}
 ["split","hp"].forEach(id=>{try{const r=localStorage.getItem("ch-ref-"+id);if(r&&REF_ORDER.includes(r)&&SIMS[id])refSet(SIMS[id],r)}catch(e){}});
-function reset(sim,quiet){sim.F={};sim.faults.forEach(f=>sim.F[f[0]]=false);sim.mystery=null;sim.call=null;const meter=sim.S?sim.S.meter:null,labels=sim.S?sim.S.labels:true;sim.S=sim.init();if(meter&&sim.id==="split")sim.S.meter=meter;sim.S.labels=labels;sim.logs=[];
+function reset(sim,quiet){sim.F={};sim.faults.forEach(f=>sim.F[f[0]]=false);sim.mystery=null;sim.call=null;const meter=sim.S?sim.S.meter:null,labels=sim.S?sim.S.labels:true;sim.S=sim.init();if(meter&&sim.id==="split")sim.S.meter=meter;sim.S.labels=labels;sim.logs=[];sim.chk={};
   log(sim,sim.startMsg?sim.startMsg():`${sim.name} system started. Room ${sim.S.Troom}°F, outdoors ${sim.V.out}°F, thermostat in ${sim.S.mode}.`);
-  if(sim===cur&&!quiet){$("log").innerHTML="";sim.logs.forEach(([t,m,c])=>{const d=document.createElement("div");d.innerHTML=`<time>${t}</time><span class="${c}">${m}</span>`;$("log").append(d)});$("boom").hidden=true;$("drawing").classList.remove("shake");at(sim.p+"burn","opacity",0);renderAll()}}
+  if(sim===cur&&!quiet){$("log").innerHTML="";sim.logs.forEach(([t,m,c])=>{const d=document.createElement("div");d.innerHTML=`<time>${t}</time><span class="${c}">${m}</span>`;$("log").append(d)});$("boom").hidden=true;$("drawing").classList.remove("shake");at(sim.p+"burn","opacity",0);renderAll();fwCmpSync()}}
+/*FW-BEGIN*/
+/* ---- framework extras, shared by every trainer (inline.py puts this in app.js, boiler/patch.py in the boiler page) ----
+   status line: sim.status(S) says in one line what the equipment is doing and why.
+   compare box: the same sim run twice at the same weather, once healthy and once as it is set now, side by side.
+     sim.cmp={t:seconds to run, pick:S=>true while the reading is worth taking, keep:[S keys that are a choice, not a condition], start(twin,sim):extra start state}
+     A complaint's set may carry cmp:{s,v,note}: conditions used only for the comparison (a welded contactor shows with the thermostat off). */
+function fwTwin(sim,faults,v,s,secs){
+  const t=Object.create(sim),c=sim.cmp||{};t.V=Object.assign({},v);t.F={};sim.faults.forEach(f=>t.F[f[0]]=false);
+  t.logs=[];t.call=t.mystery=null;t.S=t.init();
+  (c.keep||[]).forEach(k=>{if(sim.S[k]!==undefined)t.S[k]=JSON.parse(JSON.stringify(sim.S[k]))});
+  if(c.start)Object.assign(t.S,c.start(t,sim));
+  Object.assign(t.S,JSON.parse(JSON.stringify(s||{})));
+  faults.forEach(k=>{t.F[k]=true;if(t.onFault)t.onFault(k,true)});
+  const dt=secs>7200?2:.5,pick=c.pick||(()=>true);let best=null;
+  for(let x=0;x<secs&&!t.S.dead;x+=dt){t.step(dt);if(x%5<dt&&pick(t.S)){best=t.reads(t.S);if(sim.status)t.sayT=sim.status.call(t,t.S)}}
+  t.seen=best||t.reads(t.S);return t}
+const fwPlain=h=>String(h).replace(/<small>/g," (").replace(/<\/small>/g,")").replace(/<[^>]+>/g,"");
+const fwNum=h=>{const m=String(h).replace(/<small>[\s\S]*/,"").replace(/,/g,"").match(/-?\d+(\.\d+)?/);return m?+m[0]:NaN};
+// what each active failure does on top of being switched on (a leak shown part way down, a coil that already has ice on it)
+const fwCase=(sim,k)=>((((COMPLAINTS[sim.id]||{})[k]||[])[1])||{});
+function fwCompare(sim,faults,base){
+  const c=sim.cmp||{},hv={},fv=Object.assign({},base||sim.V),cs={},fs={};let secs=c.t||600,note="";
+  sim.sliders.forEach(s=>{const v=fv[s.k];hv[s.k]=outside(sim,s)||(faults.length&&s.fxOnly)?s.v:v});
+  faults.forEach(k=>{const q=fwCase(sim,k),fx=q.fx||{};Object.keys(q.s||{}).forEach(x=>{if((c.keep||[]).includes(x))cs[x]=q.s[x]});
+    Object.keys(fx.v||{}).forEach(x=>{const d=sim.sliders.find(s=>s.k===x);hv[x]=d?d.v:hv[x];fv[x]=fx.v[x]});Object.assign(fs,fx.s||{});const z=q.cmp;if(z){Object.assign(cs,z.s||{});Object.assign(hv,z.v||{});Object.assign(fv,z.v||{});note=z.note||note}if(z&&z.t)secs=z.t});
+  const h=fwTwin(sim,[],hv,cs,secs),f=fwTwin(sim,faults,fv,Object.assign({},cs,fs),secs);
+  const rows=h.seen.map(([l,a],i)=>{const b=(f.seen[i]||[l,"—"])[1],x=fwNum(a),y=fwNum(b),pa=fwPlain(a),pb=fwPlain(b);
+    const num=!isNaN(x)&&!isNaN(y),d=y-x,big=num&&Math.abs(d)>Math.max(1,Math.abs(x)*.03);
+    return {l,a,b,m:big?(d>0?"up":"dn"):!num&&pa!==pb?"ne":"eq"}});
+  if(sim.status){const nd=x=>x.split(/[.:](\s|$)/)[0].replace(/[\d:.]+/g,""),a=h.sayT||sim.status.call(h,h.S),b=f.S.dead?"The equipment failed.":f.sayT||sim.status.call(f,f.S);if(nd(a)!==nd(b))rows.unshift({l:"Status",a,b,m:"ne",t:1})}
+  const ev=[],take=c0=>f.logs.slice().reverse().forEach(([t,m,k])=>{const key=x=>x.replace(/[\d.]+/g,"");if(k===c0&&!ev.some(e=>key(e)===key(m))&&!h.logs.some(l=>key(l[1])===key(m))&&!/^(Fault|Refrigerant leaking)/.test(m))ev.push(m)});take("b");if(!ev.length)take("w");
+  return {rows,ev:ev.slice(0,3),secs,note}}
+function fwTable(r){const mk={up:'<i class="up">▲<span class="vh"> higher</span></i>',dn:'<i class="dn">▼<span class="vh"> lower</span></i>',ne:'<i class="ne">≠<span class="vh"> different</span></i>',eq:'<i class="eq">=<span class="vh"> about the same</span></i>'};
+  return `<table class="cmpT"><thead><tr><th>Reading</th><th>Healthy</th><th></th><th>This system</th></tr></thead><tbody>${r.rows.map(x=>`<tr class="${x.m}${x.t?" t":""}"><td>${x.l}</td><td>${x.a}</td><td>${mk[x.m]}</td><td>${x.b}</td></tr>`).join("")}</tbody></table>${r.ev.length?`<p class="cmpE"><b>What it leads to:</b> ${r.ev.map(e=>e.replace(/\.$/,"")).join(". ")}.</p>`:""}`}
+const fwMins=s=>s>=7200?`${Math.round(s/3600)} hours`:`${Math.round(s/60)} minutes`;
+let fwTimer=0;
+function fwAbnormal(sim){return sim.faults.some(f=>sim.F[f[0]])||sim.sliders.some(s=>s.n&&outside(sim,s))}
+function fwCmpSync(){clearTimeout(fwTimer);const box=$("cmpBox");if(!box)return;const sim=cur,busy=sim.call&&!sim.call.done;
+  if(!sim.cmp||busy||sim.S.dead||!fwAbnormal(sim)){box.hidden=true;return}
+  fwTimer=setTimeout(()=>{if(sim!==cur||(sim.call&&!sim.call.done))return;const on=sim.faults.filter(f=>sim.F[f[0]]).map(f=>f[0]);
+    try{const r=fwCompare(sim,on);$("cmpIn").innerHTML=`<p>The same system at the same weather, ${fwMins(r.secs)} after it starts: once with nothing wrong, once with ${on.length?"your failure"+(on.length>1?"s":"")+" on":"your settings"}.${r.note?" "+r.note:""}</p>`+fwTable(r);box.hidden=false}catch(e){box.hidden=true;console.error("compare",e.message)}},180)}
+/* the status line, the failure note and the compare box go around the readings; built here so every trainer page gets them */
+function fwSetup(){const rd=$("reads");if(!rd||$("stLine"))return;
+  const st=document.createElement("div");st.className="stLine";st.id="stLine";st.innerHTML='<span id="stTxt" role="status"></span><span id="stF"></span>';rd.before(st);
+  const strip=rd.closest(".strip"),bx=document.createElement("details");bx.id="cmpBox";bx.className="cmpBox";bx.hidden=true;let op=innerWidth>=1000;try{const v=localStorage.getItem("cmp-open");if(v)op=v==="1"}catch(e){}bx.open=op;
+  bx.innerHTML='<summary>Compare with a healthy system</summary><div id="cmpIn"></div>';strip.after(bx);bx.addEventListener("toggle",()=>{try{localStorage.setItem("cmp-open",bx.open?"1":"0")}catch(e){}})}
+function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"The equipment failed. Press Reset to start over.":cur.status?cur.status(S):"";if(el.textContent!==t)el.textContent=t;$("stLine").hidden=!t&&!$("stF").textContent;
+  const busy=cur.call&&!cur.call.done,on=busy?[]:cur.faults.filter(f=>cur.F[f[0]]).map(f=>f[1]),n=busy?"Service call open: one hidden fault":on.length?`${on.length>1?on.length+" failures on":"Failure on"}: ${on.join(", ")}`:"";if($("stF").textContent!==n)$("stF").textContent=n}
+/* every part on the drawing is a button with a name: for the keyboard, for screen readers, and as a tooltip with a mouse */
+function fwParts(){const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;g.setAttribute("role","button");g.setAttribute("aria-label",p.n);
+  if(!g.querySelector(":scope>title")){const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=p.n;g.prepend(t)}})}
+const fwClk=s=>{s=Math.max(0,Math.ceil(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
+/* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find,1 if always worth doing]], sim.prove={fault:[ids that prove it]} */
+function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;const r=k[2](sim.S,sim.F,sim.V,sim);delete sim.chk[id];sim.chk[id]=[k[1],r];
+  if(sim.call&&!sim.call.done)sim.call.did[id]=1;log(sim,`${k[1]}: ${r}`);syncFaults();const b=document.querySelector(`[data-chk="${id}"]`);if(b)b.focus({preventScroll:true})}
+function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse();
+  return `<div class="btns chkB">${sim.checks.map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
+/* "Learn it" links on a part's card. window.LNAV.parts = {system: {part: [[title, path], ...]}} is written by build_site.py from part_lessons.py. */
+function fwLearn(sim,k){const l=((window.LNAV&&LNAV.parts||{})[sim.id]||{})[k];return l?`<h4>Learn it</h4><ul>${l.map(([t,p])=>`<li><a href="${p}">Lesson: ${t}</a></li>`).join("")}</ul>`:""}
+
+/*FW-END*/
 function setFault(sim,k,on,quiet){if(sim.F[k]===on)return;sim.F[k]=on;sim.onFault&&sim.onFault(k,on);
-  if(!quiet)log(sim,`${on?"Fault on":"Fault cleared"}: ${sim.faults.find(f=>f[0]===k)[1]}.`+(on&&sim.txvOnly.includes(k)&&sim.S.meter!=="txv"?" (Only matters with a TXV. Switch Metering to TXV.)":""),on?"w":"");syncFaults()}
+  if(!quiet)log(sim,`${on?"Fault on":"Fault cleared"}: ${sim.faults.find(f=>f[0]===k)[1]}.`+(on&&sim.txvOnly.includes(k)&&sim.S.meter!=="txv"?" (Only matters with a TXV. Switch Metering to TXV.)":""),on?"w":"");syncFaults();if(sim===cur)fwCmpSync()}
 function explode(sim,kind){const S=sim.S;S.dead=kind;S.comp=false;S.hum=false;S.amps=0;const r=sim.boom(kind);log(sim,r.t+".","b");
   if(sim!==cur)return;
   $("boomT").textContent=r.t;$("boomB").innerHTML=r.b;$("boom").hidden=false;
@@ -1616,81 +1756,141 @@ function outside(sim,s){const V=sim.V;if(s.bad)return s.bad(V);return s.n?V[s.k]
 function renderControls(){const sim=cur;
   const main=sim.sliders.filter(s=>!s.more),more=sim.sliders.filter(s=>s.more);
   $("p-controls").innerHTML=`
-   <div class="group"><h3>Switches</h3><div class="btns" id="switches">${sim.switches.map((w,i)=>`<button class="btn" data-sw="${i}"></button>`).join("")}</div>
+   <div class="group"><h3>Switches</h3><div class="btns" id="switches">${sim.switches.map((w,i)=>w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${w.opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn" data-sw="${i}"></button>`).join("")}</div>
    <div class="btns" id="actions">${sim.actions.map(a=>`<button class="btn ${a.cls||""}" data-act="${a.id}" hidden>${a.l}</button>`).join("")}</div><div id="actRes" class="actRes" role="status" aria-live="polite" hidden></div></div>
-   <div class="group"><h3>Settings</h3><p>Sliders go well past normal so you can see what a wrong setting or wrong charge does. They turn red outside the normal range.</p>${main.map(s=>sliderRow(sim,s)).join("")}</div>
+   <div class="group"><h3>Settings</h3><p>Sliders go well past normal so you can see what a wrong setting or wrong charge does. They turn red outside the normal range.</p>${main.map(s=>sliderRow(sim,s)).join("")}<div class="btns"><button class="btn" id="normal">Back to normal settings</button></div></div>
    <details id="more"><summary>More settings</summary><div class="group">${more.map(s=>sliderRow(sim,s)).join("")}</div></details>`;
   sim.sliders.forEach(s=>markRow(sim,s));syncSwitches();
 }
 function markRow(sim,s){const r=$("row_"+s.k);if(r)r.classList.toggle("out",outside(sim,s))}
-function syncSwitches(){const S=cur.S;document.querySelectorAll("[data-sw]").forEach(b=>{const w=cur.switches[+b.dataset.sw];const l=w.l(S);if(b.textContent!==l)b.textContent=l;b.setAttribute("aria-pressed",w.on(S))})}
+function syncSwitches(){const S=cur.S;document.querySelectorAll("[data-sw]").forEach(b=>{const w=cur.switches[+b.dataset.sw];const l=w.l(S);if(b.textContent!==l)b.textContent=l;b.setAttribute("aria-pressed",w.on(S))});document.querySelectorAll("[data-sws]").forEach(e=>{const v=String(cur.switches[+e.dataset.sws].get(S));if(e.value!==v&&document.activeElement!==e)e.value=v})}
 function syncChargeSlider(){const sl=$("sl_charge");if(!sl)return;const v=Math.round(cur.V.charge);if(+sl.value!==v&&document.activeElement!==sl){sl.value=v;$("o_charge").textContent=v+"%";markRow(cur,cur.sliders.find(s=>s.k==="charge"))}}
 // ---- Service call mode: a customer complaint hides one fault; the trainee diagnoses it ----
-// Each entry: [what the customer says, optional setup {v:sliders, s:state}]
+// Each entry: [what the customer says, setup, how it is proved]. Setup: {v:sliders, s:state} are the conditions of the job,
+// fx:{v,s} is what the fault has already done by the time you arrive, cmp:{v,s,note} only matters for the healthy/faulty comparison
 const COMPLAINTS={
  split:{
-  leak:["Customer: \"It runs all day and never gets cold. Somebody topped it off last summer.\"",{v:{charge:72}}],
-  filter:["Customer: \"Barely any air out of the vents, and I think I saw ice on the copper line.\""],
-  blower:["Customer: \"Outside unit is running but nothing comes out of the vents.\""],
-  dirtyCond:["Customer: \"It's 100 out and the house won't cool. The outside unit is next to the dryer vent.\"",{v:{out:100}}],
-  condFan:["Customer: \"The outside unit hums and the top isn't spinning. Then it shuts off for a while.\""],
-  drier:["Customer: \"Cooling has been getting weaker. A tech replaced the compressor last year.\""],
-  txvShut:["Customer: \"Air coming out is just warm. The big copper line outside isn't cold at all.\"",{s:{meter:"txv"}}],
-  txvBulb:["Customer: \"It cools, but the big line is sweating all the way back to the outside unit.\"",{s:{meter:"txv"}}],
-  comp:["Customer: \"It's 12 years old. It runs constantly and the house creeps up every afternoon.\""],
-  noncond:["Customer: \"A handyman put in a new line set himself. Since then it barely cools.\""],
-  cap:["Customer: \"The outside unit makes a loud hum and clicks off. The fan spins but the house is warm.\""],
-  contactor:["Customer: \"The outside unit never shuts off, even with the thermostat turned off.\""]},
+  leak:["Customer: \"It runs all day and never gets cold. Somebody topped it off last summer.\"",{fx:{v:{charge:72}},cmp:{note:"The leak is shown with 72% of the charge left."}},
+   "Low suction, low head, high superheat and low subcooling together: there isn't enough refrigerant in the system. A restriction also gives low suction and high superheat, but its subcooling goes up. Find the leak and repair it before you add any."],
+  filter:["Customer: \"Barely any air out of the vents, and I saw ice on the copper line.\"",{v:{out:80}},
+   "The air split is wide, but suction and superheat are low: the coil is cold and too little air crosses it to boil the refrigerant. Low charge would raise the superheat instead. Pull the filter first: it costs nothing to look."],
+  blower:["Customer: \"The outside unit is running but nothing comes out of the vents.\"",{},
+   "The thermostat calls and the outdoor unit runs, but no air moves indoors. Suction falls until the coil ices and superheat drops to nothing. Voltage at the motor with no rotation puts the fault in the motor or its capacitor, not in the controls."],
+  dirtyCond:["Customer: \"It's 100 out and the house won't cool. The dryer vent blows right at the outside unit.\"",{v:{out:100}},
+   "Condensing runs about 40°F above the outdoor air; around 20°F is normal here. Superheat and subcooling stay near normal, so the charge isn't the problem. The coil can't get rid of its heat: wash it, then read the pressures again."],
+  condFan:["Customer: \"The outside unit hums along for a few minutes, then shuts off for a while.\"",{},
+   "Head pressure climbs without stopping until the high pressure switch opens, and no air comes out of the top of the unit. Voltage at the fan motor and a good capacitor mean the motor itself is dead."],
+  drier:["Customer: \"The cooling has been getting weaker. A tech replaced the compressor last year.\"",{},
+   "Low suction and high superheat with <b>high</b> subcooling: the liquid is stacked up behind a blockage. A temperature drop across the drier shows where. Low charge would give low subcooling."],
+  txvShut:["Customer: \"The air coming out is barely cool, and the big copper line outside isn't cold like it used to be.\"",{s:{meter:"txv"}},
+   "Low suction, very high superheat and high subcooling: something is holding the liquid back. No temperature drop at the drier leaves the valve. Suction pressure that doesn't move when you warm the bulb means the power head has lost its charge."],
+  txvBulb:["Customer: \"It cools, but the outside unit started rattling and its lower half is dripping with sweat.\"",{s:{meter:"txv"}},
+   "Superheat near zero: liquid is leaving the coil and reaching the compressor. A bulb that isn't tight on the suction line reads warm air, so the valve stays too far open. Check the strap and the insulation before you condemn a valve."],
+  comp:["Customer: \"It's 12 years old. It runs constantly and the house creeps up every afternoon.\"",{},
+   "High suction and low head at the same time, with low amps: the compressor isn't building a pressure difference. On a scroll, compare the amps with the maker's chart at the same pressures. Never close the suction valve to test a scroll: that ruins it in seconds."],
+  noncond:["Customer: \"My brother-in-law put in a new line set himself. Ever since, the outside unit sounds like it's straining and the bill went up.\"",{v:{out:100}},
+   "High head and high subcooling with normal superheat look just like an overcharge. The air test tells them apart: with the compressor off and the liquid line at outdoor temperature, the pressure should match the PT chart. Higher means there's air in with the refrigerant. Recover it, evacuate and weigh in a fresh charge."],
+  cap:["Customer: \"The outside unit makes a loud hum and clicks off. The fan spins but the house is warm.\"",{},
+   "The contactor pulls in and the fan runs, but the compressor hums at locked-rotor amps until its overload opens. Test the capacitor first: it's the cheap part and the common one."],
+  contactor:["Customer: \"The outside unit never shuts off, even with the thermostat turned off.\"",{fx:{s:{mode:"off",Troom:70}},cmp:{s:{mode:"off"},note:"Both are shown with the thermostat off."}},
+   "The thermostat is off and there's no 24 V at the contactor coil, but the contacts are still closed. That leaves only the contacts themselves: they're welded."]},
  hp:{
-  leak:["Customer: \"The heat pump runs nonstop and the strips are kicking on even when it's mild.\"",{v:{charge:72}}],
-  filter:["Customer: \"Very little air from the registers. I can't remember when I changed the filter.\""],
-  blower:["Customer: \"The outside unit runs but no air comes out inside.\""],
-  dirtyCond:["Customer: \"The heat is weak this winter. The outdoor unit sits under the big cottonwood tree.\""],
-  condFan:["Customer: \"The outside fan isn't turning. The unit runs a bit and shuts off.\""],
-  rvStuck:["Customer: \"It's set to heat but cold air is blowing out of the vents.\""],
-  rvLeak:["Customer: \"It runs and runs and the house barely warms up. It was bad last summer too.\""],
-  dfFail:["Customer: \"The outside unit is a solid block of ice.\"",{v:{out:28}}],
-  auxFail:["Customer: \"On the coldest nights the house drops below the setpoint and won't catch up.\"",{v:{out:10}}],
-  comp:["Customer: \"It's old, runs all the time, and the electric bill doubled.\""],
-  cap:["Customer: \"The outside unit buzzes, then clicks off. The fan spins.\""],
-  contactor:["Customer: \"The outdoor unit keeps running even with the thermostat off.\""]},
+  leak:["Customer: \"The heat pump runs nonstop and the strips are kicking on even when it's mild.\"",{v:{out:45},fx:{v:{charge:72}},cmp:{note:"The leak is shown with 72% of the charge left."}},
+   "Suction and head are both low, superheat is high and subcooling is low. That is a system short of refrigerant, in heating or in cooling. Find the leak, repair it, then weigh in the charge: in heating mode you can't charge by the usual superheat or subcooling targets."],
+  filter:["Customer: \"There's very little air from the registers, but what comes out is really warm.\"",{},
+   "In heating the indoor coil is the condenser, so low airflow raises the head pressure and the supply temperature. In cooling the same filter would pull suction down instead."],
+  blower:["Customer: \"The outside unit runs but no air comes out inside.\"",{},
+   "In heating a dead blower leaves the condenser with no air: head climbs fast and the high pressure switch opens. Voltage at the motor and no rotation puts the fault in the motor."],
+  dirtyCond:["Customer: \"The heat is weak this winter. The outdoor unit sits under a big cottonwood tree.\"",{},
+   "In heating the outdoor coil is the evaporator, so a dirty one lowers suction pressure and frosts sooner. Look through the fins with a flashlight before you put gauges on."],
+  condFan:["Customer: \"The outside unit ices up within the hour, every time. The house is slowly cooling down.\"",{},
+   "With no outdoor air the coil can't pick up heat: suction pressure drops far below normal and the coil ices. The board can defrost it, but the ice comes straight back. Voltage at the fan motor and no rotation means the motor is dead."],
+  rvStuck:["Customer: \"It's set to heat, but the air from the vents is lukewarm at best and some days it's cold.\"",{},
+   "The compressor runs and the thermostat calls for heat, but the indoor coil is cold: the system is still piped for cooling. If the solenoid gets the right voltage and the valve doesn't move, the valve is stuck."],
+  rvLeak:["Customer: \"It runs and runs and the house barely warms up. It was bad last summer too.\"",{},
+   "High suction, low head and low amps look like a worn compressor. The valve test separates them: the two cold lines on the reversing valve should be within about 5°F of each other. A bigger rise means hot gas is leaking across inside the valve."],
+  dfFail:["Customer: \"The outside unit is a solid block of ice.\"",{v:{out:28},fx:{s:{frost:.9,dfRun:5400}}},
+   "Light frost in heating is normal; a solid block means defrost isn't happening. The sensor is closed and the board has its run time, but jumping the test pins does nothing, so the board is the bad part."],
+  auxFail:["Customer: \"On the coldest nights the house drops below the setpoint and won't catch up.\"",{v:{out:10},fx:{s:{Troom:65}}},
+   "The heat pump itself reads normal for the weather. Below the balance point it needs the strips, W2 is calling for them, and they draw no current."],
+  comp:["Customer: \"It's old, it runs all the time, and the electric bill doubled.\"",{},
+   "High suction, low head and low amps, with less than 5°F across the cold side of the reversing valve. The valve is good, so the compressor is the part that isn't pumping."],
+  cap:["Customer: \"The outside unit buzzes, then clicks off. The fan spins.\"",{},
+   "The compressor hums at locked-rotor amps and its overload opens. Test the run capacitor before you condemn the compressor."],
+  contactor:["Customer: \"The outdoor unit keeps running even with the thermostat off.\"",{fx:{s:{mode:"off",Troom:72}},cmp:{s:{mode:"off"},note:"Both are shown with the thermostat off."}},
+   "No call and no 24 V at the contactor coil, but the contacts are still closed: they're welded."]},
  cooler:{
-  leak:["Manager: \"The box keeps creeping up and the unit outside runs nonstop. Someone found oil on a fitting.\"",{v:{charge:72}}],
-  dirtyCond:["Manager: \"Box is warm on hot afternoons. The condenser is on the roof by the kitchen exhaust.\"",{v:{out:100}}],
-  condFan:["Manager: \"The condensing unit trips off and comes back. One fan isn't turning.\""],
-  efan:["Manager: \"Box is warm and the fans inside are silent. Coil looks frosted.\""],
-  door:["Manager: \"The door doesn't close tight anymore and the coil is a block of frost.\""],
-  llsStuck:["Manager: \"The box is warming up and the condensing unit never starts.\""],
-  llsLeak:["Manager: \"The compressor short-cycles all night. It starts every few minutes.\""],
-  drier:["Manager: \"Box temperature slowly crept up over the week. A tech worked on it last month.\""],
-  moist:["Manager: \"It cools for a while, then stops cooling, then works again later.\""],
-  txvShut:["Manager: \"Unit runs but the coil inside is warm and the box is climbing.\"",{s:{meter:"txv"}}],
-  txvBulb:["Manager: \"There's frost on the suction line going back to the compressor.\"",{s:{meter:"txv"}}],
-  defTimer:["Manager: \"The coil keeps icing up solid. Nobody has touched the clock in years.\""],
-  cch:["Manager: \"On cold mornings the compressor knocks loudly when it starts.\"",{v:{out:30}}],
-  comp:["Manager: \"Unit runs all the time and still can't hold temperature.\""],
-  noncond:["Manager: \"Ever since the condenser was replaced, the box runs warm.\""],
-  contactor:["Manager: \"The condensing unit never stops. The product near the coil is freezing.\""]},
+  leak:["Manager: \"The box keeps creeping up and the unit outside runs nonstop. Someone found oil on a fitting.\"",{fx:{v:{charge:72},s:{Tbox:41}},cmp:{note:"The leak is shown with 72% of the charge left."}},
+   "Bubbles in the sight glass, low suction and high superheat. A plugged drier also makes bubbles, so check that the drier has no temperature drop, then follow the oil to the leak."],
+  dirtyCond:["Manager: \"The box is warm on hot afternoons. The condenser is on the roof by the kitchen exhaust.\"",{v:{out:100},fx:{s:{Tbox:39}}},
+   "Condensing runs about 35°F above the outdoor air; around 20°F is normal here. Suction and superheat are normal, so the box side is fine. Clean the condenser and read the head pressure again."],
+  condFan:["Manager: \"The condensing unit keeps shutting off and coming back, and the box is getting warm.\"",{fx:{s:{Tbox:42}}},
+   "Head pressure climbs until the high pressure control opens, falls, and the unit restarts. No air moves through the condenser. Voltage at the fan motor and no rotation means the motor is dead."],
+  efan:["Manager: \"The box is warm and it's oddly quiet in there. The coil looks frosted.\"",{fx:{s:{frost:.35,Tbox:44}}},
+   "With no air over the coil it can't pick up heat: suction falls, superheat drops and the coil frosts. In a cooler the evaporator fans should run all the time, so silence is the clue."],
+  door:["Manager: \"The coil is a block of frost again, a week after we melted it by hand. The floor by the door is always wet.\"",{fx:{s:{frost:.8,Tbox:41}}},
+   "The clock turns and the defrosts happen, but frost still wins. That means too much moisture is getting in, and the door is where it comes from. A dollar bill that slides out shows the torn stretch of gasket."],
+  llsStuck:["Manager: \"The box is warming up and the condensing unit never starts.\"",{fx:{s:{Tbox:46}},cmp:{note:"The healthy one is cooling; this one never starts."}},
+   "The thermostat calls and there's voltage at the solenoid, but suction stays at the pump-down pressure, so the low pressure control never starts the compressor. Voltage with no current and no magnetism means the coil is burned open."],
+  llsLeak:["Manager: \"The compressor short-cycles all night. It starts every few minutes.\"",{fx:{s:{Tbox:33.9}},cmp:{s:{Tbox:33.9},t:900,note:"Both start with the box already satisfied."}},
+   "The box is satisfied and the solenoid is off, but suction pressure keeps climbing back to the cut-in. Refrigerant is getting past the closed valve: its outlet is cold when it should be the same temperature as the inlet."],
+  drier:["Manager: \"The box temperature crept up over the week. A tech worked on it last month.\"",{fx:{s:{Tbox:41}}},
+   "Bubbles in the sight glass and high superheat, but the drier is colder on the outlet than the inlet. The blockage is in the drier, so adding refrigerant would only overcharge the system."],
+  moist:["Manager: \"It cools for a while, then stops cooling, then works again later.\"",{fx:{s:{Tbox:40}}},
+   "Water freezes in the TXV port, starves the coil, then melts in the off cycle and lets it run again. The yellow dot in the sight glass proves the moisture. Change the drier and evacuate."],
+  txvShut:["Manager: \"The unit runs, but only the first few inches of the coil have frost on them and the box is climbing.\"",{s:{meter:"txv"},fx:{s:{Tbox:45}}},
+   "Low suction, very high superheat and a clear sight glass: solid liquid reaches the valve and doesn't get through. Suction that doesn't move when you warm the bulb means the power head has lost its charge."],
+  txvBulb:["Manager: \"There's frost on the suction line all the way back to the compressor.\"",{s:{meter:"txv"}},
+   "Superheat near zero: liquid is leaving the coil. The bulb feels box air instead of the suction line, so the valve stays too far open. Strap it down and insulate it before you touch the superheat setting."],
+  defTimer:["Manager: \"The coil keeps icing up solid. We shut it off every few days and let it melt.\"",{fx:{s:{frost:.85,Tbox:42}}},
+   "The coil is iced and no defrost ever starts. Look at the clock itself: wrong time of day and no movement means its motor is dead."],
+  cch:["Manager: \"On cold mornings the compressor knocks loudly when it starts.\"",{v:{out:30},fx:{s:{mig:.8,Tbox:36.5}},cmp:{t:900,note:"The difference is at start-up, not in the running readings."}},
+   "It runs normally once it's going. The knock is liquid refrigerant that collected in the cold oil overnight. The crankcase heater is there to prevent that, and it's cold with voltage on it."],
+  comp:["Manager: \"The unit runs all the time and still can't hold temperature.\"",{fx:{s:{Tbox:41}}},
+   "High suction and low head at the same time, with low amps for those pressures. The charge, the coils and the valve all check out, so the compressor isn't pumping."],
+  noncond:["Manager: \"Ever since the condenser was replaced, the head pressure runs high and the box is a bit warm.\"",{fx:{s:{Tbox:38}}},
+   "High head with a clean condenser and a running fan. With the compressor off and the liquid line at outdoor temperature the pressure should match the PT chart. Higher means air was left in when the system was opened."],
+  contactor:["Manager: \"The condensing unit never shuts off, even when the box is cold. It's too hot to touch.\"",{fx:{s:{Tbox:33.9}},cmp:{s:{Tbox:33.9},t:900,note:"Both start with the box already satisfied."}},
+   "The box is satisfied, the solenoid is shut and the low pressure control is open, but the compressor still runs and pulls a vacuum. Only welded contacts keep it going. With no cool gas coming back, the motor overheats."]},
  freezer:{
-  leak:["Manager: \"The freezer keeps warming up and the ice cream is getting soft.\"",{v:{charge:72}}],
-  dirtyCond:["Manager: \"Freezer warms up every afternoon. The condenser is next to the fryer exhaust.\"",{v:{out:100}}],
-  condFan:["Manager: \"The outside unit shuts off and restarts. One of the fans is stopped.\""],
-  efan:["Manager: \"No air moving inside the freezer and the box is warming up.\""],
-  door:["Manager: \"There's frost all over the coil and a line of ice around the door frame.\""],
-  llsStuck:["Manager: \"The freezer is warming up and the condensing unit never starts.\""],
-  llsLeak:["Manager: \"The compressor short-cycles even when the box is cold.\""],
-  drier:["Manager: \"Box slowly getting warmer since the last service.\""],
-  moist:["Manager: \"It works fine, then stops cooling for a while, then works again.\""],
-  txvShut:["Manager: \"Unit runs, but the coil isn't cold.\"",{s:{meter:"txv"}}],
-  txvBulb:["Manager: \"Suction line frosted all the way to the compressor.\"",{s:{meter:"txv"}}],
-  defTimer:["Manager: \"Coil is a solid block of ice. It used to defrost on its own.\""],
-  heater:["Manager: \"Coil ices up even though I hear the timer click into defrost.\""],
-  term:["Manager: \"Coil frosts up badly, and defrosts take forever.\""],
-  drainH:["Manager: \"Water is dripping out the bottom of the coil and icing on the floor.\""],
-  cch:["Manager: \"Loud knocking from the compressor on cold-morning starts.\"",{v:{out:30}}],
-  comp:["Manager: \"Runs nonstop and can't pull the box down.\""],
-  noncond:["Manager: \"Since the outdoor unit was replaced the freezer never gets cold enough.\""],
-  contactor:["Manager: \"The condensing unit never shuts off. Product near the coil is rock hard.\""]},
+  leak:["Manager: \"The freezer keeps warming up and the ice cream is getting soft.\"",{fx:{v:{charge:72},s:{Tbox:2}},cmp:{note:"The leak is shown with 72% of the charge left."}},
+   "Bubbles in the sight glass, low suction and high superheat, and no temperature drop at the drier. That is a system short of refrigerant: find the leak before you add any."],
+  dirtyCond:["Manager: \"The freezer warms up every afternoon. The condenser is next to the fryer exhaust.\"",{v:{out:100},fx:{s:{Tbox:-4}}},
+   "Condensing runs about 35°F above the outdoor air; around 20°F is normal here. Suction and superheat are normal, so the box side is fine. Clean the condenser and read the head pressure again."],
+  condFan:["Manager: \"The outside unit shuts off and restarts over and over.\"",{fx:{s:{Tbox:-2}}},
+   "Head pressure climbs until the high pressure control opens, falls, and the unit restarts. No air moves through the condenser. Voltage at the fan motor and no rotation means the motor is dead."],
+  efan:["Manager: \"It feels still inside the freezer and the box is warming up.\"",{fx:{s:{frost:.35,Tbox:4}}},
+   "The unit is cooling, not in defrost and not in fan delay, yet the evaporator fans are off. The coil can't pick up heat, so suction and superheat both fall."],
+  door:["Manager: \"There's frost all over the coil and a line of ice around the door frame.\"",{fx:{s:{frost:.8,Tbox:0}}},
+   "The defrosts happen and the heaters work, but frost still wins because wet air keeps leaking in. Ice around the frame points to the gasket, and a dollar bill that slides out shows where it's torn."],
+  llsStuck:["Manager: \"The freezer is warming up and the condensing unit never starts.\"",{fx:{s:{Tbox:8}},cmp:{note:"The healthy one is cooling; this one never starts."}},
+   "The thermostat calls and there's voltage at the solenoid, but suction stays at the pump-down pressure, so the low pressure control never starts the compressor. Voltage with no current and no magnetism means the coil is burned open."],
+  llsLeak:["Manager: \"The compressor short-cycles even when the box is cold.\"",{fx:{s:{Tbox:-11.6}},cmp:{s:{Tbox:-11.6},t:1500,note:"Both start with the box already satisfied."}},
+   "The box is satisfied and the solenoid is off, but suction pressure keeps climbing back to the cut-in. Refrigerant is getting past the closed valve: its outlet is cold when it should be the same temperature as the inlet."],
+  drier:["Manager: \"The box has been slowly getting warmer since the last service.\"",{fx:{s:{Tbox:0}}},
+   "Bubbles in the sight glass and high superheat, but the drier is colder on the outlet than the inlet. The blockage is in the drier, so adding refrigerant would only overcharge the system."],
+  moist:["Manager: \"It works fine, then stops cooling for a while, then works again.\"",{fx:{s:{Tbox:-3}}},
+   "Water freezes in the TXV port, starves the coil, then melts in the off cycle and lets it run again. The yellow dot in the sight glass proves the moisture. Change the drier and evacuate."],
+  txvShut:["Manager: \"The unit runs, but only one corner of the coil has frost on it and the box is climbing.\"",{s:{meter:"txv"},fx:{s:{Tbox:4}}},
+   "Low suction, very high superheat and a clear sight glass: solid liquid reaches the valve and doesn't get through. Suction that doesn't move when you warm the bulb means the power head has lost its charge."],
+  txvBulb:["Manager: \"The compressor itself is frosting over and it started making noise.\"",{s:{meter:"txv"}},
+   "Superheat near zero: liquid is leaving the coil and reaching the compressor. The bulb feels box air instead of the suction line, so the valve stays too far open."],
+  defTimer:["Manager: \"The coil is a solid block of ice. It used to defrost on its own.\"",{fx:{s:{frost:.85,Tbox:2}}},
+   "The coil is iced and no defrost ever starts. Look at the clock itself: wrong time of day and no movement means its motor is dead. The heaters are fine."],
+  heater:["Manager: \"The coil ices up even though I hear the timer click into defrost.\"",{fx:{s:{frost:.85,Tbox:2,clk:21000}},cmp:{t:4500,note:"Both go through one defrost first."}},
+   "The timer starts the defrost and the heaters are called, but the coil never warms and the defrost ends on the fail-safe time. Voltage at the terminals and 0 A means the elements are open."],
+  term:["Manager: \"The product gets soft a few times a day, then it's fine again. There's ice on the ceiling by the fans.\"",{fx:{s:{Tbox:-9,clk:21000}},cmp:{t:3700,s:{clk:21000,Tbox:-9},note:"Both go through one defrost first."}},
+   "Each defrost should end when the coil reaches about 55°F. Here every one runs the whole fail-safe time and cooks the coil, which blows heat and steam into the box. The thermostat is still open on a hot coil."],
+  drainH:["Manager: \"Water drips out the bottom of the coil and freezes on the floor.\"",{fx:{s:{panIce:.6,frost:.45,Tbox:-6,clk:21000}},cmp:{t:4500,s:{clk:21000},note:"Both go through one defrost first."}},
+   "The defrosts work, but the water has nowhere to go: the drain line is frozen, the pan fills with ice and the ice climbs into the coil. The heat tape on the drain is cold."],
+  cch:["Manager: \"The compressor knocks loudly when it starts on cold mornings.\"",{v:{out:30},fx:{s:{mig:.8,Tbox:-8}},cmp:{t:900,note:"The difference is at start-up, not in the running readings."}},
+   "It runs normally once it's going. The knock is liquid refrigerant that collected in the cold oil overnight. The crankcase heater is there to prevent that, and it's cold with voltage on it."],
+  comp:["Manager: \"It runs nonstop and can't pull the box down.\"",{fx:{s:{Tbox:0}}},
+   "High suction and low head at the same time, with low amps for those pressures. The charge, the coils and the valve all check out, so the compressor isn't pumping."],
+  noncond:["Manager: \"Since the outdoor unit was replaced the freezer never quite gets cold enough.\"",{fx:{s:{Tbox:-5}}},
+   "High head with a clean condenser and a running fan. With the compressor off and the liquid line at outdoor temperature the pressure should match the PT chart. Higher means air was left in when the system was opened."],
+  contactor:["Manager: \"The condensing unit never shuts off, even when the freezer is cold. It's too hot to touch.\"",{fx:{s:{Tbox:-11.6}},cmp:{s:{Tbox:-11.6},t:1500,note:"Both start with the box already satisfied."}},
+   "The box is satisfied, the solenoid is shut and the low pressure control is open, but the compressor still runs and pulls a vacuum. Only welded contacts keep it going. With no cool gas coming back, the motor overheats."]},
  furnace:{
   filter:["Customer: \"The furnace runs a while, shuts off and comes back. Airflow is weak.\""],
   blower:["Customer: \"I hear the burners light, then everything shuts down. No air comes out.\""],
@@ -1851,50 +2051,65 @@ const COMPLAINTS={
 function svcPool(sim){return sim.faults.filter(f=>!(sim.hidden||[]).includes(f[0]))}
 function svcOpts(sim){return svcPool(sim).filter(f=>!(sim.na&&sim.na(f[0])))}
 function svcBest(sim){try{return +localStorage.getItem("ch-svc-"+sim.id)||0}catch(e){return 0}}
+// set.v / set.s are the conditions of the job; set.fx.v / set.fx.s are what the fault has already done by the time you arrive
 function svcStart(sim,force){
-  const pool=svcPool(sim);const f=pool.find(x=>x[0]===force)||pool[Math.floor(Math.random()*pool.length)];
+  const all=svcPool(sim),pool=all.length>1?all.filter(x=>x[0]!==sim.lastCall):all;const f=all.find(x=>x[0]===force)||pool[Math.floor(Math.random()*pool.length)];sim.lastCall=f[0];
   const c=(COMPLAINTS[sim.id]||{})[f[0]]||["The customer says it isn't working right."];
-  const set=c[1]||{};
-  sim.sliders.forEach(s=>sim.V[s.k]=s.v);Object.assign(sim.V,set.v||{});
-  reset(sim);if(sim.svcS)Object.assign(sim.S,sim.svcS);if(set.s)Object.assign(sim.S,JSON.parse(JSON.stringify(set.s)));if(sim.txvOnly&&sim.txvOnly.includes(f[0]))sim.S.meter="txv";
+  const set=c[1]||{},fx=set.fx||{},copy=o=>JSON.parse(JSON.stringify(o||{}));
+  sim.sliders.forEach(s=>sim.V[s.k]=s.v);Object.assign(sim.V,set.v||{},fx.v||{});
+  reset(sim);if(sim.svcS)Object.assign(sim.S,copy(sim.svcS));Object.assign(sim.S,copy(set.s),copy(fx.s));if(sim.txvOnly&&sim.txvOnly.includes(f[0]))sim.S.meter="txv";
   setFault(sim,f[0],true,true);sim.mystery=f;sim.revealed=null;
-  sim.call={f,text:c[0],t0:sim.S.t,wrong:0,hints:0,guesses:[],done:null};
-  log(sim,"Service call: "+c[0],"b");running=true;$("run").textContent="Pause";renderAll();showTab("failures")}
+  sim.call={f,text:c[0],t0:sim.S.t,wrong:0,hints:0,guesses:[],did:{},done:null};
+  log(sim,"Service call: "+c[0],"b");running=true;$("run").textContent="Pause";renderAll();showTab("failures");fwCmpSync()}
+// Reset in the middle of a call restarts the equipment, not the call
+function svcAgain(sim){const c=sim.call;svcStart(sim,c.f[0]);Object.assign(sim.call,{wrong:c.wrong,hints:c.hints,guesses:c.guesses,hint:c.hint,did:c.did});log(sim,"System restarted. The same call is still open.");syncFaults()}
+// closing a call: work out what gave the fault away before the repair puts the readings back
+function svcClose(sim){const c=sim.call;if(sim.cmp)try{c.cmp=fwTable(fwCompare(sim,[c.f[0]]))}catch(e){console.error("compare",e.message)}
+  const fx=fwCase(sim,c.f[0]).fx||{};Object.keys(fx.v||{}).forEach(k=>{const d=sim.sliders.find(s=>s.k===k);if(d)sim.V[k]=d.v})}
 function svcHint(sim){const c=sim.call;if(!c||c.done)return;
   const parts=Object.values(sim.parts).filter(p=>(p.faults||[]).includes(c.f[0]));
   if(c.hints>=2)return;c.hints++;const p=parts[0];
   const h=!p?"Check every reading against its normal range.":c.hints===1?`Look at the ${p.n.toLowerCase()}.`:p.f;
   c.hint=h;log(sim,"Hint: "+h,"w");syncFaults()}
-function svcScore(c){return Math.max(0,100-25*c.wrong-15*c.hints)}
+// checks that prove this fault, or that you'd always do, are free; one that has nothing to do with it costs 3
+function svcOff(sim,c){const ok=(sim.prove||{})[c.f[0]]||[];return Object.keys(c.did||{}).filter(k=>!ok.includes(k)&&!(sim.checks.find(x=>x[0]===k)||[])[3]).length}
+function svcScore(c,sim=cur){return Math.max(0,100-25*c.wrong-15*c.hints-3*svcOff(sim,c)-(c.unproven?10:0))}
 function svcGuess(sim,k){const c=sim.call;if(!c||c.done||!k)return;
   const g=sim.faults.find(f=>f[0]===k);
-  if(k===c.f[0]){c.done="won";const sc=svcScore(c);const best=svcBest(sim);if(sc>best)try{localStorage.setItem("ch-svc-"+sim.id,sc)}catch(e){}
+  if(k===c.f[0]){const pr=(sim.prove||{})[k];c.unproven=!!pr&&!pr.some(x=>c.did[x]);svcClose(sim);c.done="won";const sc=svcScore(c,sim);const best=svcBest(sim);if(sc>best)try{localStorage.setItem("ch-svc-"+sim.id,sc)}catch(e){}
     c.score=sc;c.time=sim.S.t-c.t0;sim.mystery=null;sim.revealed=c.f[1];setFault(sim,k,false,true);
-    log(sim,`Correct: ${c.f[1]}. Repaired. Score ${sc}.`,"b")}
+    log(sim,`Correct: ${c.f[1]}. Repaired. Score ${sc}.`,"b");if(sim===cur)renderControls()}
   else{c.wrong++;c.guesses.push(k);log(sim,`Not it: ${g?g[1]:k}. Keep checking.`,"w")}
   syncFaults()}
-function svcGiveUp(sim){const c=sim.call;if(!c||c.done)return;c.done="lost";c.score=0;c.time=sim.S.t-c.t0;sim.mystery=null;sim.revealed=c.f[1];log(sim,`The fault was: ${c.f[1]}.`,"w");syncFaults()}
+function svcGiveUp(sim){const c=sim.call;if(!c||c.done)return;svcClose(sim);c.done="lost";c.score=0;c.time=sim.S.t-c.t0;sim.mystery=null;sim.revealed=c.f[1];setFault(sim,c.f[0],false,true);log(sim,`The fault was: ${c.f[1]}. Repaired.`,"w");if(sim===cur)renderControls();syncFaults()}
+// after the call: how you prove that fault, and the readings beside a healthy system's
+function svcWhy(sim,c){const w=((COMPLAINTS[sim.id]||{})[c.f[0]]||[])[2],p=Object.values(sim.parts).find(p=>(p.faults||[]).includes(c.f[0]));
+  return `${w||p&&p.f?`<h4>How you prove it</h4><p>${w||p.f}</p>`:""}${c.cmp?`<h4>What the readings said</h4>${c.cmp}`:""}<p class="svcmeta">It's repaired now. Watch the readings settle back to normal.</p>`}
 function svcHTML(sim){const c=sim.call;if(!c)return "";
   const opts=svcOpts(sim).slice().sort((a,b)=>a[1].localeCompare(b[1]));
   const t=clock(Math.max(0,(c.done?c.time:sim.S.t-c.t0)));
-  if(c.done)return `<div class="ticket"><b>Ticket</b><p>${c.text}</p><p class="${c.done==="won"?"good":"mystery"}">${c.done==="won"?"Solved":"Gave up"}: ${c.f[1]}.</p><p>Score ${c.score} · ${c.wrong} wrong · ${c.hints} hint${c.hints===1?"":"s"} · sim time ${t} · best ${svcBest(sim)}</p></div>`;
+  if(c.done)return `<div class="ticket"><b>Ticket</b><p>${c.text}</p><p class="${c.done==="won"?"good":"mystery"}">${c.done==="won"?"Solved":"Gave up"}: ${c.f[1]}.</p><p>Score ${c.score} · ${c.wrong} wrong · ${c.hints} hint${c.hints===1?"":"s"} · sim time ${t} · best ${svcBest(sim)}</p>${c.unproven?`<p class="hint">Right, but you named it without the check that proves it (${sim.prove[c.f[0]].map(x=>sim.checks.find(y=>y[0]===x)[1].toLowerCase()).join(" or ")}): −10.</p>`:""}${svcWhy(sim,c)}</div>`;
   return `<div class="ticket"><b>Ticket</b><p>${c.text}</p>${c.hint?`<p class="hint">Hint: ${c.hint}</p>`:""}
+   ${sim.checks?`<h4>Go and check</h4>${chkHTML(sim)}`:""}
    <label for="svcPick">Your diagnosis</label><select id="svcPick"><option value="">Choose the fault…</option>${opts.map(f=>`<option value="${f[0]}"${c.guesses.includes(f[0])?" disabled":""}>${f[1]}</option>`).join("")}</select>
    <div class="btns"><button class="btn" id="svcGo">Submit</button>${c.hints<2?'<button class="btn" id="svcHint">Hint (−15)</button>':""}<button class="btn" id="svcQuit">Give up</button></div>
-   <p class="svcmeta">Score now ${svcScore(c)} · wrong guesses −25 · sim time ${t}</p></div>`}
+   <p class="svcmeta">Score now ${svcScore(c,sim)} · sim time ${t}</p></div>`}
 // ---- end service call ----
 function renderFailures(){const sim=cur;
   $("p-failures").innerHTML=`
-   <div class="group"><h3>Service call</h3><p>A customer calls with a complaint and one hidden fault. Read the gauges and readings, open the parts, then pick your diagnosis. Wrong guesses cost 25 points and hints cost 15.</p>
+   <div class="group"><h3>Service call</h3><p>A customer calls with a complaint and one hidden fault. Read the gauges, ${sim.checks?"make the checks that fit, then":"open the parts, then"} pick your diagnosis. A wrong guess costs 25 points and a hint 15${sim.checks?", a check that has nothing to do with the fault 3, and naming the fault without proving it 10":""}.</p>
      <div class="btns"><button class="btn" id="svcNew">${sim.call&&!sim.call.done?"New call (abandons this one)":"Start service call"}</button></div>
-     <div id="svcBox">${svcHTML(sim)}</div><p class="svcmeta">Best score on this tab: ${svcBest(sim)}</p></div>
+     <div id="svcBox">${svcHTML(sim)}</div><p class="svcmeta">Best score on this system: ${svcBest(sim)||"none yet"}</p></div>
+   <div class="group"><h3>Failures</h3><p>Switch one on and watch what it does to the readings.</p><div class="checks">${sim.faults.map(f=>`<label><input type="checkbox" data-f="${f[0]}"> ${f[1]}${sim.txvOnly.includes(f[0])?' <span style="color:var(--muted);font-size:12px">(TXV only)</span>':""}</label>`).join("")}</div>
+     <div class="btns"><button class="btn" id="clearF">Clear all failures</button></div></div>
+   ${sim.checks?`<div class="group" id="chkG"><h3>Checks</h3><p>What a tech would find with a meter, a thermometer or a flashlight, with the system as it is now.</p><div id="chkBox"></div></div>`:""}
    <div class="group"><h3>Failure scenarios</h3><p>Each one stacks plant problems that often show up together. Runs sped up.</p>
-     <div class="btns">${sim.scenarios.map((s,i)=>`<button class="btn danger" data-sc="${i}">${s.l}</button>`).join("")}</div></div>
-   <div class="group"><h3>Failures</h3><div class="checks">${sim.faults.map(f=>`<label><input type="checkbox" data-f="${f[0]}"> ${f[1]}${sim.txvOnly.includes(f[0])?' <span style="color:var(--muted);font-size:12px">(TXV only)</span>':""}</label>`).join("")}</div>
-     <div class="btns"><button class="btn" id="clearF">Clear all failures</button></div></div>`;
+     <div class="btns">${sim.scenarios.map((s,i)=>`<button class="btn danger" data-sc="${i}">${s.l}</button>`).join("")}</div></div>`;
   syncFaults()}
 function syncFaults(){const sim=cur;document.querySelectorAll("input[data-f]").forEach(i=>{i.checked=!!sim.F[i.dataset.f]&&!(sim.mystery&&sim.mystery[0]===i.dataset.f);i.disabled=!!sim.mystery});
-  const sb=$("svcBox");if(sb)sb.innerHTML=svcHTML(sim);const sn=$("svcNew");if(sn)sn.textContent=sim.call&&!sim.call.done?"New call (abandons this one)":"Start service call"}
+  const sb=$("svcBox"),pk=$("svcPick"),pv=pk&&pk.value;if(sb){sb.innerHTML=svcHTML(sim);const n=$("svcPick");if(n&&pv&&!n.querySelector(`[value="${pv}"]`)?.disabled)n.value=pv}
+  const cg=$("chkG");if(cg){cg.hidden=!!(sim.call&&!sim.call.done);$("chkBox").innerHTML=cg.hidden?"":chkHTML(sim)}
+  const sn=$("svcNew");if(sn)sn.textContent=sim.call&&!sim.call.done?"New call (abandons this one)":"Start service call"}
 let boxes={};
 function computeBoxes(){boxes={};const svg=$("svg");
   for(const k of Object.keys(cur.parts)){const gs=svg.querySelectorAll(`.part[data-p="${k}"]`);if(!gs.length)continue;
@@ -1907,6 +2122,7 @@ function renderParts(){const sim=cur;
 function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k)+(k==="rv"&&typeof rvToggle==="function"?rvToggle():"");let h=im?im+`<div class="illNote">Drawing of a typical part. Photo search link below.</div><h4>Where it is</h4>`+thumb(k,"thumb"):thumb(k,"thumb");
   h+=`<h4>What it is</h4><p>${d.w}</p><h4>In the system</h4><p>${d.y}</p>`;
   if(d.f)h+=`<h4>When it goes wrong</h4><p>${d.f}</p>`;
+  h+=fwLearn(sim,k);
   if(d.faults.length)h+=`<h4>Simulate a failure</h4><div class="checks">${d.faults.map(f=>`<label><input type="checkbox" data-f="${f}"> ${(sim.faults.find(x=>x[0]===f)||[f,f])[1]}</label>`).join("")}</div>`;
   const ph=(PHOTOS[sim.id][k]||[]);
   if(ph.length)h+=`<h4>See it</h4><ul>${ph.map(([l,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${l}</a></li>`).join("")}</ul>`;
@@ -1928,15 +2144,15 @@ function flatStrokes(root){root.querySelectorAll('[stroke^="url(#z"]').forEach(e
  else return;if(!xs.length)return;const flat=a=>Math.max(...a)-Math.min(...a)<0.01;if(flat(xs)||flat(ys))el.setAttribute("stroke",c)})}
 function switchSim(id){cur=SIMS[id];$("svg").innerHTML=`<g id="draw-${id}">${cur.svg}</g>`;rzTubes($("svg"));flatStrokes($("svg"));if(typeof placeMan==="function"){const m=MANP[cur.p]||[0,0];placeMan(cur.p,m[0],m[1])}
   document.querySelectorAll("[data-sim]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sim===id));
-  computeBoxes();renderLamps();renderAll();closeSheet();
+  computeBoxes();fwSetup();fwParts();renderLamps();renderAll();closeSheet();fwCmpSync();
   const d=cur.S.dead;$("boom").hidden=!d;if(d){const r=cur.boom(d);$("boomT").textContent=r.t;$("boomB").innerHTML=r.b;if(r.wreck)at(cur.p+"burn","opacity",1)}
   try{localStorage.setItem("ch-sim",id)}catch(e){}
   cur.draw(0)}
 function showTab(t){tab=t;document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));["controls","failures","parts","log"].forEach(x=>$("p-"+x).hidden=x!==t);try{localStorage.setItem("ch-tab",t)}catch(e){}}
 function setSpeed(s){speed=s;$("speed").value=String(s)}
 let lastAlerts=null;
-function syncStrip(){const S=cur.S;
-  const rd=cur.reads(S).map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join("");if($("reads").innerHTML!==rd)$("reads").innerHTML=rd;
+function syncStrip(){const S=cur.S;fwStatus();
+  const rd=cur.reads(S).map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join("");if($("reads").innerHTML!==rd){$("reads").innerHTML=rd;const n=$("reads").children.length;$("reads").style.setProperty("--rc",n<5?n:n===5||n===6||n===9?3:4)}
   const on=cur.lampOn(S);cur.lamps.forEach(l=>{const e=$("L_"+l[0]);if(e)e.classList.toggle("on",!!on[l[0]])});
   const rs=cur.resets(S),sig=rs.map(r=>r[0]).join("|");
   if(sig!==lastAlerts){lastAlerts=sig;$("alerts").innerHTML=rs.map((r,i)=>`<button class="btn red" data-reset="${i}">${r[0]}</button>`).join("")}
@@ -1946,28 +2162,30 @@ function syncStrip(){const S=cur.S;
 // events
 document.addEventListener("click",e=>{const t=e.target.closest("button,.part");if(!t)return;
   if(t.classList.contains("part")){openPart(t.dataset.p);return}
-  if(t.dataset.sw){cur.switches[+t.dataset.sw].act(cur);syncSwitches();return}
+  if(t.dataset.sw){cur.switches[+t.dataset.sw].act(cur);syncSwitches();fwCmpSync();return}
   if(t.dataset.act){const a=cur.actions.find(x=>x.id===t.dataset.act),n=cur.logs.length,top=cur.logs[0];a.act(cur);showActRes(a,cur.logs[0]!==top||cur.logs.length!==n?cur.logs[0]:null);return}
   if(t.dataset.reset){const r=cur.resets(cur.S)[+t.dataset.reset];r&&r[1]();lastAlerts="x";return}
   if(t.dataset.sc){const sc=cur.scenarios[+t.dataset.sc];cur.sliders.forEach(s=>cur.V[s.k]=s.v);Object.assign(cur.V,sc.v||{});if(sc.meter)cur.S.meter=sc.meter;reset(cur);if(sc.s)Object.assign(cur.S,JSON.parse(JSON.stringify(sc.s)));sc.f.forEach(k=>setFault(cur,k,true));log(cur,`Scenario: ${sc.l}.`,"b");setSpeed(sc.speed||60);running=true;$("run").textContent="Pause";return}
+  if(t.dataset.chk){fwCheck(cur,t.dataset.chk);return}
   if(t.dataset.sim){switchSim(t.dataset.sim);return}
   if(t.dataset.part){openPart(t.dataset.part);return}
   if(t.dataset.tab){showTab(t.dataset.tab);return}
   switch(t.id){
     case "svcNew":svcStart(cur);break;
-    case "svcGo":svcGuess(cur,$("svcPick").value);break;
+    case "svcGo":if(!$("svcPick").value){$("svcPick").focus();break}svcGuess(cur,$("svcPick").value);break;
+    case "normal":{const c=cur.call&&!cur.call.done?fwCase(cur,cur.call.f[0]):{};cur.sliders.forEach(s=>cur.V[s.k]=s.v);Object.assign(cur.V,c.v||{},(c.fx||{}).v||{});cur.sliders.forEach(s=>cur.onSlider&&cur.onSlider(s.k));log(cur,"All settings back to normal.");renderControls();fwCmpSync();break}
     case "svcHint":svcHint(cur);break;
     case "svcQuit":svcGiveUp(cur);break;
     case "clearF":if(cur.call&&!cur.call.done)svcGiveUp(cur);cur.mystery=null;cur.revealed=null;cur.faults.forEach(f=>setFault(cur,f[0],false));syncFaults();break;
     case "run":if(cur.S.dead)break;running=!running;t.textContent=running?"Pause":"Run";break;
-    case "restart":case "boomReset":reset(cur);running=true;$("run").textContent="Pause";break;
+    case "restart":case "boomReset":if(cur.call&&!cur.call.done)svcAgain(cur);else reset(cur);running=true;$("run").textContent="Pause";break;
     case "theme":{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}break}
     case "sheetX":closeSheet();break;
   }
 });
 document.addEventListener("keydown",e=>{const t=e.target.closest&&e.target.closest(".part");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openPart(t.dataset.p)}if(e.key==="Escape")closeSheet()});
-document.addEventListener("change",e=>{const i=e.target;if(i.id==="speed"){speed=+i.value;return}if(i.dataset&&i.dataset.f){if(cur.mystery){i.checked=!!cur.F[i.dataset.f]&&cur.mystery[0]!==i.dataset.f;return}setFault(cur,i.dataset.f,i.checked)}
-  if(i.dataset&&i.dataset.k){const s=cur.sliders.find(x=>x.k===i.dataset.k);log(cur,`${s.l} set to ${Math.round(cur.V[s.k])}${s.u}${outside(cur,s)?" (outside normal range)":""}.`,outside(cur,s)?"w":"")}});
+document.addEventListener("change",e=>{const i=e.target;if(i.id==="speed"){speed=+i.value;return}if(i.dataset&&i.dataset.sws){cur.switches[+i.dataset.sws].set(cur,i.value);syncSwitches();fwCmpSync();return}if(i.dataset&&i.dataset.f){if(cur.mystery){i.checked=!!cur.F[i.dataset.f]&&cur.mystery[0]!==i.dataset.f;return}setFault(cur,i.dataset.f,i.checked)}
+  if(i.dataset&&i.dataset.k){const s=cur.sliders.find(x=>x.k===i.dataset.k);log(cur,`${s.l} set to ${Math.round(cur.V[s.k])}${s.u}${outside(cur,s)?" (outside normal range)":""}.`,outside(cur,s)?"w":"");fwCmpSync()}});
 document.addEventListener("input",e=>{const i=e.target;if(i.dataset&&i.dataset.k){const k=i.dataset.k,s=cur.sliders.find(x=>x.k===k);cur.V[k]=+i.value;$("o_"+k).textContent=i.value+s.u;cur.sliders.forEach(x=>markRow(cur,x));cur.onSlider&&cur.onSlider(k)}});
 
 try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ch-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
@@ -2061,6 +2279,7 @@ document.addEventListener("click",e=>{
 },true);
 })();
 </script>
+<nav class="wrap lesW" aria-labelledby="lesH"><h2 id="lesH">Lessons that go with this trainer</h2><ol><li><a href="/chiller/how-it-works/">How a centrifugal chiller works</a></li><li><a href="/chiller/evaporator-approach/">Evaporator approach</a></li><li><a href="/chiller/condenser-approach/">Condenser approach</a></li><li><a href="/chiller/lift/">Lift</a></li><li><a href="/chiller/surge/">Surge</a></li><li><a href="/chiller/kw-per-ton/">kW per ton</a></li><li><a href="/chiller/cooling-tower/">Cooling tower range and approach</a></li><li><a href="/chiller/water-treatment/">Tower water treatment</a></li><li><a href="/chiller/safeties/">Chiller safeties</a></li><li><a href="/chiller/purge/">Purge unit and non-condensables</a></li></ol></nav>
 
 </body>
 </html>

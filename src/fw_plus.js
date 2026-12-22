@@ -1,0 +1,58 @@
+/* ---- framework extras, shared by every trainer (inline.py puts this in app.js, boiler/patch.py in the boiler page) ----
+   status line: sim.status(S) says in one line what the equipment is doing and why.
+   compare box: the same sim run twice at the same weather, once healthy and once as it is set now, side by side.
+     sim.cmp={t:seconds to run, pick:S=>true while the reading is worth taking, keep:[S keys that are a choice, not a condition], start(twin,sim):extra start state}
+     A complaint's set may carry cmp:{s,v,note}: conditions used only for the comparison (a welded contactor shows with the thermostat off). */
+function fwTwin(sim,faults,v,s,secs){
+  const t=Object.create(sim),c=sim.cmp||{};t.V=Object.assign({},v);t.F={};sim.faults.forEach(f=>t.F[f[0]]=false);
+  t.logs=[];t.call=t.mystery=null;t.S=t.init();
+  (c.keep||[]).forEach(k=>{if(sim.S[k]!==undefined)t.S[k]=JSON.parse(JSON.stringify(sim.S[k]))});
+  if(c.start)Object.assign(t.S,c.start(t,sim));
+  Object.assign(t.S,JSON.parse(JSON.stringify(s||{})));
+  faults.forEach(k=>{t.F[k]=true;if(t.onFault)t.onFault(k,true)});
+  const dt=secs>7200?2:.5,pick=c.pick||(()=>true);let best=null;
+  for(let x=0;x<secs&&!t.S.dead;x+=dt){t.step(dt);if(x%5<dt&&pick(t.S)){best=t.reads(t.S);if(sim.status)t.sayT=sim.status.call(t,t.S)}}
+  t.seen=best||t.reads(t.S);return t}
+const fwPlain=h=>String(h).replace(/<small>/g," (").replace(/<\/small>/g,")").replace(/<[^>]+>/g,"");
+const fwNum=h=>{const m=String(h).replace(/<small>[\s\S]*/,"").replace(/,/g,"").match(/-?\d+(\.\d+)?/);return m?+m[0]:NaN};
+// what each active failure does on top of being switched on (a leak shown part way down, a coil that already has ice on it)
+const fwCase=(sim,k)=>((((COMPLAINTS[sim.id]||{})[k]||[])[1])||{});
+function fwCompare(sim,faults,base){
+  const c=sim.cmp||{},hv={},fv=Object.assign({},base||sim.V),cs={},fs={};let secs=c.t||600,note="";
+  sim.sliders.forEach(s=>{const v=fv[s.k];hv[s.k]=outside(sim,s)||(faults.length&&s.fxOnly)?s.v:v});
+  faults.forEach(k=>{const q=fwCase(sim,k),fx=q.fx||{};Object.keys(q.s||{}).forEach(x=>{if((c.keep||[]).includes(x))cs[x]=q.s[x]});
+    Object.keys(fx.v||{}).forEach(x=>{const d=sim.sliders.find(s=>s.k===x);hv[x]=d?d.v:hv[x];fv[x]=fx.v[x]});Object.assign(fs,fx.s||{});const z=q.cmp;if(z){Object.assign(cs,z.s||{});Object.assign(hv,z.v||{});Object.assign(fv,z.v||{});note=z.note||note}if(z&&z.t)secs=z.t});
+  const h=fwTwin(sim,[],hv,cs,secs),f=fwTwin(sim,faults,fv,Object.assign({},cs,fs),secs);
+  const rows=h.seen.map(([l,a],i)=>{const b=(f.seen[i]||[l,"—"])[1],x=fwNum(a),y=fwNum(b),pa=fwPlain(a),pb=fwPlain(b);
+    const num=!isNaN(x)&&!isNaN(y),d=y-x,big=num&&Math.abs(d)>Math.max(1,Math.abs(x)*.03);
+    return {l,a,b,m:big?(d>0?"up":"dn"):!num&&pa!==pb?"ne":"eq"}});
+  if(sim.status){const nd=x=>x.split(/[.:](\s|$)/)[0].replace(/[\d:.]+/g,""),a=h.sayT||sim.status.call(h,h.S),b=f.S.dead?"The equipment failed.":f.sayT||sim.status.call(f,f.S);if(nd(a)!==nd(b))rows.unshift({l:"Status",a,b,m:"ne",t:1})}
+  const ev=[],take=c0=>f.logs.slice().reverse().forEach(([t,m,k])=>{const key=x=>x.replace(/[\d.]+/g,"");if(k===c0&&!ev.some(e=>key(e)===key(m))&&!h.logs.some(l=>key(l[1])===key(m))&&!/^(Fault|Refrigerant leaking)/.test(m))ev.push(m)});take("b");if(!ev.length)take("w");
+  return {rows,ev:ev.slice(0,3),secs,note}}
+function fwTable(r){const mk={up:'<i class="up">▲<span class="vh"> higher</span></i>',dn:'<i class="dn">▼<span class="vh"> lower</span></i>',ne:'<i class="ne">≠<span class="vh"> different</span></i>',eq:'<i class="eq">=<span class="vh"> about the same</span></i>'};
+  return `<table class="cmpT"><thead><tr><th>Reading</th><th>Healthy</th><th></th><th>This system</th></tr></thead><tbody>${r.rows.map(x=>`<tr class="${x.m}${x.t?" t":""}"><td>${x.l}</td><td>${x.a}</td><td>${mk[x.m]}</td><td>${x.b}</td></tr>`).join("")}</tbody></table>${r.ev.length?`<p class="cmpE"><b>What it leads to:</b> ${r.ev.map(e=>e.replace(/\.$/,"")).join(". ")}.</p>`:""}`}
+const fwMins=s=>s>=7200?`${Math.round(s/3600)} hours`:`${Math.round(s/60)} minutes`;
+let fwTimer=0;
+function fwAbnormal(sim){return sim.faults.some(f=>sim.F[f[0]])||sim.sliders.some(s=>s.n&&outside(sim,s))}
+function fwCmpSync(){clearTimeout(fwTimer);const box=$("cmpBox");if(!box)return;const sim=cur,busy=sim.call&&!sim.call.done;
+  if(!sim.cmp||busy||sim.S.dead||!fwAbnormal(sim)){box.hidden=true;return}
+  fwTimer=setTimeout(()=>{if(sim!==cur||(sim.call&&!sim.call.done))return;const on=sim.faults.filter(f=>sim.F[f[0]]).map(f=>f[0]);
+    try{const r=fwCompare(sim,on);$("cmpIn").innerHTML=`<p>The same system at the same weather, ${fwMins(r.secs)} after it starts: once with nothing wrong, once with ${on.length?"your failure"+(on.length>1?"s":"")+" on":"your settings"}.${r.note?" "+r.note:""}</p>`+fwTable(r);box.hidden=false}catch(e){box.hidden=true;console.error("compare",e.message)}},180)}
+/* the status line, the failure note and the compare box go around the readings; built here so every trainer page gets them */
+function fwSetup(){const rd=$("reads");if(!rd||$("stLine"))return;
+  const st=document.createElement("div");st.className="stLine";st.id="stLine";st.innerHTML='<span id="stTxt" role="status"></span><span id="stF"></span>';rd.before(st);
+  const strip=rd.closest(".strip"),bx=document.createElement("details");bx.id="cmpBox";bx.className="cmpBox";bx.hidden=true;let op=innerWidth>=1000;try{const v=localStorage.getItem("cmp-open");if(v)op=v==="1"}catch(e){}bx.open=op;
+  bx.innerHTML='<summary>Compare with a healthy system</summary><div id="cmpIn"></div>';strip.after(bx);bx.addEventListener("toggle",()=>{try{localStorage.setItem("cmp-open",bx.open?"1":"0")}catch(e){}})}
+function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"The equipment failed. Press Reset to start over.":cur.status?cur.status(S):"";if(el.textContent!==t)el.textContent=t;$("stLine").hidden=!t&&!$("stF").textContent;
+  const busy=cur.call&&!cur.call.done,on=busy?[]:cur.faults.filter(f=>cur.F[f[0]]).map(f=>f[1]),n=busy?"Service call open: one hidden fault":on.length?`${on.length>1?on.length+" failures on":"Failure on"}: ${on.join(", ")}`:"";if($("stF").textContent!==n)$("stF").textContent=n}
+/* every part on the drawing is a button with a name: for the keyboard, for screen readers, and as a tooltip with a mouse */
+function fwParts(){const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;g.setAttribute("role","button");g.setAttribute("aria-label",p.n);
+  if(!g.querySelector(":scope>title")){const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=p.n;g.prepend(t)}})}
+const fwClk=s=>{s=Math.max(0,Math.ceil(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
+/* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find,1 if always worth doing]], sim.prove={fault:[ids that prove it]} */
+function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;const r=k[2](sim.S,sim.F,sim.V,sim);delete sim.chk[id];sim.chk[id]=[k[1],r];
+  if(sim.call&&!sim.call.done)sim.call.did[id]=1;log(sim,`${k[1]}: ${r}`);syncFaults();const b=document.querySelector(`[data-chk="${id}"]`);if(b)b.focus({preventScroll:true})}
+function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse();
+  return `<div class="btns chkB">${sim.checks.map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
+/* "Learn it" links on a part's card. window.LNAV.parts = {system: {part: [[title, path], ...]}} is written by build_site.py from part_lessons.py. */
+function fwLearn(sim,k){const l=((window.LNAV&&LNAV.parts||{})[sim.id]||{})[k];return l?`<h4>Learn it</h4><ul>${l.map(([t,p])=>`<li><a href="${p}">Lesson: ${t}</a></li>`).join("")}</ul>`:""}

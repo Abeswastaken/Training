@@ -1,3 +1,13 @@
+/* ---- manifold gauge with a printed scale: 240 degree sweep, digital reading in the open bottom of the dial ---- */
+const manAng=(v,min,max)=>(-120+(clamp(v,min,max)-min)/(max-min)*240)*Math.PI/180;
+function manGauge(cx,cy,col,min,max,step,first=min){const r=44;let t="";
+ const mk=(v,l,w)=>{const a=manAng(v,min,max),x=Math.sin(a),y=-Math.cos(a);t+=`<line x1="${(cx+(r-3)*x).toFixed(1)}" y1="${(cy+(r-3)*y).toFixed(1)}" x2="${(cx+(r-3-l)*x).toFixed(1)}" y2="${(cy+(r-3-l)*y).toFixed(1)}" stroke="${v<0?"#c0281c":"#222"}" stroke-width="${w}"/>`};
+ const num=(v,s,c="#1d2327")=>{const a=manAng(v,min,max);t+=`<text x="${(cx+(r-17)*Math.sin(a)).toFixed(1)}" y="${(cy-(r-17)*Math.cos(a)+(v<=min||v>=max?0:2.6)).toFixed(1)}" text-anchor="middle" font-family="var(--display)" font-size="8" font-weight="600" fill="${c}">${s}</text>`};
+ for(let v=first;v<=max+1e-6;v+=step/4)mk(v,Math.abs((v-first)/step-Math.round((v-first)/step))<1e-6?8:4,Math.abs((v-first)/step-Math.round((v-first)/step))<1e-6?1.3:.7);
+ for(let v=first;v<=max+1e-6;v+=step)num(v,String(v));
+ if(min<first){mk(min,8,1.3);mk(min/2,4,.7);num(min,"30","#c0281c")}
+ return `<g class="hl">${zShade(cx,cy+r+6,r*.8,3)}<circle cx="${cx}" cy="${cy}" r="${r+5}" fill="${col}" stroke="#111"/><circle cx="${cx}" cy="${cy}" r="${r+2}" fill="url(#zSteel)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#fbfbf8" stroke="#888" stroke-width=".8"/></g>${t}`}
+function manNeedle(id,cx,cy,v,min,max){const a=manAng(v,min,max);at(id,"x2",(cx+31*Math.sin(a)).toFixed(1));at(id,"y2",(cy-31*Math.cos(a)).toFixed(1))}
 /* ---- gauge manifold: drag it anywhere, the hoses follow ---- */
 const MANP=(()=>{try{return JSON.parse(localStorage.getItem("rt-man")||"{}")}catch(e){return {}}})();
 const hoseLine=(id,d,c1,c2)=>`<path id="${id}1" data-d0="${d}" d="${d}" fill="none" stroke="${c1}" stroke-width="5" stroke-linecap="round"/><path id="${id}2" data-d0="${d}" d="${d}" fill="none" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>`;

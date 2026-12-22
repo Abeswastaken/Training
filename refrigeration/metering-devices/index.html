@@ -14,16 +14,18 @@
   --bg:#e7e9ea; --paper:#f7f8f6; --panel:#d3d8db; --panel-edge:#b7bec3; --ink:#1d2327; --muted:#5b666d; --line:#9aa5ab;
   --brass:#9a6f1f; --plate:#2b3236; --plate-ink:#e9ecee;
   --hot:#d23a26; --cold:#2f6fd6; --lamp-off:#8d979c; --ok:#1e9a4a; --warn:#c77f0a; --bad:#d0312d;
+  /* the same colors dark or light enough to read as text */
+  --hot-t:#b32d1b; --cold-t:#1f55b0; --ok-t:#14703a; --warn-t:#855300; --bad-t:#b3241f;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; color-scheme:dark}}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; color-scheme:dark}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}
 [hidden]{display:none!important}
 html,body{height:100%}
 .ill{display:block;width:100%;aspect-ratio:4/3;height:auto;background:#eef0ee;border-radius:6px}
@@ -42,7 +44,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .btn:hover{border-color:var(--brass)}
 .btn[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate)}
 .btn.red{background:var(--bad);color:#fff;border-color:var(--bad)}
-.btn.danger{border-color:var(--bad);color:var(--bad);text-align:left}
+.btn.danger{border-color:var(--bad);color:var(--bad-t);text-align:left}
 .btn.blue{background:var(--cold);color:#fff;border-color:var(--cold)}
 :focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
@@ -87,7 +89,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .row output{font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums}
 .row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--brass);height:28px;margin:0}
 .row small{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-4px}
-.row.out output,.row.out small{color:var(--bad);font-weight:600}
+.row.out output,.row.out small{color:var(--bad-t);font-weight:600}
 details{border-top:1px solid var(--panel-edge);padding-top:10px}
 summary{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);cursor:pointer;min-height:28px}
 details[open] summary{margin-bottom:10px}
@@ -96,7 +98,7 @@ details .group{gap:10px}
 .checks{display:flex;flex-direction:column;gap:2px}
 .checks label{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer;min-height:34px}
 .checks input{accent-color:var(--bad);width:18px;height:18px;flex:none}
-.mystery{font-size:14px;color:var(--bad);font-weight:600}
+.mystery{font-size:14px;color:var(--bad-t);font-weight:600}
 .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .pcard{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:6px;cursor:pointer;color:var(--ink);font:inherit}
 .pcard:hover{border-color:var(--brass)}
@@ -106,23 +108,23 @@ details .group{gap:10px}
 .photoNote{font-size:12px;color:var(--muted);margin:0}
 .log{font-family:var(--mono);font-size:12px;line-height:1.55;max-height:420px;overflow:auto}
 .log div{display:flex;gap:10px}.log time{color:var(--muted);flex:none}
-.log .w{color:var(--warn)}.log .b{color:var(--bad)}
+.log .w{color:var(--warn-t)}.log .b{color:var(--bad-t)}
 .sheet{position:fixed;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:72vh;overflow:auto;background:var(--paper);border:1px solid var(--brass);border-radius:10px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:20}
 @media (min-width:700px){.sheet{left:auto;width:420px;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
 .sheet h2{font-family:var(--display);font-size:22px;letter-spacing:.04em;text-transform:uppercase;margin:0 70px 8px 0}
 .sheet h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 2px}
 .sheet p{margin:0;line-height:1.45}
 .sheet ul{margin:4px 0 0;padding-left:18px;font-size:13px}
-.sheet a{color:var(--cold)}
+.sheet a{color:var(--cold-t)}
 .sheet .x{position:absolute;top:10px;right:10px}
 .sheet .thumb{display:block;width:100%;max-height:200px;aspect-ratio:16/9;background:var(--bg);border-radius:6px;pointer-events:none}
 .boom{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(0,0,0,.25)}
 .boomCard{width:min(460px,100%);max-height:100%;overflow:auto;background:var(--paper);border:2px solid var(--bad);border-radius:8px;padding:12px 14px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
-.boomCard h2{font-family:var(--display);text-transform:uppercase;letter-spacing:.04em;color:var(--bad);margin:0 0 6px;font-size:21px;line-height:1.1}
+.boomCard h2{font-family:var(--display);text-transform:uppercase;letter-spacing:.04em;color:var(--bad-t);margin:0 0 6px;font-size:21px;line-height:1.1}
 .boomCard p{margin:0 0 8px;line-height:1.4;font-size:14px}
 .boomCard ul{margin:0 0 8px;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:14px}
 .boomCard li b{font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:6px}
-.boomCard .f{color:var(--bad)}.boomCard .k{color:var(--ok)}
+.boomCard .f{color:var(--bad-t)}.boomCard .k{color:var(--ok-t)}
 .boomCard small{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}
 @keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,-3px)}80%{transform:translate(4px,5px)}}
 .drawing.shake svg{animation:shake .12s 6}
@@ -140,8 +142,8 @@ details .group{gap:10px}
 .modalRow{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
 .modalCard .note{font-size:12px;color:var(--muted)}
 .ticket{border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:8px;padding:10px 12px;margin-top:8px;background:var(--paper)}
-.ticket p{margin:6px 0}.ticket select{width:100%;margin:4px 0 8px}.ticket .hint{color:var(--warn);font-weight:600}
-.ticket .good{color:var(--ok);font-weight:700}.svcmeta{font-size:12px;color:var(--muted)}
+.ticket p{margin:6px 0}.ticket select{width:100%;margin:4px 0 8px}.ticket .hint{color:var(--warn-t);font-weight:600}
+.ticket .good{color:var(--ok-t);font-weight:700}.svcmeta{font-size:12px;color:var(--muted)}
 /* System tabs: separate raised buttons so it is obvious there is more than one page */
 .seg{gap:6px;border:0;border-radius:0;overflow:visible;flex-wrap:wrap;align-items:center}
 .seg[aria-label="Simulator"]::before{content:"Systems:";font-family:var(--display);font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
@@ -164,12 +166,82 @@ details .group{gap:10px}
 .actRes.flash{animation:actFlash .7s ease-out}
 @keyframes actFlash{from{background:color-mix(in srgb,var(--brass) 35%,var(--paper))}to{background:var(--paper)}}
 @media (prefers-reduced-motion:reduce){.actRes.flash{animation:none}}
+/* Status line, comparison box, drop-down switches and checks (fw_plus.js) */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.stLine{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;font-size:14.5px;line-height:1.35;min-height:1.35em}
+#stF{color:#ffb3a7;font-weight:600}
+#stF:empty{display:none}
+.cmpBox{background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:8px 12px}
+.cmpBox>summary{min-height:0;padding:2px 0}
+.cmpBox[open]>summary{margin-bottom:4px}
+.cmpBox p{margin:0 0 6px;font-size:13px;color:var(--muted);line-height:1.4}
+.cmpBox .cmpE,.ticket .cmpE{margin:8px 0 2px;color:var(--ink)}
+.cmpT{width:100%;border-collapse:collapse;font-size:14px}
+.cmpT th{font-family:var(--display);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left}
+.cmpT th,.cmpT td{padding:3px 6px 3px 0;border-bottom:1px solid var(--panel-edge);vertical-align:top}
+.cmpT td{font-family:var(--mono);font-size:13px}
+.cmpT td:first-child,.cmpT .t td{font-family:var(--body);font-size:13.5px}
+.cmpT td small{display:block;font-size:11.5px;color:var(--muted)}
+.cmpT i{font-style:normal;font-family:var(--body)}
+.cmpT .up i{color:var(--bad-t)}.cmpT .dn i{color:var(--cold-t)}.cmpT .ne i{color:var(--warn-t)}.cmpT .eq td{color:var(--muted)}
+.cmpT .up td:last-child,.cmpT .dn td:last-child,.cmpT .ne td:last-child{font-weight:600}
+.swSel{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--panel-edge);background:var(--paper);border-radius:6px;padding:0 4px 0 12px;min-height:40px;font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.05em;text-transform:uppercase}
+.swSel select{border:0;background:transparent;color:var(--ink);font:inherit;letter-spacing:.03em;text-transform:none;min-height:38px;padding:0 4px;cursor:pointer}
+.swSel select option{background:var(--paper);color:var(--ink)}
+.swSel:hover{border-color:var(--brass)}
+.btn.sm{font-size:14px;letter-spacing:.03em;padding:4px 10px;min-height:36px}
+.chkB{gap:5px}
+.btn.sm[aria-pressed="true"]{background:transparent;color:var(--muted);border-color:var(--line);border-style:dashed}
+.chkR{list-style:none;margin:8px 0 4px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
+.chkR li{border-left:3px solid var(--brass);padding-left:9px}
+.chkR b{font-family:var(--display);letter-spacing:.04em;text-transform:uppercase;font-size:13px;margin-right:3px}
+.ticket h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 5px}
+.ticket>p{font-size:14px;color:var(--ink)}.ticket .svcmeta{color:var(--muted);font-size:12.5px}
+.ticket>b:first-child{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--brass)}
+.ticket label{display:block;font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);font-weight:700;margin-top:12px}
+.ticket select{font:inherit;font-size:15px;padding:8px;border:1px solid var(--panel-edge);border-radius:6px;background:var(--bg);color:var(--ink);min-height:40px}
+@media (min-width:1000px){.reads{grid-template-columns:repeat(var(--rc,3),minmax(0,1fr))}}
+/* Phones and tablets: the readings stay in sight while you work the controls below them */
+@media (max-width:999px){
+  .layout{display:block}.stage,.strip{display:contents}
+  .stLine,.reads,.lamps,.alerts{background:var(--plate);color:var(--plate-ink);padding:6px 10px;margin:0}
+  .stLine{margin-top:8px;border-radius:8px 8px 0 0;padding-top:9px}
+  .reads{position:sticky;top:0;z-index:6;gap:4px 8px;box-shadow:0 3px 6px rgba(0,0,0,.22)}
+  .lamps{border-radius:0 0 8px 8px;padding-bottom:9px}
+  .cmpBox{margin-top:8px}
+  .layout>div:last-child{margin-top:12px}
+}
+@media (max-width:640px){
+  .reads{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .reads span{font-size:10.5px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:clip}
+  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.02em}
+  .reads small{font-size:10.5px!important;letter-spacing:0}
+}
+/* The header fits on one row on a laptop, and stays short on a phone */
+@media (min-width:1000px) and (max-width:1359px){header{gap:8px}.seg{gap:5px}.seg button{padding-inline:10px;letter-spacing:.04em}.tools{gap:5px}.tools .btn{padding-inline:9px;letter-spacing:.03em}}
+@media (max-width:640px){
+  header{gap:6px}h1{font-size:21px;width:100%}
+  .seg{gap:4px;width:100%}.seg[aria-label="Simulator"]::before{display:none}
+  .seg button{font-size:13.5px;letter-spacing:.01em;padding:6px 5px;min-height:38px;flex:1 1 auto}
+  .tools{gap:4px;width:100%;margin:0}
+  .tools .btn{font-size:14px;letter-spacing:.02em;padding:4px 7px;min-height:38px;flex:1 1 auto}
+}
+/* A phone on its side: drawing and readings on the left, the controls scroll on the right */
+@media (orientation:landscape) and (max-height:520px) and (min-width:600px) and (max-width:999px){
+  .layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+  .stage{display:flex;gap:0;position:sticky;top:0}.stage .legend,.stage .hint{display:none}
+  .scroller svg{min-width:0;max-height:calc(100vh - 96px)}
+  .stLine{display:none}.reads{position:static;grid-template-columns:repeat(4,minmax(0,1fr))}.reads span{font-size:10.5px;letter-spacing:.04em}.reads b{font-size:13px;line-height:1.15}.reads small{font-size:10px!important}
+  .lamps{padding:4px 10px 8px;gap:3px 9px}.lamp span{font-size:10.5px}
+  .layout>div:last-child{margin-top:0}
+}
 /* Lesson pages: Learn / See it / Try it / On the job */
-.lsWrap{max-width:1100px}
+.lsWrap{max-width:1320px}
 .lsTop{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.lsCrumb{font-family:var(--display);font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-decoration:none}
-.lsCrumb:hover{color:var(--brass)}
-.lsHead h1{font-size:30px;margin:2px 0 6px}
+.lsTop .tools{margin-left:auto}
+.lsCrumb{display:flex;flex-wrap:wrap;gap:0 7px;align-items:center;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lsCrumb a{color:var(--brass);text-decoration:none;padding:6px 0}.lsCrumb a:hover{text-decoration:underline}.lsCrumb a:not([href]){color:var(--muted);text-decoration:none}
+.lsHead h1{font-size:30px;margin:2px 0 6px;line-height:1.08}
 .lsHead p{margin:0;color:var(--muted);line-height:1.45;max-width:70ch}
 .lsTabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px;position:sticky;top:0;z-index:5}
 .lsTabs button{flex:1;font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:0;border-radius:5px;background:transparent;color:var(--muted);padding:8px 4px;cursor:pointer;min-height:42px}
@@ -241,8 +313,8 @@ details .group{gap:10px}
 .lsJob h3{font-family:var(--display);font-size:17px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:14px 0 6px}
 .lsJob h3:first-child{margin-top:0}
 .lsJob p,.lsJob li{line-height:1.55;font-size:15px}
-.lsJob ol,.lsJob ul{padding-left:20px}
-.lsSrc a{color:var(--cold)}
+.lsJob ol,.lsJob ul{padding-left:20px;margin:4px 0 12px}
+.lsSrc a{color:var(--cold-t)}
 @media (max-width:560px){.lsHead h1{font-size:25px}.lsTabs button{font-size:14px;letter-spacing:.03em}}
 p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;background:var(--bg);border-radius:4px}
 .lsText ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
@@ -278,13 +350,64 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .phWhyM{margin-top:10px;font-size:14px}.phWhyM summary{cursor:pointer;font-weight:600}
 @media (max-width:560px){.phSheet{font-size:13px}.phSheet td,.phSheet th{padding:4px 3px}}
 .lsJob .group{overflow-x:auto}
+/* phones: Enlarge / Fit to screen */
+.zoomB{display:none}
+@media (max-width:760px){
+ .zoomB{display:block;margin:2px 2px 6px auto;font:600 13px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--brass);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:7px 10px;min-height:34px;cursor:pointer}
+ .lsZoom .lsPage .scroller,.lsZoom .lsPage .taBox{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .lsZoom .lsPage .scroller>svg,.lsZoom .lsPage .taBox>svg{min-width:760px}
+}
+/* reading width and two-column reference sheets on wide screens */
+.lsJob p,.lsJob li,.lsTask>p,.lsIntro{max-width:88ch}
+@media (min-width:1000px){.lsJob>.lsJob{columns:2;column-gap:34px}.lsJob>.lsJob>.group{break-inside:avoid;margin-bottom:10px}.lsJob>.lsJob>.group h3{margin-top:0}}
+/* previous / next lesson */
+.lsFootW{padding-top:0;gap:10px}
+.lsPN{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lsGo{display:flex;flex-direction:column;gap:3px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:10px 14px;text-decoration:none;color:var(--ink);min-height:44px}
+.lsGo span{font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}.lsGo b{font-size:15.5px;font-weight:600;line-height:1.3}
+.lsGo.nx{grid-column:2;text-align:right}.lsGo:hover{border-color:var(--brass)}
+.lsAll{background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:2px 14px}
+.lsAll summary{cursor:pointer;font:600 14.5px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--brass);padding:11px 0;min-height:0}
+.lsAll ol{margin:0 0 12px;padding-left:24px;display:grid;gap:2px 28px}.lsAll li{font-size:15px;line-height:1.35;padding:5px 0}
+.lsAll a{color:var(--cold-t)}.lsAll a[aria-current]{color:var(--ink);font-weight:600;text-decoration:none}
+.lsDone{font-size:12.5px;color:var(--ok-t);margin-left:8px;white-space:nowrap}
+@media (min-width:800px){.lsAll ol{grid-template-columns:1fr 1fr}}
+.lsPrac{align-self:flex-start;font-size:15px;color:var(--cold-t);padding:4px 2px}
+/* goal bar in See it: over the drawing on a wide screen, pinned to the bottom on a phone */
+.lsGoal{order:-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--paper);border:1px solid var(--brass);border-left-width:5px;border-radius:8px;padding:10px 14px}
+.lsGoalT b{font:600 16px var(--display);letter-spacing:.05em;text-transform:uppercase}.lsGoalT p{margin:2px 0 0;font-size:14.5px;line-height:1.4}
+.lsGoal .kgr{grid-column:1/-1;margin:0}.lsGoal .kgr:empty{display:none}.lsGoal .btns{margin:0;flex-wrap:nowrap}
+@media (max-width:760px){.lsGoal{order:0;position:sticky;bottom:6px;z-index:4;grid-template-columns:1fr;padding:8px 10px;box-shadow:0 2px 14px rgba(0,0,0,.3)}.lsGoalT p{font-size:13.5px}.lsGoal .kgr{order:-1;font-size:13.5px}}
+.lsRes.mid{background:color-mix(in srgb,var(--warn) 16%,transparent);border-left:4px solid var(--warn)}.lsRes a{color:var(--cold-t)}
+/* drills and tap-the-part tasks */
+.lsDrill{display:grid;gap:12px}@media (min-width:900px){.lsDrill:has(.drawing:not([hidden])){grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);align-items:start}}
+.drB{display:flex;flex-direction:column;gap:8px;max-width:760px}.drQ,.drQ p,.lsTask .tapQ{margin:0;font-size:16px;line-height:1.5;color:var(--ink)}.lsTask .tapQ{font-weight:600;font-size:17px}
+.raPT{width:auto;margin:8px 0 2px;font-size:14px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px}.raPT caption{text-align:left;font:600 13px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 0 4px}.raPT td,.raPT th{padding:3px 18px 3px 12px}.raPT td{font-family:var(--mono)}
+@media (min-width:760px){.drQ:has(.raPT){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 28px;align-items:start}.drQ .raPT{margin-top:0}}
+.drA{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}.drIn input{width:120px}.drO{text-transform:none;letter-spacing:.01em;font:500 14.5px var(--body)}.drO.on{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}.drO:disabled{opacity:1;color:var(--ink)}
+.drRes:empty,.tapR:empty{display:none}.tapB{display:flex;flex-direction:column;gap:6px}.tapB p{margin:0}
+.tapS{fill:transparent;stroke:transparent;stroke-width:3;cursor:pointer;outline:none}.tapS:hover,.tapS:focus-visible{stroke:var(--brass);stroke-dasharray:7 5}.tapS.ok{stroke:var(--ok);stroke-dasharray:none}.tapS.no{stroke:var(--bad);stroke-dasharray:none}
+.caseA{margin:6px 0 0;font-size:14.5px;line-height:1.45}.caseAct[aria-pressed="true"]{border-color:var(--brass)}
+.lsReads b{white-space:normal;overflow-wrap:anywhere}
+.rowC{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.rowC>span,.rowC>label{font-size:15px;flex:1 1 130px}.segC{display:flex;flex-wrap:wrap;gap:5px}.segC .btn[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate)}
+.rowC select{flex:0 1 190px;width:auto!important}
+.lsOrd{display:grid;gap:12px}@media (min-width:760px){.lsOrd{grid-template-columns:1fr 1fr}}.lsOrd p{margin:0 0 6px}
+.ordL{margin:0;padding:10px 12px 10px 34px;min-height:52px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px}.ordL li{padding:4px 0;font-size:14.5px;line-height:1.4}.ordL:empty::before{content:"Your list builds up here.";color:var(--muted);font-size:14px;margin-left:-20px}
+.ordP{display:flex;flex-direction:column;gap:6px}.ordB{text-transform:none;letter-spacing:.01em;font:500 14.5px/1.35 var(--body);text-align:left}
+.lsCtl .row{margin:0 0 6px}.lsCtl .row:last-child{margin-bottom:0}
+/* charging job */
+.cjB{display:flex;flex-direction:column;gap:8px;min-width:0}.cjB .btns{margin:0}.cjB p{margin:0}.cjB .drIn{font-size:15px;color:var(--ink);gap:8px}.cjB .drIn input{width:84px}
+.cjL{margin:0;padding:8px 10px;list-style:none;background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;font-size:14px;line-height:1.45}.cjL:empty{display:none}.cjL li{padding:2px 0}.cjL b{font-family:var(--mono);font-weight:500;color:var(--muted);margin-right:6px}
+.lsPanel p a,.lsPanel li a{color:var(--cold-t)}
+.lsCase .btns{margin-top:10px}.cjB .btns{margin-top:0}
+@media (max-width:560px){.lsDots{gap:4px}.lsDot{width:11px;height:11px}.lsNav .btn{padding-inline:12px}}
 </style>
 </head>
 <body>
 
 <div class="wrap lsWrap lsPage" id="lsMain">
 <div class="lsTop">
-  <a class="lsCrumb" id="lsSec" href="#">Section</a>
+  <nav class="lsCrumb" aria-label="Breadcrumb"><a href="/">← All trainers</a><span aria-hidden="true">/</span><a id="lsSec" href="#">Section</a><span id="lsNo" hidden></span></nav>
   <div class="tools">
     <button class="btn" id="theme">Theme</button>
     <button class="btn" id="about">About</button>
@@ -311,10 +434,11 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
     </div>
   </div>
 </section>
-<section class="lsPanel" id="tab-see" hidden><div id="lsSee"></div></section>
+<section class="lsPanel" id="tab-see" hidden><div id="lsSee"></div><div class="lsGoal" id="lsGoal" hidden></div></section>
 <section class="lsPanel" id="tab-try" hidden><div id="lsTry" class="lsPanel"></div></section>
 <section class="lsPanel" id="tab-job" hidden><div id="lsJob" class="lsJob"></div></section>
 </div>
+<div class="wrap lsWrap lsPage lsFootW" id="lsFoot" hidden></div>
 <div class="modal" id="disc" hidden><div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="discT">
   <h2 id="discT">Training aid only</h2>
   <p>These pages explain how equipment works in plain language, with simplified drawings and a simple model. They are not a substitute for the manufacturer's manual, your plant's procedures, or your instructor.</p>
@@ -372,7 +496,7 @@ const RZ_DEFS=`<defs>
 <pattern id="zWind" width="6" height="4" patternUnits="userSpaceOnUse"><rect width="6" height="4" fill="url(#zWinding)"/><path d="M0 2 H6" stroke="#5a2e10" stroke-width=".6" opacity=".6"/></pattern>
 <pattern id="zBrick" width="24" height="12" patternUnits="userSpaceOnUse"><rect width="24" height="12" fill="#c4b9a6"/><path d="M0 0 H24 M0 6 H24 M6 0 V6 M18 6 V12" stroke="#9c8f78" stroke-width=".8"/></pattern>
 </defs>`;
-function rzEnsureDefs(){if(document.getElementById("rzDefs"))return;const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.id="rzDefs";s.setAttribute("aria-hidden","true");s.setAttribute("width","0");s.setAttribute("height","0");s.style.cssText="position:absolute;width:0;height:0;overflow:hidden";s.innerHTML=RZ_DEFS;document.body.prepend(s)}
+function rzEnsureDefs(){if(document.getElementById("rzDefs"))return;const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.id="rzDefs";s.setAttribute("aria-hidden","true");s.setAttribute("width","0");s.setAttribute("height","0");s.style.cssText="position:absolute;width:0;height:0;overflow:hidden";s.innerHTML=RZ_DEFS+TXVA.defs;document.body.prepend(s)}
 // Copper tube look: dark copper edge behind each refrigerant line and a highlight along it. The line color still shows the refrigerant state.
 function rzTubes(root){rzEnsureDefs();const NS="http://www.w3.org/2000/svg";
   root.querySelectorAll("path.rpipe:not([data-z]),path.ins:not([data-z]),path.wpipe:not([data-z])").forEach(p=>{p.setAttribute("data-z","1");const w=+(p.getAttribute("stroke-width")||6),d=p.getAttribute("d");
@@ -466,6 +590,51 @@ function zGauge(cx,cy,r,col,needleId,maxLbl){let t="";for(let i=0;i<=20;i++){con
 // ---- part-card drawings, 340x250 ----
 const ZILL={};
 const zillSvg=k=>ZILL[k]?`<svg class="ill" viewBox="0 0 340 250" aria-hidden="true">${typeof ZILL[k]==="function"?ZILL[k]():ZILL[k]}</svg>`:"";
+/* ============ Expansion valve cut open: one drawing shared by the refrigeration lessons and the trainers' part cards ============
+ Drawn around its own origin. Its gradients sit in the shared hidden <svg> (rzEnsureDefs). Their ids start with rf so the lessons can also give each drawing its own copy. */
+const TXVA=(()=>{
+const COL={liq:"#e8892b",mix:"#2f6fd6",suc:"#86bdf0"};
+const defs=`<defs>
+ <linearGradient id="rfBody" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d5d18"/><stop offset=".22" stop-color="#e6c266"/><stop offset=".55" stop-color="#cfa23a"/><stop offset="1" stop-color="#77571a"/></linearGradient>
+ <linearGradient id="rfHead" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7b858b"/><stop offset=".3" stop-color="#eef1f2"/><stop offset=".65" stop-color="#b4bdc2"/><stop offset="1" stop-color="#6d767c"/></linearGradient>
+ <linearGradient id="rfRod" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b757b"/><stop offset=".45" stop-color="#f0f3f4"/><stop offset="1" stop-color="#5d666c"/></linearGradient>
+ <linearGradient id="rfTubeL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d3f1c"/><stop offset=".3" stop-color="#e39a63"/><stop offset="1" stop-color="#6b3214"/></linearGradient>
+ <pattern id="rfCut" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#e2c57c"/><path d="M0 0V7" stroke="#b8943f" stroke-width="1.3"/></pattern></defs>`;
+/* copper tube cut open lengthwise from x1 to x2 at height y: wall, then what's inside */
+const tube=(x1,x2,y,r,col)=>`<rect x="${x1}" y="${y-r-4}" width="${x2-x1}" height="${2*r+8}" fill="url(#rfTubeL)"/><rect x="${x1}" y="${y-r}" width="${x2-x1}" height="${2*r}" fill="${col}"/>`;
+const bub=(pts,r=2.6)=>pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${r*(0.7+0.5*((i*7)%5)/4)}" fill="#f2f8ff" stroke="#9cc3ee" stroke-width=".8"/>`).join("");
+/* TXV cut open. Liquid comes in above the port, the pin sits below it: push the pin down and the port opens.
+ o: {p: pin travel 0 (shut) to 14 (wide open), bulb: 0..1 pressure tint, arrows: [bulb pressure 0..1], tl: tube length, ext: external equalizer fitting instead of the inside passage} */
+const valve=(o={})=>{const C=o.C||COL,p=o.p??6,d=-3+p*0.9,L=o.arrows;let s="";
+ // tubes
+ const tl=o.tl||170;s+=tube(-tl,-56,-34,11,C.liq)+tube(56,tl,44,11,C.mix);
+ if(p>1&&tl>169)s+=bub([[74,40],[96,48],[118,39],[140,47],[160,41],[84,51],[128,52]],3);
+ // body with its cut face
+ s+=`<rect x="-62" y="-80" width="124" height="190" rx="7" fill="url(#rfBody)" stroke="#5e400e" stroke-width="1.6"/><rect x="-54" y="-74" width="108" height="178" rx="3" fill="url(#rfCut)"/>`;
+ s+=`<path d="M-62 -45 H-34 V-60 H34 V-10 H9 V4 H-9 V-10 H-34 V-23 H-62 Z" fill="${C.liq}"/>`;
+ s+=`<path d="M-9 4 H9 V4 H36 V33 H62 V55 H36 V88 H-36 V4 Z" fill="${p>1?"#7fb0ee":"#c3d4e6"}"/><path d="M-9 -10 H9 V5 H-9 Z" fill="${p>1?"#b98f8a":C.liq}"/>`;
+ s+=o.ext?`<path d="M-80 -70 H-46 V-94" stroke="#8fbdf2" stroke-width="7" fill="none"/><rect x="-78" y="-78" width="16" height="16" rx="2" fill="url(#rfBodyH)" stroke="#5e400e"/>`:`<path d="M46 34 V-92" stroke="#7fb0ee" stroke-width="6"/>`;
+ if(p>1)s+=bub([[-24,16],[26,12],[-28,36],[27,26],[20,60],[-26,62],[29,76],[-22,80],[44,44]],2.4);
+ // spring, carrier, pin and push rods
+ const cy=16+p,n=6,sp=(84-cy-9)/n;let z="";for(let i=0;i<n;i++)z+=`<path d="M-15 ${cy+9+i*sp} Q0 ${cy+9+i*sp+sp*0.95} 15 ${cy+9+i*sp+sp*0.35}" stroke="#6b757b" stroke-width="3.4" fill="none"/><path d="M-15 ${cy+9+i*sp} Q0 ${cy+9+i*sp+sp*0.95} 15 ${cy+9+i*sp+sp*0.35}" stroke="#dfe5e8" stroke-width="1.4" fill="none"/>`;
+ s+=z+`<rect x="-21" y="84" width="42" height="8" rx="2" fill="url(#rfRod)" stroke="#4c555b" stroke-width=".8"/><rect x="-6" y="92" width="12" height="26" fill="url(#rfRod)" stroke="#4c555b" stroke-width=".8"/><path d="M-6 97h12M-6 102h12M-6 107h12M-6 112h12" stroke="#6b757b"/>`;
+ s+=`<rect x="-20" y="${cy}" width="5" height="1" fill="none"/>`+[-20,16].map(x=>`<rect x="${x}" y="${-104+p*0.5}" width="4" height="${cy+104-p*0.5}" fill="url(#rfRod)" stroke="#5d666c" stroke-width=".5"/>`).join("");
+ s+=`<path d="M-13 ${cy} L-2 ${cy-26} H2 L13 ${cy} Z" fill="url(#rfRod)" stroke="#4c555b"/><rect x="-24" y="${cy}" width="48" height="8" rx="2" fill="url(#rfRod)" stroke="#4c555b" stroke-width=".8"/>`;
+ // cap over the adjusting stem
+ s+=`<rect x="-20" y="110" width="40" height="22" rx="4" fill="url(#rfBody)" stroke="#5e400e"/><path d="M-10 111v20M0 111v20M10 111v20" stroke="#8a681e" stroke-width="1"/>`;
+ // power head: bulb pressure on top of the diaphragm, evaporator pressure under it
+ s+=`<rect x="-30" y="-94" width="60" height="16" fill="url(#rfBody)" stroke="#5e400e"/>`;
+ s+=`<path d="M-80 -113 Q-72 -156 0 -158 Q72 -156 80 -113 L48 -92 H-48 Z" fill="url(#rfHead)" stroke="#5f686d" stroke-width="1.4"/><path d="M-69 -114 Q-60 -147 0 -148 Q60 -147 69 -114 Q0 ${-114+2*d} -69 -114 Z" fill="#e58fbd" fill-opacity="${(0.45+0.5*(o.bulb??0.5)).toFixed(2)}"/><path d="M-69 -112 Q0 ${-112+2*d} 69 -112 L44 -96 H-44 Z" fill="#8fbdf2"/>`;
+ s+=`<rect x="-26" y="${(-112+d*0.98).toFixed(1)}" width="52" height="5" rx="2" fill="url(#rfRod)" stroke="#5d666c" stroke-width=".6"/><path d="M-70 -113 Q0 ${-113+2*d} 70 -113" stroke="#24292c" stroke-width="3" fill="none"/><rect x="-84" y="-117" width="14" height="8" rx="2" fill="#6d767c"/><rect x="70" y="-117" width="14" height="8" rx="2" fill="#6d767c"/>`;
+ if(L){const ar=(x,y0,len,col)=>`<path d="M${x} ${y0} V${(y0+len-8).toFixed(1)}" stroke="${col}" stroke-width="3.4"/><path d="M${x-7} ${(y0+len-11).toFixed(1)} h14 l-7 12 Z" fill="${col}"/>`;const b=14+22*L[0];[-34,0,34].forEach(x=>s+=ar(x,-150,b,"#b0216f"));}
+ return s};
+/* capillary tube and bulb strapped on a suction line. (x,y) = bulb centre in the valve's own units; the tube starts at the top of the power head */
+const bulb=(x,y,o={})=>{const d=o.path||`M0 -158 C0 -192 ${x*.3} -190 ${x*.45} -174 C${x*.62} -156 ${x*.6} -60 ${x*.6} 0 C${x*.6} ${y-16} ${x*.7} ${y+1} ${x-32} ${y+1}`;return `<path d="${d}" stroke="#7d3f1c" stroke-width="4" fill="none"/><path d="${d}" stroke="#d98f58" stroke-width="2" fill="none"/>
+ <rect x="${x-130}" y="${y+8}" width="260" height="28" rx="3" fill="#1c2022"/><rect x="${x-50}" y="${y+8}" width="100" height="28" fill="url(#rfTubeL)"/><rect x="${x-34}" y="${y-8}" width="68" height="18" rx="8" fill="url(#rfTubeL)" stroke="#5a2a12"/><path d="M${x-20} ${y-10} V${y+38} M${x+20} ${y-10} V${y+38}" stroke="#4c555b" stroke-width="4"/>`};
+/* a part card for the trainers (340 x 250). lbl = the card label function */
+const card=lbl=>`<ellipse cx="150" cy="238" rx="120" ry="6" fill="#000" opacity=".14"/><g transform="translate(116 146) scale(.6)">${valve({p:8,tl:176,arrows:[.5]})}${bulb(262,60,{path:"M0 -158 C0 -196 80 -204 150 -190 C240 -172 252 -80 262 46"})}</g>
+ ${lbl(98,62,60,22,6,16,"Bulb pressure pushes down: opens")}${lbl(24,126,20,96,6,86,"Liquid in")}${lbl(116,146,66,176,6,184,"Pin and port")}${lbl(110,182,60,206,6,212,"Spring closes")}${lbl(196,172,214,150,224,146,"To the coil")}${lbl(116,222,150,236,160,246,"Adjusting stem")}${lbl(292,182,300,204,336,222,"Bulb on suction line","end")}`;
+return {defs,tube,bub,valve,bulb,card}})();
 
 const zL=(x1,y1,x2,y2,tx,ty,t,anchor="start")=>{const w=String(t).length*6.6;if(anchor==="start"&&tx+w>336){anchor="end";tx=336}if(anchor==="end"&&tx-w<4){anchor="start";tx=4}const l=anchor==="end"?tx-w:tx,r=l+w;let ex="";{let px=x2,py=y2;if(x2<l-4){px=l-3;py=ty-4}else if(x2>r+4){px=r+3;py=ty-4}else if(y2<ty-13){py=ty-13}else if(y2>ty+4){py=ty+4}if(Math.hypot(px-x2,py-y2)>5)ex=` L${px} ${py}`}return `<path d="M${x1} ${y1} L${x2} ${y2}${ex}" stroke="#4a5257" stroke-width="1" fill="none"/><circle cx="${x1}" cy="${y1}" r="2" fill="#4a5257"/><text x="${tx}" y="${ty}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round" text-anchor="${anchor}">${t}</text>`};
 const zFA=(d,col)=>`<path d="${d}" stroke="${col}" class="zFlow"/>`;
@@ -506,45 +675,7 @@ ZILL.compressor=`
 `;
 
 
-ZILL.txv=`
- ${zShade(170,236,120)}
- <!-- inlet liquid line -->
- <rect x="0" y="118" width="122" height="14" fill="url(#zCuH)"/>
- <polygon points="104,112 122,112 126,125 122,138 104,138 100,125" fill="url(#zBrassH)" stroke="#5e400e"/>
- ${zFA("M6 125 H98","#f08a2a","tLiq")}
- <!-- outlet -->
- <rect x="163" y="176" width="14" height="66" fill="url(#zCuV)"/>
- <polygon points="158,172 182,172 186,182 182,192 158,192 154,182" fill="url(#zBrassH)" stroke="#5e400e"/>
- ${zFA("M170 196 V240","#3d7de0","tMix")}
- <!-- body -->
- <g filter="url(#zShadow)">
-  <rect x="122" y="100" width="96" height="74" rx="8" fill="url(#zBrass)" stroke="#5e400e"/>
-  <rect x="126" y="70" width="88" height="26" rx="12" fill="url(#zSteel)" stroke="#5f686d"/>
-  <rect x="134" y="94" width="72" height="8" fill="url(#zBrassH)"/>
-  <rect x="200" y="160" width="40" height="8" fill="url(#zCuH)"/>
- </g>
- <!-- capillary + bulb -->
- <path d="M170 70 C170 40 200 30 230 40 C262 50 250 72 232 66 C214 60 226 44 246 50 C272 58 286 120 280 200" fill="none" stroke="#9aa3aa" stroke-width="2.4"/>
- <rect x="226" y="198" width="104" height="18" fill="url(#zCuH)"/>
- <rect x="262" y="194" width="42" height="12" rx="6" fill="url(#zSteelH)" stroke="#5f686d"/>
- <rect x="268" y="192" width="4" height="26" fill="#3a3f44"/><rect x="294" y="192" width="4" height="26" fill="#3a3f44"/>
- ${zFA("M232 207 H330","#6fb3e8","tSuc")}
- <!-- cutaway of body -->
- <clipPath id="zc_tcut"><path d="M132 106 H208 V166 H132 Z"/></clipPath>
- <g clip-path="url(#zc_tcut)">
-  <rect x="128" y="100" width="90" height="72" fill="url(#zInside)"/>
-  <path d="M128 120 H166 V132 H128 Z" fill="url(#zLiq)"/>
-  <path d="M162 138 H178 V172 H162 Z" fill="url(#zMix)"/>
-  <g class="zBub">${[0,1,2,3,4].map(i=>`<circle cx="${166+(i%2)*8}" cy="${142+i*6}" r="1.8" fill="#dfeeff"/>`).join("")}</g>
-  <path d="M160 132 L170 140 L180 132 Z" fill="#7a5a1a"/>
-  <g class="zBob"><rect x="167" y="104" width="6" height="30" fill="url(#zSteel)"/><path d="M167 134 L170 140 L173 134 Z" fill="#c9d0d4"/></g>
-  <path d="M186 140 l6 4 l-6 4 l6 4 l-6 4 l6 4" stroke="#c9d0d4" stroke-width="2" fill="none"/>
- </g>
- <path d="M132 106 H208 V166 H132 Z" fill="none" stroke="#e8cd78" stroke-width="2"/>
- <path d="M132 84 Q170 88 208 84" stroke="#2a3135" stroke-width="2" fill="none"/>
- ${zL(144,126,60,96,6,92,"High-pressure liquid in")}${zL(170,112,96,54,20,50,"Pin and seat (orifice)")}${zL(150,84,110,24,40,20,"Diaphragm (power head)")}
- ${zL(174,214,110,226,6,230,"Low-pressure mix out")}${zL(300,214,300,230,206,244,"Bulb on suction line")}
-`;
+ZILL.txv=TXVA.card(zL);
 
 
 const zScrewL=(x,y)=>`<circle cx="${x}" cy="${y}" r="7" fill="url(#zScrew)" stroke="#4d555a"/><path d="M${x-4.5} ${y-1.5} L${x+4.5} ${y+1.5}" stroke="#3a3f43" stroke-width="1.6"/>`;
@@ -800,14 +931,7 @@ drier:{s:(()=>{const win="M120 100 H220 V160 H120 Z";
  ${rL(170,140,240,200,336,214,"Desiccant core: holds moisture and acid","end")}${rL(40,130,40,60,6,56,"Liquid in")}${rL(300,130,300,60,336,56,"To the metering device","end")}`})()},
 
 /* ---------- TXV ---------- */
-meter:{only:["split","hp"],s:(()=>{const win="M128 112 H196 V168 H128 Z";
- return `${rSh(170,214,110,6)}${rCylH(0,128,150,5,"cu")}${rCylV(162,168,250,5,"cu",{top:false})}
- ${rBox(126,110,72,60,22,"brass",{r:4,grain:true})}
- ${rCylV(162,92,110,10,"brass",{top:false})}<path d="M112 92 Q114 56 162 54 Q210 56 212 92 A50 10 0 0 1 112 92 Z" fill="url(#r_chromeV)"/><ellipse cx="162" cy="92" rx="50" ry="10" fill="url(#r_chromeT)" opacity=".4"/>
- ${rCut(win)}${rClip("rq_t",win,`<rect x="128" y="112" width="68" height="56" fill="#3a3f43"/><rect x="158" y="112" width="8" height="34" fill="url(#r_chromeV)"/><path d="M148 152 L162 140 L176 152 Z" fill="#c9ced1"/><rect x="136" y="152" width="52" height="5" fill="url(#r_brassH)"/>${Array.from({length:4},(_,k)=>`<path d="M154 ${118+k*6} l16 3" stroke="#9aa3a9" stroke-width="1.4"/>`).join("")}`)}
- ${rHose("M212 70 C270 60 290 120 300 190","#b8693a",2)}${rCylH(270,340,210,9,"black",{grain:true})}${rBox(290,196,22,16,4,"cu",{r:3})}
- ${rL(170,56,120,20,6,16,"Power head: bulb pressure pushes down")}${rL(166,140,60,120,6,116,"Pin and seat")}
- ${rL(60,150,40,186,6,198,"Liquid in")}${rL(162,230,200,236,336,244,"Cold mix out to the coil","end")}${rL(300,200,300,170,336,166,"Bulb on the suction line","end")}`})()},
+meter:{only:["split","hp"],s:TXVA.card(rL)},
 
 /* ---------- evaporator A-coil in its case, front cut away ---------- */
 evap:{only:["split","hp"],s:(()=>{const win="M90 40 H250 V200 H90 Z";
@@ -1287,22 +1411,27 @@ K.txt=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsG" style="text-anchor:${o.
 K.tag=(x,y,t,o={})=>{const w=o.w||t.length*8.4+16;const ax=o.a==="start"?x:o.a==="end"?x-w:x-w/2;return `<rect x="${ax}" y="${y-17}" width="${w}" height="24" rx="4" fill="var(--paper)" opacity=".93" stroke="${o.stroke||"none"}"/>`+K.lbl(ax+w/2,y,t,{c:o.c,fill:o.fill})};
 K.arrowDef=(id,col)=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs>`;
 K.arrow=(d,col,w=2.4)=>{const id=K.uid("ar");return K.arrowDef(id,col)+`<path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" marker-end="url(#${id})"/>`};
-/* Keep drawing text readable in both themes. Theme-colored text (light in dark mode) can land on a shape with a fixed light fill, or the reverse.
-   For each <text>, find the topmost filled shape under its centre and, if the contrast is poor, switch the text to plain dark or light. */
+/* Keep drawing text readable in both themes. Theme-colored text (light in dark mode) can land on a shape with a fixed light fill, or the reverse,
+   and a fluid color that reads well as a pipe is often too pale as words. For each <text>, find what is behind its centre (topmost filled shape, or the page)
+   and, if the contrast is under 4.5 to 1, move the text's own color darker or lighter until it passes. The hue stays, so color still means the same thing. */
 K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._lg=0;try{
- const lum=c=>{const m=(c||"").match(/[\d.]+/g);if(!m||m.length<3)return null;if(m.length>3&&+m[3]<0.6)return null;const [r,g,b]=m.slice(0,3).map(v=>{v=+v/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
+ const rgb=c=>{const m=(c||"").match(/[\d.]+/g);if(!m||m.length<3)return null;if(m.length>3&&+m[3]<0.6)return null;return /^color\(srgb/.test(c)?m.slice(0,3).map(v=>v*255):m.slice(0,3).map(Number)};
+ const lin=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},L=a=>.2126*lin(a[0])+.7152*lin(a[1])+.0722*lin(a[2]),lum=c=>{const a=rgb(c);return a&&L(a)};
+ const ct=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+ const mv=(a,bl)=>{const to=ct(0,bl)>ct(1,bl)?0:255;for(let k=0;k<=20;k++){const f=k/20,b=a.map(v=>v+(to-v)*f);if(ct(L(b),bl)>=4.6)return `rgb(${b.map(Math.round).join(",")})`}return to?"#fff":"#000"};
  const gl={},grad=id=>{if(id in gl)return gl[id];const g=document.getElementById(id);let v=null;if(g){let h=g,st=[...g.querySelectorAll("stop")];for(let k=0;!st.length&&k<3;k++){const r=(h.getAttribute("href")||h.getAttribute("xlink:href")||"").slice(1);h=r&&document.getElementById(r);if(!h)break;st=[...h.querySelectorAll("stop")]}
    const ls=st.map(x=>{const cs=getComputedStyle(x);return +cs.stopOpacity<0.6?null:lum(cs.stopColor)});if(ls.length&&ls.every(x=>x!=null))v=ls.reduce((a,b)=>a+b,0)/ls.length}return gl[id]=v};
+ let page=null;for(let n=svg;n&&page==null;n=n.parentElement){const c=getComputedStyle(n).backgroundColor;if(c&&c!=="transparent")page=lum(c)}
  const all=[...svg.querySelectorAll("*")],geo=[];
  all.forEach((e,i)=>{if(e instanceof SVGGeometryElement&&!e.closest("defs,clipPath,mask,marker,pattern,symbol")){const r=e.getBoundingClientRect();if(r.width>4&&r.height>4)geo.push([i,e,r])}});
  const seeThrough=e=>{for(let n=e;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(+cs.opacity<0.6||cs.visibility==="hidden"||cs.display==="none")return true}return false};
  all.forEach((t,i)=>{if(t.tagName!=="text"||t.closest("defs"))return;const r=t.getBoundingClientRect();if(!r.width)return;const cx=r.left+r.width/2,cy=r.top+r.height/2;
   if(t.dataset.lg0!==undefined)t.style.fill=t.dataset.lg0;
-  let bl=null;for(let k=geo.length-1;k>=0;k--){const [gi,e,gr]=geo[k];if(gi>i||cx<gr.left||cx>gr.right||cy<gr.top||cy>gr.bottom)continue;
+  let bl=page;for(let k=geo.length-1;k>=0;k--){const [gi,e,gr]=geo[k];if(gi>i||cx<gr.left||cx>gr.right||cy<gr.top||cy>gr.bottom)continue;
    const cs=getComputedStyle(e);if(cs.fill==="none"||+cs.fillOpacity<0.6)continue;let hit=false;try{hit=e.isPointInFill(new DOMPoint(cx,cy).matrixTransform(e.getScreenCTM().inverse()))}catch(_){}
    if(!hit||seeThrough(e))continue;const u=cs.fill.match(/url\(["']?#([^"')]+)/);const l=u?grad(u[1]):lum(cs.fill);if(l==null)continue;bl=l;break}
-  if(bl==null)return;const tl=lum(getComputedStyle(t).fill);if(tl==null)return;
-  if((Math.max(tl,bl)+.05)/(Math.min(tl,bl)+.05)<3){if(t.dataset.lg0===undefined)t.dataset.lg0=t.style.fill||"";t.style.fill=bl>0.2?"#1d2327":"#eef1f3"}})}catch(_){}})};
+  if(bl==null)return;const tc=rgb(getComputedStyle(t).fill);if(!tc)return;
+  if(ct(L(tc),bl)<4.5){if(t.dataset.lg0===undefined)t.dataset.lg0=t.style.fill||"";t.style.fill=mv(tc,bl)}})}catch(_){}})};
 window.KLEG=K.legible;
 K.lcd=(x,y,t,w=92,lab)=>`<rect x="${x-w/2}" y="${y-15}" width="${w}" height="26" rx="4" fill="#15191c" stroke="#3a4247"/><text x="${x}" y="${y+4}" class="lsLcd">${t}</text>`+(lab?K.lbl(x,y+30,lab):"");
 K.tcol=T=>T<66?`hsl(212,72%,${Math.round(36+Math.max(0,Math.min(1,(T-36)/28))*30)}%)`:`hsl(${Math.round(30-Math.max(0,Math.min(1,(T-75)/30))*22)},78%,${Math.round(62-Math.max(0,Math.min(1,(T-75)/30))*16)}%)`;
@@ -1321,45 +1450,99 @@ K.chart=o=>{const x0=o.x??60,y0=o.y??30,w=o.w??600,h=o.h??260;const X=v=>x0+(v-o
  if(o.xl)s+=K.txt(x0+w/2,y0+h+42,o.xl);if(o.yl)s+=`<text transform="translate(${x0-44} ${y0+h/2}) rotate(-90)" class="lsG">${o.yl}</text>`;if(o.title)s+=K.lbl(x0,y0-12,o.title,{a:"start"});
  return s};
 K.reads=list=>list.map(([a,b,bad])=>`<div><span>${a}</span><b${bad?' class="bad"':''}>${b}</b></div>`).join("");
-/* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint} */
+/* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick]}
+ A slider with up to 6 positions whose format gives names instead of the number is shown as buttons; up to 12 names, as a list. play adds a Run button that moves that slider by itself. */
+K.names=([,,a,b,st,fmt])=>{const n=Math.round((b-a)/st)+1;if(!fmt||n>12||n<2)return null;const t=[];for(let i=0;i<n;i++){const v=+(a+i*st).toFixed(6);t.push([v,String(fmt(v))])}
+ return (n<=6?t.some(([v,x])=>parseFloat(x)!==v):t.every(([,x])=>!/^[^A-Za-z]*\d/.test(x)))?t:null};
+K.ctlRow=(sl,pre)=>{const p=typeof pre==="string"?pre:"se",[k,l,a,b,st]=sl,t=K.names(sl);if(!t)return `<div class="row"><label for="${p}_${k}">${l}</label><output id="${p}o_${k}"></output><input type="range" id="${p}_${k}" data-se="${k}" min="${a}" max="${b}" step="${st}"></div>`;
+ return t.length>6?`<div class="row rowC"><label for="${p}_${k}">${l}</label><select id="${p}_${k}" data-se="${k}">${t.map(([v,x])=>`<option value="${v}">${x}</option>`).join("")}</select></div>`
+ :`<div class="row rowC"><span id="${p}l_${k}">${l}</span><div class="segC" role="group" aria-labelledby="${p}l_${k}">${t.map(([v,x])=>`<button type="button" class="btn sm" data-sev="${k}" data-v="${v}">${x}</button>`).join("")}</div></div>`};
+/* controls under a Learn drawing. rows use the slider format above; step.init holds the starting values, step.draw(st) reads them */
+K.ctl=(...rows)=>({html:rows.map(r=>K.ctlRow(r,"lc")).join(""),input(t,st){if(t.dataset.se)st[t.dataset.se]=+t.value;else if(t.dataset.sev)st[t.dataset.sev]=+t.dataset.v},
+ sync(el,st){rows.forEach(([k,,,,,f])=>{const o=el.querySelector("#lco_"+k),i=el.querySelector("#lc_"+k);if(o)o.textContent=f?f(st[k]):st[k];if(i)i.value=st[k]});el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",st[b.dataset.sev]===+b.dataset.v))}});
 K.SEE=null;K.LOG=[];K.R=null;
-K.see=cfg=>({mount(el){const S={...cfg.init};K.SEE=S;
+K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S;K.seeSet=o=>{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init,o);upd()};
  el.innerHTML=`<div class="lsSee"><div class="drawing"><div class="scroller"><svg id="seeSvg" viewBox="${cfg.vb||"0 0 720 380"}" role="img" aria-label="Interactive drawing"></svg></div></div>
  <div class="lsSide"><div class="group"><h3>Readings</h3><div class="reads lsReads" id="seeReads"></div><p class="note" id="seeNote"></p></div>
- <div class="group"><h3>Change it</h3>${(cfg.sliders||[]).map(([k,l,a,b,st])=>`<div class="row"><label for="se_${k}">${l}</label><output id="seo_${k}"></output><input type="range" id="se_${k}" data-se="${k}" min="${a}" max="${b}" step="${st}"></div>`).join("")}
+ <div class="group"><h3>Change it</h3>${(cfg.sliders||[]).map(K.ctlRow).join("")}
  ${(cfg.checks||[]).map(([k,l])=>`<label class="lsChk"><input type="checkbox" data-sec="${k}"> ${l}</label>`).join("")}
- <div class="btns">${cfg.log?`<button class="btn blue" id="seeLog">Log reading</button>`:""}<button class="btn" id="seeReset">Reset</button></div></div>
+ <div class="btns">${cfg.play?`<button class="btn" id="seePlay">▶ Run</button>`:""}${cfg.log?`<button class="btn blue" id="seeLog">Log reading</button>`:""}<button class="btn" id="seeReset">Reset</button></div></div>
  ${cfg.log?`<div class="group"><h3>Your log</h3><div id="seeLogT"><p class="note">${cfg.logHint||"Press Log reading to write down what the gauges say, like a daily log sheet."}</p></div></div>`:""}</div></div>`;
  const q=id=>document.getElementById(id);
  const upd=()=>{const R=cfg.model(S);K.R=R;q("seeSvg").innerHTML=cfg.draw(R,S);K.legible(q("seeSvg"));
-  (cfg.sliders||[]).forEach(([k,,,,,fmt])=>{q("seo_"+k).textContent=fmt?fmt(S[k]):S[k];q("se_"+k).value=S[k]});
+  (cfg.sliders||[]).forEach(([k,,,,,fmt])=>{const o=q("seo_"+k),i=q("se_"+k);if(o)o.textContent=fmt?fmt(S[k]):S[k];if(i)i.value=S[k]});
+  el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));
   el.querySelectorAll("[data-sec]").forEach(c=>c.checked=!!S[c.dataset.sec]);
   q("seeReads").innerHTML=K.reads(cfg.reads(R,S));q("seeNote").innerHTML=cfg.note?cfg.note(R,S):""};
  const renderLog=()=>{const t=q("seeLogT");if(!t||!K.LOG.length)return;t.innerHTML=`<table class="lsTbl"><tr><th>#</th>${cfg.log.map(c=>`<th>${c[0]}</th>`).join("")}</tr>${K.LOG.slice(-8).map((r,i)=>`<tr><td>${K.LOG.length-Math.min(8,K.LOG.length)+i+1}</td>${r.cells.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`};
- el.addEventListener("input",e=>{const k=e.target.dataset.se;if(k){S[k]=+e.target.value;upd()}});
+ let tick=0;const stop=()=>{clearInterval(tick);tick=0;const b=q("seePlay");if(b)b.textContent="▶ Run"};
+ const play=()=>{const [k,n,ms]=cfg.play,sl=cfg.sliders.find(s=>s[0]===k);if(tick)return stop();if(S[k]>=sl[3])S[k]=sl[2];q("seePlay").textContent="⏸ Pause";
+  tick=setInterval(()=>{if(el.offsetParent===null)return stop();S[k]=Math.min(sl[3],+(S[k]+sl[4]*n).toFixed(6));upd();if(S[k]>=sl[3])stop()},ms)};
+ el.addEventListener("input",e=>{const k=e.target.dataset.se;if(k){if(cfg.play&&k===cfg.play[0])stop();S[k]=+e.target.value;upd()}});
  el.addEventListener("change",e=>{const k=e.target.dataset.sec;if(k){S[k]=e.target.checked;upd()}});
- el.addEventListener("click",e=>{if(e.target.id==="seeLog"){const R=cfg.model(S);K.LOG.push({S:{...S},R,cells:cfg.log.map(c=>c[1](R,S))});renderLog()}
+ el.addEventListener("click",e=>{if(e.target.id==="seePlay")play();const v=e.target.closest("[data-sev]");if(v){S[v.dataset.sev]=+v.dataset.v;upd()}
+  if(e.target.id==="seeLog"){const R=cfg.model(S);K.LOG.push({S:{...S},R,cells:cfg.log.map(c=>c[1](R,S))});renderLog()}
   if(e.target.id==="seeReset"){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init);upd()}});
  upd();renderLog()}});
-/* a task done in See it. check(S,R,LOG) returns true, or a string saying what is still wrong */
-K.goal=o=>({t:o.t,intro:o.intro,mount(el,done){el.innerHTML=`<div class="btns"><button class="btn" data-ltab="see">Go to See it</button><button class="btn blue kgo">Check</button></div><p class="kgr"></p>`;
- el.querySelector(".kgo").addEventListener("click",()=>{const p=el.querySelector(".kgr");if(!K.SEE){p.className="kgr lsRes no";p.textContent="Open See it first and set it up there.";return}
-  const R=o.model?o.model(K.SEE):K.R;const r=o.check(K.SEE,R,K.LOG);const ok=r===true;p.className="kgr lsRes "+(ok?"ok":"no");p.innerHTML=ok?(typeof o.ok==="function"?o.ok(K.SEE,R):o.ok):(r||o.no||"Not yet.");done(ok)})}});
-/* a service call: a fixed machine state to diagnose. o: {t,intro,state, model, draw, reads, slider:[k,label,min,max,step,fmt], hist:{vals,lbls,title,max,unit}, actions:[[label,(R,S)=>html]], causes:[[k,label]], ans, why, hint} */
-K.caseTask=o=>({t:o.t,intro:o.intro,ans:o.ans,mount(el,done){const S={...o.state};const id=K.uid("c");
+/* a task done in See it. check(S,R,LOG) returns true, or a string saying what is still wrong.
+ "Do it in See it" carries the goal along: a bar over the drawing holds the goal, its Check button and the result.
+ start:{...}: how "Do it in See it" sets the controls, for a goal the normal starting state would already meet. */
+K.goalRun=(o,p)=>{if(!K.SEE){p.className="kgr lsRes no";p.textContent="Open See it first and set it up there.";return false}
+ const R=o.model?o.model(K.SEE):K.R,r=o.check(K.SEE,R,K.LOG),ok=r===true;p.className="kgr lsRes "+(ok?"ok":"no");p.innerHTML=ok?(typeof o.ok==="function"?o.ok(K.SEE,R):o.ok):(r||o.no||"Not yet.");return ok};
+K.goalBar=(o,done)=>{const b=document.getElementById("lsGoal");if(!b)return;b.hidden=false;b.innerHTML=`<div class="lsGoalT"><b>Goal: ${o.t}</b><p>${o.intro}</p></div><div class="btns"><button class="btn blue kgc">Check</button><button class="btn" data-ltab="try">Back to Try it</button></div><p class="kgr" aria-live="polite"></p>`;
+ b.querySelector(".kgc").addEventListener("click",()=>done(K.goalRun(o,b.querySelector(".kgr"))))};
+K.goal=o=>({t:o.t,intro:o.intro,goal:o,mount(el,done){el.innerHTML=`<div class="btns"><button class="btn blue kgs" data-ltab="see">Do it in See it</button><button class="btn kgo">Check</button></div><p class="kgr" aria-live="polite"></p>`;
+ const p=el.querySelector(".kgr");let begun=!o.start;el.querySelector(".kgs").addEventListener("click",()=>{if(o.start){begun=true;if(K.SEE)K.seeSet(o.start);else K.START=o.start}K.goalBar(o,ok=>{done(ok);if(ok){const q=document.querySelector("#lsGoal .kgr");p.className=q.className;p.innerHTML=q.innerHTML}})});
+ el.querySelector(".kgo").addEventListener("click",()=>{if(!begun){p.className="kgr lsRes no";p.textContent="Press Do it in See it first. It sets up the starting point.";return}done(K.goalRun(o,p))})}});
+/* practice with new numbers every time. o: {t, intro, need (right in a row, default 3), make()=>({q, unit, ans, tol, neg | opts:[..], ans:index, reads:[[l,v]], draw, vb, why})} */
+K.drill=o=>({t:o.t,intro:o.intro,mount(el,done){const need=o.need||3;let run=0,won=false,Q=null,shut=false;this.now=()=>Q;
+ el.innerHTML=`<div class="lsDrill"><div class="drawing" hidden><div class="scroller"><svg role="img" aria-label="Drawing for this question"></svg></div></div><div class="drB"><div class="reads lsReads drR" hidden></div><div class="drQ"></div><form class="drA"></form><p class="drRes" aria-live="polite"></p><p class="note drN"></p></div></div>`;
+ const q=c=>el.querySelector(c);const tally=()=>{q(".drN").textContent=won?`Done. Keep going if you want more practice (${run} right in a row).`:`${run} of ${need} right in a row`};
+ const next=()=>{Q=o.make();shut=false;const d=q(".drawing");d.hidden=!Q.draw;if(Q.draw){const v=q("svg");v.setAttribute("viewBox",Q.vb||"0 0 720 380");v.innerHTML=Q.draw;K.legible(v)}
+  q(".drR").hidden=!Q.reads;if(Q.reads)q(".drR").innerHTML=K.reads(Q.reads);q(".drQ").innerHTML=Q.q;q(".drRes").className="drRes";q(".drRes").textContent="";
+  q(".drA").innerHTML=Q.opts?Q.opts.map((t,i)=>`<button type="button" class="btn drO" data-i="${i}">${t}</button>`).join(""):`<label class="phIn drIn"><input type="text" ${Q.neg?"":'inputmode="decimal"'} autocomplete="off" aria-label="Your answer"><em>${Q.unit||""}</em></label><button class="btn blue drC">Check</button>`;tally()};
+ const judge=(ok,said)=>{if(shut)return;shut=true;run=ok?run+1:0;const r=q(".drRes");r.className="drRes lsRes "+(ok?"ok":"no");r.innerHTML=(ok?"Right. ":said)+Q.why;
+  const c=q(".drC");if(c)c.remove();el.querySelectorAll(".drO").forEach(b=>{b.disabled=true;if(+b.dataset.i===Q.ans)b.classList.add("on")});const n=document.createElement("button");n.type="button";n.className="btn blue drX";n.textContent="Next one";q(".drA").append(n);
+  if(run>=need&&!won){won=true;done(true)}tally();n.focus({preventScroll:true})};
+ q(".drA").addEventListener("submit",e=>{e.preventDefault();if(shut)return;const v=parseFloat(q("input").value.replace(/[^\d.\-]/g,""));if(!isFinite(v)){q(".drRes").className="drRes";q(".drRes").textContent="Type a number first.";return}judge(Math.abs(v-Q.ans)<=Q.tol+1e-9,"Not quite. ")});
+ q(".drA").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.classList.contains("drX")){next();const i=q(".drIn input");if(i&&matchMedia("(pointer:fine)").matches)i.focus({preventScroll:true})}else if(b.classList.contains("drO"))judge(+b.dataset.i===Q.ans,"No. ")});
+ next()}});
+K.rnd=(a,b,st=1)=>+(a+Math.round(Math.random()*(b-a)/st)*st).toFixed(4);K.pick=a=>a[Math.floor(Math.random()*a.length)];
+/* put the steps in order by tapping them. o: {t, intro, items:[text in the right order, ...], why (shown at the end)} */
+K.order=o=>({t:o.t,intro:o.intro,items:o.items,mount(el,done){let i,miss;const go=()=>{i=0;miss=0;const mix=o.items.map((x,k)=>k);do{mix.sort(()=>Math.random()-.5)}while(mix.length>2&&mix[0]===0);
+  el.innerHTML=`<div class="lsOrd"><div><p class="lsStepNo">In order</p><ol class="ordL"></ol></div><div><p class="lsStepNo ordN">Tap what happens first</p><div class="ordP">${mix.map(k=>`<button type="button" class="btn ordB" data-k="${k}">${o.items[k]}</button>`).join("")}</div><p class="ordR" aria-live="polite"></p></div></div>`};
+ el.addEventListener("click",e=>{if(e.target.closest(".ordAgain"))return go();const b=e.target.closest(".ordB");if(!b)return;const k=+b.dataset.k,r=el.querySelector(".ordR");
+  if(o.items[k]!==o.items[i]){miss++;r.className="ordR lsRes no";r.textContent="Not yet. Something has to happen before that.";return}
+  el.querySelector(".ordL").insertAdjacentHTML("beforeend",`<li>${o.items[k]}</li>`);b.remove();i++;r.className="ordR";r.textContent="";el.querySelector(".ordN").textContent=i<o.items.length?"What happens next?":"Done";
+  if(i===o.items.length){r.className="ordR lsRes ok";r.innerHTML=(miss?`${miss} wrong tap${miss>1?"s":""}. `:"No wrong taps. ")+(o.why||"")+` <button type="button" class="btn sm ordAgain">Go again</button>`;done(true)}});go()}});
+/* tap the right spot on a drawing. o: {t, intro, vb, draw(), spots:[[key, name, x, y, w, h], ...] (later ones lie on top), asks:[[question, key, why], ...]} */
+K.tap=o=>({t:o.t,intro:o.intro,asks:o.asks,mount(el,done){let i=0,first=0,clean=true;
+ el.innerHTML=`<div class="lsCase"><div class="drawing"><div class="scroller"><svg viewBox="${o.vb||"0 0 720 380"}" role="group" aria-label="Drawing with spots to tap">${o.draw()}${o.spots.map((s,n)=>`<rect class="tapS" data-t="${s[0]}" x="${s[2]}" y="${s[3]}" width="${s[4]}" height="${s[5]}" rx="8" tabindex="0" role="button" aria-label="Spot ${n+1}"/>`).join("")}</svg></div></div><div class="tapB"><p class="lsStepNo tapN"></p><p class="tapQ"></p><p class="tapR" aria-live="polite"></p></div></div>`;
+ const q=c=>el.querySelector(c),nm=k=>o.spots.find(s=>s[0]===k)[1];K.legible(q("svg"));
+ const ask=()=>{const n=o.asks.length;q(".tapN").textContent=i<n?`${i+1} of ${n}`:"Done";q(".tapQ").innerHTML=i<n?o.asks[i][0]:`${first} of ${n} on the first tap. <button class="btn tapAgain">Go again</button>`};
+ const hit=k=>{if(i>=o.asks.length)return;const [,want,why]=o.asks[i],ok=k===want,r=q(".tapR");el.querySelectorAll(".tapS").forEach(s=>{s.classList.toggle("ok",ok&&s.dataset.t===want);s.classList.toggle("no",!ok&&s.dataset.t===k)});
+  r.className="tapR lsRes "+(ok?"ok":"no");r.innerHTML=ok?`Right: ${why}`:`That's the ${nm(k)}. Try again.`;if(!ok){clean=false;return}if(clean)first++;clean=true;i++;ask();if(i===o.asks.length)done(true)};
+ el.addEventListener("click",e=>{const s=e.target.closest(".tapS");if(s)hit(s.dataset.t);if(e.target.closest(".tapAgain")){i=0;first=0;clean=true;q(".tapR").className="tapR";q(".tapR").textContent="";el.querySelectorAll(".tapS").forEach(s=>s.classList.remove("ok","no"));ask()}});
+ el.addEventListener("keydown",e=>{const s=e.target.closest(".tapS");if(s&&(e.key==="Enter"||e.key===" ")){e.preventDefault();hit(s.dataset.t)}});ask()}});
+/* a service call: a fixed machine state to diagnose. o: {t,intro,state, model, draw, reads, slider:[k,label,min,max,step,fmt], hist:{vals,lbls,title,max,unit}, actions:[[label,(R,S)=>html]], causes:[[k,label]], ans, why, hint, prove:[action numbers]}
+ prove: naming the right cause only counts once one of these checks has been made. why and hint can be functions of (R,S).
+ S.did[n] is set once action n has been pressed, so draw and reads can show a reading only after it has been taken. */
+K.caseTask=o=>({t:o.t,intro:o.intro,ans:o.ans,prove:o.prove,mount(el,done){const S={...o.state};const id=K.uid("c");
  el.innerHTML=`<div class="lsCase"><div class="drawing"><div class="scroller"><svg class="caseSvg" viewBox="${o.vb||"0 0 720 380"}" role="img" aria-label="The machine on this service call"></svg></div></div>
   <div><div class="reads lsReads caseReads"></div>${o.slider?`<div class="row"><label for="${id}s">${o.slider[1]}</label><output class="caseLo"></output><input type="range" id="${id}s" class="caseLoad" min="${o.slider[2]}" max="${o.slider[3]}" step="${o.slider[4]}"></div>`:""}
   ${o.hist?`<div class="caseHist"></div>`:""}${o.actions?`<div class="btns">${o.actions.map((a,i)=>`<button class="btn caseAct" data-a="${i}">${a[0]}</button>`).join("")}</div><div class="caseActR"></div>`:""}
   <label class="lsPick">What's causing it? <select class="casePick"><option value="">Choose...</option>${o.causes.map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select></label>
   <div class="btns"><button class="btn blue caseCheck">Check</button></div><p class="caseRes"></p></div></div>`;
- const q=c=>el.querySelector(c);const done1={};
- const upd=()=>{const R=o.model(S);q(".caseSvg").innerHTML=o.draw(R,S);K.legible(q(".caseSvg"));q(".caseReads").innerHTML=K.reads(o.reads(R,S));
+ const q=c=>el.querySelector(c);const done1={};S.did=done1;
+ const upd=()=>{const R=o.model(S);q(".caseSvg").innerHTML=o.draw(R,S);K.legible(q(".caseSvg"));q(".caseReads").innerHTML=K.reads(o.reads(R,S).filter(Boolean));
   if(o.slider){q(".caseLo").textContent=o.slider[5]?o.slider[5](S[o.slider[0]]):S[o.slider[0]];q(".caseLoad").value=S[o.slider[0]]}
-  if(o.actions)q(".caseActR").innerHTML=Object.keys(done1).map(i=>`<p class="note" style="color:var(--ink)">${o.actions[i][1](R,S)}</p>`).join("")};
+  if(o.actions)q(".caseActR").innerHTML=Object.keys(done1).map(i=>`<p class="caseA"><b>${o.actions[i][0]}:</b> ${o.actions[i][1](R,S)}</p>`).join("")};
  if(o.hist)q(".caseHist").innerHTML=K.hist(o.hist);
  if(o.slider)q(".caseLoad").addEventListener("input",e=>{S[o.slider[0]]=+e.target.value;upd()});
- el.querySelectorAll(".caseAct").forEach(b=>b.addEventListener("click",()=>{done1[b.dataset.a]=1;upd()}));
- q(".caseCheck").addEventListener("click",()=>{const v=q(".casePick").value;const r=q(".caseRes");if(!v){r.className="caseRes";r.textContent="Pick a cause first.";return}const ok=v===o.ans;r.className="caseRes lsRes "+(ok?"ok":"no");r.innerHTML=(ok?"Right. "+o.why:"Not this one. "+o.hint);done(ok)});
+ el.querySelectorAll(".caseAct").forEach(b=>b.addEventListener("click",()=>{done1[b.dataset.a]=1;b.setAttribute("aria-pressed","true");upd()}));
+ q(".caseCheck").addEventListener("click",()=>{const v=q(".casePick").value;const r=q(".caseRes");if(!v){r.className="caseRes";r.textContent="Pick a cause first.";return}const ok=v===o.ans,say=x=>typeof x==="function"?x(o.model(S),S):x;
+  if(ok&&o.prove&&!o.prove.some(i=>done1[i])){r.className="caseRes lsRes mid";r.innerHTML="You may be right, but nothing you've checked proves it yet. Make the check that would settle it, then press Check again.";return}
+  r.className="caseRes lsRes "+(ok?"ok":"no");r.innerHTML=ok?"Right. "+say(o.why):"Not this one. "+say(o.hint);done(ok)});
  upd()}});
 K.hist=h=>{const W=460,H=140,mx=h.max||Math.ceil(Math.max(...h.vals)*1.25),X=i=>44+i*(W-64)/(h.vals.length-1),Y=a=>H-24-a/mx*(H-56);const st=mx/4;
  let s=`<svg viewBox="0 0 ${W} ${H}" class="lsHist" role="img" aria-label="Log history">${K.lbl(8,14,h.title,{a:"start"})}`;
@@ -1502,7 +1685,9 @@ RF.dot=(G,h,P,t,o={})=>`<circle cx="${G.X(h)}" cy="${G.Y(P)}" r="${o.r||7}" fill
    pushes condensing temperature up
  - metering: piston flow = C x sqrt(dP), more with subcooled liquid, much less with flash gas; a TXV holds its
    superheat setting until it runs out of opening
- - charge: the refrigerant in the condenser, liquid line and evaporator must add up to the charge in the system. */
+ - charge: the refrigerant in the condenser, liquid line and evaporator must add up to the charge in the system
+ - air in the system: it adds its own pressure on top of the refrigerant's, so the gauge converts to a condensing temperature
+   that is too high. The liquid still leaves at its true temperature, so the subcooling worked out from the gauge reads high. */
 const REF={};
 REF.N="R-410A";
 const rfE=(T,k)=>RF.at(REF.N,T,k);
@@ -1512,16 +1697,16 @@ REF.DES={tout:95,wb:63,db:75,air:100,charge:100,meter:"piston",fault:"none",txvS
 /* target superheat for a fixed orifice (piston): ((3 x indoor WB) - 80 - outdoor DB) / 2 */
 REF.tsh=(wb,db)=>(3*wb-80-db)/2;
 REF.K={VD:232,UAC:2700,NS:3,NC:6,LC:16,LE:5,LL:1.6,LO:1.0,EX:0.3};
-REF.F={none:{},dirtyCond:{uac:0.5},restr:{cap:0.35,dropSC:1},bulbLost:{cap:0.22},bulbLoose:{txvSH:1},ncg:{ncg:14},weakComp:{vd:0.72,eff:0.5},dirtyEvap:{ua:0.6}};
+REF.F={none:{},dirtyCond:{uac:0.5},restr:{cap:0.42,dropSC:1},bulbLost:{cap:0.22},bulbLoose:{txvSH:1},ncg:{ncg:14},weakComp:{vd:0.72,eff:0.5},dirtyEvap:{ua:0.6}};
 REF.FN=[["none","No fault"],["dirtyCond","Dirty condenser coil"],["restr","Restricted liquid line / plugged drier"],["bulbLost","TXV power head lost its charge"],["bulbLoose","TXV bulb loose on the suction line"],["ncg","Air in the system (non-condensables)"],["weakComp","Worn compressor"],["dirtyEvap","Dirty evaporator coil"]];
 /* the solve. o: {tout, wb, db, air (%), charge (%), meter, fault, txvSH} */
 REF.inner=(o,z,C)=>{const {VD,UAC,NS,NC,LC,LE,LL,LO,EX}=REF.K,f=REF.F[o.fault]||{},af=o.air/100,mair=4.5*1200*af,epsF=1-Math.exp(-1.45*Math.pow(af,-0.4)*(f.ua||1));
- const fSC=Math.max(0,z),x=Math.max(0,-z),uac=UAC*(f.uac||1),vd=VD*(f.vd||1),eff=f.eff||0.7,hw=REF.hs(o.wb);
+ const ng=f.ncg||0,fSC=Math.max(0,z),x=Math.max(0,-z),uac=UAC*(f.uac||1),vd=VD*(f.vd||1),eff=f.eff||0.7,hw=REF.hs(o.wb);
  const txv=o.meter==="txv",shSet=f.txvSH??o.txvSH??10;
  let Tc=o.tout+20,Te=40,SH=8,SC=8,mm=0,mc=0,flood=0,fSH=0.1,starve=false,h5=0,cyc=null;
  const v1=(Te,sh)=>RF.vap(REF.N,rfE(Te,"Pd"),Te+sh,"v");
  for(let it=0;it<30;it++){
-  SC=(Tc-o.tout)*(1-Math.exp(-NC*fSC));const Pd=rfE(Tc,"Pd"),Tcb=RF.Tsat(REF.N,Pd,"Pb");
+  SC=(Tc-ng-o.tout)*(1-Math.exp(-NC*(f.uac||1)*fSC))+ng;const Pd=rfE(Tc,"Pd"),Tcb=RF.Tsat(REF.N,Pd,"Pb");
   const Tliq=Tcb-SC;h5=x>0?rfE(Tcb,"hf")+x*(rfE(Tc,"hg")-rfE(Tcb,"hf")):rfE(Tliq,"hf");
   const Qfull=Te=>mair*epsF*Math.max(hw-REF.hs(Te+3),0.245*(o.db-Te-3),0);
   const meter=(Te,Cx)=>Cx*Math.pow(Math.max(5,Pd-rfE(Te,"Pd")),EX)*(1+0.012*SC-(f.dropSC?0.012*SC:0))/(1+15*x);
@@ -1537,8 +1722,8 @@ REF.inner=(o,z,C)=>{const {VD,UAC,NS,NC,LC,LE,LL,LO,EX}=REF.K,f=REF.F[o.fault]||
   else r=solveP(C.pis*(f.cap?Math.max(0.5,f.cap*1.6):1));
   Te+= (r.Te-Te)*(it?0.6:1);SH=r.sh;fSH=r.fs;mm=r.mm;flood=r.flood;
   cyc=RF.cycle(REF.N,{Te,Tc,sh:SH,sc:Math.max(0,SC),eff});mc=comp(Te,SH);
-  const h2=cyc.h2,Qc=mc*(h2-h5)+(flood>0?0:0);const TcN=o.tout+Qc/(uac*Math.max(0.08,1-fSC))+(f.ncg||0);Tc+=(Math.min(RF.Tmax(REF.N)-3,TcN)-Tc)*0.6}
- const mass=LC*(fSC+0.3*(1-fSC)*(1-Math.min(1,3*x)))+LE*(0.25*(1-fSH)+0.2*Math.min(1,flood))+LL*(1-x)/(1+20*x)+LO;
+  const h2=cyc.h2,Qc=mc*(h2-h5)+(flood>0?0:0);const TcN=o.tout+Qc/(uac*Math.max(0.08,1-fSC))+ng;Tc+=(Math.min(RF.Tmax(REF.N)-3,TcN)-Tc)*0.6}
+ const mass=LC*(fSC+0.3*(1-fSC)*(1-Math.min(1,3*x)))+LE*(0.25*(1-fSH)+0.2*Math.min(1,flood))+LL*(f.dropSC?0.35:1)*(1-x)/(1+20*x)+LO;
  const c=cyc;
  return {Te,Tc,SH,SC:Math.max(0,SC),fSC,fSH,x,mm,mdot:mc,flood,starve,mass,cy:c,Ps:c.Ps,Pd:c.Pd,T2:c.T2,h5,Q:mc*(rfE(Te,"hg")-h5),W:mc*c.HOC};
 };
@@ -1569,6 +1754,7 @@ REF.defs=()=>`<defs><linearGradient id="rfCab" x1="0" y1="0" x2="0" y2="1"><stop
  <linearGradient id="rfShell" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c2023"/><stop offset=".4" stop-color="#4d565c"/><stop offset="1" stop-color="#15181a"/></linearGradient>
  <linearGradient id="rfBrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecc870"/><stop offset=".5" stop-color="#c79a33"/><stop offset="1" stop-color="#8c6a1c"/></linearGradient>
  <linearGradient id="rfBrassV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8c6a1c"/><stop offset=".45" stop-color="#ecc870"/><stop offset="1" stop-color="#8c6a1c"/></linearGradient>
+ <linearGradient id="rfDrier" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b8f9c"/><stop offset=".35" stop-color="#4f86b4"/><stop offset="1" stop-color="#1f3f5c"/></linearGradient>
  <linearGradient id="rfSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4c555b"/><stop offset=".45" stop-color="#a4adb3"/><stop offset="1" stop-color="#3d454a"/></linearGradient>
  <pattern id="rfFins" width="3" height="10" patternUnits="userSpaceOnUse"><rect width="3" height="10" fill="#a9b2b8"/><rect width="1.1" height="10" fill="#eef2f4"/></pattern>
  <pattern id="rfFinsH" width="10" height="3" patternUnits="userSpaceOnUse"><rect width="10" height="3" fill="#a9b2b8"/><rect width="10" height="1.1" fill="#eef2f4"/></pattern>
@@ -1592,9 +1778,9 @@ REF.manifold=(x,y,v,o={})=>{const w=o.w||260,h=o.h||132,cL=x+w*0.27,cR=x+w*0.73;
  <rect x="${x+12}" y="${y+12}" width="${w/2-14}" height="5" fill="#2f6fd6"/><rect x="${x+w/2+2}" y="${y+12}" width="${w/2-14}" height="5" fill="#c0392b"/><path d="M${x+w/2} ${y+18} V${y+h-14}" stroke="#3a4247"/>
  <text x="${cL}" y="${y+44}" class="lsLcd" style="font-size:21px">${K.f0(v.ps)}<tspan style="font-size:11px"> psig</tspan></text><text x="${cR}" y="${y+44}" class="lsLcd" style="font-size:21px">${K.f0(v.pd)}<tspan style="font-size:11px"> psig</tspan></text>
  <text x="${cL}" y="${y+64}" class="lsLcd" style="font-size:12px;fill:#9fd8b8">evap sat ${K.f1(v.Te)}°F</text><text x="${cR}" y="${y+64}" class="lsLcd" style="font-size:12px;fill:#9fd8b8">cond sat ${K.f1(v.Tc)}°F</text>
- <text x="${cL}" y="${y+82}" class="lsLcd" style="font-size:12px;fill:#9fd8b8">suction ${K.f1(v.st)}°F</text><text x="${cR}" y="${y+82}" class="lsLcd" style="font-size:12px;fill:#9fd8b8">liquid ${K.f1(v.lt)}°F</text>
+ <text x="${cL}" y="${y+82}" class="lsLcd" style="font-size:12px;fill:#9fd8b8">suction ${v.st==null?"--":K.f1(v.st)+"°F"}</text><text x="${cR}" y="${y+82}" class="lsLcd" style="font-size:12px;fill:#9fd8b8">liquid ${v.lt==null?"--":K.f1(v.lt)+"°F"}</text>
  <text x="${cL}" y="${y+108}" class="lsLcd" style="font-size:16px;fill:${o.shc||"#7CFFB2"}">SH ${sh}</text><text x="${cR}" y="${y+108}" class="lsLcd" style="font-size:16px;fill:${o.scc||"#7CFFB2"}">SC ${sc}</text>`};
-/* the whole split system, viewBox 0 0 900 500. r from REF.solve. o: {labels, hi:"sh"|"sc"|"meter"|..., off} */
+/* the whole split system, viewBox 0 0 900 500. r from REF.solve. o: {labels, hi:"sh"|"sc", tags:false = no trouble labels, noSH / noSC = that pipe clamp isn't on yet} */
 REF.VB="0 0 900 500";
 REF.scene=(r,o={})=>REF.uniq(REF.scene0(r,o));
 REF.scene0=(r,o={})=>{const C=REF.COL,S=r.o,txv=S.meter==="txv",lab=o.labels!==false;let s=REF.defs();
@@ -1623,6 +1809,8 @@ REF.scene0=(r,o={})=>{const C=REF.COL,S=r.o,txv=S.meter==="txv",lab=o.labels!==f
  const sucCol=r.flood>0.005?C.mix:C.suc,liqCol=r.x>0.002?"#e9a35c":C.liq;
  s+=REF.pipe(liq,liqCol,5)+REF.pipe(suc,sucCol,7,{ins:true});
  if(r.x>0.002)s+=`<path d="M505 300 V430" stroke="#fff" stroke-width="3" stroke-dasharray="2 9" opacity=".9" fill="none"/>`;
+  // filter drier on the liquid line: the outlet end sweats when it's plugged
+ const plug=S.fault==="restr";s+=`<g><rect x="384" y="272" width="62" height="28" rx="12" fill="url(#rfDrier)" stroke="#2c3337" stroke-width="1.2"/><path d="M396 273 V299 M434 273 V299" stroke="#2c3337" stroke-opacity=".45"/><path d="M426 286 H404 M410 281 L404 286 L410 291" stroke="#fff" stroke-width="2" fill="none"/>${plug?[[388,303],[393,308],[401,303],[386,296],[397,300],[378,293],[371,294],[364,292]].map(([x,y],i)=>`<path d="M${x} ${y} q-2.6 5 0 6.4 q2.6 -1.4 0 -6.4 Z" fill="#5aa7e8" stroke="#2c6da8" stroke-width=".5"/>`).join("")+`<path d="M388 274 Q383 286 389 298" stroke="#dff1ff" stroke-width="4" fill="none" opacity=".9"/>`:""}</g>`;
  s+=REF.meterSVG(MX,MY,txv);
  if(txv){s+=`<path d="M${MX} ${MY-24} C${MX} ${MY-60} 300 230 300 196" stroke="#8a5a2a" stroke-width="1.6" fill="none"/><rect x="290" y="184" width="22" height="12" rx="5" fill="url(#rfBrass)" stroke="#5e400e"/>`}
  // outdoor unit
@@ -1643,11 +1831,11 @@ REF.scene0=(r,o={})=>{const C=REF.COL,S=r.o,txv=S.meter==="txv",lab=o.labels!==f
  s+=`<path d="M640 150 C640 260 540 300 568 394" stroke="#2f6fd6" stroke-width="4" fill="none"/><path d="M840 150 V194 Q840 204 830 204 H562 Q552 204 552 214 V412 Q552 425 562 425" stroke="#c0392b" stroke-width="4" fill="none"/>`;
  s+=`<path d="M690 150 C690 250 530 260 530 320 M790 150 C790 240 505 250 505 360" stroke="#222" stroke-width="1.2" fill="none"/>`;
  for(let i=0;i<3;i++)s+=K.arrow(`M${640+i*60} 212 V178`,K.tcol(Math.min(130,S.tout+16)),2.4);
- s+=REF.manifold(610,18,{ps:r.psS,Te:r.Te,st:r.suctT,sh:r.SH,pd:r.psD,Tc:RF.Tsat(REF.N,r.Pd,"Pb"),lt:r.liqT,sc:r.SC},{shc:o.hi==="sh"?"#ffd36b":null,scc:o.hi==="sc"?"#ffd36b":null});
- if(lab){s+=`<path d="M100 252 L168 290 M338 328 L${MX+16} ${MY}" stroke="var(--muted)" stroke-width="1.2"/>`+K.lbl(14,250,"EVAPORATOR",{size:13,a:"start"})+K.lbl(342,334,txv?"TXV":"PISTON",{size:13,a:"start",fill:"#8c6a1c"})+K.lbl(688,446,"CONDENSER COIL",{size:12})+K.lbl(330,182,"SUCTION LINE",{size:12,a:"start"})+K.lbl(330,280,"LIQUID LINE",{size:12,a:"start"});
+ s+=REF.manifold(610,18,{ps:r.psS,Te:r.Te,st:o.noSH?null:r.suctT,sh:o.noSH?null:r.SH,pd:r.psD,Tc:RF.Tsat(REF.N,r.Pd,"Pb"),lt:o.noSC?null:r.liqT,sc:o.noSC?null:r.SC},{shc:o.hi==="sh"?"#ffd36b":null,scc:o.hi==="sc"?"#ffd36b":null});
+ if(lab){s+=`<path d="M100 252 L168 290 M338 342 L${MX+16} ${MY+2}" stroke="var(--muted)" stroke-width="1.2"/>`+K.lbl(14,250,"EVAPORATOR",{size:13,a:"start"})+K.lbl(342,348,txv?"TXV":"PISTON",{size:13,a:"start",fill:"#8c6a1c"})+K.lbl(688,446,"CONDENSER COIL",{size:12})+K.lbl(336,176,"SUCTION LINE",{size:12,a:"start"})+K.lbl(336,266,"LIQUID LINE",{size:12,a:"start"})+K.lbl(415,316,"FILTER DRIER",{size:12});
   if(txv)s+=K.lbl(318,214,"BULB",{size:12,a:"start",fill:"#8c6a1c"})}
- if(r.flood>0.005)s+=K.tag(300,240,"LIQUID FLOODBACK",{fill:"var(--bad)",w:170});
- if(r.x>0.002)s+=K.tag(360,244,"FLASH GAS IN LIQUID LINE",{fill:"var(--bad)",w:220});
+ if(o.tags!==false&&r.flood>0.005)s+=K.tag(300,240,"LIQUID FLOODBACK",{fill:"var(--bad)",w:170});
+ if(o.tags!==false&&r.x>0.002)s+=K.tag(388,241,"FLASH GAS IN LIQUID LINE",{fill:"var(--bad)",w:200});
  return s};
 /* the 4-part loop as a clean diagram, viewBox 720 x 380. o: {r (REF.solve result), hi: "evap"|"comp"|"cond"|"meter"|null, vals, sides} */
 REF.loop=(o={})=>REF.uniq(REF.loop0(o));
@@ -1679,8 +1867,8 @@ REF.gauge=(cx,cy,R,col,P,o={})=>{const n=o.n||REF.N,mx=o.max||800,ang=p=>(-135+2
  let s=`<circle cx="${cx}" cy="${cy+4}" r="${R+8}" fill="#000" opacity=".15"/><circle cx="${cx}" cy="${cy}" r="${R+7}" fill="${col}" stroke="#111"/><circle cx="${cx}" cy="${cy}" r="${R+3}" fill="url(#rfSteel)"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#fbfbf8" stroke="#888"/>`;
  const step=o.step||mx/8;for(let p=0;p<=mx+0.1;p+=step/5){const a=ang(p),maj=Math.abs(p/step-Math.round(p/step))<1e-6,[x1,y1]=pt(a,R-2),[x2,y2]=pt(a,R-(maj?11:6));s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="${maj?1.4:.7}"/>`;
   if(maj){const [tx,ty]=pt(a,R-22);s+=`<text x="${tx}" y="${(+ty+4).toFixed(1)}" class="lsGn" style="font-size:${R>60?11:9}px">${Math.round(p)}</text>`}}
- let lastP=-1e9;(o.temps||[]).forEach(T=>{const p=RF.at(n,T,o.k||"Pd")-14.7;if(p<0||p>mx||p-lastP<mx/13)return;lastP=p;const a=ang(p),[x1,y1]=pt(a,R*0.55),[x2,y2]=pt(a,R*0.62),[tx,ty]=pt(a,R*0.44);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c06a2a" stroke-width="1.2"/><text x="${tx}" y="${(+ty+3).toFixed(1)}" class="lsGn" style="font-size:${R>60?10:8}px;fill:#c06a2a">${T}°</text>`});
- const a=ang(P),[nx,ny]=pt(a,R-8);s+=`<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#c0281c" stroke-width="2.4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5" fill="#333"/>`;
+ const box=[];let nums="";(o.temps||[]).forEach(T=>{const p=RF.at(n,T,o.k||"Pd")-14.7;if(p<0||p>mx)return;const a=ang(p),[x1,y1]=pt(a,R*0.55),[x2,y2]=pt(a,R*0.62),[tx,ty]=pt(a,R*0.44),fs=R>60?10:8,bw=fs*(String(T).length*0.6+0.5);if(box.some(([bx,by,w])=>Math.abs(bx-tx)<(w+bw)/2+1&&Math.abs(by-ty)<fs+1))return;box.push([+tx,+ty,bw]);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c06a2a" stroke-width="1.2"/>`;nums+=`<text x="${tx}" y="${(+ty+3).toFixed(1)}" class="lsGn" style="font-size:${R>60?10:8}px;fill:#a4551c;paint-order:stroke;stroke:#fbfbf8;stroke-width:3px">${T}°</text>`});
+ const a=ang(P),[nx,ny]=pt(a,R-8);s+=`<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#c0281c" stroke-width="2.4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5" fill="#333"/>`+nums;
  if(o.title)s+=`<text x="${cx}" y="${cy+R*0.42}" class="lsGn" style="font-size:${R>60?11:9}px">${o.title}</text>`;
  if(o.unit!==false)s+=`<text x="${cx}" y="${cy+R*0.62}" class="lsGn" style="font-size:${R>60?10:8}px">psig · °F ${n}</text>`;return s};
 /* one coil slab with its tube in zones. o: {x,y,w,h,kind:"evap"|"cond",f (superheat or subcooling share of the tube), rows, air:true} */
@@ -1691,45 +1879,120 @@ REF.slab=o=>{const C=REF.COL,{x,y,w,h}=o,rows=o.rows||7,ev=o.kind==="evap";let s
  if(o.air!==false)for(let i=0;i<4;i++){const ax=x+w*(0.2+i*0.2);s+=ev?K.arrow(`M${ax} ${y-30} V${y-6}`,"#d9824a",2.2)+K.arrow(`M${ax} ${y+h+6} V${y+h+30}`,C.air,2.2):K.arrow(`M${ax} ${y+h+30} V${y+h+6}`,C.air,2.2)+K.arrow(`M${ax} ${y-6} V${y-30}`,"#d9824a",2.2)}
  return s};
 
+/* ============ Refrigeration lesson art: cut-open metering devices, small coils, PT tables ============
+ Everything is drawn around its own origin and placed with a transform. Gradient ids start with rf so REF.uniq can rename them. */
+const RA={};
+RA.defs=()=>REF.defs()+TXVA.defs+`<defs>
+ <linearGradient id="rfBodyH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a681e"/><stop offset=".25" stop-color="#ecca72"/><stop offset=".6" stop-color="#cda03a"/><stop offset="1" stop-color="#6f5014"/></linearGradient>
+ <linearGradient id="rfDark" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#17191b"/><stop offset=".4" stop-color="#596369"/><stop offset="1" stop-color="#131516"/></linearGradient>
+ <linearGradient id="rfCyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f958b"/><stop offset=".3" stop-color="#dde1d6"/><stop offset=".7" stop-color="#b9beb2"/><stop offset="1" stop-color="#7d8379"/></linearGradient>
+</defs>`;
+RA.tube=TXVA.tube;RA.bub=TXVA.bub;RA.txv=TXVA.valve;RA.bulb=TXVA.bulb;
+RA.at=(x,y,k,g)=>`<g transform="translate(${x} ${y}) scale(${k})">${g}</g>`;
+/* piston in a distributor, cut open. o: {rev: true = heat pump flow reversed, so the piston is off its seat and refrigerant goes round it} */
+RA.piston=(o={})=>{const C=REF.COL,r=o.rev,L=r?C.liq:C.liq,px=r?-26:14;let s="";
+ s+=RA.tube(-250,-120,0,13,C.liq);
+ // feeder tubes to the coil
+ [-54,-19,19,54].forEach((y,i)=>{const e=[-88,-30,30,88][i],d=`M112 ${y*0.42} C150 ${y*0.6} 170 ${e} 250 ${e}`;s+=`<path d="${d}" stroke="#7d3f1c" stroke-width="13" fill="none"/><path d="${d}" stroke="#d98f58" stroke-width="9.5" fill="none"/><path d="${d}" stroke="${r?C.liq:C.mix}" stroke-width="6" fill="none"/>`;if(!r)s+=`<path d="${d}" stroke="#eaf3ff" stroke-width="2.6" stroke-dasharray="1 9" stroke-linecap="round" fill="none"/>`});
+ // body: straight barrel, then the distributor cone
+ s+=`<path d="M-96 -40 H52 L118 -56 Q124 -56 124 -48 V48 Q124 56 118 56 L52 40 H-96 Z" fill="url(#rfBodyH)" stroke="#5e400e" stroke-width="1.6"/><path d="M-90 -33 H50 L116 -49 V49 L50 33 H-90 Z" fill="url(#rfCut)"/>`;
+ // cavities: piston barrel, expansion cone
+ s+=`<path d="M-120 -13 H-90 V-22 H44 V22 H-90 V13 H-120 Z" fill="${C.liq}"/><path d="M${r?44:44} -22 L112 -36 V36 L44 22 Z" fill="${r?C.liq:"#7fb0ee"}"/>`;
+ // seat ring at the coil end
+ s+=`<path d="M40 -22 H48 V-9 H40 Z M40 9 H48 V22 H40 Z" fill="url(#rfBody)" stroke="#5e400e" stroke-width=".8"/>`;
+ // the piston: fluted slug with a cone nose, a drilled hole through the middle
+ s+=`<g transform="translate(${px} 0)"><path d="M-44 -14 H14 L26 -8 V8 L14 14 H-44 Z" fill="url(#rfBodyH)" stroke="#5e400e" stroke-width="1.2"/><path d="M-36 -14 V14 M-28 -14 V14" stroke="#8a681e"/><rect x="-44" y="-2.6" width="70" height="5.2" fill="${r?C.liq:"#3a2a10"}"/>${r?"":`<rect x="-44" y="-2" width="40" height="4" fill="${C.liq}"/><rect x="-4" y="-2" width="30" height="4" fill="#9aa8c8"/>`}<text x="-10" y="-5" class="lsGn" style="font-size:8px;fill:#4a3508">59</text></g>`;
+ if(!r)s+=`<path d="M41 0 L108 -22 V22 Z" fill="#dcebfd" opacity=".85"/>`+RA.bub([[58,0],[70,-8],[74,7],[88,-15],[90,3],[92,17],[104,-5],[106,14],[104,-24],[106,28]],2.6);
+ else s+=[[-17],[17]].map(([y])=>K.arrow(`M36 ${y} H-74`,"#fff",2)).join("");
+ // flare nut on the liquid side
+ s+=`<path d="M-136 -34 L-96 -42 V42 L-136 34 Z" fill="url(#rfBodyH)" stroke="#5e400e" stroke-width="1.4"/><path d="M-134 -13 L-97 -16 M-134 13 L-97 16" stroke="#7a5a18" stroke-width="1.4"/>`;
+ return s};
+/* electronic expansion valve cut open. steps 0..480 */
+RA.eev=(o={})=>{const C=REF.COL,f=Math.max(0,Math.min(1,(o.steps??214)/(o.max||480))),up=f*17;let s="";
+ s+=RA.tube(-(o.tl||170),-44,10,11,C.liq);
+ s+=`<rect x="-15" y="78" width="30" height="80" fill="url(#rfTubeL)"/><rect x="-11" y="78" width="22" height="80" fill="${C.mix}"/>`;
+ if(f>.01)s+=RA.bub([[-4,92],[5,104],[-3,118],[4,130],[-5,142],[5,150]],2.6);
+ // motor can with the coil cut open
+ s+=`<path d="M-58 -170 Q-58 -182 0 -182 Q58 -182 58 -170 V-62 H-58 Z" fill="url(#rfDark)" stroke="#0f1112"/><rect x="-50" y="-166" width="100" height="98" fill="#2a2f33"/>`;
+ [-150,-118].forEach(y=>[-46,24].forEach(x=>{s+=`<rect x="${x}" y="${y}" width="22" height="26" fill="#3a4247"/>`;for(let i=0;i<4;i++)for(let j=0;j<3;j++)s+=`<circle cx="${x+4+j*7}" cy="${y+4+i*6}" r="2.7" fill="#d98f58" stroke="#7d3f1c" stroke-width=".6"/>`}));
+ s+=`<rect x="-20" y="-160" width="40" height="${84}" rx="3" fill="url(#rfHead)" stroke="#5f686d"/>`;for(let i=0;i<5;i++)s+=`<rect x="-20" y="${-154+i*16}" width="40" height="8" fill="${i%2?"#c0392b":"#2f6fd6"}" opacity=".55"/>`;
+ // body
+ s+=`<rect x="-48" y="-62" width="96" height="146" rx="6" fill="url(#rfBody)" stroke="#5e400e" stroke-width="1.6"/><rect x="-41" y="-56" width="82" height="134" fill="url(#rfCut)"/>`;
+ s+=`<path d="M-48 -1 H-24 V-22 H24 V40 H7 V56 H-7 V40 H-24 V21 H-48 Z" fill="${C.liq}"/><path d="M-7 48 H7 V56 L12 84 H-12 L-7 56 Z" fill="${f>.01?"#7fb0ee":"#c3d4e6"}"/>`;
+ // threaded needle
+ s+=`<rect x="-6" y="${-76}" width="12" height="${74-up}" fill="url(#rfRod)" stroke="#4c555b" stroke-width=".8"/>`;for(let i=0;i<7;i++)s+=`<path d="M-6 ${-56+i*5} l12 2.4" stroke="#6b757b"/>`;
+ s+=`<path d="M-8 ${14-up} H8 V${30-up} L1.5 ${52-up} H-1.5 L-8 ${30-up} Z" fill="url(#rfRod)" stroke="#4c555b" stroke-width=".9"/><rect x="-6" y="${-3-up}" width="12" height="18" fill="url(#rfRod)" stroke="#4c555b" stroke-width=".6"/>`;
+ return s};
+/* a hole in a brass wall, seen from the side: solid liquid gives a full spray, flash gas chokes it */
+RA.port=(flash)=>{const C=REF.COL;let s=RA.tube(-300,0,0,20,flash?"#eab07a":C.liq);
+ if(flash){const b=[];for(let i=0;i<36;i++)b.push([-292+i*8+((i*29)%7),((i*i*13+i*7)%29)-14]);s+=RA.bub(b,5.4)}
+ s+=`<rect x="0" y="-42" width="40" height="84" rx="4" fill="url(#rfBodyH)" stroke="#5e400e" stroke-width="1.5"/><rect x="0" y="-5" width="40" height="10" fill="${flash?"#eab07a":C.liq}"/>`+(flash?RA.bub([[8,0],[20,1],[33,-1]],4):"");
+ s+=`<path d="M40 -26 H240 V26 H40 Z" fill="#dfeafa"/><path d="M40 -26 H240 M40 26 H240" stroke="url(#rfBrass)" stroke-width="5"/>`;
+ s+=flash?`<path d="M40 -3 L150 -9 V9 L40 3 Z" fill="${C.mix}" opacity=".35"/>`+RA.bub([[60,0],[76,-3],[92,4],[108,-4],[124,2],[140,-3]],3):`<path d="M40 -5 L240 -24 V24 L40 5 Z" fill="${C.mix}" opacity=".85"/>`+RA.bub([[70,2],[96,-6],[118,8],[142,-10],[160,5],[186,-14],[204,10],[224,-4],[228,17]],3);
+ return s};
+/* condenser and evaporator side by side with the liquid and vapor where the model says they are */
+RA.pair=(r,o={})=>{const C=REF.COL,W=o.w||132,H=66;const c=REF.slab({x:0,y:0,w:W,h:H,kind:"cond",f:Math.max(0,Math.min(.8,r.fSC)),rows:5,tw:6.5,air:false}),e=REF.slab({x:W+22,y:0,w:W,h:H,kind:"evap",f:r.SH>.3?Math.max(.05,Math.min(.85,r.fSH)):0,rows:5,tw:6.5,air:false});
+ return c+e+(o.air?RA.bub([[16,14],[34,13],[52,15],[72,13],[94,14],[112,15],[26,26],[60,26],[90,27]],3.4):"")+K.txt(W/2,H+17,"condenser")+K.txt(W*1.5+22,H+17,"evaporator")};
+/* PT table for a drill: rows of [°F, psig at the dew point, psig at the bubble point] as HTML */
+RA.ptRows=(n,T0,cnt=8,st=5)=>{const g=RF.at(n,40,"Pb")-RF.at(n,40,"Pd")>1,rows=[];for(let i=0;i<cnt;i++){const T=T0+i*st;rows.push([T,RF.at(n,T,"Pd")-14.7,RF.at(n,T,"Pb")-14.7])}return {g,rows}};
+RA.ptHTML=(n,T0,cnt,st)=>{const {g,rows}=RA.ptRows(n,T0,cnt,st);return `<table class="lsTbl raPT"><caption>${n} PT chart, psig</caption><tr><th>°F</th>${g?"<th>Dew (vapor)</th><th>Bubble (liquid)</th>":"<th>psig</th>"}</tr>${rows.map(([T,d,b])=>`<tr><td>${T}</td><td>${K.f0(d)}</td>${g?`<td>${K.f0(b)}</td>`:""}</tr>`).join("")}</table>`};
+/* refrigerant cylinder standing on a scale, valve down so liquid comes out. (0,0) = centre of the scale top. o: {n, lcd} */
+RA.cyl=(o={})=>`<ellipse cx="0" cy="38" rx="104" ry="7" fill="#000" opacity=".16"/><path d="M-100 6 H100 L108 30 Q108 36 100 36 H-100 Q-108 36 -108 30 Z" fill="#2b3134" stroke="#111"/><rect x="-96" y="0" width="192" height="8" rx="3" fill="#7d868c"/><rect x="-44" y="12" width="88" height="20" rx="3" fill="#0f1315"/><text x="0" y="27" class="lsLcd" style="font-size:14px">${o.lcd||"0 lb 0 oz"}</text>
+ <path d="M-46 0 V-22 Q-46 -30 -38 -30 H38 Q46 -30 46 -22 V0" fill="none" stroke="#8a9094" stroke-width="7"/><rect x="-9" y="-26" width="18" height="16" rx="2" fill="url(#rfBrassV)" stroke="#5e400e"/><rect x="7" y="-22" width="16" height="8" rx="2" fill="url(#rfBrass)" stroke="#5e400e"/>
+ <path d="M-58 -52 Q-58 -30 -34 -30 H34 Q58 -30 58 -52 V-176 Q58 -206 28 -206 H-28 Q-58 -206 -58 -176 Z" fill="url(#rfCyl)" stroke="#6e7468" stroke-width="1.4"/><rect x="-58" y="-152" width="116" height="62" fill="#fbfbf8" stroke="#8d938a" stroke-width=".7"/><rect x="-58" y="-152" width="116" height="9" fill="#d98aa4"/><text x="0" y="-120" class="lsL" style="font-size:19px;text-anchor:middle;fill:#22282b">${o.n||"R-410A"}</text><text x="0" y="-102" class="lsG" style="font-size:10px;text-anchor:middle;fill:#4a5257">25 lb</text><path d="M-46 -172 V-60" stroke="#fff" stroke-width="5" opacity=".35" stroke-linecap="round"/>`;
+/* pleated filter seen at an angle. dirt 0..1 */
+RA.filter=(dirt=0)=>{let s=`<path d="M0 0 L92 -16 V74 L0 90 Z" fill="${dirt>.5?"#8f8b80":"#f2f2ec"}" stroke="#7b5f38" stroke-width="1"/>`;for(let i=1;i<12;i++)s+=`<path d="M${i*7.6} ${-i*1.32} V${90-i*1.32}" stroke="${dirt>.5?"#5c584e":"#c4c8c4"}" stroke-width="2"/>`;
+ return s+`<path d="M0 0 L92 -16 V74 L0 90 Z" fill="none" stroke="#b08a55" stroke-width="7" stroke-linejoin="miter"/><path d="M-3 0 L-12 -4 V84 L-3 91 Z" fill="#8f6d3f"/><path d="M-12 -4 L82 -21 L95 -17 L-3 0 Z" fill="#cba873"/>`};
+
 /* ============ Lesson: Metering devices: piston, TXV and EEV ============ */
 (()=>{
-const C=REF.COL;
-const card=(t,c,lines)=>({t,c,inner:lines.map((l,i)=>K.txt(14,58+i*24,l,{a:"start",fill:i?null:"var(--ink)"})).join("")});
-/* small device drawings, each centered at (x, y) */
-const piston=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-70" y="-26" width="140" height="52" rx="8" fill="url(#rfBrass)" stroke="#5e400e" stroke-width="1.5"/><rect x="-60" y="-16" width="120" height="32" fill="#f1e2bd"/>
- <rect x="-14" y="-16" width="28" height="32" fill="url(#rfBrassV)" stroke="#5e400e"/><rect x="-14" y="-2" width="28" height="4" fill="#2a2f33"/>
- <path d="M-110 0 H-60" stroke="${C.liq}" stroke-width="12"/><path d="M60 0 H110" stroke="${C.mix}" stroke-width="12"/>${K.arrow("M-56 -8 H-20",C.liq,2)}${K.arrow("M18 8 H54",C.mix,2)}</g>`;
-const txvD=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-46 -40 Q0 -78 46 -40 Z" fill="url(#rfBrass)" stroke="#5e400e" stroke-width="1.5"/><rect x="-50" y="-44" width="100" height="8" rx="2" fill="#8c6a1c"/>
- <rect x="-40" y="-36" width="80" height="80" rx="6" fill="url(#rfBrass)" stroke="#5e400e" stroke-width="1.5"/><path d="M-110 10 H-40" stroke="${C.liq}" stroke-width="12"/><path d="M0 44 V90" stroke="${C.mix}" stroke-width="12"/>
- <path d="M40 -60 C90 -80 120 -40 150 -40" stroke="#8a5a2a" stroke-width="2" fill="none"/><rect x="150" y="-48" width="40" height="16" rx="7" fill="url(#rfBrass)" stroke="#5e400e"/></g>`;
-const eevD=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-30" y="-92" width="60" height="58" rx="8" fill="#2a2f33"/><text x="0" y="-58" class="lsLcd" style="font-size:11px;fill:#c9d0d4">MOTOR</text><path d="M24 -80 C60 -96 80 -110 110 -110" stroke="#c0392b" stroke-width="2" fill="none"/><path d="M24 -70 C64 -88 84 -100 110 -100" stroke="#1d1d1d" stroke-width="2" fill="none"/>
- <rect x="-30" y="-36" width="60" height="80" rx="6" fill="url(#rfBrass)" stroke="#5e400e" stroke-width="1.5"/><path d="M-110 10 H-30" stroke="${C.liq}" stroke-width="12"/><path d="M0 44 V90" stroke="${C.mix}" stroke-width="12"/></g>`;
+const C=REF.COL,ps=T=>RF.at(REF.N,T,"Pd")-14.7,ok3=v=>v.toFixed(0);
+/* TXV on a bench: 40°F evaporator, bulb on a suction line you set, spring you set. Pin travel 0 to 14 */
+const TE=40,PE=ps(TE),bench=(Tb,spr)=>{const Pb=ps(Tb),f=ps(TE+4+spr)-PE,net=Pb-PE-f,p=Math.max(0,Math.min(14,net*0.55));return {Pb,sp:f+p/0.55*(net>0?1:0),p,sh:Tb-TE,open:p/14}};
+const bar=(x,y,w,v,max,col,l,t)=>`<rect x="${x}" y="${y}" width="${w}" height="16" rx="3" fill="var(--panel-edge)" opacity=".5"/><rect x="${x}" y="${y}" width="${(w*Math.min(1,v/max)).toFixed(1)}" height="16" rx="3" fill="${col}"/>`+K.txt(x,y-6,l,{a:"start"})+K.txt(x+w,y-6,t,{a:"end",fill:"var(--ink)"});
+const card=(t,c,art,lines)=>({t,c,inner:art+lines.map((l,i)=>K.txt(176,60+i*24,l,{a:"start",fill:i?null:"var(--ink)"})).join("")});
 const steps=[
  {t:"One job: drop the pressure, set the flow",body:`<p>Every metering device sits between the liquid line and the evaporator. It does two things:</p><ul><li>Drops the pressure, so the liquid boils cold in the evaporator.</li><li>Sets <b>how much</b> refrigerant goes into the evaporator.</li></ul><p>The three you'll meet: the <b>piston</b> (a fixed hole), the <b>TXV</b> (a valve worked by a sensing bulb), and the <b>EEV</b> (a valve worked by a motor and a circuit board).</p>`,
-  draw:()=>REF.defs()+piston(130,190,0.9)+txvD(330,190,0.85)+eevD(560,200,0.9)+K.lbl(130,300,"PISTON",{size:15})+K.lbl(330,300,"TXV",{size:15})+K.lbl(560,300,"EEV",{size:15})+K.txt(130,322,"fixed hole")+K.txt(330,322,"bulb + spring")+K.txt(560,322,"motor + board")},
- {t:"Piston (fixed orifice)",body:`<p>A <b>piston</b> is a small brass slug with a precisely sized hole, sitting in a holder at the coil inlet. The hole size is stamped on it and matched to the outdoor unit.</p><p>It has no moving parts, so flow depends only on the pressures and how much the liquid is subcooled. More head pressure pushes more through. That's why its superheat changes with the weather and the charge, and why it's charged by superheat.</p><p>In heat pumps the piston can slide off its seat when flow reverses, letting refrigerant bypass it.</p>`,
-  draw:()=>REF.defs()+piston(360,170,1.9)+K.lbl(150,100,"HIGH-PRESSURE LIQUID",{fill:"#b8661a",size:14})+K.lbl(580,100,"LOW-PRESSURE MIX",{fill:C.mix,size:14})+K.arrow("M360 290 V236","var(--ink)",2)+K.lbl(360,316,"DRILLED HOLE (SIZE STAMPED ON THE PISTON)",{size:14})},
- {t:"TXV: three pressures",body:`<p>A <b>thermostatic expansion valve</b> has a diaphragm with pressures pushing on both sides:</p><ul><li><b>Bulb pressure</b> pushes it open. The bulb is clamped to the suction line at the coil outlet and filled with refrigerant, so its pressure rises when the suction line warms.</li><li><b>Evaporator pressure</b> and the <b>spring</b> push it closed.</li></ul><p>Superheat rises, the bulb warms, the valve opens and feeds more. Superheat falls, it closes. So it holds a steady superheat, often 8 to 12°F. Bigger coils use an <b>external equalizer</b> line to read evaporator pressure at the outlet.</p>`,
-  draw:()=>{let s=REF.defs()+`<path d="M260 120 Q360 60 460 120 Z" fill="url(#rfBrass)" stroke="#5e400e" stroke-width="2"/><path d="M262 122 Q360 140 458 122" stroke="#2a2f33" stroke-width="3" fill="none"/>`;
-   s+=`<rect x="290" y="126" width="140" height="160" rx="8" fill="url(#rfBrass)" stroke="#5e400e" stroke-width="2"/><rect x="300" y="136" width="120" height="140" fill="#f1e2bd"/><rect x="354" y="126" width="12" height="80" fill="#5f686d"/><path d="M346 206 L360 226 L374 206 Z" fill="#5f686d"/><path d="M330 228 H352 M368 228 H390" stroke="#5e400e" stroke-width="5"/>`;
-   for(let i=0;i<5;i++)s+=`<path d="M342 ${240+i*7} h36" stroke="#3a4247" stroke-width="2.5"/>`;
-   s+=REF.pipe("M180 216 H300",C.liq,10,{flow:false})+REF.pipe("M360 276 V350",C.mix,10,{flow:false});
-   s+=K.arrow("M360 52 V100",C.dis,3)+K.lbl(380,52,"BULB PRESSURE: OPENS",{a:"start",fill:C.dis,size:14})+K.arrow("M470 300 V246","#2f6fd6",3)+K.lbl(480,300,"SPRING + EVAPORATOR",{a:"start",fill:"#2f6fd6",size:14})+K.lbl(480,320,"PRESSURE: CLOSE",{a:"start",fill:"#2f6fd6",size:14});
-   s+=`<path d="M450 108 C540 70 580 120 620 150" stroke="#8a5a2a" stroke-width="2" fill="none"/><rect x="600" y="146" width="44" height="18" rx="8" fill="url(#rfBrass)" stroke="#5e400e"/>`+K.lbl(622,190,"BULB",{size:13})+K.txt(622,208,"on the suction line");
-   return s+K.lbl(180,200,"LIQUID IN",{a:"start",size:13,fill:"#b8661a"})+K.lbl(300,348,"TO COIL",{a:"end",size:13,fill:C.mix})}},
- {t:"EEV: a motor and a circuit board",body:`<p>An <b>electronic expansion valve</b> has a <b>stepper motor</b> that moves a needle in small, exact steps (many mini-splits use about 0 to 480 steps).</p><p>The control board reads a <b>pressure transducer</b> or <b>thermistors</b> on the suction side, works out superheat, and steps the valve open or closed. Some boards also watch discharge temperature. EEVs react faster than a TXV and work over a wider range, which is why inverter systems use them.</p>`,
-  draw:()=>{let s=REF.defs()+eevD(220,210,1.3);s+=`<rect x="440" y="60" width="220" height="140" rx="8" fill="#1f5d3a" stroke="#0f3a22" stroke-width="3"/>`;for(let i=0;i<6;i++)s+=`<rect x="${460+i*32}" y="76" width="18" height="12" fill="#2a2f33"/>`;
-   s+=`<rect x="490" y="110" width="120" height="40" rx="4" fill="#15191c"/><text x="550" y="137" class="lsLcd">SH 9°F</text>`+K.txt(550,180,"board: 214 steps",{fill:"#dfe5e8"});
-   s+=`<path d="M363 67 C400 70 420 90 440 100 M363 80 C400 84 420 100 440 110" stroke="#333" stroke-width="2" fill="none"/>`;
-   s+=REF.pipe("M440 300 H690",C.suc,8,{ins:true,flow:false})+`<rect x="500" y="290" width="20" height="20" rx="3" fill="#2a2f33"/><rect x="600" y="282" width="16" height="22" rx="3" fill="#7a8288"/>`;
-   s+=`<path d="M510 290 C510 250 540 230 560 200 M608 282 C608 250 600 230 600 200" stroke="#333" stroke-width="1.6" fill="none"/>`+K.txt(510,336,"thermistor")+K.txt(640,358,"pressure transducer");
-   return s+K.lbl(220,360,"STEPPER-MOTOR VALVE",{size:14})}},
+  draw:()=>RA.defs()+RA.at(128,196,.45,RA.piston())+RA.at(360,200,.74,RA.txv({p:7,tl:120}))+RA.at(592,204,.74,RA.eev({tl:120}))+K.lbl(128,334,"PISTON",{size:16})+K.lbl(360,334,"TXV",{size:16})+K.lbl(592,344,"EEV",{size:16})+K.txt(128,356,"fixed hole")+K.txt(360,356,"bulb, diaphragm, spring")+K.txt(592,366,"motor and board")},
+ {t:"Piston (fixed orifice)",init:{r:0},ctl:K.ctl(["r","Refrigerant flow",0,1,1,v=>v?"Reversed (heat pump)":"Cooling"]),
+  body:`<p>A <b>piston</b> is a small brass slug with a drilled hole, sitting in a body at the coil inlet. Its size is the hole's diameter in thousandths of an inch: a 59 piston has a 0.059 in. hole. It has to match the outdoor unit.</p><p>Nothing adjusts it, so flow depends only on the pressures and on how much the liquid is subcooled. More head pressure pushes more through. That's why its superheat changes with the weather and the charge, and why it's charged by superheat.</p><p>In a heat pump the piston <b>slides</b>. Switch the flow around: it lifts off its seat and refrigerant goes past it freely.</p>`,
+  draw:s=>RA.defs()+RA.at(350,190,1.22,RA.piston({rev:!!s.r}))+(s.r?K.lbl(46,140,"TO THE OTHER COIL",{a:"start",size:13,fill:"#b8661a"})+K.lbl(690,60,"LIQUID FROM THIS COIL",{a:"end",size:13,fill:"#b8661a"})+K.lbl(300,290,"PISTON OFF ITS SEAT: FULL FLOW AROUND IT",{size:14})
+   :K.lbl(46,140,"WARM LIQUID",{a:"start",size:13,fill:"#b8661a"})+K.lbl(690,60,"COLD MIX TO THE COIL",{a:"end",size:13,fill:C.mix})+K.lbl(300,290,"PISTON PUSHED AGAINST ITS SEAT: ONLY THE HOLE FLOWS",{size:14}))+K.txt(618,340,"feeder tubes",{})+K.txt(196,132,"flare nut",{})},
+ {t:"TXV: three pressures",init:{Tb:50,sp:3},ctl:K.ctl(["Tb","Suction line at the bulb",40,66,1,v=>v+"°F"],["sp","Spring (adjusting stem)",0,8,1,v=>v?v+(v>1?" turns in":" turn in"):"backed out"]),
+  body:`<p>A <b>thermostatic expansion valve</b> has a thin metal diaphragm with pressures pushing on both sides:</p><ul><li><b>Bulb pressure</b> pushes down on top and <b>opens</b> it. The bulb is strapped to the suction line and holds its own refrigerant, so its pressure rises when that line warms.</li><li><b>Evaporator pressure</b> under the diaphragm and the <b>spring</b> under the pin push up and <b>close</b> it.</li></ul><p>Warm the line with the slider: the pin moves down off its seat and feeds more, which cools the line again. So it settles at a steady superheat, often 8 to 12°F. Tightening the spring raises that superheat.</p>`,
+  draw:s=>{const b=bench(s.Tb,s.sp),mx=130+60;let g=RA.defs()+RA.at(196,212,1,RA.txv({p:b.p,bulb:(s.Tb-38)/30,arrows:[Math.min(1,(b.Pb-PE)/70)],tl:150})+RA.bulb(330,84));
+   g+=K.lbl(526,350,`SUCTION LINE ${s.Tb}°F`,{size:14})+K.lbl(526,268,"BULB",{size:13})+K.lbl(40,150,"LIQUID IN",{a:"start",size:13,fill:"#b8661a"})+K.lbl(352,286,"TO THE COIL",{a:"end",size:13,fill:C.mix})+K.txt(196,366,"adjusting stem under the cap");
+   const x=430,w=262;g+=bar(x,56,w,b.Pb,220,"#c4508c","bulb pressure: opens",ok3(b.Pb)+" psig");
+   g+=`<rect x="${x}" y="100" width="${w}" height="16" rx="3" fill="var(--panel-edge)" opacity=".5"/><rect x="${x}" y="100" width="${(w*PE/220).toFixed(1)}" height="16" fill="#2f6fd6"/><rect x="${(x+w*PE/220).toFixed(1)}" y="100" width="${(w*Math.min(b.sp,220-PE)/220).toFixed(1)}" height="16" fill="#8a949a"/>`+K.txt(x,94,"evaporator + spring: close",{a:"start"})+K.txt(x+w,94,`${ok3(PE)} + ${ok3(b.sp)}`,{a:"end",fill:"var(--ink)"});
+   return g+K.lbl(x,150,b.p<=0?"VALVE SHUT":b.p>=14?"WIDE OPEN":"OPEN "+ok3(b.open*100)+"%",{a:"start",size:17})+K.txt(x+w,150,`superheat ${b.sh}°F`,{a:"end",fill:"var(--ink)"})}},
+ {t:"External equalizer, and where the bulb goes",body:`<p>The refrigerant loses pressure on its way through the coil. If the valve reads evaporator pressure at its own <b>outlet</b>, that reading is too high and the coil starves. So bigger coils use an <b>external equalizer</b>: a small tube that brings the pressure at the coil's <b>outlet</b> back to the underside of the diaphragm.</p><p>The <b>bulb</b> goes on a straight, clean piece of suction line at the coil outlet, ahead of the equalizer tap, strapped tight and insulated. On a horizontal line keep it on the upper half, between 10 and 2 o'clock. Oil runs along the bottom and hides the true temperature.</p>`,
+  draw:()=>{let s=RA.defs()+RA.at(124,190,.62,RA.txv({p:7,tl:104,ext:true}));
+   const cu=(d,w)=>`<path d="${d}" stroke="#7d3f1c" stroke-width="${w}" fill="none" stroke-linejoin="round"/><path d="${d}" stroke="#d98f58" stroke-width="${w*.5}" fill="none" stroke-linejoin="round"/>`;
+   s+=cu("M542 280 V338 H42 V147 H76",5)+cu("M124 92 C124 44 500 30 500 170 C500 226 470 228 462 254",3.6);
+   s+=REF.pipe("M182 217 H226 V166 H250",C.mix,6,{flow:false})+REF.slab({x:236,y:152,w:190,h:140,kind:"evap",f:.18,rows:5,tw:7,air:false})+REF.pipe("M410 278 H704",C.suc,9,{ins:true});
+   s+=`<rect x="440" y="268" width="66" height="20" fill="url(#rfTubeL)"/><rect x="446" y="257" width="54" height="14" rx="6" fill="url(#rfTubeL)" stroke="#5a2a12"/><path d="M458 255V291M488 255V291" stroke="#4c555b" stroke-width="3"/><rect x="535" y="266" width="14" height="24" fill="url(#rfTubeL)" stroke="#5a2a12"/>`;
+   s+=K.lbl(331,144,"EVAPORATOR",{size:13})+K.lbl(473,310,"BULB",{size:12})+K.lbl(290,360,"EXTERNAL EQUALIZER TUBE",{size:13})+K.lbl(554,312,"TAP",{size:12,a:"start"});
+   const cl=(cx,cy)=>{let g=`<circle cx="${cx}" cy="${cy}" r="58" fill="#1c2022"/><circle cx="${cx}" cy="${cy}" r="46" fill="url(#rfTubeL)" stroke="#5a2a12"/><circle cx="${cx}" cy="${cy}" r="38" fill="${C.suc}"/><path d="M${cx-24} ${cy+29.5} A38 38 0 0 0 ${cx+24} ${cy+29.5} Z" fill="#c9962b"/>`;
+    const a=-52*Math.PI/180,bx=cx+61*Math.sin(-a),by=cy-61*Math.cos(a);g+=`<path d="M${cx-52*Math.sin(60*Math.PI/180)} ${cy-52*Math.cos(60*Math.PI/180)} A52 52 0 0 1 ${cx+52*Math.sin(60*Math.PI/180)} ${cy-52*Math.cos(60*Math.PI/180)}" stroke="#3fb950" stroke-width="7" fill="none"/>`;
+    return g+`<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="14" fill="url(#rfTubeL)" stroke="#5a2a12" stroke-width="1.2"/>`+K.txt(cx,cy+88,"oil runs along the bottom")+K.txt(cx,cy-80,"10 to 2 o'clock")};
+   return s+cl(628,126)+K.lbl(628,232,"THE LINE, END ON",{size:12})}},
+ {t:"EEV: a motor and a circuit board",init:{n:214},ctl:K.ctl(["n","Steps from the board",0,480,2]),
+  body:`<p>An <b>electronic expansion valve</b> has a <b>stepper motor</b> that turns a threaded needle in small, exact steps. Many mini-split valves run from 0 to 480 steps; bigger valves have more.</p><p>The board reads <b>thermistors</b> or a <b>pressure transducer</b>, works out superheat, and steps the valve open or closed. Some boards also watch discharge temperature. It works over a wider range than a TXV, which is why inverter systems use them.</p><p>At power-up the board drives the valve fully closed to find zero. The ticking you hear is normal.</p>`,
+  draw:s=>{let g=RA.defs()+RA.at(196,204,.98,RA.eev({steps:s.n}));g+=`<rect x="420" y="50" width="256" height="136" rx="8" fill="#1f5d3a" stroke="#0f3a22" stroke-width="3"/>`;for(let i=0;i<7;i++)g+=`<rect x="${438+i*32}" y="62" width="18" height="12" rx="1" fill="#22282b" stroke="#c9a24a" stroke-width=".7"/>`;
+   g+=`<circle cx="432" cy="174" r="4" fill="#c9a24a"/><circle cx="664" cy="174" r="4" fill="#c9a24a"/><rect x="462" y="88" width="150" height="58" rx="4" fill="#15191c"/><text x="537" y="112" class="lsLcd" style="font-size:16px">${s.n} steps</text><text x="537" y="135" class="lsLcd" style="font-size:13px;fill:#9fd8b8">${ok3(s.n/4.8)}% open</text><rect x="626" y="92" width="34" height="50" fill="#e9e4d2" stroke="#8d8a7a"/>`;
+   ["#c0392b","#e8892b","#e0c33a","#2f6fd6","#f2f2ee"].forEach((c,i)=>{g+=`<path d="M254 ${52+i*5} C330 ${40+i*5} 350 ${92+i*4} 420 ${96+i*7}" stroke="#22282b" stroke-width="3.4" fill="none"/><path d="M254 ${52+i*5} C330 ${40+i*5} 350 ${92+i*4} 420 ${96+i*7}" stroke="${c}" stroke-width="2.2" fill="none"/>`});
+   g+=REF.pipe("M400 300 H700",C.suc,10,{ins:true,flow:false})+`<rect x="466" y="291" width="50" height="18" fill="url(#rfTubeL)"/><rect x="476" y="284" width="30" height="12" rx="5" fill="#d9dde0" stroke="#5f686d"/><rect x="608" y="272" width="12" height="24" fill="url(#rfBrassV)" stroke="#5e400e"/><rect x="600" y="250" width="28" height="24" rx="3" fill="url(#rfHead)" stroke="#5f686d"/>`;
+   g+=`<path d="M491 284 C491 236 500 220 500 186 M614 250 C614 224 600 214 600 186" stroke="#22282b" stroke-width="2.4" fill="none"/>`+K.lbl(491,334,"THERMISTOR",{size:12})+K.lbl(614,334,"PRESSURE TRANSDUCER",{size:12});
+   return g+K.lbl(40,196,"LIQUID IN",{a:"start",size:13,fill:"#b8661a"})+K.lbl(222,352,"TO THE COIL",{a:"start",size:13,fill:C.mix})+K.lbl(268,130,"MOTOR COILS",{a:"start",size:12})+K.lbl(254,240,"NEEDLE",{a:"start",size:12})}},
  {t:"How each responds to the weather",body:`<p>Same system, same correct charge, two metering devices. As the outdoor temperature changes:</p><ul><li>The <b>piston</b>'s superheat swings widely. On a cool day it starves the coil; on a hot day it can flood it.</li><li>The <b>TXV</b> keeps opening or closing to hold its setting.</li></ul><p>That's the whole reason a TXV is charged by subcooling and a piston by superheat.</p>`,
   draw:()=>{const T=[65,70,75,80,85,90,95,100,105,110,115];const p=T.map(t=>[t,REF.solve({tout:t}).SH]),x=T.map(t=>[t,REF.solve({tout:t,meter:"txv"}).SH]);
    return K.chart({x:90,y:40,w:560,h:270,X:[65,115],Y:[0,30],xt:[65,75,85,95,105,115],xf:v=>v+"°F",yt:[0,10,20,30],title:"SUPERHEAT vs OUTDOOR TEMPERATURE, 63°F WB INSIDE",xl:"outdoor temperature",yl:"superheat, °F",
     series:[{pts:p,c:"#c0392b",lbl:"piston",lblAt:68,a:"start",dx:8,dy:-6},{pts:x,c:"#7a5cc0",dash:"7 5",lbl:"TXV",lblAt:112,dy:-12}],bands:[{y0:0,y1:2,c:"#2f6fd6",lbl:"floodback risk"}]})}},
- {t:"How they fail",body:`<ul><li><b>Piston</b>: debris in the hole (starves, high SH) or the wrong size after a coil swap.</li><li><b>TXV bulb loose or uninsulated</b>: it feels warm air, thinks superheat is high and overfeeds. Low SH, risk of floodback.</li><li><b>TXV power head lost its charge</b>: nothing pushes it open, so it closes. Very high SH, very low suction. Warming the bulb in your hand does nothing.</li><li><b>EEV</b>: an open motor coil, a bad wire, or a thermistor reading wrong. Check the board's readings and the coil's resistance before replacing the valve.</li></ul>`,
-  draw:()=>REF.defs()+K.cards([card("PISTON PLUGGED","#9a6f1f",["SH high, suction low","SC high (liquid backs up)","clean or replace the piston"]),card("TXV BULB LOOSE","#2f6fd6",["SH low, near 0","suction a bit high","clamp and insulate the bulb"]),card("TXV HEAD DEAD","#c0392b",["SH very high","suction very low","replace the power head or valve"]),card("EEV FAULT","#7a5cc0",["stuck at one step count","check coil ohms and sensors","then the board"])])}];
+ {t:"How they fail",body:`<ul><li><b>Piston</b>: debris in the hole (starves, high SH), the wrong size after a coil swap, or not seated (overfeeds, low SH).</li><li><b>TXV bulb loose or uninsulated</b>: it feels warm air, thinks superheat is high and overfeeds. Low SH, risk of floodback.</li><li><b>TXV power head lost its charge</b>: nothing pushes it open, so the spring closes it. Very high SH, very low suction. Warming the bulb in your hand does nothing.</li><li><b>EEV</b>: an open motor coil, a bad wire, or a sensor reading wrong. Check the board's readings and the coil's resistance before replacing the valve.</li></ul>`,
+  draw:()=>RA.defs()+K.cards([card("PISTON PLUGGED","#9a6f1f",RA.at(92,94,.31,RA.piston()+`<path d="M-44 -9 l10 -5 12 3 6 9 -5 10 -14 3 -10 -7 Z" fill="#3a2f22"/><circle cx="-54" cy="3" r="5" fill="#4a3d2c"/>`),["SH high, suction low","refrigerant held up","in the condenser"]),
+   card("TXV BULB LOOSE","#2f6fd6",RA.at(52,104,.34,RA.txv({p:14,bulb:1,tl:90}))+`<path d="M52 50 C60 30 120 34 128 62" stroke="#a65a30" stroke-width="2" fill="none"/><rect x="114" y="62" width="34" height="11" rx="5" transform="rotate(24 130 68)" fill="url(#rfTubeL)" stroke="#5a2a12"/><rect x="92" y="98" width="76" height="13" fill="#1c2022"/><path d="M110 92 q8 -8 0 16 M142 92 q8 -8 0 16" stroke="#4c555b" stroke-width="2.4" fill="none"/>`,["SH near 0","suction a bit high","strap and insulate it"]),
+   card("TXV HEAD LOST CHARGE","#c0392b",RA.at(84,104,.34,RA.txv({p:0,bulb:-.6,tl:110})),["SH very high","suction very low","replace the head"]),
+   card("EEV FAULT","#7a5cc0",RA.at(84,100,.34,RA.eev({steps:0,tl:110})),["stuck at one opening","check coil ohms,","sensors and wiring"])])}];
 REF.wrapSteps(steps);
 const fault=S=>S.m!==1?"none":S.lost?"bulbLost":S.loose?"bulbLoose":"none";
 const see=K.see({vb:REF.VB,init:{m:0,tout:95,wb:63,air:100,loose:false,lost:false},sliders:[["m","Metering device",0,1,1,v=>v?"TXV":"Piston"],["tout","Outdoor temperature",65,115,1,v=>v+"°F"],["wb","Indoor wet bulb (load)",55,71,1,v=>v+"°F"],["air","Indoor airflow",50,120,5,v=>v+"%"]],checks:[["loose","TXV bulb loose on the suction line"],["lost","TXV power head lost its charge"]],
@@ -1742,23 +2005,25 @@ const tasks=[
  K.goal({t:"One swings, one holds",intro:"With 63°F wet bulb, 100% airflow and no faults, log four readings: <b>piston</b> at 75°F or below and at 105°F or above, then <b>TXV</b> at the same two.",
   check:(S,R,L)=>{const need=[[0,1],[0,0],[1,1],[1,0]].map(([m,cool])=>L.some(l=>ok0(l)&&l.S.m===m&&(cool?l.S.tout<=75:l.S.tout>=105)));const n=["piston cool","piston hot","TXV cool","TXV hot"].filter((_,i)=>!need[i]);return n.length?"Still need: "+n.join(", ")+".":true},
   ok:()=>{const g=(m,cool)=>K.LOG.filter(l=>ok0(l)&&l.S.m===m&&(cool?l.S.tout<=75:l.S.tout>=105)).pop().R;return `Piston: ${K.f0(g(0,1).SH)}°F cool vs ${K.f0(g(0,0).SH)}°F hot. TXV: ${K.f0(g(1,1).SH)}°F vs ${K.f0(g(1,0).SH)}°F.`}}),
- K.goal({t:"Loose bulb",intro:"Pick the TXV and tick <b>bulb loose</b>. Get superheat under 3°F.",check:(S,R)=>S.m!==1?"Pick the TXV.":!S.loose||S.lost?"Tick only the loose-bulb fault.":R.SH<3?true:`${K.f1(R.SH)}°F.`,ok:(S,R)=>`${K.f1(R.SH)}°F: the valve is flooding the coil. Strap the bulb tight on clean copper where the valve maker says (never underneath, where oil runs) and insulate it.`}),
- K.caseTask({t:"Service call: TXV system, suction way down",intro:"95°F outside, filter and coil clean. The suction line at the condenser is warm.",state:{},vb:REF.VB,model:()=>REF.solve({meter:"txv",fault:"bulbLost"}),draw:r=>REF.scene(r,{hi:"sh"}),
-  reads:r=>[["Suction",K.f0(r.psS)+" psig"],["Superheat",K.f0(r.SH)+"°F"],["Subcooling",K.f0(r.SC)+"°F"],["Head",K.f0(r.psD)+" psig"]],
-  actions:[["Warm the bulb in your hand",()=>"Nothing changes. Suction stays low."],["Check the filter drier",()=>"No temperature drop across it."]],
-  causes:[["head","TXV power head lost its charge"],["low","Low charge"],["loose","TXV bulb loose"],["over","Overcharge"]],ans:"head",
-  why:"Very high superheat and very low suction, but subcooling is normal, so the charge is there and liquid reaches the valve. Warming the bulb should open a good valve; nothing happened. Replace the power head (or the valve).",hint:"Subcooling is normal, so the refrigerant is there. The valve isn't letting it in."})];
+ K.goal({t:"Loose bulb",intro:"Pick the TXV and tick <b>bulb loose</b>. Watch superheat go under 3°F.",check:(S,R)=>S.m!==1?"Pick the TXV.":!S.loose||S.lost?"Tick only the loose-bulb fault.":R.SH<3?true:`${K.f1(R.SH)}°F.`,ok:(S,R)=>`${K.f1(R.SH)}°F: the valve is flooding the coil. Strap the bulb tight on clean copper, on the upper half of the line, and insulate it.`}),
+ K.order({t:"How a TXV corrects itself",intro:"More people come into the house and the indoor air gets warmer and wetter. Put what the valve does in order.",items:["More heat reaches the coil, and the liquid boils away earlier","Superheat climbs, so the suction line at the bulb gets warmer","Pressure in the bulb rises","The diaphragm pushes down harder than the spring and the evaporator pressure push up","The pin moves off its seat and more refrigerant goes through","The coil fills again and superheat drops back to the valve's setting"],why:"It works the other way round when the load drops: the line cools, the bulb pressure falls and the spring closes the valve."}),
+ K.caseTask({t:"Service call: TXV system, suction way down",intro:"95°F outside, filter and coil clean. The suction line at the outdoor unit isn't cold.",state:{},vb:REF.VB,model:()=>REF.solve({meter:"txv",fault:"bulbLost"}),draw:(r,S)=>REF.scene(r,{hi:"sh",tags:false,noSC:!S.did[0]}),
+  reads:(r,S)=>[["Suction",K.f0(r.psS)+" psig"],["Superheat",K.f0(r.SH)+"°F"],["Head",K.f0(r.psD)+" psig"],S.did[0]&&["Subcooling",K.f0(r.SC)+"°F"]],
+  actions:[["Clamp the liquid line and read the subcooling",r=>`${K.f0(r.SC)}°F.`],["Warm the bulb in your hand",()=>"You hold it for several minutes. Suction doesn't move at all."],["Feel the filter drier",()=>"Same temperature going in and coming out."],["Look at the bulb",()=>"Strapped tight at 2 o'clock and insulated. The thin tube has a rub mark where it crosses the cabinet edge."]],prove:[1],
+  causes:[["head","TXV power head lost its charge"],["low","Low charge"],["restr","Plugged filter drier"],["loose","TXV bulb loose"],["over","Overcharge"]],ans:"head",
+  why:r=>`Superheat is ${K.f0(r.SH)}°F with suction at ${K.f0(r.psS)} psig, but there's ${K.f0(r.SC)}°F of subcooling, so liquid is reaching the valve. Warming the bulb raises its pressure and should open a good valve. Nothing happened: the head has lost its charge through the rubbed tube and the spring holds the valve shut. Replace the power head, or the valve.`,hint:"There is subcooling, so the refrigerant is there. Something isn't letting it into the coil. How would you make a good valve open?"})];
 window.LESSON={id:"ref-meter",sec:"Refrigeration",secHref:"/refrigeration/",title:"Metering devices: piston, TXV and EEV",lead:"How a fixed piston, a thermostatic expansion valve and an electronic expansion valve each feed the evaporator, and how each one fails.",
- steps,see,tryIntro:"Two in See it, then a service call.",tasks,
+ steps,see,tryIntro:"Two in See it, one to put in order, then a service call.",tasks,
  job:K.job({read:["Which device it has: look at the indoor coil inlet (piston holder, TXV with a bulb, or EEV with a motor and wires).","Superheat and suction pressure for how well the coil is fed; subcooling to rule the charge in or out.","For an EEV: the step count and sensor readings on the board."],
   table:[["Device","Superheat","Charge by","Typical failures"],["Piston","Changes with weather and load","Superheat target","Debris, wrong size"],["TXV","Held, often 8 to 12°F","Subcooling","Loose bulb, dead power head, stuck"],["EEV","Held by the board","Subcooling or the maker's method","Motor coil, wiring, sensors, board"]],tableT:"Side by side",
   steps:["Confirm charge by subcooling first (TXV/EEV) so you know refrigerant is reaching the valve.","Check the bulb: tight, clean copper, insulated, at the coil outlet on a horizontal run (TXV).","Warm the bulb in your hand: suction should rise and superheat fall. Cool it with ice: the opposite.","EEV: read steps and sensors on the board; check the motor coil's resistance against the manual."],stepsT:"Checking a TXV or EEV",
   safety:["The liquid line is under full head pressure: recover before opening a metering device.","Don't over-tighten a bulb strap on soft copper."],
-  mistakes:["Charging a TXV system by superheat.","Replacing a TXV when the real problem is low charge or a plugged drier.","Mounting the bulb on the bottom of a horizontal line where oil sits.","Swapping an indoor coil without checking the piston size."]}),
- sources:[["The Engineering Mindset: How thermostatic expansion valves work","https://theengineeringmindset.com/thermostatic-expansion-valves-work/"],["The Engineering Mindset: How electronic expansion valves work","https://theengineeringmindset.com/how-electronic-expansion-valves-work/"],["HVAC School: What should my superheat be?","https://www.hvacrschool.com/what-should-my-superheat-be/"]]};
+  mistakes:["Charging a TXV system by superheat.","Replacing a TXV when the real problem is low charge or a plugged drier.","Mounting the bulb on the bottom of a horizontal line where oil sits.","Turning the TXV stem before checking charge, airflow and the bulb. If you have to, go a quarter to half a turn at a time and let it settle.","Swapping an indoor coil without checking the piston size."]}),
+ sources:[["The Engineering Mindset: How thermostatic expansion valves work","https://theengineeringmindset.com/thermostatic-expansion-valves-work/"],["The Engineering Mindset: How electronic expansion valves work","https://theengineeringmindset.com/how-electronic-expansion-valves-work/"],["HVAC School: Piston design and bypass","https://hvacrschool.com/piston-design-and-bypass"],["ACHR News: Operating and troubleshooting thermostatic expansion valves (bulb position, adjusting)","https://www.achrnews.com/articles/131531-operating-and-troubleshooting-thermostatic-expansion-valves"],["Fujitsu General Assist: Electronic expansion valve explanation and testing (0 to 480 pulses)","https://assist.generalairstage.com.au/support/solutions/articles/6000264046-electronic-expansion-valve-eev-explanation-and-testing"],["HVAC School: What should my superheat be?","https://www.hvacrschool.com/what-should-my-superheat-be/"]]};
 })();
 
 })();
+window.LNAV={"name":"refrigeration","home":["Practice on the refrigeration trainer","/refrigeration/"],"list":[["The 4-part refrigeration cycle","/refrigeration/the-cycle/","ref-cycle"],["Pressure and temperature: PT charts","/refrigeration/pt-charts/","ref-pt"],["Superheat","/refrigeration/superheat/","ref-sh"],["Subcooling","/refrigeration/subcooling/","ref-sc"],["Charging by superheat and by subcooling","/refrigeration/charging/","ref-charge"],["Metering devices: piston, TXV and EEV","/refrigeration/metering-devices/","ref-meter"],["Heat pump reversing valve and defrost","/refrigeration/reversing-valve-and-defrost/","ref-hp"],["Walk-in pump-down and defrost","/refrigeration/walk-in-pump-down/","ref-walkin"]],"i":5};
 /* ============ Lesson page engine: Learn / See it / Try it / On the job ============
  A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb?}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
 (()=>{
@@ -1766,9 +2031,24 @@ const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
+/* links: #learn, #see, #try, #job or a tool page's tab id open that tab; #step3 opens Learn at step 3 */
+const hashTab=()=>{const h=location.hash.slice(1);if(!h)return;const m=/^step(\d+)$/.exec(h);if(m&&!L.tabs){ST.tab="learn";ST.step=Math.max(0,Math.min(L.steps.length-1,m[1]-1));return true}
+ if((L.tabs?L.tabs.map(t=>t.id):["learn","see","try","job"]).includes(h)){ST.tab=h;return true}};
+hashTab();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
 document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
-$("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
+$("lsSec").textContent=L.secHref==="/"?L.title:L.sec;if(L.secHref&&L.secHref!=="/")$("lsSec").href=L.secHref;else $("lsSec").removeAttribute("href");$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
+/* where this page sits: window.LNAV = {name, home, list:[[title, path, id]], i} comes from build_lessons.py */
+const NAV=window.LNAV;
+function doneN(id){try{const s=JSON.parse(localStorage.getItem("ls-"+id)||"null");return s&&s.done?Object.values(s.done).filter(Boolean).length:0}catch(e){return 0}}
+function lsFoot(){if(!NAV||!NAV.list.length)return;const n=NAV.list.length,i=NAV.i,at=k=>NAV.list[k],f=$("lsFoot");
+ if(i>=0){$("lsNo").textContent=`/ Lesson ${i+1} of ${n}`;$("lsNo").hidden=false}
+ const card=(k,l,c)=>k<0||k>=n?"":`<a class="lsGo ${c}" href="${at(k)[1]}"><span>${l}</span><b>${at(k)[0]}</b></a>`;
+ f.innerHTML=(i>=0?`<nav class="lsPN" aria-label="Previous and next lesson">${card(i-1,"← Previous lesson","pv")}${card(i+1,"Next lesson →","nx")}</nav>`:"")
+  +`<details class="lsAll"${i<0?" open":""}><summary>${i<0?`Lessons (${n})`:`All ${n} ${NAV.name} lessons`}</summary><ol>${NAV.list.map((l,k)=>{const d=doneN(l[2]);return `<li><a href="${l[1]}"${k===i?' aria-current="page"':""}>${l[0]}</a>${d?`<span class="lsDone">${d} task${d>1?"s":""} done</span>`:""}</li>`}).join("")}</ol></details>`
+  +(NAV.home&&i>=0?`<a class="lsPrac" href="${NAV.home[1]}">${NAV.home[0]}</a>`:"");
+ f.hidden=false}
+lsFoot();
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
@@ -1781,28 +2061,43 @@ function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"))}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg").forEach(KLEG);
  if(t==="try"&&!$("lsTry").dataset.m){$("lsTry").dataset.m=1;mountTasks()}if(t==="job"&&!$("lsJob").dataset.m){$("lsJob").dataset.m=1;mountJob()}}
 let stepState={};
+/* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */
+function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=document.querySelector("#tab-learn .drawing").getBoundingClientRect(),nav=document.querySelector(".lsTabs").offsetHeight;if(d.top<nav-4)window.scrollBy({top:d.top-nav-8})}
 function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",s.vb||"0 0 720 380");$("lsSvg").innerHTML=s.draw(stepState);if(window.KLEG)KLEG($("lsSvg"))}
 function showStep(i){ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
  $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
  $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").open=false}
- $("lsCtl").innerHTML=s.ctl?s.ctl.html:"";$("lsCtl").hidden=!s.ctl;
+ $("lsCtl").innerHTML=s.ctl?s.ctl.html:"";$("lsCtl").hidden=!s.ctl;ctlSync();
  $("lsBack").disabled=ST.step===0;$("lsNext").textContent=ST.step===L.steps.length-1?"Try it →":"Next →";
  $("lsDots").innerHTML=L.steps.map((_,k)=>`<button class="lsDot${k===ST.step?" on":""}${k<ST.step?" seen":""}" data-ldot="${k}" aria-label="Step ${k+1}"></button>`).join("");
  drawStep()}
-$("lsCtl").addEventListener("input",e=>{const s=L.steps[ST.step];if(s.ctl&&s.ctl.input){s.ctl.input(e.target,stepState);drawStep()}});
+function ctlSync(){const s=L.steps[ST.step];if(s.ctl&&s.ctl.sync)s.ctl.sync($("lsCtl"),stepState)}
+$("lsCtl").addEventListener("input",e=>{const s=L.steps[ST.step];if(s.ctl&&s.ctl.input){s.ctl.input(e.target,stepState);ctlSync();drawStep()}});
+$("lsCtl").addEventListener("click",e=>{const s=L.steps[ST.step],b=e.target.closest("[data-sev]");if(b&&s.ctl&&s.ctl.sync){s.ctl.input(b,stepState);ctlSync();drawStep()}});
 function mountTasks(){const el=$("lsTry");el.innerHTML=`<p class="lsIntro">${L.tryIntro||""}</p>`+L.tasks.map((t,i)=>`<div class="group lsTask" id="lsTask${i}"><h3><span class="lsTk${ST.done[i]?" ok":""}" id="lsTk${i}">${ST.done[i]?"✓":i+1}</span> ${t.t}</h3><p>${t.intro}</p><div class="lsTaskBody" id="lsTB${i}"></div></div>`).join("");
- L.tasks.forEach((t,i)=>t.mount($("lsTB"+i),ok=>{if(ok){ST.done[i]=true;save();$("lsTk"+i).textContent="✓";$("lsTk"+i).classList.add("ok")}}))}
+ L.tasks.forEach((t,i)=>t.mount($("lsTB"+i),ok=>{if(ok){ST.done[i]=true;save();$("lsTk"+i).textContent="✓";$("lsTk"+i).classList.add("ok");allDone()}}));
+ el.insertAdjacentHTML("beforeend",`<div class="lsRes ok" id="lsAllD" hidden></div>`);allDone()}
+function allDone(){const d=$("lsAllD");if(!d||!L.tasks.every((_,i)=>ST.done[i]))return;const nx=NAV&&NAV.i>=0&&NAV.list[NAV.i+1];d.innerHTML=`All ${L.tasks.length} done. `+(nx?`Next lesson: <a href="${nx[1]}">${nx[0]}</a>`:NAV&&NAV.home?`<a href="${NAV.home[1]}">${NAV.home[0]}</a>`:"");d.hidden=false}
 function mountJob(){$("lsJob").innerHTML=L.job+`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul><p class="note">Drawings are made for this site from manufacturer literature and the sources above. Always follow the equipment manufacturer's manual and your site's procedures.</p>`}
 document.addEventListener("click",e=>{const t=e.target;
- const tb=t.closest("[data-ltab]");if(tb){showTab(tb.dataset.ltab);window.scrollTo({top:0});return}
- const d=t.closest("[data-ldot]");if(d){showStep(+d.dataset.ldot);return}
- if(t.id==="lsBack")showStep(ST.step-1);
- if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");window.scrollTo({top:0})}else showStep(ST.step+1)}
+ const tb=t.closest("[data-ltab]");if(tb){showTab(tb.dataset.ltab);setHash(tb.dataset.ltab);window.scrollTo({top:0});return}
+ const d=t.closest("[data-ldot]");if(d){goStep(+d.dataset.ldot);return}
+ if(t.id==="lsBack")goStep(ST.step-1);
+ if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");setHash("try");window.scrollTo({top:0})}else goStep(ST.step+1)}
  if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(_){}}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
-document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight")showStep(ST.step+1);if(e.key==="ArrowLeft")showStep(ST.step-1)});
+document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight"&&ST.step<L.steps.length-1)goStep(ST.step+1);if(e.key==="ArrowLeft"&&ST.step)goStep(ST.step-1)});
 try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 if(!L.tabs)showStep(ST.step);showTab(ST.tab);
+window.addEventListener("hashchange",()=>{if(hashTab()){if(!L.tabs)showStep(ST.step);showTab(ST.tab)}});
+const setHash=h=>{try{history.replaceState(null,"","#"+h)}catch(e){}};
+/* Phones: drawings fit the screen, so their words are small. Enlarge makes every drawing on the page wide enough to read, then you swipe it sideways. */
+let zoomed=false;try{zoomed=localStorage.getItem("ls-zoom")==="1"}catch(e){}
+function zoomBtns(){document.documentElement.classList.toggle("lsZoom",zoomed);
+ document.querySelectorAll("#lsMain .drawing").forEach(d=>{if(!d.querySelector("svg"))return;let b=d.querySelector(":scope>.zoomB");if(!b){b=document.createElement("button");b.className="zoomB";b.type="button";d.prepend(b)}b.textContent=zoomed?"Fit to screen":"Enlarge drawing";b.setAttribute("aria-pressed",zoomed)})}
+document.addEventListener("click",e=>{if(!e.target.closest(".zoomB"))return;zoomed=!zoomed;try{localStorage.setItem("ls-zoom",zoomed?"1":"0")}catch(_){}zoomBtns()});
+new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&n.namespaceURI!=="http://www.w3.org/2000/svg"&&(n.matches(".drawing")||n.querySelector(".drawing")))))zoomBtns()}).observe($("lsMain"),{childList:true,subtree:true});
+zoomBtns();
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};

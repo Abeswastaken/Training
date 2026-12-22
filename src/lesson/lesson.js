@@ -5,9 +5,24 @@ const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
+/* links: #learn, #see, #try, #job or a tool page's tab id open that tab; #step3 opens Learn at step 3 */
+const hashTab=()=>{const h=location.hash.slice(1);if(!h)return;const m=/^step(\d+)$/.exec(h);if(m&&!L.tabs){ST.tab="learn";ST.step=Math.max(0,Math.min(L.steps.length-1,m[1]-1));return true}
+ if((L.tabs?L.tabs.map(t=>t.id):["learn","see","try","job"]).includes(h)){ST.tab=h;return true}};
+hashTab();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
 document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
-$("lsSec").textContent=L.sec;$("lsSec").href=L.secHref||"#";$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
+$("lsSec").textContent=L.secHref==="/"?L.title:L.sec;if(L.secHref&&L.secHref!=="/")$("lsSec").href=L.secHref;else $("lsSec").removeAttribute("href");$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
+/* where this page sits: window.LNAV = {name, home, list:[[title, path, id]], i} comes from build_lessons.py */
+const NAV=window.LNAV;
+function doneN(id){try{const s=JSON.parse(localStorage.getItem("ls-"+id)||"null");return s&&s.done?Object.values(s.done).filter(Boolean).length:0}catch(e){return 0}}
+function lsFoot(){if(!NAV||!NAV.list.length)return;const n=NAV.list.length,i=NAV.i,at=k=>NAV.list[k],f=$("lsFoot");
+ if(i>=0){$("lsNo").textContent=`/ Lesson ${i+1} of ${n}`;$("lsNo").hidden=false}
+ const card=(k,l,c)=>k<0||k>=n?"":`<a class="lsGo ${c}" href="${at(k)[1]}"><span>${l}</span><b>${at(k)[0]}</b></a>`;
+ f.innerHTML=(i>=0?`<nav class="lsPN" aria-label="Previous and next lesson">${card(i-1,"← Previous lesson","pv")}${card(i+1,"Next lesson →","nx")}</nav>`:"")
+  +`<details class="lsAll"${i<0?" open":""}><summary>${i<0?`Lessons (${n})`:`All ${n} ${NAV.name} lessons`}</summary><ol>${NAV.list.map((l,k)=>{const d=doneN(l[2]);return `<li><a href="${l[1]}"${k===i?' aria-current="page"':""}>${l[0]}</a>${d?`<span class="lsDone">${d} task${d>1?"s":""} done</span>`:""}</li>`}).join("")}</ol></details>`
+  +(NAV.home&&i>=0?`<a class="lsPrac" href="${NAV.home[1]}">${NAV.home[0]}</a>`:"");
+ f.hidden=false}
+lsFoot();
 /* tool pages (L.tabs = [{id,label,mount(el)}]) replace the four lesson tabs with their own */
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
@@ -20,28 +35,43 @@ function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"))}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg").forEach(KLEG);
  if(t==="try"&&!$("lsTry").dataset.m){$("lsTry").dataset.m=1;mountTasks()}if(t==="job"&&!$("lsJob").dataset.m){$("lsJob").dataset.m=1;mountJob()}}
 let stepState={};
+/* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */
+function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=document.querySelector("#tab-learn .drawing").getBoundingClientRect(),nav=document.querySelector(".lsTabs").offsetHeight;if(d.top<nav-4)window.scrollBy({top:d.top-nav-8})}
 function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",s.vb||"0 0 720 380");$("lsSvg").innerHTML=s.draw(stepState);if(window.KLEG)KLEG($("lsSvg"))}
 function showStep(i){ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
  $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
  $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").open=false}
- $("lsCtl").innerHTML=s.ctl?s.ctl.html:"";$("lsCtl").hidden=!s.ctl;
+ $("lsCtl").innerHTML=s.ctl?s.ctl.html:"";$("lsCtl").hidden=!s.ctl;ctlSync();
  $("lsBack").disabled=ST.step===0;$("lsNext").textContent=ST.step===L.steps.length-1?"Try it →":"Next →";
  $("lsDots").innerHTML=L.steps.map((_,k)=>`<button class="lsDot${k===ST.step?" on":""}${k<ST.step?" seen":""}" data-ldot="${k}" aria-label="Step ${k+1}"></button>`).join("");
  drawStep()}
-$("lsCtl").addEventListener("input",e=>{const s=L.steps[ST.step];if(s.ctl&&s.ctl.input){s.ctl.input(e.target,stepState);drawStep()}});
+function ctlSync(){const s=L.steps[ST.step];if(s.ctl&&s.ctl.sync)s.ctl.sync($("lsCtl"),stepState)}
+$("lsCtl").addEventListener("input",e=>{const s=L.steps[ST.step];if(s.ctl&&s.ctl.input){s.ctl.input(e.target,stepState);ctlSync();drawStep()}});
+$("lsCtl").addEventListener("click",e=>{const s=L.steps[ST.step],b=e.target.closest("[data-sev]");if(b&&s.ctl&&s.ctl.sync){s.ctl.input(b,stepState);ctlSync();drawStep()}});
 function mountTasks(){const el=$("lsTry");el.innerHTML=`<p class="lsIntro">${L.tryIntro||""}</p>`+L.tasks.map((t,i)=>`<div class="group lsTask" id="lsTask${i}"><h3><span class="lsTk${ST.done[i]?" ok":""}" id="lsTk${i}">${ST.done[i]?"✓":i+1}</span> ${t.t}</h3><p>${t.intro}</p><div class="lsTaskBody" id="lsTB${i}"></div></div>`).join("");
- L.tasks.forEach((t,i)=>t.mount($("lsTB"+i),ok=>{if(ok){ST.done[i]=true;save();$("lsTk"+i).textContent="✓";$("lsTk"+i).classList.add("ok")}}))}
+ L.tasks.forEach((t,i)=>t.mount($("lsTB"+i),ok=>{if(ok){ST.done[i]=true;save();$("lsTk"+i).textContent="✓";$("lsTk"+i).classList.add("ok");allDone()}}));
+ el.insertAdjacentHTML("beforeend",`<div class="lsRes ok" id="lsAllD" hidden></div>`);allDone()}
+function allDone(){const d=$("lsAllD");if(!d||!L.tasks.every((_,i)=>ST.done[i]))return;const nx=NAV&&NAV.i>=0&&NAV.list[NAV.i+1];d.innerHTML=`All ${L.tasks.length} done. `+(nx?`Next lesson: <a href="${nx[1]}">${nx[0]}</a>`:NAV&&NAV.home?`<a href="${NAV.home[1]}">${NAV.home[0]}</a>`:"");d.hidden=false}
 function mountJob(){$("lsJob").innerHTML=L.job+`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul><p class="note">Drawings are made for this site from manufacturer literature and the sources above. Always follow the equipment manufacturer's manual and your site's procedures.</p>`}
 document.addEventListener("click",e=>{const t=e.target;
- const tb=t.closest("[data-ltab]");if(tb){showTab(tb.dataset.ltab);window.scrollTo({top:0});return}
- const d=t.closest("[data-ldot]");if(d){showStep(+d.dataset.ldot);return}
- if(t.id==="lsBack")showStep(ST.step-1);
- if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");window.scrollTo({top:0})}else showStep(ST.step+1)}
+ const tb=t.closest("[data-ltab]");if(tb){showTab(tb.dataset.ltab);setHash(tb.dataset.ltab);window.scrollTo({top:0});return}
+ const d=t.closest("[data-ldot]");if(d){goStep(+d.dataset.ldot);return}
+ if(t.id==="lsBack")goStep(ST.step-1);
+ if(t.id==="lsNext"){if(ST.step===L.steps.length-1){showTab("try");setHash("try");window.scrollTo({top:0})}else goStep(ST.step+1)}
  if(t.id==="theme"){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(_){}}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
-document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight")showStep(ST.step+1);if(e.key==="ArrowLeft")showStep(ST.step-1)});
+document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight"&&ST.step<L.steps.length-1)goStep(ST.step+1);if(e.key==="ArrowLeft"&&ST.step)goStep(ST.step-1)});
 try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 if(!L.tabs)showStep(ST.step);showTab(ST.tab);
+window.addEventListener("hashchange",()=>{if(hashTab()){if(!L.tabs)showStep(ST.step);showTab(ST.tab)}});
+const setHash=h=>{try{history.replaceState(null,"","#"+h)}catch(e){}};
+/* Phones: drawings fit the screen, so their words are small. Enlarge makes every drawing on the page wide enough to read, then you swipe it sideways. */
+let zoomed=false;try{zoomed=localStorage.getItem("ls-zoom")==="1"}catch(e){}
+function zoomBtns(){document.documentElement.classList.toggle("lsZoom",zoomed);
+ document.querySelectorAll("#lsMain .drawing").forEach(d=>{if(!d.querySelector("svg"))return;let b=d.querySelector(":scope>.zoomB");if(!b){b=document.createElement("button");b.className="zoomB";b.type="button";d.prepend(b)}b.textContent=zoomed?"Fit to screen":"Enlarge drawing";b.setAttribute("aria-pressed",zoomed)})}
+document.addEventListener("click",e=>{if(!e.target.closest(".zoomB"))return;zoomed=!zoomed;try{localStorage.setItem("ls-zoom",zoomed?"1":"0")}catch(_){}zoomBtns()});
+new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&n.namespaceURI!=="http://www.w3.org/2000/svg"&&(n.matches(".drawing")||n.querySelector(".drawing")))))zoomBtns()}).observe($("lsMain"),{childList:true,subtree:true});
+zoomBtns();
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};

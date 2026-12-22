@@ -43,7 +43,7 @@
 .group{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:10px}
 .note{font-size:13px;color:var(--muted)}
 .log{max-height:200px;overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:3px}
-.log .b{color:var(--bad);font-weight:600}.log .w{color:var(--warn)}
+.log .b{color:var(--bad-t);font-weight:600}.log .w{color:var(--warn-t)}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
 .mBtns .btn{text-transform:none}
 .exSel{font:600 14px var(--display);letter-spacing:.04em;color:var(--ink);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:7px 8px;min-height:38px}

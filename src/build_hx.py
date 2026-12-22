@@ -1,7 +1,7 @@
 # Heat Exchangers: standalone page (hx.js) using the shared rz.js drawing defs.
 css=open('base.css').read()+open('hx.css').read()
 body=open('hx-body.html').read();js=open('hx.js').read()
-rz=open('rz.js').read()+open('rz_cards.js').read()+open('real.js').read()+open('real_cards.js').read()
+rz=open('rz.js').read()+open('txv_art.js').read()+open('rz_cards.js').read()+open('real.js').read()+open('real_cards.js').read()
 js=js.replace('(()=>{','(()=>{\n'+rz+'\nrzEnsureDefs();\n',1)
 hd='''<title>Heat Exchangers FB-Enable</title>
 <meta name="claude:viewport-fit-sides" content="cover">

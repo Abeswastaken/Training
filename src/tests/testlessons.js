@@ -1,34 +1,91 @@
-// Every lesson page: steps draw, See it responds, tasks mount, service calls accept their answer, no NaN, no phone overflow
-const {chromium}=require('playwright');const fs=require('fs');
-(async()=>{const b=await chromium.launch();const fails=[];const ok=(c,m)=>{if(!c)fails.push(m)};
-const files=fs.readdirSync('.').filter(f=>/^full-lesson-.*\.html$/.test(f));ok(files.length>=10,'lesson count '+files.length);
-for(const f of files){const p=await b.newPage({viewport:{width:1280,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+// Every lesson page: steps draw, See it responds, every task can be solved with real presses and can't be solved without its proof, no NaN, no phone overflow.
+// node ../tests/testlessons.js [part of a file name]   for example: node ../tests/testlessons.js ref-
+const {chromium}=require('playwright');const fs=require('fs');const want=process.argv[2]||'';
+(async()=>{const b=await chromium.launch();const fails=[];const ok=(c,m)=>{if(!c)fails.push(m)};let solved=0,goals=0,other=0;const unsolved=[];
+const files=fs.readdirSync('.').filter(f=>/^full-lesson-.*\.html$/.test(f)&&f.includes(want));if(!want)ok(files.length>=10,'lesson count '+files.length);
+const BAD=/NaN|undefined|Infinity/;
+/* runs in the page: look for a way to reach a See it goal, using only values the controls can take */
+const FIND=i=>{const g=__ls.L.tasks[i].goal,cfg=__ls.L.see.cfg,out={t:g.t,set:!!g.start};if(!cfg)return {...out,why:'See it is not a K.see'};const model=g.model||cfg.model,t0=performance.now(),late=()=>performance.now()-t0>4000;
+ const C=(cfg.sliders||[]).map(([k,l,a,b,st,fmt])=>{const v=[];for(let n=0;a+n*st<=b+1e-9;n++)v.push(+(a+n*st).toFixed(6));return [k,v,fmt||String]}).concat((cfg.checks||[]).map(([k,l])=>[k,[false,true],()=>'']));
+ const cls=new Map(),seen=[];let hit=null;const strip=x=>String(x).replace(/<[^>]+>/g,'').replace(/[\d.,\u2212-]+/g,'#');
+ const run=S=>{let r;const R=model(S);try{r=g.check(S,R,[{S:{...S},R}])}catch(e){r='ERR '+e.message}if(seen.length<4000)seen.push([S,R]);if(r===true){hit=S;return true}const c=strip(r);if(!cls.has(c)&&cls.size<40)cls.set(c,S);return false};
+ const S0={...cfg.init,...g.start};let r0;try{r0=g.check(S0,model(S0),[])}catch(e){r0=0}if(r0===true)out.start=true;
+ const intro=(g.t+' '+g.intro).replace(/<[^>]+>/g,''),nums=(intro.match(/\u2212?-?\d+(\.\d+)?/g)||[]).map(x=>+x.replace('\u2212','-'));
+ const cand=C.map(([k,v,fmt])=>[k,[...new Set([S0[k],...v.filter(x=>typeof x==='boolean'||nums.includes(x)||(v.length<=12&&intro.toLowerCase().includes(String(fmt(x)).toLowerCase())))])]]);
+ let combos=[{}];for(const [k,v] of cand){const n=[];for(const c of combos)for(const x of v)n.push({...c,[k]:x});combos=n.length>3000?n.filter((_,j)=>j%Math.ceil(n.length/3000)===0):n}
+ for(const c of combos){if(run({...S0,...c})||late())break}
+ const done=new Set();while(!hit&&!late()){const nx=[...cls].reverse().find(([c])=>!done.has(c));if(!nx)break;done.add(nx[0]);for(const [k,v] of C){for(const x of v)if(run({...nx[1],[k]:x})||late())break;if(hit)break}}
+ const diff=S=>Object.fromEntries(Object.entries(S).filter(([k])=>C.some(c=>c[0]===k)));
+ if(hit){const R=model(hit);let bare;try{bare=g.check(hit,R,[])}catch(e){bare=false}return {...out,sol:[diff(hit)],log:bare!==true}}
+ /* goals that need several logged readings */
+ let L=seen.filter((_,j)=>j%Math.max(1,Math.floor(seen.length/500))===0).concat([...cls.values()].map(S=>[S,model(S)])).map(([S,R])=>({S,R}));for(const [k,v] of C)for(const x of v){const S={...S0,[k]:x};L.push({S,R:model(S)})}
+ const good=L=>{const e=L[L.length-1];try{return !!e&&g.check(e.S,e.R,L)===true}catch(_){return false}};if(!good(L))return {...out,why:[...cls.keys()].slice(-2).join(' | ').slice(0,160)};
+ let step=Math.ceil(L.length/2);while(step>=1){for(let j=0;j<L.length;){const M=L.slice(0,j).concat(L.slice(j+step));if(M.length&&good(M))L=M;else j+=step}if(step===1)break;step=Math.ceil(step/2)}
+ return {...out,sol:L.map(e=>diff(e.S)),log:true}};
+async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+ /* a real press: down, 100 ms, up. A redraw in between would lose it */
+ const press=async(h,x,y)=>{await h.scrollIntoViewIfNeeded();const r=await h.boundingBox();if(!r)return false;await p.mouse.move(x??r.x+r.width/2,y??r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up();return true};
+ const isOk=i=>p.evaluate(i=>document.getElementById('lsTk'+i).classList.contains('ok'),i);
  await p.addInitScript(()=>{localStorage.setItem('ls-disc','1')});await p.goto('file://'+process.cwd()+'/'+f);await p.waitForTimeout(250);
  const n=await p.evaluate(()=>__ls.L.steps.length);ok(n>=4&&n<=9,`${f}: ${n} steps`);
  for(let i=0;i<n;i++){await p.evaluate(i=>__ls.showStep(i),i);
-  const r=await p.evaluate(()=>({svg:document.getElementById('lsSvg').innerHTML.length,bad:/NaN|undefined|Infinity/.test(document.getElementById('lsSvg').innerHTML+document.getElementById('lsStepB').innerText)}));
-  ok(r.svg>200,`${f} step ${i} empty`);ok(!r.bad,`${f} step ${i} NaN`);
-  const ctl=await p.$('#lsCtl input[type=range]');
-  if(ctl){await ctl.evaluate(e=>{e.value=e.min;e.dispatchEvent(new Event('input',{bubbles:true}))});ok(!(await p.evaluate(()=>/NaN|undefined/.test(document.getElementById('lsSvg').innerHTML))),`${f} step ${i} control NaN`)}}
+  const look=()=>p.evaluate(()=>({svg:document.getElementById('lsSvg').innerHTML,txt:document.getElementById('lsStepB').innerText+document.getElementById('lsCtl').innerText}));
+  const r=await look();ok(r.svg.length>200,`${f} step ${i+1} empty`);ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} NaN`);
+  for(const c of await p.$$('#lsCtl input[type=range]'))for(const end of ['min','max']){await c.evaluate((e,k)=>{e.value=e[k];e.dispatchEvent(new Event('input',{bubbles:true}))},end);const r=await look();ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} slider at ${end}: NaN`)}
+  for(const c of await p.$$('#lsCtl [data-sev]')){await c.click();const r=await look();ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} choice: NaN`)}}
  await p.click('[data-ltab="see"]');await p.waitForTimeout(80);
  const txt=()=>p.evaluate(()=>(document.getElementById('seeReads')||document.getElementById('lsSee')).innerText);
- const before=await txt();const sl=await p.$$('#lsSee input[type=range]');
- for(const s of sl){await s.evaluate(e=>{e.value=e.min;e.dispatchEvent(new Event('input',{bubbles:true}))})}
- const after=await txt();ok(sl.length===0||before!==after,`${f} See it sliders change nothing`);
+ const all=()=>p.evaluate(()=>document.getElementById('lsSee').innerText+((document.getElementById('seeSvg')||{}).innerHTML||''));
+ const sl=await p.$$('#lsSee input[type=range]');let moved=sl.length===0;
+ for(const s of sl)for(const end of ['max','min']){const before=await txt();await s.evaluate((e,k)=>{e.value=e[k];e.dispatchEvent(new Event('input',{bubbles:true}))},end);if(before!==await txt())moved=true;ok(!BAD.test(await all()),`${f} See it slider at ${end}: NaN`)}
+ ok(moved,`${f} See it sliders change nothing`);
+ for(const s of await p.$$('#lsSee [data-sev]')){await s.click();ok(!BAD.test(await all()),`${f} See it choice: NaN`)}
+ for(const s of await p.$$('#lsSee select')){for(const v of await s.$$eval('option',o=>o.map(x=>x.value)))await s.selectOption(v);ok(!BAD.test(await all()),`${f} See it list: NaN`)}
  for(const c of await p.$$('#lsSee input[type=checkbox]'))await c.check();
- ok(!(await p.evaluate(()=>/NaN|undefined|Infinity/.test(document.getElementById('lsSee').innerText+((document.getElementById('seeSvg')||{}).innerHTML||'')))),`${f} See it NaN`);
+ ok(!BAD.test(await all()),`${f} See it NaN`);
  const lg=await p.$('#seeLog');if(lg){await lg.click();ok(await p.evaluate(()=>document.querySelectorAll('#seeLogT tr').length>=2),`${f} log row`)}
+ const pl=await p.$('#seePlay');if(pl){const rs=await p.$('#seeReset');await rs.click();const a=await all();await press(pl);await p.waitForTimeout(500);await press(pl);ok(a!==await all(),`${f} Run does nothing`)}
  const rs=await p.$('#seeReset');if(rs)await rs.click();
+ const set=async(k,v)=>{const r=await p.$(`#lsSee #se_${k}`);if(r){if(await r.evaluate(e=>e.tagName==='SELECT'))await r.selectOption(String(v));else{const got=await r.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return +e.value},v);ok(Math.abs(got-v)<1e-6,`${f} goal needs ${k}=${v}, the slider can only reach ${got}`)}return}
+  const c=await p.$(`#lsSee [data-sec="${k}"]`);if(c){await c.setChecked(!!v);return}const o=await p.$(`#lsSee [data-sev="${k}"][data-v="${v}"]`);ok(!!o,`${f} no control for ${k}=${v}`);if(o)await o.click()};
  await p.click('[data-ltab="try"]');await p.waitForTimeout(80);
- const T=await p.evaluate(()=>__ls.L.tasks.map((t,i)=>({i,ans:t.ans||null})));ok(T.length>=2,`${f} tasks ${T.length}`);
- for(const t of T){const sel=`#lsTB${t.i}`;
-  if(t.ans){await p.selectOption(sel+' .casePick',t.ans);await p.click(sel+' .caseCheck');
-   ok(await p.evaluate(i=>document.getElementById('lsTk'+i).classList.contains('ok'),t.i),`${f} case ${t.i} not solved by its answer`);
-   for(const a of await p.$$(sel+' .caseAct'))await a.click();
-   ok(!(await p.evaluate(s=>/NaN|undefined/.test(document.querySelector(s).innerText),sel)),`${f} case ${t.i} NaN`)}
-  else{const btn=(await p.$(sel+' .kgo'))||(await p.$(sel+' .btn.blue'));if(btn)await btn.click()}}
+ const T=await p.evaluate(()=>__ls.L.tasks.map((t,i)=>({i,ans:t.ans||null,prove:t.prove||null,goal:!!t.goal,items:t.items||null,asks:t.asks?t.asks.map(a=>a[1]):null,drill:!!t.now,job:!!t.job})));ok(T.length>=2,`${f} tasks ${T.length}`);
+ for(const t of T){const sel=`#lsTB${t.i}`,nm=`${f} task ${t.i+1}`;
+  if(t.ans){const wrong=await p.$$eval(sel+' .casePick option',(o,a)=>o.map(x=>x.value).filter(v=>v&&v!==a),t.ans);
+   await p.selectOption(sel+' .casePick',wrong[0]);await p.click(sel+' .caseCheck');ok(!(await isOk(t.i)),`${nm}: a wrong cause is accepted`);
+   await p.selectOption(sel+' .casePick',t.ans);await p.click(sel+' .caseCheck');
+   if(t.prove)ok(!(await isOk(t.i)),`${nm}: accepted without its proof`);
+   for(const a of await p.$$(sel+' .caseAct'))await press(a);await p.click(sel+' .caseCheck');
+   ok(await isOk(t.i),`${nm}: not solved by its answer`);if(await isOk(t.i))solved++;
+   ok(!BAD.test(await p.evaluate(s=>document.querySelector(s).innerText,sel)),`${nm} NaN`)}
+  else if(t.drill){const answer=async good=>{const q=await p.evaluate(i=>{const q=__ls.L.tasks[i].now();return {ans:q.ans,opts:!!q.opts,tol:q.tol||0,txt:q.q+q.why+(q.draw||'')}},t.i);ok(!BAD.test(q.txt),`${nm} NaN: ${q.txt.slice(0,80)}`);
+    if(q.opts)await press(await p.$(`${sel} .drO[data-i="${good?q.ans:(q.ans?0:1)}"]`));else{await p.fill(sel+' .drIn input',String(good?Math.round(q.ans*100)/100:q.ans+q.tol*3+50));await press(await p.$(sel+' .drC'))}};
+   await answer(false);ok(!(await isOk(t.i)),`${nm}: a wrong answer counts`);await press(await p.$(sel+' .drX'));
+   for(let k=0;k<12&&!(await isOk(t.i));k++){await answer(true);if(!(await isOk(t.i)))await press(await p.$(sel+' .drX'))}
+   ok(await isOk(t.i),`${nm}: right answers don't finish it`);if(await isOk(t.i))solved++}
+  else if(t.asks){for(const k of t.asks){const s=await p.$(`${sel} .tapS[data-t="${k}"]`);await s.scrollIntoViewIfNeeded();
+     const at=await s.evaluate(e=>{const r=e.getBoundingClientRect();for(const fy of [.5,.25,.75,.1,.9])for(const fx of [.5,.25,.75,.1,.9]){const x=r.x+r.width*fx,y=r.y+r.height*fy;if(document.elementFromPoint(x,y)===e)return [x,y]}return null});ok(!!at,`${nm}: spot ${k} is covered`);
+     if(at){await p.mouse.move(...at);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up()}}
+   ok(await isOk(t.i),`${nm}: tapping the right spots doesn't finish it`);if(await isOk(t.i))solved++}
+  else if(t.items){for(const x of t.items){const left=await p.$$(sel+' .ordB');let hit=null;for(const h of left)if(await h.evaluate((e,x)=>{const d=document.createElement('div');d.innerHTML=x;return e.textContent===d.textContent},x)){hit=h;break}if(hit)await press(hit)}
+   ok(await isOk(t.i),`${nm}: the right order doesn't finish it`);if(await isOk(t.i))solved++}
+  else if(t.job){const J=()=>p.evaluate(i=>{const J=__ls.L.tasks[i].job();return {c:J.c,air:J.air,txv:J.txv,v:J.txv?J.goal.SC:J.goal.SH,t:J.txv?10:(3*J.wb-80-J.tout)/2}},t.i);const go=async k=>press(await p.$(`${sel} [data-j="${k}"]`));
+   await go('end');ok(!(await isOk(t.i)),`${nm}: packing up straight away counts`);if(!(await isOk(t.i)))await go('back');
+   await go('plate');await go('filter');let j=await J();if(j.air<90)await go('newf');await p.fill(sel+' .drIn input',String(j.t));await press(await p.$(sel+' .drA .btn'));
+   for(let k=0;k<30;k++){j=await J();const off=j.v-j.t;if(Math.abs(off)<=2)break;await go((j.txv?off>0:off<0)?(Math.abs(off)>6?'r8':'r4'):(Math.abs(off)>6?'a8':'a4'))}
+   await go('wait');await go('end');ok(await isOk(t.i),`${nm}: a right charge isn't accepted (${JSON.stringify(j)})`);if(await isOk(t.i))solved++;ok(!BAD.test(await p.evaluate(s=>document.querySelector(s).innerText,sel)),`${nm} NaN`)}
+  else if(t.goal){goals++;const r=await p.evaluate(FIND,t.i);
+   if(r.start)ok(false,`${nm}: the goal is met before anything is changed`);
+   if(!r.sol){unsolved.push(`${nm}: "${r.t}" (${r.why})`);await p.click(sel+' .kgo');continue}
+   await p.click(sel+' .kgs');if(!r.set){const r0=await p.$('#seeReset');if(r0)await r0.click()}
+   for(const S of r.sol){for(const k in S)await set(k,S[k]);if(r.log)await p.click('#seeLog')}
+   await press(await p.$('#lsGoal .kgc'));const msg=await p.evaluate(()=>document.querySelector('#lsGoal .kgr').innerText);ok(!BAD.test(msg),`${nm} answer NaN`);await p.click('[data-ltab="try"]');
+   ok(await isOk(t.i),`${nm}: works on paper but not with the controls: ${msg} ${JSON.stringify(r.sol).slice(0,200)}`);if(await isOk(t.i))solved++}
+  else{other++;const btn=(await p.$(sel+' .kgo'))||(await p.$(sel+' .btn.blue'));if(btn)await btn.click()}}
  await p.click('[data-ltab="job"]');ok(await p.evaluate(()=>document.querySelectorAll('#lsJob .lsSrc a').length>=2),`${f} sources`);
  await p.setViewportSize({width:375,height:800});
- for(const t of ['learn','see','try','job']){await p.click(`[data-ltab="${t}"]`);const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(o<=0,`${f} phone overflow ${t} ${o}`)}
+ for(let i=0;i<n;i++){await p.evaluate(i=>{__ls.showTab('learn');__ls.showStep(i)},i);const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(o<=0,`${f} phone overflow step ${i+1}: ${o}`)}
+ for(const t of ['see','try','job']){await p.evaluate(t=>__ls.showTab(t),t);const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(o<=0,`${f} phone overflow ${t} ${o}`)}
  ok(errs.length===0,`${f} errors: ${errs.join(' | ')}`);await p.close()}
-console.log(fails.length?'FAIL\n'+fails.join('\n'):`testlessons: all ${files.length} lessons passed`);await b.close();process.exit(fails.length?1:0)})();
+const q=files.slice();await Promise.all(Array.from({length:Math.min(5,files.length)},async()=>{while(q.length)await one(q.shift())}));
+console.log((fails.length?'FAIL\n'+fails.sort().join('\n'):`testlessons: all ${files.length} lessons passed`)+`\n${solved} tasks solved by the test, ${other} of a kind it can't solve, ${unsolved.length} goals it found no way to reach${unsolved.length?':\n '+unsolved.sort().join('\n '):''}`);await b.close();process.exit(fails.length?1:0)})();

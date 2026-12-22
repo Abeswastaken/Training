@@ -8,22 +8,27 @@ K.txt=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsG" style="text-anchor:${o.
 K.tag=(x,y,t,o={})=>{const w=o.w||t.length*8.4+16;const ax=o.a==="start"?x:o.a==="end"?x-w:x-w/2;return `<rect x="${ax}" y="${y-17}" width="${w}" height="24" rx="4" fill="var(--paper)" opacity=".93" stroke="${o.stroke||"none"}"/>`+K.lbl(ax+w/2,y,t,{c:o.c,fill:o.fill})};
 K.arrowDef=(id,col)=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs>`;
 K.arrow=(d,col,w=2.4)=>{const id=K.uid("ar");return K.arrowDef(id,col)+`<path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" marker-end="url(#${id})"/>`};
-/* Keep drawing text readable in both themes. Theme-colored text (light in dark mode) can land on a shape with a fixed light fill, or the reverse.
-   For each <text>, find the topmost filled shape under its centre and, if the contrast is poor, switch the text to plain dark or light. */
+/* Keep drawing text readable in both themes. Theme-colored text (light in dark mode) can land on a shape with a fixed light fill, or the reverse,
+   and a fluid color that reads well as a pipe is often too pale as words. For each <text>, find what is behind its centre (topmost filled shape, or the page)
+   and, if the contrast is under 4.5 to 1, move the text's own color darker or lighter until it passes. The hue stays, so color still means the same thing. */
 K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._lg=0;try{
- const lum=c=>{const m=(c||"").match(/[\d.]+/g);if(!m||m.length<3)return null;if(m.length>3&&+m[3]<0.6)return null;const [r,g,b]=m.slice(0,3).map(v=>{v=+v/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
+ const rgb=c=>{const m=(c||"").match(/[\d.]+/g);if(!m||m.length<3)return null;if(m.length>3&&+m[3]<0.6)return null;return /^color\(srgb/.test(c)?m.slice(0,3).map(v=>v*255):m.slice(0,3).map(Number)};
+ const lin=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},L=a=>.2126*lin(a[0])+.7152*lin(a[1])+.0722*lin(a[2]),lum=c=>{const a=rgb(c);return a&&L(a)};
+ const ct=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+ const mv=(a,bl)=>{const to=ct(0,bl)>ct(1,bl)?0:255;for(let k=0;k<=20;k++){const f=k/20,b=a.map(v=>v+(to-v)*f);if(ct(L(b),bl)>=4.6)return `rgb(${b.map(Math.round).join(",")})`}return to?"#fff":"#000"};
  const gl={},grad=id=>{if(id in gl)return gl[id];const g=document.getElementById(id);let v=null;if(g){let h=g,st=[...g.querySelectorAll("stop")];for(let k=0;!st.length&&k<3;k++){const r=(h.getAttribute("href")||h.getAttribute("xlink:href")||"").slice(1);h=r&&document.getElementById(r);if(!h)break;st=[...h.querySelectorAll("stop")]}
    const ls=st.map(x=>{const cs=getComputedStyle(x);return +cs.stopOpacity<0.6?null:lum(cs.stopColor)});if(ls.length&&ls.every(x=>x!=null))v=ls.reduce((a,b)=>a+b,0)/ls.length}return gl[id]=v};
+ let page=null;for(let n=svg;n&&page==null;n=n.parentElement){const c=getComputedStyle(n).backgroundColor;if(c&&c!=="transparent")page=lum(c)}
  const all=[...svg.querySelectorAll("*")],geo=[];
  all.forEach((e,i)=>{if(e instanceof SVGGeometryElement&&!e.closest("defs,clipPath,mask,marker,pattern,symbol")){const r=e.getBoundingClientRect();if(r.width>4&&r.height>4)geo.push([i,e,r])}});
  const seeThrough=e=>{for(let n=e;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(+cs.opacity<0.6||cs.visibility==="hidden"||cs.display==="none")return true}return false};
  all.forEach((t,i)=>{if(t.tagName!=="text"||t.closest("defs"))return;const r=t.getBoundingClientRect();if(!r.width)return;const cx=r.left+r.width/2,cy=r.top+r.height/2;
   if(t.dataset.lg0!==undefined)t.style.fill=t.dataset.lg0;
-  let bl=null;for(let k=geo.length-1;k>=0;k--){const [gi,e,gr]=geo[k];if(gi>i||cx<gr.left||cx>gr.right||cy<gr.top||cy>gr.bottom)continue;
+  let bl=page;for(let k=geo.length-1;k>=0;k--){const [gi,e,gr]=geo[k];if(gi>i||cx<gr.left||cx>gr.right||cy<gr.top||cy>gr.bottom)continue;
    const cs=getComputedStyle(e);if(cs.fill==="none"||+cs.fillOpacity<0.6)continue;let hit=false;try{hit=e.isPointInFill(new DOMPoint(cx,cy).matrixTransform(e.getScreenCTM().inverse()))}catch(_){}
    if(!hit||seeThrough(e))continue;const u=cs.fill.match(/url\(["']?#([^"')]+)/);const l=u?grad(u[1]):lum(cs.fill);if(l==null)continue;bl=l;break}
-  if(bl==null)return;const tl=lum(getComputedStyle(t).fill);if(tl==null)return;
-  if((Math.max(tl,bl)+.05)/(Math.min(tl,bl)+.05)<3){if(t.dataset.lg0===undefined)t.dataset.lg0=t.style.fill||"";t.style.fill=bl>0.2?"#1d2327":"#eef1f3"}})}catch(_){}})};
+  if(bl==null)return;const tc=rgb(getComputedStyle(t).fill);if(!tc)return;
+  if(ct(L(tc),bl)<4.5){if(t.dataset.lg0===undefined)t.dataset.lg0=t.style.fill||"";t.style.fill=mv(tc,bl)}})}catch(_){}})};
 window.KLEG=K.legible;
 K.lcd=(x,y,t,w=92,lab)=>`<rect x="${x-w/2}" y="${y-15}" width="${w}" height="26" rx="4" fill="#15191c" stroke="#3a4247"/><text x="${x}" y="${y+4}" class="lsLcd">${t}</text>`+(lab?K.lbl(x,y+30,lab):"");
 K.tcol=T=>T<66?`hsl(212,72%,${Math.round(36+Math.max(0,Math.min(1,(T-36)/28))*30)}%)`:`hsl(${Math.round(30-Math.max(0,Math.min(1,(T-75)/30))*22)},78%,${Math.round(62-Math.max(0,Math.min(1,(T-75)/30))*16)}%)`;
@@ -42,45 +47,99 @@ K.chart=o=>{const x0=o.x??60,y0=o.y??30,w=o.w??600,h=o.h??260;const X=v=>x0+(v-o
  if(o.xl)s+=K.txt(x0+w/2,y0+h+42,o.xl);if(o.yl)s+=`<text transform="translate(${x0-44} ${y0+h/2}) rotate(-90)" class="lsG">${o.yl}</text>`;if(o.title)s+=K.lbl(x0,y0-12,o.title,{a:"start"});
  return s};
 K.reads=list=>list.map(([a,b,bad])=>`<div><span>${a}</span><b${bad?' class="bad"':''}>${b}</b></div>`).join("");
-/* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint} */
+/* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick]}
+ A slider with up to 6 positions whose format gives names instead of the number is shown as buttons; up to 12 names, as a list. play adds a Run button that moves that slider by itself. */
+K.names=([,,a,b,st,fmt])=>{const n=Math.round((b-a)/st)+1;if(!fmt||n>12||n<2)return null;const t=[];for(let i=0;i<n;i++){const v=+(a+i*st).toFixed(6);t.push([v,String(fmt(v))])}
+ return (n<=6?t.some(([v,x])=>parseFloat(x)!==v):t.every(([,x])=>!/^[^A-Za-z]*\d/.test(x)))?t:null};
+K.ctlRow=(sl,pre)=>{const p=typeof pre==="string"?pre:"se",[k,l,a,b,st]=sl,t=K.names(sl);if(!t)return `<div class="row"><label for="${p}_${k}">${l}</label><output id="${p}o_${k}"></output><input type="range" id="${p}_${k}" data-se="${k}" min="${a}" max="${b}" step="${st}"></div>`;
+ return t.length>6?`<div class="row rowC"><label for="${p}_${k}">${l}</label><select id="${p}_${k}" data-se="${k}">${t.map(([v,x])=>`<option value="${v}">${x}</option>`).join("")}</select></div>`
+ :`<div class="row rowC"><span id="${p}l_${k}">${l}</span><div class="segC" role="group" aria-labelledby="${p}l_${k}">${t.map(([v,x])=>`<button type="button" class="btn sm" data-sev="${k}" data-v="${v}">${x}</button>`).join("")}</div></div>`};
+/* controls under a Learn drawing. rows use the slider format above; step.init holds the starting values, step.draw(st) reads them */
+K.ctl=(...rows)=>({html:rows.map(r=>K.ctlRow(r,"lc")).join(""),input(t,st){if(t.dataset.se)st[t.dataset.se]=+t.value;else if(t.dataset.sev)st[t.dataset.sev]=+t.dataset.v},
+ sync(el,st){rows.forEach(([k,,,,,f])=>{const o=el.querySelector("#lco_"+k),i=el.querySelector("#lc_"+k);if(o)o.textContent=f?f(st[k]):st[k];if(i)i.value=st[k]});el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",st[b.dataset.sev]===+b.dataset.v))}});
 K.SEE=null;K.LOG=[];K.R=null;
-K.see=cfg=>({mount(el){const S={...cfg.init};K.SEE=S;
+K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S;K.seeSet=o=>{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init,o);upd()};
  el.innerHTML=`<div class="lsSee"><div class="drawing"><div class="scroller"><svg id="seeSvg" viewBox="${cfg.vb||"0 0 720 380"}" role="img" aria-label="Interactive drawing"></svg></div></div>
  <div class="lsSide"><div class="group"><h3>Readings</h3><div class="reads lsReads" id="seeReads"></div><p class="note" id="seeNote"></p></div>
- <div class="group"><h3>Change it</h3>${(cfg.sliders||[]).map(([k,l,a,b,st])=>`<div class="row"><label for="se_${k}">${l}</label><output id="seo_${k}"></output><input type="range" id="se_${k}" data-se="${k}" min="${a}" max="${b}" step="${st}"></div>`).join("")}
+ <div class="group"><h3>Change it</h3>${(cfg.sliders||[]).map(K.ctlRow).join("")}
  ${(cfg.checks||[]).map(([k,l])=>`<label class="lsChk"><input type="checkbox" data-sec="${k}"> ${l}</label>`).join("")}
- <div class="btns">${cfg.log?`<button class="btn blue" id="seeLog">Log reading</button>`:""}<button class="btn" id="seeReset">Reset</button></div></div>
+ <div class="btns">${cfg.play?`<button class="btn" id="seePlay">▶ Run</button>`:""}${cfg.log?`<button class="btn blue" id="seeLog">Log reading</button>`:""}<button class="btn" id="seeReset">Reset</button></div></div>
  ${cfg.log?`<div class="group"><h3>Your log</h3><div id="seeLogT"><p class="note">${cfg.logHint||"Press Log reading to write down what the gauges say, like a daily log sheet."}</p></div></div>`:""}</div></div>`;
  const q=id=>document.getElementById(id);
  const upd=()=>{const R=cfg.model(S);K.R=R;q("seeSvg").innerHTML=cfg.draw(R,S);K.legible(q("seeSvg"));
-  (cfg.sliders||[]).forEach(([k,,,,,fmt])=>{q("seo_"+k).textContent=fmt?fmt(S[k]):S[k];q("se_"+k).value=S[k]});
+  (cfg.sliders||[]).forEach(([k,,,,,fmt])=>{const o=q("seo_"+k),i=q("se_"+k);if(o)o.textContent=fmt?fmt(S[k]):S[k];if(i)i.value=S[k]});
+  el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));
   el.querySelectorAll("[data-sec]").forEach(c=>c.checked=!!S[c.dataset.sec]);
   q("seeReads").innerHTML=K.reads(cfg.reads(R,S));q("seeNote").innerHTML=cfg.note?cfg.note(R,S):""};
  const renderLog=()=>{const t=q("seeLogT");if(!t||!K.LOG.length)return;t.innerHTML=`<table class="lsTbl"><tr><th>#</th>${cfg.log.map(c=>`<th>${c[0]}</th>`).join("")}</tr>${K.LOG.slice(-8).map((r,i)=>`<tr><td>${K.LOG.length-Math.min(8,K.LOG.length)+i+1}</td>${r.cells.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`};
- el.addEventListener("input",e=>{const k=e.target.dataset.se;if(k){S[k]=+e.target.value;upd()}});
+ let tick=0;const stop=()=>{clearInterval(tick);tick=0;const b=q("seePlay");if(b)b.textContent="▶ Run"};
+ const play=()=>{const [k,n,ms]=cfg.play,sl=cfg.sliders.find(s=>s[0]===k);if(tick)return stop();if(S[k]>=sl[3])S[k]=sl[2];q("seePlay").textContent="⏸ Pause";
+  tick=setInterval(()=>{if(el.offsetParent===null)return stop();S[k]=Math.min(sl[3],+(S[k]+sl[4]*n).toFixed(6));upd();if(S[k]>=sl[3])stop()},ms)};
+ el.addEventListener("input",e=>{const k=e.target.dataset.se;if(k){if(cfg.play&&k===cfg.play[0])stop();S[k]=+e.target.value;upd()}});
  el.addEventListener("change",e=>{const k=e.target.dataset.sec;if(k){S[k]=e.target.checked;upd()}});
- el.addEventListener("click",e=>{if(e.target.id==="seeLog"){const R=cfg.model(S);K.LOG.push({S:{...S},R,cells:cfg.log.map(c=>c[1](R,S))});renderLog()}
+ el.addEventListener("click",e=>{if(e.target.id==="seePlay")play();const v=e.target.closest("[data-sev]");if(v){S[v.dataset.sev]=+v.dataset.v;upd()}
+  if(e.target.id==="seeLog"){const R=cfg.model(S);K.LOG.push({S:{...S},R,cells:cfg.log.map(c=>c[1](R,S))});renderLog()}
   if(e.target.id==="seeReset"){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init);upd()}});
  upd();renderLog()}});
-/* a task done in See it. check(S,R,LOG) returns true, or a string saying what is still wrong */
-K.goal=o=>({t:o.t,intro:o.intro,mount(el,done){el.innerHTML=`<div class="btns"><button class="btn" data-ltab="see">Go to See it</button><button class="btn blue kgo">Check</button></div><p class="kgr"></p>`;
- el.querySelector(".kgo").addEventListener("click",()=>{const p=el.querySelector(".kgr");if(!K.SEE){p.className="kgr lsRes no";p.textContent="Open See it first and set it up there.";return}
-  const R=o.model?o.model(K.SEE):K.R;const r=o.check(K.SEE,R,K.LOG);const ok=r===true;p.className="kgr lsRes "+(ok?"ok":"no");p.innerHTML=ok?(typeof o.ok==="function"?o.ok(K.SEE,R):o.ok):(r||o.no||"Not yet.");done(ok)})}});
-/* a service call: a fixed machine state to diagnose. o: {t,intro,state, model, draw, reads, slider:[k,label,min,max,step,fmt], hist:{vals,lbls,title,max,unit}, actions:[[label,(R,S)=>html]], causes:[[k,label]], ans, why, hint} */
-K.caseTask=o=>({t:o.t,intro:o.intro,ans:o.ans,mount(el,done){const S={...o.state};const id=K.uid("c");
+/* a task done in See it. check(S,R,LOG) returns true, or a string saying what is still wrong.
+ "Do it in See it" carries the goal along: a bar over the drawing holds the goal, its Check button and the result.
+ start:{...}: how "Do it in See it" sets the controls, for a goal the normal starting state would already meet. */
+K.goalRun=(o,p)=>{if(!K.SEE){p.className="kgr lsRes no";p.textContent="Open See it first and set it up there.";return false}
+ const R=o.model?o.model(K.SEE):K.R,r=o.check(K.SEE,R,K.LOG),ok=r===true;p.className="kgr lsRes "+(ok?"ok":"no");p.innerHTML=ok?(typeof o.ok==="function"?o.ok(K.SEE,R):o.ok):(r||o.no||"Not yet.");return ok};
+K.goalBar=(o,done)=>{const b=document.getElementById("lsGoal");if(!b)return;b.hidden=false;b.innerHTML=`<div class="lsGoalT"><b>Goal: ${o.t}</b><p>${o.intro}</p></div><div class="btns"><button class="btn blue kgc">Check</button><button class="btn" data-ltab="try">Back to Try it</button></div><p class="kgr" aria-live="polite"></p>`;
+ b.querySelector(".kgc").addEventListener("click",()=>done(K.goalRun(o,b.querySelector(".kgr"))))};
+K.goal=o=>({t:o.t,intro:o.intro,goal:o,mount(el,done){el.innerHTML=`<div class="btns"><button class="btn blue kgs" data-ltab="see">Do it in See it</button><button class="btn kgo">Check</button></div><p class="kgr" aria-live="polite"></p>`;
+ const p=el.querySelector(".kgr");let begun=!o.start;el.querySelector(".kgs").addEventListener("click",()=>{if(o.start){begun=true;if(K.SEE)K.seeSet(o.start);else K.START=o.start}K.goalBar(o,ok=>{done(ok);if(ok){const q=document.querySelector("#lsGoal .kgr");p.className=q.className;p.innerHTML=q.innerHTML}})});
+ el.querySelector(".kgo").addEventListener("click",()=>{if(!begun){p.className="kgr lsRes no";p.textContent="Press Do it in See it first. It sets up the starting point.";return}done(K.goalRun(o,p))})}});
+/* practice with new numbers every time. o: {t, intro, need (right in a row, default 3), make()=>({q, unit, ans, tol, neg | opts:[..], ans:index, reads:[[l,v]], draw, vb, why})} */
+K.drill=o=>({t:o.t,intro:o.intro,mount(el,done){const need=o.need||3;let run=0,won=false,Q=null,shut=false;this.now=()=>Q;
+ el.innerHTML=`<div class="lsDrill"><div class="drawing" hidden><div class="scroller"><svg role="img" aria-label="Drawing for this question"></svg></div></div><div class="drB"><div class="reads lsReads drR" hidden></div><div class="drQ"></div><form class="drA"></form><p class="drRes" aria-live="polite"></p><p class="note drN"></p></div></div>`;
+ const q=c=>el.querySelector(c);const tally=()=>{q(".drN").textContent=won?`Done. Keep going if you want more practice (${run} right in a row).`:`${run} of ${need} right in a row`};
+ const next=()=>{Q=o.make();shut=false;const d=q(".drawing");d.hidden=!Q.draw;if(Q.draw){const v=q("svg");v.setAttribute("viewBox",Q.vb||"0 0 720 380");v.innerHTML=Q.draw;K.legible(v)}
+  q(".drR").hidden=!Q.reads;if(Q.reads)q(".drR").innerHTML=K.reads(Q.reads);q(".drQ").innerHTML=Q.q;q(".drRes").className="drRes";q(".drRes").textContent="";
+  q(".drA").innerHTML=Q.opts?Q.opts.map((t,i)=>`<button type="button" class="btn drO" data-i="${i}">${t}</button>`).join(""):`<label class="phIn drIn"><input type="text" ${Q.neg?"":'inputmode="decimal"'} autocomplete="off" aria-label="Your answer"><em>${Q.unit||""}</em></label><button class="btn blue drC">Check</button>`;tally()};
+ const judge=(ok,said)=>{if(shut)return;shut=true;run=ok?run+1:0;const r=q(".drRes");r.className="drRes lsRes "+(ok?"ok":"no");r.innerHTML=(ok?"Right. ":said)+Q.why;
+  const c=q(".drC");if(c)c.remove();el.querySelectorAll(".drO").forEach(b=>{b.disabled=true;if(+b.dataset.i===Q.ans)b.classList.add("on")});const n=document.createElement("button");n.type="button";n.className="btn blue drX";n.textContent="Next one";q(".drA").append(n);
+  if(run>=need&&!won){won=true;done(true)}tally();n.focus({preventScroll:true})};
+ q(".drA").addEventListener("submit",e=>{e.preventDefault();if(shut)return;const v=parseFloat(q("input").value.replace(/[^\d.\-]/g,""));if(!isFinite(v)){q(".drRes").className="drRes";q(".drRes").textContent="Type a number first.";return}judge(Math.abs(v-Q.ans)<=Q.tol+1e-9,"Not quite. ")});
+ q(".drA").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.classList.contains("drX")){next();const i=q(".drIn input");if(i&&matchMedia("(pointer:fine)").matches)i.focus({preventScroll:true})}else if(b.classList.contains("drO"))judge(+b.dataset.i===Q.ans,"No. ")});
+ next()}});
+K.rnd=(a,b,st=1)=>+(a+Math.round(Math.random()*(b-a)/st)*st).toFixed(4);K.pick=a=>a[Math.floor(Math.random()*a.length)];
+/* put the steps in order by tapping them. o: {t, intro, items:[text in the right order, ...], why (shown at the end)} */
+K.order=o=>({t:o.t,intro:o.intro,items:o.items,mount(el,done){let i,miss;const go=()=>{i=0;miss=0;const mix=o.items.map((x,k)=>k);do{mix.sort(()=>Math.random()-.5)}while(mix.length>2&&mix[0]===0);
+  el.innerHTML=`<div class="lsOrd"><div><p class="lsStepNo">In order</p><ol class="ordL"></ol></div><div><p class="lsStepNo ordN">Tap what happens first</p><div class="ordP">${mix.map(k=>`<button type="button" class="btn ordB" data-k="${k}">${o.items[k]}</button>`).join("")}</div><p class="ordR" aria-live="polite"></p></div></div>`};
+ el.addEventListener("click",e=>{if(e.target.closest(".ordAgain"))return go();const b=e.target.closest(".ordB");if(!b)return;const k=+b.dataset.k,r=el.querySelector(".ordR");
+  if(o.items[k]!==o.items[i]){miss++;r.className="ordR lsRes no";r.textContent="Not yet. Something has to happen before that.";return}
+  el.querySelector(".ordL").insertAdjacentHTML("beforeend",`<li>${o.items[k]}</li>`);b.remove();i++;r.className="ordR";r.textContent="";el.querySelector(".ordN").textContent=i<o.items.length?"What happens next?":"Done";
+  if(i===o.items.length){r.className="ordR lsRes ok";r.innerHTML=(miss?`${miss} wrong tap${miss>1?"s":""}. `:"No wrong taps. ")+(o.why||"")+` <button type="button" class="btn sm ordAgain">Go again</button>`;done(true)}});go()}});
+/* tap the right spot on a drawing. o: {t, intro, vb, draw(), spots:[[key, name, x, y, w, h], ...] (later ones lie on top), asks:[[question, key, why], ...]} */
+K.tap=o=>({t:o.t,intro:o.intro,asks:o.asks,mount(el,done){let i=0,first=0,clean=true;
+ el.innerHTML=`<div class="lsCase"><div class="drawing"><div class="scroller"><svg viewBox="${o.vb||"0 0 720 380"}" role="group" aria-label="Drawing with spots to tap">${o.draw()}${o.spots.map((s,n)=>`<rect class="tapS" data-t="${s[0]}" x="${s[2]}" y="${s[3]}" width="${s[4]}" height="${s[5]}" rx="8" tabindex="0" role="button" aria-label="Spot ${n+1}"/>`).join("")}</svg></div></div><div class="tapB"><p class="lsStepNo tapN"></p><p class="tapQ"></p><p class="tapR" aria-live="polite"></p></div></div>`;
+ const q=c=>el.querySelector(c),nm=k=>o.spots.find(s=>s[0]===k)[1];K.legible(q("svg"));
+ const ask=()=>{const n=o.asks.length;q(".tapN").textContent=i<n?`${i+1} of ${n}`:"Done";q(".tapQ").innerHTML=i<n?o.asks[i][0]:`${first} of ${n} on the first tap. <button class="btn tapAgain">Go again</button>`};
+ const hit=k=>{if(i>=o.asks.length)return;const [,want,why]=o.asks[i],ok=k===want,r=q(".tapR");el.querySelectorAll(".tapS").forEach(s=>{s.classList.toggle("ok",ok&&s.dataset.t===want);s.classList.toggle("no",!ok&&s.dataset.t===k)});
+  r.className="tapR lsRes "+(ok?"ok":"no");r.innerHTML=ok?`Right: ${why}`:`That's the ${nm(k)}. Try again.`;if(!ok){clean=false;return}if(clean)first++;clean=true;i++;ask();if(i===o.asks.length)done(true)};
+ el.addEventListener("click",e=>{const s=e.target.closest(".tapS");if(s)hit(s.dataset.t);if(e.target.closest(".tapAgain")){i=0;first=0;clean=true;q(".tapR").className="tapR";q(".tapR").textContent="";el.querySelectorAll(".tapS").forEach(s=>s.classList.remove("ok","no"));ask()}});
+ el.addEventListener("keydown",e=>{const s=e.target.closest(".tapS");if(s&&(e.key==="Enter"||e.key===" ")){e.preventDefault();hit(s.dataset.t)}});ask()}});
+/* a service call: a fixed machine state to diagnose. o: {t,intro,state, model, draw, reads, slider:[k,label,min,max,step,fmt], hist:{vals,lbls,title,max,unit}, actions:[[label,(R,S)=>html]], causes:[[k,label]], ans, why, hint, prove:[action numbers]}
+ prove: naming the right cause only counts once one of these checks has been made. why and hint can be functions of (R,S).
+ S.did[n] is set once action n has been pressed, so draw and reads can show a reading only after it has been taken. */
+K.caseTask=o=>({t:o.t,intro:o.intro,ans:o.ans,prove:o.prove,mount(el,done){const S={...o.state};const id=K.uid("c");
  el.innerHTML=`<div class="lsCase"><div class="drawing"><div class="scroller"><svg class="caseSvg" viewBox="${o.vb||"0 0 720 380"}" role="img" aria-label="The machine on this service call"></svg></div></div>
   <div><div class="reads lsReads caseReads"></div>${o.slider?`<div class="row"><label for="${id}s">${o.slider[1]}</label><output class="caseLo"></output><input type="range" id="${id}s" class="caseLoad" min="${o.slider[2]}" max="${o.slider[3]}" step="${o.slider[4]}"></div>`:""}
   ${o.hist?`<div class="caseHist"></div>`:""}${o.actions?`<div class="btns">${o.actions.map((a,i)=>`<button class="btn caseAct" data-a="${i}">${a[0]}</button>`).join("")}</div><div class="caseActR"></div>`:""}
   <label class="lsPick">What's causing it? <select class="casePick"><option value="">Choose...</option>${o.causes.map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select></label>
   <div class="btns"><button class="btn blue caseCheck">Check</button></div><p class="caseRes"></p></div></div>`;
- const q=c=>el.querySelector(c);const done1={};
- const upd=()=>{const R=o.model(S);q(".caseSvg").innerHTML=o.draw(R,S);K.legible(q(".caseSvg"));q(".caseReads").innerHTML=K.reads(o.reads(R,S));
+ const q=c=>el.querySelector(c);const done1={};S.did=done1;
+ const upd=()=>{const R=o.model(S);q(".caseSvg").innerHTML=o.draw(R,S);K.legible(q(".caseSvg"));q(".caseReads").innerHTML=K.reads(o.reads(R,S).filter(Boolean));
   if(o.slider){q(".caseLo").textContent=o.slider[5]?o.slider[5](S[o.slider[0]]):S[o.slider[0]];q(".caseLoad").value=S[o.slider[0]]}
-  if(o.actions)q(".caseActR").innerHTML=Object.keys(done1).map(i=>`<p class="note" style="color:var(--ink)">${o.actions[i][1](R,S)}</p>`).join("")};
+  if(o.actions)q(".caseActR").innerHTML=Object.keys(done1).map(i=>`<p class="caseA"><b>${o.actions[i][0]}:</b> ${o.actions[i][1](R,S)}</p>`).join("")};
  if(o.hist)q(".caseHist").innerHTML=K.hist(o.hist);
  if(o.slider)q(".caseLoad").addEventListener("input",e=>{S[o.slider[0]]=+e.target.value;upd()});
- el.querySelectorAll(".caseAct").forEach(b=>b.addEventListener("click",()=>{done1[b.dataset.a]=1;upd()}));
- q(".caseCheck").addEventListener("click",()=>{const v=q(".casePick").value;const r=q(".caseRes");if(!v){r.className="caseRes";r.textContent="Pick a cause first.";return}const ok=v===o.ans;r.className="caseRes lsRes "+(ok?"ok":"no");r.innerHTML=(ok?"Right. "+o.why:"Not this one. "+o.hint);done(ok)});
+ el.querySelectorAll(".caseAct").forEach(b=>b.addEventListener("click",()=>{done1[b.dataset.a]=1;b.setAttribute("aria-pressed","true");upd()}));
+ q(".caseCheck").addEventListener("click",()=>{const v=q(".casePick").value;const r=q(".caseRes");if(!v){r.className="caseRes";r.textContent="Pick a cause first.";return}const ok=v===o.ans,say=x=>typeof x==="function"?x(o.model(S),S):x;
+  if(ok&&o.prove&&!o.prove.some(i=>done1[i])){r.className="caseRes lsRes mid";r.innerHTML="You may be right, but nothing you've checked proves it yet. Make the check that would settle it, then press Check again.";return}
+  r.className="caseRes lsRes "+(ok?"ok":"no");r.innerHTML=ok?"Right. "+say(o.why):"Not this one. "+say(o.hint);done(ok)});
  upd()}});
 K.hist=h=>{const W=460,H=140,mx=h.max||Math.ceil(Math.max(...h.vals)*1.25),X=i=>44+i*(W-64)/(h.vals.length-1),Y=a=>H-24-a/mx*(H-56);const st=mx/4;
  let s=`<svg viewBox="0 0 ${W} ${H}" class="lsHist" role="img" aria-label="Log history">${K.lbl(8,14,h.title,{a:"start"})}`;

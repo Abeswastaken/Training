@@ -7,7 +7,9 @@
    pushes condensing temperature up
  - metering: piston flow = C x sqrt(dP), more with subcooled liquid, much less with flash gas; a TXV holds its
    superheat setting until it runs out of opening
- - charge: the refrigerant in the condenser, liquid line and evaporator must add up to the charge in the system. */
+ - charge: the refrigerant in the condenser, liquid line and evaporator must add up to the charge in the system
+ - air in the system: it adds its own pressure on top of the refrigerant's, so the gauge converts to a condensing temperature
+   that is too high. The liquid still leaves at its true temperature, so the subcooling worked out from the gauge reads high. */
 const REF={};
 REF.N="R-410A";
 const rfE=(T,k)=>RF.at(REF.N,T,k);
@@ -17,16 +19,16 @@ REF.DES={tout:95,wb:63,db:75,air:100,charge:100,meter:"piston",fault:"none",txvS
 /* target superheat for a fixed orifice (piston): ((3 x indoor WB) - 80 - outdoor DB) / 2 */
 REF.tsh=(wb,db)=>(3*wb-80-db)/2;
 REF.K={VD:232,UAC:2700,NS:3,NC:6,LC:16,LE:5,LL:1.6,LO:1.0,EX:0.3};
-REF.F={none:{},dirtyCond:{uac:0.5},restr:{cap:0.35,dropSC:1},bulbLost:{cap:0.22},bulbLoose:{txvSH:1},ncg:{ncg:14},weakComp:{vd:0.72,eff:0.5},dirtyEvap:{ua:0.6}};
+REF.F={none:{},dirtyCond:{uac:0.5},restr:{cap:0.42,dropSC:1},bulbLost:{cap:0.22},bulbLoose:{txvSH:1},ncg:{ncg:14},weakComp:{vd:0.72,eff:0.5},dirtyEvap:{ua:0.6}};
 REF.FN=[["none","No fault"],["dirtyCond","Dirty condenser coil"],["restr","Restricted liquid line / plugged drier"],["bulbLost","TXV power head lost its charge"],["bulbLoose","TXV bulb loose on the suction line"],["ncg","Air in the system (non-condensables)"],["weakComp","Worn compressor"],["dirtyEvap","Dirty evaporator coil"]];
 /* the solve. o: {tout, wb, db, air (%), charge (%), meter, fault, txvSH} */
 REF.inner=(o,z,C)=>{const {VD,UAC,NS,NC,LC,LE,LL,LO,EX}=REF.K,f=REF.F[o.fault]||{},af=o.air/100,mair=4.5*1200*af,epsF=1-Math.exp(-1.45*Math.pow(af,-0.4)*(f.ua||1));
- const fSC=Math.max(0,z),x=Math.max(0,-z),uac=UAC*(f.uac||1),vd=VD*(f.vd||1),eff=f.eff||0.7,hw=REF.hs(o.wb);
+ const ng=f.ncg||0,fSC=Math.max(0,z),x=Math.max(0,-z),uac=UAC*(f.uac||1),vd=VD*(f.vd||1),eff=f.eff||0.7,hw=REF.hs(o.wb);
  const txv=o.meter==="txv",shSet=f.txvSH??o.txvSH??10;
  let Tc=o.tout+20,Te=40,SH=8,SC=8,mm=0,mc=0,flood=0,fSH=0.1,starve=false,h5=0,cyc=null;
  const v1=(Te,sh)=>RF.vap(REF.N,rfE(Te,"Pd"),Te+sh,"v");
  for(let it=0;it<30;it++){
-  SC=(Tc-o.tout)*(1-Math.exp(-NC*fSC));const Pd=rfE(Tc,"Pd"),Tcb=RF.Tsat(REF.N,Pd,"Pb");
+  SC=(Tc-ng-o.tout)*(1-Math.exp(-NC*(f.uac||1)*fSC))+ng;const Pd=rfE(Tc,"Pd"),Tcb=RF.Tsat(REF.N,Pd,"Pb");
   const Tliq=Tcb-SC;h5=x>0?rfE(Tcb,"hf")+x*(rfE(Tc,"hg")-rfE(Tcb,"hf")):rfE(Tliq,"hf");
   const Qfull=Te=>mair*epsF*Math.max(hw-REF.hs(Te+3),0.245*(o.db-Te-3),0);
   const meter=(Te,Cx)=>Cx*Math.pow(Math.max(5,Pd-rfE(Te,"Pd")),EX)*(1+0.012*SC-(f.dropSC?0.012*SC:0))/(1+15*x);
@@ -42,8 +44,8 @@ REF.inner=(o,z,C)=>{const {VD,UAC,NS,NC,LC,LE,LL,LO,EX}=REF.K,f=REF.F[o.fault]||
   else r=solveP(C.pis*(f.cap?Math.max(0.5,f.cap*1.6):1));
   Te+= (r.Te-Te)*(it?0.6:1);SH=r.sh;fSH=r.fs;mm=r.mm;flood=r.flood;
   cyc=RF.cycle(REF.N,{Te,Tc,sh:SH,sc:Math.max(0,SC),eff});mc=comp(Te,SH);
-  const h2=cyc.h2,Qc=mc*(h2-h5)+(flood>0?0:0);const TcN=o.tout+Qc/(uac*Math.max(0.08,1-fSC))+(f.ncg||0);Tc+=(Math.min(RF.Tmax(REF.N)-3,TcN)-Tc)*0.6}
- const mass=LC*(fSC+0.3*(1-fSC)*(1-Math.min(1,3*x)))+LE*(0.25*(1-fSH)+0.2*Math.min(1,flood))+LL*(1-x)/(1+20*x)+LO;
+  const h2=cyc.h2,Qc=mc*(h2-h5)+(flood>0?0:0);const TcN=o.tout+Qc/(uac*Math.max(0.08,1-fSC))+ng;Tc+=(Math.min(RF.Tmax(REF.N)-3,TcN)-Tc)*0.6}
+ const mass=LC*(fSC+0.3*(1-fSC)*(1-Math.min(1,3*x)))+LE*(0.25*(1-fSH)+0.2*Math.min(1,flood))+LL*(f.dropSC?0.35:1)*(1-x)/(1+20*x)+LO;
  const c=cyc;
  return {Te,Tc,SH,SC:Math.max(0,SC),fSC,fSH,x,mm,mdot:mc,flood,starve,mass,cy:c,Ps:c.Ps,Pd:c.Pd,T2:c.T2,h5,Q:mc*(rfE(Te,"hg")-h5),W:mc*c.HOC};
 };
@@ -74,6 +76,7 @@ REF.defs=()=>`<defs><linearGradient id="rfCab" x1="0" y1="0" x2="0" y2="1"><stop
  <linearGradient id="rfShell" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c2023"/><stop offset=".4" stop-color="#4d565c"/><stop offset="1" stop-color="#15181a"/></linearGradient>
  <linearGradient id="rfBrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecc870"/><stop offset=".5" stop-color="#c79a33"/><stop offset="1" stop-color="#8c6a1c"/></linearGradient>
  <linearGradient id="rfBrassV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8c6a1c"/><stop offset=".45" stop-color="#ecc870"/><stop offset="1" stop-color="#8c6a1c"/></linearGradient>
+ <linearGradient id="rfDrier" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b8f9c"/><stop offset=".35" stop-color="#4f86b4"/><stop offset="1" stop-color="#1f3f5c"/></linearGradient>
  <linearGradient id="rfSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4c555b"/><stop offset=".45" stop-color="#a4adb3"/><stop offset="1" stop-color="#3d454a"/></linearGradient>
  <pattern id="rfFins" width="3" height="10" patternUnits="userSpaceOnUse"><rect width="3" height="10" fill="#a9b2b8"/><rect width="1.1" height="10" fill="#eef2f4"/></pattern>
  <pattern id="rfFinsH" width="10" height="3" patternUnits="userSpaceOnUse"><rect width="10" height="3" fill="#a9b2b8"/><rect width="10" height="1.1" fill="#eef2f4"/></pattern>
@@ -97,9 +100,9 @@ REF.manifold=(x,y,v,o={})=>{const w=o.w||260,h=o.h||132,cL=x+w*0.27,cR=x+w*0.73;
  <rect x="${x+12}" y="${y+12}" width="${w/2-14}" height="5" fill="#2f6fd6"/><rect x="${x+w/2+2}" y="${y+12}" width="${w/2-14}" height="5" fill="#c0392b"/><path d="M${x+w/2} ${y+18} V${y+h-14}" stroke="#3a4247"/>
  <text x="${cL}" y="${y+44}" class="lsLcd" style="font-size:21px">${K.f0(v.ps)}<tspan style="font-size:11px"> psig</tspan></text><text x="${cR}" y="${y+44}" class="lsLcd" style="font-size:21px">${K.f0(v.pd)}<tspan style="font-size:11px"> psig</tspan></text>
  <text x="${cL}" y="${y+64}" class="lsLcd" style="font-size:12px;fill:#9fd8b8">evap sat ${K.f1(v.Te)}°F</text><text x="${cR}" y="${y+64}" class="lsLcd" style="font-size:12px;fill:#9fd8b8">cond sat ${K.f1(v.Tc)}°F</text>
- <text x="${cL}" y="${y+82}" class="lsLcd" style="font-size:12px;fill:#9fd8b8">suction ${K.f1(v.st)}°F</text><text x="${cR}" y="${y+82}" class="lsLcd" style="font-size:12px;fill:#9fd8b8">liquid ${K.f1(v.lt)}°F</text>
+ <text x="${cL}" y="${y+82}" class="lsLcd" style="font-size:12px;fill:#9fd8b8">suction ${v.st==null?"--":K.f1(v.st)+"°F"}</text><text x="${cR}" y="${y+82}" class="lsLcd" style="font-size:12px;fill:#9fd8b8">liquid ${v.lt==null?"--":K.f1(v.lt)+"°F"}</text>
  <text x="${cL}" y="${y+108}" class="lsLcd" style="font-size:16px;fill:${o.shc||"#7CFFB2"}">SH ${sh}</text><text x="${cR}" y="${y+108}" class="lsLcd" style="font-size:16px;fill:${o.scc||"#7CFFB2"}">SC ${sc}</text>`};
-/* the whole split system, viewBox 0 0 900 500. r from REF.solve. o: {labels, hi:"sh"|"sc"|"meter"|..., off} */
+/* the whole split system, viewBox 0 0 900 500. r from REF.solve. o: {labels, hi:"sh"|"sc", tags:false = no trouble labels, noSH / noSC = that pipe clamp isn't on yet} */
 REF.VB="0 0 900 500";
 REF.scene=(r,o={})=>REF.uniq(REF.scene0(r,o));
 REF.scene0=(r,o={})=>{const C=REF.COL,S=r.o,txv=S.meter==="txv",lab=o.labels!==false;let s=REF.defs();
@@ -128,6 +131,8 @@ REF.scene0=(r,o={})=>{const C=REF.COL,S=r.o,txv=S.meter==="txv",lab=o.labels!==f
  const sucCol=r.flood>0.005?C.mix:C.suc,liqCol=r.x>0.002?"#e9a35c":C.liq;
  s+=REF.pipe(liq,liqCol,5)+REF.pipe(suc,sucCol,7,{ins:true});
  if(r.x>0.002)s+=`<path d="M505 300 V430" stroke="#fff" stroke-width="3" stroke-dasharray="2 9" opacity=".9" fill="none"/>`;
+  // filter drier on the liquid line: the outlet end sweats when it's plugged
+ const plug=S.fault==="restr";s+=`<g><rect x="384" y="272" width="62" height="28" rx="12" fill="url(#rfDrier)" stroke="#2c3337" stroke-width="1.2"/><path d="M396 273 V299 M434 273 V299" stroke="#2c3337" stroke-opacity=".45"/><path d="M426 286 H404 M410 281 L404 286 L410 291" stroke="#fff" stroke-width="2" fill="none"/>${plug?[[388,303],[393,308],[401,303],[386,296],[397,300],[378,293],[371,294],[364,292]].map(([x,y],i)=>`<path d="M${x} ${y} q-2.6 5 0 6.4 q2.6 -1.4 0 -6.4 Z" fill="#5aa7e8" stroke="#2c6da8" stroke-width=".5"/>`).join("")+`<path d="M388 274 Q383 286 389 298" stroke="#dff1ff" stroke-width="4" fill="none" opacity=".9"/>`:""}</g>`;
  s+=REF.meterSVG(MX,MY,txv);
  if(txv){s+=`<path d="M${MX} ${MY-24} C${MX} ${MY-60} 300 230 300 196" stroke="#8a5a2a" stroke-width="1.6" fill="none"/><rect x="290" y="184" width="22" height="12" rx="5" fill="url(#rfBrass)" stroke="#5e400e"/>`}
  // outdoor unit
@@ -148,11 +153,11 @@ REF.scene0=(r,o={})=>{const C=REF.COL,S=r.o,txv=S.meter==="txv",lab=o.labels!==f
  s+=`<path d="M640 150 C640 260 540 300 568 394" stroke="#2f6fd6" stroke-width="4" fill="none"/><path d="M840 150 V194 Q840 204 830 204 H562 Q552 204 552 214 V412 Q552 425 562 425" stroke="#c0392b" stroke-width="4" fill="none"/>`;
  s+=`<path d="M690 150 C690 250 530 260 530 320 M790 150 C790 240 505 250 505 360" stroke="#222" stroke-width="1.2" fill="none"/>`;
  for(let i=0;i<3;i++)s+=K.arrow(`M${640+i*60} 212 V178`,K.tcol(Math.min(130,S.tout+16)),2.4);
- s+=REF.manifold(610,18,{ps:r.psS,Te:r.Te,st:r.suctT,sh:r.SH,pd:r.psD,Tc:RF.Tsat(REF.N,r.Pd,"Pb"),lt:r.liqT,sc:r.SC},{shc:o.hi==="sh"?"#ffd36b":null,scc:o.hi==="sc"?"#ffd36b":null});
- if(lab){s+=`<path d="M100 252 L168 290 M338 328 L${MX+16} ${MY}" stroke="var(--muted)" stroke-width="1.2"/>`+K.lbl(14,250,"EVAPORATOR",{size:13,a:"start"})+K.lbl(342,334,txv?"TXV":"PISTON",{size:13,a:"start",fill:"#8c6a1c"})+K.lbl(688,446,"CONDENSER COIL",{size:12})+K.lbl(330,182,"SUCTION LINE",{size:12,a:"start"})+K.lbl(330,280,"LIQUID LINE",{size:12,a:"start"});
+ s+=REF.manifold(610,18,{ps:r.psS,Te:r.Te,st:o.noSH?null:r.suctT,sh:o.noSH?null:r.SH,pd:r.psD,Tc:RF.Tsat(REF.N,r.Pd,"Pb"),lt:o.noSC?null:r.liqT,sc:o.noSC?null:r.SC},{shc:o.hi==="sh"?"#ffd36b":null,scc:o.hi==="sc"?"#ffd36b":null});
+ if(lab){s+=`<path d="M100 252 L168 290 M338 342 L${MX+16} ${MY+2}" stroke="var(--muted)" stroke-width="1.2"/>`+K.lbl(14,250,"EVAPORATOR",{size:13,a:"start"})+K.lbl(342,348,txv?"TXV":"PISTON",{size:13,a:"start",fill:"#8c6a1c"})+K.lbl(688,446,"CONDENSER COIL",{size:12})+K.lbl(336,176,"SUCTION LINE",{size:12,a:"start"})+K.lbl(336,266,"LIQUID LINE",{size:12,a:"start"})+K.lbl(415,316,"FILTER DRIER",{size:12});
   if(txv)s+=K.lbl(318,214,"BULB",{size:12,a:"start",fill:"#8c6a1c"})}
- if(r.flood>0.005)s+=K.tag(300,240,"LIQUID FLOODBACK",{fill:"var(--bad)",w:170});
- if(r.x>0.002)s+=K.tag(360,244,"FLASH GAS IN LIQUID LINE",{fill:"var(--bad)",w:220});
+ if(o.tags!==false&&r.flood>0.005)s+=K.tag(300,240,"LIQUID FLOODBACK",{fill:"var(--bad)",w:170});
+ if(o.tags!==false&&r.x>0.002)s+=K.tag(388,241,"FLASH GAS IN LIQUID LINE",{fill:"var(--bad)",w:200});
  return s};
 /* the 4-part loop as a clean diagram, viewBox 720 x 380. o: {r (REF.solve result), hi: "evap"|"comp"|"cond"|"meter"|null, vals, sides} */
 REF.loop=(o={})=>REF.uniq(REF.loop0(o));
@@ -184,8 +189,8 @@ REF.gauge=(cx,cy,R,col,P,o={})=>{const n=o.n||REF.N,mx=o.max||800,ang=p=>(-135+2
  let s=`<circle cx="${cx}" cy="${cy+4}" r="${R+8}" fill="#000" opacity=".15"/><circle cx="${cx}" cy="${cy}" r="${R+7}" fill="${col}" stroke="#111"/><circle cx="${cx}" cy="${cy}" r="${R+3}" fill="url(#rfSteel)"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#fbfbf8" stroke="#888"/>`;
  const step=o.step||mx/8;for(let p=0;p<=mx+0.1;p+=step/5){const a=ang(p),maj=Math.abs(p/step-Math.round(p/step))<1e-6,[x1,y1]=pt(a,R-2),[x2,y2]=pt(a,R-(maj?11:6));s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="${maj?1.4:.7}"/>`;
   if(maj){const [tx,ty]=pt(a,R-22);s+=`<text x="${tx}" y="${(+ty+4).toFixed(1)}" class="lsGn" style="font-size:${R>60?11:9}px">${Math.round(p)}</text>`}}
- let lastP=-1e9;(o.temps||[]).forEach(T=>{const p=RF.at(n,T,o.k||"Pd")-14.7;if(p<0||p>mx||p-lastP<mx/13)return;lastP=p;const a=ang(p),[x1,y1]=pt(a,R*0.55),[x2,y2]=pt(a,R*0.62),[tx,ty]=pt(a,R*0.44);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c06a2a" stroke-width="1.2"/><text x="${tx}" y="${(+ty+3).toFixed(1)}" class="lsGn" style="font-size:${R>60?10:8}px;fill:#c06a2a">${T}°</text>`});
- const a=ang(P),[nx,ny]=pt(a,R-8);s+=`<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#c0281c" stroke-width="2.4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5" fill="#333"/>`;
+ const box=[];let nums="";(o.temps||[]).forEach(T=>{const p=RF.at(n,T,o.k||"Pd")-14.7;if(p<0||p>mx)return;const a=ang(p),[x1,y1]=pt(a,R*0.55),[x2,y2]=pt(a,R*0.62),[tx,ty]=pt(a,R*0.44),fs=R>60?10:8,bw=fs*(String(T).length*0.6+0.5);if(box.some(([bx,by,w])=>Math.abs(bx-tx)<(w+bw)/2+1&&Math.abs(by-ty)<fs+1))return;box.push([+tx,+ty,bw]);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c06a2a" stroke-width="1.2"/>`;nums+=`<text x="${tx}" y="${(+ty+3).toFixed(1)}" class="lsGn" style="font-size:${R>60?10:8}px;fill:#a4551c;paint-order:stroke;stroke:#fbfbf8;stroke-width:3px">${T}°</text>`});
+ const a=ang(P),[nx,ny]=pt(a,R-8);s+=`<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#c0281c" stroke-width="2.4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5" fill="#333"/>`+nums;
  if(o.title)s+=`<text x="${cx}" y="${cy+R*0.42}" class="lsGn" style="font-size:${R>60?11:9}px">${o.title}</text>`;
  if(o.unit!==false)s+=`<text x="${cx}" y="${cy+R*0.62}" class="lsGn" style="font-size:${R>60?10:8}px">psig · °F ${n}</text>`;return s};
 /* one coil slab with its tube in zones. o: {x,y,w,h,kind:"evap"|"cond",f (superheat or subcooling share of the tube), rows, air:true} */

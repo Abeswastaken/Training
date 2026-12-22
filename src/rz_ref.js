@@ -28,5 +28,5 @@ function refSliders(sim){const name=sim.ref||"R-410A";sim.sliders.forEach(s=>{if
   if(name==="R-410A"){Object.assign(s,{min:s.base.min,max:s.base.max,v:s.base.v,n:s.base.n,note:s.base.note});return}
   s.min=Math.max(0,Math.floor(c(s.base.min)/10)*10);s.max=Math.ceil(c(s.base.max)/10)*10;s.v=c(s.base.v);s.n=s.base.n.map(c);s.step=s.k==="hps"?5:1;
   s.note=`${name}: about ${s.n[0]}–${s.n[1]} psig here (same trip temperatures as the usual R-410A settings). Check the data plate.`})}
-const refSwitch={l:S=>`Refrigerant: ${cur.ref||"R-410A"}`,on:()=>(cur.ref||"R-410A")!=="R-410A",act(sim){const i=REF_ORDER.indexOf(sim.ref||"R-410A");refSet(sim,REF_ORDER[(i+1)%REF_ORDER.length]);
+const refSwitch={label:"Refrigerant",opts:REF_ORDER.map(r=>[r,r]),get:()=>cur.ref||"R-410A",set(sim,v){refSet(sim,v);
   log(sim,`Refrigerant set to ${sim.ref}. Gauges, switch settings and the PT readings now follow ${sim.ref}.`);if(sim.ref==="R-134a"||sim.ref==="R-404A")log(sim,`${sim.ref} is not used in home AC or heat pumps (R-134a: cars and medium-temp; R-404A: commercial refrigeration). It is here for PT-chart practice.`,"w");renderControls();sim.draw(0)}};

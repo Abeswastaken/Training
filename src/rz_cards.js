@@ -38,45 +38,7 @@ ZILL.compressor=`
 `;
 
 
-ZILL.txv=`
- ${zShade(170,236,120)}
- <!-- inlet liquid line -->
- <rect x="0" y="118" width="122" height="14" fill="url(#zCuH)"/>
- <polygon points="104,112 122,112 126,125 122,138 104,138 100,125" fill="url(#zBrassH)" stroke="#5e400e"/>
- ${zFA("M6 125 H98","#f08a2a","tLiq")}
- <!-- outlet -->
- <rect x="163" y="176" width="14" height="66" fill="url(#zCuV)"/>
- <polygon points="158,172 182,172 186,182 182,192 158,192 154,182" fill="url(#zBrassH)" stroke="#5e400e"/>
- ${zFA("M170 196 V240","#3d7de0","tMix")}
- <!-- body -->
- <g filter="url(#zShadow)">
-  <rect x="122" y="100" width="96" height="74" rx="8" fill="url(#zBrass)" stroke="#5e400e"/>
-  <rect x="126" y="70" width="88" height="26" rx="12" fill="url(#zSteel)" stroke="#5f686d"/>
-  <rect x="134" y="94" width="72" height="8" fill="url(#zBrassH)"/>
-  <rect x="200" y="160" width="40" height="8" fill="url(#zCuH)"/>
- </g>
- <!-- capillary + bulb -->
- <path d="M170 70 C170 40 200 30 230 40 C262 50 250 72 232 66 C214 60 226 44 246 50 C272 58 286 120 280 200" fill="none" stroke="#9aa3aa" stroke-width="2.4"/>
- <rect x="226" y="198" width="104" height="18" fill="url(#zCuH)"/>
- <rect x="262" y="194" width="42" height="12" rx="6" fill="url(#zSteelH)" stroke="#5f686d"/>
- <rect x="268" y="192" width="4" height="26" fill="#3a3f44"/><rect x="294" y="192" width="4" height="26" fill="#3a3f44"/>
- ${zFA("M232 207 H330","#6fb3e8","tSuc")}
- <!-- cutaway of body -->
- <clipPath id="zc_tcut"><path d="M132 106 H208 V166 H132 Z"/></clipPath>
- <g clip-path="url(#zc_tcut)">
-  <rect x="128" y="100" width="90" height="72" fill="url(#zInside)"/>
-  <path d="M128 120 H166 V132 H128 Z" fill="url(#zLiq)"/>
-  <path d="M162 138 H178 V172 H162 Z" fill="url(#zMix)"/>
-  <g class="zBub">${[0,1,2,3,4].map(i=>`<circle cx="${166+(i%2)*8}" cy="${142+i*6}" r="1.8" fill="#dfeeff"/>`).join("")}</g>
-  <path d="M160 132 L170 140 L180 132 Z" fill="#7a5a1a"/>
-  <g class="zBob"><rect x="167" y="104" width="6" height="30" fill="url(#zSteel)"/><path d="M167 134 L170 140 L173 134 Z" fill="#c9d0d4"/></g>
-  <path d="M186 140 l6 4 l-6 4 l6 4 l-6 4 l6 4" stroke="#c9d0d4" stroke-width="2" fill="none"/>
- </g>
- <path d="M132 106 H208 V166 H132 Z" fill="none" stroke="#e8cd78" stroke-width="2"/>
- <path d="M132 84 Q170 88 208 84" stroke="#2a3135" stroke-width="2" fill="none"/>
- ${zL(144,126,60,96,6,92,"High-pressure liquid in")}${zL(170,112,96,54,20,50,"Pin and seat (orifice)")}${zL(150,84,110,24,40,20,"Diaphragm (power head)")}
- ${zL(174,214,110,226,6,230,"Low-pressure mix out")}${zL(300,214,300,230,206,244,"Bulb on suction line")}
-`;
+ZILL.txv=TXVA.card(zL);
 
 
 const zScrewL=(x,y)=>`<circle cx="${x}" cy="${y}" r="7" fill="url(#zScrew)" stroke="#4d555a"/><path d="M${x-4.5} ${y-1.5} L${x+4.5} ${y+1.5}" stroke="#3a3f43" stroke-width="1.6"/>`;

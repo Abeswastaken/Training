@@ -1,6 +1,7 @@
 /* ============ Lesson: The 4-part refrigeration cycle ============ */
 (()=>{
 const D=REF.solve({});
+const BAD=REF.solve({tout:85,fault:"dirtyCond"}),GOOD=REF.solve({tout:85});
 const steps=[
  {t:"One loop, four parts",body:`<p>An air conditioner doesn't make cold. It <b>moves heat</b> from inside the house to outside, using a fluid that boils at a low temperature: the <b>refrigerant</b>.</p><p>The refrigerant goes around a sealed loop through four parts: the <b>evaporator</b>, the <b>compressor</b>, the <b>condenser</b> and the <b>metering device</b>. Then it does it again, all day.</p><p>The compressor and the metering device split the loop in two. Everything from the compressor outlet to the metering device is the <b>high side</b>. Everything from the metering device back to the compressor is the <b>low side</b>.</p>`,
   draw:()=>REF.loop({r:D})},
@@ -13,7 +14,7 @@ const steps=[
   draw:()=>REF.loop({r:D,hi:"cond"})},
  {t:"Metering device: the pressure drop",body:`<p>Warm high-pressure liquid is pushed through a small opening. On the other side the pressure is low, so some liquid instantly boils (<b>flash gas</b>). That boiling pulls heat out of the rest of the liquid, and the mix drops to the evaporator temperature.</p><p>The opening is sized or controlled to feed the evaporator just enough. A <b>piston</b> is a fixed hole; a <b>TXV</b> or <b>EEV</b> adjusts. That's a later lesson.</p>`,
   draw:()=>REF.loop({r:D,hi:"meter"})},
- {t:"Finding the parts on a real split system",body:`<p>On a split system the <b>evaporator</b> sits in the air handler or on top of the furnace. The <b>condensing unit</b> outside holds the compressor and the condenser coil.</p><p>Two copper lines join them, the <b>line set</b>:</p><ul><li>The big insulated <b>suction line</b> carries cool vapor back to the compressor. It sweats in cooling.</li><li>The small bare <b>liquid line</b> carries warm liquid to the metering device.</li></ul><p>Gauges hook to the <b>service valves</b> where the line set meets the condensing unit.</p>`,
+ {t:"Finding the parts on a real split system",body:`<p>On a split system the <b>evaporator</b> sits in the air handler or on top of the furnace. The <b>condensing unit</b> outside holds the compressor and the condenser coil.</p><p>Two copper lines join them, the <b>line set</b>:</p><ul><li>The big insulated <b>suction line</b> carries cool vapor back to the compressor. It sweats in cooling.</li><li>The small bare <b>liquid line</b> carries warm liquid to the metering device. A <b>filter drier</b> on it catches dirt and moisture.</li></ul><p>Gauges hook to the <b>service valves</b> where the line set meets the condensing unit.</p>`,
   vb:REF.VB,draw:()=>REF.scene(D)}];
 REF.wrapSteps(steps);
 const see=K.see({vb:REF.VB,init:{tout:95,wb:63,air:100},sliders:[["tout","Outdoor temperature",65,115,1,v=>v+"°F"],["wb","Indoor wet bulb (load)",55,71,1,v=>v+"°F"],["air","Indoor airflow",50,120,5,v=>v+"%"]],
@@ -27,14 +28,23 @@ const tasks=[
  K.goal({t:"Where head pressure passes 400",intro:"Keep the indoor settings at 63°F wet bulb and 100% airflow. Find the lowest outdoor temperature (to the nearest degree) where head pressure is <b>above 400 psig</b>.",
   check:(S,R)=>{if(S.wb!==63||S.air!==100)return "Set 63°F wet bulb and 100% airflow.";if(R.psD<=400)return `${K.f0(R.psD)} psig at ${S.tout}°F. Warmer.`;const lo=REF.solve({tout:S.tout-1,wb:63,air:100});return lo.psD<=400?true:`Above 400, but it's already over 400 at ${S.tout-1}°F. Go cooler.`},
   ok:S=>`About ${S.tout}°F. A rule of thumb you'll hear: condensing runs 15 to 25°F over outdoor on most systems, so head pressure tracks the weather.`}),
- K.caseTask({t:"Service call: high head pressure on a mild day",intro:"85°F outside, 63°F wet bulb inside. The customer says it runs all day. Head pressure looks high for the weather.",state:{},vb:REF.VB,
-  model:()=>REF.solve({tout:85,fault:"dirtyCond"}),draw:r=>REF.scene(r),
+ K.tap({t:"Find the parts on a real system",intro:"No labels this time. Tap the part that answers each question.",vb:REF.VB,draw:()=>REF.scene(D,{labels:false}),
+  spots:[["duct","supply duct",140,96,140,72],["evap","evaporator (the A-coil)",120,200,180,166],["blow","blower",170,372,80,76],["suc","suction line",316,172,154,36],["liq","liquid line",316,270,62,34],["drier","filter drier",380,264,72,44],["meter","metering device",186,284,50,50],["cond","condenser coil",598,234,180,170],["comp","compressor",782,322,72,122]],
+  asks:[["Room heat goes into the refrigerant here, and it boils.","evap","the evaporator. It sits in the air handler, or on top of a furnace."],
+   ["Low-pressure vapor goes in, hot high-pressure gas comes out.","comp","the compressor. It pumps vapor only."],
+   ["The heat from the house leaves the refrigerant here, and it turns back into liquid.","cond","the condenser coil. Outdoor air carries the heat away."],
+   ["High pressure on one side, low pressure on the other.","meter","the metering device, a piston on this system. It's tucked in at the bottom of the coil."],
+   ["It's cold, it sweats, and it's insulated.","suc","the suction line. The insulation keeps it from dripping and from picking up heat."],
+   ["Small, bare and a bit warmer than the outdoor air.","liq","the liquid line, on its way to the metering device."],
+   ["Refrigerant passes through it on the way to the metering device. It catches dirt and water.","drier","the filter drier."]]}),
+ K.caseTask({t:"Service call: runs all day",intro:"85°F outside, 63°F wet bulb inside. The customer says it runs all day and the house still creeps up.",state:{},vb:REF.VB,
+  model:()=>BAD,draw:(r,S)=>REF.scene(r,{tags:false,noSC:!S.did[3]}),
   reads:r=>[["Head",K.f0(r.psD)+" psig"],["Condensing",K.f0(r.Tc)+"°F"],["Condensing over outdoor",K.f0(r.Tc-85)+"°F"],["Suction",K.f0(r.psS)+" psig"],["Hot gas",K.f0(r.T2)+"°F"]],
-  actions:[["Look at the outdoor coil",()=>"The fins are matted with cottonwood fluff and grass clippings."],["Feel the air leaving the top",()=>"Very hot, and not much of it."]],
-  causes:[["dirty","Dirty condenser coil"],["low","Low refrigerant charge"],["air","Low indoor airflow"],["comp","Worn compressor"]],ans:"dirty",
-  why:"Condensing is about 45°F over outdoor instead of 15 to 25°F. The condenser can't get rid of the heat, so pressure climbs until it can. Clean the coil from the inside out.",hint:"Compare condensing temperature with the outdoor air. Which part is struggling to reject heat?"})];
+  actions:[["Check the filter and indoor coil",()=>"Both clean. Airflow measures right."],["Look at the outdoor coil",()=>"From the outside it looks fine. With the top off, the inside of the fins is matted with cottonwood fluff."],["Hold a hand over the top of the unit",()=>"The fan runs at full speed, but only a little air comes out, and it's very hot."],["Read the subcooling",r=>`${K.f0(r.SC)}°F. The nameplate says 10°F.`]],
+  causes:[["dirty","Dirty condenser coil"],["over","Overcharged"],["low","Low refrigerant charge"],["air","Low indoor airflow"],["comp","Worn compressor"]],ans:"dirty",prove:[1,2],
+  why:()=>`Condensing is ${K.f0(BAD.Tc-85)}°F over outdoor. This unit runs ${K.f0(GOOD.Tc-85)}°F over when its coil is clean. The condenser can't get rid of the heat, so the pressure climbs until it can. Too much refrigerant raises head pressure as well, but it would push subcooling well past the nameplate. Clean the coil from the inside out.`,hint:"Compare condensing temperature with the outdoor air. Which part is struggling to reject heat?"})];
 window.LESSON={id:"ref-cycle",sec:"Refrigeration",secHref:"/refrigeration/",title:"The 4-part refrigeration cycle",lead:"How the evaporator, compressor, condenser and metering device move heat out of a house, and where to find each one on a split system.",
- steps,see,tryIntro:"Two in See it, then a service call.",tasks,
+ steps,see,tryIntro:"Two in See it, find the parts, then a service call.",tasks,
  job:K.job({read:["<b>Suction line</b> (big, insulated): cool and sweating in cooling. Warm or dry means the coil isn't getting refrigerant.","<b>Liquid line</b> (small): a little warmer than outdoor air. Much colder than that, or frosted at one spot, means a restriction there.","<b>Hot gas line</b> (compressor to condenser): too hot to hold. Don't grab it.","<b>Air leaving the condenser</b>: warm, about 15 to 25°F over outdoor."],
   table:[["Reading","Typical","Points to"],["Suction (R-410A)","115 to 140 psig (evaporating 38 to 48°F)","Low: low charge, low airflow, restriction"],["Head (R-410A, 95°F out)","365 to 420 psig (condensing 110 to 120°F)","High: dirty condenser, overcharge, air in the system"],["Condensing over outdoor","15 to 25°F (lower on high-efficiency units)","Above 30°F: condenser problem"],["Hot gas leaving the compressor","150 to 200°F","Over 225°F: overheating compressor"]],tableT:"Normal cooling readings at 95°F outdoor, 75°F room",
   steps:["Before gauges, look and feel: filter, indoor coil, outdoor coil, both fans running.","Feel the suction line at the condensing unit (cool and sweating?) and the liquid line (warm?).","Check the air: temperature drop across the indoor coil (about 16 to 22°F) and warm air off the condenser.","Only then put gauges on, if the readings point to the refrigerant side."],stepsT:"A quick look before gauges",
