@@ -49,7 +49,7 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
  const set=async(k,v)=>{const r=await p.$(`#lsSee #se_${k}`);if(r){if(await r.evaluate(e=>e.tagName==='SELECT'))await r.selectOption(String(v));else{const got=await r.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return +e.value},v);ok(Math.abs(got-v)<1e-6,`${f} goal needs ${k}=${v}, the slider can only reach ${got}`)}return}
   const c=await p.$(`#lsSee [data-sec="${k}"]`);if(c){await c.setChecked(!!v);return}const o=await p.$(`#lsSee [data-sev="${k}"][data-v="${v}"]`);ok(!!o,`${f} no control for ${k}=${v}`);if(o)await o.click()};
  await p.click('[data-ltab="try"]');await p.waitForTimeout(80);
- const T=await p.evaluate(()=>__ls.L.tasks.map((t,i)=>({i,ans:t.ans||null,prove:t.prove||null,goal:!!t.goal,items:t.items||null,asks:t.asks?t.asks.map(a=>a[1]):null,drill:!!t.now,job:!!t.job})));ok(T.length>=2,`${f} tasks ${T.length}`);
+ const T=await p.evaluate(()=>__ls.L.tasks.map((t,i)=>({i,ans:t.ans||null,prove:t.prove||null,goal:!!t.goal,items:t.items||null,asks:t.asks?t.asks.map(a=>a[1]):null,drill:!!t.now,job:!!t.job,plot:!!t.job2})));ok(T.length>=2,`${f} tasks ${T.length}`);
  for(const t of T){const sel=`#lsTB${t.i}`,nm=`${f} task ${t.i+1}`;
   if(t.ans){const wrong=await p.$$eval(sel+' .casePick option',(o,a)=>o.map(x=>x.value).filter(v=>v&&v!==a),t.ans);
    await p.selectOption(sel+' .casePick',wrong[0]);await p.click(sel+' .caseCheck');ok(!(await isOk(t.i)),`${nm}: a wrong cause is accepted`);
@@ -74,6 +74,13 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
    await go('plate');await go('filter');let j=await J();if(j.air<90)await go('newf');await p.fill(sel+' .drIn input',String(j.t));await press(await p.$(sel+' .drA .btn'));
    for(let k=0;k<30;k++){j=await J();const off=j.v-j.t;if(Math.abs(off)<=2)break;await go((j.txv?off>0:off<0)?(Math.abs(off)>6?'r8':'r4'):(Math.abs(off)>6?'a8':'a4'))}
    await go('wait');await go('end');ok(await isOk(t.i),`${nm}: a right charge isn't accepted (${JSON.stringify(j)})`);if(await isOk(t.i))solved++;ok(!BAD.test(await p.evaluate(s=>document.querySelector(s).innerText,sel)),`${nm} NaN`)}
+  else if(t.plot){const J=()=>p.evaluate(i=>{const J=__ls.L.tasks[i].job2();return {at:J.at,want:J.want,ok:J.ok,r:J.r.t}},t.i);const go=async()=>press(await p.$(sel+' .plC'));
+   await go();ok(!Object.keys((await J()).ok).length,`${nm}: a point in the wrong place is accepted`);
+   for(const k of ['1','2','5','6']){const g=await p.$(`${sel} [data-drag="${k}"]`);await g.scrollIntoViewIfNeeded();const to=await p.evaluate(([i,s,k])=>{const J=__ls.L.tasks[i].job2(),e=document.querySelector(s+' svg'),q=e.createSVGPoint();q.x=J.G.X(J.want[k][0]);q.y=J.G.Y(J.want[k][1]);const r=q.matrixTransform(e.getScreenCTM());return [r.x,r.y]},[t.i,sel,k]);const c=await (await p.$(`${sel} [data-drag="${k}"] circle`)).boundingBox();
+    await p.mouse.move(c.x+c.width/2,c.y+c.height/2);await p.mouse.down();await p.mouse.move((c.x+to[0])/2,(c.y+to[1])/2,{steps:3});await p.mouse.move(to[0],to[1],{steps:3});await p.mouse.up()}
+   await go();const j=await J();ok(Object.keys(j.ok).length===4,`${nm}: points dragged to the right place aren't accepted (${JSON.stringify(j)})`);
+   for(const good of [0,1]){for(const k of ['NRE','HOC','COP'])await p.fill(`${sel} [data-n="${k}"]`,String(good?Math.round(j.r[k]*100)/100:9));await press(await p.$(sel+' .plF .btn.blue'));ok(good?await isOk(t.i):!(await isOk(t.i)),`${nm}: ${good?"right numbers aren't":'wrong numbers are'} accepted`)}
+   if(await isOk(t.i))solved++;ok(!BAD.test(await p.evaluate(s=>document.querySelector(s).innerText,sel)),`${nm} NaN`)}
   else if(t.goal){goals++;const r=await p.evaluate(FIND,t.i);
    if(r.start)ok(false,`${nm}: the goal is met before anything is changed`);
    if(!r.sol){unsolved.push(`${nm}: "${r.t}" (${r.why})`);await p.click(sel+' .kgo');continue}
@@ -86,6 +93,6 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
  await p.setViewportSize({width:375,height:800});
  for(let i=0;i<n;i++){await p.evaluate(i=>{__ls.showTab('learn');__ls.showStep(i)},i);const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(o<=0,`${f} phone overflow step ${i+1}: ${o}`)}
  for(const t of ['see','try','job']){await p.evaluate(t=>__ls.showTab(t),t);const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(o<=0,`${f} phone overflow ${t} ${o}`)}
- ok(errs.length===0,`${f} errors: ${errs.join(' | ')}`);await p.close()}
+ ok(errs.length===0,`${f} errors: ${[...new Set(errs)].join(' | ')}`);await p.close()}
 const q=files.slice();await Promise.all(Array.from({length:Math.min(5,files.length)},async()=>{while(q.length)await one(q.shift())}));
 console.log((fails.length?'FAIL\n'+fails.sort().join('\n'):`testlessons: all ${files.length} lessons passed`)+`\n${solved} tasks solved by the test, ${other} of a kind it can't solve, ${unsolved.length} goals it found no way to reach${unsolved.length?':\n '+unsolved.sort().join('\n '):''}`);await b.close();process.exit(fails.length?1:0)})();
