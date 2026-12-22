@@ -94,7 +94,7 @@ EXTRA={'refrigeration':['Gauges, PT charts and six refrigerants','Service calls 
  'mini-split':['<b>Tabs:</b> Run it, Look inside, Service calls, Error codes','1 to 4 wall heads on a working remote, with frost and defrost in winter','19 faults, 22 service calls, gauges, probes and a meter'],
  'carlyle-06d':['<b>Tabs:</b> Cutaway, Teardown, Specs','Animated cross-section: pistons, reed valves, gas and oil paths','Valve plate and oil pump teardown with torques','Model and serial number decoder, oil pressure by build date'],
  'psychrometrics':['<b>Tabs:</b> Chart, Process, Mixed air','Sensible, latent and total heat with constants corrected for elevation','Outside air percentage from three temperatures'],
- 'ph-chart':['<b>Tabs:</b> Chart, Practice, Calculator, Property table','R-410A, R-454B, R-32, R-22, R-134a and R-404A','Calculator laid out like the class P/E sheet, with both methods side by side']}
+ 'ph-chart':['<b>Tabs:</b> Chart, Calculator, Property table, Practice','R-410A, R-454B, R-32, R-22, R-134a and R-404A','Calculator laid out like the class P/E sheet, with both methods side by side']}
 EXTRA['hydronics']=['Hot water boiler: circulator, expansion tank, air separator, fill valve','Water-level and pressure readings, LWCO and 30 psi relief valve','Failures, service calls and explosion scenarios']
 EXTRA['steam']=['<b>Tabs:</b> Steam, Steam stations','Gauge glass, LWCOs, pressuretrol, 15 psi safety valve, Hartford loop','One-pipe (parallel flow or counterflow) and two-pipe steam','Steam stations: PRV, trap and drip, in 2D and isometric','Failures, service calls and explosion scenarios']
 EXTRA['steam-traps']=['<b>Tabs:</b> Cutaways, Compare, Choose, Test']
