@@ -5,7 +5,7 @@ const AFC={BUD:[["rd","Return duct",.1],["fd","Filter",.1],["cd","Cooling coil",
  dot:(x,y,c,t="")=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${c}" stroke="var(--panel)" stroke-width="2">${t?`<title>${t}</title>`:""}</circle>`,
  ln:(p,c,o={})=>`<path d="${p.map(([x,y],i)=>`${i?"L":"M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("")}" fill="none" stroke="${c}" stroke-width="${o.w||2}" stroke-linejoin="round" stroke-linecap="round"${o.d?` stroke-dasharray="${o.d}"`:""}/>`,
  n2:v=>`${v<-.004?"\u2212":""}${Math.abs(v).toFixed(2)}`,
- /* pressure along the way of the air. P={p1:[value,old],…} against the room, whatever is known */
+ /* pressure along the way of the air. P={p1:[value,old],…} against the room, whatever is known. names: false leaves out the parts' names under it */
  way(o){const w=o.w,h=o.h||206,x0=38,x1=w-10,y0=22,y1=h-24,P=o.P||{},A="var(--cold)",G="var(--line)",vals=Object.values(P).map(a=>Math.abs(a[0]));
   const lim=Math.max(.4,Math.ceil((Math.max(0,...vals)+.04)*5)/5),X=f=>x0+(x1-x0)*f,Y=v=>(y0+y1)/2-v/lim*(y1-y0)/2,at={r0:0,p1:.24,p2:.4,b:.49,p3:.58,p4:.77,r1:1},n2=this.n2;
   const st=lim>.8?.4:.2;let s="";for(let v=-lim;v<=lim+1e-6;v+=st)if(Math.abs(v/st-Math.round(v/st))<1e-6)s+=`<path d="M${x0} ${Y(v).toFixed(1)}H${x1}" stroke="${Math.abs(v)<1e-6?"var(--muted)":"var(--panel-edge)"}"/>`+this.t(x0-6,Y(v)+4,Math.abs(v)<1e-6?"0":(v<0?"\u2212":"+")+Math.abs(v).toFixed(1),{a:"end",s:11});
@@ -17,6 +17,8 @@ const AFC={BUD:[["rd","Return duct",.1],["fd","Filter",.1],["cd","Cooling coil",
   [["r0","p1"],["p1","p2"],["p2","p3"],["p3","p4"],["p4","r1"]].forEach(([a,b])=>{const p=v(a),q=v(b);if(p&&q)s+=this.ln(leg(a,b,p[0],q[0]),p[1]||q[1]?G:A,{w:a==="p2"?3:2.2})});
   const tp=P.p2&&P.p3?[P.p3[0]-P.p2[0],P.p2[1]||P.p3[1]]:null;
   Object.keys(P).forEach(k=>{const [a,old]=P[k],up=k==="p3"||k==="p4";s+=this.dot(X(at[k]),Y(a),old?G:A,`${k.toUpperCase()}: ${n2(a)} in. w.c. against the room`)+this.t(X(at[k])+(up?7:-7),Y(a)+(up?-7:16),n2(a),{a:up?"start":"end",w:600,c:old?"var(--muted)":"var(--ink)",h:1})});
+  /* mark: [how far along, pressure there] */
+  if(o.mark){const [f,v]=o.mark,x=X(f).toFixed(1);s+=`<path d="M${x} ${Y(0).toFixed(1)}V${Y(v).toFixed(1)}" stroke="var(--ink)" stroke-width="1.500"/>`+`<circle cx="${x}" cy="${Y(v).toFixed(1)}" r="6" fill="var(--brass)" stroke="var(--panel)" stroke-width="2"/>`}
   if(tp)s+=this.t(X(at.b)+5,Y(0)-5,tp[0].toFixed(2),{w:700,s:13,c:tp[1]?"var(--muted)":"var(--ink)",h:1});
   return s},
  /* the maker's blower chart. speed: the curve to read, s: measured external static, hood: measured CFM, live: {q,s} the point it runs at now */

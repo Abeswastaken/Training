@@ -54,11 +54,13 @@ AFA.LANE={
  lks:[[[318,100],[312,76]],12,.8],lkt:[[[566,97],[572,76]],12,.8],
  lkr:[[[610,82],[610,58]],12,.7],dis:[[[180,146],[164,150],[142,146]],15,.8],
  u3:[[[118,360],[118,366],[140,366]],14,.6]};
-Object.values(AFA.LANE).forEach(l=>{const p=l[0];let s=0;l.d=[0];for(let i=1;i<p.length;i++){s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);l.d.push(s)}l.len=s;l.n=Math.max(1,Math.round(s/l[1]))});
+AFA.mk=l=>{const p=l[0];let s=0;l.d=[0];for(let i=1;i<p.length;i++){s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);l.d.push(s)}l.len=s;l.n=Math.max(1,Math.round(s/l[1]));return l};
+Object.values(AFA.LANE).forEach(AFA.mk);
 AFA.pt=(l,d)=>{const p=l[0];let i=1;while(i<p.length-1&&d>l.d[i])i++;const a=p[i-1],b=p[i],f=(d-l.d[i-1])/(l.d[i]-l.d[i-1]);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,Math.atan2(b[1]-a[1],b[0]-a[0])*57.296]};
-AFA.lanes=(p,ids=Object.keys(AFA.LANE))=>`<g pointer-events="none">${ids.map(id=>{const l=AFA.LANE[id];return `<g id="${p}L_${id}" display="none">${[...Array(l.n)].map((_,i)=>{const q=AFA.pt(l,(i+.5)*l.len/l.n);return `<path transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) rotate(${q[2].toFixed(0)}) scale(${l[2]})" d="M-9 -2.600H1V-6.500L9.500 0L1 6.500V2.600H-9Z"/>`}).join("")}</g>`}).join("")}</g>`;
+/* set: another list of lanes, each put through AFA.mk */
+AFA.lanes=(p,set=AFA.LANE)=>`<g pointer-events="none">${Object.keys(set).map(id=>{const l=set[id];return `<g id="${p}L_${id}" display="none">${[...Array(l.n)].map((_,i)=>{const q=AFA.pt(l,(i+.5)*l.len/l.n);return `<path transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) rotate(${q[2].toFixed(0)}) scale(${l[2]})" d="M-9 -2.600H1V-6.500L9.500 0L1 6.500V2.600H-9Z"/>`}).join("")}</g>`}).join("")}</g>`;
 /* list: {id:[feet a minute, color] or 0}. off keeps each lane's travel between calls */
-AFA.move=(p,list,dt,off)=>{for(const id in list){const g=document.getElementById(p+"L_"+id);if(!g)continue;const v=list[id],l=AFA.LANE[id],on=v&&v[0]>12;if((g.getAttribute("display")!=="none")!==!!on)g.setAttribute("display",on?"inline":"none");if(!on)continue;
+AFA.move=(p,list,dt,off,set=AFA.LANE)=>{for(const id in list){const g=document.getElementById(p+"L_"+id);if(!g)continue;const v=list[id],l=set[id],on=v&&v[0]>12;if((g.getAttribute("display")!=="none")!==!!on)g.setAttribute("display",on?"inline":"none");if(!on)continue;
   if(g.getAttribute("fill")!==v[1])g.setAttribute("fill",v[1]);const st=l.len/l.n;off[id]=((off[id]||0)+dt*Math.min(150,10+v[0]/10))%st;if(!dt)continue;
   for(let i=0,e=g.firstElementChild;e;i++,e=e.nextElementSibling){const d=i*st+off[id],q=AFA.pt(l,d),o=Math.min(1,d/9,(l.len-d)/9);e.setAttribute("transform",`translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) rotate(${q[2].toFixed(0)}) scale(${(l[2]*(.35+.65*Math.max(0,o))).toFixed(2)})`)}}};
 

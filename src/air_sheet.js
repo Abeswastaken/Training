@@ -1,5 +1,5 @@
 /* ============ TEST SHEET of the airflow trainer: a tab that fills itself with what the learner measures ============
- AIR.measure() (air.js) writes readings into S.m: D pairs of ports, P one port against the room, H flow hood, A air at a probe. Each has v and k, the setting it was taken at: another k now means it is out of date. */
+ AFM.house.measure() (air_sim.js) writes readings into S.m: D pairs of ports, P one port against the room, H flow hood, A air at a probe. Each has v and k, the setting it was taken at: another k now means it is out of date. */
 const AFS={
  html:()=>`<div class="group"><h3>Test sheet</h3><p>Whatever you measure on the drawing is written down here once the reading has settled. Gray means that you changed something after you took it.</p></div>
   <div class="group"><h3>Static pressure</h3><svg class="afC" id="afWay" role="img" aria-label="Pressure along the way of the air"></svg><p class="afK"><span><i></i>measured</span><span><i class="afB"></i>what the furnace's rating leaves for each part</span></p><table class="afT" id="afWayT"></table></div>
@@ -8,7 +8,7 @@ const AFS={
   <details class="afDt"><summary>How to read this sheet</summary><ul class="afU"><li><b>High static, little air:</b> something is in the way. The part that is far over its share is the one to open.</li><li><b>Low static, little air:</b> nothing is in the way. The blower isn't doing its job.</li><li><b>The table says enough, the registers give less:</b> the air gets lost on the way.</li><li><b>All rooms fine but one:</b> follow that one duct.</li><li><b>Air warmer at the furnace than at the grille:</b> the return duct sucks in attic air.</li><li><b>Airflow right and it still doesn't cool:</b> now look at the refrigerant.</li></ul></details>`,
  put(id,h){const e=$(id);if(e&&e.__h!==h){e.__h=h;e.innerHTML=h}},
  svg(id,w,h,s){const e=$(id);if(!e)return;const v=`0 0 ${w} ${h}`;if(e.getAttribute("viewBox")!==v){e.setAttribute("viewBox",v);e.style.height=h+"px"}this.put(id,s)},
- draw(sim,el){const S=sim.S,V=sim.V,m=S.m||{},k=sim.mkey(),busy=!!sim.mystery,f0=af0,w=Math.max(280,Math.round(($("afWay").parentElement||el).clientWidth)||420),old=x=>!!x&&x.k!==k,A=AFM.air;
+ draw(sim,el){const S=sim.S,V=sim.V,m=S.m||{},k=AFM.house.mkey(S,sim.F,V),busy=!!sim.mystery,f0=af0,w=Math.max(280,Math.round(($("afWay").parentElement||el).clientWidth)||420),old=x=>!!x&&x.k!==k,A=AFM.air;
   /* one port at a time against the room, or worked out from a pair */
   const P={};["p1","p2","p3","p4"].forEach(p=>{const x=(m.P||{})[p];if(x)P[p]=[x.v,old(x)]});for(let i=0;i<4;i++)Object.entries(m.D||{}).forEach(([ab,x])=>{const a=ab.slice(0,2),b=ab.slice(2);if(P[a]&&!P[b])P[b]=[P[a][0]-x.v,P[a][1]||old(x)];else if(P[b]&&!P[a])P[a]=[P[b][0]+x.v,P[b][1]||old(x)]});
   this.svg("afWay",w,206,AFC.way({w,P}));
