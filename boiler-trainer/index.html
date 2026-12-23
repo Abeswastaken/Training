@@ -2333,7 +2333,7 @@ BLM.hw={
   if(S.deficit>0&&S.Tb>212&&(F.leak||S.purge)){S.Tb=212;S.vw-=.003*dt;S.steam=true;p=0}
   if(S.steam&&!said.steam&&!S.deficit){said.steam=1;ev(`The water passed boiling (${Math.round(S.Tb)}\u00b0F). Steam is forming inside the boiler.`,"b",1)}if(!S.steam)said.steam=0;
   if(F.reliefStuck)S.relief=false;else if(!S.relief&&p>=V.rv){S.relief=true;if(!(S.t-said.rvT<120))ev(S.steam?`Relief valve lifts at ${V.rv} psi and blows steam.`:`Relief valve lifts at ${V.rv} psi. Water runs out of the discharge pipe.`,"b",1);said.rvT=S.t}else if(S.relief&&p<=V.rv-4)S.relief=false;
-  if(S.relief){const v=S.steam?.0031*dt/* what 100,000 Btu/h can boil away */:Math.min(.12*dt,Math.max(.002,S.vw-(c.VT-S.n/(V.rv-4+BLM.ATM))));S.vw-=v;S.lost+=v;if(S.steam){S.Tb=Math.min(S.Tb,BLM.tsat(V.rv));p=Math.min(p,V.rv)}else p=Math.min(V.rv,c.pres(S,F,V))}
+  if(S.relief){const v=S.steam?.0031*dt/* what 100,000 Btu/h can boil away */:Math.min(.12*dt,Math.max(.002,S.vw-(c.VT-S.n/(V.rv-4+BLM.ATM))));S.vw-=v;S.lost+=v;if(S.steam){/* the steam takes its heat along, 930 Btu a pound */S.Tb=Math.min(S.Tb-v*7440/(c.CB*(.3+.7*S.L)),BLM.tsat(V.rv));p=Math.min(p,V.rv)}else p=Math.min(V.rv,c.pres(S,F,V))}
   if(p>60&&!said.p60){said.p60=1;ev(`Pressure ${Math.round(p)} psi and climbing.${V.rv>60?` The relief valve is set at ${V.rv} psi.`:" Nothing is letting it out."}`,"b",1)}if(p<50)said.p60=0;
   S.p=p;if(p>=c.RUPTURE){ev("boom","pressure");return}
   /* air. The highest pipe has the least pressure: below zero there, air gets in through the vent */
