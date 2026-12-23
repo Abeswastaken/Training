@@ -306,6 +306,7 @@ details .group{gap:10px}
 .lsPick{display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .lsPick label{display:flex;gap:8px;align-items:flex-start;font-size:14.5px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:8px 10px;cursor:pointer}
 .lsPick input{margin-top:3px;accent-color:var(--brass)}
+.lsPick select{font:inherit;font-size:15px;min-height:44px;padding:8px;border:1px solid var(--panel-edge);border-radius:6px;background:var(--paper);color:var(--ink);width:100%;max-width:100%}
 .lsRes{margin:6px 0 0;padding:8px 10px;border-radius:6px;font-size:14.5px;line-height:1.45}
 .lsRes.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);border-left:4px solid var(--ok)}
 .lsRes.no{background:color-mix(in srgb,var(--bad) 13%,transparent);border-left:4px solid var(--bad)}
@@ -1533,17 +1534,18 @@ K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S
  upd();renderLog()}});
 /* See it as a job you work on while time passes. run: {vb, init(start)=>S, step(S,dt): dt in the lesson's own time unit, draw(S), reads(S), note(S), groups(S)=>[[heading, [[key,label,{on,off,blue}], ...]], ...], act(key,S), tap(key,S), sliders:[slider rows, bound to S[key]], set(key,S): after a slider moved, speeds:[[label, time units per real second], ...], every: least ms between two drawings}
  S.spd = index into speeds. The state is kept in K.SEE, so goals can check it. Presses are caught on the drawing itself and buttons are only rebuilt when they change, so nothing is lost while it redraws. */
-K.run=run=>({run,mount(el){let S;const q=id=>document.getElementById(id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;K.SEE=S;K.R=S;K.LOG=[]};fresh(K.START);K.START=null;window.__see=()=>S;
- el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${run.tap?" lsTap":""}"><svg id="seeSvg" viewBox="${run.vb||"0 0 720 420"}" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="seeReads"></div></div>
- <div class="lsSide"><p class="note runN" id="seeNote" aria-live="polite"></p>${run.sliders?`<div class="group" id="runS"><h3>${run.sliderT||"Change it"}</h3>${run.sliders.map(r=>K.ctlRow(r,"rn")).join("")}</div>`:""}<div class="runG" id="runG"></div><div class="group"><h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div><div class="btns"><button type="button" class="btn" id="seeReset">Start over</button></div></div></div></div>`;
- let last="",lastR="",lastN="",seen=0;const upd=()=>{seen=performance.now();K.paint(q("seeSvg"),run.draw(S));(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=f?f(S[k]):S[k];if(o.textContent!==String(t))o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll("#runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join("");
-  if(r!==lastR)q("seeReads").innerHTML=lastR=r;if(n!==lastN)q("seeNote").innerHTML=lastN=n;if(g!==last)q("runG").innerHTML=last=g;el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd))};
- K.seeSet=o=>{fresh(o);upd()};
+K.run=run=>({run,mount(el){let S;const N=run.pre||"",q=id=>document.getElementById(N+id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;if(N)return;K.SEE=S;K.R=S;K.LOG=[]};if(N)fresh();else{fresh(K.START);K.START=null;window.__see=()=>S}
+ el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${run.tap?" lsTap":""}"><svg id="${N}seeSvg" viewBox="${run.vb||"0 0 720 420"}" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="${N}seeReads"></div></div>
+ <div class="lsSide"><p class="note runN" id="${N}seeNote" aria-live="polite"></p>${run.sliders?`<div class="group runS"><h3>${run.sliderT||"Change it"}</h3>${run.sliders.map(r=>K.ctlRow(r,N+"rn")).join("")}</div>`:""}<div class="runG" id="${N}runG"></div><div class="group"><h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div><div class="btns"><button type="button" class="btn" id="${N}seeReset">Start over</button></div></div></div></div>`;
+ let last="",lastR="",lastN="",seen=0;const upd=()=>{seen=performance.now();K.paint(q("seeSvg"),run.draw(S));(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=f?f(S[k]):S[k];if(o.textContent!==String(t))o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll(".runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join("");
+  if(r!==lastR)q("seeReads").innerHTML=lastR=r;if(n!==lastN)q("seeNote").innerHTML=lastN=n;if(g!==last)q("runG").innerHTML=last=g;el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd));if(run.after)run.after(S)};
+ run.api={get S(){return S},set:o=>{fresh(o);upd()},upd};if(!N)K.seeSet=run.api.set;
  const slid=(k,v)=>{S[k]=+v;if(run.set)run.set(k,S);upd()};el.addEventListener("input",e=>{if(e.target.dataset.se)slid(e.target.dataset.se,e.target.value)});
- el.addEventListener("click",e=>{const b=e.target.closest("[data-run]"),t=e.target.closest("[data-spd]"),v=e.target.closest("#runS [data-sev]");if(v)return slid(v.dataset.sev,v.dataset.v);if(b)run.act(b.dataset.run,S);else if(t)S.spd=+t.dataset.spd;else if(e.target.id==="seeReset")fresh(S.start);else return;upd()});
+ el.addEventListener("click",e=>{const b=e.target.closest("[data-run]"),t=e.target.closest("[data-spd]"),v=e.target.closest(".runS [data-sev]");if(v)return slid(v.dataset.sev,v.dataset.v);if(b)run.act(b.dataset.run,S);else if(t)S.spd=+t.dataset.spd;else if(e.target.id===N+"seeReset")fresh(S.start);else return;upd()});
  if(run.tap){let d=null;const sv=q("seeSvg");sv.addEventListener("pointerdown",e=>{const p=e.target.closest("[data-p]");d=p?[p.dataset.p,e.clientX,e.clientY]:null});window.addEventListener("pointerup",e=>{if(d&&Math.hypot(e.clientX-d[1],e.clientY-d[2])<12){run.tap(d[0],S);upd()}d=null});window.addEventListener("pointercancel",()=>{d=null})}
  let t0=performance.now();setInterval(()=>{const t=performance.now(),dt=Math.min(.5,(t-t0)/1000);t0=t;const v=run.speeds[S.spd][1];if(!v||el.offsetParent===null)return;run.step(S,v*dt);if(t-seen>=(run.every||0))upd()},120);
  upd()}});
+/* K.run extras: pre (a prefix for the panel's ids, for a second panel on one page), after(S) (called after every redraw), api {S, set(start), upd()} */
 /* a task done in See it. check(S,R,LOG) returns true, or a string saying what is still wrong.
  sol:[{...}, ...]: settings that meet it (each one logged when there are several), for goals the site's own test can't find by searching.
  way(S), for a goal in a K.run panel: the next button, [slider, value] or "tap:part" on the way to the goal, or null to wait. Only the site's own test uses it.
@@ -1874,23 +1876,25 @@ C6.mix=f=>{f=Math.max(0,Math.min(1,f));const a=[47,111,214],b=[210,58,38];return
 C6.hex=(x,y,w,h)=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="1.2" fill="#3f474c"/><rect x="${x-w/2+w*0.3}" y="${y-h/2}" width="${w*0.4}" height="${h}" fill="#7d868c"/>`;
 C6.lead=(t,x,y,tx,ty,a)=>`<path d="M${x} ${y} L${tx} ${ty}" stroke="var(--ink)" stroke-width="1"/><circle cx="${x}" cy="${y}" r="2.4" fill="var(--ink)"/>`+K.tag(tx+(a==="end"?-3:a==="start"?3:0),ty+(a==="end"||a==="start"?5:ty<y?-6:17),t,{a:a||"middle"});
 /* ---------- the long cutaway: motor end on the left, pump end on the right. 720 x 380 ----------
- o: {th crank angle, CR, gas (color the gas), oil (sight glass fraction 0..1), foam, oilpath, heater, hl (part key), labels:[keys], cut2 (cylinder 2 unloaded), flow (animate dashes)} */
+ One bank of a 4-cylinder machine, cut through the middle of its two cylinders. Simplified, not to scale.
+ o: {th crank angle, CR, gas (color the gas), oil (sight glass fraction 0..1), foam, oilpath, heater, hl (part key), labels:[keys], unl (this head has an unloader: 0 loaded, 1 unloaded), flow (animate dashes)} */
 C6.CYL=[{x:400,ph:0,sx:381,dx:419},{x:510,ph:Math.PI,sx:529,dx:491}];
 C6.PARTS=[
- ["sucv","Suction service valve",122,122,"Gas comes back from the evaporator here, at the motor end. Front-seat it to isolate the compressor. The gauge port reads crankcase (suction) pressure."],
+ ["sucv","Suction service valve",122,122,"Gas comes back from the evaporator here, at the motor end. Front-seat it to cut the compressor off from the low side. Its gauge port reads suction pressure."],
  ["strainer","Suction strainer",122,164,"A screen sock just inside the suction valve. It catches scale and braze flakes before they reach the motor and cylinders."],
  ["tbox","Terminal box and terminal plate",230,120,"Power comes in through sealed pins in the terminal plate. A burned or leaking plate can be changed in the field."],
  ["stator","Motor stator",210,176,"The fixed windings. Cool suction gas flows over them on its way to the cylinders, which is why low gas flow or high superheat cooks the motor."],
  ["rotor","Motor rotor",210,236,"Keyed to the end of the crankshaft, so motor and compressor share one shaft inside the sealed case. No shaft seal to leak."],
  ["main","Main bearing",338,236,"Carries the crankshaft where it passes from the motor compartment into the crankcase. Fed with oil through the drilled shaft."],
  ["crank","Crankshaft and eccentrics",455,236,"Each offset throw moves a connecting rod up and down. The shaft is drilled so the pump can push oil to every bearing."],
- ["rod","Connecting rod",400,186,"Aluminum rod. The big end rides on the crank throw, the small end on the piston pin. A slug of liquid bends or breaks it."],
- ["piston","Piston and rings",400,140,"2 in. bore on every 06D. Compression rings seal the gas, an oil ring scrapes oil back down."],
+ ["rod","Connecting rod",400,186,"The big end rides on the crank throw, the small end on the piston pin. A slug of liquid bends or breaks it."],
+ ["piston","Piston and ring",400,140,"2 in. across on current 06D models. One compression ring seals the gas. Some older ones have an oil ring too."],
  ["sreed","Suction valve (reed)",381,100,"A thin steel reed under the valve plate, located on dowel pins. It opens when cylinder pressure drops below suction pressure."],
  ["dreed","Discharge valve and stop",419,80,"A reed on top of the valve plate with a curved stop over it. It opens when cylinder pressure rises above head pressure."],
- ["plate","Valve plate",455,91,"A steel plate between the cylinders and the head. It carries the ports and the discharge valves. Replaced as an assembly."],
- ["head","Cylinder head",455,50,"Divided inside into a suction side and a discharge side. A blown gasket between the two lets hot gas leak straight back to suction."],
- ["disv","Discharge service valve",470,14,"Hot gas leaves here for the condenser. The gauge port reads head pressure. Never start the compressor with this valve front-seated."],
+ ["plate","Valve plate",491,91,"A steel plate between the cylinders and the head. It carries the ports and the discharge valves. Replaced as an assembly."],
+ ["gask","Gaskets",566,91,"One under the valve plate, one under the head. Where the head gasket crosses between suction and discharge, a burned-through spot lets hot gas straight back to suction."],
+ ["head","Cylinder head",455,38,"Divided inside into a suction side and a discharge side. Eight screws hold it down. Two heads on a 4-cylinder machine, three on a 6-cylinder."],
+ ["disv","Discharge service valve",590,108,"Hot gas leaves here for the condenser. Its gauge port reads head pressure. Never start the compressor with this valve front-seated."],
  ["sump","Oil sump",470,322,"The crankcase holds the oil charge: 3 to 5.5 pints on the two and four cylinder models."],
  ["glass","Oil sight glass",455,304,"Running level should sit between 1/4 and 3/4 of the glass."],
  ["pickup","Oil pickup tube and screen",548,322,"The pump draws oil through this screen. A plugged screen starves the pump."],
@@ -1907,11 +1911,13 @@ C6.cut=(o={})=>{const th=o.th??0.9,CR=o.CR||4,r=17.5,Lr=96,cy=235,gas=o.gas!==fa
  // suction line + valve
  s+=`<rect x="111" y="56" width="22" height="54" fill="url(#c6cuH)"/><ellipse cx="122" cy="56" rx="11" ry="3.6" fill="${gas?C6.SUC:"#7d4423"}"/><rect x="100" y="106" width="44" height="34" rx="4" fill="url(#c6ironH)"/><rect x="74" y="117" width="28" height="11" rx="2" fill="url(#c6brz)"/><rect x="66" y="114" width="12" height="17" rx="3" fill="#3f474c"/><circle cx="150" cy="122" r="5" fill="url(#c6brz)"/><rect x="112" y="108" width="20" height="44" fill="${sT}"/>`;
  // casting: motor end cover, motor housing, crankcase, cylinder block
- s+=`<path d="M92 138 Q56 140 56 235 Q56 330 92 332 Z" fill="url(#c6h)"/><rect x="88" y="138" width="252" height="194" rx="9" fill="url(#c6h)"/><rect x="338" y="176" width="262" height="172" rx="8" fill="url(#c6h)"/><rect x="340" y="97" width="230" height="86" fill="url(#c6h)"/>`;
+ s+=`<path d="M92 138 Q56 140 56 235 Q56 330 92 332 Z" fill="url(#c6h)"/><rect x="88" y="138" width="252" height="194" rx="9" fill="url(#c6h)"/><rect x="338" y="176" width="262" height="172" rx="8" fill="url(#c6h)"/><rect x="326" y="97" width="250" height="86" fill="url(#c6h)"/><path d="M572 138h36v46h-36z" fill="url(#c6h)"/>`;
  // cavities
  s+=`<path d="M100 150 Q69 152 69 235 Q69 318 100 320 Z" fill="${sT}"/><rect x="98" y="150" width="228" height="170" rx="5" fill="${sT}"/><rect x="112" y="136" width="20" height="18" fill="${sT}"/>`;
  s+=`<rect x="350" y="188" width="238" height="146" rx="4" fill="${cT}"/>`;
- s+=`<rect x="324" y="154" width="38" height="12" fill="${sT}"/><rect x="350" y="97" width="12" height="69" fill="${sT}"/><path d="M548 97h12v44q0 8-6 8t-6-8z" fill="${sT}"/>`;
+ s+=`<rect x="324" y="154" width="38" height="12" fill="${sT}"/><rect x="350" y="97" width="12" height="69" fill="${sT}"/>`;
+ // discharge gas goes back down through the plate, behind cylinder 2, and out the valve on the body
+ s+=`<rect x="581" y="16" width="18" height="76" fill="url(#c6cuH)"/><ellipse cx="590" cy="16" rx="9" ry="3" fill="${gas?C6.DIS:"#7d4423"}"/><rect x="571" y="88" width="38" height="52" rx="4" fill="url(#c6ironH)"/><rect x="607" y="102" width="24" height="11" rx="2" fill="url(#c6brz)"/><rect x="629" y="99" width="12" height="17" rx="3" fill="#3f474c"/><circle cx="566" cy="98" r="4.500" fill="url(#c6brz)"/><path d="M449 97h12v25H584V88h12v46H449z" fill="${dT}"/>`;
  // strainer
  s+=`<path d="M110 152h24v22q0 8-12 8t-12-8z" fill="url(#c6mesh)" opacity=".9" stroke="#6c757b" stroke-width=".8"/>`;
  // end cover joint bolts
@@ -1931,14 +1937,14 @@ C6.cut=(o={})=>{const th=o.th??0.9,CR=o.CR||4,r=17.5,Lr=96,cy=235,gas=o.gas!==fa
  // main bearing in the partition
  s+=`<rect x="326" y="216" width="24" height="7" fill="url(#c6brz)"/><rect x="326" y="247" width="24" height="7" fill="url(#c6brz)"/>`;
  // cylinders, rods, pistons
- C6.CYL.forEach((c,i)=>{const a=th+c.ph,pinY=cy-r*Math.cos(a),wY=pinY-Math.sqrt(Lr*Lr-Math.pow(r*Math.sin(a),2)),top=wY-22,cut=o.cut2&&i===1;
+ C6.CYL.forEach((c,i)=>{const a=th+c.ph,pinY=cy-r*Math.cos(a),wY=pinY-Math.sqrt(Lr*Lr-Math.pow(r*Math.sin(a),2)),top=wY-22,cut=o.unl===1;
   const P=C6.pv(a,CR),f=cut?0:P.f;
   s+=`<rect x="${c.x-28}" y="97" width="56" height="91" fill="${cT}"/><rect x="${c.x-28}" y="97" width="56" height="${Math.max(0,top-97)}" fill="${gas?C6.mix(f):"#e2e7ea"}" opacity="${gas?0.28+0.5*f:1}"/>`;
   // rod then eccentric
   s+=`<rect x="${c.x-6}" y="${wY}" width="12" height="${pinY-wY-20}" fill="url(#c6rod)"/><rect x="${c.x-14}" y="${pinY-28}" width="28" height="56" rx="6" fill="url(#c6rod)"/><path d="M${c.x-14} ${pinY}h28" stroke="#6f695c" stroke-width="1"/>`+C6.hex(c.x-14,pinY,5,9)+C6.hex(c.x+14,pinY,5,9);
   s+=`<rect x="${c.x-17}" y="${pinY-21}" width="34" height="42" rx="3" fill="url(#c6shaft)"/>`;
   // piston
-  s+=`<rect x="${c.x-27}" y="${top}" width="54" height="42" rx="2.5" fill="url(#c6pis)"/><path d="M${c.x-27} ${top+7}h54M${c.x-27} ${top+13}h54" stroke="#40484d" stroke-width="2"/><path d="M${c.x-27} ${top+20}h54" stroke="#40484d" stroke-width="2.6" stroke-dasharray="3 2"/><circle cx="${c.x}" cy="${wY}" r="6.5" fill="#596268"/><circle cx="${c.x}" cy="${wY}" r="3.5" fill="#c3cacf"/>`;
+  s+=`<rect x="${c.x-27}" y="${top}" width="54" height="42" rx="2.5" fill="url(#c6pis)"/><path d="M${c.x-27} ${top+8}h54" stroke="#40484d" stroke-width="2.600"/><circle cx="${c.x}" cy="${wY}" r="6.5" fill="#596268"/><circle cx="${c.x}" cy="${wY}" r="3.5" fill="#c3cacf"/>`;
   c._P=P;c._cut=cut});
  // crank web between throws
  s+=`<rect x="430" y="219" width="50" height="32" rx="3" fill="url(#c6shaft)"/>`;
@@ -1957,22 +1963,21 @@ C6.cut=(o={})=>{const th=o.th??0.9,CR=o.CR||4,r=17.5,Lr=96,cy=235,gas=o.gas!==fa
  s+=C6.hex(646,196,9,10)+C6.hex(646,280,9,10);
  s+=`<rect x="630" y="215" width="20" height="40" rx="2" fill="url(#c6brz)"/><path d="M636 215v40M643 215v40" stroke="#7b5c20" stroke-width="1"/><rect x="650" y="208" width="11" height="54" rx="3" fill="url(#c6iron)"/>`+C6.hex(664,216,7,9)+C6.hex(664,254,7,9);
  // valve plate
- s+=`<rect x="340" y="85" width="230" height="12" fill="#596268"/><rect x="340" y="85" width="230" height="3" fill="#aeb6bb" opacity=".6"/><rect x="350" y="85" width="12" height="12" fill="${sT}"/><rect x="548" y="85" width="12" height="12" fill="${sT}"/>`;
+ s+=`<rect x="326" y="85" width="250" height="12" fill="#596268"/><rect x="326" y="86" width="250" height="3" fill="#aeb6bb" opacity=".6"/><rect x="350" y="85" width="12" height="12" fill="${sT}"/><rect x="449" y="85" width="12" height="12" fill="${dT}"/>`;
  // cylinder head
- s+=`<rect x="340" y="28" width="230" height="57" rx="7" fill="url(#c6h2)"/><path d="M346 85V46q0-6 6-6h34q6 0 6 6V85z M518 85V46q0-6 6-6h34q6 0 6 6V85z" fill="${sT}"/><path d="M404 85V46q0-6 6-6h90q6 0 6 6V85z" fill="${dT}"/>`;
- for(let i=0;i<9;i++)s+=`<rect x="${352+i*25}" y="22" width="14" height="7" rx="2" fill="#6a7379"/>`;
- s+=`<path d="M398 30V110M512 30V110" stroke="#40484d" stroke-width="3"/>`+C6.hex(398,25,12,8)+C6.hex(512,25,12,8);
- // discharge valve and line
- s+=`<rect x="447" y="14" width="16" height="30" fill="${dT}"/><rect x="438" y="2" width="34" height="26" rx="4" fill="url(#c6ironH)"/><rect x="470" y="9" width="62" height="13" fill="url(#c6cu)"/><ellipse cx="532" cy="15.5" rx="3.4" ry="6.5" fill="${gas?C6.DIS:"#7d4423"}"/><rect x="418" y="10" width="22" height="10" rx="2" fill="url(#c6brz)"/><rect x="410" y="7" width="11" height="16" rx="3" fill="#3f474c"/>`;
+ s+=`<rect x="326" y="26" width="250" height="59" rx="7" fill="url(#c6h2)"/><path d="M341 85V42q0-6 6-6H556q6 0 6 6V85z" fill="${sT}"/><path d="M397 85V53q0-6 6-6H507q6 0 6 6V85z" fill="url(#c6h2)" stroke="#59636a" stroke-width=".8"/><path d="M404 85V58q0-4 4-4h94q4 0 4 4V85z" fill="${dT}"/>`;
+ for(let i=0;i<8;i++)s+=`<rect x="${356+i*25}" y="20" width="14" height="7" rx="2" fill="#6a7379"/>`;
+ s+=`<path d="M326 84.800H350M362 84.800H375M387 84.800H404M506 84.800H523M535 84.800H576M326 97.200H350M362 97.200H372M428 97.200H449M461 97.200H482M538 97.200H576" stroke="#1d1712" stroke-width="2"/><path d="M333.500 27V116M569 27V116" stroke="#c3cacf" stroke-width="5"/><path d="M333.500 98V116M569 98V116" stroke="#59636a" stroke-width="5" stroke-dasharray="1.500 1.500"/>`+C6.hex(333.5,21,15,10)+C6.hex(569,21,15,10);
+ // suction cut-off unloader on this head: a plug that slides over the riser
+ if(o.unl!=null){const u=o.unl===1;s+=`<rect x="${u?338:326}" y="70" width="${u?28:14}" height="12" rx="2" fill="url(#c6brz)" stroke="#5c4416" stroke-width=".8"/><rect x="306" y="62" width="21" height="26" rx="2" fill="url(#c6brz)"/><rect x="298" y="34" width="26" height="28" rx="3" fill="#20272b"/><rect x="298" y="34" width="26" height="5" rx="2" fill="#6a7379"/><circle cx="311" cy="51" r="4" fill="${u?"#ffb02e":"#4d565c"}"/>`}
  // ports and reeds
  C6.CYL.forEach((c,i)=>{const P=c._P,so=!c._cut&&P.ph==="suction"?1:0,dop=!c._cut&&P.ph==="disch"?1:0,d=i?-1:1;
   s+=`<rect x="${c.sx-6}" y="85" width="12" height="12" fill="${sT}"/><rect x="${c.dx-6}" y="85" width="12" height="12" fill="${dT}"/>`;
   s+=`<path d="M${c.sx-13*d} 98.2 L${c.sx+12*d} ${98.2+so*8}" stroke="#20272b" stroke-width="2.4" stroke-linecap="round"/><circle cx="${c.sx-13*d}" cy="98.2" r="2.2" fill="#20272b"/>`;
   s+=`<path d="M${c.dx+13*d} 74 Q${c.dx} 70 ${c.dx-12*d} 73" stroke="#40484d" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M${c.dx+13*d} 83.8 L${c.dx-12*d} ${83.8-dop*8}" stroke="#20272b" stroke-width="2.4" stroke-linecap="round"/><circle cx="${c.dx+13*d}" cy="83.8" r="2.2" fill="#20272b"/>`;
-  if(c._cut)s+=`<rect x="544" y="60" width="26" height="12" rx="2" fill="#20272b"/><path d="M548 66h18" stroke="#ff9a8a" stroke-width="2"/>`;
   if(gas&&o.flow!==false){if(so)s+=`<path d="M${c.sx} 72V112" stroke="#fff" stroke-width="2.4" stroke-dasharray="5 5" stroke-dashoffset="${off}" opacity=".9"/>`;if(dop)s+=`<path d="M${c.dx} 106V62" stroke="#fff" stroke-width="2.4" stroke-dasharray="5 5" stroke-dashoffset="${off}" opacity=".9"/>`}});
  // gas flow path over the motor
- if(gas&&o.flow!==false){s+=`<path d="M122 62V186Q122 200 150 200H300Q318 200 318 180V160H356V60H372" stroke="#fff" stroke-width="2.6" fill="none" stroke-dasharray="7 7" stroke-dashoffset="${off}" opacity=".85"/><path d="M455 52V16H520" stroke="#fff" stroke-width="2.6" fill="none" stroke-dasharray="7 7" stroke-dashoffset="${off}" opacity=".85"/>`}
+ if(gas&&o.flow!==false){const cut=o.unl===1,w='stroke="#fff" stroke-width="2.600" fill="none" stroke-dasharray="7 7" opacity=".9"';s+=`<path d="M122 62V186Q122 200 150 200H300Q318 200 318 180V160H356V${cut?"92":"68H374"}" ${w} stroke-dashoffset="${off}"/>`+(cut?"":`<path d="M356 66V42H529V70" ${w} stroke-dashoffset="${off}"/><path d="M455 66V128H480" ${w} stroke-dashoffset="${off}"/><path d="M541 128H590V22" ${w} stroke-dashoffset="${off}"/>`)}
  // oil path
  if(o.oilpath){const oo=-(th*10)%10;s+=`<path d="M536 326H570Q578 326 578 318V266H622V235H338M510 235V${cy-r*Math.cos(th+Math.PI)}M400 235V${cy-r*Math.cos(th)}" stroke="#ffd54a" stroke-width="3" fill="none" stroke-dasharray="6 4" stroke-dashoffset="${oo}"/><path d="M400 ${cy-r*Math.cos(th)-24}V${cy-r*Math.cos(th)-70}" stroke="#ffd54a" stroke-width="2" stroke-dasharray="3 4" stroke-dashoffset="${oo}"/>`}
  // highlight + labels
@@ -1980,7 +1985,7 @@ C6.cut=(o={})=>{const th=o.th??0.9,CR=o.CR||4,r=17.5,Lr=96,cy=235,gas=o.gas!==fa
  (o.labels||[]).forEach(l=>{s+=C6.lead(l[0],l[1],l[2],l[3],l[4],l[5])});
  return C6.uniq(s)};
 /* hot spots for the tool page */
-C6.spots=()=>C6.PARTS.map(p=>`<circle cx="${p[2]}" cy="${p[3]}" r="17" fill="transparent" data-part="${p[0]}" style="cursor:pointer"><title>${p[1]}</title></circle>`).join("");
+C6.spots=(at="part")=>C6.PARTS.map(p=>`<circle cx="${p[2]}" cy="${p[3]}" r="17" fill="transparent" data-${at}="${p[0]}" style="cursor:pointer"><title>${p[1]}</title></circle>`).join("");
 /* ---------- end view: how the banks sit. n = 2, 4 or 6 cylinders ---------- */
 C6.end=(n,cx,cy,k=1,o={})=>{const ang=n===2?[0]:n===4?[-38,38]:[-58,0,58];let s="";
  ang.forEach((a,i)=>{const un=o.unl&&o.unl.includes(i);s+=`<g transform="translate(${cx} ${cy}) rotate(${a}) scale(${k})"><rect x="-26" y="-118" width="52" height="74" fill="url(#c6ironH)"/><rect x="-20" y="-104" width="40" height="${46+(o.t?10*Math.cos(o.t+i*2.1):0)}" fill="#dde4e9"/><rect x="-19" y="${-98+(o.t?10*Math.cos(o.t+i*2.1):0)+10}" width="38" height="26" rx="2" fill="url(#c6pis)"/><path d="M0 ${-80+(o.t?10*Math.cos(o.t+i*2.1):0)+10}L0 -10" stroke="#a59e90" stroke-width="7"/><rect x="-32" y="-128" width="64" height="9" fill="#596268"/><rect x="-34" y="-152" width="68" height="25" rx="5" fill="${un?"#b9c0c5":"url(#c6iron)"}"/>${[-22,0,22].map(x=>`<rect x="${x-5}" y="-157" width="10" height="6" rx="1" fill="#3f474c"/>`).join("")}${un?`<rect x="34" y="-148" width="16" height="16" rx="2" fill="#20272b"/>`:""}</g>`});
@@ -1992,59 +1997,9 @@ C6.card=(x,y,w,h,CR,th,o={})=>{const X=v=>x+v/(1+C6.CL+0.03)*w,Y=p=>y+h-(p-0.4)/
  for(let i=0;i<=120;i++){const t=i/120*2*Math.PI,P=C6.pv(t,CR);d+=(i?"L":"M")+X(P.V).toFixed(1)+" "+Y(P.p).toFixed(1)}
  let s=`<path d="M${x} ${y-6}V${y+h}H${x+w+4}" stroke="var(--muted)" fill="none"/><path d="M${x} ${Y(1)}H${x+w}" stroke="${C6.SUC}" stroke-dasharray="4 4"/><path d="M${x} ${Y(CR)}H${x+w}" stroke="${C6.DIS}" stroke-dasharray="4 4"/>`;
  s+=`<path d="${d}Z" fill="rgba(210,162,76,.22)" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>`;
- s+=K.txt(x+w,Y(1)+16,"suction pressure",{a:"end",fill:C6.SUC})+K.txt(x+w,Y(CR)-6,"head pressure",{a:"end",fill:C6.DIS})+K.txt(x+w/2,y+h+18,"cylinder volume (piston going down →)")+`<text transform="translate(${x-10} ${y+h/2}) rotate(-90)" class="lsG">pressure</text>`;
- s+=`<path d="M${X(C6.CL)} ${y+h}v6" stroke="var(--muted)"/>`+K.txt(X(C6.CL)+2,y+h+34,"clearance",{a:"middle"});
+ s+=K.txt(x+w+8,Y(1)+4,"suction",{a:"start",fill:"var(--cold-t)"})+K.txt(x+w+8,Y(CR)+4,"head",{a:"start",fill:"var(--hot-t)"})+K.txt(x+w/2,y+h+22,"piston going down →")+`<text transform="translate(${x-12} ${y+h/2}) rotate(-90)" class="lsG" style="text-anchor:middle">pressure</text>`;
  if(th!=null){const P=C6.pv(th,CR);s+=`<circle cx="${X(P.V)}" cy="${Y(P.p)}" r="6" fill="${C6.mix(P.f)}" stroke="var(--paper)" stroke-width="2"/>`}
  return s};
-/* ---------- oblique slab helper for the exploded views ---------- */
-C6.slab=(x,y,w,d,t,top,front,side)=>{const dx=d*0.62,dy=-d*0.36;return `<path d="M${x} ${y}l${dx} ${dy}h${w}l${-dx} ${-dy}z" fill="${top}"/><path d="M${x} ${y}h${w}v${t}h${-w}z" fill="${front}"/><path d="M${x+w} ${y}l${dx} ${dy}v${t}l${-dx} ${-dy}z" fill="${side}"/>`};
-C6.onTop=(x,y,d,u,v)=>[x+u+v*d*0.62,y-v*d*0.36];   // u along the front edge, v 0..1 toward the back
-/* valve plate stack. o: {e: explode 0..1, off: number of layers lifted away (0..6), hl: layer index} layers bottom-up: 0 deck, 1 suction valves, 2 plate gasket, 3 valve plate, 4 head gasket, 5 head, 6 bolts */
-C6.STACK=["Cylinder deck","Suction valves and positioning springs","Valve plate gasket","Valve plate with discharge valves","Cylinder head gasket","Cylinder head","Head bolts"];
-C6.stack=(o={})=>{const e=o.e??1,X=170,W=300,D=170,g=34*e;let s=C6.defs();const hl=o.hl;
- const glow=(i,inner)=>hl===i?`<g style="filter:drop-shadow(0 0 5px #e0a800) drop-shadow(0 0 2px #e0a800)">${inner}</g>`:inner;
- const Y=i=>[300,292,286-g,280-2*g,268-3*g,262-4*g,214-5*g][i];
- const holes=(y,th,fill)=>[[0.06,0.12],[0.5,0.08],[0.94,0.12],[0.06,0.88],[0.5,0.92],[0.94,0.88]].map(([u,v])=>{const [hx,hy]=C6.onTop(X,y,D,u*W,v);return `<ellipse cx="${hx}" cy="${hy}" rx="6" ry="3.2" fill="${fill}"/>`}).join("");
- s+=`<ellipse cx="${X+W/2+50}" cy="358" rx="230" ry="12" fill="#000" opacity=".12"/>`;
- // 0 deck (block)
- let b=C6.slab(X,Y(0),W,D,58,"#a7afb5","url(#c6iron)","#4f585e");
- [[0.27],[0.73]].forEach(([u])=>{const [bx,by]=C6.onTop(X,Y(0),D,u*W,0.5);b+=`<ellipse cx="${bx}" cy="${by}" rx="52" ry="23" fill="#2b3236"/><ellipse cx="${bx}" cy="${by+7}" rx="46" ry="18" fill="url(#c6pis)"/><ellipse cx="${bx}" cy="${by}" rx="52" ry="23" fill="none" stroke="#e3e7e9" stroke-width="1.2"/>`});
- b+=holes(Y(0),0,"#2b3236");
- [[0.05,0.5],[0.95,0.5]].forEach(([u,v])=>{const [px,py]=C6.onTop(X,Y(0),D,u*W,v);b+=`<rect x="${px-2.5}" y="${py-14}" width="5" height="14" fill="url(#c6pis)"/><ellipse cx="${px}" cy="${py-14}" rx="2.5" ry="1.4" fill="#fff"/>`});
- s+=glow(0,b);
- const lay=[];
- // 1 suction reeds
- if((o.off||0)<6){let r="";[[0.27],[0.73]].forEach(([u])=>{const [bx,by]=C6.onTop(X,Y(1)-g*0.5,D,u*W,0.5);r+=`<path d="M${bx-60} ${by+4}q10 -30 62 -30q52 0 60 26q-10 22 -60 24q-50 0 -62 -20z" fill="#c9d0d4" stroke="#5f686d" stroke-width="1"/><ellipse cx="${bx}" cy="${by}" rx="30" ry="12" fill="none" stroke="#8d969c" stroke-width="1"/><path d="M${bx-54} ${by+2}q-6 -12 6 -18" stroke="#b88a1a" stroke-width="2.4" fill="none"/>`});lay.push(glow(1,r))}
- if((o.off||0)<5){let r=C6.slab(X,Y(2),W,D,3,"#3d3a34","#2b2925","#1f1d1a");[[0.27],[0.73]].forEach(([u])=>{const [bx,by]=C6.onTop(X,Y(2),D,u*W,0.5);r+=`<ellipse cx="${bx}" cy="${by}" rx="52" ry="23" fill="var(--paper)" opacity=".85"/>`});lay.push(glow(2,r+holes(Y(2),0,"var(--paper)")))}
- if((o.off||0)<4){let r=C6.slab(X,Y(3),W,D,11,"#aeb6bb","url(#c6iron)","#4f585e");[[0.27,1],[0.73,-1]].forEach(([u,sg])=>{const [bx,by]=C6.onTop(X,Y(3),D,u*W,0.5);
-   r+=`<ellipse cx="${bx-22*sg}" cy="${by+4}" rx="12" ry="5" fill="#2b3236"/><path d="M${bx-6} ${by-2}h44l8 -5h-44z" fill="#e3e7e9" stroke="#5f686d" stroke-width=".8"/><path d="M${bx-8} ${by-7}h48l8 -5h-48z" fill="#596268"/><circle cx="${bx-2}" cy="${by-8}" r="3" fill="#20272b"/><circle cx="${bx+44}" cy="${by-11}" r="3" fill="#20272b"/>`});lay.push(glow(3,r+holes(Y(3),0,"#2b3236")))}
- if((o.off||0)<3){let r=C6.slab(X,Y(4),W,D,3,"#4a463e","#2b2925","#1f1d1a");const [a1,b1]=C6.onTop(X,Y(4),D,0.5*W,0.5);r+=`<path d="M${a1-110} ${b1+16}l40 -24h170l-40 24z" fill="var(--paper)" opacity=".8"/>`;lay.push(glow(4,r+holes(Y(4),0,"var(--paper)")))}
- if((o.off||0)<2){let r=C6.slab(X,Y(5),W,D,42,"#8f989e","url(#c6iron)","#4a5257");for(let i=0;i<7;i++){const [fx,fy]=C6.onTop(X,Y(5),D,26+i*41,0.16);r+=`<path d="M${fx} ${fy}l${D*0.42} ${-D*0.245}" stroke="#6a7379" stroke-width="9" stroke-linecap="round"/><path d="M${fx-1} ${fy-2}l${D*0.42} ${-D*0.245}" stroke="#c3cacf" stroke-width="2" stroke-linecap="round"/>`}
-   r+=`<rect x="${X+96}" y="${Y(5)+12}" width="108" height="18" rx="2" fill="#3b4449"/><text x="${X+150}" y="${Y(5)+25}" text-anchor="middle" font-size="11" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" fill="#dfe5e8" letter-spacing="2">CARLYLE</text>`;lay.push(glow(5,r+holes(Y(5),0,"#2b3236")))}
- if((o.off||0)<1){let r="";[[0.06,0.88],[0.5,0.92],[0.94,0.88],[0.06,0.12],[0.5,0.08],[0.94,0.12]].forEach(([u,v])=>{const [hx,hy]=C6.onTop(X,Y(6)+48,D,u*W,v);r+=`<rect x="${hx-3.5}" y="${hy-6}" width="7" height="${6+30*e}" fill="url(#c6pis)"/><path d="M${hx-9} ${hy-12}h18v8h-18z" fill="#40484d"/><path d="M${hx-9} ${hy-12}l4 -4h10l4 4z" fill="#7d868c"/>`});lay.push(glow(6,r))}
- return C6.uniq(s+lay.join(""))};
-/* ---------- pump end bearing head, exploded along the shaft. o:{e, off (0..5), hl} parts: 0 crankshaft end, 1 bearing head, 2 drive segment, 3 guide vane, 4 vane spring, 5 cover plate + screws ---------- */
-C6.PUMP=["Crankshaft end","Pump end bearing head (bearing and oil pump)","Pump drive segment","Oil feed guide vane","Vane spring","Cover plate and cap screws"];
-C6.pump=(o={})=>{const e=o.e??1,cy=190,hl=o.hl;let s=C6.defs(),parts0="";
- const glow=(i,inner)=>hl===i?`<g style="filter:drop-shadow(0 0 5px #e0a800) drop-shadow(0 0 2px #e0a800)">${inner}</g>`:inner;
- const cyl=(x,len,r,body,face,ex=0.3)=>`<rect x="${x}" y="${cy-r}" width="${len}" height="${2*r}" fill="${body}"/><ellipse cx="${x}" cy="${cy}" rx="${r*ex}" ry="${r}" fill="${body}"/><ellipse cx="${x+len}" cy="${cy}" rx="${r*ex}" ry="${r}" fill="${face}"/>`;
- const xs=[0,150,150+150*e,150+215*e,150+262*e,150+330*e].map(v=>v+40);
- parts0+=`<ellipse cx="330" cy="330" rx="270" ry="9" fill="#000" opacity=".12"/>`;
- // crankcase end + shaft
- let a=`<path d="M40 60h70l32 20v220l-32 20H40z" fill="url(#c6ironH)"/><ellipse cx="142" cy="190" rx="26" ry="88" fill="#3b4449"/>`+cyl(110,60,20,"url(#c6shaft)","#c9d0d4")+`<circle cx="166" cy="183" r="2.6" fill="#20272b"/><circle cx="166" cy="197" r="2.6" fill="#20272b"/>`;
- [[-74],[-40],[40],[74]].forEach(([dy])=>{a+=`<ellipse cx="${138+(Math.abs(dy)>50?-6:2)}" cy="${190+dy}" rx="2.4" ry="4.6" fill="#15191c"/>`});
- parts0+=glow(0,a);
- const parts=[];
- if((o.off||0)<4){let p=cyl(xs[1]+60,34,84,"url(#c6ironH)","#9ea7ad",0.26)+`<ellipse cx="${xs[1]+94}" cy="190" rx="9" ry="30" fill="url(#c6brz)"/><ellipse cx="${xs[1]+94}" cy="190" rx="5.5" ry="19" fill="#2b3236"/>`;
-  for(let i=0;i<8;i++){const t=i/8*2*Math.PI+0.39;p+=`<ellipse cx="${xs[1]+94+Math.cos(t)*18}" cy="${190+Math.sin(t)*70}" rx="2" ry="4.6" fill="#20272b"/>`}
-  p+=`<rect x="${xs[1]+70}" y="96" width="14" height="14" rx="2" fill="url(#c6brz)"/>`;parts.push(glow(1,p))}
- if((o.off||0)<3){parts.push(glow(2,cyl(xs[2]+110,10,17,"#8d969c","#d5dadd",0.3)+`<path d="M${xs[2]+120} ${cy-17}a5.1 17 0 0 1 0 34z" fill="#596268"/>`+C6.hex(xs[2]+128,183,9,6)+C6.hex(xs[2]+128,197,9,6)))}
- if((o.off||0)<2){parts.push(glow(3,cyl(xs[3]+120,10,13,"url(#c6brz)","#e3c173",0.3)+cyl(xs[3]+130,18,7,"url(#c6brz)","#e3c173",0.3)));
-  let sp="";for(let i=0;i<7;i++)sp+=`<ellipse cx="${xs[4]+128+i*5}" cy="${cy}" rx="3" ry="9" fill="none" stroke="#596268" stroke-width="2"/>`;parts.push(glow(4,sp))}
- if((o.off||0)<1){let c=cyl(xs[5]+110,9,36,"url(#c6ironH)","#aab2b7",0.28);[[-22],[22]].forEach(([dy])=>{c+=`<rect x="${xs[5]+119+20*e}" y="${cy+dy-3}" width="${26}" height="6" fill="url(#c6pis)"/><rect x="${xs[5]+143+20*e}" y="${cy+dy-7}" width="9" height="14" rx="1.5" fill="#40484d"/><ellipse cx="${xs[5]+121}" cy="${cy+dy}" rx="1.8" ry="4" fill="#20272b"/>`});
-  [[-10],[10]].forEach(([dy])=>{c+=`<ellipse cx="${xs[5]+121.5}" cy="${cy+dy*0.1}" rx="0" ry="0"/>`});parts.push(glow(5,c))}
- if(e>0.5)parts0+=`<path d="M176 190H${xs[5]+170}" stroke="var(--muted)" stroke-dasharray="3 5"/>`;
- return C6.uniq(s+`<g transform="translate(4 0) scale(1)">`+parts0+parts.join("")+`</g>`)};
 /* ---------- suction cut-off unloader, section. o:{loaded, type:"e"|"p", k} drawn in a 330 x 250 box ---------- */
 C6.unl=(o={})=>{const L=o.loaded!==false,px=L?0:45,el=o.type!=="p";let s=C6.defs();
  const ch=L?"#f3cbc4":"#cfe0f5";
@@ -2071,50 +2026,638 @@ C6.unl=(o={})=>{const L=o.loaded!==false,px=L?0:45,el=o.type!=="p";let s=C6.defs
  return C6.uniq(s)};
 window.C6=C6;
 
+/* ============ Carlyle 06D bench: the model. Nothing here touches the page, so tests can call it ============
+ An 06DR316 (4 cylinders, 15.9 cfm, 5 hp, 208/230-3-60, MCC 27 A) on an R-404A walk-in freezer.
+ From Carlyle: displacement, unloading steps, oil pressure ranges, oil safety switch settings, 120 s delay, the pump-down test limits, MCC and RLA = MCC / 1.56.
+ Ours (typical, not rating data): cylinder fill, power, temperatures, how fast things change, and how bad each fault is. */
+const CS={N:"R-404A",MCC:27,CUTOUT:6,CUTIN:9.5,DELAY:120,HP:400};
+CS.RLA=CS.MCC/1.56;
+CS.P=T=>RF.at(CS.N,Math.max(RF.Tmin(CS.N)+.1,Math.min(RF.Tmax(CS.N)-.1,T)),"Pd");
+CS.T=P=>RF.Tsat(CS.N,P,"Pd");
+CS.g=P=>P-14.7;
+CS.c0=RF.cycle(CS.N,{Te:-20,Tc:105,sh:30,sc:5,eff:.7});CS.PV=CS.c0.v1*CS.c0.Ps;
+CS.DISP=C6.cfm(4,1.25);
+/* faults: fl pumping left, off psi a minute the discharge side loses once stopped, run lb/min leaking back while it runs, hf/hr extra °F on the near and far head, dl extra °F on the discharge line */
+CS.F={ok:{},dreed:{fl:.68,off:20,run:.3,hr:42,dl:22},gasket:{fl:.6,off:90,run:2,hf:92,dl:60},sreed:{fl:.56,hr:-62},coil:{},cond:{},low:{},wear:{},flood:{},heater:{},sw:{},oil:{},phase:{},ground:{}};
+CS.f=S=>CS.F[S.f]||{};
+CS.unl=S=>!!(S.coil&&!S.coilOff);
+CS.frac=S=>(CS.f(S).fl??1)*(CS.unl(S)?.49:1);
+/* lb/min the pistons move at this crankcase and discharge pressure */
+CS.m=(S,Pc,Pd=S.Pd)=>CS.DISP*C6.ve(Pd/Math.max(1,Pc))*CS.frac(S)*Pc/CS.PV;
+CS.nre=(Te,Tc)=>CS.c0.NRE*(1+(Te+20)*.0022-(Tc-105)*.0072);
+CS.m0=CS.DISP*C6.ve(CS.c0.Pd/CS.c0.Ps)/CS.c0.v1;
+CS.UA=CS.m0*60*CS.c0.NRE/15;
+/* crankcase pressure that balances the pistons against a part-open suction valve */
+CS.pc=(S,Pe)=>{if(S.sv>=1)return Pe*.97;const k=.3*S.sv/.12;let a=1,b=Pe;for(let i=0;i<16;i++){const c=(a+b)/2;CS.m(S,c)<k*Math.sqrt(Pe*Pe-c*c)?a=c:b=c}return (a+b)/2};
+/* evaporator temperature where the coil's load matches what the pistons move */
+CS.bal=S=>{let a=RF.Tmin(CS.N)+1,b=S.box;const Tc=CS.T(S.Pd);for(let i=0;i<16;i++){const c=(a+b)/2,cap=CS.m(S,CS.pc(S,CS.P(c)))*60*CS.nre(c,Tc);cap>CS.UA*(S.load??1)*(S.box-c)?b=c:a=c}return (a+b)/2};
+CS.fresh=(o={})=>{const S={t:0,on:1,run:0,spin:0,sv:1,dv:1,coil:0,coilOff:0,box:-5,amb:85,sh:30,td:20,dil:.03,foam:0,lvl:.5,heater:1,htOk:1,wear:0,net:0,tmr:0,below:0,trip:0,hp:0,tRun:0,tOff:0,tShut:0,liq:0,slug:0,low:99,f:"ok",dq:0,ev:{},log:[],pd:null,pdR:null,starts:0,A:0,W:0,CR:1,serial:"3298J",...o};
+ S.Te=o.Te??(S.on?-20:S.box-1);S.Pc=o.Pc??CS.P(S.Te);S.Pd=o.Pd??CS.P(S.on?S.amb+S.td:S.amb+3);S.hf=S.hr=S.on?190:S.amb;S.Td=S.on?205:S.amb;S.Ts=S.on?112:S.heater&&S.htOk?100:S.amb;S.Ta=0;
+ if(S.on&&!o.cold){CS.settle(S)}return S};
+/* run it to a steady state without the clock or the oil switch counting */
+CS.settle=S=>{const keep={t:S.t,ev:S.ev,log:S.log};S.quiet=1;for(let i=0;i<260;i++)CS.tick(S,3);S.quiet=0;Object.assign(S,keep,{tmr:0,trip:0,pd:null,pdR:null});if(S.f==="wear"||S.f==="flood"||S.f==="oil"){S.tmr=0}};
+CS.step=(S,dt)=>{let left=Math.max(0,dt);while(left>1e-6){const h=Math.min(.5,left);left-=h;CS.tick(S,h)}};
+CS.tick=(S,h)=>{S.t+=h;const F=CS.f(S),ease=(a,b,tau)=>a+(b-a)*(1-Math.exp(-h/tau));
+ if(S.f==="ground"&&S.on){S.on=0;S.brk=1}const run=!!(S.on&&!S.trip&&!S.hp&&S.f!=="phase");
+ if(run&&!S.run){S.tRun=0;S.starts++;S.dq=0;S.low=99}
+ if(!run&&S.run){S.tOff=0;S.dq=12.5}
+ S.run=run;run?S.tRun+=h:S.tOff+=h;S.spin=ease(S.spin,run?1:0,.5);
+ // low side
+ S.Te=ease(S.Te,run&&S.sv>0?CS.bal(S):S.box-1,run?35:140);const Pe=CS.P(S.Te);
+ if(S.sv>0){S.tShut=0;S.Pc=ease(S.Pc,run?CS.pc(S,Pe):Pe,S.sv>=1?1.5:5)}
+ else{S.tShut+=h;if(run){const G=CS.m(S,S.Pc)*S.spin-(F.run||0)-.12;S.Pc=Math.max(1.2,S.Pc-G/60*34*h);S.low=Math.min(S.low,S.Pc)}
+  else{const q=(F.off?F.off:1.2)*Math.max(0,S.Pd-S.Pc)/235;S.Pc=Math.min(S.Pd,S.Pc+(F.off?2*q/60*h:0)+Math.max(0,(S.low<99?S.low:S.Pc)+4.5-S.Pc)*(1-Math.exp(-h/45)))}}
+ // high side
+ if(run){const m=CS.m(S,S.Pc)*S.spin;if(S.dv>0){const Tc=Math.max(72,S.amb+S.td*Math.min(1.5,m/CS.m0));S.Pd=ease(S.Pd,CS.P(Math.min(RF.Tmax(CS.N)-3,Tc)),S.sv?45:200);if(CS.g(S.Pd)>=CS.HP)S.hp=1}
+  else{S.Pd+=m/60*330*h;if(CS.g(S.Pd)>=CS.HP){S.Pd=CS.HP+14.7;S.hp=1;S.hpWhy="dv"}}}
+ else{const d=S.dq*(1-Math.exp(-h/9));S.dq-=d;S.Pd-=d;const q=(F.off?F.off:1.2)*Math.max(0,S.Pd-S.Pc)/235;S.Pd=Math.max(F.off&&!S.sv?S.Pc:CS.P(S.amb+2)*.8,S.Pd-q/60*h)}
+ // temperatures and power
+ const R=C6.run({Te:CS.T(Math.max(6,S.Pc)),Tc:CS.T(S.Pd),sh:Math.max(2,S.sh),loaded:CS.unl(S)?2:4});S.CR=S.Pd/Math.max(1,S.Pc);
+ S.W=run?R.W*(F.fl??1):0;S.A=run?Math.sqrt(49+Math.pow(S.W/398,2)):0;const T2=Math.min(340,R.T2);
+ S.Td=ease(S.Td,run?T2-8+(F.dl||0)-(S.sh<5?55:0):S.amb+5,run?40:500);
+ const base=T2-26-(S.sh<5?50:0);S.hf=ease(S.hf,run?(CS.unl(S)?104:base+(F.hf||0)):S.amb+5,run?75:900);S.hr=ease(S.hr,run?base+(F.hr||0):S.amb+5,run?75:900);
+ S.Ts=ease(S.Ts,run?(S.sh<5?38:112+(T2-215)*.15):S.heater&&S.htOk?100:S.amb-5,run?200:4000);
+ // oil: refrigerant in it foams when the crankcase pressure drops
+ const flood=S.sh<5||(S.liq&&S.sv>=1);S.dil=ease(S.dil,run?(flood?.46:.02):(S.heater&&S.htOk?.03:S.dil),run?240:4000);
+ if(S.liq&&run){if(S.sv>=1){S.slug=1}if(S.tRun>600)S.liq=0}
+ S.foam=ease(S.foam,run?Math.max(0,Math.min(1,S.dil*2.2-.04)):0,run?5:25);
+ const pick=S.lvl<.07?0:1;S.net=(S.nb??22)*S.spin*(1-.8*S.wear)*(1-.95*S.foam)*pick;
+ // oil safety switch: opens its contact on low net pressure, then counts
+ if(run&&!S.quiet){if(S.net>=CS.CUTIN)S.below=0;else if(S.net<=CS.CUTOUT)S.below=1;if(S.f==="sw"){S.tmr+=h}else if(S.below)S.tmr+=h;else S.tmr=0;if(S.tmr>=CS.DELAY){S.trip=1;S.tmr=CS.DELAY}}else if(!run&&!S.trip)S.tmr=0;
+ if(!run)S.below=1;
+ CS.watch(S)};
+/* the pump-down valve test, as the learner runs it */
+CS.watch=S=>{const d=S.pd;if(!d){if(S.run&&!S.sv&&(CS.g(S.Pc)<=2||S.tShut>=75))S.pd={k:1,low:S.Pc};return}
+ if(d.k===1){d.low=Math.min(d.low,S.Pc);if(S.sv){S.pd=null;return}if(!S.run){d.k=2;d.p0=S.p00??S.Pd;d.c0=S.Pc}else S.p00=S.Pd;return}
+ if(S.run||S.sv){if(d.k<4)S.pd=null;return}
+ if(d.k===2&&S.tOff>=30){d.p30=S.Pd;d.k=3}
+ if(d.k===3&&S.tOff>=90){d.p90=S.Pd;d.c90=S.Pc;d.k=4;S.pdR={low:d.low,p0:d.p0,p30:d.p30,p90:d.p90,c0:d.c0,c90:d.c90,first:d.p0-d.p30,rate:d.p30-d.p90};S.ev.pd=1}};
+/* what the net oil pressure should be for a serial number (06D, service guide section 3.9). kind: "" new, or service compressors from plant M, P or U */
+CS.oilFor=s=>{const m=String(s).replace(/\s/g,"").match(/^(\d\d)(\d\d)([A-Za-z])/);if(!m||+m[1]<1||+m[1]>53)return null;const w=+m[1],y=+m[2]+(+m[2]>=50?1900:2000),pl=m[3].toUpperCase(),after=(yy,ww)=>y>yy||(y===yy&&w>=ww);
+ const svc="MPU".includes(pl),hi=svc&&y<2001?after(1994,29):after(1994,10);return {w,y,pl,r:hi?[18,26]:after(1984,20)?[16,22]:[12,18]}};
+CS.psi=P=>{const g=CS.g(P);return g<-.4?Math.round(-g*2.036)+" in. Hg":Math.max(0,Math.round(g))+" psig"};
+window.CS=CS;
+
+/* ============ Carlyle 06D kit, part 2: the outside of a 4-cylinder 06D in 3/4 view, its gauges and its sight glass ============
+ Everything is placed in inches on the real machine's axes and projected, so the parts line up: X along the shaft (motor end to pump end), Y up, Z toward you. */
+C6.V={k:21.5,ox:92,oy:508,a:.30,b:.17};
+C6.p3=(X,Y,Z)=>{const v=C6.V;return [+(v.ox+v.k*(X-v.a*Z)).toFixed(1),+(v.oy-v.k*(Y-v.b*Z)).toFixed(1)]};
+C6.poly=(pts,fill,o="")=>`<path d="M${pts.map(p=>C6.p3(...p).join(" ")).join("L")}Z" fill="${fill}" ${o}/>`;
+/* a circle on a plane: centre c, two unit directions u and v, radius r */
+C6.disc=(c,u,v,r,fill,o="")=>{const pts=[];for(let i=0;i<28;i++){const t=i/28*2*Math.PI,A=Math.cos(t)*r,B=Math.sin(t)*r;pts.push([0,1,2].map(j=>c[j]+u[j]*A+v[j]*B))}return C6.poly(pts,fill,o)};
+/* a short cylinder standing on a plane: n is the way it sticks out */
+C6.stub=(c,u,v,n,r,h,side,face,o="")=>{const e=[0,1,2].map(j=>c[j]+n[j]*h),pts=[];const P=(b,t)=>C6.p3(...[0,1,2].map(j=>b[j]+u[j]*Math.cos(t)*r+v[j]*Math.sin(t)*r));
+ const d=[C6.p3(...e)[0]-C6.p3(...c)[0],C6.p3(...e)[1]-C6.p3(...c)[1]],L=Math.hypot(...d)||1,nx=-d[1]/L,ny=d[0]/L;let hi=-1e9,lo=1e9,th=0,tl=0;
+ for(let i=0;i<48;i++){const t=i/48*2*Math.PI,q=P(c,t),s=q[0]*nx+q[1]*ny;if(s>hi){hi=s;th=t}if(s<lo){lo=s;tl=t}}
+ const arc=(b,a0,a1)=>{const out=[];while(a1<a0)a1+=2*Math.PI;for(let i=0;i<=14;i++)out.push(P(b,a0+(a1-a0)*i/14));return out};
+ const cc=C6.p3(...c),m1=arc(c,th,tl),m2=arc(c,tl,th),far=a=>{const m=a[7];return (m[0]-cc[0])*d[0]+(m[1]-cc[1])*d[1]},back=far(m1)<far(m2)?m1:m2;
+ return `<path d="M${back.map(p=>p.map(x=>x.toFixed(1)).join(" ")).join("L")}L${P(e,back===m1?tl:th).map(x=>x.toFixed(1)).join(" ")}L${P(e,back===m1?th:tl).map(x=>x.toFixed(1)).join(" ")}Z" fill="${side}"/>`+C6.disc(e,u,v,r,face,o)};
+/* hex cap screw on a plane */
+C6.cap3=(c,u,v,n,r=.27,h=.3)=>{const e=[0,1,2].map(j=>c[j]+n[j]*h);return C6.disc(c,u,v,r*1.45,"#4d565c")+C6.stub(c,u,v,n,r,h,"#2f373c","#5f696f")+C6.disc(e,u,v,r*.55,"#77828a")};
+const c6XH=[1,0,0],c6S2=Math.SQRT1_2;
+/* bank frames: n out along the cylinders, s down the slope toward you (front bank) */
+C6.BK={f:{n:[0,c6S2,c6S2],s:[0,-c6S2,c6S2]},r:{n:[0,c6S2,-c6S2],s:[0,-c6S2,-c6S2]}};
+C6.G={yc:7,bar:[0,12.8],R:4.55,box:[11.4,22.9],zf:4.7,top:8.6,head:[12.6,20.2],D:7.4,T:1.9,W:6.2,dv:21.6};
+/* the 8 cap screws of one head: three, two, three. (u along the shaft, w across, 0 to 1) */
+C6.B8=[[.07,.09],[.5,.09],[.93,.09],[.07,.5],[.93,.5],[.07,.91],[.5,.91],[.93,.91]];
+C6.head3=(bank,o={})=>{const G=C6.G,b=C6.BK[bank],at=(X,d,w)=>[X,G.yc+b.n[1]*d+b.s[1]*w,b.n[2]*d+b.s[2]*w],[a,z]=G.head,h=G.W/2,D=G.D,T=G.T;let s="";
+ const hot=o.hot==null?null:Math.max(0,Math.min(1,(o.hot-195)/95));
+ // block under the deck, valve plate, head: end face, lower edge, top face
+ const slab=(d0,d1,face,end,low)=>C6.poly([at(z,d0,-h),at(z,d1,-h),at(z,d1,h),at(z,d0,h)],end)+(bank==="f"?C6.poly([at(a,d0,h),at(z,d0,h),at(z,d1,h),at(a,d1,h)],low):"")+(face?C6.poly([at(a,d1,-h),at(z,d1,-h),at(z,d1,h),at(a,d1,h)],face):"");
+ s+=slab(3,D,null,"url(#c6xEnd)","url(#c6xLow)");
+ s+=slab(D,D+.35,bank==="f"?"#c3cacf":null,"#9fa8ae","#c9d0d4");
+ s+=slab(D+.35,D+T,bank==="f"?"url(#c6xHd)":null,"url(#c6xEnd)","url(#c6xLow)");
+ if(bank==="f"){for(let i=0;i<6;i++){const x=a+1.5+i*.92;s+=`<path d="M${C6.p3(...at(x,D+T,-h*.62)).join(" ")}L${C6.p3(...at(x,D+T,h*.62)).join(" ")}" stroke="#555f66" stroke-width="7" stroke-linecap="round"/><path d="M${C6.p3(...at(x,D+T,-h*.62)).map((v,j)=>v-(j?1.5:1)).join(" ")}L${C6.p3(...at(x,D+T,h*.62)).map((v,j)=>v-(j?1.5:1)).join(" ")}" stroke="#aeb7bd" stroke-width="2.6" stroke-linecap="round"/>`}
+  C6.B8.forEach(([u,w])=>{s+=C6.cap3(at(a+(z-a)*u,D+T,-h+2*h*w),c6XH,b.s,b.n)});
+  if(hot)s+=C6.poly([at(a,D+T,-h),at(z,D+T,-h),at(z,D+T,h),at(a,D+T,h)],"#ff5a26",`opacity="${(hot*.42).toFixed(2)}" style="mix-blend-mode:multiply"`)}
+ else{// only the upper edge of the far head shows: its screws stand on it
+  [.07,.5,.93].forEach(u=>{s+=C6.stub(at(a+(z-a)*u,D+T,-h+.55),c6XH,b.s,b.n,.3,.42,"#2f373c","#5f696f")});s+=C6.poly([at(a,3,-h),at(z,3,-h),at(z,D,-h),at(a,D,-h)],"url(#c6xFr)")+C6.poly([at(a,D,-h),at(z,D,-h),at(z,D+.35,-h),at(a,D+.35,-h)],"#c3cacf")+C6.poly([at(a,D+.35,-h),at(z,D+.35,-h),at(z,D+T,-h),at(a,D+T,-h)],"url(#c6xTop)");
+  if(hot)s+=C6.poly([at(a,D+.35,-h),at(z,D+.35,-h),at(z,D+T,-h),at(a,D+T,-h)],"#ff5a26",`opacity="${(hot*.42).toFixed(2)}" style="mix-blend-mode:multiply"`)
+  +C6.poly([at(z,D+.35,-h),at(z,D+T,-h),at(z,D+T,h),at(z,D+.35,h)],"#ff5a26",`opacity="${(hot*.42).toFixed(2)}" style="mix-blend-mode:multiply"`)}
+ return s};
+C6.xdefs=()=>`<defs>
+<linearGradient id="c6xBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#59636a"/><stop offset=".17" stop-color="#a9b3b9"/><stop offset=".3" stop-color="#ccd4d9"/><stop offset=".55" stop-color="#87929a"/><stop offset="1" stop-color="#3e474d"/></linearGradient>
+<linearGradient id="c6xFr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d888f"/><stop offset=".5" stop-color="#8f9aa1"/><stop offset="1" stop-color="#5a656c"/></linearGradient>
+<linearGradient id="c6xEnd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#69747b"/><stop offset="1" stop-color="#434d53"/></linearGradient>
+<linearGradient id="c6xLow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d686f"/><stop offset="1" stop-color="#454f55"/></linearGradient>
+<linearGradient id="c6xHd" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#a7b1b7"/><stop offset=".5" stop-color="#909ba2"/><stop offset="1" stop-color="#748087"/></linearGradient>
+<linearGradient id="c6xTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4bdc3"/><stop offset="1" stop-color="#87929a"/></linearGradient>
+<linearGradient id="c6xAl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef2f4"/><stop offset=".5" stop-color="#bcc5ca"/><stop offset="1" stop-color="#8f9aa0"/></linearGradient>
+<linearGradient id="c6xAlS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5dce0"/><stop offset=".4" stop-color="#f2f5f6"/><stop offset="1" stop-color="#7f8a90"/></linearGradient>
+<linearGradient id="c6xBox" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e8ea"/><stop offset="1" stop-color="#aab4ba"/></linearGradient>
+<linearGradient id="c6xCoil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#15191c"/><stop offset=".35" stop-color="#4c575e"/><stop offset="1" stop-color="#101315"/></linearGradient>
+<radialGradient id="c6xSh"><stop offset="0" stop-color="#000" stop-opacity=".34"/><stop offset=".7" stop-color="#000" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+</defs>`;
+/* where things are on the canvas, for hoses, taps and labels */
+C6.AT={};
+(()=>{const G=C6.G,p=C6.p3,f=C6.BK.f,r=C6.BK.r,at=(b,X,d,w)=>p(X,G.yc+b.n[1]*d+b.s[1]*w,b.n[2]*d+b.s[2]*w);
+ const k=C6.V.k,sv=p(2.1,G.yc+G.R+1.75,0),dv=p(G.dv,G.yc+6.1,0);Object.assign(C6.AT,{sv,svp:[sv[0]+1.55*k,sv[1]-.4*k],dv,dvp:[dv[0]-1.55*k,dv[1]-.4*k],hf:at(f,16.4,G.D+G.T,0),hr:at(r,16.4,G.D+1.2,-G.W/2),glass:p(16.6,2.6,G.zf),fill:p(19.9,3,G.zf),tb:p(6.4,G.yc+.5,G.R+1.6),heat:p(15.6,-.1,G.zf),
+  ph:p(G.box[1]+1.4,G.yc-.3,-.2),tap:p(G.box[1]+1.25,G.yc+2.55,-.2),name:p(13.2,3.1,G.zf),sucl:p(2.1,G.yc+G.R+4.2,0),disl:p(G.dv,G.yc+10,0),coil:at(f,G.head[0]-1,G.D+1.7,.1)})})();
+/* o: {spin (radians, shakes nothing yet), sv 0..1, dv 0..1, lvl, foam, heater, coil (energized), coilOff (pulled off its stem), hf, hr (head temperatures), lock (terminal box cover off)} */
+C6.ext=(o={})=>{const G=C6.G,p=C6.p3,q=(...a)=>p(...a).join(" "),f=C6.BK.f,at=(X,d,w)=>[X,G.yc+f.n[1]*d+f.s[1]*w,f.n[2]*d+f.s[2]*w],Y=[0,1,0],Z=[0,0,1],X=[1,0,0];let s=C6.defs()+C6.xdefs();
+ const [sx,sy]=p(11,-.9,1);s+=`<ellipse cx="${sx}" cy="${sy}" rx="286" ry="27" fill="url(#c6xSh)"/>`;
+ // feet: the far ones first
+ [[1.5,3.6],[18.8,20.9]].forEach(([a,b])=>{s+=C6.poly([[a,-.95,-4.6],[b,-.95,-4.6],[b,2.4,-3.6],[a,2.4,-3.6]],"#2f373c")});
+ [[1.5,3.6],[18.8,20.9]].forEach(([a,b])=>{s+=C6.poly([[b+.3,-.95,4.9],[b+.3,-.95,2.6],[b,2.6,2.6],[b,2.6,3.6]],"#2f373c")+C6.poly([[a-.3,-.95,4.9],[b+.3,-.95,4.9],[b,2.6,3.6],[a,2.6,3.6]],"url(#c6xLow)")+C6.poly([[a-.8,-1,5.3],[b+.8,-1,5.3],[b+.8,-.6,5.3],[a-.8,-.6,5.3]],"#2a3135")});
+ // far head, then the discharge valve on the body between the banks
+ s+=C6.head3("r",{hot:o.hr});
+ const pipe=(x,z,y0,y1,rr,col)=>{const [ax,ay]=p(x,y0,z),[,by]=p(x,y1,z),w=rr*C6.V.k;return `<rect x="${ax-w}" y="${by}" width="${2*w}" height="${ay-by}" fill="url(#c6cuH)"/><ellipse cx="${ax}" cy="${by}" rx="${w}" ry="${w*.3}" fill="${col}"/><ellipse cx="${ax}" cy="${by}" rx="${w*.62}" ry="${w*.18}" fill="#3b2416"/>`};
+ const [b0,b1]=G.box,sad=[[b1-.5,G.top,2.9],[b1-.5,G.top,-2.9],[b1-.5,G.yc+4.6,-1.5],[b1-.5,G.yc+4.6,1.5]];
+ s+=C6.poly(sad,"url(#c6xEnd)")+C6.poly([[12.6,G.yc+4.6,1.5],[b1-.5,G.yc+4.6,1.5],[b1-.5,G.yc+4.6,-1.5],[12.6,G.yc+4.6,-1.5]],"#a7b1b7")+C6.poly([[12.6,G.top,2.9],[b1-.5,G.top,2.9],[b1-.5,G.yc+4.6,1.5],[12.6,G.yc+4.6,1.5]],"url(#c6xFr)");
+ s+=pipe(G.dv,0,G.yc+7.4,24.5,.44,"#c57a45");
+ const valve=(x,z,y,open,flip)=>{const [vx,vy]=p(x,y,z),k=C6.V.k,d=flip?-1:1,stem=(1-open)*.0+open*.38;return `<path d="M${vx-1.25*k} ${vy+1.25*k}h${2.5*k}v${.5*k}h${-2.5*k}z" fill="#59636a"/><rect x="${vx-.95*k}" y="${vy-.75*k}" width="${1.9*k}" height="${2.05*k}" rx="6" fill="url(#c6ironH)"/><rect x="${d>0?vx-2.15*k:vx+.9*k}" y="${vy-.42*k}" width="${1.25*k}" height="${.84*k}" rx="3" fill="url(#c6brz)"/>`
+  +`<rect x="${d>0?vx-(2.35+stem)*k:vx+(2.1)*k}" y="${vy-.2*k}" width="${(.25+stem)*k}" height="${.4*k}" fill="url(#c6xAlS)"/><rect x="${d>0?vx-(2.75+stem)*k:vx+(2.3+stem)*k}" y="${vy-.27*k}" width="${.42*k}" height="${.54*k}" rx="1.5" fill="#d9dee1" stroke="#59636a" stroke-width=".8"/>`
+  +`<rect x="${d>0?vx+.9*k:vx-1.5*k}" y="${vy-.62*k}" width="${.6*k}" height="${.44*k}" rx="2" fill="url(#c6brz)"/>`+[-.95,.95].map(a=>`<rect x="${vx+a*k-4}" y="${vy+1.02*k}" width="8" height="6" rx="1" fill="#2f373c"/>`).join("")};
+ s+=valve(G.dv,0,G.yc+6.1,o.dv??1,true);
+ // crankcase: end face, front face, bottom plate
+ s+="@BARREL@"+C6.poly([[b1,0,G.zf],[b1,0,-G.zf],[b1,G.top,-G.zf],[b1,G.top,G.zf]],"url(#c6xEnd)")+C6.poly([[b0,G.top,G.zf],[b1,G.top,G.zf],[b1,G.top,2.9],[b0,G.top,2.9]],"#a7b1b7");
+ s+=C6.poly([[b0,0,G.zf],[b1,0,G.zf],[b1,G.top,G.zf],[b0,G.top,G.zf]],"url(#c6xFr)");
+ s+=C6.poly([[b0+.2,-.55,G.zf+.15],[b1-.1,-.55,G.zf+.15],[b1-.1,.35,G.zf+.15],[b0+.2,.35,G.zf+.15]],"#6b767d")+C6.poly([[b1-.1,-.55,G.zf+.15],[b1-.1,-.55,-G.zf],[b1-.1,.35,-G.zf],[b1-.1,.35,G.zf+.15]],"#434d53");
+ for(let i=0;i<7;i++)s+=C6.cap3([b0+.9+i*1.62,-.1,G.zf+.15],X,Y,Z,.2,.16);
+ // near bank
+ s+=C6.head3("f",{hot:o.hf});
+ // motor barrel: it runs in behind the front of the crankcase
+ let bar="";
+ const [cx0]=p(0,G.yc,0),[cx1]=p(G.bar[1],G.yc,0),[,cyb]=p(0,G.yc,0),R=G.R*C6.V.k,rx=G.R*C6.V.a*C6.V.k;
+ bar+=`<path d="M${cx0} ${cyb-R}C${cx0-52} ${cyb-R+6} ${cx0-52} ${cyb+R-6} ${cx0} ${cyb+R}H${cx1}A${rx} ${R} 0 0 0 ${cx1} ${cyb-R}Z" fill="url(#c6xBar)"/>`;
+ bar+=`<path d="M${cx0+2} ${cyb-R-6}h16v${2*R+12}h-16q-9 ${-R-6} 0 ${-2*R-12}z" fill="url(#c6xBar)" stroke="#3e474d" stroke-width=".8"/>`;
+ [-.82,-.5,-.12,.28,.66,.92].forEach(v=>{bar+=`<rect x="${cx0-6}" y="${cyb+v*R-5}" width="10" height="10" rx="2" fill="#3e474d"/><rect x="${cx0-6}" y="${cyb+v*R-5}" width="10" height="3.4" rx="1.500" fill="#77828a"/>`});
+ s=s.replace("@BARREL@",bar);
+ // suction valve on the motor end
+ s+=pipe(2.1,0,G.yc+G.R+2.2,24.5,.62,"#8fb6e6");s+=valve(2.1,0,G.yc+G.R+1.75,o.sv??1,false);
+ // terminal box
+ const T0=[3.7,9.1],ty=[G.yc-1.6,G.yc+2.9],tz=G.R+1.1;
+ s+=C6.poly([[T0[1],ty[0],tz],[T0[1],ty[0],tz-1.8],[T0[1],ty[1],tz-1.8],[T0[1],ty[1],tz]],"#8b969d")+C6.poly([[T0[0],ty[1],tz],[T0[1],ty[1],tz],[T0[1],ty[1],tz-1.8],[T0[0],ty[1],tz-1.8]],"#eef1f2")+C6.poly([[T0[0],ty[0],tz],[T0[1],ty[0],tz],[T0[1],ty[1],tz],[T0[0],ty[1],tz]],o.lock?"#2b3338":"url(#c6xBox)",`stroke="#7a858c" stroke-width="1"`);
+ {const [a,b]=p(T0[0],ty[1],tz),[c,d]=p(T0[1],ty[0],tz),w=c-a,h=d-b;
+  if(o.lock){s+=`<rect x="${a+16}" y="${b+14}" width="${w-32}" height="${h-28}" rx="4" fill="#a3653f" stroke="#6f3f22"/>`;for(let i=0;i<6;i++){const px=a+w*(.27+.23*(i%3)),py=b+h*(i<3?.36:.68);s+=`<circle cx="${px}" cy="${py}" r="8" fill="#efe9da" stroke="#8d8575"/><circle cx="${px}" cy="${py}" r="4.2" fill="url(#c6brz)"/>`+(i<3?`<path d="M${px} ${py}q6 -26 ${w*.7-px+a} -34" stroke="${["#20272b","#c0392b","#2f6fd6"][i]}" stroke-width="5" fill="none" stroke-linecap="round"/>`:"")}}
+  else s+=[[8,8],[w-8,8],[8,h-8],[w-8,h-8]].map(([u,v])=>`<circle cx="${a+u}" cy="${b+v}" r="3.6" fill="url(#zScrew)"/>`).join("")+`<path d="M${a+w/2} ${b+13}l13 22h-26z" fill="#f2c200" stroke="#2b3338" stroke-width="1.4"/><path d="M${a+w/2+1.5} ${b+19}l-5 8h6l-4 6" stroke="#2b3338" stroke-width="1.700" fill="none"/><path d="M${a+18} ${b+h-26}h${w-36}M${a+18} ${b+h-17}h${w-56}" stroke="#8b969d" stroke-width="3"/>`;
+  s+=`<path d="M${c} ${b+h*.62}h16q9 0 9 9v6" stroke="#4d565c" stroke-width="11" fill="none"/>`}
+ // front of the crankcase: glass, oil fill plug, nameplate
+ {const [gx,gy]=C6.AT.glass;s+=C6.stub([16.6,2.6,G.zf],X,Y,Z,1.12,.35,"#2f373c","url(#c6xAl)");s+=C6.sight(gx-2.6,gy+1.4,16,o.lvl??.5,o.foam||0,"x")}
+ {const [fx,fy]=C6.AT.fill;s+=`<circle cx="${fx}" cy="${fy}" r="9" fill="#3e474d"/><rect x="${fx-5}" y="${fy-5}" width="10" height="10" rx="1.500" fill="url(#c6brz)"/>`}
+ {const [nx,ny]=C6.AT.name;s+=`<rect x="${nx-24}" y="${ny-22}" width="54" height="36" rx="2" fill="#dfe4e6" stroke="#6b767d"/><path d="M${nx-19} ${ny-15}h44M${nx-19} ${ny-8}h32M${nx-19} ${ny-1}h38M${nx-19} ${ny+6}h26" stroke="#59636a" stroke-width="2.4"/>`}
+ // crankcase heater strapped under the bottom plate
+ s+=C6.poly([[13,-1.15,G.zf-.4],[18.2,-1.15,G.zf-.4],[18.2,-.62,G.zf-.4],[13,-.62,G.zf-.4]],o.heater?"#e8622a":"#7a4a36","stroke=\"#3a2016\" stroke-width=\".8\"");if(o.heater){const [hx,hy]=p(15.6,-.9,G.zf-.4);s+=`<ellipse cx="${hx}" cy="${hy}" rx="70" ry="15" fill="#ff7a3c" opacity=".25"/>`}
+ // pump end bearing head: flange with 8 screws, boss, cover plate with 4 screws, pressure tap
+ {const c=[b1,G.yc-.3,-.2],Yv=Y,Zv=[0,0,-1];s+=C6.stub(c,Zv,Yv,X,3.75,.75,"url(#c6xAlS)","url(#c6xAl)",'stroke="#7f8a90" stroke-width="1"');
+  const c2=[b1+.75,c[1],c[2]];for(let i=0;i<8;i++){const t=i/8*2*Math.PI+Math.PI/8;s+=C6.cap3([c2[0],c2[1]+Math.sin(t)*3.1,c2[2]+Math.cos(t)*3.1],Zv,Yv,X,.26,.28)}
+  s+=C6.stub(c2,Zv,Yv,X,2.2,1,"url(#c6xAlS)","url(#c6xAl)",'stroke="#7f8a90" stroke-width="1"');const c3=[c2[0]+1,c[1],c[2]];
+  s+=C6.stub(c3,Zv,Yv,X,1.75,.3,"#59636a","url(#c6xEnd)");for(let i=0;i<4;i++){const t=i/4*2*Math.PI+Math.PI/4;s+=C6.cap3([c3[0]+.3,c3[1]+Math.sin(t)*1.25,c3[2]+Math.cos(t)*1.25],Zv,Yv,X,.2,.22)}
+  const [tx,ty2]=p(b1+1.25,G.yc+1.9,-.2);s+=`<rect x="${tx-7}" y="${ty2-13}" width="14" height="15" rx="2" fill="url(#c6brz)"/><rect x="${tx-4}" y="${ty2-20}" width="8" height="9" fill="url(#c6brz)"/>`}
+ // unloader valve on the motor end of the near head
+ if(o.unl!==false){const c=at(G.head[0],G.D+1.1,-.2),Zq=f.n,Yq=f.s,N=[-1,0,0],e=[c[0]-1,c[1],c[2]];s+=C6.stub(c,Zq,Yq,N,.95,.35,"#7f8a90","#aeb7bd")+C6.stub([c[0]-.35,c[1],c[2]],Zq,Yq,N,.62,.7,"url(#c6brz)","#e3c173");const [ux,uy]=p(...e);
+  const lift=o.coilOff?-46:0;s+=`<rect x="${ux-7}" y="${uy-24}" width="14" height="22" rx="3" fill="url(#c6xAlS)"/><g transform="translate(${o.coilOff?-34:0} ${lift})"><rect x="${ux-17}" y="${uy-31}" width="34" height="27" rx="4" fill="url(#c6xCoil)" stroke="#0c0e10"/><rect x="${ux-17}" y="${uy-31}" width="34" height="5" rx="2" fill="#77828a"/><path d="M${ux-17} ${uy-22}c-16 0 -14 -26 -30 -30M${ux-17} ${uy-14}c-22 0 -18 -28 -32 -30" stroke="#20272b" stroke-width="2.600" fill="none"/><circle cx="${ux+9}" cy="${uy-11}" r="4" fill="${o.coil?"#ffb02e":"#39424a"}" stroke="#0c0e10"/></g>`}
+ return s};
+/* sight glass face: cx, cy, radius of the window, level 0 to 1, foam 0 to 1 */
+C6.sight=(x,y,r,lv,foam,key)=>{const id="c6g"+(key||"z");lv=Math.max(0,Math.min(1,lv));let s=`<clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><circle cx="${x}" cy="${y}" r="${r}" fill="#e6edf0"/><g clip-path="url(#${id})"><rect x="${x-r}" y="${y+r-2*r*lv}" width="${2*r}" height="${2*r}" fill="url(#c6oil)"/><path d="M${x-r} ${y+r-2*r*lv}h${2*r}" stroke="#f7e09a" stroke-width="${Math.max(1,r/14)}"/>`;
+ if(foam>.12){const n=Math.round(10+foam*34),top=y+r-2*r*Math.min(1,lv+foam*.45);for(let i=0;i<n;i++){const bx=x-r+((i*37+11)%100)/100*2*r,by=top+((i*61+7)%100)/100*Math.max(4,(y+r-top));s+=`<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${(r*(.07+.05*(i%4))).toFixed(1)}" fill="#f8ebbd" fill-opacity=".85" stroke="#c99a2a" stroke-width=".6"/>`}}
+ return s+`</g><circle cx="${x}" cy="${y}" r="${r}" fill="url(#c6glass)" stroke="#59636a" stroke-width="${Math.max(1.200,r/12)}"/>`};
+
+/* ============ Carlyle 06D: two hands-on repairs, the valve plate and the pump end bearing head ============
+ Pick a tool, tap a part. Drawn in inches with C6.p3, like the outside view, so every piece lines up with the one under it. */
+/* run fn with another camera. V: {k px per inch, ox, oy, a and b: where +Z goes, c: how far +X drops, ax} */
+C6.view=(V,fn)=>{const old=C6.V;C6.V=V;try{return fn()}finally{C6.V=old}};
+C6.tone=(hex,f)=>{const n=parseInt(hex.slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>Math.round(Math.max(0,Math.min(255,f<1?v*f:v+(255-v)*(f-1)))));return `rgb(${c.join(",")})`};
+/* outline of a rounded rectangle on the deck, [X,Z] points */
+C6.rr=(x0,x1,z0,z1,r=.35)=>{const p=[];[[x1-r,z1-r,0],[x0+r,z1-r,90],[x0+r,z0+r,180],[x1-r,z0+r,270]].forEach(([x,z,a])=>{for(let i=0;i<=5;i++){const t=(a+i*18)*Math.PI/180;p.push([x+r*Math.cos(t),z+r*Math.sin(t)])}});return p};
+C6.circ=(x,z,r,n=26)=>Array.from({length:n},(_,i)=>{const t=i/n*2*Math.PI;return [x+r*Math.cos(t),z+r*Math.sin(t)]});
+C6.flat=(pts,y)=>"M"+pts.map(([x,z])=>C6.p3(x,y,z).join(" ")).join("L")+"Z";
+/* a plate standing on the deck: outline, bottom, top, side colour, top paint, holes */
+C6.slab3=(pts,y0,y1,side,top,holes=[],o="")=>{const v=C6.V,vx=(v.a||0)/(v.ax??1),n=pts.length;let s="";
+ for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,nx=dz/L,nz=-dx/L;const ox=(a[0]+b[0])/2,oz=(a[1]+b[1])/2,cx=pts.reduce((q,p)=>q+p[0],0)/n,cz=pts.reduce((q,p)=>q+p[1],0)/n,sg=(ox-cx)*nx+(oz-cz)*nz>=0?1:-1,X=nx*sg,Z=nz*sg;if(X*vx+Z<=.001)continue;
+  s+=`<path d="M${C6.p3(a[0],y0,a[1]).join(" ")}L${C6.p3(b[0],y0,b[1]).join(" ")}L${C6.p3(b[0],y1,b[1]).join(" ")}L${C6.p3(a[0],y1,a[1]).join(" ")}Z" fill="${C6.tone(side,.62+.5*Math.max(0,Z*.9-X*.35))}"/>`.replace("/>",` stroke="${C6.tone(side,.62+.5*Math.max(0,Z*.9-X*.35))}" stroke-width=".6"/>`)}
+ return s+`<path d="${C6.flat(pts,y1)}${holes.map(h=>C6.flat(h,y1)).join("")}" fill-rule="evenodd" fill="${top}" ${o}/>`};
+C6.hole=(x,z,r,y,d=.5,col="#1c2226")=>`<path d="${C6.flat(C6.circ(x,z,r),y)}" fill="${C6.tone(col,1.9)}"/><path d="${C6.flat(C6.circ(x,z,r*.96),y-Math.min(d,r*.35))}" fill="${col}" clip-path="none"/>`;
+/* standing cap screw, seen from above. up: how far it is backed out */
+C6.cap4=(x,z,y,up=0,c)=>{const X=[1,0,0],Z=[0,0,1],Y=[0,1,0];return (up?C6.stub([x,y,z],X,Z,Y,.15,up,"#9aa3a9","#9aa3a9"):`<path d="${C6.flat(C6.circ(x,z,.42),y)}" fill="#20272b" opacity=".35"/>`)+C6.stub([x,y+up,z],X,Z,Y,.36,.1,"#59636a","#77828a")+C6.stub([x,y+up+.1,z],X,Z,Y,.27,.27,"#2f373c",c||"#66717a")+C6.disc([x,y+up+.37,z],X,Z,.15,"#8b969d")};
+C6.TP={L:8,W:3.1,cyl:[2.2,5.8],su:[1.5,6.5],di:[2.9,5.1],b:[[.5,-2.55],[4,-2.6],[7.5,-2.55],[.5,0],[7.500,0],[.5,2.55],[4,2.6],[7.5,2.55]],ring:[0,1,2,4,7,6,5,3]};
+C6.outl=()=>C6.rr(0,C6.TP.L,-C6.TP.W,C6.TP.W,.5);
+const c6Bh=()=>C6.TP.b.map(([x,z])=>C6.circ(x,z,.2,14));
+/* gasket openings: suction on both ends, discharge in the middle, the web between them */
+const c6Win=()=>[C6.rr(1.02,1.95,-2.05,2.05,.3),C6.rr(2.4,5.6,-2.05,2.05,.35),C6.rr(6.05,6.98,-2.05,2.05,.3)];
+const c6Sh=(o=.28)=>`<path d="${C6.flat(C6.rr(-.25,C6.TP.L+.35,-C6.TP.W,C6.TP.W+.35,.6),-.06)}" fill="#000" opacity="${o}"/>`;
+C6.L3={
+ /* the block with its two cylinders. d: damage, clean: gasket scraped off */
+ deck:(y,d,o={})=>{const T=C6.TP,out=C6.outl();let s=C6.slab3(out,y-1.9,y,"#76828a","url(#c6xHd)");if(!o.clean)s+=`<path d="${C6.flat(out,y)}${C6.flat(C6.rr(1,7,-2.1,2.1,.4),y)}" fill-rule="evenodd" fill="#4a3f35" opacity=".38"/>`;
+  T.cyl.forEach((x,i)=>{const dp=i?1.15:.28;s+=`<path d="${C6.flat(C6.circ(x,0,1),y)}" fill="#dfe5e8"/>`;const id="c6bore"+i+(o.k||"");s+=`<clipPath id="${id}"><path d="${C6.flat(C6.circ(x,0,.97),y)}"/></clipPath><g clip-path="url(#${id})"><path d="${C6.flat(C6.circ(x,0,1),y)}" fill="#7e8a92"/><path d="${C6.flat(C6.circ(x,0,.97),y-dp)}" fill="url(#c6crown)"/>${d==="sreed"&&i===0?`<path d="${C6.flat(C6.rr(x-.75,x-.35,-.35,.1,.12),y-dp)}" fill="#4d565c"/><path d="${C6.flat(C6.rr(x-.5,x-.32,.2,.42,.06),y-dp)}" fill="#4d565c"/>`:""}</g><path d="${C6.flat(C6.circ(x,0,1),y)}" fill="none" stroke="#f3f6f7" stroke-width="1.600"/>`});
+  s+=C6.hole(1.3,-1.65,.32,y)+C6.hole(4,0,.42,y);T.b.forEach(([x,z])=>{s+=C6.hole(x,z,.19,y)});
+  if(!o.shear)[[1.5,1.62],[6.5,1.62],[1.5,-1.02],[6.5,-1.02]].forEach(([x,z],i)=>{if(i<2||1)s+=C6.stub([x,y,z],[1,0,0],[0,0,1],[0,1,0],.09,.42,"#c9d0d4","#f3f6f7")});return s},
+ /* one suction valve per cylinder, on its two dowel pins, with its positioning springs */
+ reeds:(y,d)=>C6.TP.su.map((x,i)=>{const sg=i?-1:1,br=d==="sreed"&&i===0,p=[];const w=.52;[[x-w*.45,-1.25],[x+w*.45,-1.25],[x+w*.9,-.75],[x+w*.95,.3],[x+w*.9,1.35],[x+w*.45,1.85],[x-w*.45,1.85],[x-w*.9,1.35],[x-w*.95,.3],[x-w*.9,-.75]].forEach(q=>p.push(q));
+  let s=C6.slab3(p,y,y+.07,"#8a949a","#dbe1e4",[C6.circ(x,-1.02,.1,10),C6.circ(x,1.62,.1,10)],'stroke="#59636a" stroke-width="1"');
+  if(br)s+=`<path d="${C6.flat([[x+.12,-.72],[x+.52,-.6],[x+.52,.52],[x+.28,.42],[x+.2,.12],[x-.02,-.2]],y+.075)}" fill="#6b757c"/><path d="${C6.flat([[x+.12,-.72],[x+.52,-.6],[x+.52,.52],[x+.28,.42],[x+.2,.12],[x-.02,-.2]],y+.075)}" fill="none" stroke="#c0281c" stroke-width="1.600" stroke-dasharray="4 3"/>`;
+  [-1.02,1.62].forEach(z=>{const a=C6.p3(x-.34*sg,y+.09,z-.22),b=C6.p3(x+.1*sg,y+.32,z),c=C6.p3(x+.42*sg,y+.09,z+.2);s+=`<path d="M${a.join(" ")}Q${b.join(" ")} ${c.join(" ")}" stroke="#b8860b" stroke-width="2.600" fill="none" stroke-linecap="round"/>`});return s}).join(""),
+ pg:(y,o={})=>C6.slab3(C6.outl(),y,y+.06,"#2b2925",o.new?"#5b4a3a":"#3d372f",[...c6Bh(),C6.circ(2.2,0,1.06),C6.circ(5.8,0,1.06),C6.circ(1.3,-1.65,.36,16),C6.circ(4,0,.46,16)]),
+ /* valve plate: discharge reeds and their stops on top */
+ plate:(y,d,o={})=>{const T=C6.TP;let s=C6.slab3(C6.outl(),y,y+.42,"#8b969d","url(#c6xPl)",c6Bh());const t=y+.42;s+=C6.hole(1.3,-1.65,.32,t)+C6.hole(4,0,.42,t);
+  T.su.forEach(x=>{[-.55,0,.55].forEach(z=>{s+=`<path d="${C6.flat(C6.rr(x-.17,x+.17,z-.2,z+.2,.12),t)}" fill="#20272b"/>`})});
+  T.di.forEach((x,i)=>{const br=d==="dreed"&&i===1,dirt=d==="dirt"&&i===1;s+=[-.5,0,.5].map(z=>`<path d="${C6.flat(C6.rr(x-.16,x+.16,z-.18,z+.18,.1),t)}" fill="#20272b"/>`).join("");
+   s+=C6.slab3(br?[[x-.24,-1.15],[x+.24,-1.15],[x+.24,.05],[x+.05,.28],[x-.08,.12],[x-.24,.3]]:C6.rr(x-.24,x+.24,-1.15,1.15,.1),t,t+.06,"#8a949a","#e9eef0",[],'stroke="#59636a" stroke-width=".9"');
+   if(br)s+=`<path d="${C6.flat([[x+.1,.55],[x+.27,.5],[x+.24,.95],[x+.02,.9]],t+.02)}" fill="#e9eef0" stroke="#59636a" stroke-width=".9"/>`;
+   if(dirt){const q=C6.p3(x-.05,t+.12,.55);s+=`<path d="M${q[0]-9} ${q[1]+2}l6 -8l9 1l5 6l-7 5l-9 0z" fill="#7a3d1c" stroke="#3a1c0c"/>`}
+   // the stop: a bar that arches over the reed, held by a cap screw at each end
+   const arch=[];for(let k=0;k<=8;k++){const z=-1.35+k*.3375;arch.push([z,t+.1+.24*Math.sin(Math.PI*k/8)])}
+   const sw=(o.jack&&i===0),bar=(dx)=>arch.map(([z,h])=>C6.p3(x+dx,h,z));if(!sw){const A=bar(-.13),B=bar(.13);s+=`<path d="M${A.map(p=>p.join(" ")).join("L")}L${B.reverse().map(p=>p.join(" ")).join("L")}Z" fill="#5f6a71" stroke="#2f373c" stroke-width=".8"/>`;s+=C6.cap4(x,-1.35,t+.06)+C6.cap4(x,1.35,t+.06)}
+   else{const A=[[x-.05,1.5],[x+.2,1.28],[x+2.05,-.05],[x+1.85,.2]].map(([a,b],k)=>[a,b]);s+=C6.slab3([[x-.18,1.32],[x+.05,1.05],[x+1.75,2.05],[x+1.5,2.3]],t+.05,t+.2,"#4d565c","#77828a")+C6.cap4(x,1.35,t+.16)+C6.cap4(x,-1.35,t+.06,.5,"#d98a2a")}});
+  if(d==="web")s+=`<path d="${C6.flat(C6.rr(1.75,2.65,.35,1.15,.3),t)}" fill="#2a211b" opacity=".55"/>`;return s},
+ hg:(y,d,o={})=>{let s=C6.slab3(C6.outl(),y,y+.06,"#2b2925",o.new?"#5b4a3a":"#3d372f",[...c6Bh(),...c6Win()]);
+  if(d==="web")s+=`<path d="${C6.flat([[1.9,.42],[2.12,.55],[2.45,.4],[2.45,1.05],[2.2,.92],[1.9,1.1]],y+.065)}" fill="#c9cfd2"/><path d="${C6.flat([[1.9,.42],[2.12,.55],[2.45,.4],[2.45,1.05],[2.2,.92],[1.9,1.1]],y+.065)}" fill="none" stroke="#120d0a" stroke-width="3.500" opacity=".9"/><path d="${C6.flat(C6.rr(1.85,2.5,.2,1.3,.2),y+.066)}" fill="#1a120d" opacity=".35"/>`;return s},
+ head:(y)=>{let s=C6.slab3(C6.outl(),y,y+.42,"#87929a","#87929a")+C6.slab3(C6.rr(.12,C6.TP.L-.12,-C6.TP.W+.12,C6.TP.W-.12,.5),y+.42,y+1.5,"#7d888f","url(#c6xHd)");const t=y+1.5;
+  for(let i=0;i<6;i++){const x=1.35+i*1.06;s+=C6.slab3(C6.rr(x-.13,x+.13,-1.9,1.9,.12),t,t+.16,"#6b767d","#a9b3b9")}return s},
+ bolts:(y,b)=>C6.TP.b.map(([x,z],i)=>b[i]===2?"":`<g data-p="b${i}">${C6.cap4(x,z,y,b[i]===1?.34:0,b[i]===3?"#4aa86a":b[i]===4?"#d0453a":null)}</g>`).join("")};
+C6.tdefs=()=>`<defs><linearGradient id="c6xPl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d3dade"/><stop offset=".55" stop-color="#b4bdc3"/><stop offset="1" stop-color="#98a2a8"/></linearGradient><radialGradient id="c6crown" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#f3f6f7"/><stop offset=".6" stop-color="#b9c2c7"/><stop offset="1" stop-color="#77828a"/></radialGradient><linearGradient id="c6mat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a7690"/><stop offset="1" stop-color="#3c546b"/></linearGradient></defs>`;
+C6.VM={k:43,ox:112,oy:276,ax:.98,a:.32,b:.6,c:.12};
+/* the exploded picture used in the lessons. o: {e: 0 closed to 1 open, hl: layer 0 to 6, dmg} */
+C6.STACK=["Cylinder deck","Suction valves and positioning springs","Valve plate gasket","Valve plate with discharge valves","Cylinder head gasket","Cylinder head","Head screws (8)"];
+C6.stack=(o={})=>{const e=o.e??1,g=1.22*e,L=C6.L3,gl=(i,s)=>o.hl===i?`<g style="filter:drop-shadow(0 0 6px #e0a800) drop-shadow(0 0 2px #e0a800)">${s}</g>`:s;
+ return C6.uniq(C6.defs()+C6.xdefs()+C6.tdefs()+C6.view({k:o.k||33,ox:o.ox??228,oy:o.oy??(300+20*e),ax:.98,a:.32,b:.42,c:.09},()=>{const y=[0,.02+g*.55,.1+g*1.05,.16+g*1.65,.58+g*2.5,.64+g*3.05,2.14+g*3.9];const [sx,sy]=C6.p3(4.2,-1.95,.3);
+  return `<ellipse cx="${sx}" cy="${sy+6}" rx="170" ry="${60}" fill="url(#c6xSh)"/>`+gl(0,L.deck(y[0],o.dmg))+gl(1,L.reeds(y[1],o.dmg))+gl(2,L.pg(y[2]))+gl(3,L.plate(y[3],o.dmg))+gl(4,L.hg(y[4],o.dmg))+gl(5,L.head(y[5]))+gl(6,C6.TP.b.map(([x,z])=>C6.cap4(x,z,y[6],.3+.6*e)).join(""))}))};
+/* ---------- the pump end, pulled apart along the shaft. o: {off: [pieces on the bench], hl, wear, e} ---------- */
+C6.PUMP=["Crankshaft end","Pump end bearing head (bearing and oil pump)","Pump drive segment","Oil feed guide vane","Vane spring","Cover plate and its 4 screws"];
+C6.VP={k:27,ox:150,oy:330,a:.34,b:.17};
+/* on: which pieces are where: {cover, spring, vane, seg, head} each 0 fitted, 1 off. scr: {cover, seg, head} 0 tight, 1 loose/out, 2 torqued */
+C6.pumpS=(S={})=>{const Xn=[1,0,0],Y=[0,1,0],Zv=[0,0,-1],cy=4.6,at=(x,dy=0,dz=0)=>[x,cy+dy,dz],st=(c,r,h,side,face,o="")=>C6.stub(c,Zv,Y,Xn,r,h,side,face,o),ring=(n,r,x,rr,h,ph=0)=>Array.from({length:n},(_,i)=>{const t=i/n*2*Math.PI+ph;return C6.cap3(at(x,Math.sin(t)*r,Math.cos(t)*r),Zv,Y,Xn,rr,h)}).join("");
+ const P=S.pos||{},gl=(k,s)=>`<g data-p="${k}"${S.hl===k?' style="filter:drop-shadow(0 0 6px #e0a800) drop-shadow(0 0 2px #e0a800)"':""}>${s}</g>`;let s="";const [sx,sy]=C6.p3(8,-.4,0);
+ s+=`<ellipse cx="${sx-10}" cy="${sy+12}" rx="300" ry="20" fill="url(#c6xSh)"/>`;
+ // crankcase end: the block, its face and the opening
+ s+=C6.poly([[-3.2,0,4.4],[0,0,4.4],[0,9.2,4.4],[-3.2,9.2,4.4]],"url(#c6xFr)")+C6.poly([[-3.2,9.2,4.4],[0,9.2,4.4],[0,9.2,-4.4],[-3.2,9.2,-4.4]],"#aeb7bd")+C6.poly([[0,0,4.4],[0,0,-4.4],[0,9.2,-4.4],[0,9.2,4.4]],"url(#c6xEnd)");
+ s+=C6.disc(at(0),Zv,Y,2.9,"#20272b")+C6.disc(at(-.4,0,.1),Zv,Y,2.5,"#2f373c");
+ if(P.head>.3)for(let i=0;i<8;i++){const t=i/8*2*Math.PI+Math.PI/8;s+=C6.disc(at(.02,Math.sin(t)*3.45,Math.cos(t)*3.45),Zv,Y,.2,"#15191c")}
+ // crankshaft end
+ const shaft=gl("shaft",st(at(-.4),.95,2.6,"url(#c6shaft)","#d5dadd",'stroke="#59636a" stroke-width=".8"')+C6.disc(at(2.21),Zv,Y,.3,"#20272b")+[-.6,.6].map(v=>C6.disc(at(2.21,v),Zv,Y,.13,"#15191c")).join(""));
+ const seg=x=>gl("seg",st(at(x),.92,.3,"#6b767d","#c9d0d4",'stroke="#59636a" stroke-width=".8"')+C6.disc(at(x+.31),Zv,Y,.36,"#20272b")+C6.poly([[x+.31,cy+.55,-.92],[x+.31,cy+.55,.92],[x+.31,cy+.95,.4],[x+.31,cy+.95,-.4]],"#8b969d")+(S.scr&&S.scr.seg===1?"":[-.6,.6].map(v=>C6.cap3(at(x+.3,v),Zv,Y,Xn,.17,.16)).join("")));
+ const head=x=>gl("head",st(at(x),4,.75,"url(#c6xAlS)","url(#c6xAl)",'stroke="#7f8a90"')+(S.scr&&S.scr.head===1?Array.from({length:8},(_,i)=>{const t=i/8*2*Math.PI+Math.PI/8;return C6.disc(at(x+.76,Math.sin(t)*3.45,Math.cos(t)*3.45),Zv,Y,.24,"#20272b")}).join(""):ring(8,3.45,x+.75,.28,.28,Math.PI/8))+st(at(x+.75),2.45,1.15,"url(#c6xAlS)","url(#c6xAl)",'stroke="#7f8a90"')+[...Array(4)].map((_,i)=>{const t=i/4*2*Math.PI+Math.PI/4;return C6.disc(at(x+1.91,Math.sin(t)*2,Math.cos(t)*2),Zv,Y,.17,"#15191c")}).join("")+C6.disc(at(x+1.91),Zv,Y,1.5,"#59636a")+C6.disc(at(x+1.7),Zv,Y,1.36,"url(#c6brz)")+C6.disc(at(x+1.4),Zv,Y,1.02,"#2b3236")
+  +(S.wear?`<path d="M${C6.p3(x+1.7,cy-1.1,.3).join(" ")}l7 5M${C6.p3(x+1.7,cy-1.02,-.3).join(" ")}l6 5M${C6.p3(x+1.7,cy-.85,.75).join(" ")}l8 6" stroke="#8f3f14" stroke-width="2.600"/>`:"")+(()=>{const [a,b]=C6.p3(x+1.3,cy+2.4,0);return `<rect x="${a-7}" y="${b-12}" width="14" height="14" rx="2" fill="url(#c6brz)"/><rect x="${a-4}" y="${b-18}" width="8" height="7" fill="url(#c6brz)"/>`})());
+ const vane=(x,flip)=>gl("vane",flip?st(at(x),.34,.75,"url(#c6brz)","#e3c173")+st(at(x+.75),.8,.4,"url(#c6brz)","#e3c173",'stroke="#7b5c20" stroke-width=".8"'):st(at(x),.8,.4,"url(#c6brz)","#e3c173",'stroke="#7b5c20" stroke-width=".8"')+st(at(x+.4),.34,.75,"url(#c6brz)","#e3c173"));
+ const spring=x=>gl("spring",Array.from({length:7},(_,i)=>`<path d="${"M"+Array.from({length:24},(_,k)=>{const t=k/23*2*Math.PI;return C6.p3(x+i*.2+.2*k/23,cy+.5*Math.sin(t),.5*Math.cos(t)).join(" ")}).join("L")}" fill="none" stroke="#59636a" stroke-width="2.600"/>`).join(""));
+ const cover=x=>gl("cover",st(at(x),2.4,.32,"#59636a","url(#c6xEnd)",'stroke="#2f373c" stroke-width=".8"')+(S.scr&&S.scr.cover===1?[...Array(4)].map((_,i)=>{const t=i/4*2*Math.PI+Math.PI/4;return C6.disc(at(x+.33,Math.sin(t)*2,Math.cos(t)*2),Zv,Y,.2,"#15191c")}).join(""):ring(4,2,x+.32,.26,.26,Math.PI/4)));
+ // draw from the machine outward: whatever is further out covers what is behind it
+ const x={head:0+(P.head||0),seg:2.25+(P.seg||0),vane:2.6+(P.vane||0),spring:3.1+(P.spring||0),cover:1.95+(P.cover||0)};
+ if(P.axis)s+=`<path d="M${C6.p3(-1,cy,0).join(" ")}L${C6.p3(18.5,cy,0).join(" ")}" stroke="var(--muted)" stroke-dasharray="3 5"/>`;
+ const items=[["shaft",-1,()=>shaft],["head",x.head,()=>head(x.head)],["seg",x.seg,()=>seg(x.seg)],["vane",x.vane,()=>vane(x.vane,S.flip)],["spring",x.spring,()=>spring(x.spring)],["cover",x.cover,()=>cover(x.cover)]];
+ const inside=!P.head&&S.scr&&S.scr.cover!==1&&!P.cover;
+ items.sort((a,b)=>a[1]-b[1]).forEach(([k,,f])=>{if(S.gone&&S.gone.includes(k))return;if(inside&&(k==="seg"||k==="vane"||k==="spring"))return;s+=f()});return s};
+C6.pump=(o={})=>{const e=o.e??1,k=["shaft","head","seg","vane","spring","cover"][o.hl];return C6.uniq(C6.defs()+C6.xdefs()+C6.view(o.V||{k:25,ox:128,oy:316,a:.34,b:.17},()=>C6.pumpS({hl:k,wear:o.wear,scr:e>.2?{cover:0,seg:0,head:0}:{cover:0,seg:0,head:0},pos:e>.05?{axis:1,head:2.6*e,seg:5.6*e,vane:8.2*e,spring:10*e,cover:14.2*e}:{}})))};
+
+/* ============ Carlyle 06D bench: gauges, hoses and oil switch around the outside view, what each tap measures, and the K.run panel ============ */
+/* pressure gauge with a vacuum side. o: {max, step, t (title)} */
+C6.dial=(cx,cy,R,col,P,o={})=>{const mx=o.max||120,mn=o.vac===false?0:-15,st=o.step||30,g=P-14.7,ang=p=>(-135+270*Math.max(0,Math.min(1,(p-mn)/(mx-mn))))*Math.PI/180,pt=(a,r)=>(cx+r*Math.sin(a)).toFixed(1)+" "+(cy-r*Math.cos(a)).toFixed(1);
+ let s=`<circle cx="${cx+2}" cy="${cy+5}" r="${R+6}" fill="#000" opacity=".22"/><rect x="${cx-7}" y="${cy+R}" width="14" height="17" rx="2" fill="url(#c6brz)"/><circle cx="${cx}" cy="${cy}" r="${R+6}" fill="${col}" stroke="#15191c" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#fbfbf8" stroke="#59636a"/>`;
+ if(mn<0)s+=`<path d="M${pt(ang(mn),R-3)}A${R-3} ${R-3} 0 0 1 ${pt(ang(0),R-3)}" stroke="#2f9e5b" stroke-width="4" fill="none"/>`;
+ const tick=(p,maj,t)=>{const a=ang(p),r=R-19;s+=`<path d="M${pt(a,R-3)}L${pt(a,R-(maj?11:7))}" stroke="#15191c" stroke-width="${maj?1.600:.9}"/>`+(maj?`<text x="${(cx+r*Math.sin(a)).toFixed(1)}" y="${(cy-r*Math.cos(a)+3.8).toFixed(1)}" class="lsGn" style="font-size:${o.fs||11}px;text-anchor:middle">${t??Math.round(p)}</text>`:"")};
+ if(mn<0)tick(-15,true,30);const sub=o.sub||3;for(let i=0;i*st/sub<=mx+.1;i++)tick(i*st/sub,i%sub===0);
+ const a=ang(g);s+=`<path d="M${pt(a+Math.PI,9)}L${pt(a,R-9)}" stroke="#c0281c" stroke-width="2.800" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="4.500" fill="#2b3338"/>`;
+ if(o.t)s+=K.lbl(o.tx??cx+15,o.ty??cy+R+19,o.t,{a:o.a||"start",size:14,halo:1});return s};
+C6.hose3=(d,col)=>`<path d="${d}" stroke="#0c0e10" stroke-width="10" fill="none" stroke-linecap="round" opacity=".9"/><path d="${d}" stroke="${col}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".45" transform="translate(-1.300 -1.300)"/>`;
+C6.VB="0 0 770 552";
+C6.GA={suc:[258,58,47],dis:[402,58,47],oil:[698,122,47],ops:[648,322]};
+/* oil safety switch: two tubes, a timer bar and a reset button */
+C6.ops=(x,y,S)=>{const f=Math.min(1,S.tmr/CS.DELAY),w=108,h=118;return `<rect x="${x+3}" y="${y+5}" width="${w}" height="${h}" rx="7" fill="#000" opacity=".2"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="url(#c6xBox)" stroke="#6b767d"/><text x="${x+w/2}" y="${y+17}" style="font:700 12px var(--display),sans-serif;letter-spacing:.05em;text-anchor:middle;fill:#1d2327">OIL SAFETY</text><rect x="${x+9}" y="${y+25}" width="${w-18}" height="22" rx="3" fill="#15191c"/><rect x="${x+11}" y="${y+27}" width="${((w-22)*f).toFixed(1)}" height="18" rx="2" fill="${f>=1?"#d0312d":"#e0a030"}"/><text x="${x+w/2}" y="${y+40.500}" style="font:700 12px var(--mono),monospace;text-anchor:middle;fill:#fff">${S.trip?"TRIPPED":Math.round(S.tmr)+" of 120 s"}</text>
+<circle cx="${x+w/2}" cy="${y+82}" r="21" fill="#59636a"/><circle cx="${x+w/2}" cy="${y+82}" r="17.500" fill="#2b3338"/><circle cx="${x+w/2}" cy="${y+(S.trip?78:82)}" r="13" fill="${S.trip?"#e23b32":"#8f2a24"}" stroke="#3c100d"/><text x="${x+w/2}" y="${y+113}" style="font:700 10.500px var(--display),sans-serif;letter-spacing:.06em;text-anchor:middle;fill:#1d2327">RESET</text>`};
+/* spots you can tap: [key, name, x, y, w, h] or a circle [key, name, x, y, r] */
+C6.SPOT=(()=>{const A=C6.AT,G=C6.GA;return [["sucl","Suction line",A.sv[0],A.sv[1]-86,40,86],["disl","Discharge line",A.dv[0],A.dv[1]-92,40,92],["sv","Suction service valve",A.sv[0]-12,A.sv[1]+4,100,54],["dv","Discharge service valve",A.dv[0]+16,A.dv[1]+4,98,54],["tb","Terminal box",A.tb[0],A.tb[1],122,104],["hf","Near head",A.hf[0],A.hf[1],178,108],["hr","Far head",A.hr[0]-14,A.hr[1]+1,150,44],["coil","Unloader coil",A.coil[0]-6,A.coil[1]-18,60,54],["glass","Sight glass",A.glass[0],A.glass[1],56,56],["heat","Crankcase and its heater",A.heat[0],A.heat[1]+8,170,38],["name","Nameplate",A.name[0]+3,A.name[1]-4,60,44],["tap","Oil pump gauge",G.oil[0],G.oil[1],100,104],["ops","Oil safety switch",G.ops[0]+54,G.ops[1]+58,110,120]]})();
+C6.scene=(S,o={})=>{const A=C6.AT,G=C6.GA,sp=C6.SPOT;let s=C6.ext({sv:S.sv>=1?1:S.sv>0?.35:0,dv:S.dv,lvl:Math.min(1,S.lvl+S.dil*.3),foam:S.foam,heater:!S.run&&S.heater&&S.htOk,coil:S.coil,coilOff:S.coilOff,hf:o.tint===false?null:S.hf,hr:o.tint===false?null:S.hr,lock:o.lock,unl:o.unl});
+ const gb=k=>[G[k][0],G[k][1]+G[k][2]+15],[a,b]=gb("suc"),[c,d]=gb("dis"),[e,f]=gb("oil"),[tx,ty]=A.tap,[ox,oy]=G.ops,[fx,fy]=A.fill;
+ s+=C6.hose3(`M${a} ${b}C${a} ${b+74} ${A.svp[0]+62} ${A.svp[1]+8} ${A.svp[0]+2} ${A.svp[1]}`,"#2f6fd6")+C6.hose3(`M${c} ${d}C${c} ${d+74} ${A.dvp[0]-66} ${A.dvp[1]+10} ${A.dvp[0]-2} ${A.dvp[1]}`,"#d23a26")+C6.hose3(`M${e} ${f}C${e} ${f+74} ${tx+30} ${ty-52} ${tx+1} ${ty-12}`,"#d9a520");
+ if(o.ops!==false)s+=`<path d="M${tx+4} ${ty-2}C${tx+34} ${ty-10} ${ox+30} ${oy-34} ${ox+34} ${oy}M${fx} ${fy}C${fx+40} ${fy+66} ${ox+20} ${oy+196} ${ox+76} ${oy+118}" stroke="#7d4423" stroke-width="4.400" fill="none"/><path d="M${tx+4} ${ty-2}C${tx+34} ${ty-10} ${ox+30} ${oy-34} ${ox+34} ${oy}M${fx} ${fy}C${fx+40} ${fy+66} ${ox+20} ${oy+196} ${ox+76} ${oy+118}" stroke="#e0a06a" stroke-width="1.400" fill="none"/>`+C6.ops(ox,oy,S);
+ s+=C6.dial(...G.suc,"#2f6fd6",S.Pc,{max:120,step:30,t:"SUCTION"})+C6.dial(...G.dis,"#c5341f",S.Pd,{max:500,step:100,sub:4,t:"DISCHARGE",vac:false})+C6.dial(...G.oil,"#a87510",S.Pc+S.net,{max:120,step:30,t:"OIL PUMP",tx:G.oil[0],ty:G.oil[1]-G.oil[2]-14,a:"middle"});
+ if(S.hl){const p=sp.find(x=>x[0]===S.hl),m=C6.MEAS[S.hl];if(p){s+=`<rect x="${p[2]-p[4]/2}" y="${p[3]-p[5]/2}" width="${p[4]}" height="${p[5]}" rx="10" fill="none" stroke="#f5b400" stroke-width="3.500"/>`;const t=m&&m.tag&&m.tag(S);if(t)s+=K.tag(Math.max(60,Math.min(690,p[2])),Math.max(26,p[3]-p[5]/2-8),t)}
+  if(S.hl==="glass"){const [x,y]=A.glass;s+=`<path d="M${x-14} ${y-12}L352 420M${x-14} ${y+12}L352 500" stroke="#f5b400" stroke-width="2"/><circle cx="300" cy="462" r="63" fill="#59636a" stroke="#f5b400" stroke-width="3.500"/>`+C6.sight(300,462,54,Math.min(1,S.lvl+S.dil*.3),S.foam,"big")+[.25,.75].map(v=>`<path d="M246 ${516-108*v}h14" stroke="#15191c" stroke-width="2.500"/><text x="264" y="${520-108*v}" style="font:700 13px var(--display),sans-serif;fill:#15191c">${v===.25?"1/4":"3/4"}</text>`).join("")}}
+ if(S.slug&&S.run)s+=K.tag(360,150,"KNOCK! KNOCK!",{fill:"#d0312d"});
+ s+=sp.filter(p=>o.ops!==false||p[0]!=="ops").map(p=>`<rect x="${p[2]-p[4]/2}" y="${p[3]-p[5]/2}" width="${p[4]}" height="${p[5]}" rx="8" fill="transparent" data-p="${p[0]}" style="cursor:pointer"><title>${p[1]}</title></rect>`).join("");
+ return C6.uniq(s)};
+/* ---------- what a tap measures. n: name, tool, say(S): what you read, tag(S): the short form on the drawing, ev(S): counts as a real check */
+const c6L=v=>v<.07?"No oil in sight":v<.24?"Oil low, under 1/4":v>.78?"Oil over 3/4":"Oil at "+(v<.4?"1/3":v<.6?"1/2":"2/3")+" of the glass";
+C6.MEAS={
+ sucl:{n:"Suction line",tool:"thermometer",ev:S=>S.run&&S.tRun>60,tag:S=>S.run?K.f0(CS.T(S.Pc)+S.sh)+"°F":"off",say:S=>S.run?`${K.f0(CS.T(S.Pc)+S.sh)}°F at the valve. The suction gauge converts to ${K.f0(CS.T(S.Pc))}°F, so ${K.f0(S.sh)}°F of superheat.`:"Not running, so there is no superheat to read."},
+ disl:{n:"Discharge line",tool:"thermometer",ev:S=>S.run,tag:S=>K.f0(S.Td)+"°F",say:S=>`${K.f0(S.Td)}°F, 6 in. from the valve.${S.Td>275?" Over the 275°F limit.":""}`},
+ hf:{n:"Near head",tool:"infrared",ev:S=>S.run&&S.tRun>120||S.tOff<240,tag:S=>K.f0(S.hf)+"°F",say:S=>`${K.f0(S.hf)}°F. This head carries the unloader.`},
+ hr:{n:"Far head",tool:"infrared",ev:S=>S.run&&S.tRun>120||S.tOff<240,tag:S=>K.f0(S.hr)+"°F",say:S=>`${K.f0(S.hr)}°F.`},
+ glass:{n:"Sight glass",tool:"flashlight",ev:S=>S.run||S.f==="oil",tag:S=>S.foam>.3?"foam":K.f0(Math.min(1,S.lvl+S.dil*.3)*100)+"%",say:S=>c6L(Math.min(1,S.lvl+S.dil*.3))+(S.foam>.6?", and it is all foam.":S.foam>.2?", with foam on top.":S.lvl<.07?".":", clear.")},
+ tap:{n:"Oil pump gauge",tool:"gauges",ev:S=>S.run&&S.tRun>8,tag:S=>CS.psi(S.Pc+S.net),say:S=>`Oil pump ${CS.psi(S.Pc+S.net)}, suction ${CS.psi(S.Pc)}.${S.run?"":" It has to be running to mean anything."}`},
+ tb:{n:"Terminal box",tool:"meter",ev:()=>1,tag:S=>S.f==="phase"&&S.on?"0 A on T3":S.run?K.f1(S.A)+" A":S.f==="ground"?"0.3 Ω to the shell":"windings OK",say:S=>{const on=S.run||S.f==="phase"&&S.on;S.ev[on?"tbA":"tbO"]=1;return S.f==="phase"&&S.on?"It hums and won't turn. T1 86 A, T2 85 A, T3 0 A, then the overload opens.":S.run?`T1 ${K.f1(S.A*.99)} A, T2 ${K.f1(S.A)} A, T3 ${K.f1(S.A*1.01)} A. Nameplate MCC is 27 A.`:"Locked out, leads off. Terminal to terminal, all three pairs read the same 1.1 Ω. "+(S.f==="ground"?"T1 and T3 to the shell: open. T2 to the shell: 0.3 Ω.":"Every terminal to the shell reads open.")}},
+ coil:{n:"Unloader coil",tool:"voltmeter",ev:()=>1,tag:S=>S.coil?"120 V":"0 V",say:S=>S.coil?`120 V at the coil${S.coilOff?" lead, with the coil pulled off the valve":""}.`:"0 V at the coil."},
+ heat:{n:"Crankcase and heater",tool:"hand and clamp meter",ev:S=>!S.run||S.sh<5,tag:S=>K.f0(S.Ts)+"°F",say:S=>`Crankcase ${K.f0(S.Ts)}°F${S.Ts<60?", cold and sweating":""}. ${S.run?"The heater is off while it runs. Stop the compressor to check it.":S.htOk&&S.heater?"Heater warm and drawing its rated current.":"Heater stone cold, 0 A."}`},
+ name:{n:"Nameplate",tool:"",ev:()=>1,tag:()=>"",say:S=>`06DR316, 208/230-3-60, MCC 27 A, serial ${S.serial}.`},
+ ops:{n:"Oil safety switch",tool:"",ev:()=>1,tag:S=>S.trip?"tripped":K.f0(S.tmr)+" s",say:S=>S.trip?"Tripped. The button is out.":S.tmr>1?`Counting: ${K.f0(S.tmr)} of 120 s.`:"Closed, timer at zero."},
+ sv:{n:"Suction service valve",tool:"valve wrench",ev:()=>0,tag:S=>S.sv>=1?"open":S.sv?"1 turn open":"shut",say:S=>S.sv>=1?"Open (back-seated).":S.sv?"One turn open.":"Shut (front-seated)."},
+ dv:{n:"Discharge service valve",tool:"valve wrench",ev:()=>0,tag:S=>S.dv?"open":"shut",say:S=>S.dv?"Open (back-seated).":"Shut (front-seated)."}};
+/* the plain-words line under the drawing */
+C6.note=S=>{const net=K.f0(S.net),sum=`Net oil pressure: ${CS.psi(S.Pc+S.net).replace(" psig","")} − ${CS.psi(S.Pc).replace(" psig","")} = <b>${net} psi</b>.`,d=S.pd;
+ if(S.hp)return S.hpWhy==="dv"?"<b>The high-pressure switch stopped it at 400 psig.</b> With the discharge valve shut the gas had nowhere to go. Without that switch it breaks reeds or blows a gasket. Open the valve, then reset.":"<b>The high-pressure switch stopped it at 400 psig.</b> The condenser can't get rid of the heat.";
+ if(S.trip)return "<b>The oil safety switch tripped.</b> Net oil pressure stayed low for 120 seconds. It stays locked out until someone pushes the button. Find out why first.";
+ if(S.slug&&S.run)return "<b>Knocking.</b> Liquid that sat in the suction line rushed back with the valve wide open. Stop it and start again with the valve one turn open.";
+ if(d&&d.k===1)return `The suction valve is shut and the crankcase is down to ${CS.psi(d.low)}. Now <b>stop it</b> and watch the discharge gauge.`;
+ if(d&&d.k===2)return `Stopped ${K.f0(S.tOff)} s ago. The first half minute always drops 10 to 15 psi. Wait for it.`;
+ if(d&&d.k===3)return `At 30 seconds the discharge read ${K.f0(d.p30-14.7)} psig. Read it again one minute later (${K.f0(90-S.tOff)} s to go).`;
+ if(d&&d.k===4)return `From 30 to 90 seconds the discharge went from ${K.f0(d.p30-14.7)} to ${K.f0(d.p90-14.7)} psig: <b>${K.f1(d.p30-d.p90)} psi a minute</b>. Carlyle's limit is 3. The crankcase went from ${CS.psi(d.c0)} to ${CS.psi(d.c90)}.`;
+ if(S.run&&S.foam>.55)return `The oil is foaming: refrigerant that soaked into it is boiling out. A pump can't build pressure on foam. ${sum} The switch is counting.`;
+ if(S.run&&!S.sv)return S.tShut>240?"<b>It has been running in a vacuum for minutes.</b> No gas over the motor means no cooling. Stop it or open the valve.":"The suction valve is shut, so it is pulling down its own crankcase.";
+ if(S.run&&S.sv<1)return "One turn open: the valve throttles the gas, so any liquid in the line comes back slowly. "+sum;
+ if(S.run&&CS.unl(S))return "Unloaded. The near head gets no suction gas, so 2 of 4 cylinders pump: about 49% of the capacity for 57% of the power. "+(S.hf>125?"Watch that head cool off.":"That head has cooled off.");
+ if(S.run)return sum+(S.nb!=null?"":S.net>=18?" In the 18 to 26 range for this one.":" That is under the 18 to 26 this one should make.");
+ if(!S.run&&S.tOff>300&&S.dil>.3)return "It sat with the heater off. Refrigerant has soaked into the oil. Start it and watch the oil gauge.";
+ if(S.brk&&!S.on)return "<b>The breaker trips the moment the contactor closes.</b> Leave it off.";
+ if(S.f==="phase"&&S.on)return "<b>It hums and won't turn.</b> A few seconds later the overload opens. When it cools off, it tries again.";
+ return S.on?"The contactor is in but it isn't turning.":"Stopped. The oil pump gauge reads the same as suction: no pump, no oil pressure."};
+/* one control pressed. Returns true if it knew the key */
+C6.act=(k,S)=>{const m={on:()=>{S.on=1},off:()=>{S.on=0},rst:()=>{S.trip=0;S.tmr=0;S.on=0},hpr:()=>{S.hp=0;S.hpWhy=0;S.on=0},sv0:()=>{S.sv=0},sv1:()=>{S.sv=.12},sv2:()=>{S.sv=1},dv0:()=>{S.dv=0},dv1:()=>{S.dv=1},c0:()=>{S.coil=0},c1:()=>{S.coil=1},pull:()=>{S.coilOff=1;S.ev.pull=0;S.tPull=S.t},put:()=>{S.coilOff=0},h0:()=>{S.heater=0},h1:()=>{S.heater=1},
+  night:()=>{S.on=0;S.run=false;S.spin=0;S.net=0;S.foam=0;S.trip=0;S.tmr=0;S.pd=null;S.Te=S.box-1;S.Pc=S.sv?CS.P(S.Te):S.Pc;S.Pd=CS.P(S.amb-8);S.t+=36e3;S.tOff=36e3;const ok=S.heater&&S.htOk;S.dil=ok?.03:.6;S.Ts=ok?100:S.amb-10;S.hf=S.hr=S.Td=S.amb-10}};
+ if(!m[k])return false;if(k!=="on"&&k!=="off")S.slug=0;m[k]();return true};
+C6.tapped=(k,S)=>{const M=C6.MEAS[k];if(!M)return;S.hl=k;if(k==="sv")C6.act(S.sv>=1?"sv0":S.sv?"sv2":"sv1",S);if(k==="dv")C6.act(S.dv?"dv0":"dv1",S);if(k==="ops"&&S.trip)return void C6.act("rst",S);
+ if(M.ev(S))S.ev[k]=1;S.seen=S.seen||{};S.seen[k]=M.say(S)};
+C6.G1=(S,o={})=>[["Compressor",[["on","Start",{on:S.on}],["off","Stop",{on:!S.on}],...(S.trip?[["rst","Push the reset",{blue:1}]]:[]),...(S.hp?[["hpr","Reset high pressure",{blue:1}]]:[])]],
+ ["Suction service valve",[["sv0","Shut",{on:!S.sv}],["sv1","1 turn open",{on:S.sv>0&&S.sv<1}],["sv2","Open",{on:S.sv>=1}]]],
+ ["Discharge service valve",[["dv0","Shut",{on:!S.dv}],["dv1","Open",{on:!!S.dv}]]],
+ ...(o.coil===false?[]:o.pull?[["Unloader coil",[["pull","Pull it off the valve",{on:S.coilOff}],["put","On the valve",{on:!S.coilOff}]]]]:[["Unloader coil",[["c0","No power",{on:!S.coil}],["c1","Powered",{on:!!S.coil}]]]]),
+ ...(o.heater===false?[]:[["Crankcase heater",[["h1","On",{on:!!S.heater}],["h0","Off",{on:!S.heater}],["night","Leave it off overnight"]]]])];
+/* a K.run panel around one bench. o: {init(start), groups(S), reads(S), note(S), sliders, after(S), pre, scene:{}} */
+C6.bench=(o={})=>K.run({vb:C6.VB,every:230,speeds:[["Pause",0],["1x",1],["10x",10],["60x",60]],init:s=>{const S=CS.fresh(s);S.start=s;S.spd=s.spd??1;S.hl=null;return S},step:CS.step,draw:S=>C6.scene(S,o.scene),tap:C6.tapped,act:C6.act,
+ reads:S=>[["Suction",CS.psi(S.Pc)],["Discharge",CS.psi(S.Pd),CS.g(S.Pd)>360],["Oil pump",CS.psi(S.Pc+S.net)],["Motor",K.f1(S.A)+" A"],["Discharge line",K.f0(S.Td)+"°F",S.Td>275],["Time",C6.clock(S.t)]],
+ note:S=>{const M=S.hl&&C6.MEAS[S.hl];return (M&&S.hl!=="sv"&&S.hl!=="dv"?`<b>${M.n}.</b> ${M.say(S)}<br>`:"")+C6.note(S)},groups:S=>C6.G1(S),...o});
+C6.clock=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return h?`${h} h ${m} min`:m?`${m} min ${s} s`:`${s} s`};
+
+/* ============ Carlyle 06D: the two hands-on repairs. Pick a tool, tap a part, and what you did has consequences ============
+ A job: {id, name, vb, init(), tools:[[key,label]], steps:[[label, done(S), hint]], use(tool,part,S)=>[kind, words], act(key,S)=>[kind, words], groups(S), draw(S), torque}
+ kind: "ok" went fine, "no" the wrong move, "mid" something to know. */
+if(!document.getElementById("c6jCss")){const st=document.createElement("style");st.id="c6jCss";st.textContent=`.c6Say{margin:0;padding:10px 12px;border-left:4px solid var(--brass);border-radius:6px;background:var(--bg);font-size:15px!important;line-height:1.45;color:var(--ink)!important}.c6Say.no{border-color:var(--bad)}.c6Say.ok{border-color:var(--ok)}
+.c6St{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14.5px;line-height:1.35}.c6St li{display:flex;gap:8px;color:var(--muted)}.c6St li::before{content:"○"}.c6St li.ok::before{content:"✓";color:var(--ok-t);font-weight:700}.c6St li.now{color:var(--ink);font-weight:600}.c6St li.now::before{content:"▸";color:var(--brass)}
+.c6Tl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.c6Tl .btn{min-height:44px}.c6H [data-p]{cursor:pointer}.c6H [data-p]:hover{filter:brightness(1.05)}`;document.head.appendChild(st)}
+C6.hands=(J,o={})=>({job:J,mount(el){let S,tool,say;const id=K.uid("h"),q=k=>el.querySelector(`[data-h="${k}"]`);
+ el.innerHTML=`<div class="lsSee c6H"><div class="lsView"><div class="drawing"><div class="scroller lsTap"><svg data-h="svg" viewBox="${J.vb}" role="img" aria-label="${J.name}: tap a part with the tool you picked"></svg></div></div></div>
+ <div class="lsSide"><p class="c6Say" data-h="say" aria-live="polite"></p><div data-h="gr" class="runG"></div>
+ <div class="group"><h3>Tools</h3><div class="c6Tl">${J.tools.map(([k,l])=>`<button type="button" class="btn" data-tool="${k}">${l}</button>`).join("")}</div>
+  <div class="row" data-h="tqR"><label for="${id}t">Torque wrench set to</label><output data-h="tqO"></output><input type="range" id="${id}t" min="2" max="70" step="1"></div></div>
+ <div class="group"><h3>${J.name}</h3><ol class="c6St" data-h="st"></ol><div class="btns"><button type="button" class="btn" data-h="hint">What's next?</button><button type="button" class="btn" data-h="again">Start over</button></div></div></div></div>`;
+ const reset=()=>{S=J.init();tool=J.tools[0][0];S.tq=S.tq||50;say=["mid",J.start];if(!o.pre){K.SEE=S;K.R=S;K.LOG=[];window.__see=()=>S}};
+ const upd=()=>{S.n=J.steps.findIndex(s=>!s[1](S));S.fin=S.n<0;K.paint(q("svg"),J.draw(S,tool));const p=q("say");p.className="c6Say "+say[0];p.innerHTML=say[1];
+  q("gr").innerHTML=J.groups(S).map(([h,b,n])=>`<div class="group"><h3>${h}</h3>${n?`<p class="note">${n}</p>`:""}<div class="btns">${b.map(([k,t,x={}])=>`<button type="button" class="btn${x.blue?" blue":""}" data-act="${k}"${x.on!=null?` aria-pressed="${!!x.on}"`:""}${x.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join("");
+  el.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===tool));q("tqR").hidden=tool!=="tq";q("tqO").textContent=S.tq+" ft-lb";el.querySelector("#"+id+"t").value=S.tq;
+  q("st").innerHTML=J.steps.map((s,i)=>`<li class="${s[1](S)&&(S.n<0||i<S.n||s[3])?"ok":i===S.n?"now":""}">${s[0]}</li>`).join("");if(o.after)o.after(S)};
+ const did=r=>{if(!r)return;say=r;if(r[0]==="no")S.miss=(S.miss||0)+1;upd()};
+ q("svg").addEventListener("click",e=>{if(S.zoom){S.zoom=null;upd();return}const p=e.target.closest("[data-p]");if(!p)return;did(S.dead?["no",S.dead+" Press Start over."]:J.use(tool,p.dataset.p,S))});
+ el.addEventListener("click",e=>{const t=e.target.closest("[data-tool]"),a=e.target.closest("[data-act]");if(t){tool=t.dataset.tool;S.zoom=null;const h=J.tools.find(x=>x[0]===tool);say=["mid",h[2]||""];upd();return}if(a){did(J.act(a.dataset.act,S));return}
+  if(e.target.closest('[data-h="hint"]')){say=["mid",S.n<0?"All done.":typeof J.steps[S.n][2]==="function"?J.steps[S.n][2](S):J.steps[S.n][2]];upd()}if(e.target.closest('[data-h="again"]')){reset();upd()}});
+ el.addEventListener("input",e=>{if(e.target.id===id+"t"){S.tq=+e.target.value;q("tqO").textContent=S.tq+" ft-lb"}});
+ this.api={get S(){return S},tool:t=>{tool=t},use:(t,p)=>{tool=t;did(J.use(t,p,S));return say},act:k=>{did(J.act(k,S));return say},reset:()=>{reset();upd()},upd};
+ reset();upd()}});
+/* the same job as a Practice task: done once every step is ticked */
+C6.handsTask=o=>({t:o.t,intro:o.intro,hands:o.hands,mount(el,done){let was=0;const H=C6.hands(o.hands,{pre:1,after:S=>{if(S.fin&&!was){was=1;done(true)}}});H.mount(el);this.api=H.api}});
+const c6Iso=S=>[["Make it safe first",[["shut","Shut both service valves",{on:S.shut}],["lock","Lock out the power",{on:S.lock}],["rec","Recover what's left",{on:S.rec}]]]];
+const c6IsoAct=(k,S)=>{if(k==="shut"){S.shut=1;return ["ok","Both valves front-seated. The compressor is cut off from the rest of the system, but it still holds pressure."]}
+ if(k==="lock"){S.lock=1;return ["ok","Disconnect open, lock and tag on, checked dead with a meter."]}
+ if(k==="rec"){if(!S.shut)return ["no","With the valves open you would be recovering the whole system through a 1/4 in. hose. Shut both service valves first."];S.rec=1;S.psi=0;return ["ok","Recovered. Both gauges read 0 psig."]}};
+const c6End=S=>[["Close it up",[["vac","Pull a vacuum",{on:S.vac}],["open","Open both service valves",{on:S.open}],["run","Unlock it and start it",{on:S.run}]]]];
+const c6EndAct=(k,S,good)=>{if(k==="vac"){S.vac=1;return ["ok","Pulled down below 500 microns and it holds. The air you let in is gone."]}
+ if(k==="open"){if(!S.vac)return ["no","It is full of air. Pull a vacuum before you let refrigerant in."];S.open=1;return ["ok","Discharge valve open first, then the suction valve."]}
+ if(k==="run"){if(!S.open)return ["no","The discharge valve is still shut. Started like that, the pressure has nowhere to go and the new gasket is gone."];S.run=1;return ["ok",good(S)]}};
+const c6Unsafe=S=>["no",S.shut&&S.lock?"Stop. The gauge still reads "+S.psi+" psig. Recover it before you loosen anything.":!S.lock?"Stop. The power isn't locked out. Do the three steps under Make it safe first.":"Stop. That's under pressure: "+S.psi+" psig. Shut the valves and recover it first."];
+const c6Mat=(x,y,w,h,t)=>`<rect x="${x+3}" y="${y+6}" width="${w}" height="${h}" rx="12" fill="#000" opacity=".2"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="url(#c6mat)" stroke="#2b3f52"/><path d="M${x+12} ${y+28}h${w-24}" stroke="#9db4c8" stroke-opacity=".35"/><text x="${x+w/2}" y="${y+20}" style="font:700 14px var(--display),sans-serif;letter-spacing:.08em;text-anchor:middle;fill:#dfe9f2">${t}</text>`;
+const c6Cell=(x,y,t,key,inner,on)=>`<g data-p="${key}"><rect x="${x}" y="${y}" width="132" height="124" rx="8" fill="#fff" fill-opacity="${on?.16:.05}" stroke="#dfe9f2" stroke-opacity="${on?.55:.18}"/>${inner}<text x="${x+66}" y="${y+116}" style="font:600 13.500px var(--display),sans-serif;letter-spacing:.03em;text-anchor:middle;fill:#fff">${t}</text></g>`;
+/* ---------- job 1: heads off, find out what failed, valve plate back on ---------- */
+C6.DMG={web:["The head gasket burned through between suction and discharge","Hot gas was running straight back to suction and getting compressed again and again. Look for what blew it: a start with the discharge valve shut, screws tightened unevenly, or liquid."],
+ dreed:["A discharge valve broke","A chip of the reed is missing, so discharge gas leaked back into that cylinder. Reeds break from liquid. Check superheat at the compressor and how it starts up before you hand it back."],
+ sreed:["A suction valve broke","That cylinder pushed its gas back into the suction side instead of up the discharge line. The pieces marked the piston crown. Reeds break from liquid, so find out how it got there."],
+ dirt:["Dirt is holding a discharge valve open","A flake of brazing scale sat under the reed and it couldn't close. Check the suction strainer, and flow nitrogen the next time someone brazes on this system."]};
+const c6Near=(a,b)=>{const r=C6.TP.ring,n=r.length,d=Math.abs(r.indexOf(a)-r.indexOf(b));return d===1||d===n-1};
+C6.JOB={vp:{id:"vp",name:"Valve plate job",vb:"0 0 720 452",
+ start:"The pump-down test says something inside is leaking. Get the head and the valve plate off, find out what failed, and put it back together.",
+ tools:[["wrench","Wrench","Wrench. Tap a head screw."],["pry","Pry bar","Pry bar. Tap the part you want to break loose."],["hammer","Hammer","Hammer. Think first."],["jack","Jack screw","Jack screw: one of the valve stop screws, used to push the valve plate up off the deck. Tap the valve plate."],["hands","Hands","Hands. Tap a part to lift it off, or a part on the bench to put it on."],["look","Look closer","Look closer. Tap any part to see it up close. Tap again to put it down."],["scrape","Scraper","Gasket scraper. Tap the deck."],["tq","Torque wrench","Torque wrench. Set it, then tap the head screws one at a time."]],
+ init:()=>({b:Array(8).fill(0),head:0,hg:0,plate:0,pg:0,reeds:0,clean:0,psi:42,shut:0,lock:0,rec:0,seen:{},dmg:K.pick(Object.keys(C6.DMG)),guess:0,up:0,tq:50,order:[],on:{},zoom:null,vac:0,open:0,run:0,dead:0}),
+ steps:[["Make it safe: valves shut, locked out, 0 psig",S=>S.shut&&S.lock&&S.rec,"Press the three buttons under Make it safe first."],
+  ["Loosen all 8 screws, but leave two of them threaded in",S=>S.head>0||S.b.every(b=>b>0)||S.up,"Wrench. Tap each head screw once to back it off two turns."],
+  ["Break the head loose and lift it off",S=>S.head===2||S.up,S=>S.head===0?"Pry bar, then tap the head.":S.b.some(b=>b!==2)?"Wrench. Take the last screws out.":"Hands. Lift the head off."],
+  ["Jack the valve plate up and lift it off",S=>S.plate===2||S.up,S=>!S.hg?"Hands. Lift the head gasket off the plate first.":S.plate===0?"Jack screw, then tap the valve plate.":"Hands. Lift the plate off."],
+  ["Lift out the suction valves",S=>S.reeds===2||S.up,"Hands. Tap the suction valves on the deck."],
+  ["Look at every piece and name what failed",S=>S.guess===1,S=>"Look closer. "+([["hg","Tap the head gasket."],["plate","Tap the valve plate."],["reeds","Tap the suction valves."],["deck","Tap the deck and look at the piston crowns."]].find(x=>!S.seen[x[0]])||["","Then pick what failed."])[1]],
+  ["Clean the old gasket off the deck",S=>S.clean===1,"Scraper, then tap the deck."],
+  ["Stack it up again in the right order",S=>S.on.bolts===1,S=>"Hands. "+{reeds:"Suction valves go on first, on their dowel pins.",pg:"Next is the valve plate gasket.",plate:"Next is the valve plate.",hg:"Next is the head gasket.",head:"Next is the head.",bolts:"Run all 8 screws in by hand."}[c6Next(S)||"reeds"]],
+  ["Torque the 8 screws: 30 to 35 ft-lb, back and forth across the head",S=>S.b.every(b=>b===3)&&!!S.up,"Torque wrench at 30 to 35 ft-lb. Never tap a screw right next to the last one."],
+  ["Vacuum, valves open, start it",S=>!!S.run,"Use the buttons under Close it up."]],
+ groups:S=>!S.shut||!S.lock||!S.rec?c6Iso(S):(!S.guess&&["hg","plate","reeds","deck"].every(k=>S.seen[k])&&S.reeds===2)?[["What failed?",Object.keys(C6.DMG).map(k=>["g_"+k,C6.DMG[k][0]])]]:S.up&&S.b.every(b=>b===3)?c6End(S):[],
+ act:(k,S)=>{if(["shut","lock","rec"].includes(k))return c6IsoAct(k,S);if(k.slice(0,2)==="g_"){if(k.slice(2)===S.dmg){S.guess=1;S.zoom=null;return ["ok","Yes. "+C6.DMG[S.dmg][1]]}return ["no","Not that. Get the light on "+{web:"the thin webs of the head gasket",dreed:"the two discharge valves on top of the plate",sreed:"the suction valves and the piston crowns",dirt:"what is sitting under the discharge valves"}[S.dmg]+" again."]}
+  return c6EndAct(k,S,()=>"It runs, and it pulls its crankcase into a vacuum. With fiber gaskets, check the torque again after 24 hours. Metal-core gaskets don't need it. Then do the pump-down test once more.")},
+ use:(t,p,S)=>{const iso=S.shut&&S.lock&&S.rec,bi=/^b\d$/.test(p)?+p[1]:-1;if(t==="look")return c6Look(p,S);if(!iso)return c6Unsafe(S);
+  if(t==="hammer")return p==="deck"||p==="reeds"?["no","Nothing here needs a hammer."]:(S.dead="A sideways blow sheared the dowel pins off in the deck. That usually means a replacement compressor.",["no",S.dead+" Press Start over."]);
+  if(!S.up){// taking it apart
+   if(bi>=0){if(t!=="wrench")return ["mid","That's a head screw. Use the wrench."];if(S.b[bi]===0){S.b[bi]=1;const n=S.b.filter(b=>b===0).length;return ["ok",n?`Two turns loose. ${n} still tight.`:"All 8 are loose, and still threaded in. If there is pressure left under the head, they catch it. Now break the head loose."]}
+     if(S.head===0){if(S.b.filter(b=>b===1).length+S.b.filter(b=>b===0).length<=2)return ["no","Leave the last two threaded in until the head has moved. If pressure is trapped, they are all that holds it down."];S.b[bi]=2;return ["ok","That one is out."]}
+     S.b=S.b.map(()=>2);return ["ok","The head has moved and nothing hissed. The rest of the screws come out."]}
+   if(p==="head"){if(t==="pry"){if(S.head===1)return ["mid","It's already loose."];if(S.b.some(b=>b===0))return ["no",`It won't move. ${S.b.filter(b=>b===0).length} screws are still tight.`];S.head=1;return ["ok","Pry between the head and the valve plate, a little at a time. The gasket lets go."]}
+     if(t==="hands"){if(S.head===0)return ["mid","Stuck to its gasket. Pry it loose."];if(S.b.some(b=>b!==2))return ["mid","There are still screws in it."];S.head=2;return ["ok","Head off. Don't scrape the gasket yet: it tells you things."]}
+     return ["mid",t==="wrench"?"The wrench goes on the screws.":t==="jack"?"The jack screw is for the valve plate.":t==="scrape"?"Get everything apart first.":"Nothing to torque yet."]}
+   if(p==="hg"){if(t==="hands"){S.hg=1;return ["ok","The gasket peels off in one piece. Keep it to look at."]}if(t==="scrape")return ["no","Look at it before you scrape it away. A burned web is the proof."];return ["mid","That's the head gasket. Lift it off by hand."]}
+   if(p==="plate"){if(!S.hg)return ["mid","The head gasket is still lying on it. Lift that off first."];if(t==="jack"){S.plate=1;return ["ok","One stop screw out, the other loosened, and the stop swung out of the way. The screw goes back in the empty hole and pushes on the deck: the plate comes up evenly."]}
+     if(t==="pry")return S.plate?["mid","It's loose already. Lift it straight up."]:["no","It's stuck down all the way around, and prying one corner bends it. Start it with the jack screw, then you can pry along the sides."];
+     if(t==="hands"){if(!S.plate)return ["mid","Stuck to its gasket. Jack it up first."];S.plate=2;return ["ok","Straight up and off. The discharge valves come with it. The suction valves stay behind on the deck."]}return ["mid","Not with that tool."]}
+   if(p==="reeds"){if(t!=="hands")return ["mid","Lift them out by hand."];S.reeds=2;return ["ok","Valves and positioning springs off the dowel pins. Keep each one with its own cylinder, same side up."]}
+   if(p==="deck"){if(S.reeds<2)return ["mid","Get the rest off first."];if(t==="scrape"){if(!S.guess)return ["no","First find out what failed. Look closer at every piece."];S.clean=1;S.up=1;S.pg=1;S.b=Array(8).fill(2);return ["ok","Rags in the cylinders and ports, old gasket off both faces, then a wipe with refrigeration oil. New gaskets and a new valve plate assembly are on the bench."]}return ["mid","That's the deck of the cylinder block."]}
+   return ["mid","That one is already on the bench."]}
+  // putting it back
+  const nx=c6Next(S);
+  if(["reeds","pg","plate","hg","head","bolts"].includes(p)){if(S.on[p])return ["mid","That's already on."];if(t!=="hands")return ["mid","Put parts on by hand."];if(p!==nx)return ["no",{reeds:"The suction valves go on first. They sit on the dowel pins, under the valve plate.",pg:"The valve plate gasket comes first. Without it the plate can't seal on the deck.",plate:"The valve plate goes on before that.",hg:"There's no head gasket on the plate yet.",head:"The head isn't on yet.",bolts:""}[nx]];S.on[p]=1;if(p==="bolts"){S.b=Array(8).fill(1);return ["ok","All 8 run in finger tight. Set the torque wrench."]}
+    return ["ok",{reeds:"On the dowel pins, springs in place, same side up as they came off.",pg:"New gasket. Fiber goes on dry or lightly oiled, not soaked. Metal goes on dry.",plate:"Down over the dowel pins. It has to sit flat.",hg:"New head gasket. A head with an unloader takes a different gasket than a plain one, so check the part number.",head:"Checked for cracks and warping first. On it goes."}[p]]}
+  if(bi>=0){if(t!=="tq")return ["mid","Use the torque wrench."];if(S.b[bi]===3)return ["mid","That one is done."];if(S.tq<30)return ["no",`Click at ${S.tq}. Too loose: that gasket will leak. Carlyle wants 30 to 35 ft-lb.`];if(S.tq>35)return ["no",S.tq>=55?`${S.tq} ft-lb stretches a 3/8 in. screw, or snaps it off in the deck. Carlyle wants 30 to 35.`:`${S.tq} ft-lb is over the limit and crushes the gasket. Carlyle wants 30 to 35.`];
+   const last=S.order[S.order.length-1];if(last!=null&&c6Near(last,bi)&&S.order.length<7)return ["no","That's right next to the last one. Going around in a circle tips the head and pinches one side of the gasket. Jump across."];S.b[bi]=3;S.order.push(bi);const n=8-S.order.length;return ["ok",n?`Click. ${n} to go.`:"All 8 at "+S.tq+" ft-lb, crossed over every time. The head is down flat."]}
+  if(p==="deck")return ["mid","Clean and ready."];return ["mid","Nothing to do there."]},
+ draw:(S,tool)=>C6.vpDraw(S,tool)}};
+const c6Next=S=>["reeds","pg","plate","hg","head","bolts"].find(k=>!S.on[k]);
+const c6LookT={head:["Cylinder head","Hold a straightedge across it. Warped or cracked, it gets replaced. This one is flat."],hg:["Head gasket","The two thin webs between the openings keep suction and discharge apart. Is each one whole?"],plate:["Valve plate, top side","Two discharge valves under their stops. Each one should lie flat over its ports, whole, with nothing under it."],reeds:["Suction valves","One for each cylinder. Look for chips, cracks and missing pieces."],deck:["Deck and pistons","Look down the cylinders at the piston crowns: dents and nicks mean something broke and went through."],pg:["Valve plate gasket","It seals the plate to the deck around each cylinder. This one is stuck to the deck but not burned."],bolts:["Head screws","3/8-16. Clean threads, none stretched."]};
+const c6Look=(p,S)=>{const k=/^b\d$/.test(p)?"bolts":p,T=c6LookT[k];if(!T)return null;if(!S.up){const hid=(k==="hg"&&S.head<2)||(k==="plate"&&!S.hg)||(k==="reeds"&&S.plate<2)||(k==="deck"&&S.reeds<2);if(!hid)S.seen[k]=1}S.zoom=k;return ["mid",`<b>${T[0]}.</b> ${T[1]}`]};
+C6.vpDraw=(S,tool)=>{const L=C6.L3,d=S.up?null:S.dmg,V={k:36,ox:74,oy:280,ax:.98,a:.32,b:.6,c:.12};let s=C6.defs()+C6.xdefs()+C6.tdefs();
+ const small=(k,x,y)=>C6.view({k:11.500,ox:x+27,oy:y+(k==="head"?62:k==="bolts"?66:56),ax:.98,a:.32,b:.6,c:.12},()=>({head:()=>L.head(0),hg:()=>L.hg(0,d,{new:S.up}),plate:()=>L.plate(0,d),reeds:()=>L.reeds(0,d),pg:()=>L.pg(0,{new:S.up}),bolts:()=>C6.TP.b.map(([a,b])=>C6.cap4(a,b,0,.5)).join("")})[k]());
+ s+=C6.view(V,()=>{const [sx,sy]=C6.p3(4.2,-1.9,.6);let g=`<ellipse cx="${sx}" cy="${sy}" rx="232" ry="104" fill="url(#c6xSh)"/>`;const P=(k,x)=>`<g data-p="${k}">${x}</g>`,on=S.on,up=S.up;
+  g+=P("deck",L.deck(0,d,{clean:S.clean}));if(!up&&S.reeds<2||on.reeds)g+=P("reeds",L.reeds(.03,d));if(up&&on.pg)g+=P("pg",L.pg(.06,{new:1}));
+  if(!up&&S.plate<2||on.plate)g+=P("plate",L.plate(.12+(S.plate===1&&!up?.35:0),d,{jack:!up&&S.plate===1}));if(!up&&!S.hg||on.hg)g+=P("hg",L.hg(.54,d,{new:up}));
+  if(!up&&S.head<2||on.head)g+=P("head",L.head(.6+(S.head===1&&!up?.22:0)));
+  if(!up&&S.head<2||on.bolts){const y=2.1+(S.head===1&&!up?.22:0);g+=L.bolts(y,S.b);C6.TP.b.forEach(([x,z],i)=>{if(S.b[i]===2)return;const [bx,by]=C6.p3(x,y+.3,z);g+=`<circle cx="${bx}" cy="${by}" r="23" fill="transparent" data-p="b${i}"/>`+(up&&S.order.includes(i)?`<circle cx="${bx+15}" cy="${by-17}" r="11" fill="#fff" stroke="#2f9e5b" stroke-width="2"/><text x="${bx+15}" y="${by-12.500}" style="font:700 13px var(--mono),monospace;text-anchor:middle;fill:#1d2327">${S.order.indexOf(i)+1}</text>`:"")})}return g});
+ // the gauge on the compressor
+ if(!S.up)s+=C6.dial(56,52,38,"#5f6a71",S.psi+14.7,{max:120,step:30,t:"IN THE COMPRESSOR: "+S.psi+" PSIG",tx:106,ty:36});
+ // the bench
+ const x0=430,y0=16;s+=c6Mat(x0,y0,280,424,S.up?"NEW PARTS":"ON THE BENCH");if(!S.up&&S.head<2)s+=`<text x="${x0+140}" y="${y0+160}" style="font:600 14.500px var(--display),sans-serif;text-anchor:middle;fill:#dfe9f2">Parts land here as they come off</text>`;
+ const cells=S.up?[["reeds","Suction valves"],["pg","Plate gasket"],["plate","Valve plate"],["hg","Head gasket"],["head","Head"],["bolts","8 screws"]]:[["head","Head"],["hg","Head gasket"],["plate","Valve plate"],["reeds","Suction valves"]];
+ cells.forEach(([k,t],i)=>{const x=x0+5+(i%2)*137,y=y0+36+Math.floor(i/2)*129,here=S.up?!S.on[k]:k==="head"?S.head===2:k==="hg"?S.hg:k==="plate"?S.plate===2:S.reeds===2;s+=here?c6Cell(x,y,t,k,small(k,x,y),1):`<rect x="${x}" y="${y}" width="132" height="124" rx="8" fill="none" stroke="#dfe9f2" stroke-opacity=".18" stroke-dasharray="5 5"/>`});
+ if(!S.up&&S.b.some(b=>b===2)){const n=S.b.filter(b=>b===2).length;s+=`<text x="${x0+140}" y="${y0+36+2*129+34}" style="font:600 14px var(--display),sans-serif;text-anchor:middle;fill:#dfe9f2">${n} screw${n>1?"s":""} in the tray</text>`;s+=C6.view({k:19,ox:x0+28,oy:y0+36+2*129+76,ax:1,a:0,b:.5,c:0},()=>Array.from({length:n},(_,i)=>C6.cap4(.6+i*1.55,0,0,.5)).join(""))}
+ if(S.zoom){const k=S.zoom,Z={k:58,ox:148,oy:k==="deck"?232:214,ax:.98,a:.32,b:.6,c:.12};s+=`<g data-p="zx"><rect width="720" height="452" fill="#10161a" opacity=".55"/><rect x="22" y="14" width="676" height="424" rx="16" fill="#f2f5f6"/><text x="360" y="42" style="font:700 17px var(--display),sans-serif;letter-spacing:.06em;text-anchor:middle;fill:#1d2327">${c6LookT[k][0].toUpperCase()}</text>`+C6.view(Z,()=>({head:()=>L.head(-.4),hg:()=>c6Sh(.18)+L.hg(0,d,{new:S.up}),plate:()=>c6Sh()+L.plate(0,d),reeds:()=>c6Sh(.1)+L.reeds(0,d),deck:()=>L.deck(0,d,{clean:S.clean,k:"z"}),pg:()=>c6Sh(.18)+L.pg(0,{new:S.up}),bolts:()=>C6.TP.b.map(([a,b])=>C6.cap4(a,b,0,.8)).join("")})[k]())+`<text x="360" y="428" style="font:600 14px var(--display),sans-serif;text-anchor:middle;fill:#4d565c">Tap to put it down</text></g>`}
+ return C6.uniq(s)};
+/* ---------- job 2: the pump end bearing head ---------- */
+C6.JOB.bh={id:"bh",name:"Pump end bearing head job",vb:"0 0 720 400",
+ start:"Net oil pressure is down to 7 psi with clean oil at half a glass. Open the pump end, look at the bearing, and put it back together with every fastener at its own torque.",
+ tools:[["wrench","Wrench","Wrench. Tap a part to take its screws out."],["hands","Hands","Hands. Tap a part to pull it off, or to put it back."],["look","Look closer","Look closer. Tap the bearing head."],["tq","Torque wrench","Torque wrench. Set it, then tap the part whose screws you are tightening."]],
+ init:()=>({scr:{cover:0,seg:0,head:0},off:{},psi:42,shut:0,lock:0,rec:0,seen:0,guess:0,up:0,tq:50,flip:0,vac:0,open:0,run:0,dead:0,done:{}}),
+ steps:[["Make it safe: valves shut, locked out, 0 psig",S=>S.shut&&S.lock&&S.rec,"Press the three buttons under Make it safe first."],
+  ["Cover plate off (4 screws)",S=>S.off.cover||S.up,S=>S.scr.cover?"Hands. Pull the cover.":"Wrench on the cover plate."],
+  ["Spring and guide vane out",S=>S.off.vane&&S.off.spring||S.up,"Hands. Spring first, then the vane."],
+  ["Drive segment off (2 screws)",S=>S.off.seg||S.up,S=>S.scr.seg?"Hands. Lift the segment off the shaft end.":"Wrench on the drive segment."],
+  ["Bearing head off (8 screws)",S=>S.off.head||S.up,S=>S.scr.head?"Hands. Pull it straight off the shaft.":"Wrench on the bearing head."],
+  ["Look at the bearing and decide",S=>S.guess===1,"Look closer, then tap the bearing head."],
+  ["Bearing head on: 30 to 35 ft-lb",S=>S.done.head,S=>S.off.head?"Hands on the new bearing head.":"Torque wrench at 30 to 35 on the bearing head."],
+  ["Drive segment on, No. 10 screws: 4 to 6 ft-lb",S=>S.done.seg,S=>S.off.seg?"Hands on the drive segment.":"Torque wrench at 4 to 6 on the segment."],
+  ["Guide vane the right way round, then its spring",S=>S.up&&!S.off.vane&&!S.off.spring,S=>S.off.vane?"Pick which end goes in first.":"Hands on the spring."],
+  ["Cover plate on: 16 to 20 ft-lb",S=>S.done.cover,S=>S.off.cover?"Hands on the cover.":"Torque wrench at 16 to 20 on the cover."],
+  ["Vacuum, valves open, start it, read net oil pressure",S=>!!S.run,"Use the buttons under Close it up."]],
+ groups:S=>!S.shut||!S.lock||!S.rec?c6Iso(S):S.seen&&!S.guess?[["What do you do with it?",[["r_all","Replace the whole bearing head"],["r_pol","Polish the bearing with emery cloth"],["r_pump","Replace only the oil pump"]]]]:S.done.seg&&S.off.vane?[["Guide vane: which end goes in first?",[["v_big","The large end"],["v_small","The small end"]]]]:S.done.cover?c6End(S):[],
+ act:(k,S)=>{if(["shut","lock","rec"].includes(k))return c6IsoAct(k,S);if(k==="r_all"){S.guess=1;S.up=1;S.zoom=null;S.scr={cover:1,seg:1,head:1};return ["ok","Yes. Pump and bearing are one assembly, so the new bearing head brings both. Find out why it wore: liquid in the oil, a low level, or a plugged pickup screen."]}
+  if(k==="r_pol")return ["no","The clearance is already gone. Polishing only makes it bigger, and the oil runs out past the shaft even faster."];if(k==="r_pump")return ["no","The pump is built into the bearing head. You can't buy one without the other."];
+  if(k==="v_big"){S.off.vane=0;S.flip=0;return ["ok","Large end in, small end facing out. The spring goes over the small end."]}if(k==="v_small")return ["no","Turned around, the spring has nothing to sit on and the pump can't feed the shaft. The large end goes in."];
+  return c6EndAct(k,S,()=>"Oil pump 37 psig, suction 15 psig: <b>22 psi net</b>. Right in the 18 to 26 range.")},
+ use:(t,p,S)=>{if(p==="zx")return null;if(!(S.shut&&S.lock&&S.rec))return c6Unsafe(S);const nm={cover:"cover plate",spring:"spring",vane:"guide vane",seg:"drive segment",head:"bearing head",shaft:"crankshaft"}[p];
+  if(t==="look"){if(p==="head"){if(!S.off.head)return ["mid","You can't see the bearing until it's off."];S.zoom="head";if(!S.up)S.seen=1;return ["mid",S.up?"<b>New bearing head.</b> Smooth, no marks.":"<b>Bearing head.</b> Look at the bronze ring the shaft runs in."]}return ["mid",`The ${nm} looks fine.`]}
+  if(p==="shaft")return ["mid","The end of the crankshaft. It has two threaded holes for the drive segment and one for the oil."];
+  if(!S.up){const order=["cover","spring","vane","seg","head"],need=order.find(k=>!S.off[k]);if(S.off[p])return ["mid","That's off already."];
+   if(p!==need)return ["no",{cover:"The cover plate is in the way.",spring:"The spring comes out first.",vane:"The guide vane is still in the end of the shaft.",seg:"The drive segment is still bolted to the end of the crankshaft, so the bearing head can't slide off over it."}[need]];
+   if(["cover","seg","head"].includes(p)){const n={cover:"All 4 screws out. Put a pan under it: oil runs out.",seg:"Both screws out of the end of the shaft.",head:"All 8 screws out."}[p];if(t==="wrench"){if(S.scr[p])return ["mid","The screws are out. Pull it off by hand."];S.scr[p]=1;return ["ok",n]}if(t==="hands"){if(!S.scr[p])return ["mid","The screws are still in."];S.off[p]=1;return ["ok",{cover:"Cover off. Behind it: a spring and the guide vane.",seg:"Segment off. Now nothing holds the bearing head to the shaft.",head:"Straight forward off the shaft."}[p]]}return ["mid","Not with that."]}
+   if(t!=="hands")return ["mid","That slides out by hand."];S.off[p]=1;return ["ok",p==="spring"?"Spring out.":"Guide vane out. Notice which end was in the shaft."]}
+  // back together
+  const seq=["head","seg","vane","spring","cover"],cur=seq.find(k=>S.off[k]||(["head","seg","cover"].includes(k)&&!S.done[k]));if(!cur)return ["mid","All back together."];
+  if(p!==cur)return ["no",S.off[p]===0||!S.off[p]?`Finish the ${({head:"bearing head",seg:"drive segment",vane:"guide vane",spring:"spring",cover:"cover plate"})[cur]} first.`:{head:"The bearing head goes on first.",seg:"The drive segment comes next.",vane:"The guide vane comes next.",spring:"The spring comes next.",cover:""}[cur]];
+  if(S.off[p]){if(t!=="hands")return ["mid","Put it on by hand."];if(p==="vane")return ["mid","Which end goes in first? Pick one."];S.off[p]=0;S.scr[p]=0;return ["ok",{head:"Over the shaft and flat against the block, screws in by hand.",seg:"On the end of the shaft, both screws in by hand.",spring:"Over the small end of the vane.",cover:"Cover on, 4 screws in by hand. Those threads are in aluminum."}[p]]}
+  if(t!=="tq")return ["mid","Tighten its screws with the torque wrench."];const R={head:[30,35],seg:[4,6],cover:[16,20]}[p];if(S.tq<R[0])return ["no",`${S.tq} ft-lb is too loose. It needs ${R[0]} to ${R[1]}.`];if(S.tq>R[1])return ["no",{head:`${S.tq} ft-lb is too much. The 3/8 in. screws take 30 to 35.`,seg:`${S.tq} ft-lb twists a No. 10 screw in half. It takes 4 to 6. (The 1/4 in. screws on some take 12 to 15.)`,cover:`${S.tq} ft-lb pulls the aluminum threads right out. 16 to 20.`}[p]];S.done[p]=1;return ["ok",{head:"All 8, crossing over each time.",seg:"Both screws tight.",cover:"All 4. Done."}[p]]},
+ draw:S=>{const o=S.off,pos={axis:o.cover||S.up?1:0,head:o.head?2.8:0,seg:o.seg?5.7:0,vane:o.vane?8.3:0,spring:o.spring?10.2:0,cover:o.cover?14.2:0};let s=C6.defs()+C6.xdefs()+C6.tdefs()+C6.view({k:25,ox:128,oy:326,a:.34,b:.17},()=>C6.pumpS({scr:S.scr,pos,wear:!S.up}));
+  s+=C6.dial(664,58,40,"#5f6a71",S.psi+14.7,{max:120,step:30,t:"IN THE COMPRESSOR: "+S.psi+" PSIG",tx:606,ty:36,a:"end"});
+  if(S.zoom)s+=`<g data-p="zx"><rect width="720" height="400" fill="#10161a" opacity=".55"/><rect x="110" y="12" width="500" height="376" rx="16" fill="#f2f5f6"/><text x="360" y="40" style="font:700 17px var(--display),sans-serif;letter-spacing:.06em;text-anchor:middle;fill:#1d2327">${S.up?"NEW ":""}BEARING HEAD</text>`+c6Bear(360,212,S.up)+`<text x="360" y="378" style="font:600 14px var(--display),sans-serif;text-anchor:middle;fill:#4d565c">Tap to put it down</text></g>`;return C6.uniq(s)}};
+/* the bearing surface up close: a bronze bushing seen from the end, good or scored down to the backing */
+const c6Bear=(x,y,ok)=>{let s=`<ellipse cx="${x}" cy="${y+138}" rx="150" ry="16" fill="#000" opacity=".16"/><circle cx="${x}" cy="${y}" r="146" fill="url(#c6xAl)" stroke="#7f8a90"/><circle cx="${x}" cy="${y}" r="112" fill="url(#c6brz)"/><circle cx="${x+10}" cy="${y+4}" r="92" fill="#8a6a2a"/><circle cx="${x+4}" cy="${y+2}" r="92" fill="${ok?"#d9b765":"#c89a4c"}"/><circle cx="${x+22}" cy="${y+8}" r="84" fill="#20272b"/><circle cx="${x+26}" cy="${y+10}" r="80" fill="#2f373c"/>`;
+ for(let i=0;i<8;i++){const t=i/8*2*Math.PI+.39;s+=`<circle cx="${x+129*Math.cos(t)}" cy="${y+129*Math.sin(t)}" r="8" fill="#20272b"/>`}
+ if(!ok){for(let i=0;i<9;i++){const r=95+i*1.9,a0=1.75+i*.05+(i%3)*.12,a1=3.6-(i%4)*.16;s+=`<path d="M${(x+r*Math.cos(a0)).toFixed(1)} ${(y+r*Math.sin(a0)).toFixed(1)}A${r} ${r} 0 0 1 ${(x+r*Math.cos(a1)).toFixed(1)} ${(y+r*Math.sin(a1)).toFixed(1)}" stroke="${i%2?"#8f3f14":"#5a2508"}" stroke-width="${1.200+i%3}" fill="none"/>`}s+=`<path d="M${x-96} ${y-6}q-13 34 6 68" stroke="#c96a34" stroke-width="9" fill="none" opacity=".75"/>`}
+ else s+=`<path d="M${x-84} ${y-40}A96 96 0 0 1 ${x+10} ${y-94}" stroke="#fff" stroke-width="5" opacity=".6" fill="none"/>`;return s};
+
+/* ============ Carlyle 06D service calls on the bench: twelve faults, each one answered only with the reading that proves it ============ */
+C6.CAUSE={dreed:"Discharge valves leaking",gasket:"Head gasket blown between suction and discharge",sreed:"Broken suction valve on one head",coil:"Unloader held open by its control",wear:"Worn oil pump or bearings",flood:"Liquid coming back from the evaporator",heater:"Dead crankcase heater",sw:"Bad oil safety switch",oil:"Low on oil",cond:"Condenser can't get rid of its heat",phase:"Contactor pole burned open",ground:"Grounded motor winding"};
+/* what you find when you walk over to something that isn't on the compressor */
+C6.LOOK={cond:["Condenser",S=>S.f==="cond"?"The coil is matted with cottonwood fluff. You can't see light through it. Both fans run.":"Coil clean, both fans running."],
+ evap:["Evaporator",S=>S.f==="flood"?"The TXV bulb is hanging loose, its strap broken. It feels the warm air of the box and holds the valve wide open.":"Coil clear of ice, fans running, TXV bulb strapped tight and insulated."],
+ cont:["Contactor",S=>S.f==="phase"?"208 V between all three line terminals. On the load side only T1 to T2 reads 208 V. The third pole is burned black.":S.f==="ground"?"All three poles are good. There is a fresh burn mark from the last time it closed.":"208 V in and 208 V out on all three poles."]};
+const c6R=S=>S.pdR||{};
+/* say: the complaint. st: how the bench starts. need: [[any one of these checks], what is still missing]. why(S), fix: [[text, right?, why not]] */
+C6.CALLS=[
+ {f:"dreed",say:"Walk-in freezer, R-404A. It used to hold -10°F. Now it sits at 12°F and the compressor never shuts off.",st:{box:12,amb:88},
+  need:[[["pd"],"Low capacity can be the valves, a gasket, or a head that isn't pumping. The pump-down test sorts that out: shut the suction valve, let it pull down, stop it, and watch the discharge gauge."],[["hf"],"Which head? Take a temperature on both."],[["hr"],"Which head? Take a temperature on both."]],
+  why:S=>`Stopped, the discharge side lost ${K.f0(c6R(S).first)} psi in the first half minute and then <b>${K.f1(c6R(S).rate)} psi in the next minute</b>. The limit is 3. The far head runs hotter than the near one, so that's the one to open first. A blown gasket would have kept the crankcase from pulling into a vacuum at all.`,
+  fix:[["Pull the far head, replace the valve plate assembly and gaskets",1],["Replace the compressor",0,"Valve plates and gaskets are field service on this machine. Open it first."],["Add refrigerant",0,"Suction is up, not down. It isn't short of gas."]]},
+ {f:"gasket",say:"Freezer box at 14°F and climbing. The unit hasn't cycled off since yesterday.",st:{box:14,amb:86},
+  need:[[["pd"],"Test it: shut the suction valve, see how far it pulls down, stop it, and watch both gauges."],[["hf"],"Take a temperature on both heads before you decide."],[["hr"],"Take a temperature on both heads before you decide."]],
+  why:S=>`With the suction valve shut it never got below ${CS.psi(c6R(S).low)}: hot gas was coming back as fast as the pistons moved it. Once it stopped, the two sides ran together at ${K.f0(c6R(S).rate)} psi a minute. The near head is far hotter than the other one, so the leak is under that head.`,
+  fix:[["Pull the near head, check it for warping, fit new gaskets",1],["Retighten the head screws",0,"A gasket that has burned through doesn't seal again."],["Replace the expansion valve",0,"The valve isn't the one letting hot gas back."]]},
+ {f:"sreed",say:"Freezer has been creeping up for a week, 6°F this morning. No noise and no alarms.",st:{box:6,amb:84},
+  need:[[["pd"],"First find out if the discharge valves hold: do the pump-down test."],[["hr"],"The discharge side holds. So is every cylinder working? Take a temperature on both heads."],[["hf"],"Take a temperature on both heads and compare."]],
+  why:S=>`The discharge side held: only ${K.f1(c6R(S).rate)} psi in the minute, so the discharge valves and gaskets are good. But the far head is at ${K.f0(S.hr)}°F, hardly warmer than the gas coming in. Those cylinders draw gas in and push it right back out the suction side.`,
+  fix:[["Pull the far head and plate and look at the suction valves",1],["Nothing, it passed the valve test",0,"The test only tells you about the discharge valves and gaskets. A head that stays cool isn't pumping."],["Replace the unloader coil",0,"The unloader is on the other head."]]},
+ {f:"coil",say:"Box hangs at 2°F and won't go lower. It runs quietly and the pressures hold steady.",st:{box:2,amb:85,coil:1},
+  need:[[["hf"],"Compare the two heads."],[["coil"],"That head isn't pumping. Something might be telling it not to: check for voltage at the unloader coil."]],
+  why:()=>"The near head is cool, and there are 120 V on its unloader coil with the box 12°F too warm. An energized coil means unloaded, so half the compressor is parked. Pull the coil and that head goes back to work.",
+  fix:[["Find out why the control keeps calling for unloading",1],["Replace the unloader valve",0,"The valve is doing what the voltage tells it to."],["Replace the valve plate on that head",0,"Pull the coil and the head comes back. The valves are fine."]]},
+ {f:"wear",say:"The oil safety switch has been reset twice this week.",st:{wear:.95,box:-6,amb:80},
+  need:[[["tap"],"Work out the net oil pressure: oil pump gauge minus suction gauge."],[["glass"],"Low pressure, yes. Is there oil in it, and is it foaming? Look at the sight glass."]],
+  why:S=>`Net oil pressure is only ${K.f0(S.net||5)} psi, with clear oil at half a glass and no foam. The pump has oil to work with and still can't build pressure, because it runs out through worn clearances.`,
+  fix:[["Replace the pump end bearing head (pump and bearing in one)",1],["Add a pint of oil",0,"The glass is already half full. More oil won't close a worn clearance."],["Jump out the oil switch until parts come in",0,"Then nothing stops it when the bearings let go."]]},
+ {f:"flood",say:"Tripped on oil again. The last tech added oil and left.",st:{sh:1,dil:.42,foam:.5,lvl:.62,box:-7,amb:82},
+  need:[[["sucl"],"Measure superheat at the compressor."],[["glass","heat"],"What is it doing to the oil? Look at the sight glass or feel the crankcase."],[["evap"],"So liquid is coming back. Go and see why at the evaporator."]],
+  why:S=>`Superheat at the compressor is ${K.f0(S.sh)}°F and the crankcase is cold and sweating. Liquid washes into the oil and boils out of it as foam, and a pump can't build pressure on foam. The TXV bulb was hanging loose, so the valve stayed wide open.`,
+  fix:[["Strap and insulate the bulb, then recheck superheat",1],["Replace the oil pump",0,"The pump is fine. It's being fed foam."],["Leave the crankcase heater on all the time",0,"The heater is there for the off cycle. It can't boil off liquid that keeps coming."]]},
+ {f:"heater",say:"Trips on oil first thing every Monday. After a few resets it runs fine all week.",st:{on:0,htOk:0,dil:.6,tOff:18e4,box:20,amb:70},
+  need:[[["heat"],"It only happens after a long shutdown. What is supposed to look after the oil while it's off?"],[["glass","tap"],"Start it and watch what the oil does."]],
+  why:()=>"The heater is cold and draws nothing. Over the weekend refrigerant settles in the oil. At start-up the crankcase pressure drops, it all boils out as foam, and there's no net oil pressure for the first minutes.",
+  fix:[["Replace the heater and let it warm the oil before you start it",1],["Set the oil switch to wait longer",0,"Then it runs without oil for longer."],["Add oil",0,"There's plenty of oil. It's full of refrigerant."]]},
+ {f:"sw",say:"Trips on oil two minutes after every start, all day long.",st:{box:-4,amb:83,on:0},
+  need:[[["tap"],"Start it and work out the net oil pressure."],[["ops"],"Look at the switch while it runs. Is it doing what the oil pressure says?"]],
+  why:S=>`Net oil pressure is a healthy ${K.f0(S.run?S.net:22)} psi. The switch should stop counting once it sees 8 to 11 psi, and it counts to 120 seconds anyway.`,
+  fix:[["Replace the oil safety switch",1],["Replace the bearing head",0,"22 psi net says pump and bearings are fine."],["Bypass the switch for good",0,"The next time it's real, nothing stops it."]]},
+ {f:"oil",say:"New piping went in last month. It tripped on oil yesterday and again today.",st:{lvl:0,box:-5,amb:80},
+  need:[[["glass"],"Look at the sight glass."]],
+  why:()=>"There's no oil in the glass, so the pump is pulling gas. A compressor doesn't use oil up: it's sitting out in the new piping, or it leaked out. Look for risers sized too big to carry oil back, missing traps, or an oily joint.",
+  fix:[["Find where the oil went and fix that, then top up with the same oil",1],["Fill it to the top of the glass",0,"When the rest comes back there's too much, and the pistons start pushing oil."],["Replace the oil pump",0,"It can't pump what isn't there."]]},
+ {f:"cond",say:"Freezer alarm this afternoon. Somebody pushed a reset and it has run since.",st:{td:50,box:-2,amb:95},
+  need:[[["cond"],"Head pressure is high for the weather. Go and look at the condenser."]],
+  why:S=>`${K.f0(CS.g(S.Pd))} psig is ${K.f0(CS.T(S.Pd))}°F condensing on a ${S.amb}°F day. The coil can't breathe, so the heat stays in the refrigerant until the high-pressure switch opens. Nothing is wrong with the compressor.`,
+  fix:[["Clean the coil and recheck head pressure",1],["Set the high-pressure switch higher",0,"It's the only thing that stopped it in time."],["Recover some refrigerant",0,"The charge was fine before the coil plugged up."]]},
+ {f:"phase",say:"It hums for a few seconds and quits. A few minutes later it tries again.",st:{on:1,box:30,amb:75,cold:1},
+  need:[[["tbA"],"Clamp the three motor leads while it tries to start."],[["cont"],"One lead carries nothing. Is that the motor or what feeds it? Check the contactor."]],
+  why:()=>"No current on T3 and no voltage leaving the third contactor pole. A 3-phase motor can't start on two legs: it hums and pulls locked rotor amps until the overload opens.",
+  fix:[["Replace the contactor and check why it burned",1],["Replace the compressor",0,"The windings test good. The motor never got its third leg."],["Fit a hard start kit",0,"Those are for single-phase motors."]]},
+ {f:"ground",say:"The breaker trips the instant you turn it on.",st:{on:0,box:34,amb:78,cold:1},
+  need:[[["tbO"],"Leave the breaker off, lock it out, and test the motor at the terminal box."]],
+  why:()=>"T2 reads 0.3 Ω to the shell. A good winding reads open: many megohms to the case. The insulation is gone and the winding touches iron.",
+  fix:[["Leave it off, test the oil for acid, and plan a burnout changeout",1],["Reset it and try once more",0,"Every try burns more oil and varnish into the system."],["Fit a bigger breaker",0,"The breaker is doing its job."]]}];
+C6.callOf=f=>C6.CALLS.find(c=>c.f===f);
+/* one call. opts.say replaces the complaint, opts.causes limits the list. Returns a Practice task: {t, intro, mount(el, done)} */
+C6.callTask=(f,o={})=>{const c=C6.callOf(f);return {t:o.t||"Service call",intro:o.intro||c.say,call:c,mount(el,done){
+ const pre=K.uid("cl")+"_",causes=(o.causes||Object.keys(C6.CAUSE)).map(k=>[k,C6.CAUSE[k]]),fx=K.shuffle?K.shuffle(c.fix.map((x,i)=>i)):c.fix.map((x,i)=>i).sort(()=>Math.random()-.5);let R,solved=0,got="";
+ el.innerHTML=`<div class="c6Bn"></div><div class="lsTwo" style="margin-top:12px"><div class="group"><h3>What you've found</h3><div class="c6Fd"><p class="note">Tap parts and gauges on the drawing. What you read lands here.</p></div></div>
+  <div class="group"><h3>Your answer</h3><label class="lsPick">What's wrong? <select class="c6Pk"><option value="">Choose...</option>${causes.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select></label><div class="btns"><button type="button" class="btn blue c6Ck">Check</button></div><div class="c6Rs" aria-live="polite"></div></div></div>`;
+ const q=s=>el.querySelector(s);
+ R=C6.bench({pre,init:()=>{const S=CS.fresh({f,...c.st});S.spd=1;S.seen={};S.looked={};return S},
+  groups:S=>[...C6.G1(S,{pull:1,heater:false}),["Go and look at",Object.entries(C6.LOOK).map(([k,x])=>["L"+k,x[0],{on:!!S.looked[k]}])]],
+  act:(k,S)=>{if(k[0]==="L"&&C6.LOOK[k.slice(1)]){const j=k.slice(1);S.looked[j]=1;S.ev[j]=1;S.seen[j]=C6.LOOK[j][1](S);return}C6.act(k,S)},
+  after:S=>{const T=Object.entries(S.seen).reverse(),nm=k=>C6.MEAS[k]?C6.MEAS[k].n:C6.LOOK[k][0],pd=S.pdR,h=(pd?`<p class="c6It"><b>Pump-down test.</b> Pulled down to ${CS.psi(pd.low)}. After the stop: ${K.f0(pd.first)} psi lost in the first 30 seconds, ${K.f1(pd.rate)} psi in the next minute.</p>`:"")+T.map(([k,t])=>`<p class="c6It"><b>${nm(k)}.</b> ${t}</p>`).join("");if(h&&h!==got){got=h;q(".c6Fd").innerHTML=h}}});
+ R.mount(q(".c6Bn"));this.api=R.run.api;
+ const Sx=()=>R.run.api.S,miss=()=>c.need.find(([ks])=>!ks.some(k=>Sx().ev[k]));
+ q(".c6Ck").addEventListener("click",()=>{const v=q(".c6Pk").value,r=q(".c6Rs"),m=miss();if(!v){r.innerHTML=`<p class="lsRes mid">Pick a cause first.</p>`;return}
+  if(v!==f){r.innerHTML=`<p class="lsRes no">Your readings don't show that. ${m?m[1]:"Go through what you've found once more."}</p>`;return}
+  if(m){r.innerHTML=`<p class="lsRes mid">You may be right, but you haven't proved it yet. ${m[1]}</p>`;return}
+  r.innerHTML=`<p class="lsRes ok"><b>${C6.CAUSE[f]}.</b> ${c.why(Sx())}</p><h3 style="margin:10px 0 6px">What do you do about it?</h3><div class="c6Fx">${fx.map(i=>`<button type="button" class="btn" data-fx="${i}">${c.fix[i][0]}</button>`).join("")}</div><div class="c6Fr"></div>`});
+ el.addEventListener("click",e=>{const b=e.target.closest("[data-fx]");if(!b)return;const x=c.fix[+b.dataset.fx];b.setAttribute("aria-pressed","true");q(".c6Fr").innerHTML=`<p class="lsRes ${x[1]?"ok":"no"}">${x[1]?"That's the repair. Then run it and check every reading again.":x[2]}</p>`;if(x[1]&&!solved){solved=1;done(true)}})}}};
+if(!document.getElementById("c6cCss")){const st=document.createElement("style");st.id="c6cCss";st.textContent=`.c6It{margin:0;padding:8px 10px;border-left:3px solid var(--brass);background:var(--paper);border-radius:4px;color:var(--ink)!important;font-size:14px!important;line-height:1.4}.c6Fd{display:grid;gap:6px;max-height:300px;overflow:auto}.c6Fx{display:grid;gap:8px}.c6Fx .btn{text-align:left;text-transform:none;letter-spacing:.01em;white-space:normal;height:auto;min-height:44px;line-height:1.3;padding:9px 12px}.c6Rs{display:grid;gap:8px;margin-top:10px}.c6Rs p,.c6Fr p{margin:0}`;document.head.appendChild(st)}
+
 /* ============ Lesson: How a semi-hermetic reciprocating compressor works (Carlyle 06D) ============ */
 (()=>{
 const SRC=[["Carlyle: Service Guide for 06D, 06E and 06CC compressors","https://siglers.com/mwdownloads/download/link/id/8873"],["Carlyle: 06D/06E Application Data (574-069)","https://siglers.com/mwdownloads/download/link/id/8881"],["The Engineering Mindset: chiller compressor types (reciprocating)","https://theengineeringmindset.com/chiller-compressor-types/"]];
-const run=S=>C6.run({Te:S.te,Tc:S.tc,sh:S.sh});
+const run=S=>C6.run({Te:S.te,Tc:S.tc,sh:S.sh}),RAD=Math.PI/180;
 const zoom=(x,y,w,h,vb,inner)=>`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${vb}">${inner}</svg>`;
+const parts=st=>{const p=st.k&&C6.part(st.k);return C6.cut({th:0.9,gas:!!st.k,flow:false,hl:st.k,labels:st.k?[]:[["MOTOR",150,250,96,354],["CRANKSHAFT",540,240,690,330,"end"],["PISTONS",400,140,310,60,"end"],["VALVE PLATE",340,91,300,26,"end"],["OIL SUMP",470,326,330,354],["OIL PUMP",636,220,668,160]]})+(p?K.tag(200,34,p[1].toUpperCase(),{fill:"#b07d00"}):"")+C6.spots("p")};
+/* reeds: the cylinder pressure is dragged, the reeds answer. suction 15 psig, head 250 psig */
+const SUC=15,HEAD=250,CR=(HEAD+14.7)/(SUC+14.7);
+const thFor=p=>{if(p<SUC)return 1.7;if(p>HEAD)return 5.95;const want=(p+14.7)/(SUC+14.7);let a=Math.PI,b=6.1;for(let i=0;i<30;i++){const c=(a+b)/2;C6.pv(c,CR).p<want?a=c:b=c}return (a+b)/2};
+const reeds=p=>{const Y=v=>326-v*1.05,open=p<SUC?1:p>HEAD?2:0;let s=zoom(14,14,400,352,"340 30 118 104",C6.cut({th:thFor(p),CR,flow:open>0}));
+ s+=`<rect x="520" y="${Y(280)}" width="34" height="${Y(0)-Y(280)}" rx="5" fill="var(--panel)" stroke="var(--panel-edge)"/><rect x="520" y="${Y(p)}" width="34" height="${Y(0)-Y(p)}" rx="5" fill="${C6.mix((p-SUC)/(HEAD-SUC))}"/>`;
+ s+=`<path d="M506 ${Y(SUC)}h62" stroke="${C6.SUC}" stroke-width="3"/><path d="M506 ${Y(HEAD)}h62" stroke="${C6.DIS}" stroke-width="3"/>`+K.lbl(578,Y(SUC)-2,"SUCTION SIDE",{a:"start",fill:"var(--cold-t)",size:13})+K.txt(578,Y(SUC)+15,SUC+" psig",{a:"start"})+K.lbl(578,Y(HEAD)-2,"HEAD SIDE",{a:"start",fill:"var(--hot-t)",size:13})+K.txt(578,Y(HEAD)+15,HEAD+" psig",{a:"start"});
+ s+=K.lbl(578,Math.min(Y(SUC)-34,Math.max(Y(HEAD)+48,Y(p)+5)),"CYLINDER "+p,{a:"start",size:15});
+ return s+K.tag(214,40,open===1?"SUCTION REED OPEN":open===2?"DISCHARGE REED OPEN":"BOTH SHUT",{fill:open===1?C6.SUC:open===2?C6.DIS:"#59636a"})};
+const STK=[[1,"1"],[1.25,"1-1/4"],[1.375,"1-3/8"],[1.4375,"1-7/16"],[1.5625,"1-9/16"]];
+const sizer=st=>{const n=st.n,[k,t]=STK[st.s],c=C6.cfm(n,k),m=C6.MODELS.find(x=>x[3]===n&&x[4]===t);
+ return C6.wrap(C6.end(n,190,262,0.98,{t:1}))+K.lbl(190,30,n+" CYLINDERS")+K.txt(190,50,n/2+(n>2?" heads, two cylinders under each":" head, two cylinders under it"))
+ +K.lbl(530,90,K.f1(c)+" CFM",{size:40})+K.txt(530,118,"at 1750 rpm")+K.txt(530,166,`${n} × 0.785 × 2² × ${k} × 1750 ÷ 1728`)+`<rect x="390" y="196" width="280" height="74" rx="10" fill="var(--panel)" stroke="var(--panel-edge)"/>`+K.lbl(530,226,m?m[0].replace(" / "," OR "):"NO 06D WITH THIS STROKE",{size:m?17:14})+K.txt(530,250,m?m[1]+" hp":"in the service guide's table")};
+const ratio=st=>{const r=(st.h+14.7)/(st.s+14.7),f=C6.ve(r)*100;return K.chart({x:80,y:46,w:390,h:254,X:[1,16],Y:[20,100],xt:[2,4,6,8,10,12,14,16],xf:v=>v,yt:[20,40,60,80,100],yf:v=>v+"%",title:"NEW GAS PER STROKE (TYPICAL)",xl:"compression ratio",series:[{f:x=>C6.ve(x)*100,c:"#c06a2a",w:3}],dots:[{x:Math.min(16,r),y:C6.ve(Math.min(16,r))*100,c:"#2f6fd6",r:8}]})
+ +K.lbl(596,96,K.f1(r)+" : 1",{size:36})+K.txt(596,122,"compression ratio")+K.txt(596,168,`(${st.h} + 14.7) ÷ (${st.s} + 14.7)`)+K.lbl(596,226,K.f0(f)+"%",{size:30})+K.txt(596,250,"of each stroke is new gas")};
+const heat=st=>{const R=C6.run({Te:st.t,Tc:st.c,sh:st.h}),t=R.T2,bad=t>275,Y=v=>330-(v-60)*.95,lv=Math.min(345,t);
+ let s=zoom(0,20,470,300,"40 -4 640 384",C6.cut({th:1.4,CR:Math.min(12,R.CR)}));
+ s+=`<rect x="520" y="${Y(345)}" width="26" height="${Y(60)-Y(345)}" rx="13" fill="#eef1f3" stroke="#7a848a" stroke-width="1.500"/><circle cx="533" cy="${Y(60)+10}" r="21" fill="${bad?"#d0312d":"#c0562a"}" stroke="#7a848a" stroke-width="1.500"/><rect x="527" y="${Y(lv)}" width="14" height="${Y(60)-Y(lv)+6}" fill="${bad?"#d0312d":"#c0562a"}"/>`;
+ [100,150,200,250,300].forEach(v=>{s+=`<path d="M548 ${Y(v)}h7" stroke="var(--muted)"/>`+K.txt(560,Y(v)+5,v+"°",{a:"start"})});
+ s+=`<path d="M514 ${Y(275)}h92" stroke="#d0312d" stroke-width="3"/>`+K.lbl(612,Y(275)+5,"LIMIT 275°F",{a:"start",size:13,fill:"var(--bad-t)"})+K.lbl(612,Y(150),K.f0(t)+"°F",{a:"start",size:28,fill:bad?"var(--bad-t)":null});
+ return s+K.txt(235,346,`compression ratio ${K.f1(R.CR)} : 1, R-404A (typical model)`)};
 const steps=[
- {t:"One sealed case, one shaft",body:`<p>The 06D is a <b>semi-hermetic reciprocating</b> compressor. The electric motor and the compressor sit in one cast iron case on <b>one shaft</b>, so there is no shaft seal to leak.</p><p><b>Semi</b>-hermetic means the case is bolted, not welded. You can take the heads, valve plates and the oil pump off in the field.</p><p>Left to right: motor, crankshaft with pistons above it and oil below it, then the oil pump on the far end.</p>`,
-  draw:()=>C6.cut({th:0.9,gas:false,flow:false,labels:[["MOTOR",150,296,40,354,"start"],["CRANKSHAFT",455,240,300,354],["PISTONS",400,150,300,60,"end"],["VALVE PLATE",566,91,600,64,"start"],["OIL SUMP",520,326,606,354],["OIL PUMP",630,236,640,160]]})},
- {t:"The gas path",body:`<p>Cool suction gas comes in at the <b>motor end</b>. It flows over the motor windings and carries their heat away, then goes up to the cylinder head.</p><p>The pistons pull it through the valve plate, squeeze it, and push it out the <b>discharge</b> valve as hot, high pressure gas.</p><p>The motor depends on that gas for cooling. Low gas flow or very warm return gas means a hot motor.</p>`,
-  draw:()=>C6.cut({th:1.4,labels:[["SUCTION IN",122,60,50,40,"start"],["GAS COOLS THE MOTOR",230,200,230,356],["DISCHARGE OUT",530,15,640,50]]})},
- {t:"One turn of the crank",body:`<p>Drag the slider to turn the crank by hand. Each turn has four events:</p><ol><li><b>Re-expansion.</b> The piston starts down. Gas trapped above it expands. Both valves are shut.</li><li><b>Suction.</b> Cylinder pressure drops below suction pressure and the suction reed opens.</li><li><b>Compression.</b> The piston comes up. Both valves are shut.</li><li><b>Discharge.</b> Cylinder pressure passes head pressure and the discharge reed opens.</li></ol>`,
-  init:{th:40},ctl:{html:`<div class="row"><label for="ls_th">Crank angle</label><output id="lso_th">40°</output><input type="range" id="ls_th" min="0" max="360" step="5" value="40"></div>`,input:(t,s)=>{s.th=+t.value;document.getElementById("lso_th").textContent=t.value+"°"}},
-  draw:st=>{const th=st.th*Math.PI/180,P=C6.pv(th,4);return zoom(0,0,330,380,"338 0 124 276",C6.cut({th,CR:4}))+C6.card(400,60,280,220,4,th)+K.tag(540,30,P.ph==="reexp"?"1 RE-EXPANSION":P.ph==="suction"?"2 SUCTION":P.ph==="comp"?"3 COMPRESSION":"4 DISCHARGE",{fill:C6.mix(P.f)})+K.txt(540,352,"the dot is the left cylinder")}},
- {t:"Reed valves",body:`<p>The valves are thin spring steel <b>reeds</b>. Nothing opens them but the gas: each one lifts when the pressure under it is higher than the pressure on top.</p><ul><li>The <b>suction reed</b> sits under the valve plate and bends down into the cylinder.</li><li>The <b>discharge reed</b> sits on top of the plate, under a curved <b>stop</b> that limits how far it lifts.</li></ul><p>Liquid refrigerant or oil doesn't compress. A slug of it slams the reeds and breaks them.</p>`,
-  draw:()=>zoom(10,40,340,290,"352 36 96 82",C6.cut({th:1.6,CR:4}))+zoom(370,40,340,290,"352 36 96 82",C6.cut({th:5.9,CR:4}))+K.tag(180,30,"SUCTION REED OPEN",{fill:C6.SUC})+K.tag(540,30,"DISCHARGE REED OPEN",{fill:C6.DIS})+K.txt(180,356,"piston going down")+K.txt(540,356,"piston near the top")},
- {t:"Displacement",body:`<p><b>Displacement</b> is the volume the pistons sweep each minute, in cubic feet per minute (cfm). It depends only on the hardware: number of cylinders, bore, stroke and speed.</p><p>Every 06D has a <b>2 in. bore</b> and runs about 1750 rpm. Carlyle changes the stroke and the number of cylinders to get sizes from 8 to about 41 cfm. The two digits in the model number are the cfm: an 06DR<b>316</b> is 15.9 cfm.</p>`,
-  math:`<p>cfm = cylinders × 0.785 × bore² × stroke × rpm ÷ 1728</p><p>06DR316: 4 × 0.785 × 2² × 1.25 × 1750 ÷ 1728 = <b>15.9 cfm</b></p>`,
-  draw:()=>C6.wrap(C6.end(2,120,250,0.8)+C6.end(4,350,250,0.8)+C6.end(6,596,250,0.74))+K.lbl(130,40,"2 CYLINDERS")+K.txt(130,60,"one head, 8 to 9 cfm")+K.lbl(360,40,"4 CYLINDERS")+K.txt(360,60,"two heads, 13 to 20 cfm")+K.lbl(590,40,"6 CYLINDERS")+K.txt(590,60,"three heads, 24 to 41 cfm")+K.txt(360,362,"looking at the end of the crankshaft")},
- {t:"Clearance and compression ratio",body:`<p>The piston can't touch the valve plate, so a little gas is always left at the top: the <b>clearance volume</b>. That gas has to re-expand before any new gas can come in.</p><p><b>Compression ratio</b> = absolute head pressure ÷ absolute suction pressure. The higher the ratio, the more of the stroke is wasted on re-expansion, and the less gas the compressor moves.</p><p>That's why a low temperature compressor needs far more displacement per ton than an air conditioning one.</p>`,
-  math:`<p>Compression ratio = (head psig + 14.7) ÷ (suction psig + 14.7)</p><p>R-404A at 16 psig suction and 252 psig head: 266.7 ÷ 30.7 = <b>8.7 : 1</b></p>`,
-  draw:()=>K.chart({x:90,y:40,w:540,h:270,X:[1,14],Y:[40,100],xt:[2,4,6,8,10,12,14],xf:v=>v+":1",yt:[40,60,80,100],yf:v=>v+"%",title:"HOW FULL THE CYLINDER GETS WITH FRESH GAS (TYPICAL RECIPROCATING)",xl:"compression ratio",yl:"cylinder fill",
-   series:[{f:x=>C6.ve(x)*100,c:"#c06a2a"}],dots:[{x:3.2,y:C6.ve(3.2)*100,c:"#2f6fd6",lbl:"air conditioning"},{x:8.7,y:C6.ve(8.7)*100,c:"#2f6fd6",lbl:"low temp freezer",dy:-14}]})},
- {t:"What kills it: heat",body:`<p>Two things raise the discharge temperature: a <b>high compression ratio</b> and <b>warm suction gas</b>. On a suction-cooled compressor the gas also picks up the motor's heat before it is compressed.</p><p>Carlyle's limit is <b>275°F</b> at the discharge service valve (250°F is the target with HFC refrigerants and POE oil). Above that the oil breaks down and the valves carbon up.</p><p>Limits on starts matter too: no more than <b>12 starts an hour</b>, and at least 5 minutes of running each time.</p>`,
-  draw:()=>K.chart({x:90,y:40,w:540,h:270,X:[-40,40],Y:[100,340],xt:[-40,-20,0,20,40],xf:v=>v+"°F",yt:[100,150,200,250,300],yf:v=>v+"°",title:"DISCHARGE TEMPERATURE, R-404A, 120°F CONDENSING (MODEL)",xl:"saturated suction temperature",yl:"discharge °F",bands:[{y0:275,y1:340,c:"#d0312d"}],
-   series:[{f:x=>C6.run({Te:x,Tc:120,sh:20}).T2,c:"#2f6fd6",lbl:"20°F superheat",lblAt:30,dy:22},{f:x=>C6.run({Te:x,Tc:120,sh:80}).T2,c:"#c0392b",lbl:"80°F superheat",lblAt:30,dy:-10}]})+K.lbl(622,80,"OVER 275°F: OIL BREAKS DOWN",{a:"end",fill:"#d0312d"})}];
+ {t:"One sealed case, one shaft",init:{k:null},tap:(k,st)=>{st.k=st.k===k?null:k},body:`<p>The 06D is a <b>semi-hermetic reciprocating</b> compressor. The motor and the compressor share one shaft inside one cast iron case, so there is no shaft seal to leak.</p><p><b>Semi</b>-hermetic means the case is bolted, not welded. The heads, valve plates and oil pump come off in the field.</p><p>Tap anything on the drawing to see its name.</p>`,draw:parts},
+ {t:"The gas path",init:{th:80},play:["th",6,70],ctl:K.ctl(["th","Crank angle",0,360,2,v=>v+"°"]),body:`<p>Press Run and follow the dashes.</p><ol><li>Cool suction gas comes in at the <b>motor end</b> and flows over the windings. That's what cools the motor.</li><li>It rises through the valve plate into the suction side of the head, then down into the cylinders.</li><li>The pistons push it back up into the discharge side, and it leaves through the <b>discharge valve</b> on the body.</li></ol><p>Less gas, or warmer gas, means a hotter motor.</p>`,
+  draw:st=>C6.cut({th:st.th*RAD,labels:[["SUCTION IN",122,58,40,30,"start"],["COOLS THE MOTOR",230,200,220,356],["DISCHARGE OUT",598,24,630,56,"start"]]})},
+ {t:"One turn of the crank",init:{th:40},play:["th",6,90],ctl:K.ctl(["th","Crank angle",0,360,5,v=>v+"°"]),body:`<p>Turn the crank. Every turn has four events:</p><ol><li><b>Re-expansion.</b> The piston starts down. Gas left above it expands. Both valves are shut.</li><li><b>Suction.</b> Cylinder pressure falls below suction pressure and the suction reed opens.</li><li><b>Compression.</b> The piston comes up. Both valves are shut.</li><li><b>Discharge.</b> Cylinder pressure passes head pressure and the discharge reed opens.</li></ol>`,
+  draw:st=>{const th=st.th*RAD,P=C6.pv(th,4);return zoom(0,10,330,366,"332 12 136 260",C6.cut({th,CR:4}))+C6.card(392,70,256,210,4,th)+K.tag(520,38,{reexp:"1 RE-EXPANSION",suction:"2 SUCTION",comp:"3 COMPRESSION",disch:"4 DISCHARGE"}[P.ph],{fill:C6.mix(P.f)})+K.txt(520,340,"the dot is the left cylinder")}},
+ {t:"Reed valves",init:{p:120},ctl:K.ctl(["p","Pressure in the cylinder",0,280,5,v=>v+" psig"]),body:`<p>The valves are thin spring steel <b>reeds</b>. Nothing opens them but the gas. Drag the cylinder pressure and watch.</p><ul><li>The <b>suction reed</b> hangs under the valve plate. It opens when the cylinder drops below suction pressure.</li><li>The <b>discharge reed</b> lies on top, under a curved stop. It opens when the cylinder climbs above head pressure.</li></ul><p>Liquid doesn't compress. A slug of it slams the reeds and breaks them.</p>`,draw:st=>reeds(st.p)},
+ {t:"Displacement",init:{n:4,s:1},ctl:K.ctl(["n","Cylinders",2,6,2,v=>v+" cyl"],["s","Stroke",0,4,1,v=>STK[v][1]+" in."]),body:`<p><b>Displacement</b> is the volume the pistons sweep in a minute (cfm, cubic feet per minute). It depends only on the hardware: cylinders, bore, stroke and speed.</p><p>The last two digits of the model are the cfm: an 06DR3<b>16</b> sweeps 15.9 cfm. Build that one, then the 06DR820.</p>`,
+  math:`<p>cfm = cylinders × 0.785 × bore² × stroke × rpm ÷ 1728, with bore and stroke in inches. Bore is 2 in. on the current 06D models.</p>`,draw:sizer},
+ {t:"Compression ratio",init:{s:16,h:252},ctl:K.ctl(["s","Suction",-5,80,1,v=>v+" psig"],["h","Head pressure",100,400,2,v=>v+" psig"]),body:`<p>The piston can't touch the valve plate, so a little gas always stays at the top: the <b>clearance volume</b>. It has to expand again before any new gas fits.</p><p><b>Compression ratio</b> is absolute head pressure over absolute suction pressure. The higher it is, the more of the stroke is wasted.</p><p>Drop the suction, or raise the head pressure, and watch how much new gas is left.</p>`,
+  math:`<p>Compression ratio = (head psig + 14.7) ÷ (suction psig + 14.7)</p>`,draw:ratio},
+ {t:"What kills it: heat",init:{t:-20,c:105,h:30},ctl:K.ctl(["t","Saturated suction",-40,40,2,v=>v+"°F"],["c","Condensing",80,130,1,v=>v+"°F"],["h","Superheat at the compressor",10,80,2,v=>v+"°F"]),body:`<p>Two things raise the discharge temperature: a <b>high compression ratio</b> and <b>warm suction gas</b>.</p><p>Carlyle's limit is <b>275°F</b> at the discharge service valve, and 250°F is the target with HFC refrigerants and POE oil. Above that the oil breaks down and carbon builds up on the valves.</p><p>Starting is hard on it too: no more than <b>12 starts an hour</b>, and at least 5 minutes of running each time.</p>`,draw:heat}];
 const see=K.see({init:{te:-20,tc:105,sh:40},sliders:[["te","Saturated suction temp",-35,40,1,v=>v+"°F"],["tc","Saturated condensing temp",80,130,1,v=>v+"°F"],["sh","Superheat at the compressor",10,80,1,v=>v+"°F"]],
- model:run,draw:(R)=>C6.cut({th:1.5,CR:Math.min(12,R.CR)})+K.tag(250,24,"06DR316, R-404A, 15.9 CFM"),
- reads:R=>[["Suction",K.f0(R.psig)+" psig"],["Head",K.f0(R.pdig)+" psig"],["Compression ratio",K.f1(R.CR)+" : 1",R.CR>10],["Cylinder fill",K.f0(R.ve*100)+"%"],["Gas actually moved",K.f1(R.act)+" of 15.9 cfm"],["Capacity",K.f0(R.cap/100)*100+" Btu/h"],["Power",K.f1(R.W/1000)+" kW"],["Motor heat into the gas","+"+K.f0(R.dTm)+"°F"],["Discharge temp",K.f0(R.T2)+"°F",R.T2>275]],
- note:R=>(R.T2>275?"Over the 275°F limit. The oil is breaking down.":R.CR>10?"A very high ratio: little gas moves, and what does move runs hot.":R.CR<3.5?"An easy, low ratio: the cylinders fill well and capacity is high.":"A normal low temperature condition.")+" Cylinder fill, capacity, power and discharge temperature come from a typical model, not Carlyle rating data.",
+ model:run,draw:R=>C6.cut({th:1.5,CR:Math.min(12,R.CR)})+K.tag(122,34,K.f0(R.psig)+" PSIG",{fill:C6.SUC})+K.tag(640,40,K.f0(R.pdig)+" PSIG",{fill:C6.DIS})+K.tag(640,74,K.f0(R.T2)+"°F",{fill:R.T2>275?"var(--bad)":C6.DIS})+K.txt(230,84,"06DR316, R-404A, 15.9 cfm"),
+ reads:R=>[["Compression ratio",K.f1(R.CR)+" : 1",R.CR>10],["New gas per stroke",K.f0(R.ve*100)+"%"],["Gas actually moved",K.f1(R.act)+" of 15.9 cfm"],["Capacity",K.f0(R.cap/100)*100+" Btu/h"],["Power",K.f1(R.W/1000)+" kW"],["Discharge temp",K.f0(R.T2)+"°F",R.T2>275]],
+ note:R=>(R.T2>275?"Over the 275°F limit. The oil is breaking down.":R.CR>10?"A very high ratio: little gas moves, and what does move runs hot.":R.CR<3.5?"An easy, low ratio: the cylinders fill well and capacity is high.":"A normal low temperature condition.")+" Capacity, power and temperatures come from a typical model, not Carlyle rating data.",
  log:[["SST",(R,S)=>S.te],["SCT",(R,S)=>S.tc],["Ratio",R=>K.f1(R.CR)],["Btu/h",R=>K.f0(R.cap/100)*100],["Disch",R=>K.f0(R.T2)]]});
+const gauges=(s,h)=>C6.wrap(C6.dial(200,150,96,"#2f6fd6",s+14.7,{max:120,step:30,t:"SUCTION",fs:15,tx:200,ty:300,a:"middle"})+C6.dial(500,150,96,"#c5341f",h+14.7,{max:500,step:100,sub:5,t:"DISCHARGE",vac:false,fs:15,tx:500,ty:300,a:"middle"}));
+const box=(k,w=56,h=48)=>{const p=C6.part(k);return [k,p[1].toLowerCase(),p[2]-w/2,p[3]-h/2,w,h]};
 const tasks=[
- K.goal({t:"Same compressor, two jobs",intro:"Hold condensing at <b>105°F</b>. Log a reading at <b>30°F</b> suction (a cooler) and another at <b>-20°F</b> (a freezer).",check:(S,R,L)=>{const a=L.some(l=>l.S.te===30&&l.S.tc===105),b=L.some(l=>l.S.te===-20&&l.S.tc===105);return a&&b?true:`Still need: ${a?"":"30°F "}${b?"":"-20°F"} at 105°F condensing.`},
+ K.tap({t:"Find the parts",intro:"Tap the part each line describes.",vb:"40 -8 640 388",draw:()=>C6.cut({th:0.9,gas:false,flow:false}),
+  spots:[box("sucv",80,60),box("stator",150,40),box("rotor",150,60),box("crank",130,36),["piston","piston",372,118,56,48],["dreed","discharge valve and stop",402,62,34,24],["plate","valve plate",440,84,130,14],box("disv",60,56),box("glass",40,40),["pickup","oil pickup screen",518,312,46,26],box("pump",60,90),box("heater",90,18)],
+  asks:[["Gas from the evaporator comes in here","sucv","the suction service valve, at the motor end. The gas cools the motor on its way through."],["It turns the shaft, and there is no belt or coupling","rotor","the rotor sits right on the crankshaft."],["It opens when cylinder pressure climbs above head pressure","dreed","the discharge reed, with its curved stop above it."],["Unbolt the head and lift this off to change the valves","plate","the valve plate. The discharge valves come with it."],["Oil is drawn in through its screen","pickup","the pickup screen in the sump."],["It pushes oil down the drilled shaft","pump","the oil pump, built into the pump end bearing head."],["It keeps refrigerant out of the oil while the compressor is off","heater","the crankcase heater, on only while it's off."],["Never start it with this one shut","disv","the discharge service valve. The gas would have nowhere to go."]]}),
+ K.drill({t:"Work out the ratio",intro:"Read both gauges and work out the compression ratio to one decimal. Gauges read 0 at atmospheric pressure, so add 14.7 to each.",make:()=>{const s=K.pick([5,10,15,20,30,40,60]),h=K.pick([125,150,175,200,225,250,275,300]),r=(h+14.7)/(s+14.7);return {q:"Compression ratio?",unit:": 1",ans:r,tol:.25,draw:gauges(s,h),vb:"60 20 600 300",why:`(${h} + 14.7) ÷ (${s} + 14.7) = ${K.f1(h+14.7)} ÷ ${K.f1(s+14.7)} = <b>${K.f1(r)} : 1</b>.`}}}),
+ K.goal({t:"Same compressor, two jobs",intro:"Hold condensing at <b>105°F</b>. Log a reading at <b>30°F</b> suction (a cooler) and another at <b>-20°F</b> (a freezer).",sol:[{te:30},{te:-20}],check:(S,R,L)=>{const a=L.some(l=>l.S.te===30&&l.S.tc===105),b=L.some(l=>l.S.te===-20&&l.S.tc===105);return a&&b?true:`Still need: ${a?"":"30°F "}${b?"":"-20°F"} at 105°F condensing.`},
   ok:()=>{const g=t=>K.LOG.filter(l=>l.S.te===t&&l.S.tc===105).pop().R;const a=g(30),b=g(-20);return `Same 15.9 cfm of pistons: ${K.f0(a.cap/100)*100} Btu/h at ${K.f1(a.CR)}:1, but only ${K.f0(b.cap/100)*100} Btu/h at ${K.f1(b.CR)}:1. Thinner suction gas and more re-expansion.`}}),
  K.goal({t:"Cook it",intro:"Find a condition where the discharge temperature goes <b>over 275°F</b>.",check:(S,R)=>R.T2>275?true:`${K.f0(R.T2)}°F so far. Raise the ratio and the superheat.`,ok:(S,R)=>`${K.f0(R.T2)}°F at ${K.f1(R.CR)}:1 with ${S.sh}°F of superheat. On a real job: clean the condenser, fix the low suction, insulate the suction line, or add head cooling fans.`}),
- K.caseTask({t:"Service call: the walk-in freezer won't pull down",intro:"06DR316 on R-404A. The box sits at 15°F. The compressor runs all the time and the amp draw is low.",state:{},model:()=>({psig:38,pdig:205,T2:262}),draw:()=>C6.cut({th:2.2,CR:4})+K.tag(250,24,"RUNS NONSTOP, LOW AMPS"),
-  reads:R=>[["Suction",R.psig+" psig",true],["Head",R.pdig+" psig"],["Discharge temp",R.T2+"°F"],["Sight glass (liquid line)","Clear, full"],["Oil level","1/2 glass"]],
-  actions:[["Front-seat the suction valve and run it",()=>"The low side only pulls down to 9 psig and will not go lower."],["Stop it and watch the gauges",()=>"The low side climbs fast and the head falls: the two sides equalize through the compressor in under a minute."]],
-  causes:[["chg","Low refrigerant charge"],["valve","Broken valves or a leaking valve plate"],["cond","Dirty condenser"],["txv","Expansion valve underfeeding"]],ans:"valve",
-  why:"High suction with low head and low amps means the compressor isn't pumping. It can't pull its own crankcase into a vacuum and it leaks back when stopped. Pull the heads and look at the valve plates, then find out what broke them (usually liquid floodback).",hint:"Low charge and an underfeeding valve both give LOW suction. Here suction is high and head is low."})];
+ C6.callTask("cond",{t:"Service call: freezer alarm"})];
 window.LESSON={id:"comp-how",sec:"Carlyle 06D",secHref:"/carlyle-06d/",title:"How the 06D works",lead:"Motor and pistons in one bolted case: follow the gas, turn the crank by hand, and see why a high compression ratio costs capacity and adds heat.",
- steps,see,tryIntro:"Two in See it, then a service call.",tasks,
- job:K.job({read:["Suction and discharge pressure at the service valve ports.","Discharge line temperature about 6 in. from the service valve.","Suction line temperature at the compressor (for superheat).","Amps on each leg, compared to the nameplate RLA.","Oil level in the sight glass."],
-  table:[["Reading","Normal","Act when"],["Discharge temperature","Under 250°F","Over 275°F"],["Superheat at the compressor","Enough to keep liquid out, not so much it runs hot","Under 10°F or over about 40°F on low temp"],["Starts","Fewer than 12 an hour","Short cycling"],["Oil level","1/4 to 3/4 glass","Out of sight or foaming"]],
-  steps:["Work out the compression ratio from the two gauges (add 14.7 to each).","Compare it with what the system should run at design. A high ratio points at a dirty condenser or a starved evaporator.","Check discharge temperature against the 275°F limit.","If capacity is low with high suction and low head, test the valves (see the valve plate lesson)."],stepsT:"A quick health check",
+ steps,see,tryIntro:"Name the parts, read gauges, two jobs in See it, then a service call.",tasks,
+ job:K.job({read:["Suction and discharge pressure at the service valve ports.","Discharge line temperature about 6 in. from the service valve.","Suction line temperature at the compressor (for superheat).","Amps on each leg, compared to the nameplate.","Oil level in the sight glass."],
+  table:[["Reading","Normal","Act when"],["Discharge temperature","Under 250°F","Over 275°F"],["Superheat at the compressor","Enough to keep liquid out, not so much that it runs hot","Under 10°F, or over about 40°F on low temp"],["Starts","Fewer than 12 an hour","Short cycling"],["Oil level","1/4 to 3/4 glass","Out of sight or foaming"]],
+  steps:["Work out the compression ratio from the two gauges (add 14.7 to each).","Compare it with what the system should run at. A high ratio points at a dirty condenser or a starved evaporator.","Check discharge temperature against the 275°F limit.","If capacity is low with high suction and low head, test the valves (see the valve plate lesson)."],stepsT:"A quick health check",
   safety:["Never run the compressor with the discharge service valve front-seated.","Lock out power before opening the terminal box.","Discharge lines are hot enough to burn."],
   mistakes:["Using gauge pressures for the ratio. It has to be absolute.","Blaming the compressor for low capacity when the ratio is simply too high.","Ignoring a hot discharge line because the pressures look fine."]}),
  sources:SRC};
