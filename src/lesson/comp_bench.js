@@ -4,7 +4,7 @@ C6.dial=(cx,cy,R,col,P,o={})=>{const mx=o.max||120,mn=o.vac===false?0:-15,st=o.s
  let s=`<circle cx="${cx+2}" cy="${cy+5}" r="${R+6}" fill="#000" opacity=".22"/><rect x="${cx-7}" y="${cy+R}" width="14" height="17" rx="2" fill="url(#c6brz)"/><circle cx="${cx}" cy="${cy}" r="${R+6}" fill="${col}" stroke="#15191c" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#fbfbf8" stroke="#59636a"/>`;
  if(mn<0)s+=`<path d="M${pt(ang(mn),R-3)}A${R-3} ${R-3} 0 0 1 ${pt(ang(0),R-3)}" stroke="#2f9e5b" stroke-width="4" fill="none"/>`;
  const tick=(p,maj,t)=>{const a=ang(p),r=R-19;s+=`<path d="M${pt(a,R-3)}L${pt(a,R-(maj?11:7))}" stroke="#15191c" stroke-width="${maj?1.600:.9}"/>`+(maj?`<text x="${(cx+r*Math.sin(a)).toFixed(1)}" y="${(cy-r*Math.cos(a)+3.8).toFixed(1)}" class="lsGn" style="font-size:${o.fs||11}px;text-anchor:middle">${t??Math.round(p)}</text>`:"")};
- if(mn<0)tick(-15,true,30);const sub=o.sub||3;for(let i=0;i*st/sub<=mx+.1;i++)tick(i*st/sub,i%sub===0);
+ if(mn<0)tick(-15,R>34,30);const sub=o.sub||3;for(let i=0;i*st/sub<=mx+.1;i++)tick(i*st/sub,i%sub===0);
  const a=ang(g);s+=`<path d="M${pt(a+Math.PI,9)}L${pt(a,R-9)}" stroke="#c0281c" stroke-width="2.800" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="4.500" fill="#2b3338"/>`;
  if(o.t)s+=K.lbl(o.tx??cx+15,o.ty??cy+R+19,o.t,{a:o.a||"start",size:14,halo:1});return s};
 C6.hose3=(d,col)=>`<path d="${d}" stroke="#0c0e10" stroke-width="10" fill="none" stroke-linecap="round" opacity=".9"/><path d="${d}" stroke="${col}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".45" transform="translate(-1.300 -1.300)"/>`;

@@ -66,7 +66,9 @@ C6.callTask=(f,o={})=>{const c=C6.callOf(f);return {t:o.t||"Service call",intro:
   groups:S=>[...C6.G1(S,{pull:1,heater:false}),["Go and look at",Object.entries(C6.LOOK).map(([k,x])=>["L"+k,x[0],{on:!!S.looked[k]}])]],
   act:(k,S)=>{if(k[0]==="L"&&C6.LOOK[k.slice(1)]){const j=k.slice(1);S.looked[j]=1;S.ev[j]=1;S.seen[j]=C6.LOOK[j][1](S);return}C6.act(k,S)},
   after:S=>{const T=Object.entries(S.seen).reverse(),nm=k=>C6.MEAS[k]?C6.MEAS[k].n:C6.LOOK[k][0],pd=S.pdR,h=(pd?`<p class="c6It"><b>Pump-down test.</b> Pulled down to ${CS.psi(pd.low)}. After the stop: ${K.f0(pd.first)} psi lost in the first 30 seconds, ${K.f1(pd.rate)} psi in the next minute.</p>`:"")+T.map(([k,t])=>`<p class="c6It"><b>${nm(k)}.</b> ${t}</p>`).join("");if(h&&h!==got){got=h;q(".c6Fd").innerHTML=h}}});
- R.mount(q(".c6Bn"));this.api=R.run.api;
+ R.mount(q(".c6Bn"));const A=this.api=R.run.api;
+ /* the site's own test plays a call: numbers are seconds, "L.." is a look, the rest is a tap or a button */
+ this.play=l=>{A.S.spd=0;l.forEach(x=>typeof x==="number"?CS.step(A.S,x):x[0]==="L"?R.run.act(x,A.S):C6.MEAS[x]?C6.tapped(x,A.S):C6.act(x,A.S));A.upd()};
  const Sx=()=>R.run.api.S,miss=()=>c.need.find(([ks])=>!ks.some(k=>Sx().ev[k]));
  q(".c6Ck").addEventListener("click",()=>{const v=q(".c6Pk").value,r=q(".c6Rs"),m=miss();if(!v){r.innerHTML=`<p class="lsRes mid">Pick a cause first.</p>`;return}
   if(v!==f){r.innerHTML=`<p class="lsRes no">Your readings don't show that. ${m?m[1]:"Go through what you've found once more."}</p>`;return}

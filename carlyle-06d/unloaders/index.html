@@ -1463,12 +1463,15 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
  const all=[...svg.querySelectorAll("*")],geo=[];
  all.forEach((e,i)=>{if(e instanceof SVGGeometryElement&&!e.closest("defs,clipPath,mask,marker,pattern,symbol")){const r=e.getBoundingClientRect();if(r.width>4&&r.height>4)geo.push([i,e,r])}});
  const seeThrough=e=>{for(let n=e;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(+cs.opacity<0.6||cs.visibility==="hidden"||cs.display==="none")return true}return false};
+ /* a shape that is cut off by a clip path (oil in a round glass) isn't behind words outside the cut */
+ const cutOff=(e,x,y)=>{for(let n=e;n&&n!==svg;n=n.parentNode){const u=(getComputedStyle(n).clipPath||"").match(/url\(["']?#([^"')]+)/),c=u&&document.getElementById(u[1]);if(!c)continue;const p=new DOMPoint(x,y).matrixTransform(n.getScreenCTM().inverse());
+  if(![...c.children].some(k=>{if(!k.isPointInFill)return true;const m=k.transform.baseVal.consolidate();return k.isPointInFill(m?p.matrixTransform(m.matrix.inverse()):p)}))return true}return false};
  all.forEach((t,i)=>{if(t.tagName!=="text"||t.closest("defs"))return;const r=t.getBoundingClientRect();if(!r.width)return;const cx=r.left+r.width/2,cy=r.top+r.height/2;
   if(t.dataset.lg0!==undefined)t.style.fill=t.dataset.lg0;
   if(t.classList.contains("lsHalo")){const h=rgb(getComputedStyle(t).fill);if(h)t.style.stroke=L(h)<.3?"#fdfcf8":"#14181a";return}
   let bl=page;for(let k=geo.length-1;k>=0;k--){const [gi,e,gr]=geo[k];if(gi>i||cx<gr.left||cx>gr.right||cy<gr.top||cy>gr.bottom)continue;
    const cs=getComputedStyle(e);if(cs.fill==="none"||+cs.fillOpacity<0.6)continue;let hit=false;try{hit=e.isPointInFill(new DOMPoint(cx,cy).matrixTransform(e.getScreenCTM().inverse()))}catch(_){}
-   if(!hit||seeThrough(e))continue;const u=cs.fill.match(/url\(["']?#([^"')]+)/);const l=u?grad(u[1]):lum(cs.fill);if(l==null)continue;bl=l;break}
+   if(!hit||seeThrough(e)||cutOff(e,cx,cy))continue;const u=cs.fill.match(/url\(["']?#([^"')]+)/);const l=u?grad(u[1]):lum(cs.fill);if(l==null)continue;bl=l;break}
   if(bl==null)return;const tc=rgb(getComputedStyle(t).fill);if(!tc)return;
   if(ct(L(tc),bl)<4.5){if(t.dataset.lg0===undefined)t.dataset.lg0=t.style.fill||"";t.style.fill=mv(tc,bl)}})}catch(_){}})};
 window.KLEG=K.legible;
@@ -1533,12 +1536,18 @@ K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S
   if(e.target.id==="seeReset"){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init);upd()}});
  upd();renderLog()}});
 /* See it as a job you work on while time passes. run: {vb, init(start)=>S, step(S,dt): dt in the lesson's own time unit, draw(S), reads(S), note(S), groups(S)=>[[heading, [[key,label,{on,off,blue}], ...]], ...], act(key,S), tap(key,S), sliders:[slider rows, bound to S[key]], set(key,S): after a slider moved, speeds:[[label, time units per real second], ...], every: least ms between two drawings}
- S.spd = index into speeds. The state is kept in K.SEE, so goals can check it. Presses are caught on the drawing itself and buttons are only rebuilt when they change, so nothing is lost while it redraws. */
+ S.spd = index into speeds. The state is kept in K.SEE, so goals can check it. Presses are caught on the drawing itself and a button stays the same element while its words change, so nothing is lost while it redraws. */
+/* Puts new HTML in an element but keeps every button and heading that is still there, so a press that has started isn't lost and the keyboard stays on the button. Buttons are matched by their key, groups by their heading. */
+K.morph=(el,html)=>{const t=document.createElement("div");t.innerHTML=html;const key=n=>n.nodeType!==1?"":n.dataset.run||n.dataset.act||(n.classList.contains("group")&&n.querySelector("h3")?n.querySelector("h3").textContent:"");
+ const go=(a,b)=>{const left=[...a.childNodes],next=[...b.childNodes],keep=next.map(n=>{const j=left.findIndex(o=>o.nodeName===n.nodeName&&key(o)===key(n));return j<0?null:left.splice(j,1)[0]});left.forEach(o=>o.remove());
+  next.forEach((n,i)=>{const o=keep[i],at=a.childNodes[i]||null;if(!o){a.insertBefore(n,at);return}if(at!==o)a.insertBefore(o,at);if(n.nodeType!==1){if(o.data!==n.data)o.data=n.data;return}
+   [...o.attributes].forEach(x=>{if(!n.hasAttribute(x.name))o.removeAttribute(x.name)});[...n.attributes].forEach(x=>{if(o.getAttribute(x.name)!==x.value)o.setAttribute(x.name,x.value)});go(o,n)})};
+ go(el,t)};
 K.run=run=>({run,mount(el){let S;const N=run.pre||"",q=id=>document.getElementById(N+id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;if(N)return;K.SEE=S;K.R=S;K.LOG=[]};if(N)fresh();else{fresh(K.START);K.START=null;window.__see=()=>S}
  el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${run.tap?" lsTap":""}"><svg id="${N}seeSvg" viewBox="${run.vb||"0 0 720 420"}" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="${N}seeReads"></div></div>
  <div class="lsSide"><p class="note runN" id="${N}seeNote" aria-live="polite"></p>${run.sliders?`<div class="group runS"><h3>${run.sliderT||"Change it"}</h3>${run.sliders.map(r=>K.ctlRow(r,N+"rn")).join("")}</div>`:""}<div class="runG" id="${N}runG"></div><div class="group"><h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div><div class="btns"><button type="button" class="btn" id="${N}seeReset">Start over</button></div></div></div></div>`;
  let last="",lastR="",lastN="",seen=0;const upd=()=>{seen=performance.now();K.paint(q("seeSvg"),run.draw(S));(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=f?f(S[k]):S[k];if(o.textContent!==String(t))o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll(".runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join("");
-  if(r!==lastR)q("seeReads").innerHTML=lastR=r;if(n!==lastN)q("seeNote").innerHTML=lastN=n;if(g!==last)q("runG").innerHTML=last=g;el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd));if(run.after)run.after(S)};
+  if(r!==lastR)q("seeReads").innerHTML=lastR=r;if(n!==lastN)q("seeNote").innerHTML=lastN=n;if(g!==last)K.morph(q("runG"),last=g);el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd));if(run.after)run.after(S)};
  run.api={get S(){return S},set:o=>{fresh(o);upd()},upd};if(!N)K.seeSet=run.api.set;
  const slid=(k,v)=>{S[k]=+v;if(run.set)run.set(k,S);upd()};el.addEventListener("input",e=>{if(e.target.dataset.se)slid(e.target.dataset.se,e.target.value)});
  el.addEventListener("click",e=>{const b=e.target.closest("[data-run]"),t=e.target.closest("[data-spd]"),v=e.target.closest(".runS [data-sev]");if(v)return slid(v.dataset.sev,v.dataset.v);if(b)run.act(b.dataset.run,S);else if(t)S.spd=+t.dataset.spd;else if(e.target.id===N+"seeReset")fresh(S.start);else return;upd()});
@@ -2141,17 +2150,18 @@ C6.cap3=(c,u,v,n,r=.27,h=.3)=>{const e=[0,1,2].map(j=>c[j]+n[j]*h);return C6.dis
 const c6XH=[1,0,0],c6S2=Math.SQRT1_2;
 /* bank frames: n out along the cylinders, s down the slope toward you (front bank) */
 C6.BK={f:{n:[0,c6S2,c6S2],s:[0,-c6S2,c6S2]},r:{n:[0,c6S2,-c6S2],s:[0,-c6S2,-c6S2]}};
+const c6C6=Math.cos(1.05),c6S6=Math.sin(1.05);C6.BK6={f:{n:[0,c6C6,c6S6],s:[0,-c6S6,c6C6]},c:{n:[0,1,0],s:[0,0,1]},r:{n:[0,c6C6,-c6S6],s:[0,-c6S6,-c6C6]}};
 C6.G={yc:7,bar:[0,12.8],R:4.55,box:[11.4,22.9],zf:4.7,top:8.6,head:[12.6,20.2],D:7.4,T:1.9,W:6.2,dv:21.6};
 /* the 8 cap screws of one head: three, two, three. (u along the shaft, w across, 0 to 1) */
 C6.B8=[[.07,.09],[.5,.09],[.93,.09],[.07,.5],[.93,.5],[.07,.91],[.5,.91],[.93,.91]];
-C6.head3=(bank,o={})=>{const G=C6.G,b=C6.BK[bank],at=(X,d,w)=>[X,G.yc+b.n[1]*d+b.s[1]*w,b.n[2]*d+b.s[2]*w],[a,z]=G.head,h=G.W/2,D=G.D,T=G.T;let s="";
+C6.head3=(bank,o={})=>{const G=C6.G,b=(o.six?C6.BK6:C6.BK)[bank],nr=bank!=="r",at=(X,d,w)=>[X,G.yc+b.n[1]*d+b.s[1]*w,b.n[2]*d+b.s[2]*w],[a,z]=G.head,h=G.W/2,D=G.D,T=G.T;let s="";
  const hot=o.hot==null?null:Math.max(0,Math.min(1,(o.hot-195)/95));
  // block under the deck, valve plate, head: end face, lower edge, top face
- const slab=(d0,d1,face,end,low)=>C6.poly([at(z,d0,-h),at(z,d1,-h),at(z,d1,h),at(z,d0,h)],end)+(bank==="f"?C6.poly([at(a,d0,h),at(z,d0,h),at(z,d1,h),at(a,d1,h)],low):"")+(face?C6.poly([at(a,d1,-h),at(z,d1,-h),at(z,d1,h),at(a,d1,h)],face):"");
+ const slab=(d0,d1,face,end,low)=>C6.poly([at(z,d0,-h),at(z,d1,-h),at(z,d1,h),at(z,d0,h)],end)+(nr?C6.poly([at(a,d0,h),at(z,d0,h),at(z,d1,h),at(a,d1,h)],low):"")+(face?C6.poly([at(a,d1,-h),at(z,d1,-h),at(z,d1,h),at(a,d1,h)],face):"");
  s+=slab(3,D,null,"url(#c6xEnd)","url(#c6xLow)");
- s+=slab(D,D+.35,bank==="f"?"#c3cacf":null,"#9fa8ae","#c9d0d4");
- s+=slab(D+.35,D+T,bank==="f"?"url(#c6xHd)":null,"url(#c6xEnd)","url(#c6xLow)");
- if(bank==="f"){for(let i=0;i<6;i++){const x=a+1.5+i*.92;s+=`<path d="M${C6.p3(...at(x,D+T,-h*.62)).join(" ")}L${C6.p3(...at(x,D+T,h*.62)).join(" ")}" stroke="#555f66" stroke-width="7" stroke-linecap="round"/><path d="M${C6.p3(...at(x,D+T,-h*.62)).map((v,j)=>v-(j?1.5:1)).join(" ")}L${C6.p3(...at(x,D+T,h*.62)).map((v,j)=>v-(j?1.5:1)).join(" ")}" stroke="#aeb7bd" stroke-width="2.6" stroke-linecap="round"/>`}
+ s+=slab(D,D+.35,nr?"#c3cacf":null,"#9fa8ae","#c9d0d4");
+ s+=slab(D+.35,D+T,nr?"url(#c6xHd)":null,"url(#c6xEnd)","url(#c6xLow)");
+ if(nr){for(let i=0;i<6;i++){const x=a+1.5+i*.92;s+=`<path d="M${C6.p3(...at(x,D+T,-h*.62)).join(" ")}L${C6.p3(...at(x,D+T,h*.62)).join(" ")}" stroke="#555f66" stroke-width="7" stroke-linecap="round"/><path d="M${C6.p3(...at(x,D+T,-h*.62)).map((v,j)=>v-(j?1.5:1)).join(" ")}L${C6.p3(...at(x,D+T,h*.62)).map((v,j)=>v-(j?1.5:1)).join(" ")}" stroke="#aeb7bd" stroke-width="2.6" stroke-linecap="round"/>`}
   C6.B8.forEach(([u,w])=>{s+=C6.cap3(at(a+(z-a)*u,D+T,-h+2*h*w),c6XH,b.s,b.n)});
   if(hot)s+=C6.poly([at(a,D+T,-h),at(z,D+T,-h),at(z,D+T,h),at(a,D+T,h)],"#ff5a26",`opacity="${(hot*.42).toFixed(2)}" style="mix-blend-mode:multiply"`)}
  else{// only the upper edge of the far head shows: its screws stand on it
@@ -2178,13 +2188,13 @@ C6.AT={};
  const k=C6.V.k,sv=p(2.1,G.yc+G.R+1.75,0),dv=p(G.dv,G.yc+6.1,0);Object.assign(C6.AT,{sv,svp:[sv[0]+1.55*k,sv[1]-.4*k],dv,dvp:[dv[0]-1.55*k,dv[1]-.4*k],hf:at(f,16.4,G.D+G.T,0),hr:at(r,16.4,G.D+1.2,-G.W/2),glass:p(16.6,2.6,G.zf),fill:p(19.9,3,G.zf),tb:p(6.4,G.yc+.5,G.R+1.6),heat:p(15.6,-.1,G.zf),
   ph:p(G.box[1]+1.4,G.yc-.3,-.2),tap:p(G.box[1]+1.25,G.yc+2.55,-.2),name:p(13.2,3.1,G.zf),sucl:p(2.1,G.yc+G.R+4.2,0),disl:p(G.dv,G.yc+10,0),coil:at(f,G.head[0]-1,G.D+1.7,.1)})})();
 /* o: {spin (radians, shakes nothing yet), sv 0..1, dv 0..1, lvl, foam, heater, coil (energized), coilOff (pulled off its stem), hf, hr (head temperatures), lock (terminal box cover off)} */
-C6.ext=(o={})=>{const G=C6.G,p=C6.p3,q=(...a)=>p(...a).join(" "),f=C6.BK.f,at=(X,d,w)=>[X,G.yc+f.n[1]*d+f.s[1]*w,f.n[2]*d+f.s[2]*w],Y=[0,1,0],Z=[0,0,1],X=[1,0,0];let s=C6.defs()+C6.xdefs();
+C6.ext=(o={})=>{const G=C6.G,p=C6.p3,q=(...a)=>p(...a).join(" "),f=(o.six?C6.BK6:C6.BK).f,at=(X,d,w)=>[X,G.yc+f.n[1]*d+f.s[1]*w,f.n[2]*d+f.s[2]*w],Y=[0,1,0],Z=[0,0,1],X=[1,0,0];let s=C6.defs()+C6.xdefs();
  const [sx,sy]=p(11,-.9,1);s+=`<ellipse cx="${sx}" cy="${sy}" rx="286" ry="27" fill="url(#c6xSh)"/>`;
  // feet: the far ones first
  [[1.5,3.6],[18.8,20.9]].forEach(([a,b])=>{s+=C6.poly([[a,-.95,-4.6],[b,-.95,-4.6],[b,2.4,-3.6],[a,2.4,-3.6]],"#2f373c")});
  [[1.5,3.6],[18.8,20.9]].forEach(([a,b])=>{s+=C6.poly([[b+.3,-.95,4.9],[b+.3,-.95,2.6],[b,2.6,2.6],[b,2.6,3.6]],"#2f373c")+C6.poly([[a-.3,-.95,4.9],[b+.3,-.95,4.9],[b,2.6,3.6],[a,2.6,3.6]],"url(#c6xLow)")+C6.poly([[a-.8,-1,5.3],[b+.8,-1,5.3],[b+.8,-.6,5.3],[a-.8,-.6,5.3]],"#2a3135")});
  // far head, then the discharge valve on the body between the banks
- s+=C6.head3("r",{hot:o.hr});
+ s+=C6.head3("r",{hot:o.hr,six:o.six});
  const pipe=(x,z,y0,y1,rr,col)=>{const [ax,ay]=p(x,y0,z),[,by]=p(x,y1,z),w=rr*C6.V.k;return `<rect x="${ax-w}" y="${by}" width="${2*w}" height="${ay-by}" fill="url(#c6cuH)"/><ellipse cx="${ax}" cy="${by}" rx="${w}" ry="${w*.3}" fill="${col}"/><ellipse cx="${ax}" cy="${by}" rx="${w*.62}" ry="${w*.18}" fill="#3b2416"/>`};
  const [b0,b1]=G.box,sad=[[b1-.5,G.top,2.9],[b1-.5,G.top,-2.9],[b1-.5,G.yc+4.6,-1.5],[b1-.5,G.yc+4.6,1.5]];
  s+=C6.poly(sad,"url(#c6xEnd)")+C6.poly([[12.6,G.yc+4.6,1.5],[b1-.5,G.yc+4.6,1.5],[b1-.5,G.yc+4.6,-1.5],[12.6,G.yc+4.6,-1.5]],"#a7b1b7")+C6.poly([[12.6,G.top,2.9],[b1-.5,G.top,2.9],[b1-.5,G.yc+4.6,1.5],[12.6,G.yc+4.6,1.5]],"url(#c6xFr)");
@@ -2199,7 +2209,7 @@ C6.ext=(o={})=>{const G=C6.G,p=C6.p3,q=(...a)=>p(...a).join(" "),f=C6.BK.f,at=(X
  s+=C6.poly([[b0+.2,-.55,G.zf+.15],[b1-.1,-.55,G.zf+.15],[b1-.1,.35,G.zf+.15],[b0+.2,.35,G.zf+.15]],"#6b767d")+C6.poly([[b1-.1,-.55,G.zf+.15],[b1-.1,-.55,-G.zf],[b1-.1,.35,-G.zf],[b1-.1,.35,G.zf+.15]],"#434d53");
  for(let i=0;i<7;i++)s+=C6.cap3([b0+.9+i*1.62,-.1,G.zf+.15],X,Y,Z,.2,.16);
  // near bank
- s+=C6.head3("f",{hot:o.hf});
+ if(o.six)s+=C6.head3("c",{hot:o.hc,six:1});s+=C6.head3("f",{hot:o.hf,six:o.six});
  // motor barrel: it runs in behind the front of the crankcase
  let bar="";
  const [cx0]=p(0,G.yc,0),[cx1]=p(G.bar[1],G.yc,0),[,cyb]=p(0,G.yc,0),R=G.R*C6.V.k,rx=G.R*C6.V.a*C6.V.k;
@@ -2217,7 +2227,8 @@ C6.ext=(o={})=>{const G=C6.G,p=C6.p3,q=(...a)=>p(...a).join(" "),f=C6.BK.f,at=(X
   else s+=[[8,8],[w-8,8],[8,h-8],[w-8,h-8]].map(([u,v])=>`<circle cx="${a+u}" cy="${b+v}" r="3.6" fill="url(#zScrew)"/>`).join("")+`<path d="M${a+w/2} ${b+13}l13 22h-26z" fill="#f2c200" stroke="#2b3338" stroke-width="1.4"/><path d="M${a+w/2+1.5} ${b+19}l-5 8h6l-4 6" stroke="#2b3338" stroke-width="1.700" fill="none"/><path d="M${a+18} ${b+h-26}h${w-36}M${a+18} ${b+h-17}h${w-56}" stroke="#8b969d" stroke-width="3"/>`;
   s+=`<path d="M${c} ${b+h*.62}h16q9 0 9 9v6" stroke="#4d565c" stroke-width="11" fill="none"/>`}
  // front of the crankcase: glass, oil fill plug, nameplate
- {const [gx,gy]=C6.AT.glass;s+=C6.stub([16.6,2.6,G.zf],X,Y,Z,1.12,.35,"#2f373c","url(#c6xAl)");s+=C6.sight(gx-2.6,gy+1.4,16,o.lvl??.5,o.foam||0,"x")}
+ if(o.six)[[-2.7,"y"],[3.2,"x"]].forEach(([z,k])=>{const c=[b1,1.75,z];s+=C6.stub(c,[0,0,-1],Y,X,1,.4,"#2f373c","url(#c6xAl)",'stroke="#59636a" stroke-width="1"')+C6.disc([b1+.42,1.75,z],[0,0,-1],Y,.72,"#e6edf0",'stroke="#59636a" stroke-width="1"')+C6.poly([[b1+.43,1.72,z+.7],[b1+.43,1.72,z-.7],[b1+.43,1.36,z-.6],[b1+.43,1.08,z-.25],[b1+.43,1.05,z],[b1+.43,1.08,z+.25],[b1+.43,1.36,z+.6]],"#e2b94a")});
+ else{const [gx,gy]=C6.AT.glass;s+=C6.stub([16.6,2.6,G.zf],X,Y,Z,1.12,.35,"#2f373c","url(#c6xAl)");s+=C6.sight(gx-2.6,gy+1.4,16,o.lvl??.5,o.foam||0,"x")}
  {const [fx,fy]=C6.AT.fill;s+=`<circle cx="${fx}" cy="${fy}" r="9" fill="#3e474d"/><rect x="${fx-5}" y="${fy-5}" width="10" height="10" rx="1.500" fill="url(#c6brz)"/>`}
  {const [nx,ny]=C6.AT.name;s+=`<rect x="${nx-24}" y="${ny-22}" width="54" height="36" rx="2" fill="#dfe4e6" stroke="#6b767d"/><path d="M${nx-19} ${ny-15}h44M${nx-19} ${ny-8}h32M${nx-19} ${ny-1}h38M${nx-19} ${ny+6}h26" stroke="#59636a" stroke-width="2.4"/>`}
  // crankcase heater strapped under the bottom plate
@@ -2329,7 +2340,7 @@ C6.dial=(cx,cy,R,col,P,o={})=>{const mx=o.max||120,mn=o.vac===false?0:-15,st=o.s
  let s=`<circle cx="${cx+2}" cy="${cy+5}" r="${R+6}" fill="#000" opacity=".22"/><rect x="${cx-7}" y="${cy+R}" width="14" height="17" rx="2" fill="url(#c6brz)"/><circle cx="${cx}" cy="${cy}" r="${R+6}" fill="${col}" stroke="#15191c" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#fbfbf8" stroke="#59636a"/>`;
  if(mn<0)s+=`<path d="M${pt(ang(mn),R-3)}A${R-3} ${R-3} 0 0 1 ${pt(ang(0),R-3)}" stroke="#2f9e5b" stroke-width="4" fill="none"/>`;
  const tick=(p,maj,t)=>{const a=ang(p),r=R-19;s+=`<path d="M${pt(a,R-3)}L${pt(a,R-(maj?11:7))}" stroke="#15191c" stroke-width="${maj?1.600:.9}"/>`+(maj?`<text x="${(cx+r*Math.sin(a)).toFixed(1)}" y="${(cy-r*Math.cos(a)+3.8).toFixed(1)}" class="lsGn" style="font-size:${o.fs||11}px;text-anchor:middle">${t??Math.round(p)}</text>`:"")};
- if(mn<0)tick(-15,true,30);const sub=o.sub||3;for(let i=0;i*st/sub<=mx+.1;i++)tick(i*st/sub,i%sub===0);
+ if(mn<0)tick(-15,R>34,30);const sub=o.sub||3;for(let i=0;i*st/sub<=mx+.1;i++)tick(i*st/sub,i%sub===0);
  const a=ang(g);s+=`<path d="M${pt(a+Math.PI,9)}L${pt(a,R-9)}" stroke="#c0281c" stroke-width="2.800" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="4.500" fill="#2b3338"/>`;
  if(o.t)s+=K.lbl(o.tx??cx+15,o.ty??cy+R+19,o.t,{a:o.a||"start",size:14,halo:1});return s};
 C6.hose3=(d,col)=>`<path d="${d}" stroke="#0c0e10" stroke-width="10" fill="none" stroke-linecap="round" opacity=".9"/><path d="${d}" stroke="${col}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".45" transform="translate(-1.300 -1.300)"/>`;
@@ -2417,7 +2428,7 @@ C6.hands=(J,o={})=>({job:J,mount(el){let S,tool,say;const id=K.uid("h"),q=k=>el.
  <div class="group"><h3>${J.name}</h3><ol class="c6St" data-h="st"></ol><div class="btns"><button type="button" class="btn" data-h="hint">What's next?</button><button type="button" class="btn" data-h="again">Start over</button></div></div></div></div>`;
  const reset=()=>{S=J.init();tool=J.tools[0][0];S.tq=S.tq||50;say=["mid",J.start];if(!o.pre){K.SEE=S;K.R=S;K.LOG=[];window.__see=()=>S}};
  const upd=()=>{S.n=J.steps.findIndex(s=>!s[1](S));S.fin=S.n<0;K.paint(q("svg"),J.draw(S,tool));const p=q("say");p.className="c6Say "+say[0];p.innerHTML=say[1];
-  q("gr").innerHTML=J.groups(S).map(([h,b,n])=>`<div class="group"><h3>${h}</h3>${n?`<p class="note">${n}</p>`:""}<div class="btns">${b.map(([k,t,x={}])=>`<button type="button" class="btn${x.blue?" blue":""}" data-act="${k}"${x.on!=null?` aria-pressed="${!!x.on}"`:""}${x.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join("");
+  K.morph(q("gr"),J.groups(S).map(([h,b,n])=>`<div class="group"><h3>${h}</h3>${n?`<p class="note">${n}</p>`:""}<div class="btns">${b.map(([k,t,x={}])=>`<button type="button" class="btn${x.blue?" blue":""}" data-act="${k}"${x.on!=null?` aria-pressed="${!!x.on}"`:""}${x.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join(""));
   el.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===tool));q("tqR").hidden=tool!=="tq";q("tqO").textContent=S.tq+" ft-lb";el.querySelector("#"+id+"t").value=S.tq;
   q("st").innerHTML=J.steps.map((s,i)=>`<li class="${s[1](S)&&(S.n<0||i<S.n||s[3])?"ok":i===S.n?"now":""}">${s[0]}</li>`).join("");if(o.after)o.after(S)};
  const did=r=>{if(!r)return;say=r;if(r[0]==="no")S.miss=(S.miss||0)+1;upd()};
@@ -2616,7 +2627,9 @@ C6.callTask=(f,o={})=>{const c=C6.callOf(f);return {t:o.t||"Service call",intro:
   groups:S=>[...C6.G1(S,{pull:1,heater:false}),["Go and look at",Object.entries(C6.LOOK).map(([k,x])=>["L"+k,x[0],{on:!!S.looked[k]}])]],
   act:(k,S)=>{if(k[0]==="L"&&C6.LOOK[k.slice(1)]){const j=k.slice(1);S.looked[j]=1;S.ev[j]=1;S.seen[j]=C6.LOOK[j][1](S);return}C6.act(k,S)},
   after:S=>{const T=Object.entries(S.seen).reverse(),nm=k=>C6.MEAS[k]?C6.MEAS[k].n:C6.LOOK[k][0],pd=S.pdR,h=(pd?`<p class="c6It"><b>Pump-down test.</b> Pulled down to ${CS.psi(pd.low)}. After the stop: ${K.f0(pd.first)} psi lost in the first 30 seconds, ${K.f1(pd.rate)} psi in the next minute.</p>`:"")+T.map(([k,t])=>`<p class="c6It"><b>${nm(k)}.</b> ${t}</p>`).join("");if(h&&h!==got){got=h;q(".c6Fd").innerHTML=h}}});
- R.mount(q(".c6Bn"));this.api=R.run.api;
+ R.mount(q(".c6Bn"));const A=this.api=R.run.api;
+ /* the site's own test plays a call: numbers are seconds, "L.." is a look, the rest is a tap or a button */
+ this.play=l=>{A.S.spd=0;l.forEach(x=>typeof x==="number"?CS.step(A.S,x):x[0]==="L"?R.run.act(x,A.S):C6.MEAS[x]?C6.tapped(x,A.S):C6.act(x,A.S));A.upd()};
  const Sx=()=>R.run.api.S,miss=()=>c.need.find(([ks])=>!ks.some(k=>Sx().ev[k]));
  q(".c6Ck").addEventListener("click",()=>{const v=q(".c6Pk").value,r=q(".c6Rs"),m=miss();if(!v){r.innerHTML=`<p class="lsRes mid">Pick a cause first.</p>`;return}
   if(v!==f){r.innerHTML=`<p class="lsRes no">Your readings don't show that. ${m?m[1]:"Go through what you've found once more."}</p>`;return}

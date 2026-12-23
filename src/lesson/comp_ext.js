@@ -17,17 +17,18 @@ C6.cap3=(c,u,v,n,r=.27,h=.3)=>{const e=[0,1,2].map(j=>c[j]+n[j]*h);return C6.dis
 const c6XH=[1,0,0],c6S2=Math.SQRT1_2;
 /* bank frames: n out along the cylinders, s down the slope toward you (front bank) */
 C6.BK={f:{n:[0,c6S2,c6S2],s:[0,-c6S2,c6S2]},r:{n:[0,c6S2,-c6S2],s:[0,-c6S2,-c6S2]}};
+const c6C6=Math.cos(1.05),c6S6=Math.sin(1.05);C6.BK6={f:{n:[0,c6C6,c6S6],s:[0,-c6S6,c6C6]},c:{n:[0,1,0],s:[0,0,1]},r:{n:[0,c6C6,-c6S6],s:[0,-c6S6,-c6C6]}};
 C6.G={yc:7,bar:[0,12.8],R:4.55,box:[11.4,22.9],zf:4.7,top:8.6,head:[12.6,20.2],D:7.4,T:1.9,W:6.2,dv:21.6};
 /* the 8 cap screws of one head: three, two, three. (u along the shaft, w across, 0 to 1) */
 C6.B8=[[.07,.09],[.5,.09],[.93,.09],[.07,.5],[.93,.5],[.07,.91],[.5,.91],[.93,.91]];
-C6.head3=(bank,o={})=>{const G=C6.G,b=C6.BK[bank],at=(X,d,w)=>[X,G.yc+b.n[1]*d+b.s[1]*w,b.n[2]*d+b.s[2]*w],[a,z]=G.head,h=G.W/2,D=G.D,T=G.T;let s="";
+C6.head3=(bank,o={})=>{const G=C6.G,b=(o.six?C6.BK6:C6.BK)[bank],nr=bank!=="r",at=(X,d,w)=>[X,G.yc+b.n[1]*d+b.s[1]*w,b.n[2]*d+b.s[2]*w],[a,z]=G.head,h=G.W/2,D=G.D,T=G.T;let s="";
  const hot=o.hot==null?null:Math.max(0,Math.min(1,(o.hot-195)/95));
  // block under the deck, valve plate, head: end face, lower edge, top face
- const slab=(d0,d1,face,end,low)=>C6.poly([at(z,d0,-h),at(z,d1,-h),at(z,d1,h),at(z,d0,h)],end)+(bank==="f"?C6.poly([at(a,d0,h),at(z,d0,h),at(z,d1,h),at(a,d1,h)],low):"")+(face?C6.poly([at(a,d1,-h),at(z,d1,-h),at(z,d1,h),at(a,d1,h)],face):"");
+ const slab=(d0,d1,face,end,low)=>C6.poly([at(z,d0,-h),at(z,d1,-h),at(z,d1,h),at(z,d0,h)],end)+(nr?C6.poly([at(a,d0,h),at(z,d0,h),at(z,d1,h),at(a,d1,h)],low):"")+(face?C6.poly([at(a,d1,-h),at(z,d1,-h),at(z,d1,h),at(a,d1,h)],face):"");
  s+=slab(3,D,null,"url(#c6xEnd)","url(#c6xLow)");
- s+=slab(D,D+.35,bank==="f"?"#c3cacf":null,"#9fa8ae","#c9d0d4");
- s+=slab(D+.35,D+T,bank==="f"?"url(#c6xHd)":null,"url(#c6xEnd)","url(#c6xLow)");
- if(bank==="f"){for(let i=0;i<6;i++){const x=a+1.5+i*.92;s+=`<path d="M${C6.p3(...at(x,D+T,-h*.62)).join(" ")}L${C6.p3(...at(x,D+T,h*.62)).join(" ")}" stroke="#555f66" stroke-width="7" stroke-linecap="round"/><path d="M${C6.p3(...at(x,D+T,-h*.62)).map((v,j)=>v-(j?1.5:1)).join(" ")}L${C6.p3(...at(x,D+T,h*.62)).map((v,j)=>v-(j?1.5:1)).join(" ")}" stroke="#aeb7bd" stroke-width="2.6" stroke-linecap="round"/>`}
+ s+=slab(D,D+.35,nr?"#c3cacf":null,"#9fa8ae","#c9d0d4");
+ s+=slab(D+.35,D+T,nr?"url(#c6xHd)":null,"url(#c6xEnd)","url(#c6xLow)");
+ if(nr){for(let i=0;i<6;i++){const x=a+1.5+i*.92;s+=`<path d="M${C6.p3(...at(x,D+T,-h*.62)).join(" ")}L${C6.p3(...at(x,D+T,h*.62)).join(" ")}" stroke="#555f66" stroke-width="7" stroke-linecap="round"/><path d="M${C6.p3(...at(x,D+T,-h*.62)).map((v,j)=>v-(j?1.5:1)).join(" ")}L${C6.p3(...at(x,D+T,h*.62)).map((v,j)=>v-(j?1.5:1)).join(" ")}" stroke="#aeb7bd" stroke-width="2.6" stroke-linecap="round"/>`}
   C6.B8.forEach(([u,w])=>{s+=C6.cap3(at(a+(z-a)*u,D+T,-h+2*h*w),c6XH,b.s,b.n)});
   if(hot)s+=C6.poly([at(a,D+T,-h),at(z,D+T,-h),at(z,D+T,h),at(a,D+T,h)],"#ff5a26",`opacity="${(hot*.42).toFixed(2)}" style="mix-blend-mode:multiply"`)}
  else{// only the upper edge of the far head shows: its screws stand on it
@@ -54,13 +55,13 @@ C6.AT={};
  const k=C6.V.k,sv=p(2.1,G.yc+G.R+1.75,0),dv=p(G.dv,G.yc+6.1,0);Object.assign(C6.AT,{sv,svp:[sv[0]+1.55*k,sv[1]-.4*k],dv,dvp:[dv[0]-1.55*k,dv[1]-.4*k],hf:at(f,16.4,G.D+G.T,0),hr:at(r,16.4,G.D+1.2,-G.W/2),glass:p(16.6,2.6,G.zf),fill:p(19.9,3,G.zf),tb:p(6.4,G.yc+.5,G.R+1.6),heat:p(15.6,-.1,G.zf),
   ph:p(G.box[1]+1.4,G.yc-.3,-.2),tap:p(G.box[1]+1.25,G.yc+2.55,-.2),name:p(13.2,3.1,G.zf),sucl:p(2.1,G.yc+G.R+4.2,0),disl:p(G.dv,G.yc+10,0),coil:at(f,G.head[0]-1,G.D+1.7,.1)})})();
 /* o: {spin (radians, shakes nothing yet), sv 0..1, dv 0..1, lvl, foam, heater, coil (energized), coilOff (pulled off its stem), hf, hr (head temperatures), lock (terminal box cover off)} */
-C6.ext=(o={})=>{const G=C6.G,p=C6.p3,q=(...a)=>p(...a).join(" "),f=C6.BK.f,at=(X,d,w)=>[X,G.yc+f.n[1]*d+f.s[1]*w,f.n[2]*d+f.s[2]*w],Y=[0,1,0],Z=[0,0,1],X=[1,0,0];let s=C6.defs()+C6.xdefs();
+C6.ext=(o={})=>{const G=C6.G,p=C6.p3,q=(...a)=>p(...a).join(" "),f=(o.six?C6.BK6:C6.BK).f,at=(X,d,w)=>[X,G.yc+f.n[1]*d+f.s[1]*w,f.n[2]*d+f.s[2]*w],Y=[0,1,0],Z=[0,0,1],X=[1,0,0];let s=C6.defs()+C6.xdefs();
  const [sx,sy]=p(11,-.9,1);s+=`<ellipse cx="${sx}" cy="${sy}" rx="286" ry="27" fill="url(#c6xSh)"/>`;
  // feet: the far ones first
  [[1.5,3.6],[18.8,20.9]].forEach(([a,b])=>{s+=C6.poly([[a,-.95,-4.6],[b,-.95,-4.6],[b,2.4,-3.6],[a,2.4,-3.6]],"#2f373c")});
  [[1.5,3.6],[18.8,20.9]].forEach(([a,b])=>{s+=C6.poly([[b+.3,-.95,4.9],[b+.3,-.95,2.6],[b,2.6,2.6],[b,2.6,3.6]],"#2f373c")+C6.poly([[a-.3,-.95,4.9],[b+.3,-.95,4.9],[b,2.6,3.6],[a,2.6,3.6]],"url(#c6xLow)")+C6.poly([[a-.8,-1,5.3],[b+.8,-1,5.3],[b+.8,-.6,5.3],[a-.8,-.6,5.3]],"#2a3135")});
  // far head, then the discharge valve on the body between the banks
- s+=C6.head3("r",{hot:o.hr});
+ s+=C6.head3("r",{hot:o.hr,six:o.six});
  const pipe=(x,z,y0,y1,rr,col)=>{const [ax,ay]=p(x,y0,z),[,by]=p(x,y1,z),w=rr*C6.V.k;return `<rect x="${ax-w}" y="${by}" width="${2*w}" height="${ay-by}" fill="url(#c6cuH)"/><ellipse cx="${ax}" cy="${by}" rx="${w}" ry="${w*.3}" fill="${col}"/><ellipse cx="${ax}" cy="${by}" rx="${w*.62}" ry="${w*.18}" fill="#3b2416"/>`};
  const [b0,b1]=G.box,sad=[[b1-.5,G.top,2.9],[b1-.5,G.top,-2.9],[b1-.5,G.yc+4.6,-1.5],[b1-.5,G.yc+4.6,1.5]];
  s+=C6.poly(sad,"url(#c6xEnd)")+C6.poly([[12.6,G.yc+4.6,1.5],[b1-.5,G.yc+4.6,1.5],[b1-.5,G.yc+4.6,-1.5],[12.6,G.yc+4.6,-1.5]],"#a7b1b7")+C6.poly([[12.6,G.top,2.9],[b1-.5,G.top,2.9],[b1-.5,G.yc+4.6,1.5],[12.6,G.yc+4.6,1.5]],"url(#c6xFr)");
@@ -75,7 +76,7 @@ C6.ext=(o={})=>{const G=C6.G,p=C6.p3,q=(...a)=>p(...a).join(" "),f=C6.BK.f,at=(X
  s+=C6.poly([[b0+.2,-.55,G.zf+.15],[b1-.1,-.55,G.zf+.15],[b1-.1,.35,G.zf+.15],[b0+.2,.35,G.zf+.15]],"#6b767d")+C6.poly([[b1-.1,-.55,G.zf+.15],[b1-.1,-.55,-G.zf],[b1-.1,.35,-G.zf],[b1-.1,.35,G.zf+.15]],"#434d53");
  for(let i=0;i<7;i++)s+=C6.cap3([b0+.9+i*1.62,-.1,G.zf+.15],X,Y,Z,.2,.16);
  // near bank
- s+=C6.head3("f",{hot:o.hf});
+ if(o.six)s+=C6.head3("c",{hot:o.hc,six:1});s+=C6.head3("f",{hot:o.hf,six:o.six});
  // motor barrel: it runs in behind the front of the crankcase
  let bar="";
  const [cx0]=p(0,G.yc,0),[cx1]=p(G.bar[1],G.yc,0),[,cyb]=p(0,G.yc,0),R=G.R*C6.V.k,rx=G.R*C6.V.a*C6.V.k;
@@ -93,7 +94,8 @@ C6.ext=(o={})=>{const G=C6.G,p=C6.p3,q=(...a)=>p(...a).join(" "),f=C6.BK.f,at=(X
   else s+=[[8,8],[w-8,8],[8,h-8],[w-8,h-8]].map(([u,v])=>`<circle cx="${a+u}" cy="${b+v}" r="3.6" fill="url(#zScrew)"/>`).join("")+`<path d="M${a+w/2} ${b+13}l13 22h-26z" fill="#f2c200" stroke="#2b3338" stroke-width="1.4"/><path d="M${a+w/2+1.5} ${b+19}l-5 8h6l-4 6" stroke="#2b3338" stroke-width="1.700" fill="none"/><path d="M${a+18} ${b+h-26}h${w-36}M${a+18} ${b+h-17}h${w-56}" stroke="#8b969d" stroke-width="3"/>`;
   s+=`<path d="M${c} ${b+h*.62}h16q9 0 9 9v6" stroke="#4d565c" stroke-width="11" fill="none"/>`}
  // front of the crankcase: glass, oil fill plug, nameplate
- {const [gx,gy]=C6.AT.glass;s+=C6.stub([16.6,2.6,G.zf],X,Y,Z,1.12,.35,"#2f373c","url(#c6xAl)");s+=C6.sight(gx-2.6,gy+1.4,16,o.lvl??.5,o.foam||0,"x")}
+ if(o.six)[[-2.7,"y"],[3.2,"x"]].forEach(([z,k])=>{const c=[b1,1.75,z];s+=C6.stub(c,[0,0,-1],Y,X,1,.4,"#2f373c","url(#c6xAl)",'stroke="#59636a" stroke-width="1"')+C6.disc([b1+.42,1.75,z],[0,0,-1],Y,.72,"#e6edf0",'stroke="#59636a" stroke-width="1"')+C6.poly([[b1+.43,1.72,z+.7],[b1+.43,1.72,z-.7],[b1+.43,1.36,z-.6],[b1+.43,1.08,z-.25],[b1+.43,1.05,z],[b1+.43,1.08,z+.25],[b1+.43,1.36,z+.6]],"#e2b94a")});
+ else{const [gx,gy]=C6.AT.glass;s+=C6.stub([16.6,2.6,G.zf],X,Y,Z,1.12,.35,"#2f373c","url(#c6xAl)");s+=C6.sight(gx-2.6,gy+1.4,16,o.lvl??.5,o.foam||0,"x")}
  {const [fx,fy]=C6.AT.fill;s+=`<circle cx="${fx}" cy="${fy}" r="9" fill="#3e474d"/><rect x="${fx-5}" y="${fy-5}" width="10" height="10" rx="1.500" fill="url(#c6brz)"/>`}
  {const [nx,ny]=C6.AT.name;s+=`<rect x="${nx-24}" y="${ny-22}" width="54" height="36" rx="2" fill="#dfe4e6" stroke="#6b767d"/><path d="M${nx-19} ${ny-15}h44M${nx-19} ${ny-8}h32M${nx-19} ${ny-1}h38M${nx-19} ${ny+6}h26" stroke="#59636a" stroke-width="2.4"/>`}
  // crankcase heater strapped under the bottom plate

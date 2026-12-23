@@ -5,6 +5,12 @@ const {chromium}=require('playwright');const fs=require('fs');const want=process
 const files=fs.readdirSync('.').filter(f=>/^full-lesson-.*\.html$/.test(f)&&f.includes(want));if(!want)ok(files.length>=10,'lesson count '+files.length);
 const BAD=/NaN|undefined|Infinity/;
 /* runs in the page: look for a way to reach a See it goal, using only values the controls can take */
+/* Carlyle service calls and hands-on jobs: what a learner does to prove the cause, or to finish the job */
+const PD=['hf','hr','sv0',90,'off',95],CALLS={dreed:PD,gasket:PD,sreed:PD,coil:['hf','hr','coil'],wear:[30,'tap','glass'],flood:[70,'sucl','glass','Levap'],heater:['heat','on',20,'glass','tap'],sw:['on',60,'tap','ops'],oil:['glass'],cond:['disl','Lcond'],phase:['tb','Lcont'],ground:['tb']};
+const HANDS=i=>{const A=__ls.L.tasks[i].api,u=(t,q)=>A.use(t,q),a=k=>A.act(k),look=k=>{u('look',k);A.S.zoom=null};['shut','lock','rec'].forEach(a);
+ if(__ls.L.tasks[i].hands.id==='vp'){const d=A.S.dmg;for(let n=0;n<7;n++)u('wrench','b'+n);u('pry','head');u('wrench','b7');u('wrench','b6');u('hands','head');look('hg');u('scrape','hg');u('hands','hg');u('jack','plate');u('hands','plate');u('hands','reeds');['plate','reeds','deck'].forEach(look);a('g_'+d);u('scrape','deck');['reeds','pg','plate','hg','head','bolts'].forEach(k=>u('hands',k));A.S.tq=32;[1,6,3,4,0,7,2,5].forEach(n=>u('tq','b'+n))}
+ else{u('wrench','cover');['cover','spring','vane'].forEach(k=>u('hands',k));u('wrench','seg');u('hands','seg');u('wrench','head');u('hands','head');look('head');a('r_all');u('hands','head');A.S.tq=32;u('tq','head');u('hands','seg');A.S.tq=5;u('tq','seg');a('v_big');u('hands','spring');u('hands','cover');A.S.tq=18;u('tq','cover')}
+ ['vac','open','run'].forEach(a);return !!A.S.fin};
 const FIND=i=>{const g=__ls.L.tasks[i].goal,cfg=__ls.L.see.cfg,out={t:g.t,set:!!g.start};if(g.sol)return {...out,sol:g.sol,log:g.sol.length>1};if(!cfg)return {...out,why:'See it is not a K.see'};const model=g.model||cfg.model,t0=performance.now(),late=()=>performance.now()-t0>8000;
  const C=(cfg.sliders||[]).map(([k,l,a,b,st,fmt])=>{const v=[];for(let n=0;a+n*st<=b+1e-9;n++)v.push(+(a+n*st).toFixed(6));return [k,v,fmt||String]}).concat((cfg.checks||[]).map(([k,l])=>[k,[false,true],()=>'']));
  const cls=new Map(),seen=[];let hit=null;const strip=x=>String(x).replace(/<[^>]+>/g,'').replace(/[\d.,\u2212-]+/g,'#');
@@ -35,7 +41,8 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
   for(const c of await p.$$('#lsCtl input[type=range]'))for(const end of ['min','max']){await c.evaluate((e,k)=>{e.value=e[k];e.dispatchEvent(new Event('input',{bubbles:true}))},end);const r=await look();ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} slider at ${end}: NaN`)}
   for(const c of await p.$$('#lsCtl [data-sev]')){await c.click();const r=await look();ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} choice: NaN`)}}
  await p.click('[data-ltab="see"]');await p.waitForTimeout(80);
- const txt=()=>p.evaluate(()=>(document.getElementById('seeReads')||document.getElementById('lsSee')).innerText);
+ /* a running panel only reacts as time passes: let half a minute of its own time go by first */
+ const txt=()=>p.evaluate(()=>{const s=__ls.L.see,r=s&&s.run;if(r&&r.api){const v=Math.max(...r.speeds.map(x=>x[1]));for(let i=0;i<60;i++)r.step(r.api.S,.05*v);r.api.upd()}return (document.getElementById('seeReads')||document.getElementById('lsSee')).innerText});
  const all=()=>p.evaluate(()=>document.getElementById('lsSee').innerText+((document.getElementById('seeSvg')||{}).innerHTML||''));
  const sl=await p.$$('#lsSee input[type=range]');let moved=sl.length===0;
  for(const s of sl)for(const end of ['max','min']){const before=await txt();await s.evaluate((e,k)=>{e.value=e[k];e.dispatchEvent(new Event('input',{bubbles:true}))},end);if(before!==await txt())moved=true;ok(!BAD.test(await all()),`${f} See it slider at ${end}: NaN`)}
@@ -50,7 +57,7 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
  let miss=[];const set=async(k,v)=>{const r=await p.$(`#lsSee #se_${k}`);if(r){if(await r.evaluate(e=>e.tagName==='SELECT'))await r.selectOption(String(v));else{const got=await r.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return +e.value},v);if(Math.abs(got-v)>1e-6)miss.push(`${k}=${v}, the slider can only reach ${got}`)}return}
   const c=await p.$(`#lsSee [data-sec="${k}"]`);if(c){await c.setChecked(!!v);return}const o=await p.$(`#lsSee [data-sev="${k}"][data-v="${v}"]`);ok(!!o,`${f} no control for ${k}=${v}`);if(o)await o.click()};
  await p.click('[data-ltab="try"]');await p.waitForTimeout(80);
- const T=await p.evaluate(()=>__ls.L.tasks.map((t,i)=>({i,ans:t.ans||null,prove:t.prove||null,goal:!!t.goal,way:!!(t.goal&&t.goal.way),items:t.items||null,asks:t.asks?t.asks.map(a=>a[1]):null,drill:!!t.now,job:!!t.job,plot:!!t.job2})));ok(T.length>=2,`${f} tasks ${T.length}`);
+ const T=await p.evaluate(()=>__ls.L.tasks.map((t,i)=>({i,ans:t.ans||null,prove:t.prove||null,goal:!!t.goal,way:!!(t.goal&&t.goal.way),items:t.items||null,asks:t.asks?t.asks.map(a=>a[1]):null,drill:!!t.now,call:t.call?[t.call.f,t.call.fix.findIndex(x=>x[1])]:null,hands:!!t.hands,job:!!t.job,plot:!!t.job2})));ok(T.length>=2,`${f} tasks ${T.length}`);
  for(const t of T){const sel=`#lsTB${t.i}`,nm=`${f} task ${t.i+1}`;
   if(t.ans){const wrong=await p.$$eval(sel+' .casePick option',(o,a)=>o.map(x=>x.value).filter(v=>v&&v!==a),t.ans);
    await p.selectOption(sel+' .casePick',wrong[0]);await p.click(sel+' .caseCheck');ok(!(await isOk(t.i)),`${nm}: a wrong cause is accepted`);
@@ -59,6 +66,11 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
    for(const a of await p.$$(sel+' .caseAct'))await press(a);await p.click(sel+' .caseCheck');
    ok(await isOk(t.i),`${nm}: not solved by its answer`);if(await isOk(t.i))solved++;
    ok(!BAD.test(await p.evaluate(s=>document.querySelector(s).innerText,sel)),`${nm} NaN`)}
+  else if(t.call){const [f,fx]=t.call,pick=async f=>{await p.selectOption(sel+' .c6Pk',f);await p.click(sel+' .c6Ck');return p.evaluate(s=>document.querySelector(s+' .c6Rs').innerText,sel)};
+   ok(/haven't proved it/.test(await pick(f)),`${nm}: accepted without its proof`);await p.evaluate(([i,l])=>__ls.L.tasks[i].play(l),[t.i,CALLS[f]]);const other=await p.$$eval(sel+' .c6Pk option',(o,f)=>o.map(x=>x.value).find(v=>v&&v!==f),f);
+   ok(/don't show that/.test(await pick(other)),`${nm}: a wrong cause is accepted`);const why=await pick(f);ok(!BAD.test(why),`${nm} NaN`);ok(/what do you do about it/i.test(why),`${nm}: not solved by its answer: ${why.slice(0,120)}`);
+   const b=await p.$(`${sel} [data-fx="${fx}"]`);if(b)await press(b);ok(await isOk(t.i),`${nm}: the right repair doesn't finish it`);if(await isOk(t.i))solved++}
+  else if(t.hands){const fin=await p.evaluate(HANDS,t.i);ok(fin&&await isOk(t.i),`${nm}: the job doesn't finish`);if(await isOk(t.i))solved++}
   else if(t.drill){const answer=async good=>{const q=await p.evaluate(i=>{const q=__ls.L.tasks[i].now();return {ans:q.ans,opts:!!q.opts,tol:q.tol||0,txt:q.q+q.why+(q.draw||'')}},t.i);ok(!BAD.test(q.txt),`${nm} NaN: ${q.txt.slice(0,80)}`);
     if(q.opts)await press(await p.$(`${sel} .drO[data-i="${good?q.ans:(q.ans?0:1)}"]`));else{await p.fill(sel+' .drIn input',String(good?Math.round(q.ans*100)/100:q.ans+q.tol*3+50));await press(await p.$(sel+' .drC'))}};
    await answer(false);ok(!(await isOk(t.i)),`${nm}: a wrong answer counts`);await press(await p.$(sel+' .drX'));
@@ -83,9 +95,11 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
    for(const good of [0,1]){for(const k of ['NRE','HOC','COP'])await p.fill(`${sel} [data-n="${k}"]`,String(good?Math.round(j.r[k]*100)/100:9));await press(await p.$(sel+' .plF .btn.blue'));ok(good?await isOk(t.i):!(await isOk(t.i)),`${nm}: ${good?"right numbers aren't":'wrong numbers are'} accepted`)}
    if(await isOk(t.i))solved++;ok(!BAD.test(await p.evaluate(s=>document.querySelector(s).innerText,sel)),`${nm} NaN`)}
   else if(t.way){goals++;await p.click(sel+' .kgs');await p.waitForTimeout(150);
-   const go=async(k,v)=>{if(k.startsWith('tap:'))return press(await p.$(`#seeSvg [data-p="${k.slice(4)}"]`));if(v!=null){const r=await p.$(`#rn_${k}`);if(r)return r.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);return press(await p.$(`.runS [data-sev="${k}"][data-v="${v}"]`))}const h=await p.$(`[data-run="${k}"]`);ok(!!h,`${nm}: no button ${k}`);if(h)await press(h)};
+   /* the drawing is redrawn while time runs, so find the part and its place in one go, then press there */
+   const tapPart=async k=>{const at=await p.evaluate(k=>{const e=document.querySelector(`#seeSvg [data-p="${k}"]`);if(!e)return null;e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]},k);ok(!!at,`${nm}: no part ${k}`);if(at){await p.mouse.move(...at);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up()}};
+   const go=async(k,v)=>{if(k.startsWith('tap:'))return tapPart(k.slice(4));if(v!=null){const r=await p.$(`#rn_${k}`);if(r)return r.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);return press(await p.$(`.runS [data-sev="${k}"][data-v="${v}"]`))}const h=await p.$(`[data-run="${k}"]`);ok(!!h,`${nm}: no button ${k}`);if(h)await press(h)};
    const state=()=>p.evaluate(i=>{const g=__ls.L.tasks[i].goal,S=__see(),c=g.check(S,S,[]);return {ok:c===true,w:g.way(S)}},t.i);let q=await state();if(q.ok)ok(false,`${nm}: the goal is met before anything is changed`);
-   const sp=await p.$$('[data-spd]');await press(sp[sp.length-1]);const t0=Date.now();while(!q.ok&&Date.now()-t0<30000){if(q.w)await go(...[].concat(q.w));else await p.waitForTimeout(120);q=await state()}
+   const sp=await p.$$('#lsSee [data-spd]');await press(sp[sp.length-1]);const t0=Date.now();while(!q.ok&&Date.now()-t0<30000){if(q.w)await go(...[].concat(q.w));else await p.waitForTimeout(120);q=await state()}
    await press(await p.$('#lsGoal .kgc'));const msg=await p.evaluate(()=>document.querySelector('#lsGoal .kgr').innerText);ok(!BAD.test(msg),`${nm} answer NaN`);await p.click('[data-ltab="try"]');ok(await isOk(t.i),`${nm}: not reached with the controls: ${msg}`);if(await isOk(t.i))solved++}
   else if(t.goal){goals++;const r=await p.evaluate(FIND,t.i);
    if(r.start)ok(false,`${nm}: the goal is met before anything is changed`);

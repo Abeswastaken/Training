@@ -12,7 +12,7 @@ C6.hands=(J,o={})=>({job:J,mount(el){let S,tool,say;const id=K.uid("h"),q=k=>el.
  <div class="group"><h3>${J.name}</h3><ol class="c6St" data-h="st"></ol><div class="btns"><button type="button" class="btn" data-h="hint">What's next?</button><button type="button" class="btn" data-h="again">Start over</button></div></div></div></div>`;
  const reset=()=>{S=J.init();tool=J.tools[0][0];S.tq=S.tq||50;say=["mid",J.start];if(!o.pre){K.SEE=S;K.R=S;K.LOG=[];window.__see=()=>S}};
  const upd=()=>{S.n=J.steps.findIndex(s=>!s[1](S));S.fin=S.n<0;K.paint(q("svg"),J.draw(S,tool));const p=q("say");p.className="c6Say "+say[0];p.innerHTML=say[1];
-  q("gr").innerHTML=J.groups(S).map(([h,b,n])=>`<div class="group"><h3>${h}</h3>${n?`<p class="note">${n}</p>`:""}<div class="btns">${b.map(([k,t,x={}])=>`<button type="button" class="btn${x.blue?" blue":""}" data-act="${k}"${x.on!=null?` aria-pressed="${!!x.on}"`:""}${x.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join("");
+  K.morph(q("gr"),J.groups(S).map(([h,b,n])=>`<div class="group"><h3>${h}</h3>${n?`<p class="note">${n}</p>`:""}<div class="btns">${b.map(([k,t,x={}])=>`<button type="button" class="btn${x.blue?" blue":""}" data-act="${k}"${x.on!=null?` aria-pressed="${!!x.on}"`:""}${x.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join(""));
   el.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===tool));q("tqR").hidden=tool!=="tq";q("tqO").textContent=S.tq+" ft-lb";el.querySelector("#"+id+"t").value=S.tq;
   q("st").innerHTML=J.steps.map((s,i)=>`<li class="${s[1](S)&&(S.n<0||i<S.n||s[3])?"ok":i===S.n?"now":""}">${s[0]}</li>`).join("");if(o.after)o.after(S)};
  const did=r=>{if(!r)return;say=r;if(r[0]==="no")S.miss=(S.miss||0)+1;upd()};

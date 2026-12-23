@@ -38,7 +38,7 @@ const steps=[
  {t:"Start it back up",body:`<ol><li>Oil at 1/4 to 3/4 of the glass. Leak test, then a vacuum.</li><li>Open the <b>discharge</b> valve all the way.</li><li>Open the <b>suction</b> valve only 1/2 to 1 turn.</li><li>Start it and <b>listen</b>. Knocking means liquid: stop.</li><li>After 10 to 15 minutes with no liquid coming back, open the suction valve all the way.</li><li>Read the oil glass and net oil pressure.</li></ol>`,
   draw:()=>C6.cut({th:0.6,CR:4,labels:[["SUCTION: 1/2 TO 1 TURN",96,122,96,34],["DISCHARGE: ALL THE WAY",606,108,560,8],["OIL: 1/4 TO 3/4",440,306,440,354]]}),vb:"0 -26 720 410"}];
 /* See it: the bench, with a choice of compressors to test */
-const see=C6.bench({init:s=>{const S=CS.fresh({box:0,...s});S.start=s;S.spd=s.spd??10;S.hl=null;return S},
+const see=C6.bench({init:s=>{const S=CS.fresh({box:0,...s});S.start=s;S.spd=s.spd??2;S.hl=null;return S},
  groups:S=>[["Which compressor?",W.map((f,i)=>["w_"+f,i?WN[i]+" bad":"Good one",{on:S.f===f}])],...C6.G1(S,{coil:false,heater:false})],
  note:S=>{const M=S.hl&&C6.MEAS[S.hl],a=M&&S.hl!=="sv"&&S.hl!=="dv"?`<b>${M.n}.</b> ${M.say(S)}<br>`:"";return a+(S.run&&S.sv>=1&&!S.pd?"Running with both valves open. To test it: shut the suction service valve, let it pull down, stop it, then watch the discharge gauge. Tap the heads for their temperatures.":C6.note(S))},
  act:(k,S)=>{if(k.slice(0,2)==="w_"){const spd=S.spd,st=S.start,seen=S.seen;Object.assign(S,CS.fresh({box:0,f:k.slice(2)}),{spd,start:st,hl:null,seen});return}C6.act(k,S)}});
