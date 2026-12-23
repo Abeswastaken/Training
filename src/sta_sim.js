@@ -155,15 +155,15 @@ STM.trap={
   if(S.app==="coil"){
    if(S.ice>.005)return "The water in the bottom tubes is freezing. Ice takes up more room than water, and the tubes will split.";
    if(!S.fan)return `The freezestat stopped the fan and shut the outdoor air damper. ${S.fl>.05?"Water still stands in the coil. Find out why before you press the red button.":"The coil has drained. Press the red button on it to start again."}`;
-   if(!S.on){if(F.vb&&S.P<-1)return `The steam is off and what was in the coil has turned to water. That leaves a vacuum of ${pc(S.P)}, and the vacuum holds the water up in the coil.`;if(F.check&&S.back>.3&&S.vin&&S.vout)return "The steam is off, and water from the return runs backward through the check valve, up into the coil.";return S.fl>.05?"The steam is off. The coil still holds water.":"The steam is off. The vacuum breaker has let air in, so the water could run out of the coil."}
+   if(!S.on){if(F.vb&&S.P<-1)return `The steam is off and what was in the coil has turned to water. That leaves a vacuum (${pc(S.P)}), and it holds the water up in the coil.`;if(F.check&&S.back>.3&&S.vin&&S.vout)return "The steam is off, and water from the return runs backward through the check valve, up into the coil.";return S.fl>.05?"The steam is off. The coil still holds water.":"The steam is off. The vacuum breaker has let air in, so the water could run out of the coil."}
    if(!S.vin)return "The trap's inlet valve is shut, so the water backs up toward the coil. "+up;if(!S.vout&&!S.tv)return "The outlet valve is shut, so the trap can't let the water go. "+up;
    if(S.dv&&S.Wd+S.Wds>5)return "The drain valve is open. Water leaves by itself, and live steam after it.";
    if(F.shut)return "The trap is stuck shut. "+up;if(F.strain)return "The strainer is plugged, and only a trickle gets to the trap. "+up;
-   if(S.type==="td"&&S.P+S.head<4)return `A disc trap needs about 4 psi ahead of it to work. This coil runs at ${pc(S.P)}, so the disc stays down. ${up}`;
+   if(S.type==="td"&&S.P+S.head<4)return `A disc trap needs about 4 psi ahead of it to open. This coil runs at ${pc(S.P)}, so the disc stays down until enough water piles up on top of it. ${up}`;
    if(S.Ws>3)return `The trap never closes. It lets the water out, and ${r(S.Ws)} lb of live steam an hour behind it.`;
    if(S.air>.2&&S.P>.5&&S.ab>.12&&S.fl<.05)return F.vent&&S.type==="ft"?`There is ${f(S.P)} psi in the coil and it still doesn't get hot. Air fills about ${r(S.ab*100)}% of it, and the trap's air vent is plugged, so the air can't get out.`:`Steam pushes the air out of the coil through the trap.${S.type==="ib"?" This trap has only a small hole for air, so it takes a while.":""}`;
    if(S.fl>.03&&S.push<.35&&S.back>.05)return `The coil has stalled. Steam and water push with ${f(Math.max(0,S.P+S.head))} psi, the return pushes back with ${f(S.back)}. ${up}`;
-   if(S.fl>.03&&S.P<-.5)return `There is a vacuum of ${pc(S.P)} in the coil, because the vacuum breaker doesn't open. The vacuum holds the water back. ${up}`;
+   if(S.fl>.03&&S.P<-.5)return `The coil is in a vacuum (${pc(S.P)}), because the vacuum breaker doesn't open. The vacuum holds the water back. ${up}`;
    if(S.fl>.03)return "The water runs out of the coil again. "+up;
    return S.P<.4?`In this weather the coil needs so little steam that there is no pressure in it. Only the water in the pipe above the trap pushes: up to ${f(S.legI/M.IN)} psi from ${r(S.legI)} in.`:`The coil runs at ${f(S.P)} psi and makes ${r(S.Wc)} lb of water an hour. The trap lets it go and keeps the steam in.`}
   if(S.ham>0||S.wm>1.5&&S.vel>30)return `Steam races over ${f(S.wm)} lb of water in the main and throws it at the elbow.`;
