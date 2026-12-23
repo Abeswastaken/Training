@@ -1,7 +1,7 @@
 /* ---- framework extras, shared by every trainer (inline.py puts this in app.js, boiler/patch.py in the boiler page) ----
    status line: sim.status(S) says in one line what the equipment is doing and why.
    compare box: the same sim run twice at the same weather, once healthy and once as it is set now, side by side.
-     sim.cmp={t:seconds to run, pick:S=>true while the reading is worth taking, keep:[S keys that are a choice, not a condition], start(twin,sim):extra start state}
+     sim.cmp={t:seconds to run, pick:S=>true while the reading is worth taking (or a number under 1: second best, the highest wins), keep:[S keys that are a choice, not a condition], start(twin,sim):extra start state}
      A complaint's set may carry cmp:{s,v,note}: conditions used only for the comparison (a welded contactor shows with the thermostat off). */
 function fwTwin(sim,faults,v,s,secs){
   const t=Object.create(sim),c=sim.cmp||{};t.V=Object.assign({},v);t.F={};sim.faults.forEach(f=>t.F[f[0]]=false);
@@ -10,10 +10,12 @@ function fwTwin(sim,faults,v,s,secs){
   if(c.start)Object.assign(t.S,c.start(t,sim));
   Object.assign(t.S,JSON.parse(JSON.stringify(s||{})));
   faults.forEach(k=>{t.F[k]=true;if(t.onFault)t.onFault(k,true)});
-  const dt=secs>7200?2:.5,pick=c.pick||(()=>true);let best=null;
-  for(let x=0;x<secs&&!t.S.dead;x+=dt){t.step(dt);if(x%5<dt&&pick(t.S)){best=t.reads(t.S);if(sim.status)t.sayT=sim.status.call(t,t.S)}}
+  const dt=secs>7200?2:.5,pick=c.pick||(()=>true);let best=null,bq=0;
+  for(let x=0;x<secs&&!t.S.dead;x+=dt){t.step(dt);const q=x%5<dt?+pick(t.S):0;if(q&&q>=bq){bq=q;best=t.reads(t.S);t.sayT=sim.status&&q>=1?sim.status.call(t,t.S):null}}
   t.seen=best||t.reads(t.S);return t}
 const fwPlain=h=>String(h).replace(/<small>/g," (").replace(/<\/small>/g,")").replace(/<[^>]+>/g,"");
+// how far apart two readings must be to count as different: finer for readings shown with more decimals (drafts, microamps)
+const fwTol=(h,x)=>{const m=String(h).replace(/<small>[\s\S]*/,"").match(/\d\.(\d+)/),n=m?m[1].length:0;return n<1||n===1&&Math.abs(x)>=20?1:n===1?.3:n===2?.03:.004};
 const fwNum=h=>{const m=String(h).replace(/<small>[\s\S]*/,"").replace(/,/g,"").match(/-?\d+(\.\d+)?/);return m?+m[0]:NaN};
 // what each active failure does on top of being switched on (a leak shown part way down, a coil that already has ice on it)
 const fwCase=(sim,k)=>((((COMPLAINTS[sim.id]||{})[k]||[])[1])||{});
@@ -24,7 +26,7 @@ function fwCompare(sim,faults,base){
     Object.keys(fx.v||{}).forEach(x=>{const d=sim.sliders.find(s=>s.k===x);hv[x]=d?d.v:hv[x];fv[x]=fx.v[x]});Object.assign(fs,fx.s||{});const z=q.cmp;if(z){Object.assign(cs,z.s||{});Object.assign(hv,z.v||{});Object.assign(fv,z.v||{});note=z.note||note}if(z&&z.t)secs=z.t});
   const h=fwTwin(sim,[],hv,cs,secs),f=fwTwin(sim,faults,fv,Object.assign({},cs,fs),secs);
   const rows=h.seen.map(([l,a],i)=>{const b=(f.seen[i]||[l,"—"])[1],x=fwNum(a),y=fwNum(b),pa=fwPlain(a),pb=fwPlain(b);
-    const num=!isNaN(x)&&!isNaN(y),d=y-x,big=num&&Math.abs(d)>Math.max(1,Math.abs(x)*.03);
+    const num=!isNaN(x)&&!isNaN(y),d=y-x,big=num&&Math.abs(d)>Math.max(fwTol(a,x),Math.abs(x)*.03);
     return {l,a,b,m:big?(d>0?"up":"dn"):!num&&pa!==pb?"ne":"eq"}});
   if(sim.status){const nd=x=>x.split(/[.:](\s|$)/)[0].replace(/[\d:.]+/g,""),a=h.sayT||sim.status.call(h,h.S),b=f.S.dead?"The equipment failed.":f.sayT||sim.status.call(f,f.S);if(nd(a)!==nd(b))rows.unshift({l:"Status",a,b,m:"ne",t:1})}
   const ev=[],take=c0=>f.logs.slice().reverse().forEach(([t,m,k])=>{const key=x=>x.replace(/[\d.]+/g,"");if(k===c0&&!ev.some(e=>key(e)===key(m))&&!h.logs.some(l=>key(l[1])===key(m))&&!/^(Fault|Refrigerant leaking)/.test(m))ev.push(m)});take("b");if(!ev.length)take("w");
@@ -46,7 +48,9 @@ function fwSetup(){const rd=$("reads");if(!rd||$("stLine"))return;
 function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"The equipment failed. Press Reset to start over.":cur.status?cur.status(S):"";if(el.textContent!==t)el.textContent=t;$("stLine").hidden=!t&&!$("stF").textContent;
   const busy=cur.call&&!cur.call.done,on=busy?[]:cur.faults.filter(f=>cur.F[f[0]]).map(f=>f[1]),n=busy?"Service call open: one hidden fault":on.length?`${on.length>1?on.length+" failures on":"Failure on"}: ${on.join(", ")}`:"";if($("stF").textContent!==n)$("stF").textContent=n}
 /* every part on the drawing is a button with a name: for the keyboard, for screen readers, and as a tooltip with a mouse */
-function fwParts(){const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;g.setAttribute("role","button");g.setAttribute("aria-label",p.n);
+/* the color key under the drawing, when a system has its own: [color, text] is a band, [color, text, 1] a dashed arrow */
+function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e.innerHTML=cur.legend.map(([c,t,d])=>`<span><i ${d?`class="ar" style="border-color:${c}"`:`style="background:${c}"`}></i>${t}</span>`).join("")}
+function fwParts(){fwLegend();const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;g.setAttribute("role","button");g.setAttribute("aria-label",p.n);
   if(!g.querySelector(":scope>title")){const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=p.n;g.prepend(t)}})}
 const fwClk=s=>{s=Math.max(0,Math.ceil(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
 /* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find,1 if always worth doing]], sim.prove={fault:[ids that prove it]} */

@@ -21,12 +21,12 @@
     <div class="drawing" id="drawing">
       <div class="scroller"><svg id="svg" viewBox="0 0 800 470" role="img" aria-label="Gas furnace drawing"></svg></div>
       <div class="legend" aria-label="Color key">
-        <span><i style="background:#3d7de0"></i>Flame (gas: blue is healthy; oil: yellow-orange)</span>
+        <span><i style="background:#3d7de0"></i>Gas flame</span>
         <span><i style="background:#e0662a"></i>Hot flue gas</span>
         <span><i class="ar" style="border-color:var(--air-warm)"></i>Warm air</span>
         <span><i class="ar" style="border-color:var(--air-cool)"></i>Cool air</span>
       </div>
-      <div class="hint" id="hint">Tap any part to see what it does. On a phone, swipe the drawing sideways.</div>
+      <div class="hint" id="hint">Tap any part to see what it does.<span class="swp"> Swipe the drawing sideways to see the rest.</span></div>
       <div class="boom" id="boom" hidden><div class="boomCard" role="alertdialog" aria-labelledby="boomT"><h2 id="boomT"></h2><div id="boomB"></div><button class="btn" id="boomReset">Reset the simulator</button></div></div>
     </div>
     <div class="strip">
@@ -52,10 +52,10 @@
 
 <div class="modal" id="disc" hidden><div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="discT">
   <h2 id="discT">Training aid only</h2>
-  <p>Heating Trainer is a simplified simulation for learning how a gas furnace's parts and safeties work alone and together. It is not a substitute for training, the manufacturer's instructions, a combustion analyzer, or your local code.</p>
+  <p>Heating Trainer is a simplified simulation of a gas furnace, an oil furnace and a hydronic air handler. It is not a substitute for training, the manufacturer's instructions, a combustion analyzer, or your local code.</p>
   <ul>
-    <li>Numbers are typical for an 80,000 BTU/h natural gas furnace and the physics is simplified. Always set up and diagnose from the furnace's own data plate and installation manual.</li>
-    <li>Gas work requires the license your area requires. Never bypass a limit, rollout or pressure switch on real equipment. A confirmed cracked heat exchanger means shut it down and red-tag it.</li>
+    <li>Numbers are typical for one furnace, one oil burner and one hot water coil, and the physics is simplified. Always set up and diagnose from the equipment's own data plate and installation manual.</li>
+    <li>Do gas and oil work only with the license your area requires. Never bypass a limit, a rollout switch, a pressure switch or a cad cell on real equipment. A confirmed cracked heat exchanger means shut it down and red-tag it.</li>
     <li>The failure scenarios are sped up to show why each safety matters.</li>
   </ul>
   <p class="note">Spot something wrong? Use Feedback (top bar) to report it.</p>

@@ -57,7 +57,7 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
  let miss=[];const set=async(k,v)=>{const r=await p.$(`#lsSee #se_${k}`);if(r){if(await r.evaluate(e=>e.tagName==='SELECT'))await r.selectOption(String(v));else{const got=await r.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return +e.value},v);if(Math.abs(got-v)>1e-6)miss.push(`${k}=${v}, the slider can only reach ${got}`)}return}
   const c=await p.$(`#lsSee [data-sec="${k}"]`);if(c){await c.setChecked(!!v);return}const o=await p.$(`#lsSee [data-sev="${k}"][data-v="${v}"]`);ok(!!o,`${f} no control for ${k}=${v}`);if(o)await o.click()};
  await p.click('[data-ltab="try"]');await p.waitForTimeout(80);
- const T=await p.evaluate(()=>__ls.L.tasks.map((t,i)=>({i,ans:t.ans||null,prove:t.prove||null,goal:!!t.goal,way:!!(t.goal&&t.goal.way),items:t.items||null,asks:t.asks?t.asks.map(a=>a[1]):null,drill:!!t.now,call:t.call?[t.call.f,t.call.fix.findIndex(x=>x[1])]:null,hands:!!t.hands,job:!!t.job,plot:!!t.job2})));ok(T.length>=2,`${f} tasks ${T.length}`);
+ const T=await p.evaluate(()=>__ls.L.tasks.map((t,i)=>({i,ans:t.ans||null,prove:t.prove||null,goal:!!t.goal,way:!!(t.goal&&t.goal.way),items:t.items||null,asks:t.asks?t.asks.map(a=>a[1]):null,drill:!!t.now,call:t.call?[t.call.f,t.call.fix.findIndex(x=>x[1])]:null,hands:!!t.hands,job:!!t.job,plot:!!t.job2,live:t.live||null,byHand:!!t.byHand})));ok(T.length>=2,`${f} tasks ${T.length}`);
  for(const t of T){const sel=`#lsTB${t.i}`,nm=`${f} task ${t.i+1}`;
   if(t.ans){const wrong=await p.$$eval(sel+' .casePick option',(o,a)=>o.map(x=>x.value).filter(v=>v&&v!==a),t.ans);
    await p.selectOption(sel+' .casePick',wrong[0]);await p.click(sel+' .caseCheck');ok(!(await isOk(t.i)),`${nm}: a wrong cause is accepted`);
@@ -80,6 +80,17 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
      const at=await s.evaluate(e=>{const r=e.getBoundingClientRect();for(const fy of [.5,.25,.75,.1,.9])for(const fx of [.5,.25,.75,.1,.9]){const x=r.x+r.width*fx,y=r.y+r.height*fy;if(document.elementFromPoint(x,y)===e)return [x,y]}return null});ok(!!at,`${nm}: spot ${k} is covered`);
      if(at){await p.mouse.move(...at);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up()}}
    ok(await isOk(t.i),`${nm}: tapping the right spots doesn't finish it`);if(await isOk(t.i))solved++}
+  else if(t.live){const {ans,prove,fix}=t.live,pick=async v=>{await p.selectOption(sel+' .casePick',v);await press(await p.$(sel+' .caseCheck'));return p.evaluate(s=>document.querySelector(s+' .caseRes').innerText,sel)},wrong=await p.$$eval(sel+' .casePick option',(o,a)=>o.map(x=>x.value).filter(v=>v&&v!==a),ans);
+   await pick(wrong[0]);ok(!(await isOk(t.i)),`${nm}: a wrong cause is accepted`);ok(/nothing you've checked proves it/.test(await pick(ans)),`${nm}: accepted without its proof`);
+   const all=await p.$$eval(sel+' [data-run^="k_"]',b=>b.map(x=>x.dataset.run.slice(2)));for(const k of all.filter(k=>!prove.includes(k)))await press(await p.$(`${sel} [data-run="k_${k}"]`));
+   ok(/nothing you've checked proves it/.test(await pick(ans)),`${nm}: accepted on checks that don't prove it`);for(const k of prove){ok(all.includes(k),`${nm}: no check ${k}`);await press(await p.$(`${sel} [data-run="k_${k}"]`))}
+   const why=await pick(ans);ok(/^Right/.test(why),`${nm}: not solved by its answer: ${why.slice(0,100)}`);
+   if(fix>=0){const n=(await p.$$(sel+' [data-fx]')).length;await press(await p.$(`${sel} [data-fx="${(fix+1)%n}"]`));ok(!(await isOk(t.i)),`${nm}: a wrong repair is accepted`);await press(await p.$(`${sel} [data-fx="${fix}"]`))}
+   ok(await isOk(t.i),`${nm}: the right cause and repair don't finish it`);if(await isOk(t.i))solved++;ok(!BAD.test(await p.evaluate(s=>document.querySelector(s).innerText,sel)),`${nm} NaN`)}
+  else if(t.byHand){/* play every round the way the board would. byHand(true) lets the waiting time pass at once and says what to press next */
+   const q=()=>p.evaluate(i=>__ls.L.tasks[i].byHand(true),t.i);const t0=Date.now();await press((await p.$$(sel+' [data-spd]'))[1]);
+   while(!(await isOk(t.i))&&Date.now()-t0<60000){const s=await q();if(!s.k){ok(false,`${nm}: nothing left to press`);break}const h=await p.$(`${sel} [data-run="${s.k}"]`);ok(!!h,`${nm}: no button ${s.k}`);if(h)await press(h)}
+   ok(await isOk(t.i),`${nm}: playing it right doesn't finish it: ${await p.evaluate(s=>document.querySelector(s+' .runN').innerText,sel)}`);if(await isOk(t.i))solved++}
   else if(t.items){for(const x of t.items){const left=await p.$$(sel+' .ordB');let hit=null;for(const h of left)if(await h.evaluate((e,x)=>{const d=document.createElement('div');d.innerHTML=x;return e.textContent===d.textContent},x)){hit=h;break}if(hit)await press(hit)}
    ok(await isOk(t.i),`${nm}: the right order doesn't finish it`);if(await isOk(t.i))solved++}
   else if(t.job){const J=()=>p.evaluate(i=>{const J=__ls.L.tasks[i].job();return {c:J.c,air:J.air,txv:J.txv,v:J.txv?J.goal.SC:J.goal.SH,t:J.txv?10:(3*J.wb-80-J.tout)/2}},t.i);const go=async k=>press(await p.$(`${sel} [data-j="${k}"]`));

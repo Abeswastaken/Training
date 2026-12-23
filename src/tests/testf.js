@@ -1,50 +1,28 @@
-const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:900}});
-const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
-await p.goto('file://'+process.cwd()+'/fullheat.html');await p.waitForTimeout(500);
-const fails=[];const R={};const chk=(c,m)=>{if(!c)fails.push(m)};
-const run=async(name,setup,mins=60)=>{const r=await p.evaluate(([setup,mins])=>{const sim=window.__rt.SIMS.furnace;
- sim.sliders.forEach(s=>sim.V[s.k]=s.v);sim.faults.forEach(f=>sim.F[f[0]]=false);Object.assign(sim.V,setup.v||{});sim.S=sim.init();sim.logs=[];if(setup.t)sim.S.type=96;
- (setup.f||[]).forEach(k=>sim.F[k]=true);
- let snap=null,st={lim:0,maxThx:0,maxCO:0,cycles:0,minR:1e9,maxR:-1e9,fl:0};let wasF=false;const n=mins*120;
- for(let i=0;i<n&&!sim.S.dead;i++){sim.step(0.5);const S=sim.S;if(S.flame&&!wasF)st.cycles++;wasF=S.flame;if(S.flame)st.fl++;
-  st.maxThx=Math.max(st.maxThx,S.Thx);st.maxCO=Math.max(st.maxCO,S.coHouse);if(i>3600){st.minR=Math.min(st.minR,S.Troom);st.maxR=Math.max(st.maxR,S.Troom)}
-  if(!snap&&S.st==="run"&&S.blowerOn&&S.tm>300)snap={rise:Math.round(S.Tsup-S.Troom),Tsup:Math.round(S.Tsup),Thx:Math.round(S.Thx),man:S.man.toFixed(1),uA:S.uA.toFixed(1),dr:S.draft.toFixed(2),co:Math.round(S.co),roll:Math.round(S.Troll)}}
- const S=sim.S;return {snap,cyc:st.cycles,firePct:Math.round(st.fl/n*100),room:[+st.minR.toFixed(1),+st.maxR.toFixed(1)],maxThx:Math.round(st.maxThx),coH:Math.round(st.maxCO),st:S.st,lock:S.lock,lim:S.limTrips,roll:S.rollOpen,dead:S.dead,log:sim.logs.slice(0,3).map(l=>l[1].slice(0,80))}},[setup,mins]);R[name]=r;console.log(name.padEnd(16),JSON.stringify(r))};
-await run('nominal',{},120);
-await run('96%',{t:1},120);
-await run('out -10',{v:{out:-10}},120);
-await run('filter',{f:['filter']});
-await run('blower',{f:['blower']},20);
-await run('bcap',{f:['bcap']});
-await run('ign',{f:['ign']},10);
-await run('fsDirty',{f:['fsDirty']},10);
-await run('ground',{f:['ground']},10);
-await run('gv',{f:['gv']},10);
-await run('gasLow',{f:['gasLow']});
-await run('inducer',{f:['inducer']},5);
-await run('psStuck',{f:['psStuck']},5);
-await run('psHose',{f:['psHose']},5);
-await run('vent',{f:['vent']},60);
-await run('ventFull',{f:['ventFull']},5);
-await run('trap96',{f:['trap'],t:1},60);
-await run('hxBlock',{f:['hxBlock']},30);
-await run('crack',{f:['crack']},120);
-await run('man 5.5',{v:{man:5.5}},60);
-await run('man 2',{v:{man:2}},60);
-await run('scn melt',{f:['blower','limitFail','rollFail']},60);
-await run('scn co',{f:['crack','coDead'],v:{man:5.5}},600);
-await run('scn fire',{f:['hxBlock','rollFail']},60);
-// expected behaviour (asserted)
-chk(R.nominal.snap&&R.nominal.snap.rise>=35&&R.nominal.snap.rise<=65,'nominal rise out of plate range');chk(R.nominal.snap&&+R.nominal.snap.uA>=1,'nominal flame current');chk(!R.nominal.lock&&!R.nominal.dead,'nominal locked or dead');
-chk(R['96%'].snap&&!R['96%'].lock,'96% does not run');
-chk(R.ign.lock&&R.ign.cyc===0,'cracked igniter should lock out without lighting');chk(R.fsDirty.lock,'dirty flame sensor should lock out');chk(R.ground.lock,'poor ground should lock out');chk(R.gv.lock&&R.gv.cyc===0,'gas valve open coil should lock out');
-['inducer','psHose','ventFull'].forEach(k=>chk(R[k].st==='waitPS'&&R[k].cyc===0,k+' should wait on the pressure switch'));chk(R.psStuck.st==='psErr','stuck pressure switch should refuse to start');
-chk(R.blower.lim>0||R.blower.dead,'dead blower should trip the limit');chk(R.hxBlock.roll&&R.hxBlock.lock,'sooted HX should trip rollout');chk(R.crack.coH>0,'cracked HX should leak CO');
-chk(R['scn melt'].dead==='melt','melt scenario');chk(R['scn co'].dead==='co','CO scenario');chk(R['scn fire'].dead==='fire','fire scenario');
-console.log(fails.length?'FAIL\n'+fails.join('\n'):'testf: all checks passed');
-console.log('ERR',errs);
-await p.evaluate(()=>{document.getElementById('discOk').click()});
-await p.evaluate(()=>{const s=window.__rt.SIMS.furnace;s.sliders.forEach(x=>s.V[x.k]=x.v);s.faults.forEach(f=>s.F[f[0]]=false);s.S=s.init();window.__rt.step(300)});await p.waitForTimeout(300);await p.screenshot({path:'f1.png'});
-await p.evaluate(()=>{const s=window.__rt.SIMS.furnace;s.S.type=96;s.F.crack=true;window.__rt.step(100)});await p.waitForTimeout(300);await p.screenshot({path:'f2.png'});
-await b.close();process.exit(fails.length||errs.length?1:0)})();
+// Gas furnace model: a normal cycle against the data plate and the board's timing, then what each fault does.
+const {HM,go,chk,done}=require('./_heat.js');
+const near=(a,b,t,m)=>chk(Math.abs(a-b)<=t,`${m}: ${a} (expected ${b})`);
+// normal
+for(const type of [80,96]){const t={};let gas=0,n=0;const r=go('furn',90,{type,each:S=>{n++;if(S.gvOn&&t.gv===undefined)t.gv=S.t;if(S.flame&&t.fl===undefined)t.fl=S.t;if(S.blowerOn&&t.bl===undefined)t.bl=S.t;if(S.flame)gas++;
+  if(S.st==='run'&&S.tm>300&&!t.rise){t.rise=HM.furn.rise(S);t.uA=S.uA;t.co=S.co}}});
+ chk(t.rise>=35&&t.rise<=65,`${type}%: rise ${t.rise} outside the plate`);chk(t.uA>=4&&t.uA<=6,`${type}%: flame current ${t.uA}`);chk(t.co<100,`${type}%: CO ${t.co}`);
+ near(t.bl-t.gv,25,3,`${type}%: blower on after the gas valve`);chk(t.gv>30&&t.gv<50,`${type}%: gas at ${t.gv} s`);chk(!r.S.lock&&!r.S.dead&&!r.S.limTrips,`${type}%: locked out or tripped`);chk(r.S.Troom>68&&r.S.Troom<71.5,`${type}%: room ${r.S.Troom}`);chk(gas/n<.9,`${type}%: never cycles`)}
+// no fire at all, and the board says why
+const code=(r)=>HM.furn.code(r.S,r.F);
+for(const [k,c] of [['ign',14],['gv',14],['fsDirty',14],['ground',14]]){const r=go('furn',12,{f:{[k]:true}});chk(r.S.lock===c&&code(r)===c,`${k}: lockout ${r.S.lock}, code ${code(r)}`);chk(r.log.filter(l=>/^Gas valve open: try/.test(l)).length===4,k+': should try four times')}
+for(const k of ['inducer','psHose','ventFull']){let fl=0;const r=go('furn',4,{f:{[k]:true},each:S=>fl+=S.flame});chk(r.S.st==='waitPS'&&!fl&&code(r)===31,`${k}: ${r.S.st}, code ${code(r)}`)}
+{const r=go('furn',4,{f:{psStuck:true}});chk(r.S.st==='psErr'&&code(r)===23,`psStuck: ${r.S.st}`)}
+{const r=go('furn',4,{f:{fuse:true}});chk(!r.S.flame&&!r.S.ind&&code(r)===24,'fuse: something still runs')}
+{const r=go('furn',4,{s:{door:false}});chk(!r.S.ind&&!r.S.blowerOn,'door off: something still runs')}
+{const r=go('furn',60,{type:96,f:{trap:true}});chk(r.S.trapLvl>1,'trap: water should back up')}
+// runs, but badly
+{const a=go('furn',12).S,b=go('furn',12,{f:{filter:true}});chk(HM.furn.rise(b.S)>65||b.S.limTrips>0,'filter: rise should go over the plate');}
+{const r=go('furn',20,{f:{blower:true}});chk(r.S.limTrips>0&&!r.S.dead,'blower: should trip the limit')}
+{const r=go('furn',30,{f:{hxBlock:true}});chk(r.S.rollOpen,'hxBlock: should open the rollout switch')}
+{const r=go('furn',90,{f:{crack:true}});chk(r.S.coHouse>0,'crack: should put some CO in the house')}
+{const hi=go('furn',10,{v:{man:5.5}}).S,lo=go('furn',10,{v:{man:2}}).S;chk(HM.furn.rise(hi)>HM.furn.rise(lo)+20&&hi.co>300,'manifold pressure should change the rise and the CO')}
+{const r=go('furn',10,{v:{cfm:1900}});chk(HM.furn.rise(r.S)<35,'too much air: rise should fall below the plate')}
+// scenarios
+chk(go('furn',60,{f:{blower:true,limitFail:true,rollFail:true}}).S.dead==='melt','melt scenario');
+chk(go('furn',600,{f:{crack:true,coDead:true},v:{man:5.5}}).S.dead==='co','CO scenario');
+chk(go('furn',60,{f:{hxBlock:true,rollFail:true}}).S.dead==='fire','fire scenario');
+done('testf');
