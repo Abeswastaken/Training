@@ -26,12 +26,12 @@ BR.hw=(o={})=>{const {T,rooms,airs,F={},s,warm=0,...r}=o,m=HL.new("hw",{...r,F:{
 BR.crop=(s,[x0,y0,w,h])=>s.replace(/<text [^>]*?>[^<]*<\/text>/g,t=>{const g=(k,d)=>(t.match(k)||[0,d])[1],x=+g(/ x="([-\d.]+)"/,NaN),y=+g(/ y="([-\d.]+)"/,NaN),z=+g(/ ([\d.]+)px/,12),a=g(/text-anchor:(\w+)/,"start"),n=g(/>([^<]*)</,"").length*z*(/mono/.test(t)?.6:.5);if(isNaN(x)||isNaN(y)||!n)return t;const l=a==="end"?x-n:a==="middle"?x-n/2:x,r=l+n,cut=l<x0&&r>x0+1||r>x0+w&&l<x0+w-1||y-z*.7<y0&&y>y0||y>y0+h&&y-z*.7<y0+h;return cut?"":t});
 /* ---------- the house as a scene ----------
  cam: the part shown on a one-column screen, camW: the same for wide ones. over(p,m,L,narrow,o) => svg on top, in the house's coordinates. big: names for a whole house on a phone, [[x,y,text,anchor], ...].
- foot: a strip under the picture {h(narrow), draw(p,m,narrow,o) => svg in a frame 452 or 800 wide that starts at 0,0}. set(p,m,narrow,o) keeps over and foot up to date. Everything may also come with the drawing settings (o). */
+ foot: a strip under the picture {h(narrow), draw(p,m,narrow,o) => svg in a frame 452 or 800 wide that starts at 0,0}. put(p,m,narrow,o) keeps over and foot up to date (not "set": panels use that name for their sliders). Everything may also come with the drawing settings (o). */
 BR.house=(kind,o={})=>{const g=(k,q)=>q&&q[k]!==undefined?q[k]:o[k],cam=(n,q)=>(n?g("cam",q):g("camW",q))||[0,0,800,470],W=n=>n?452:800,H=(n,q)=>{const c=cam(n,q);return Math.round(W(n)*c[3]/c[2])},fh=(n,q)=>{const f=g("foot",q);return f?f.h(n):0},art=kind==="prv"||kind==="trap"?(p,L)=>STA[kind](p,L):(p,L)=>BLA[kind](p,L);
  return {vb:(n,q)=>`0 0 ${W(n)} ${H(n,q)+fh(n,q)}`,
   draw(p,m,L,n,q){const c=cam(n,q),all=n&&c[2]>=700,big=g("big",q),over=g("over",q),f=g("foot",q);m.pic={...m.pic,nolab:all};if(all)L.labels={display:"none"};
    return `<svg x="0" y="0" width="${W(n)}" height="${H(n,q)}" viewBox="${c.join(" ")}">${n&&!all?BR.crop(art(p,L),c):art(p,L)}${all&&big?big.map(([x,y,t,a])=>HL.txt(x,y,t,{a,s:25,h:"#eef1f0"})).join(""):""}${over?over(p,m,L,n,q):""}</svg>${f?`<g transform="translate(0 ${H(n,q)})">${f.draw(p,m,n,q)}</g>`:""}`},
-  set(p,m,n,q){const s=g("set",q);if(s)s(p,m,n,q)},frame(p,m,n,q){const f=g("frame",q);if(f)f(p,m,n,q)}}};
+  set(p,m,n,q){const s=g("put",q);if(s)s(p,m,n,q)},frame(p,m,n,q){const f=g("frame",q);if(f)f(p,m,n,q)}}};
 /* an orange ring that points something out. HA.set moves it: {ring:{transform:...,display:...}} */
 BR.ring=(p,x,y,r=20,id="ring")=>`<g id="${p}${id}" pointer-events="none"${x==null?' display="none"':` transform="translate(${x} ${y}) scale(${r/20})"`}><circle r="20" fill="none" stroke="#12161a" stroke-width="6.500" opacity=".55"/><circle r="20" fill="none" stroke="#ffb020" stroke-width="4"/></g>`;
 BR.ringAt=(p,at,id="ring")=>HA.set(p,{[id]:at?{display:"inline",transform:`translate(${at[0]} ${at[1]}) scale(${(at[2]||20)/20})`}:{display:"none"}});

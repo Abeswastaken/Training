@@ -2361,9 +2361,9 @@ HL.step=(m,dt)=>{const ev=(t,a,c)=>{if(t==="boom"){if(!m.boom)m.boom=a}else m.lo
 /* run on until fn(S) is true, at most max seconds */
 HL.until=(m,fn,max=1200)=>{let n=0;while(!fn(m.S)&&n<max){HL.step(m,.25);n+=.25}return n<max};
 /* warm: seconds it has already run when the clock starts at 0 */
-/* a run recorded once and looked at by the second. ev:[[second,(m)=>change], ...] */
-HL.tape=(kind,o)=>{const m=HL.new(kind,o),snap=[],ev=(o.ev||[]).slice();for(let i=0;i<=o.secs*2;i++){while(ev.length&&m.t>=ev[0][0]-1e-6)ev.shift()[1](m);HL.mark(m);snap.push([structuredClone(m.S),{...m.V},{...m.F}]);HL.step(m,.5)}
- return {kind,secs:o.secs,trk:m.trk,log:m.log,at(t){const i=Math.max(0,Math.min(snap.length-1,Math.round(t*2))),[S,V,F]=snap[i];return {kind,S,V,F,t:i/2,trk:m.trk,log:m.log}}}};
+/* a run recorded once and looked at by the second. ev:[[second,(m)=>change], ...]; m: a machine that is already set up; every: seconds from one picture to the next (long runs) */
+HL.tape=(kind,o)=>{const m=o.m||HL.new(kind,o),q=o.every||.5,snap=[],ev=(o.ev||[]).slice();for(let i=0;i<=o.secs/q;i++){while(ev.length&&m.t>=ev[0][0]-1e-6)ev.shift()[1](m);HL.mark(m);snap.push([structuredClone(m.S),{...m.V},{...m.F}]);HL.step(m,q)}
+ return {kind,secs:o.secs,trk:m.trk,log:m.log,at(t){const i=Math.max(0,Math.min(snap.length-1,Math.round(t/q))),[S,V,F]=snap[i];return {kind,S,V,F,t:i*q,trk:m.trk,log:m.log}}}};
 /* fans and dashes: kept per drawing, so a redraw doesn't throw them back to the start. HL.MV: the names a section uses for them in its machines' states */
 HL.MV=["dash"];HL.mv={};HL.spin=(p,m,dt)=>{if(!HL.M[m.kind].spin)return;const q=HL.mv[p]||(HL.mv[p]=Object.fromEntries(HL.MV.map(k=>[k,0])));Object.assign(m.S,q);if(dt&&!HL.calm)HL.M[m.kind].spin(m.S,m.F,dt);for(const k in q)q[k]=m.S[k]??q[k]};
 /* hide: faults the picture must not give away yet */
