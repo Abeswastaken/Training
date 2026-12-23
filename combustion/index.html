@@ -1718,7 +1718,7 @@ CBM.nps=d=>({.5:"\u00bd",.75:"\u00be",1:"1",1.25:"1\u00bc",1.5:"1\u00bd",2:"2"}[
 
 /* ---------------- gas piping ---------------- */
 /* key, name, Btu/h, branch size, branch length, manifold NG, manifold LP, least inlet NG, least inlet LP */
-CBM.APP=[["furn","Furnace",80000,.75,10,3.5,10,4.5,11],["wh","Water heater",40000,.5,10,4,10,4.5,11],["dryer","Dryer",22000,.5,15,3.5,10,4.5,11],["range","Range",65000,.5,25,4,10,5,11]];
+CBM.APP=[["furn","Furnace",80000,.75,10,3.5,10,4.5,11],["wh","Water heater",40000,.5,10,4,10,4.5,11],["dryer","Dryer",22000,.5,15,3.5,10,4.5,11],["range","Range",65000,.5,20,4,10,5,11]];
 CBM.gas={
  KEYS:["furn","wh","dryer","range"],
  /* where the manometer hose goes */
@@ -1971,7 +1971,7 @@ CBA.gas=(p,L)=>{const k=HA.pen(p,L),DK=HA.DK,gy=446;let s=CBA.defs();
  s+=`<path ${k.a("hose")} stroke="#12161a" stroke-width="5" fill="none" stroke-linecap="round" pointer-events="none"/><path ${k.a("hoseH")} stroke="#59636a" stroke-width="1.500" fill="none" stroke-linecap="round" pointer-events="none"/><g ${k.a("mp")} class="part" data-p="mano" tabindex="0">${CBA.mano(k,"mp")}</g>`;
  // names
  const c="#fbf3e2",h="#4b3d2d";
- s+=`<g ${k.a("labels")} pointer-events="none">${HA.l(214,48,"¾ IN., 10 FT",{s:12,c,h})}<text x="372" y="48" ${k.a("br2")} style="font:600 12px var(--display),sans-serif;letter-spacing:.04em;fill:${c};paint-order:stroke;stroke:${h};stroke-width:4px;stroke-linejoin:round">${k.t("br2")}</text>${HA.l(480,48,"½ IN., 15 FT",{s:12,c,h})}${HA.l(602,48,"½ IN., 25 FT",{s:12,c,h})}<path d="M606 64H632" stroke="${c}" stroke-width="1"/><text x="636" y="68" ${k.a("mainS")} style="font:600 13px var(--display),sans-serif;letter-spacing:.04em;fill:${c};paint-order:stroke;stroke:${h};stroke-width:4px;stroke-linejoin:round">${k.t("mainS")}</text>
+ s+=`<g ${k.a("labels")} pointer-events="none">${HA.l(214,48,"¾ IN., 10 FT",{s:12,c,h})}<text x="372" y="48" ${k.a("br2")} style="font:600 12px var(--display),sans-serif;letter-spacing:.04em;fill:${c};paint-order:stroke;stroke:${h};stroke-width:4px;stroke-linejoin:round">${k.t("br2")}</text>${HA.l(480,48,"½ IN., 15 FT",{s:12,c,h})}${HA.l(602,48,"½ IN., 20 FT",{s:12,c,h})}<path d="M606 64H632" stroke="${c}" stroke-width="1"/><text x="636" y="68" ${k.a("mainS")} style="font:600 13px var(--display),sans-serif;letter-spacing:.04em;fill:${c};paint-order:stroke;stroke:${h};stroke-width:4px;stroke-linejoin:round">${k.t("mainS")}</text>
  ${HA.l(284,462,"FURNACE",{a:"middle",s:12.500})}<text x="410" y="462" ${k.a("whN")} style="font:600 12.500px var(--display),sans-serif;letter-spacing:.04em;text-anchor:middle;fill:${DK}">${k.t("whN")}</text>${HA.l(520,462,"DRYER 22,000",{a:"middle",s:12.500})}${HA.l(686,463,"RANGE 65,000",{a:"middle",s:12.500,c:"#fff"})}
  ${HA.l(222,184,"",{s:11})}</g><g ${k.a("labN")} pointer-events="none">${HA.l(84,212,"SERVICE",{s:11.500})}${HA.l(84,224,"REGULATOR",{s:11.500})}</g><g ${k.a("labL")} pointer-events="none">${HA.l(60,322,"TWO REGULATORS",{a:"middle",s:11.500})}</g>`;
  return s};
@@ -3011,7 +3011,7 @@ const COMPLAINTS={
   returnLeak:["Customer: \"It runs and runs and the house feels sticky, even though the air coming out is cool.\"",{v:{dew:68}}]},
  gas:{
   svcDroop:["Customer: \"Everything works by itself. When the heat, the hot water, the dryer and the stove all run, the flames shrink.\"",{s:{tap:"fin",on:{furn:true,wh:true,dryer:true,range:true}}},
-   "The meter outlet reads over 7 in. w.c. at rest and sags to about 4.5 with everything on. That is before the house piping even starts, so the pipe isn't the problem: the regulator can't keep up. It belongs to the gas company."],
+   "The meter outlet reads over 7 in. w.c. at rest and sags to about 4.1 with everything on. That is before the house piping even starts, so the pipe isn't the problem: the regulator can't keep up. It belongs to the gas company."],
   lockup:["Customer: \"When nobody has used gas for a while, the stove burners roar when we first light them.\"",{s:{tap:"range",on:{furn:false,wh:false,dryer:false,range:false}},cmp:{t:600,s:{tap:"sup",on:{furn:false,wh:false,dryer:false,range:false}},note:"Both with every appliance off."}},
    "With nothing burning, the meter outlet climbs from 7 to 18 in. w.c. in a few minutes. A good regulator closes a little above its setting and stays there. Appliance valves are built for about 14 in., so call the gas company before you light anything."],
   leak:["Customer: \"The gas bill keeps going up, and now and then I catch a faint smell in the back of the house.\"",{s:{tap:"sup",on:{furn:false,wh:false,dryer:false,range:false}},cmp:{t:300,s:{on:{furn:false,wh:false,dryer:false,range:false}},note:"Both with every appliance off."}},
@@ -3021,7 +3021,7 @@ const COMPLAINTS={
   cock:["Customer: \"The furnace runs and runs, and the house never quite warms up. The hot water is fine.\"",{s:{tap:"sup",on:{furn:true,wh:true,dryer:false,range:false}},cmp:{s:{tap:"fin"}}},
    "The furnace inlet reads over 7 in. at rest and about 3.5 while it runs, while the meter outlet holds. So the loss is between the main and the gas valve. At rest a half-closed valve reads just fine, which is why you measure with the furnace running."],
   screen:["Customer: \"The heat has been getting weaker over the last two winters. The gas company checked the meter and says the pressure is good.\"",{s:{tap:"sup",on:{furn:true,wh:true,dryer:false,range:false}},cmp:{s:{tap:"man"}}},
-   "The inlet holds while the furnace runs (about 6.7 in. w.c.), but the manifold makes only 3. What goes into the valve is right and what comes out is not. The screen at its inlet is full of pipe scale."],
+   "The inlet holds while the furnace runs (about 6.7 in. w.c.), but the manifold makes only about 2.7. What goes into the valve is right and what comes out is not. The screen at its inlet is full of pipe scale."],
   manHigh:["Customer: \"The furnace heats up fast and roars. On cold nights it shuts itself off for a while and then starts again.\"",{s:{tap:"fin",on:{furn:true,wh:false,dryer:false,range:false}},cmp:{s:{tap:"man"}}},
    "The manifold reads 4.7 in. w.c. and the plate says 3.5. The dial agrees: about 93,000 Btu/h into an 80,000 furnace. Too much gas overheats the heat exchanger, and the high limit cuts it off. Set the screw to the plate and clock it again."],
   small:["Customer: \"The new water heater is great, until somebody cooks while the furnace is on. Then the shower turns lukewarm.\"",{v:{msize:1.25},s:{tl:true,tap:"wh",on:{furn:true,wh:true,dryer:true,range:true}}},

@@ -1,4 +1,5 @@
-L=[('comb-pipe','Sizing gas pipe','combustion/sizing-gas-pipe',['lesson/kit.js','lesson/comb_kit.js','lesson/comb_pipe.js']),
+CB=['lesson/kit.js','heat_art.js','comb_sim.js','comb_art.js','lesson/run.js','lesson/comb_run.js']
+L=[('comb-pipe','Sizing gas pipe','combustion/sizing-gas-pipe',CB+['lesson/comb_pipe.js']),
  ('comb-clock','Clocking a meter','combustion/clocking-a-meter',['lesson/kit.js','lesson/comb_kit.js','lesson/comb_clock.js']),
  ('comb-analyzer','Reading a combustion analyzer','combustion/combustion-analyzer',['lesson/kit.js','lesson/comb_kit.js','lesson/comb_analyzer.js']),
  ('comb-draft','Draft and vent categories','combustion/draft-and-vent-categories',['lesson/kit.js','lesson/comb_kit.js','lesson/comb_draft.js']),

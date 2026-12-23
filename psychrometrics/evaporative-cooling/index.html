@@ -1560,7 +1560,7 @@ K.morph=(el,html)=>{const t=document.createElement("div");t.innerHTML=html;const
  go(el,t)};
 K.run=run=>({run,mount(el){let S;const N=run.pre||"",q=id=>document.getElementById(N+id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;if(N)return;K.SEE=S;K.R=S;K.LOG=[]};if(N)fresh();else{fresh(K.START);K.START=null;window.__see=()=>S}
  el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${run.tap?" lsTap":""}"><svg id="${N}seeSvg" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="${N}seeReads"></div></div>
- <div class="lsSide"><p class="note runN" id="${N}seeNote" aria-live="polite"></p>${run.sliders?`<div class="group runS"><h3>${run.sliderT||"Change it"}</h3>${run.sliders.map(r=>K.ctlRow(r,N+"rn")).join("")}</div>`:""}<div class="runG" id="${N}runG"></div><div class="group"><h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div><div class="btns"><button type="button" class="btn" id="${N}seeReset">Start over</button></div></div></div></div>`;
+ <div class="lsSide"><p class="note runN" id="${N}seeNote" aria-live="polite"></p>${run.sliders?`<div class="group runS"><h3>${run.sliderT||"Change it"}</h3>${run.sliders.map(r=>K.ctlRow(r,N+"rn")).join("")}</div>`:""}<div class="runG" id="${N}runG"></div><div class="group">${run.speeds.length>1?`<h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div>`:""}<div class="btns"><button type="button" class="btn" id="${N}seeReset">Start over</button></div></div></div></div>`;
  let last="",lastR="",lastN="",lastK=null,seen=0;const sv=q("seeSvg"),vb=()=>(typeof run.vb==="function"?run.vb(S):run.vb)||"0 0 720 420";
  /* with run.key the drawing is built once per key and then only patched, so nothing under a finger is replaced */
  const paint=()=>{const v=vb(),k=run.key?String(run.key(S)):null;if(sv.getAttribute("viewBox")!==v)sv.setAttribute("viewBox",v);if(k===null||k!==lastK)K.paint(sv,run.draw(S));lastK=k;if(k!==null)run.patch(S,sv)};
@@ -1575,7 +1575,7 @@ K.run=run=>({run,mount(el){let S;const N=run.pre||"",q=id=>document.getElementBy
  upd()}});
 /* calls fn(seconds since the last call) before every repaint while el is on the page and showing */
 K.frames=(el,fn)=>{let a=performance.now();const go=t=>{if(!el.isConnected)return;requestAnimationFrame(go);const dt=Math.min(.1,Math.max(0,(t-a)/1000));a=t;if(el.offsetParent!==null)fn(dt)};requestAnimationFrame(go)};
-/* K.run extras: pre (a prefix for the panel's ids, for a second panel on one page), after(S) (called after every redraw), api {S, set(start), upd()}.
+/* K.run extras: one speed only leaves the time buttons out, for things that don't change with time. pre (a prefix for the panel's ids, for a second panel on one page), after(S) (called after every redraw), api {S, set(start), upd()}.
  vb may be a function of S. key(S) + patch(S,svg): draw(S) runs only when the key changes, patch(S,svg) every time. frame(S,dt,svg) runs before every repaint (dt 0 while paused), for turning fans and moving dashes. */
 /* a task done in See it. check(S,R,LOG) returns true, or a string saying what is still wrong.
  sol:[{...}, ...]: settings that meet it (each one logged when there are several), for goals the site's own test can't find by searching.

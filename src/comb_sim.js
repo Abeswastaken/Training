@@ -23,7 +23,7 @@ CBM.nps=d=>({.5:"\u00bd",.75:"\u00be",1:"1",1.25:"1\u00bc",1.5:"1\u00bd",2:"2"}[
 
 /* ---------------- gas piping ---------------- */
 /* key, name, Btu/h, branch size, branch length, manifold NG, manifold LP, least inlet NG, least inlet LP */
-CBM.APP=[["furn","Furnace",80000,.75,10,3.5,10,4.5,11],["wh","Water heater",40000,.5,10,4,10,4.5,11],["dryer","Dryer",22000,.5,15,3.5,10,4.5,11],["range","Range",65000,.5,25,4,10,5,11]];
+CBM.APP=[["furn","Furnace",80000,.75,10,3.5,10,4.5,11],["wh","Water heater",40000,.5,10,4,10,4.5,11],["dryer","Dryer",22000,.5,15,3.5,10,4.5,11],["range","Range",65000,.5,20,4,10,5,11]];
 CBM.gas={
  KEYS:["furn","wh","dryer","range"],
  /* where the manometer hose goes */

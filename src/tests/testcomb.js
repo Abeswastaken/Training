@@ -9,6 +9,8 @@ const burn=(min,o={})=>{const V={...B.V0,...o.v},S=Object.assign(B.init(V),o.s),
 // fuel gas code table, 0.5 in. w.c. loss: 1 in. pipe carries 320 CFH over 40 ft and 678 over 10 ft, 3/4 in. 247 over 20 ft, 1 1/4 in. 657 over 40 ft
 for(const [d,L,q] of [[1,40,320],[1,10,678],[.75,20,247],[1.25,40,657],[.5,30,95]])near(CBM.drop(q,CBM.ID[d],L,CBM.FUEL.ng.cr),.5,.02,`${d} in. ${L} ft at ${q} CFH`);
 near(CBM.orQ(.082,3.5,.6),19.0,.5,'#45 orifice, natural gas');near(CBM.orQ(.052,10,1.52),8.1,.3,'#55 orifice, propane');
+// the trainer's own piping passes the table: every piece, sized for the longest run (meter to range)
+{const L=G.V0.mlen+Math.max(...CBM.APP.map(a=>a[4])),q=a=>a[2]/G.V0.hv,ok=(d,c)=>CBM.drop(c,CBM.ID[d],L,CBM.FUEL.ng.cr)<=.505;chk(L===60,'longest run '+L);chk(ok(G.V0.msize,CBM.APP.reduce((s,a)=>s+q(a),0)),'main too small by the table');CBM.APP.forEach(a=>chk(ok(a[3],q(a)),a[1]+' branch too small by the table'))}
 // a healthy house: everything holds, and the dial tells the truth
 {const {r}=gas(1,{s:{on:ON('f')}});near(r.inp.furn,80000,300,'furnace input');near(r.pm.furn,3.5,.01,'manifold')}
 {const {r,ev}=gas(1,{s:{on:ON('fwdr')}});chk(r.apps.every(a=>r.pin[a[0]]>=G.least({fuel:'ng'},a)),'everything on: an inlet is under its minimum');chk(!ev.length,'healthy house reports trouble: '+ev.join())}

@@ -1,0 +1,78 @@
+/* ============ Running machines inside a lesson ============
+ A section says which machines it has: HL.M[kind]={init(V,type),step(S,F,V,dt,ev),look(S,F,V,ms,o)} and HL.DEF[kind]={its usual settings}. The model and the drawing are the ones its trainer uses, so a lesson can't disagree with the trainer.
+ A machine in use is {kind, V settings, F faults, S state, t seconds, log, trk}. trk is only kept where the section has HL.sig[kind](S,F): for each signal the times it was on, {ind:[[2,80],[95,null]], ...}.
+ A drawing is a scene {vb(narrow), draw(p,m,L,narrow,o), set(p,m,narrow,o), frame(p,m,narrow,o)}: p is the id prefix, narrow is true on one-column screens. A section can also bring a drawing of its own as HL.vb0, HL.draw0 and HL.set0 for lessons without a scene. */
+const HL={M:{},DEF:{},sig:{}};
+HL.nar=()=>!matchMedia("(min-width:900px)").matches;
+HL.calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+HL.f0=x=>String(Math.round(x));HL.f1=x=>(+x).toFixed(1);
+/* a pressure below the room's is shown with a real minus sign */
+HL.neg=(x,d=2)=>(x>=.5*10**-d?"\u2212":"")+Math.abs(x).toFixed(d);
+HL.new=(kind,o={})=>{const m={kind,V:{...HL.DEF[kind],...o.V},F:{...o.F},t:0,log:[],trk:{},boom:null};m.S=HL.M[kind].init(m.V,o.type);Object.assign(m.S,o.s);HL.mark(m);if(o.warm){HL.step(m,o.warm);const z=m.t;m.t=0;for(const k in m.trk)m.trk[k]=m.trk[k].map(([a,b])=>[a-z,b===null?null:b-z]);m.log.forEach(l=>{l[0]-=z})}return m};
+HL.mark=m=>{if(!HL.sig[m.kind])return;const g=HL.sig[m.kind](m.S,m.F);for(const k in g){const a=m.trk[k]||(m.trk[k]=[]),last=a[a.length-1],on=last&&last[1]===null;if(g[k]&&!on)a.push([m.t,null]);else if(!g[k]&&on)last[1]=m.t}};
+HL.step=(m,dt)=>{const ev=(t,a,c)=>{if(t==="boom"){if(!m.boom)m.boom=a}else m.log.push([m.t,a,c])};let r=dt;while(r>1e-9){const h=Math.min(.25,r);HL.M[m.kind].step(m.S,m.F,m.V,h,ev);m.t+=h;r-=h;HL.mark(m)}return m};
+/* run on until fn(S) is true, at most max seconds */
+HL.until=(m,fn,max=1200)=>{let n=0;while(!fn(m.S)&&n<max){HL.step(m,.25);n+=.25}return n<max};
+/* warm: seconds it has already run when the clock starts at 0 */
+/* a run recorded once and looked at by the second. ev:[[second,(m)=>change], ...] */
+HL.tape=(kind,o)=>{const m=HL.new(kind,o),snap=[],ev=(o.ev||[]).slice();for(let i=0;i<=o.secs*2;i++){while(ev.length&&m.t>=ev[0][0]-1e-6)ev.shift()[1](m);HL.mark(m);snap.push([structuredClone(m.S),{...m.V},{...m.F}]);HL.step(m,.5)}
+ return {kind,secs:o.secs,trk:m.trk,log:m.log,at(t){const i=Math.max(0,Math.min(snap.length-1,Math.round(t*2))),[S,V,F]=snap[i];return {kind,S,V,F,t:i/2,trk:m.trk,log:m.log}}}};
+/* fans and dashes: kept per drawing, so a redraw doesn't throw them back to the start */
+HL.mv={};HL.spin=(p,m,dt)=>{if(!HL.M[m.kind].spin)return;const q=HL.mv[p]||(HL.mv[p]={ang:0,iang:0,bang:0,aoff:0,woff:0,spin:0,dash:0});Object.assign(m.S,q);if(dt&&!HL.calm)HL.M[m.kind].spin(m.S,m.F,dt);for(const k in q)q[k]=m.S[k]??q[k]};
+/* hide: faults the picture must not give away yet */
+HL.look=(m,ms=performance.now(),o={})=>HL.M[m.kind].look(m.S,o.hide?{...m.F,...o.hide}:m.F,m.V,ms,{lightF:m.F,m});
+/* ---------- text on drawings ---------- */
+/* capitals would turn µA into MA and mA into MA, so units like these keep their own letters */
+HL.cap=t=>String(t).replace(/µ[A-Z]?|\bm[AV]\b/g,u=>`<tspan style="text-transform:none">${u}</tspan>`);
+HL.txt=(x,y,t,o={})=>`<text class="lsFix" x="${x}" y="${y}" ${o.id||""} style="font:${o.w||600} ${o.s||14.5}px var(--display),sans-serif;letter-spacing:.045em;text-transform:uppercase;text-anchor:${o.a||"start"}${o.id&&/fill=/.test(o.id)?"":`;fill:${o.c||HA.DK}`}${o.h===0?"":`;paint-order:stroke;stroke:${o.h||"#e2e6e5"};stroke-width:4px;stroke-linejoin:round`}">${HL.cap(t)}</text>`;
+HL.num=(x,y,t,o={})=>`<text class="lsFix" x="${x}" y="${y}" ${o.id||""} style="font:500 ${o.s||14}px var(--mono),monospace;text-anchor:${o.a||"start"}${o.id&&/fill=/.test(o.id)?"":`;fill:${o.c||HA.DK}`}${o.h?`;paint-order:stroke;stroke:${o.h};stroke-width:4px;stroke-linejoin:round`:""}">${t}</text>`;
+/* a draft reading for the reading boxes, with a small unit */
+HL.wc=x=>`${HL.neg(x)} <small>in. w.c.</small>`;
+HL.tag=(x1,y1,x2,y2,t,o={})=>{const a=o.a||(x2<x1?"end":"start"),ex=a==="end"?x2+5:a==="start"?x2-5:x2,d=`M${x1} ${y1}L${ex} ${y2-5}`;return `<path d="${d}" stroke="#fff" stroke-opacity=".7" stroke-width="3.4" fill="none"/><path d="${d}" stroke="#39434a" stroke-width="1.3" fill="none"/><circle cx="${x1}" cy="${y1}" r="3" fill="#1f2528" stroke="#fff" stroke-width="1"/>`+HL.txt(x2,y2,t,{a,...o})};
+HL.stamp=t=>t<100?`${Math.round(t)} s`:`${Math.floor(t/60)}:${String(Math.round(t%60)).padStart(2,"0")}`;
+/* ---------- drawing a machine ---------- */
+HL.vb=o=>o.scene?o.scene.vb(HL.nar(),o):HL.vb0(o);
+HL.draw=(p,m,o)=>{HL.spin(p,m,0);const L=HL.look(m,performance.now(),{hide:o.hide&&o.hide(m)});let s=o.scene?o.scene.draw(p,m,L,HL.nar(),o):HL.draw0(p,m,L,o);if(!o.tap)s=s.replace(/ tabindex="0"/g,"").replace(/class="part"/g,'class="part" pointer-events="none"');return s};
+HL.set=(p,m,o)=>{HA.set(p,HL.look(m,performance.now(),{hide:o.hide&&o.hide(m)}));if(o.scene)return o.scene.set&&o.scene.set(p,m,HL.nar(),o);HL.set0(p,m,o)};
+HL.frame=(p,m,dt,o={})=>{const ms=performance.now();HL.spin(p,m,dt);HA.set(p,HL.look(m,ms,{hide:o.hide&&o.hide(m)}));if(HL.led)HL.led(p,m,ms);if(o.scene&&o.scene.frame)o.scene.frame(p,m,HL.nar(),o);if(o.pic&&o.pic.frame)o.pic.frame(p,m,dt,o)};
+/* replaces the inside of a group that nobody taps, only when it has changed */
+HL.fill=(id,h)=>{const e=document.getElementById(id);if(e&&e._h!==h){e._h=h;e.innerHTML=h}};
+/* a Learn step on a lesson's own scene. o: scene, m(st) => machine (kept until the settings change), after(st,m) */
+HL.on=o=>{let k=null,v=null;const m=st=>{const q=JSON.stringify(st);if(q!==k){k=q;v=o.m(st)}return v};return {...o,vb:()=>HL.vb(o),draw(st){const a=m(st);queueMicrotask(()=>{HL.set("hl_",a,o);if(o.after)o.after(st,a)});return HL.draw("hl_",a,o)},frame(st,svg,dt){HL.frame("hl_",m(st),dt,o)}}};
+/* a Learn step that moves along a recorded run. o adds: tape, from, to, step, label, start, cam and the rest of HL.draw's settings */
+HL.scrub=(t,body,o)=>{const p="hl_",at=st=>(typeof o.tape==="function"?o.tape(st):o.tape).at(st.t),R=o.rec===false?false:{t0:o.from,t1:o.to,...o.rec},q=st=>({...o,...(o.by?o.by(st):{}),rec:R});
+ return {t,body,math:o.math,vb:st=>HL.vb(q(st)),init:{t:o.start??o.from,...o.init},ctl:K.ctl(...(o.ctl||[]),["t",o.label||"Seconds since the call",o.from,o.to,o.step||1,v=>`${v} s`]),play:["t",o.by1||o.step||1,o.ms||200],
+  draw(st){const m=at(st),c=q(st);clearTimeout(HL.tmr);const s=HL.draw(p,m,c);queueMicrotask(()=>HL.set(p,m,c));return s},frame(st,svg,dt){if(document.getElementById(p+"rL")||document.getElementById(p+"led"))HL.frame(p,at(st),dt,q(st))}}};
+/* ---------- running panels (K.run) ----------
+ o: kind, p (id prefix), the drawing settings of HL.draw, note(m), reads(m), groups(m), act(key,m), tap(key,m), key(m) (the drawing is built again when it changes; m.view does the same). A section with a record (HL.OUT, HL.recSet) gets it moved out of the drawing to the top of the controls on one-column screens. */
+HL.SPD=[["Pause",0],["Real time",1],["5x",5],["20x",20]];
+HL.panel=o=>{const p=o.p,q=m=>({...(o.at?{...o,...o.at(m)}:o),recOut:HL.OUT&&HL.OUT(),tap:!!o.tap});
+ const cfg={pre:o.pre,vb:m=>HL.vb(q(m)),init:o.init,step:o.step||HL.step,key:m=>HL.nar()+"|"+m.S.type+"|"+(m.view||"")+(o.key?"|"+o.key(m):""),draw:m=>HL.draw(p,m,q(m)),
+ patch:(m,svg)=>{HL.set(p,m,q(m));svg.querySelectorAll(".part").forEach(e=>e.classList.toggle("on",!!m.pick&&e.dataset.p===m.pick))},frame:(m,dt)=>HL.frame(p,m,dt,q(m)),
+ after:m=>{if(!HL.OUT)return;const side=document.getElementById((o.pre||"")+"seeSvg").closest(".lsSee").querySelector(".lsSide");let b=side.querySelector(".hlRec");const out=HL.nar()&&q(m).rec!==false&&!o.scene;if(out&&!b){side.querySelector(".runN").insertAdjacentHTML("afterend",`<div class="hlRec"><svg viewBox="0 0 452 ${HL.OUT().h}" role="img" aria-label="What the control board sees and switches on, over the last minutes">${HL.rec(p,m,{...q(m).rec,...HL.OUT(),one:true})}</svg></div>`);HL.recSet(p,m,{...q(m).rec,...HL.OUT(),one:true})}else if(!out&&b)b.remove()},
+ reads:o.reads,note:o.note,groups:o.groups,act:o.act,speeds:o.speeds||HL.SPD,sliders:o.sliders,sliderT:o.sliderT,set:o.set};if(o.tap)cfg.tap=o.tap;return K.run(cfg)};
+/* See it. m: settings for HL.new, ready(m,start) runs once the machine is there, faults [[key,label]], parts {key:[name,what it does,(m)=>what it does now]}, same {drawing key: parts key} */
+HL.see=o=>HL.panel({...o,p:"hs_",init:st=>{const m=HL.new(o.kind,{...o.m,...st,V:{...(o.m||{}).V,...st.V},F:{...(o.m||{}).F,...st.F}});if(o.ready)o.ready(m,st);return m},
+ tap:(k,m)=>{const q=(o.same||{})[k]||k;m.pick=m.pick===q||!o.parts[q]?null:q},note:m=>m.pick?HL.partNote(o.parts[m.pick],m):o.note(m),
+ groups:m=>o.groups(m).concat(o.faults?[["Break something",o.faults.map(([k,l])=>["f_"+k,l,{on:!!m.F[k]}])]]:[]),act:(k,m)=>{if(k.startsWith("f_")){const f=k.slice(2);m.F[f]=!m.F[f]}else o.act(k,m)}});
+HL.partNote=([n,what,now],m)=>`<b>${n}.</b> ${what}${now?` <b>Now:</b> ${now(m)}`:""}`;
+/* ---------- a service call on running equipment ----------
+ o: t, intro, kind, m (faults and settings), warm (seconds it has run before you get there), arrive (first note), see(m) => what anyone can see [[label,text]], checks [{k,l (button),run(m) time passes until the moment to look,say(m) => what you find,read:[label,(m)=>live reading]}],
+ k_ checks may also set things with run. prove [check keys; an inner list means all of those], hide [faults the drawing leaves out until one of the proving checks is made], causes [[key,label]], ans, why, hint, fix [[label, true if right, what happens], ...], ctl(m) more buttons, act(key,m) */
+HL.call=o=>({t:o.t,intro:o.intro,live:{ans:o.ans,prove:o.prove.flat(),fix:o.fix?o.fix.findIndex(f=>f[1]):-1},mount(el,done){const pre=K.uid("hc")+"_",p=pre+"d_";let M=null;
+ const norec=o.rec===false||!HL.OUT,proved=m=>o.prove.some(k=>Array.isArray(k)?k.every(x=>m.did[x]):m.did[k]),hid=m=>!proved(m)&&o.hide?Object.fromEntries(o.hide.map(k=>[k,false])):null,say=(x,m)=>typeof x==="function"?x(m):x;
+ const rec={word:"The board's record",...o.rec,vals:false},pan=HL.panel({...o,p,pre,rec:norec?false:rec,at:m=>({rec:norec?false:{...rec,code:!!m.did.code},...(o.at?o.at(m):{})}),hide:hid,init:()=>{const m=M=HL.new(o.kind,o.m||{});if(o.warm)HL.step(m,o.warm);if(o.ready)o.ready(m);m.did={};m.found=[];return m},
+  reads:m=>o.see(m).concat(o.checks.filter(c=>c.read&&m.did[c.k]).map(c=>[c.read[0],say(c.read[1],m),c.read[2]&&c.read[2](m)])),
+  note:m=>m.last||o.arrive,groups:m=>[["Check something",o.checks.map(c=>["k_"+c.k,c.l,{on:!!m.did[c.k]}])]].concat(o.ctl?o.ctl(m):[["Thermostat",[["t_on",`Call for heat`,{on:m.V.set>=70}],["t_off","Turn it down",{on:m.V.set<70}]]]]),
+  act:(k,m)=>{if(k==="t_on")m.V.set=o.m&&o.m.V&&o.m.V.set||72;else if(k==="t_off")m.V.set=55;else if(k.startsWith("k_")){const c=o.checks.find(c=>c.k===k.slice(2));m.did[c.k]=1;if(c.run)c.run(m);const t=say(c.say,m);m.last=`<b>${c.l}.</b> ${t}`;m.found=m.found.filter(f=>f[0]!==c.k).concat([[c.k,m.last]]);notes()}else if(o.act)o.act(k,m)}});
+ pan.mount(el);const q=c=>el.querySelector(c);q(".lsSee").classList.add("hlSee");
+ q(".lsSee").insertAdjacentHTML("beforeend",`<div class="hlW"><div class="group hlF" hidden><h3>What you've found</h3><ul class="cjL hlFl"></ul></div><div class="group hlP"><h3>What's wrong?</h3><select class="casePick" aria-label="What's wrong?"><option value="">Choose...</option>${o.causes.map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select><div class="btns"><button type="button" class="btn blue caseCheck">Check</button></div><p class="caseRes" aria-live="polite"></p><div class="hlFx" hidden></div></div></div>`);
+ const notes=()=>{q(".hlF").hidden=!M.found.length;q(".hlFl").innerHTML=M.found.map(f=>`<li>${f[1]}</li>`).join("")};
+ const res=(c,h)=>{const r=q(".caseRes");r.className="caseRes"+(c?" lsRes "+c:"");r.innerHTML=h};
+ el.addEventListener("click",e=>{if(e.target.id===pre+"seeReset"){notes();res("","");q(".hlFx").hidden=true}
+  if(e.target.closest(".caseCheck")){const v=q(".casePick").value;if(!v)return res("","Pick a cause first.");
+   if(v!==o.ans){q(".hlFx").hidden=true;return res("no","That isn't it. "+say(o.hint,M))}
+   if(!proved(M))return res("mid","You may be right, but nothing you've checked proves it yet. Make the check that would settle it, then press Check again.");
+   if(!o.fix){res("ok","Right. "+say(o.why,M));return done(true)}
+   res("ok","Right. "+say(o.why,M)+" <b>What do you do about it?</b>");const f=q(".hlFx");f.hidden=false;f.innerHTML=`<div class="btns">${o.fix.map((x,i)=>`<button type="button" class="btn ordB" data-fx="${i}">${x[0]}</button>`).join("")}</div><p class="fxR" aria-live="polite"></p>`}
+  const b=e.target.closest("[data-fx]");if(b){const x=o.fix[+b.dataset.fx],r=q(".fxR");r.className="fxR lsRes "+(x[1]?"ok":"no");r.innerHTML=x[2];if(x[1])done(true)}})}});
