@@ -2391,8 +2391,8 @@ BLM.steam={
  /* thermometer */
  temp(S,F,k){const Ts=BLM.tsat(S.P),mix=(a,b,f)=>a+(b-a)*BLM.cl(f,0,1),end=i=>{const r=S.r[i],T=S.z[i].T;return S.two&&i===1&&F.trapShut?mix(T,96,r.h*3):mix(T,Ts-2,(r.h-.72)/.24)*(r.f>.97||r.h>.9?1:1)};
   if(k==="r0i"||k==="r1i")return end(+k[1]);
-  if(k==="r0o"){const e=end(0);return S.trapB?e-1:mix(S.z[0].T,Math.max(S.z[0].T,e-48),(e-90)/80)}
-  if(k==="r1o"){const e=end(1);return F.trapShut?S.z[1].T:mix(S.z[1].T,Math.max(S.z[1].T,e-48),(e-90)/80)}
+  if(k==="r0o"){const e=end(0);return S.trapB?e-1:mix(S.z[0].T,Math.max(S.z[0].T,e-15),(e-90)/80)}
+  if(k==="r1o"){const e=end(1);return F.trapShut?S.z[1].T:mix(S.z[1].T,Math.max(S.z[1].T,e-15),(e-90)/80)}
   if(k==="me")return mix(75,Ts-1,(S.hm-.8)/.18);
   return S.two?S.trapB?Math.min(209,Ts-3):mix(72,150,Math.min(S.r[0].h,1)*1.1):mix(75,165,S.out*2.2)},
  step(S,F,V,dt,ev=()=>{}){let r=dt;while(r>1e-9&&!S.dead){const h=Math.min(.5,r);this.sub(S,F,V,h,ev);r-=h}},
