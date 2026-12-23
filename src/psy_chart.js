@@ -23,7 +23,7 @@ PC.back=(M,o={})=>{const {x0,x1,y0,y1,a,b,g,X,Y}=M,n=PC.t;let s=`<rect x="${M.x+
  for(let q=0;q<=g;q+=o.gs||20){const W=q/7000,l=q?Math.max(a,PA.dew(W)):a;s+=PC.ln([[X(l),Y(W)],[x1,Y(W)]],q?"var(--panel-edge)":"var(--muted)",q%40?q%10?.3:.6:1)+(q%20?"":n(x1+6,Y(W)+4,q,{a:"start"}))}
  (o.vs||[]).forEach(q=>{const p=PC.vol(M,q);if(p.length<4)return;s+=PC.ln(p,PC.C.v,.9);const e=p[p.length>12?2:0];s+=n(e[0]+4,e[1]-1,q,{a:"start",s:11.5,c:PC.C.v,h:1})});
  if(o.zone){const p=[];for(let t=72;t<=78;t+=.5)p.push([X(t),Y(PA.W(t,.6))]);for(let t=78;t>=72;t-=.5)p.push([X(t),Y(PA.W(t,.3))]);s+=`<path d="M${p.map(q=>q[0].toFixed(1)+" "+q[1].toFixed(1)).join("L")}Z" fill="var(--ok)" fill-opacity=".2"/>`}
- (o.wb||[]).forEach(q=>{if(PA.Ws(q)*7000>g)return;s+=PC.ln(PC.slant(M,t=>PA.Wwb(t,q),q),PC.C.wb,q%5?.35:.9)+(q%5?"":n(X(q)-5,Y(PA.Ws(q))-3,q,{a:"end",s:11.5,c:PC.T.wb}))});
+ (o.wb||[]).forEach(q=>{if(PA.Ws(q)*7000>g)return;s+=PC.ln(PC.slant(M,t=>PA.Wwb(t,q),q),PC.C.wb,q%5?.35:.9)+(q%5||q<a+2?"":n(X(q)-5,Y(PA.Ws(q))-3,q,{a:"end",s:11.5,c:PC.T.wb}))});
  (o.hs||[]).forEach(q=>{const t=PA.Th(q),W=PA.Ws(t);if(t<a||W*7000>g)return;s+=PC.ln([[X(t)-15,Y(W)-12],[X(t)-24,Y(W)-20]],PC.C.h,1.6)+n(X(t)-26,Y(W)-20,q,{a:"end",s:11.5,c:PC.T.h})});
  (o.rh||[.2,.4,.6,.8]).forEach(r=>{const p=PC.rh(M,r),e=p[p.length-1],up=e[1]<=y0+1;s+=PC.ln(p,"var(--muted)",.9,"5 3");const i=Math.max(0,p.length-(up?2:3)),q=p[i];if(!o.rl||o.rl.includes(r))s+=n(q[0]-(up?1:3),q[1]+(up?14:-5),Math.round(r*100)+"%",{a:up?"start":"end",s:11.5,h:1})});
  s+=PC.ln(PC.rh(M,1),"var(--ink)",2.4)+PC.ln([[x1,y0],[x1,y1]],"var(--muted)",1);

@@ -10,7 +10,7 @@ const SY={KEY:["o","r","m","p","k","y","u"],n:v=>Math.round(v).toLocaleString("e
  over:(M,r,o={})=>{const C={p:"var(--hot)",k:"var(--cold)",y:"var(--hot)",u:"#5aa9b8"},segs=[{a:[r.r.T,r.r.W],b:[r.o.T,r.o.W],c:"var(--muted)",w:2,d:"5 4"}],marks=[],px=a=>[M.X(a.T),M.Y(a.W)],on=k=>!o.on||o.on[k];
   [["m","p"],["p","k"],["k","y"],["y","u"]].forEach(([a,b])=>{const A=px(r[a]),B=px(r[b]);if(on(a)&&on(b)&&Math.hypot(A[0]-B[0],A[1]-B[1])>3)segs.push({a:[r[a].T,r[a].W],b:[r[b].T,r[b].W],c:C[b],w:4})});
   const put=(k,t,c)=>{if(!on(k))return;const q=px(r[k]),w=marks.find(z=>Math.hypot(z.q[0]-q[0],z.q[1]-q[1])<(k==="u"?17:13));if(w){if(k==="u"){w.n=t;w.c=c}return}marks.push({T:r[k].T,W:r[k].W,n:t,c,q})};
-  put("o","O","#c9661a");put("r","R","#6a4fb0");put("m",1,"#1f2528");put("p",2,"#1f2528");put("k",3,"#1f2528");put("y",4,"#1f2528");put("u",5,"#1f8a55");return {segs,marks,goal:o.goal,surf:o.surf}},
+  ["o","r","m","p","k","y","u"].forEach(k=>put(k,PV.ST[k][2],PV.SC[k]));return {segs,marks,goal:o.goal,surf:o.surf}},
  /* what each machine does, as a card */
  card:(m,b)=>{const r=m.r,q=[["Heat, Btu/h",SY.h2(r.heat+r.re),"var(--hot)"],["Cooling, Btu/h",SY.h2(r.cool),"var(--cold)"],["Drain, gal/h",SY.f1(r.gal),"#5aa3e6"],["Steam, lb/h",SY.f1(r.lb),"#7b8790"]];return PV.card(b,"What it does",q)},
  box:q=>q?{s:452/656,A:[0,0,452,135],M:PC.map({y:139,h:300,T:[0,110],g:140})}:{s:1,A:[0,0,656,196],B:[0,202,196,254],M:PC.map({x:204,y:202,h:254,T:[0,110],g:140})},

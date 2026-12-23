@@ -42,7 +42,7 @@ PV.ductSet=(p,o)=>HA.set(p,{dWet:{display:o.wet?"inline":"none"},dSt:{opacity:(o
 PV.ductGo=(p,m,dt,k,Ta,Tb,L,v=600)=>{const l=k==="wheel"?{a:[0,"#000"],b:[v,PV.tc(Ta)],c:[0,"#000"],d:[v,PV.tc(Tb)]}:{a:[v,PV.tc(Ta)],b:[v,PV.tc(Ta)],c:[v,PV.tc(Tb)],d:[v,PV.tc(Tb)]};AFA.move(p,l,dt,m.la||(m.la={}),L)};
 /* ---------- the air handler ---------- */
 /* stations: where the air is measured. O outdoors, R return, 1 mixed, 2 after the heat, 3 after the cooling, 4 after the reheat, 5 supply */
-PV.ST={o:[22,30,"O"],r:[110,17,"R"],m:[176,68,1],p:[236,68,2],k:[317,68,3],y:[388,68,4],u:[628,80,5]};PV.SC={o:"#c9661a",r:"#6a4fb0",m:"#1f2528",p:"#1f2528",k:"#1f2528",y:"#1f2528",u:"#1f8a55"};
+PV.ST={o:[22,30,"O"],r:[110,17,"R"],m:[176,68,1],p:[236,68,2],k:[317,68,3],y:[388,68,4],u:[628,80,5]};PV.SC={o:"#c9661a",r:"#6a4fb0",m:"#5f7480",p:"#5f7480",k:"#5f7480",y:"#5f7480",u:"#1f8a55"};
 PV.AL=()=>{const o={},add=(k,p,g=20)=>{o[k]=AFA.mk([p,g,.7])};
  [76,120].forEach((y,i)=>{add("o"+i,[[2,y],[52,y]]);add("n"+i,[[72,y],[142,y]]);add("m"+i,[[166,y],[190,y]],24);add("p"+i,[[218,y],[258,y]]);add("k"+i,[[296,y],[338,y]]);add("y"+i,[[370,y],[406,y]]);add("u"+i,[[428,y],[474,y]])});add("r0",[[102,-6],[102,34]]);add("r1",[[120,-6],[120,34]]);add("d0",[[560,72],[652,72]]);add("d1",[[560,92],[652,92]]);return o};
 /* tap: stations can be pressed. The numbers are drawn apart (PV.ahuN), so that they stay readable on a phone */
