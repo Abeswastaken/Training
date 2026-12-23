@@ -46,7 +46,8 @@ BLM.iron=(S,q,wet,Tw,dt)=>{if(wet>=1||!q){S.Tm+=(Tw-S.Tm)*Math.min(1,dt/(wet>=1?
 
 /* ---------------- hot water ---------------- */
 BLM.hw={
- CB:250,VS:20,VT:4.4,RUPTURE:200,FT:40,UA:.0833,CR:1250,CITY:60,
+ /* LW: how full the boiler still is when the pipe above it, where the low water probe sits, has run empty */
+ LW:.97,CB:250,VS:20,VT:4.4,RUPTURE:200,FT:40,UA:.0833,CR:1250,CITY:60,
  V0:{t1:68,t2:68,out:25,hi:180,diff:10,mr:220,rv:30,fill:12,pre:12,ht:18},
  /* where the pressure gauge and the pipe thermometer can go */
  SPOTS:[["tee","tank tee"],["suc","pump inlet"],["dis","pump outlet"],["top","upstairs bleeder"],["air","tank's air valve"]],
@@ -88,7 +89,7 @@ BLM.hw={
   const sensed=S.L<.85?Math.min(S.Tb,120):S.Tb;
   if(F.aqStuck)S.opOpen=false;else if(!S.opOpen&&sensed>=V.hi){S.opOpen=true;if(S.main||S.st==="pilot")ev(`Aquastat opens at ${Math.round(S.Tb)}\u00b0F: burner off${S.run?", circulator keeps running":""}.`,"",0)}else if(S.opOpen&&sensed<=V.hi-V.diff){S.opOpen=false;if(tt)ev(`Aquastat closes at ${Math.round(S.Tb)}\u00b0F: burner back on.`,"",0)}
   if(!S.mrTrip&&!F.mrFail&&sensed>=V.mr){S.mrTrip=true;ev(`Manual-reset high limit tripped at ${Math.round(S.Tb)}\u00b0F. It stays off until somebody presses its button.`,"b",1)}
-  if(!S.lwTrip&&!F.lwcoFail&&S.L<.8){S.lwTrip=true;ev("Low water: the low water cutoff shut the burner off.","b",1)}
+  if(!S.lwTrip&&!F.lwcoFail&&S.L<c.LW){S.lwTrip=true;ev("Low water: the low water cutoff shut the burner off.","b",1)}
   S.lwTest=Math.max(0,S.lwTest-dt);S.limits=S.svc&&!S.mrTrip&&!S.lwTrip&&!(S.lwTest>0&&!F.lwcoFail);const q=BLM.fire(S,F,dt,tt&&!S.opOpen&&S.limits,ev)*BLM.QB;
   /* circulator and flow */
   S.pumpOn=S.svc&&(S.pumpMode==="on"||S.pumpMode==="auto"&&tt);S.run=S.pumpOn&&!F.pumpFail&&S.L>.5;const f=S.fl=c.flow(S);S.Q=f.Q;S.H=f.H;

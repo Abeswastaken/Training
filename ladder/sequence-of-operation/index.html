@@ -1484,7 +1484,9 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
  all.forEach((t,i)=>{if(t.tagName!=="text"||t.closest("defs")||t.classList.contains("lsFix"))return;const r=t.getBoundingClientRect();if(!r.width)return;const cx=r.left+r.width/2,cy=r.top+r.height/2;
   if(t.dataset.lg0!==undefined)t.style.fill=t.dataset.lg0;
   if(t.classList.contains("lsHalo")){const h=rgb(getComputedStyle(t).fill);if(h)t.style.stroke=L(h)<.3?"#fdfcf8":"#14181a";return}
-  let bl=page;for(let k=geo.length-1;k>=0;k--){const [gi,e,gr]=geo[k];if(gi>i||cx<gr.left||cx>gr.right||cy<gr.top||cy>gr.bottom)continue;
+  /* words with an outline of their own stand on that */
+  const ts=getComputedStyle(t),own=/^stroke/.test(ts.paintOrder)&&parseFloat(ts.strokeWidth)>=3?lum(ts.stroke):null;
+  let bl=own??page;for(let k=own==null?geo.length-1:-1;k>=0;k--){const [gi,e,gr]=geo[k];if(gi>i||cx<gr.left||cx>gr.right||cy<gr.top||cy>gr.bottom)continue;
    const cs=getComputedStyle(e);if(cs.fill==="none"||+cs.fillOpacity<0.6)continue;let hit=false;try{hit=e.isPointInFill(new DOMPoint(cx,cy).matrixTransform(e.getScreenCTM().inverse()))}catch(_){}
    if(!hit||seeThrough(e)||cutOff(e,cx,cy))continue;const u=cs.fill.match(/url\(["']?#([^"')]+)/);const l=u?grad(u[1]):lum(cs.fill);if(l==null)continue;bl=l;break}
   if(bl==null)return;const tc=rgb(getComputedStyle(t).fill);if(!tc)return;

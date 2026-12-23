@@ -10,7 +10,7 @@ const BR={
  p1:(v,d=1)=>`${v<=-.5*10**-d?"\u2212":""}${Math.abs(v).toFixed(d)}`,psi:(v,d=1)=>`${BR.p1(v,d)} psi`,
  /* a boiler that is gone stays gone: the model stops there */
  kind:(mod,spin,look,init)=>({init:init||(V=>mod.init(V)),spin,look,step(S,F,V,dt,ev){if(!S.dead)mod.step(S,F,V,dt,(t,a,c)=>{ev(t,a,c);if(t==="boom")S.dead=a})}})};
-/* m.pic: what the drawing should leave out (flow, air: false, shutP, shutT, shutG: true) and nolab, no small names on it */
+/* m.pic: what the drawing should leave out (flow, air: false, shutP, shutT, shutG: true), nolab: no small names on it, full: the hot water boiler and its pipe look full, whatever is in them (a call that isn't proved yet) */
 BR.names=(L,o)=>{if(o.m&&o.m.pic&&o.m.pic.nolab)L.labels={display:"none"};return L};
 HL.M.hw=BR.kind(BLM.hw,(S,F,dt)=>BLA.spin(S,dt),(S,F,V,ms,o)=>BR.names(BLA.look.hw(S,F,V,(o.m&&o.m.pic)||{}),o));HL.DEF.hw=BLM.hw.V0;
 HL.M.steam=BR.kind(BLM.steam,(S,F,dt)=>BLA.spin(S,dt),(S,F,V,ms,o)=>BR.names(BLA.look.steam(S,F,V,(o.m&&o.m.pic)||{}),o));HL.DEF.steam=BLM.steam.V0;

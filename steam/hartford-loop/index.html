@@ -1484,7 +1484,9 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
  all.forEach((t,i)=>{if(t.tagName!=="text"||t.closest("defs")||t.classList.contains("lsFix"))return;const r=t.getBoundingClientRect();if(!r.width)return;const cx=r.left+r.width/2,cy=r.top+r.height/2;
   if(t.dataset.lg0!==undefined)t.style.fill=t.dataset.lg0;
   if(t.classList.contains("lsHalo")){const h=rgb(getComputedStyle(t).fill);if(h)t.style.stroke=L(h)<.3?"#fdfcf8":"#14181a";return}
-  let bl=page;for(let k=geo.length-1;k>=0;k--){const [gi,e,gr]=geo[k];if(gi>i||cx<gr.left||cx>gr.right||cy<gr.top||cy>gr.bottom)continue;
+  /* words with an outline of their own stand on that */
+  const ts=getComputedStyle(t),own=/^stroke/.test(ts.paintOrder)&&parseFloat(ts.strokeWidth)>=3?lum(ts.stroke):null;
+  let bl=own??page;for(let k=own==null?geo.length-1:-1;k>=0;k--){const [gi,e,gr]=geo[k];if(gi>i||cx<gr.left||cx>gr.right||cy<gr.top||cy>gr.bottom)continue;
    const cs=getComputedStyle(e);if(cs.fill==="none"||+cs.fillOpacity<0.6)continue;let hit=false;try{hit=e.isPointInFill(new DOMPoint(cx,cy).matrixTransform(e.getScreenCTM().inverse()))}catch(_){}
    if(!hit||seeThrough(e)||cutOff(e,cx,cy))continue;const u=cs.fill.match(/url\(["']?#([^"')]+)/);const l=u?grad(u[1]):lum(cs.fill);if(l==null)continue;bl=l;break}
   if(bl==null)return;const tc=rgb(getComputedStyle(t).fill);if(!tc)return;
@@ -2393,7 +2395,8 @@ BLM.iron=(S,q,wet,Tw,dt)=>{if(wet>=1||!q){S.Tm+=(Tw-S.Tm)*Math.min(1,dt/(wet>=1?
 
 /* ---------------- hot water ---------------- */
 BLM.hw={
- CB:250,VS:20,VT:4.4,RUPTURE:200,FT:40,UA:.0833,CR:1250,CITY:60,
+ /* LW: how full the boiler still is when the pipe above it, where the low water probe sits, has run empty */
+ LW:.97,CB:250,VS:20,VT:4.4,RUPTURE:200,FT:40,UA:.0833,CR:1250,CITY:60,
  V0:{t1:68,t2:68,out:25,hi:180,diff:10,mr:220,rv:30,fill:12,pre:12,ht:18},
  /* where the pressure gauge and the pipe thermometer can go */
  SPOTS:[["tee","tank tee"],["suc","pump inlet"],["dis","pump outlet"],["top","upstairs bleeder"],["air","tank's air valve"]],
@@ -2435,7 +2438,7 @@ BLM.hw={
   const sensed=S.L<.85?Math.min(S.Tb,120):S.Tb;
   if(F.aqStuck)S.opOpen=false;else if(!S.opOpen&&sensed>=V.hi){S.opOpen=true;if(S.main||S.st==="pilot")ev(`Aquastat opens at ${Math.round(S.Tb)}\u00b0F: burner off${S.run?", circulator keeps running":""}.`,"",0)}else if(S.opOpen&&sensed<=V.hi-V.diff){S.opOpen=false;if(tt)ev(`Aquastat closes at ${Math.round(S.Tb)}\u00b0F: burner back on.`,"",0)}
   if(!S.mrTrip&&!F.mrFail&&sensed>=V.mr){S.mrTrip=true;ev(`Manual-reset high limit tripped at ${Math.round(S.Tb)}\u00b0F. It stays off until somebody presses its button.`,"b",1)}
-  if(!S.lwTrip&&!F.lwcoFail&&S.L<.8){S.lwTrip=true;ev("Low water: the low water cutoff shut the burner off.","b",1)}
+  if(!S.lwTrip&&!F.lwcoFail&&S.L<c.LW){S.lwTrip=true;ev("Low water: the low water cutoff shut the burner off.","b",1)}
   S.lwTest=Math.max(0,S.lwTest-dt);S.limits=S.svc&&!S.mrTrip&&!S.lwTrip&&!(S.lwTest>0&&!F.lwcoFail);const q=BLM.fire(S,F,dt,tt&&!S.opOpen&&S.limits,ev)*BLM.QB;
   /* circulator and flow */
   S.pumpOn=S.svc&&(S.pumpMode==="on"||S.pumpMode==="auto"&&tt);S.run=S.pumpOn&&!F.pumpFail&&S.L>.5;const f=S.fl=c.flow(S);S.Q=f.Q;S.H=f.H;
@@ -2676,11 +2679,11 @@ BLA.spin=(S,dt)=>{const a=S._a||(S._a={s:0,u:0,d:0,r:0,imp:0,now:0});dt=Math.min
  if(S.r){a.s+=dt*(S.m*2.6+S.P*4);a.d+=dt*(S.hm>.05?S.flame?15:7:0);a.u+=dt*(S.vent?26:0)}else if(z){a.u+=dt*(S.purge===2?S.out*60:z[1].gpm)*9;a.d+=dt*(S.purge===1?S.out*60:z[0].gpm)*9;a.s+=dt*S.Q*4.6;if(S.run)a.imp=(a.imp+dt*620)%360}return a};
 BLA.look.hw=(S,F,V,o={})=>{const h=HA,f1=h.f1,a=S._a||{s:0,u:0,d:0,imp:0,now:0},z=S.z,tc=BLA.tc,ho=h.onoff,L=BLA.look.house({out:V.out,T0:z[0].T,T1:z[1].T,s0:V.t1,s1:V.t2,c0:z[0].call,c1:z[1].call,labels:S.labels}),now=a.now,on=S.flame,away=S.side!=="toward",fl=(q,v)=>({opacity:q>.05&&o.flow!==false?.8:0,"stroke-dashoffset":f1(-v)});
  const vf=h.cl(S.vw/BLM.hw.VT,0,1),air=S.p,ps=BLM.hw.at(S,V,S.pt),th=BLM.hw.temp(S,S.th),nm=(l,id)=>l.find(x=>x[0]===id)[1].toUpperCase(),lamp=(c,x)=>({fill:x?c:"#4b555b"});
- const NO="#e6ecee",dry=i=>S.deficit>.3&&z[i].air>=.99,wt=(i,T)=>({stroke:dry(i)?NO:tc(T)}),mv=i=>z[i].gpm>.05,gq=i=>S.purge?S.purge===i+1?S.out*60:0:z[i].gpm;
- Object.assign(L,{wSup:{stroke:S.L<.97?NO:tc(S.Tb)},wUp:wt(1,mv(1)?S.Tb:z[1].loop),wDn:wt(0,mv(0)?S.Tb:z[0].loop),wB1:wt(1,mv(1)?(S.Tb+z[1].tr)/2:z[1].loop),wB0:wt(0,mv(0)?(S.Tb+z[0].tr)/2:z[0].loop),wRu:wt(1,z[1].tr),wRd:wt(0,z[0].tr),wRet:{stroke:tc(S.Tr)},wTank:{stroke:tc(h.cl(S.Tb-50,70,140))},wCity:{stroke:tc(52)},
+ const NO="#e6ecee",lv=o.full?1:S.L,dry=i=>!o.full&&S.deficit>.3&&z[i].air>=.99,wt=(i,T)=>({stroke:dry(i)?NO:tc(T)}),mv=i=>z[i].gpm>.05,gq=i=>S.purge?S.purge===i+1?S.out*60:0:z[i].gpm;
+ Object.assign(L,{wSup:{stroke:lv<BLM.hw.LW?NO:tc(S.Tb)},wUp:wt(1,mv(1)?S.Tb:z[1].loop),wDn:wt(0,mv(0)?S.Tb:z[0].loop),wB1:wt(1,mv(1)?(S.Tb+z[1].tr)/2:z[1].loop),wB0:wt(0,mv(0)?(S.Tb+z[0].tr)/2:z[0].loop),wRu:wt(1,z[1].tr),wRd:wt(0,z[0].tr),wRet:{stroke:tc(S.Tr)},wTank:{stroke:tc(h.cl(S.Tb-50,70,140))},wCity:{stroke:tc(52)},
   fSup:fl(S.purge?0:S.Q,a.s),fUp:fl(gq(1),a.u),fDn:fl(gq(0),a.d),fB1:fl(gq(1),a.u),fB0:fl(gq(0),a.d),fRu:fl(S.purge===2?0:z[1].gpm,a.u),fRd:fl(S.purge===1?0:z[0].gpm,a.d),fRet:fl(S.purge?0:S.Q,a.s),fCity:{opacity:S.add>.002&&o.flow!==false?.9:0,"stroke-dashoffset":f1(now*-S.add*420)},
   heat0:{opacity:f1(h.cl(z[0].out*3600/18000,0,1))},heat1:{opacity:f1(h.cl(z[1].out*3600/18000,0,1))},
-  steam:{opacity:S.steam?(Math.sin(now*17)>0?1:.45):0},lvlTxt:{$:S.L<.99?`WATER ${Math.round(S.L*100)}%`:"",display:ho(S.L<.99)},
+  steam:{opacity:S.steam?(Math.sin(now*17)>0?1:.45):0},lvlTxt:{$:lv<.99?`WATER ${Math.round(S.L*100)}%`:"",display:ho(lv<.99)},
   aqL:{fill:S.opOpen?"#ffb52e":"#3fae5a"},mrL:{fill:S.mrTrip?"#e0402e":"#3fae5a"},lwL:{fill:S.lwTrip?"#e0402e":"#3fae5a"},aqTxt:{$:String(V.hi)},
   zc0:lamp("#ffb52e",z[0].call),zc1:lamp("#ffb52e",z[1].call),zo0:lamp("#3fae5a",z[0].end),zo1:lamp("#3fae5a",z[1].end),ttL:lamp("#3fae5a",S.tt),svcH:{transform:S.svc?"":"rotate(180 612 364)"},
   ...Object.fromEntries([0,1].flatMap(i=>[["zl"+i,{transform:`rotate(${z[i].lever||S.purge===i+1?-48:Math.round(-34*z[i].zv)} 486 ${i?250:292})`}],["zg"+i,{transform:`translate(0 ${f1(-6*z[i].zv)})`}]])),
@@ -2695,7 +2698,7 @@ BLA.look.hw=(S,F,V,o={})=>{const h=HA,f1=h.f1,a=S._a||{s:0,u:0,d:0,imp:0,now:0},
   leak:{opacity:F.leak?(Math.sin(now*6)>-.3?1:.5):0},stain:{opacity:F.leak?1:0},
   needP:{transform:`rotate(${f1(-80+160*h.cl(S.p,0,60)/60)} 170 70)`},needT:{transform:`rotate(${f1(-160*(h.cl(S.Tb,80,320)-80)/240)} 170 70)`},smP:{transform:`rotate(${f1(-80+160*h.cl(S.p,0,60)/60)} 165 353)`},
   gTxt:{$:`${S.p.toFixed(1)} psi`,fill:S.p>=V.rv-3?"#b3261a":"#101c0e"},gT:{$:`${Math.round(S.Tb)}\u00b0F`},ptN:{$:nm(BLM.hw.SPOTS,S.pt)},ptV:{$:`${ps<-.05?"-":""}${Math.abs(ps).toFixed(1)} psi`,fill:ps<0?"#b3261a":"#101c0e"},thN:{$:nm(BLM.hw.TEMPS,S.th)},thV:{$:`${Math.round(th)}\u00b0F`},htTxt:{$:`HIGHEST PIPE: ${V.ht} FT ABOVE THIS GAUGE`},wetF:{opacity:S.cond>300?h.cl((S.cond-300)/600,0,1).toFixed(2):0}});
- const fi=BLA.look.fire(S,o,BLA.HWB);fi.water.fill=tc(S.Tb);Object.assign(L,fi);
+ const fi=BLA.look.fire(S,o,BLA.HWB);fi.water.fill=tc(S.Tb);if(o.full)Object.assign(fi.water,{y:BLA.HWB.y0,height:BLA.HWB.y1-BLA.HWB.y0});Object.assign(L,fi);
  for(const [id] of BLM.hw.SPOTS)L["on_pt_"+id]={opacity:S.pt===id?.75:0};for(const [id] of BLM.hw.TEMPS)L["on_th_"+id]={opacity:S.th===id?.75:0};
  return L};
 BLA.hw=(p,L,o={})=>{const k=HA.pen(p,L),P=BLA.HW,DK="#2a3136";let s=BLA.defs()+BLA.house(k,o);
@@ -3027,7 +3030,7 @@ const BR={
  p1:(v,d=1)=>`${v<=-.5*10**-d?"\u2212":""}${Math.abs(v).toFixed(d)}`,psi:(v,d=1)=>`${BR.p1(v,d)} psi`,
  /* a boiler that is gone stays gone: the model stops there */
  kind:(mod,spin,look,init)=>({init:init||(V=>mod.init(V)),spin,look,step(S,F,V,dt,ev){if(!S.dead)mod.step(S,F,V,dt,(t,a,c)=>{ev(t,a,c);if(t==="boom")S.dead=a})}})};
-/* m.pic: what the drawing should leave out (flow, air: false, shutP, shutT, shutG: true) and nolab, no small names on it */
+/* m.pic: what the drawing should leave out (flow, air: false, shutP, shutT, shutG: true), nolab: no small names on it, full: the hot water boiler and its pipe look full, whatever is in them (a call that isn't proved yet) */
 BR.names=(L,o)=>{if(o.m&&o.m.pic&&o.m.pic.nolab)L.labels={display:"none"};return L};
 HL.M.hw=BR.kind(BLM.hw,(S,F,dt)=>BLA.spin(S,dt),(S,F,V,ms,o)=>BR.names(BLA.look.hw(S,F,V,(o.m&&o.m.pic)||{}),o));HL.DEF.hw=BLM.hw.V0;
 HL.M.steam=BR.kind(BLM.steam,(S,F,dt)=>BLA.spin(S,dt),(S,F,V,ms,o)=>BR.names(BLA.look.steam(S,F,V,(o.m&&o.m.pic)||{}),o));HL.DEF.steam=BLM.steam.V0;
