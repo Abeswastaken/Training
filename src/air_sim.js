@@ -67,12 +67,12 @@ AFM.house={
  target(S,F,V){return S.mode==="cool"&&(S.comp||S.offT>0)?F.ecmSet?800:V.cpt*AFM.TONS:S.mode==="heat"&&(S.fire||S.lim||S.offT>0)?1100:600},
  /* every resistance in the loop, in. w.c. per CFM squared */
  K(S,F,V){const n=AFM.Q0*AFM.Q0,m=F.hiMerv?16:V.merv;
-  const kg=.03/n+(F.grille2?.4/n:0),gR=Math.sqrt(n/.06)*(F.returnLeak?.21:.018); /* grille, and a leak in the return duct */
-  const br=AFM.ROOM.map((r,i)=>{const q2=r[1]*r[1],[a,vp]=AFM.BR[i],ang=V["d"+i];let k=(a+vp*(AFM.damp(ang)-.2))/q2;if(i>1&&F.closedRegs)k+=.9/q2;if(i===3&&F.crushed)k+=.6/q2;if(i===2&&F.disc)k=.018/q2;return k});
+  const kg=.03/n+(F.grille2?.4/n:0),gR=Math.sqrt(n/.06)*(F.returnLeak?.25:.018); /* grille, and a leak in the return duct */
+  const br=AFM.ROOM.map((r,i)=>{const q2=r[1]*r[1],[a,vp]=AFM.BR[i],ang=V["d"+i]||0;let k=(a+vp*(AFM.damp(ang)-.2))/q2;if(i>1&&F.closedRegs)k+=.9/q2;if(i===3&&F.crushed)k+=.6/q2;if(i===2&&F.disc)k=.018/q2;return k});
   return {grille:kg,gR,rduct:(F.smallRet?.29:AFM.kDuct(V.ret))/n,filt:AFM.merv(m)*(S.deep&&!F.hiMerv?.45:1)*(F.filterDirty?5:1)/n,coil:.17/n*(S.wet?1.2:1)*(F.coilDirty?3:1)/Math.pow(1-.9*AFM.cl(S.ice,0,1),2),trunk:.03/n,br,gS:Math.sqrt(n/.075)*(F.supplyLeak?.24:.022),m}},
  /* pressures in the closed bedrooms and the rest of the house, pascals against outdoors. fl = air into each room, qg = air into the return grille */
- zones(S,fl,qg,D=140){const L=(c,p)=>Math.sign(p)*c*Math.pow(Math.abs(p)/50,.65),shut=[0,1].filter(i=>!S.door[i]),c0=1200+600*(2-shut.length),open=fl[0]+fl[1]+[0,1].filter(i=>S.door[i]).reduce((a,i)=>a+fl[i+2],0);
-  const pb=(q,ph)=>{let a=ph,b=ph+150;for(let i=0;i<26;i++){const m=(a+b)/2;if(D*Math.sqrt(m-ph)+L(600,m)>q)b=m;else a=m}return (a+b)/2};
+ zones(S,fl,qg,D=140){const L=(c,p)=>Math.sign(p)*c*Math.pow(Math.abs(p)/50,.65),shut=[0,1].filter(i=>!S.door[i]),c0=1760+320*(2-shut.length),open=fl[0]+fl[1]+[0,1].filter(i=>S.door[i]).reduce((a,i)=>a+fl[i+2],0);
+  const pb=(q,ph)=>{let a=ph,b=ph+150;for(let i=0;i<26;i++){const m=(a+b)/2;if(D*Math.sqrt(m-ph)+L(320,m)>q)b=m;else a=m}return (a+b)/2};
   let a=-80,b=80;for(let i=0;i<26;i++){const ph=(a+b)/2;let n=open-qg-L(c0,ph);shut.forEach(j=>{n+=D*Math.sqrt(Math.max(0,pb(fl[j+2],ph)-ph))});if(n>0)a=ph;else b=ph}
   const ph=(a+b)/2;return {ph,dz:[0,1].map(i=>S.door[i]?0:pb(fl[i+2],ph)-ph)}},
  /* where the blower and this house agree: airflow, external static, the four test ports, air to every room */
@@ -94,8 +94,8 @@ AFM.house={
  at(S,F,V){const k=this.key(S,F,V);if(S.ck!==k){S.ck=k;S.sol=this.solve(S,F,V)}return S.sol},
 
  /* cooling coil and compressor find their balance: the evaporator settles where the coil picks up as much heat as the compressor can pump */
- coil(cfm,T,W,odt,ua,low){const A=AFM.air,bf=.04+.08*cfm/AFM.Q0,hin=A.h(T,W),film=7/Math.max(.15,ua),act=(1-bf)*(low?.5:1);
-  const comp=te=>34600*Math.max(.05,1+.018*(te-45))*(1-.006*(odt-95)),up=te=>{const adp=te+film*comp(te)/34600,a=Math.min(adp,T);return 4.5*cfm*act*Math.max(0,hin-A.h(a,A.Ws(a)))};
+ coil(cfm,T,W,odt,ua,low){const A=AFM.air,bf=AFM.cl(.2*cfm/AFM.Q0,.03,.35),hin=A.h(T,W),film=8.5/Math.max(.15,ua)*(low?2:1),act=(1-bf)*(low?.5:1),pump=34600*(low?.75:1);
+  const comp=te=>pump*Math.max(.05,1+.018*(te-45))*(1-.006*(odt-95)),up=te=>{const adp=te+film*comp(te)/34600,a=Math.min(adp,T);return 4.5*cfm*act*Math.max(0,hin-A.h(a,A.Ws(a)))};
   let a=-25,b=78;for(let i=0;i<32;i++){const m=(a+b)/2;if(up(m)>comp(m))a=m;else b=m}
   const te=(a+b)/2,adp=Math.min(T,te+film*comp(te)/34600),x=act,wa=A.Ws(adp),wet=W>wa+1e-6;
   return {te,adp,T:T-x*(T-adp),W:wet?W-x*(W-wa):W,wet}},

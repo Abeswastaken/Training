@@ -16,6 +16,7 @@ SRC.bal=["Contracting Business: how to balance a home's air system (hood every r
 SRC.xfer=["Building America: transfer grilles (closed rooms within 3 Pa of the house, 1 square inch of free area for each CFM)","https://basc.pnnl.gov/resource-guides/transfer-grilles"];
 SRC.ucut=["Energy Vanguard: can a door undercut work as a return path?","https://www.energyvanguard.com/blog/can-door-undercuts-work-as-return-air-pathways"];
 SRC.heq=["Engineering ToolBox: air heat equations (1.08 \u00d7 CFM \u00d7 \u0394T, 0.68 \u00d7 CFM \u00d7 \u0394grains)","https://engineeringtoolbox.com/cooling-heating-equations-d_747.html"];
+SRC.split=["Proctor Engineering: target temperature split for each return temperature and humidity (within 3\u00b0F is fine)","https://www.proctoreng.com/dnld/Temp_airflow.pdf"];
 SRC.psylib=["PsychroLib: moist air formulas from the ASHRAE Handbook","https://github.com/psychrometrics/psychrolib"];
 SRC.lowair=["HVAC School: what happens when the evaporator gets less air (colder coil, more moisture out, less capacity, ice)","https://hvacrschool.com/impacts-of-decreasing-evaporator-air-flow/"];
 SRC.ev32=["HVAC School: why the evaporator has to stay above 32\u00b0F","https://www.hvacrschool.com/32-saturation-evap-temperature"];
@@ -33,10 +34,10 @@ const AFLOOK={filterDirty:"fl",hiMerv:"fl",grille2:"gr",smallRet:"rs",coilDirty:
 const AFN={sp:["","low","medium-low","medium","high"],rooms:["Living room","Kitchen","Bedroom 1","Bedroom 2"]};
 const af0=x=>Math.round(x).toLocaleString("en-US"),afu=(v,u)=>`${v}<small>${u}</small>`;
 
-const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
+const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},sheet:AFS,
  legend:[["#4a97e6","Cold air",1],["#8799a6","Room air",1],["#e27a35","Hot air",1],["#ffd34d","Where the picked tool can go"]],
  tip:"Pick a tool below the house, then tap where it goes. Tap a damper to close it a little, or a bedroom door to shut it. Anything else you tap tells you what it does.",
- lamps:[["call","Thermostat calls","g"],["fan","Blower","g"],["cool","Compressor","g"],["heat","Burners","a"],["hs","Over 0.5 in. w.c.","a"],["ice","Ice on the coil","r"],["lim","High limit open","r"]],
+ lamps:[["call","Thermostat calls","g"],["fan","Blower","g"],["cool","Compressor","g"],["heat","Burners","a"],["ice","Ice on the coil","r"],["lim","High limit open","r"]],
  sliders:[
   {k:"set",l:"Thermostat",u:"\u00b0F",min:60,max:85,step:1,v:75,n:[68,78],note:"In the hall. Turn it far down (or up, in heat mode) to keep the equipment running while you test."},
   {k:"out",l:"Outdoor temperature",u:"\u00b0F",min:-10,max:110,step:1,v:95,note:"The attic is about 25 degrees hotter than outdoors on a sunny day."},
@@ -55,7 +56,7 @@ const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
   ["crushed","Flex duct to Bedroom 2 crushed"],["disc","Duct to Bedroom 1 came off"],["closedRegs","Bedroom registers pushed shut"],["noPath","Transfer grilles over the bedroom doors covered"],["supplyLeak","Supply trunk leaks into the attic"],["returnLeak","Return duct sucks in attic air"],["lowCharge","Low on refrigerant (the air is fine)"]],
  na(k){return this.S.motor==="ecm"?k==="capWeak"||k==="wrongTap":k==="ecmSet"},
  scenarios:[
-  {l:"Iced coil: old MERV 13 filter, small return, bedrooms shut off, thermostat at 66 on a mild night",f:["filterDirty","smallRet","closedRegs"],v:{merv:13,set:66,out:74,dew:62},s:{pre:.2}},
+  {l:"Iced coil: plugged MERV 13 filter, small return, bedrooms shut off, thermostat at 62 on a mild night",f:["filterDirty","smallRet","closedRegs"],v:{merv:13,set:62,out:74,dew:62},s:{pre:.1}},
   {l:"Furnace that trips on its limit: packed blower wheel, plugged coil",f:["wheelDirty","coilDirty"],v:{out:12,set:72},s:{mode:"heat",pre:2}},
   {l:"The new motor hides it: plugged filter and small return, and still nearly 1,200 CFM",f:["filterDirty","smallRet"],v:{},s:{motor:"ecm",pre:3}},
   {l:"Ducts leak on both sides on a muggy day",f:["supplyLeak","returnLeak"],v:{dew:75,out:93},s:{pre:8}}],
@@ -101,8 +102,8 @@ const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
  stText(S){return S.lim?"burners off, blower on":S.comp?"cooling":S.fire?S.blow?"heating":"burners lit":S.blow?"blower only":S.call?"starting":S.mode==="off"?"off":"resting"},
  status(S){if(!this.mystery)return AFM.house.say(S,this.F,this.V);const w={cool:"Cooling.",heat:"Heating.",off:"The thermostat is off."}[S.mode],x=[];
   x.push(S.comp?"It cools, and the blower runs.":S.fire?S.blow?"The burners are lit and the blower runs.":"The burners are lit. The blower starts in a moment.":S.blow?S.lim?"The burners have gone out and the blower keeps running.":"Only the blower runs.":S.mode==="off"?w:"It rests.");
-  if(S.ice>.12)x.push("There is frost on the big refrigerant line.");if(!S.m||!Object.keys(S.m.D||{}).length&&!Object.keys(S.m.H||{}).length&&!S.m.T)x.push("Start by measuring: static pressure or the flow hood.");return x.join(" ")},
- lampOn(S){const m=!!this.mystery;return {call:S.call,fan:S.blow,cool:S.comp,heat:S.fire,hs:!m&&S.blow&&S.s>AFM.RATED+.005,ice:S.ice>.12,lim:S.lim&&!m}},
+  if(S.ice>.12)x.push("There is frost on the big refrigerant line.");if(![S.m.D,S.m.P,S.m.H,S.m.A].some(o=>o&&Object.keys(o).length))x.push("Start by measuring: static pressure or the flow hood.");return x.join(" ")},
+ lampOn:S=>({call:S.call,fan:S.blow,cool:S.comp,heat:S.fire,ice:S.ice>.12,lim:S.lim}),
  cmp:{t:10800,keep:["mode","motor","deep","door","fan"],pick:S=>S.comp?S.runT>400?.9:.3:S.fire?S.heatT>150?.9:.3:.05},
  checks:[
   ["tesp","Static pressure across the furnace: P2 to P3",()=>"",2],["fd","Across the filter: P1 to P2",()=>"",2],["cd","Across the coil: P3 to P4",()=>"",2],["rd","Return duct: P1 against the room",()=>"",2],["sd","Supply ducts: P4 against the room",()=>"",2],
@@ -121,18 +122,19 @@ const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
  step(dt){const S=this.S;if(S.pre)this.prep();
   AFM.house.step(S,this.F,this.V,dt,(t,c,how)=>{if(this.mystery&&how){if(how==="m"||how==="rh")return;if(how==="ice")t="Frost shows on the big refrigerant line.";if(how==="lim")t="The burners go out. The blower keeps running."}log(this,t,c)});
   if(afMain(this))this.measure()},
- /* the test sheet fills itself with whatever the tools read once a reading has settled */
- key(){const S=this.S;return AFM.house.key(S,this.F,this.V).replace(/,\d+(?=,\d+,\d+,\d+,\d+,\d+,\d+,\d+,\d+,\d+)/,"")},
- measure(){const S=this.S,H=AFM.house,m=S.m;if(S.t-(S.mvT||0)<2)return;const run=S.blow&&S.runT>15,key=[S.mode,S.fan,S.motor,S.deep,S.door,S.comp,S.fire,Object.values(this.V).join(),this.F&&Object.keys(this.F).filter(k=>this.F[k])].join("|");S.kk=key;
-  m.D=m.D||{};m.P=m.P||{};m.H=m.H||{};const put=(o,k,v)=>{o[k]={v,k:key}},pt=x=>/^p\d$/.test(x),r=S.red,b=S.blue,v=H.mano(S);
-  if(run){if(pt(r)&&pt(b))put(m.D,r+b,v);else if(b==="open"&&r!=="open")put(m.P,r,v);else if(r==="open"&&b!=="open")put(m.P,b,-v);if(S.hood)put(m.H,S.hood,H.hood(S))}
-  const g=(x,y)=>{const a=m.D[x+y],c=m.D[y+x],p=m.P[x],q=m.P[y];return a&&a.k===key?a.v:c&&c.k===key?-c.v:p&&q&&p.k===key&&q.k===key?p.v-q.v:null},put2=(id,x,u=" in. w.c.")=>{if(x!=null)fwDid(this,id,`${Math.abs(x).toFixed(2)}${u}`)};
-  m.x={tesp:g("p3","p2"),fd:g("p1","p2"),cd:g("p3","p4"),rd:m.P.p1&&m.P.p1.k===key?m.P.p1.v:null,sd:m.P.p4&&m.P.p4.k===key?m.P.p4.v:null};for(const k in m.x)put2(k,m.x[k]);
-  [0,1].forEach(i=>{const p=m.P["d"+(i+1)];if(!S.door[i]&&p&&p.k===key&&run)fwDid(this,"dr",`${(p.v*AFM.PA).toFixed(1)} Pa`)});
-  const h=[0,1,2,3].map(i=>m.H["r"+i]);if(h.every(x=>x&&x.k===key))fwDid(this,"hood",`${af0(h.reduce((a,x)=>a+x.v,0))} CFM together`);
-  const on=S.comp&&S.runT>200?"c":S.fire&&S.heatT>120?"h":"",has=(x,y)=>S.pa===x&&S.pb===y||S.pa===y&&S.pb===x,sp=k=>H.spot(S,this.V,k)[0];
-  if(run&&S.runT>60&&has("grl","ret")){const d=sp("ret")-sp("grl");m.L={v:d,k:key};fwDid(this,"grt",`${Math.abs(d).toFixed(1)}\u00b0F apart`)}
-  if(on&&has("ret","sup")){const d=sp("sup")-sp("ret");m.T={v:d,k:key,on};fwDid(this,"split",`${Math.abs(d).toFixed(1)}\u00b0F`)}},
+ /* the air side as it is set now. A reading that was taken at another setting is out of date */
+ mkey(){const S=this.S,V=this.V;if(S.blow)S.sk=AFM.house.speed(S,this.F,V)||String(Math.round(AFM.house.target(S,this.F,V)));return [S.sk,S.motor,S.deep,S.door.join(""),V.d0,V.d1,V.d2,V.d3,V.ret,V.merv,Math.round(S.ice*6),this.faults.filter(f=>this.F[f[0]]).map(f=>f[0]).join()].join("|")},
+ /* the test sheet fills itself with whatever the tools read, once they have been in place for a moment and the blower is up to speed */
+ measure(){const S=this.S,H=AFM.house,m=S.m;if(S.t-(S.mvT||0)<2||!S.blow||S.runT<20)return;const k=this.mkey(),pt=x=>/^p\d$/.test(x),r=S.red,b=S.blue,v=H.mano(S),D=m.D||(m.D={}),P=m.P||(m.P={}),W=m.H||(m.H={}),A=m.A||(m.A={}),ok=x=>x&&x.k===k,did=(id,x,u)=>{if(x!=null)fwDid(this,id,u(x))},wc=x=>`${Math.abs(x).toFixed(2)} in. w.c.`;
+  if(pt(r)&&pt(b)&&r!==b)D[r+b]={v,k};else if(b==="open"&&r!=="open")P[r]={v,k};else if(r==="open"&&b!=="open")P[b]={v:-v,k};
+  const g=(x,y)=>ok(D[x+y])?D[x+y].v:ok(D[y+x])?-D[y+x].v:ok(P[x])&&ok(P[y])?P[x].v-P[y].v:null,o=x=>ok(P[x])?P[x].v:null;
+  did("tesp",g("p3","p2"),wc);did("fd",g("p1","p2"),wc);did("cd",g("p3","p4"),wc);did("rd",o("p1"),wc);did("sd",o("p4"),wc);
+  [0,1].forEach(i=>{if(!S.door[i])did("dr",o("d"+(i+1)),x=>`${Math.abs(x*AFM.PA).toFixed(1)} Pa`)});
+  if(S.hood)W[S.hood]={v:H.hood(S),k};const h=[0,1,2,3].map(i=>W["r"+i]);if(h.every(ok))did("hood",h.reduce((a,x)=>a+x.v,0),x=>`${af0(x)} CFM together`);
+  /* air: a probe's reading counts while the equipment runs steadily */
+  const on=S.comp&&S.runT>240?"c":S.fire&&S.heatT>150?"h":S.fan==="on"&&!S.comp&&!S.fire?"f":"",kt=k+S.mode;if(!on)return;
+  ["pa","pb"].forEach(q=>{const x=S[q];if(x){const [t,w]=H.spot(S,this.V,x);A[x]={t,w,k:kt,on}}});const both=(x,y)=>A[x]&&A[y]&&A[x].k===kt&&A[y].k===kt?A[y].t-A[x].t:null;
+  did("grt",both("grl","ret"),x=>`${Math.abs(x).toFixed(1)}\u00b0F apart`);if(on!=="f")did("split",both("ret","sup"),x=>`${Math.abs(x).toFixed(1)}\u00b0F`)},
  draw(dt){const S=this.S,F=afSeen(this),V=this.V,p=this.p;S.ang=((S.ang||0)+(dt||0)*Math.min(900,S.q*.7))%360;HA.set(p,AFA.look(S,F,V,{pres:S.view==="p"&&!this.mystery,ang:S.ang}));AFA.move(p,AFA.air2(S,F,V),dt||0,S.off||(S.off={}))},
  boom(){return {t:"",b:"",wreck:0}},
  parts:{
@@ -163,13 +165,13 @@ const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
   door:{n:"Bedroom door",s:"Shut, it cuts the room off from the return.",w:"Tap it to shut or open it. A gap of an inch under it passes about 60 CFM.",y:"The register pushes 240 to 280 CFM into the room. When the door is shut that air needs another way out.",
    f:"With no way out the room blows up like a balloon and the rest of the house goes below outdoor pressure. Less air gets in, and outdoor air is pulled in through the walls.",src:["ucut","xfer"],faults:[]},
   xfer:{n:"Transfer grille",s:"Lets a shut bedroom's air back to the hall.",w:"An opening above the door with a grille on each side. It needs 1 square inch of free area for each CFM.",y:"With it, a shut room stays within 3 pascals of the hall. Measure it with a hose under the door.",
-   f:"People cover them because of light and noise. Then the pressure in the room rises to 8 or 10 pascals and the air stays out.",src:["xfer"],faults:["noPath"]},
+   f:"People cover them because of light and noise. Then the pressure in the room rises to 10 pascals and more, and a fifth of the air stays out.",src:["xfer"],faults:["noPath"]},
   mano:{n:"Manometer",s:"Shows the difference between two pressures.",w:"The red hose is plus, the blue hose is minus. The display shows red minus blue. 1 in. w.c. is 249 pascals.",
    y:"Red on P3, blue on P2: total external static pressure. Blue on P2 and red open to the room: what the return side takes. Red on P3 and blue on P4: the coil.",
    f:"The supply hose goes between the furnace and the coil, as the furnace maker shows it. Some guides put it after the coil: then the coil's drop is missing, and the furnace looks better than it is.",src:["gmh","gks","mqtesp","nci"],faults:[]},
   hood:{n:"Flow hood",s:"Reads the CFM of one register.",w:"A cloth funnel over the register and a meter at its narrow end.",y:"Hood all four and add them up. Then compare with the maker's table: what is missing got lost in the attic.",f:"It has to cover the whole register and sit tight. A leak at its edge reads low.",src:["bal"],faults:[]},
-  thermo:{n:"Thermo-hygrometers",s:"Two probes for temperature and moisture.",w:"Each shows the temperature, the wet-bulb temperature (WB) and the relative humidity (RH).",y:"One at the furnace's return and one after the coil: the difference is the split, about 18 to 22\u00b0F in cooling. In heating it is the temperature rise.",
-   f:"A probe that can see the hot heat exchanger or the cold coil reads wrong. Move it around a corner.",src:["heq","psylib"],faults:[]},
+  thermo:{n:"Thermo-hygrometers",s:"Two probes for temperature and moisture.",w:"Each shows the temperature, the wet-bulb temperature (WB) and the relative humidity (RH).",y:"One at the furnace's return and one after the coil: the difference is the split, about 17 to 22\u00b0F in cooling, less in humid air. In heating it is the temperature rise.",
+   f:"A probe that can see the hot heat exchanger or the cold coil reads wrong. Move it around a corner.",src:["split","heq","psylib"],faults:[]},
   tstat:{n:"Thermostat",s:"Feels the hall, not the bedrooms.",w:"It turns the equipment on at three quarters of a degree above or below the setting.",y:"With the bedroom doors shut it knows nothing about them. A room can be miserable while the thermostat is satisfied.",f:"",src:[],faults:[]},
   attic:{n:"Attic",s:"120\u00b0F on a hot afternoon.",w:"This house runs the attic 25 degrees above outdoors in the sun. Real attics differ with the roof, the vents and the insulation.",y:"Every duct up here gains heat through its wrap, and the longest run gains the most.",f:"Look here first when one room is wrong: boxes on flex duct, pipes that came off, open seams.",src:[],faults:[]},
   rooms:{n:"Rooms",s:"Each was designed for a certain airflow.",w:"The design CFM comes from each room's heat gain and adds up to 1,200 for 3 tons.",y:"A room that gets too little air ends up warmer in summer and colder in winter than the hall.",f:"",src:["mqcpt","cptEV"],faults:[]}}};

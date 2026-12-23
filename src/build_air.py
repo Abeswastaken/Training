@@ -4,7 +4,7 @@ app=open('app.js').read()
 head=app[:app.index("const SPLIT_LAMPS")]
 glob=app[app.index("let speed=10"):app.index("/* ============ SPLIT AC")]
 fw=app[app.index("const SIMS="):]
-fur=open('air.js').read()+open('air_ill.js').read()
+fur='\n'.join(open(f).read() for f in ['heat_art.js','air_sim.js','air_art.js','air_chart.js','air_sheet.js','air.js','air_cards.js'])+'\n'
 def rep(s,a,b):
     assert a in s,a
     return s.replace(a,b)
@@ -17,9 +17,10 @@ fw=rep(fw,"function fbContext(){return `Refrigeration trainer (${cur.name}, ${cu
 fw=rep(fw,'"[Refrigeration] "+text','"[Airflow] "+text')
 fw=rep(fw,'setSpeed(60);running=true','setSpeed(sc.speed||60);running=true')
 fw=fw.replace('Runs at 60x.','Runs sped up.')
+fw=rep(fw,'so you can see what a wrong setting or wrong charge does.','so you can see what a wrong setting does.')
 fw=rep(fw,'Each one stacks failures that a single working safety would have caught.','Each one stacks airflow problems that often show up together.')
 js=head+glob+fur+"\n"+fw
-css=open('base.css').read()+open('extra.css').read()+'.cht{font-family:var(--body);font-size:9px}.cht:not([fill]){fill:var(--muted)}.cht.onm{fill:#353d42}.vmeter{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;font-size:13px}.vmeter select{flex:1;min-width:0;max-width:100%;font:13px var(--body);padding:6px;border-radius:5px;border:1px solid var(--panel-edge);background:var(--paper);color:var(--ink);min-height:36px}.vmeter output{font-family:var(--mono);font-size:17px;background:#b9c7a8;color:#111;padding:4px 10px;border-radius:4px;min-width:120px;text-align:right;text-transform:none;letter-spacing:0}'
+css=open('base.css').read()+open('extra.css').read()+open('air_sheet.css').read()
 body=open('body_air.html').read()
 hd='''<title>Airflow Trainer FB-Enable</title>
 <meta name="claude:viewport-fit-sides" content="cover">

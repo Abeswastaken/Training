@@ -19,9 +19,6 @@
     <div class="drawing" id="drawing">
       <div class="scroller"><svg id="svg" viewBox="0 0 800 470" role="img" aria-label="House air system drawing"></svg></div>
       <div class="legend" aria-label="Color key">
-        <span><i class="ar" style="border-color:var(--air-cool)"></i>Cool air</span>
-        <span><i class="ar" style="border-color:var(--air-warm)"></i>Warm air</span>
-        <span><i style="background:#ffd34d"></i>Test port</span>
       </div>
       <div class="hint" id="hint">Tap any part to see what it does.<span class="swp"> Swipe the drawing sideways to see the rest.</span></div>
       <div class="boom" id="boom" hidden><div class="boomCard" role="alertdialog" aria-labelledby="boomT"><h2 id="boomT"></h2><div id="boomB"></div><button class="btn" id="boomReset">Reset the simulator</button></div></div>
@@ -36,11 +33,13 @@
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="controls" aria-selected="true">Controls</button>
       <button role="tab" data-tab="failures" aria-selected="false">Failures</button>
+      <button role="tab" data-tab="sheet" aria-selected="false">Test sheet</button>
       <button role="tab" data-tab="parts" aria-selected="false">Parts</button>
       <button role="tab" data-tab="log" aria-selected="false">Log</button>
     </div>
     <div class="tabpanel" id="p-controls" role="tabpanel"></div>
     <div class="tabpanel" id="p-failures" role="tabpanel" hidden></div>
+    <div class="tabpanel" id="p-sheet" role="tabpanel" hidden></div>
     <div class="tabpanel" id="p-parts" role="tabpanel" hidden></div>
     <div class="tabpanel" id="p-log" role="tabpanel" hidden><div class="log" id="log" aria-live="polite"></div></div>
   </div>
@@ -49,11 +48,11 @@
 
 <div class="modal" id="disc" hidden><div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="discT">
   <h2 id="discT">Training aid only</h2>
-  <p>Airflow Trainer is a simplified simulation for learning how a forced-air system moves air: static pressure, blower and system curves, room balancing, and what the coil does to temperature and moisture. It is not a substitute for training, ACCA Manuals J, S and D, or the equipment's own blower tables.</p>
+  <p>Airflow Trainer is a simplified simulation for learning how the air side of a house works and how to test it: static pressure, blower tables, flow hood readings, balancing, and what the coil does to temperature and moisture. It is not a substitute for training, ACCA Manuals J, S and D, or the equipment's own blower tables.</p>
   <ul>
-    <li>Numbers are typical for a 3-ton system on a 60,000 Btu/h furnace with ducts in the attic; the physics is simplified. Always use the manufacturer's blower table and installation manual.</li>
-    <li>Turn the power off before pulling a limit switch or drilling test ports, and never drill into a coil, heat exchanger or near heat strips.</li>
-    <li>The failure scenarios are sped up to show how airflow problems stack.</li>
+    <li>The blower table is Goodman's for one 70,000 Btu/h furnace with a 3-ton blower. Everything else (duct losses, room loads, watts, how fast ice grows) is typical, picked for one example house. On a real job use the manufacturer's table and manual.</li>
+    <li>Turn the power off before you open the blower door or touch wires. Never drill a test hole where a coil, a heat exchanger, a wire or a drain pan could be behind it.</li>
+    <li>Failures and weather are sped up.</li>
   </ul>
   <p class="note">Spot something wrong? Use Feedback (top bar) to report it.</p>
   <div class="modalRow"><button class="btn" id="discOk">I understand</button></div>
