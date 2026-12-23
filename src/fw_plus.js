@@ -61,7 +61,11 @@ function fwSwitches(list,sm){const g=[];list.forEach(([w,i])=>{let e=g.find(x=>x
   e[1].push(w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${(typeof w.opts==="function"?w.opts():w.opts).map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn${sm?" sm":""}" data-sw="${i}"></button>`)});
   return g.map(([n,b])=>`${n?`<h4 class="swG">${n}</h4>`:""}<div class="btns${sm?" chkB":""}">${b.join("")}</div>`).join("")}
 /* switches and buttons marked q sit in the ticket too, so nobody has to leave the call to work the equipment */
-function fwQuick(sim){const s=sim.switches.map((w,i)=>[w,i]).filter(([w])=>w.q);if(!s.length)return "";const acts=sim.actions.filter(a=>a.q);
+/* a fault counts as proved when one of its checks is done; an entry that is a list of checks needs all of them */
+const fwProved=(sim,k,did)=>((sim.prove||{})[k]||[]).some(x=>Array.isArray(x)?x.every(y=>did[y]):did[x]);
+/* switches and sliders with show:(S)=>… are left out while that says no */
+const fwShown=sim=>sim.switches.map((w,i)=>[w,i]).filter(([w])=>!w.show||w.show(sim.S));
+function fwQuick(sim){const s=fwShown(sim).filter(([w])=>w.q);if(!s.length)return "";const acts=sim.actions.filter(a=>a.q);
   return `<h4>Switches</h4>${fwSwitches(s,1)}${acts.length?`<div class="btns chkB">${acts.map(a=>`<button class="btn sm" data-act="${a.id}"${a.show(sim.S)?"":" hidden"}>${a.l}</button>`).join("")}</div>`:""}`}
 function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse(),here=c=>!(sim.noChk&&sim.noChk(c[0]));
   const own=sim.checks.filter(c=>c[3]===2&&here(c)),did=sim.call&&!sim.call.done?sim.call.did:sim.did||{};

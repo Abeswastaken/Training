@@ -2655,7 +2655,11 @@ function fwSwitches(list,sm){const g=[];list.forEach(([w,i])=>{let e=g.find(x=>x
   e[1].push(w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${(typeof w.opts==="function"?w.opts():w.opts).map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn${sm?" sm":""}" data-sw="${i}"></button>`)});
   return g.map(([n,b])=>`${n?`<h4 class="swG">${n}</h4>`:""}<div class="btns${sm?" chkB":""}">${b.join("")}</div>`).join("")}
 /* switches and buttons marked q sit in the ticket too, so nobody has to leave the call to work the equipment */
-function fwQuick(sim){const s=sim.switches.map((w,i)=>[w,i]).filter(([w])=>w.q);if(!s.length)return "";const acts=sim.actions.filter(a=>a.q);
+/* a fault counts as proved when one of its checks is done; an entry that is a list of checks needs all of them */
+const fwProved=(sim,k,did)=>((sim.prove||{})[k]||[]).some(x=>Array.isArray(x)?x.every(y=>did[y]):did[x]);
+/* switches and sliders with show:(S)=>… are left out while that says no */
+const fwShown=sim=>sim.switches.map((w,i)=>[w,i]).filter(([w])=>!w.show||w.show(sim.S));
+function fwQuick(sim){const s=fwShown(sim).filter(([w])=>w.q);if(!s.length)return "";const acts=sim.actions.filter(a=>a.q);
   return `<h4>Switches</h4>${fwSwitches(s,1)}${acts.length?`<div class="btns chkB">${acts.map(a=>`<button class="btn sm" data-act="${a.id}"${a.show(sim.S)?"":" hidden"}>${a.l}</button>`).join("")}</div>`:""}`}
 function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse(),here=c=>!(sim.noChk&&sim.noChk(c[0]));
   const own=sim.checks.filter(c=>c[3]===2&&here(c)),did=sim.call&&!sim.call.done?sim.call.did:sim.did||{};
@@ -2681,9 +2685,9 @@ const fwVal=(s,v)=>s.f?s.f(v):(s.step<1?(+v).toFixed(s.step%.1>.001&&s.step%.1<.
 function sliderRow(sim,s){const v=sim.V[s.k];return `<div class="row" id="row_${s.k}"><label for="sl_${s.k}">${s.l}</label><output id="o_${s.k}">${fwVal(s,v)}</output><input type="range" id="sl_${s.k}" data-k="${s.k}" min="${s.min}" max="${s.max}" step="${s.step}" value="${v}">${s.note?`<small>${s.note}</small>`:""}</div>`}
 function outside(sim,s){const V=sim.V;if(s.bad)return s.bad(V);return s.n?V[s.k]<s.n[0]||V[s.k]>s.n[1]:false}
 function renderControls(){const sim=cur;
-  const main=sim.sliders.filter(s=>!s.more),more=sim.sliders.filter(s=>s.more);
+  const here=sim.sliders.filter(s=>!s.show||s.show(sim.S)),main=here.filter(s=>!s.more),more=here.filter(s=>s.more);
   $("p-controls").innerHTML=`
-   <div class="group"><h3>Switches</h3><div id="switches">${fwSwitches(sim.switches.map((w,i)=>[w,i]),sim.switches.length>9)}</div>
+   <div class="group"><h3>Switches</h3><div id="switches">${fwSwitches(fwShown(sim),sim.switches.length>9)}</div>
    <div class="btns" id="actions">${sim.actions.map(a=>`<button class="btn ${a.cls||""}" data-act="${a.id}" hidden>${a.l}</button>`).join("")}</div><div id="actRes" class="actRes" role="status" aria-live="polite" hidden></div></div>
    <div class="group"><h3>Settings</h3><p>Sliders go well past normal so you can see what a wrong setting or wrong charge does. They turn red outside the normal range.</p>${main.map(s=>sliderRow(sim,s)).join("")}<div class="btns"><button class="btn" id="normal">Back to normal settings</button></div></div>
    <details id="more"><summary>More settings</summary><div class="group">${more.map(s=>sliderRow(sim,s)).join("")}</div></details>`;
@@ -2696,6 +2700,27 @@ function syncChargeSlider(){const sl=$("sl_charge");if(!sl)return;const v=Math.r
 // Each entry: [what the customer says, setup, how it is proved]. Setup: {v:sliders, s:state} are the conditions of the job,
 // fx:{v,s} is what the fault has already done by the time you arrive, cmp:{v,s,note} only matters for the healthy/faulty comparison
 const COMPLAINTS={
+ trp:{
+  open:["Boiler operator: \"The vent on the condensate tank has been steaming for months. We put in more fresh water every week.\"",{s:{app:"main",type:"ib",pre:120},cmp:{note:"The thermometers look the same with a good trap. Temperature alone can't show you a trap that blows steam."}},
+   "Both thermometers read what they should, and that proves nothing: a trap that blows live steam is just as hot. At the test valve a hard, straight jet comes out and never stops. A bucket trap does that when its water is gone or when its seat is worn, so shut the inlet valve for a few minutes, let water collect, and open it again. It still blows. The seat is worn or something is stuck in it. Rebuild or replace the trap."],
+  prime:["Boiler operator: \"The boiler tripped on Sunday and we started it right back up. Since then steam comes out of the tank's vent.\"",{s:{app:"main",type:"ib",pre:120},cmp:{note:"The thermometers look the same with a good trap. Temperature alone can't show you a trap that blows steam."}},
+   "A hard jet at the test valve, without a pause: live steam. But it started when the pressure dropped suddenly. The hot water in the trap boiled away, and without water the bucket can't float up and shut the valve. Shut the inlet valve for a few minutes and open it again. The water that collected fills the trap, and it works in bursts again. Nothing is broken. If it happens often, a check valve ahead of the trap keeps its water in."],
+  shut:["Facility manager: \"The air handler for the labs goes off on its freezestat. We reset it, and an hour later it's off again.\"",{v:{oa:8},s:{app:"coil",type:"ft",pre:170},cmp:{t:300}},
+   "Water stands in the coil, the pipe at the trap is getting cold, and nothing comes out of the test valve. That can be the trap or something ahead of it. Blow off the strainer: a strong jet of hot water. So the water gets as far as the strainer, and the trap doesn't let it through. Replace the trap. The freezestat did its job: it saved the coil."],
+  strain:["Facility manager: \"We had new steam pipes put in last summer. Now, with the first cold week, the lobby's air handler keeps shutting off.\"",{v:{oa:10},s:{app:"coil",type:"ft",pre:200},cmp:{t:300}},
+   "It looks like a trap that is stuck shut: water in the coil, a cold trap, only a trickle at the test valve. But the strainer's blow-off gives a few brown drops instead of a jet. Scale and cuttings from the new pipes have packed the screen. Pull it, clean it, and blow it off again after a week."],
+  vent:["Shop foreman: \"It takes forever to get warm in here on Mondays. The unit runs, the valve is wide open, and the air is lukewarm.\"",{v:{oa:15},s:{app:"coil",type:"ft",pre:240,set:{air:1}},cmp:{t:420,s:{air:1},note:"Both start full of air, as after a weekend."}},
+   "The valve is wide open, the coil has 14 psi, and the air is still cold. There is no water in the coil. So something else takes up the room: air that came in over the weekend. The trap has a small vent that should let it out. Crack the plug on top of the trap and air whistles out, on and on, while the coil gets hot. The vent element has failed shut. Replace it, or the trap."],
+  check:["Building engineer: \"Every Monday morning that unit bangs like somebody hits it with a sledgehammer. By ten it's quiet.\"",{v:{oa:30,lift:10},s:{app:"coil",type:"ft",on:false,pre:420},cmp:{t:420,s:{on:false},note:"Both are shown with the air handler off and the steam shut."}},
+   "The steam is off, and the coil is full of water. Condensate can't make that much with the steam shut, so it comes from somewhere else. Shut the inlet valve and open the test valve with the outlet valve still open: water runs out, and it comes from the overhead return. The check valve leaks. Replace it. And think about the return: a coil with a modulating valve should drain down to a tank with a pump, not up to a pipe overhead."],
+  bp:["Tenant: \"Since last Thursday our unit knocks, and half of the vents blow cold air. The same on the floor below. Nobody has worked on anything.\"",{v:{oa:40},s:{app:"coil",type:"ft",pre:420},cmp:{t:600}},
+   "Two units at once, so look at what they share: the return. Its gauge shows 9 psi where it should be near zero. In this weather the coil has almost no pressure, so the water can't get out. The trap is fine. Walk along the return: the next air handler's trap roars without a pause. It blows live steam into the pipe that everybody drains into. Fix that one, and both units are cured."],
+  vb:["Building engineer: \"When it's really cold the unit runs perfectly. On a mild day like this it knocks, and the coil is half cold.\"",{v:{oa:40},s:{app:"coil",type:"ft",pre:420},cmp:{t:600}},
+   "On a mild day the coil needs so little steam that it goes into a vacuum, and the gauge shows it. The vacuum breaker should let air in. A strip of paper at its opening hangs still, so it is stuck shut. The vacuum holds the water up in the coil. In cold weather there is pressure in the coil and the problem goes away. Replace the breaker."],
+  short:["Caretaker: \"Every Monday at six the timer brings the steam up, and the pipe in the basement bangs. They've put in two new traps.\"",{v:{mv:10,ret:.5},s:{app:"main",type:"ib",set:{P:0,Tm:70,Tw:75,T1:75,T2:75}},cmp:{t:75,s:{P:0,Tm:70,Tw:75,T1:75,T2:75},note:"Both are shown a minute into the warm-up."}},
+   "The bangs come only while the cold main warms up. The trap works: it runs hard at the test valve. But the leg is only 10 in. long. While there is no pressure in the main, 10 in. of water push with a third of a psi, and that hardly moves anything. The leg is full in no time and the rest stays in the main. A main that warms up with nobody there needs a leg of at least 28 in. Until then, somebody has to open the drain valve first."],
+  wrong:["Property manager: \"The trap on this coil quit in the fall. Our man put in a new one he had on the truck. Since then it knocks, and the vents blow cold.\"",{v:{oa:35},s:{app:"coil",type:"ft",pre:420},cmp:{t:600}},
+   "Nothing comes out of the test valve, and yet the strainer blows off a strong jet. The trap isn't broken, though. Its nameplate says it is a disc trap that needs at least 4 psi. This coil has no pressure in it on most days, so the disc never lifts. A coil with a modulating valve needs a float and thermostatic trap."]},
  split:{
   leak:["Customer: \"It runs all day and never gets cold. Somebody topped it off last summer.\"",{fx:{v:{charge:72}},cmp:{note:"The leak is shown with 72% of the charge left."}},
    "Low suction, low head, high superheat and low subcooling together: there isn't enough refrigerant in the system. A restriction also gives low suction and high superheat, but its subcooling goes up. Find the leak and repair it before you add any."],
@@ -3141,11 +3166,11 @@ function svcHint(sim){const c=sim.call;if(!c||c.done)return;
   const h=!p?"Check every reading against its normal range.":c.hints===1?`Look at the ${p.n.toLowerCase()}.`:p.f;
   c.hint=h;log(sim,"Hint: "+h,"w");syncFaults()}
 // checks that prove this fault, or that you'd always do, are free; one that has nothing to do with it costs 3
-function svcOff(sim,c){const ok=(sim.prove||{})[c.f[0]]||[];return Object.keys(c.did||{}).filter(k=>!ok.includes(k)&&!(sim.checks.find(x=>x[0]===k)||[])[3]).length}
+function svcOff(sim,c){const ok=((sim.prove||{})[c.f[0]]||[]).flat();return Object.keys(c.did||{}).filter(k=>!ok.includes(k)&&!(sim.checks.find(x=>x[0]===k)||[])[3]).length}
 function svcScore(c,sim=cur){return Math.max(0,100-25*c.wrong-15*c.hints-3*svcOff(sim,c)-(c.unproven?10:0))}
 function svcGuess(sim,k){const c=sim.call;if(!c||c.done||!k)return;
   const g=sim.faults.find(f=>f[0]===k);
-  if(k===c.f[0]){const pr=(sim.prove||{})[k];c.unproven=!!pr&&!pr.some(x=>c.did[x]);svcClose(sim);c.done="won";const sc=svcScore(c,sim);const best=svcBest(sim);if(sc>best)try{localStorage.setItem("rt-svc-"+sim.id,sc)}catch(e){}
+  if(k===c.f[0]){const pr=(sim.prove||{})[k];c.unproven=!!pr&&!fwProved(sim,k,c.did);svcClose(sim);c.done="won";const sc=svcScore(c,sim);const best=svcBest(sim);if(sc>best)try{localStorage.setItem("rt-svc-"+sim.id,sc)}catch(e){}
     c.score=sc;c.time=sim.S.t-c.t0;sim.mystery=null;sim.revealed=c.f[1];setFault(sim,k,false,true);
     log(sim,`Correct: ${c.f[1]}. Repaired. Score ${sc}.`,"b");if(sim===cur)renderControls()}
   else{c.wrong++;c.guesses.push(k);log(sim,`Not it: ${g?g[1]:k}. Keep checking.`,"w")}
@@ -3157,7 +3182,7 @@ function svcWhy(sim,c){const w=((COMPLAINTS[sim.id]||{})[c.f[0]]||[])[2],p=Objec
 function svcHTML(sim){const c=sim.call;if(!c)return "";
   const opts=svcOpts(sim).slice().sort((a,b)=>a[1].localeCompare(b[1]));
   const t=clock(Math.max(0,(c.done?c.time:sim.S.t-c.t0)));
-  if(c.done)return `<div class="ticket"><b>Ticket</b><p>${c.text}</p><p class="${c.done==="won"?"good":"mystery"}">${c.done==="won"?"Solved":"Gave up"}: ${c.f[1]}.</p><p>Score ${c.score} · ${c.wrong} wrong · ${c.hints} hint${c.hints===1?"":"s"} · sim time ${t} · best ${svcBest(sim)}</p>${c.unproven?`<p class="hint">Right, but you named it without the check that proves it (${sim.prove[c.f[0]].map(x=>sim.checks.find(y=>y[0]===x)[1].toLowerCase()).join(" or ")}): −10.</p>`:""}${svcWhy(sim,c)}</div>`;
+  if(c.done)return `<div class="ticket"><b>Ticket</b><p>${c.text}</p><p class="${c.done==="won"?"good":"mystery"}">${c.done==="won"?"Solved":"Gave up"}: ${c.f[1]}.</p><p>Score ${c.score} · ${c.wrong} wrong · ${c.hints} hint${c.hints===1?"":"s"} · sim time ${t} · best ${svcBest(sim)}</p>${c.unproven?`<p class="hint">Right, but you named it without the check that proves it (${sim.prove[c.f[0]].map(x=>[x].flat().map(z=>sim.checks.find(y=>y[0]===z)[1].toLowerCase()).join(", and ")).join("; or ")}): −10.</p>`:""}${svcWhy(sim,c)}</div>`;
   return `<div class="ticket"><b>Ticket</b><p>${c.text}</p>${c.hint?`<p class="hint">Hint: ${c.hint}</p>`:""}
    ${fwQuick(sim)}${sim.checks?`<h4>Go and check</h4>${chkHTML(sim)}`:""}
    <label for="svcPick">Your diagnosis</label><select id="svcPick"><option value="">Choose the fault…</option>${opts.map(f=>`<option value="${f[0]}"${c.guesses.includes(f[0])?" disabled":""}>${f[1]}</option>`).join("")}</select>
@@ -3190,7 +3215,7 @@ function computeBoxes(){boxes={};const svg=$("svg");
 const thumb=(k,cls="")=>{const b=boxes[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use href="#draw-${cur.id}"/></svg>`:""};
 function renderParts(){const sim=cur;
   $("p-parts").innerHTML=`<p class="photoNote">Tap a part for what it does, where it sits in the system, how it fails, a photo search, and the sources.</p>
-   <div class="parts">${Object.entries(sim.parts).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`}
+   <div class="parts">${Object.entries(sim.parts).filter(([k])=>!(sim.hide&&sim.hide(k))).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`}
 function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k)+(k==="rv"&&typeof rvToggle==="function"?rvToggle():"");let h=im?im+`<div class="illNote">Drawing of a typical part. Photo search link below.</div><h4>Where it is</h4>`+thumb(k,"thumb"):thumb(k,"thumb");
   h+=`<h4>What it is</h4><p>${d.w}</p><h4>In the system</h4><p>${d.y}</p>`;
   if(d.f)h+=`<h4>When it goes wrong</h4><p>${d.f}</p>`;

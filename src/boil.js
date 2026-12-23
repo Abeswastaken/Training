@@ -20,7 +20,7 @@ SRC.bl81=["InspectAPedia: Honeywell L8148 aquastat relay (burner off at the limi
 
 const blEv=sim=>(t,a,c)=>{if(t==="boom"){if(!sim.S.dead)explode(sim,a);return}if(sim.mystery&&!c)return;log(sim,t,a)};
 /* what the drawing may show of the faults: in a service call the hidden one stays hidden until a check has found it */
-const blSeen=sim=>{const m=sim.mystery;if(!m)return sim.F;const F=Object.assign({},sim.F),did=sim.call&&sim.call.did||{};if(!((sim.prove||{})[m[0]]||[]).some(k=>did[k]))F[m[0]]=false;return F};
+const blSeen=sim=>{const m=sim.mystery;if(!m)return sim.F;const F=Object.assign({},sim.F),did=sim.call&&sim.call.did||{};if(!fwProved(sim,m[0],did))F[m[0]]=false;return F};
 const blNames={g:"Piping and names",l:S=>`Names: ${S.labels===false?"off":"on"}`,on:S=>S.labels!==false,act(sim){sim.S.labels=sim.S.labels===false}};
 const blMain=sim=>Object.prototype.hasOwnProperty.call(sim,"faults");
 /* the pilot burns for a few seconds only when it isn't proven, so the meter stays on through the try */
