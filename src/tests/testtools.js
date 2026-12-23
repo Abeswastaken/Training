@@ -28,6 +28,22 @@ for(const f of files){const p=await b.newPage({viewport:{width:1280,height:900}}
   ok(/37 cfm/.test(c.m)&&/400\/460 V/.test(c.m)&&/low temperature/.test(c.m),'decode 06DR3370DA3650 '+c.m);ok(/medium temperature/.test(c.m2)&&/8 cfm/.test(c.m2),'decode 06DM808 '+c.m2);ok(/Start with 06D/.test(c.bad),'decode bad input');
   ok(/18 to 26/.test(c.s94)&&/Syracuse/.test(c.s94),'serial 1094J '+c.s94);ok(/16 to 22/.test(c.s93),'serial 0994J '+c.s93);ok(/16 to 22/.test(c.s84),'serial 2084J '+c.s84);ok(/12 to 18/.test(c.s84b),'serial 1984J '+c.s84b);ok(/12 to 18/.test(c.s83)&&/1983/.test(c.s83),'serial 0583J '+c.s83);ok(/Enter the first five/.test(c.sbad),'serial bad input');}
 
+ if(f.includes('psy-tool')){
+  // one air: typed at sea level and at 5,000 ft (PsychroLib: 75F 62.5 wet bulb = 64.4 and 82.0 grains), then dragged
+  const row=()=>p.$$eval('#pyAr .pyR b',a=>a.map(x=>parseFloat(x.textContent)));await p.click('[data-ltab="point"]');
+  let r=await row();ok(Math.abs(r[2]-49.8)<.3&&Math.abs(r[3]-55)<.2&&Math.abs(r[4]-64.4)<.3&&Math.abs(r[5]-28.07)<.05,'psy sea level '+r);
+  await p.selectOption('#tab-point [data-elev]','5000');r=await row();ok(Math.abs(r[4]-82)<.5&&Math.abs(r[5]-30.8)<.1,'psy 5,000 ft '+r);await p.selectOption('#tab-point [data-elev]','0');
+  const grab=async(id,a,b)=>{const q=await p.$eval(id+' [data-pc]',e=>{const z=e.getBoundingClientRect();return [z.x,z.y,z.width,z.height]});await p.mouse.move(q[0]+a[0]*q[2],q[1]+a[1]*q[3]);await p.mouse.down();for(let i=1;i<6;i++)await p.mouse.move(q[0]+(a[0]+(b[0]-a[0])*i/5)*q[2],q[1]+(a[1]+(b[1]-a[1])*i/5)*q[3]);await p.mouse.up()};
+  await p.evaluate(()=>window.scrollTo(0,0));await grab('#pyA',[.6,.6],[.8,.6]);r=await row();ok(r[0]>88&&r[0]<96,'psy drag '+r);
+  // two readings: every kind of machine gets its name, a coil gets its Btu
+  await p.click('[data-ltab="proc"]');const two=async l=>{for(const [i,q] of l.entries()){await p.fill(`[data-g=two][data-k=T${i+1}]`,String(q[0]));await p.selectOption(`select[data-g=two][data-k=k${i+1}]`,q[1]);await p.fill(`[data-g=two][data-k=v${i+1}]`,String(q[2]))}return p.$eval('#pyBn h4',e=>e.textContent)};
+  for(const [a,b,w] of [[[60,'rh',40],[95,'gr',31],'Heated'],[[90,'dp',42],[70,'dp',42],'Cooled, and nothing condensed'],[[80,'wb',67],[58,'wb',57],'Cooled and dried'],[[100,'wb',68],[73,'wb',68],'Cooled with water'],[[70,'rh',20],[70.7,'gr',45],'Humidified with steam'],[[75,'rh',60],[100,'gr',50],'Dried without a cold coil'],[[75,'rh',55],[75,'rh',35],'Drier, but not colder'],[[50,'gr',20],[90,'gr',40],'Heated and humidified'],[[78,'rh',50],[78,'rh',50],'Nothing changed']]){const n=await two([a,b]);ok(n===w,`psy machine ${JSON.stringify(a)} ${JSON.stringify(b)}: ${n}`)}
+  await two([[80,'wb',67],[58,'wb',57]]);let t=await p.$eval('#pyBo',e=>e.innerText);ok(/28,512/.test(t)&&/3\.16/.test(t)&&/0\.75/.test(t),'psy coil numbers '+t);
+  await p.click('[data-ltab="mix"]');t=await p.$eval('#pyMo',e=>e.innerText);ok(/79\.0/.test(t),'psy mix '+t);await p.fill('[data-g=mix][data-k=x]','85');t=await p.$eval('#pyMx',e=>e.innerText);ok(/50% outdoor air/.test(t),'psy share '+t);
+  // practice: plot three in a row
+  await p.click('[data-ltab="practice"]');for(let i=0;i<3;i++){await p.evaluate(()=>{const q=__psy.T[0].now();__psy.T[0].put(q.a.T,q.a.gr)});await p.click('.plC');await p.click('.plN')}ok(await p.$eval('[data-tk="0"]',e=>e.classList.contains('ok')),'psy plotting');
+  const nan=await p.evaluate(()=>{let b=0;for(let i=0;i<400;i++)for(const q of [__psy.PD.read(),__psy.PD.which(),__psy.PD.work(),__psy.PD.mix()])if(/NaN|undefined|Infinity/.test(JSON.stringify(q))||(!q.opts&&!isFinite(q.ans))||(q.opts&&!q.opts[q.ans]))b++;return b});ok(nan===0,'psy practice questions broken: '+nan)}
+
  if(f.includes('ms-tool')){
   // model signatures at steady state (no browser timing needed)
   const sig=await p.evaluate(()=>{const M=__ms,o={};for(const f of ['none','low','over','eevC','eevO','dirtyIn','dirtyOut','kink']){const S=M.fresh({mode:'cool',tout:95,sp:74,tin:80,heads:1,fault:f});const R=M.stepN(S,2400);o[f]={sh:R.sh,sc:R.sc,Ps:R.Ps,Pd:R.Pd,Te:R.Te,Hz:S.Hz,code:S.code}}

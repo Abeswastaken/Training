@@ -1,0 +1,50 @@
+/* ============ The mixing box ============
+ MX = the model, no drawing: two linked dampers, air that comes in layers, a freezestat, an economizer. PV.box = the mixing section of an air handler cut open (656 x 196): louver, outdoor damper, return damper from above, actuator and link, air blender, filter, chilled water coil with a freezestat behind it, fan.
+ Uses psy_air.js, psy_art.js, psy_ahu.js, heat_art.js, air_art.js. */
+const MX={CFM:4000,TRIP:38,SET:55,LIMIT:75,MIN:10,
+ /* share of outdoor air at damper position p (both 0 to 1): the dampers leak when shut, and the first few degrees open let in the most */
+ share:p=>.04+.92*(1-Math.pow(1-Math.max(0,Math.min(1,p)),1.55)),
+ pos:f=>Math.max(0,Math.min(1,1-Math.pow(1-(Math.max(.04,Math.min(.96,f))-.04)/.92,1/1.55))),
+ /* five layers from the top down. Return air comes from above and stays there, outdoor air runs along the bottom. Their average is the mix */
+ layers:(o,r,f,blend)=>[-2,-1,0,1,2].map(c=>PA.mix(r,o,Math.max(0,Math.min(1,f+f*(1-f)*c*.5*(blend?.15:1))))),
+ /* what the chiller has left to do to bring this air to 55 degrees, Btu/h */
+ load:a=>{const k=PA.st(MX.SET,Math.min(a.W,PA.W(MX.SET,.95)));return a.T<=MX.SET+.3&&a.W<=k.W+1e-5?0:Math.max(0,4.5*MX.CFM*(a.h-PA.st(Math.min(a.T,MX.SET),k.W).h))},
+ /* m: t,h outdoors, rt,rh return, p what the damper is told (%), eco: 0 by hand, 1 by temperature, 2 by heat content too, bl blender, slip: the clamp slips and the blades stand at this share, sun: what the outdoor sensor reads too much, trip */
+ cmd:m=>{const o=m.t+(m.sun||0),min=MX.MIN/100;if(!m.eco)return m.p/100;if(o>=MX.LIMIT||m.eco===2&&PA.fr(o,m.h/100).h>=PA.fr(m.rt,m.rh/100).h)return min;
+  const r=m.rt,want=(r-MX.SET)/Math.max(.5,r-m.t);return m.t>=MX.SET-.5?1:Math.max(min,MX.pos(want))},
+ run:m=>{const k=[m.t,m.h,m.rt,m.rh,m.p,m.eco,m.bl,m.slip,m.sun,m.trip].join();if(m._k===k)return m.r;m._k=k;
+  const o=PA.fr(m.t,m.h/100),r=PA.fr(m.rt,m.rh/100),c=m.trip?0:MX.cmd(m),f=m.slip?m.slip:MX.share(c),l=MX.layers(o,r,f,m.bl),x=PA.mix(r,o,f),low=Math.min(...l.map(a=>a.T));
+  return m.r={q:m.trip?0:MX.CFM,o,r,m:x,c,f,l,low,cold:o.T<r.T,load:m.trip?0:MX.load(x),load0:MX.load(PA.mix(r,o,MX.share(MX.MIN/100)))}},
+ /* the freezestat: a few seconds below its setting stop the fan and shut the outdoor damper */
+ step:(m,dt)=>{const r=MX.run(m);if(m.trip)return;m.cold=r.low<MX.TRIP?(m.cold||0)+dt:0;if(m.cold>2.5){m.trip=1;m.cold=0;MX.run(m)}}};
+(()=>{const pt=(x,y,r=1.8)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#e3b13c" stroke="#6b4b05" stroke-width=".6"/>`;
+PV.boxY=[66,90,114,138,162];
+/* lanes: o outdoors, n behind the outdoor damper, r return, s behind the return damper, a0 to a4 the layers up to the filter, b behind it, c behind the coil */
+PV.BL=()=>{const o={},add=(k,p,g=24,s=.78)=>{o[k]=AFA.mk([p,g,s])};[86,128,160].forEach((y,i)=>add("o"+i,[[0,y],[120,y]]));add("n0",[[154,92],[208,116],[300,126]]);add("n1",[[154,132],[230,146],[300,150]]);add("n2",[[154,162],[300,164]]);[216,246,276].forEach((x,i)=>add("r"+i,[[x,-6],[x,34]],20,.72));add("s0",[[214,58],[236,88],[304,98]]);add("s1",[[246,56],[268,75],[316,80]]);add("s2",[[278,55],[296,64],[322,64]]);
+ PV.boxY.forEach((y,i)=>{add("a"+i,[[350,y],[424,y]]);add("b"+i,[[450,y],[492,y]],21,.7);add("c"+i,[[534,y],[562,y]],18,.66)});return o};
+PV.box=(p,L)=>{const slat=(x,y,w,id,v)=>`<g transform="translate(${x} ${y})"><g id="${p}${id}"><rect x="${-w/2}" y="-2.600" width="${w}" height="5.200" rx="2.400" fill="url(#zSteelH)" stroke="#15181a" stroke-width=".9"/></g>${pt(0,0,2.4)}</g>`;
+ let br="";for(let r=0;r<20;r++)for(let c=0;c<3;c++){const x=78+c*13-(r%2?6:0),y=r*10,X=Math.max(78,x),W=Math.min(104,x+12)-X;if(W>1&&(y<56||y>172))br+=`<rect x="${X}" y="${y}" width="${W.toFixed(1)}" height="9" fill="${["#a65b43","#b0644a","#9c533d"][(r+c)%3]}"/>`}
+ return `<rect width="656" height="196" fill="#e3e4dc"/><rect width="80" height="196" fill="#cfe2ee"/><path d="M0 176Q30 170 80 174V196H0Z" fill="#8fa67d"/><rect x="104" y="190" width="552" height="6" fill="#a5adb0"/><rect x="77" width="28" height="196" fill="#d9cbb9"/>${br}
+ <path d="M112 50L122 40H188V50ZM300 50V40H656V50Z" fill="#eef2f4" stroke="#7d888f"/><rect x="104" y="50" width="556" height="136" fill="#39454b" stroke="#2f383d" stroke-width="1.500"/><rect x="104" y="50" width="556" height="13" fill="#000" opacity=".16"/><rect x="77" y="58" width="30" height="116" fill="#39454b"/>
+ <path d="M188 -4V50H300V-4Z" fill="url(#rfAfoilv)" stroke="#4d585f"/><rect x="196" y="-4" width="96" height="60" fill="#39454b"/><path d="M104 50H190M298 50H660" stroke="#c9d1d5" stroke-width="7"/><path d="M104 186H660" stroke="#aeb8bd" stroke-width="7"/>${[140,320,440,506,566].map(x=>`<path d="M${x} 53V58M${x} 178V183" stroke="#c9d1d5" stroke-width="5"/>`).join("")}
+ ${[0,1,2,3,4,5,6,7,8,9].map(i=>`<path d="M74 ${72+i*11}L100 ${61+i*11}" stroke="#59646a" stroke-width="5.500"/><path d="M74 ${71.500+i*11}L100 ${60.500+i*11}" stroke="#c6ced2" stroke-width="3.200"/>`).join("")}<path d="M76 56H104M76 176H104" stroke="#7d888f" stroke-width="4"/>
+ <path d="M136 53V183" stroke="#20272b" stroke-width="4"/>${[0,1,2,3,4,5].map(i=>slat(136,64+i*21.6,20,"od"+i)).join("")}<path d="M192 45H296" stroke="#20272b" stroke-width="4"/>${[0,1,2,3,4].map(i=>slat(204+i*20,45,18.500,"rd"+i)).join("")}
+ <ellipse cx="146" cy="40" rx="24" ry="2.500" fill="#000" opacity=".25"/><rect x="124" y="12" width="44" height="26" rx="3" fill="#f08a2c" stroke="#8a4508" stroke-width="1.200"/><rect x="128" y="16" width="19" height="9" rx="1.500" fill="#fff" opacity=".85"/><path d="M130 19h15M130 22h10" stroke="#8a4508" stroke-width="1"/><circle cx="158" cy="25" r="7" fill="#2b3338" stroke="#0b0d0e"/><g id="${p}arm"><rect x="156" y="8" width="4" height="18" rx="2" fill="url(#zSteel)" stroke="#39434a" stroke-width=".8"/>${pt(158,10)}</g><path id="${p}rod" d="M158 10L190 26" stroke="#7d868c" stroke-width="3"/><g transform="translate(190 38)"><g id="${p}crk"><rect x="-2" y="-13" width="4" height="15" rx="2" fill="url(#zSteel)" stroke="#39434a" stroke-width=".8"/>${pt(0,-12)}</g></g>${pt(190,38,2.6)}<g id="${p}clamp" display="none"><circle cx="190" cy="34" r="16" fill="none" stroke="#fff" stroke-width="5"/><circle cx="190" cy="34" r="16" fill="none" stroke="#c0281c" stroke-width="2.600"/></g>
+ <g id="${p}bl"><rect x="326" y="58" width="12" height="120" rx="2" fill="#6b767c" stroke="#2f383d"/>${[70,94,118,142,166].map((y,i)=>`<g transform="translate(332 ${y})"><path d="M-11 -8Q0 -3 11 -8M-11 0H11M-11 8Q0 3 11 8" fill="none" stroke="${i%2?"#dfe5e8":"#b9c4ca"}" stroke-width="2.600"/></g>`).join("")}</g>
+ <rect x="428" y="54" width="16" height="128" fill="url(#zTan)" stroke="#6b5a34"/><path d="M432 56${[...Array(25)].map((_,i)=>`L${i%2?432:440} ${61+i*5}`).join("")}" fill="none" stroke="#fbf8ee" stroke-width="2.600"/>
+ ${PV.slab(498,54,28,122)}<path d="M505 176V196M519 176V196" stroke="#1d4a80" stroke-width="7"/><path d="M505 176V196" stroke="#5b9be0" stroke-width="4"/><path d="M519 176V196" stroke="#a9cdf2" stroke-width="4"/>
+ <path d="M530 40V56${[0,1,2,3,4,5,6,7,8,9].map(i=>`q${i%2?-6:6} 6 0 12`).join("")}" fill="none" stroke="#8a4f24" stroke-width="3.400"/><path d="M530 40V56${[0,1,2,3,4,5,6,7,8,9].map(i=>`q${i%2?-6:6} 6 0 12`).join("")}" fill="none" stroke="#e0a06a" stroke-width="1.700"/><rect x="512" y="14" width="36" height="28" rx="3" fill="#dfe4e6" stroke="#39434a" stroke-width="1.200"/><rect x="516" y="18" width="17" height="10" rx="1.500" fill="#15242b"/><text class="lsFix" x="524.500" y="26" style="font:600 8.500px var(--mono);text-anchor:middle;fill:#7ff0c8">38\u00b0</text><circle id="${p}fzl" cx="541" cy="23" r="3.600" fill="#3a4349" stroke="#15181a" stroke-width=".8"/><rect x="522" y="32" width="14" height="6" rx="2" fill="#c0281c" stroke="#7c150c" stroke-width=".7"/>
+ <g transform="translate(612 122) rotate(90) scale(-1 1) translate(-612 -122)">${HA.blower({a:id=>`id="${p}${id}"`},612,122,38,"fan").replace(/^<ellipse[^>]*>/,"")}</g>${AFA.lanes(p,L)}`};
+/* where the air is measured: O louver, R return, 1 in front of the filter */
+PV.boxS={o:[38,46,"O"],r:[246,14,"R"],m:[394,68,1]};
+PV.boxN=(s,o={})=>Object.entries(PV.boxS).map(([k,[x,y,t]])=>`<g ${o.tap?`class="part" pointer-events="auto" data-p="${k}" tabindex="0" data-n="Measure ${{o:"the outdoor air",r:"the return air",m:"the mixed air"}[k]}"`:""}>${o.tap?`<circle cx="${(x*s).toFixed(1)}" cy="${(y*s).toFixed(1)}" r="22" fill="transparent"/>`:""}${PV.num(+(x*s).toFixed(1),+(y*s).toFixed(1),t,o.on&&!o.on[k]?"#7b8790":k==="m"?"#5f7480":PV.SC[k],s<.8?9:10)}</g>`).join("");
+/* o: c what the actuator is told, f what the blades really let in, bl, trip, slip (the loose clamp shows) */
+PV.boxSet=(p,o)=>{const a=o.trip?0:o.c,b=o.slip?MX.pos(o.f):a,L={bl:{display:o.bl?"inline":"none"},clamp:{display:o.show?"inline":"none"},fzl:{fill:o.trip?"#ff4a2a":"#39d353"},arm:{transform:`rotate(${(-50+100*a).toFixed(0)} 158 25)`},crk:{transform:`rotate(${(-50+100*b).toFixed(0)})`}};
+ const A=(-50+100*a)*Math.PI/180,B=(-50+100*b)*Math.PI/180;L.rod={d:`M${(158+15*Math.sin(A)).toFixed(1)} ${(25-15*Math.cos(A)).toFixed(1)}L${(190+12*Math.sin(B)).toFixed(1)} ${(38-12*Math.cos(B)).toFixed(1)}`};
+ for(let i=0;i<6;i++)L["od"+i]={transform:`rotate(${(88*(1-b)).toFixed(0)})`};for(let i=0;i<5;i++)L["rd"+i]={transform:`rotate(${(88*(1-b)).toFixed(0)})`};HA.set(p,L)};
+/* on: which numbers have been measured. Air takes its color only where its temperature is known */
+PV.boxGo=(p,m,dt,r,L,on)=>{const V=r.q*.15,l={},g="#aeb9bf",c=(T,k)=>on&&!on[k]?g:PV.tc(T),s=v=>v<14?0:v;
+ for(let i=0;i<3;i++){l["o"+i]=[s(V*r.f*1.3),c(r.o.T,"o")];l["n"+i]=[s(V*r.f*1.3),c(r.o.T,"o")];l["r"+i]=[s(V*(1-r.f)*1.3),c(r.r.T,"r")];l["s"+i]=[s(V*(1-r.f)*1.3),c(r.r.T,"r")]}
+ for(let i=0;i<5;i++){const q=c(r.l[i].T,"m");l["a"+i]=[s(V*.8),q];l["b"+i]=[s(V*.8),q];l["c"+i]=[s(V*.8),r.load>6000?c(MX.SET,"c"):q]}AFA.move(p,l,dt,m.la||(m.la={}),L);
+ if(r.q){m.fa=((m.fa||0)+dt*280)%360;const e=document.getElementById(p+"fan");if(e)e.setAttribute("transform",`rotate(${m.fa.toFixed(0)} 612 122)`)}};
+})();
