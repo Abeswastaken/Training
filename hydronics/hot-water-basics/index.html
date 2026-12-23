@@ -2815,7 +2815,10 @@ HL.panel=o=>{const p=o.p,q=m=>({...(o.at?{...o,...o.at(m)}:o),recOut:HL.OUT&&HL.
  const cfg={pre:o.pre,vb:m=>HL.vb(q(m)),init:o.init,step:o.step||HL.step,key:m=>HL.nar()+"|"+m.S.type+"|"+(m.view||"")+(o.key?"|"+o.key(m):""),draw:m=>HL.draw(p,m,q(m)),
  patch:(m,svg)=>{HL.set(p,m,q(m));svg.querySelectorAll(".part").forEach(e=>e.classList.toggle("on",!!m.pick&&e.dataset.p===m.pick))},frame:(m,dt)=>HL.frame(p,m,dt,q(m)),
  after:m=>{if(!HL.OUT)return;const side=document.getElementById((o.pre||"")+"seeSvg").closest(".lsSee").querySelector(".lsSide");let b=side.querySelector(".hlRec");const out=HL.nar()&&q(m).rec!==false&&!o.scene;if(out&&!b){side.querySelector(".runN").insertAdjacentHTML("afterend",`<div class="hlRec"><svg viewBox="0 0 452 ${HL.OUT().h}" role="img" aria-label="What the control board sees and switches on, over the last minutes">${HL.rec(p,m,{...q(m).rec,...HL.OUT(),one:true})}</svg></div>`);HL.recSet(p,m,{...q(m).rec,...HL.OUT(),one:true})}else if(!out&&b)b.remove()},
- reads:o.reads,note:o.note,groups:o.groups,act:o.act,speeds:o.speeds||HL.SPD,sliders:o.sliders,sliderT:o.sliderT,set:o.set};if(o.tap)cfg.tap=o.tap;return K.run(cfg)};
+ reads:o.reads,note:o.note,groups:o.groups,act:o.act,speeds:o.speeds||HL.SPD,sliders:o.sliders,sliderT:o.sliderT,set:o.set};if(o.tap)cfg.tap=o.tap;
+ /* fine: the machine moves with every repaint instead of eight times a second, for drawings whose parts move fast */
+ if(o.fine){cfg.step=()=>{};cfg.frame=(m,dt)=>{if(dt){(o.step||HL.step)(m,dt*cfg.speeds[m.spd][1]);HL.set(p,m,q(m))}HL.frame(p,m,dt,q(m))}}
+ return K.run(cfg)};
 /* See it. m: settings for HL.new, ready(m,start) runs once the machine is there, faults [[key,label]], parts {key:[name,what it does,(m)=>what it does now]}, same {drawing key: parts key} */
 HL.see=o=>HL.panel({...o,p:"hs_",init:st=>{const m=HL.new(o.kind,{...o.m,...st,V:{...(o.m||{}).V,...st.V},F:{...(o.m||{}).F,...st.F}});if(o.ready)o.ready(m,st);return m},
  tap:(k,m)=>{const q=(o.same||{})[k]||k;m.pick=m.pick===q||!o.parts[q]?null:q},note:m=>m.pick?HL.partNote(o.parts[m.pick],m):o.note(m),

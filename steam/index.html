@@ -2891,16 +2891,15 @@ TA.T.ib={name:"Inverted bucket",fam:"Mechanical",
   const Ey=by-26,Ly=120+(Ey-120)*.5,tip=Ly-12;return {by,pk,air,Ey,Ly,tip,open:TA.cl((tip-106)/15)}},
  stat(){let s=TA.floor(400,150,462);
   s+=TA.stubH(14,40,410,20)+TA.thread(18,402,36)+TA.pipeH(40,362,410,20)+TA.stubH(760,786,58,20)+TA.thread(762,50,36)+TA.pipeH(520,760,58,20);
-  s+=TA.backV(300,500,96,372,22)+TA.backV(288,512,380,398,14)+TA.backV(402,520,54,88,10);
-  /* inlet boss and bottom cap */
-  s+=TA.cut(`M362 400H438V448H362Z`)+TA.cut(`M288 372H512V398H288Z`)+TA.cav(`M362 410H410V372H390V410Z`)+TA.cav(TA.R(362,410,48,20))+TA.cav(TA.R(390,372,20,40));
-  /* body walls and top with the outlet boss */
-  s+=TA.cut(`M300 104H314V372H300Z`)+TA.cut(`M486 104H500V372H486Z`)+TA.cut(`M300 88H500V104H300Z`)+TA.cut(`M300 104Q300 88 316 88`,"none");
+  s+=TA.backV(300,500,96,372,22)+TA.backV(402,520,54,88,10);
+  /* inlet boss and bottom, one casting with the walls */
+  s+=TA.cut(`M362 396H438V448H362Z`)+TA.cut(`M300 372H500V384Q500 398 486 398H314Q300 398 300 384Z`)+TA.cav(`M362 410H410V372H390V410Z`)+TA.cav(TA.R(362,410,48,20))+TA.cav(TA.R(390,372,20,40));
+  /* body walls with their flange, and the cap with the outlet and the valve in it */
+  s+=TA.cut(`M284 104H314V372H300V120H284Z`)+TA.cut(`M486 104H516V120H500V372H486Z`)+TA.cut(`M284 86H516V104H284Z`);
   s+=TA.cut(`M402 50H520V88H402Z`)+TA.cav(TA.R(424,58,96,20))+TA.cav(TA.R(424,58,12,48));
   s+=TA.cav(TA.R(314,104,172,268));
-  /* flange bolts at the cap joint, hex bosses */
-  s+=`<path d="M288 372H512" stroke="#262b2f" stroke-width="2"/>`+TA.bolt(294,366,12,10)+TA.bolt(506,366,12,10)+TA.bolt(294,404,12,10)+TA.bolt(506,404,12,10);
-  s+=`<rect x="290" y="361" width="8" height="48" fill="url(#taSteel)" stroke="#262b2f"/><rect x="502" y="361" width="8" height="48" fill="url(#taSteel)" stroke="#262b2f"/>`;
+  /* bolts through the cap's flange */
+  s+=[291,509].map(x=>`<rect x="${x-4}" y="84" width="8" height="40" fill="url(#taSteel)" stroke="#262b2f"/>`+TA.bolt(x,81,14,9)+TA.bolt(x,125,14,9)).join("");
   /* seat ring (stainless) */
   s+=TA.cut(TA.R(416,96,8,12),"url(#taCutS)")+TA.cut(TA.R(436,96,8,12),"url(#taCutS)");
   /* lever hanger from the top */
@@ -2930,7 +2929,7 @@ TA.T.ib={name:"Inverted bucket",fam:"Mechanical",
   s+=`<path d="M398 ${TA.n(g.Ey)}L462 120" stroke="#2a3034" stroke-width="7" stroke-linecap="round"/><path d="M398 ${TA.n(g.Ey)}L462 120" stroke="url(#taSteelH)" stroke-width="4.4" stroke-linecap="round"/><circle cx="462" cy="120" r="4" fill="url(#taBall)" stroke="#262b2f"/>`;
   s+=`<path d="M430 ${TA.n(g.Ly)}V${TA.n(g.tip+6)}" stroke="#4b5459" stroke-width="3"/><path d="M420 ${TA.n(g.tip+10)}Q430 ${TA.n(g.tip-6)} 440 ${TA.n(g.tip+10)}Z" fill="url(#taBall)" stroke="#262b2f"/>`;
   return s},
- labels(st){const g=this.geo(st);return TA.lab(486,250,560,250,"BODY (CAST IRON)")+TA.lab(470,g.by+90,560,200,"INVERTED BUCKET")+TA.lab(372,g.by+2,250,150,"VENT HOLE","end")+TA.lab(420,g.Ly-4,250,112,"LEVER","end")+TA.lab(444,102,560,110,"VALVE AND SEAT")+TA.lab(500,385,570,400,"CAP AND BOLTS")+TA.lab(476,330,560,300,"WATER SEAL")}};
+ labels(st){const g=this.geo(st);return TA.lab(486,250,560,250,"BODY (CAST IRON)")+TA.lab(470,g.by+90,560,200,"INVERTED BUCKET")+TA.lab(372,g.by+2,250,150,"VENT HOLE","end")+TA.lab(420,g.Ly-4,250,112,"LEVER","end")+TA.lab(444,102,560,110,"VALVE AND SEAT")+TA.lab(512,95,560,140,"CAP AND BOLTS")+TA.lab(476,330,560,300,"WATER SEAL")}};
 /* ===== Float and thermostatic (horizontal body; inlet high on the left, seat low in the right wall, air vent high on the right) ===== */
 TA.rot=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
 TA.ftGeo=(f,P=[522,312],L=128,r=34)=>{const yb=372-(44+f*150)+r*.35;const dy=yb-P[1];const dx=-Math.sqrt(Math.max(1,L*L-dy*dy));
@@ -2951,8 +2950,7 @@ TA.T.ft={name:"Float and thermostatic (F&T)",fam:"Mechanical",
   s+=TA.cut(`M256 140H272V170H256Z`)+TA.cut(`M256 194H272V392H256Z`)+TA.cut(`M256 372H560V392H256Z`)+TA.cut(`M256 132H560V150H256Z`);
   s+=TA.cut(`M540 150H596V176H540Z`)+TA.cut(`M540 188H556V338H540Z`)+TA.cut(`M572 188H596V338H572Z`)+TA.cut(`M540 362H596V372H540Z`)+TA.cut(`M540 338H548V344H540Z`)+TA.cut(`M540 356H548V362H540Z`);
   s+=TA.cav(TA.R(268,170,8,24),1)+TA.cav(TA.R(272,150,268,222))+TA.cav(TA.R(540,176,56,12),1)+TA.cav(TA.R(556,188,16,150))+TA.cav(TA.R(540,338,56,24),1);
-  /* bolted cover flange on the left, seat ring, float pivot bracket, vent mount */
-  s+=`<rect x="244" y="128" width="14" height="268" rx="3" fill="url(#taIron)" stroke="#262b2f"/>`+[150,210,270,330,380].map(y=>TA.bolt(250,y,16,9)).join("");
+  /* seat ring, float pivot bracket, vent mount. The bolted cover is on the near side, which is cut away */
   s+=TA.cut(TA.R(536,336,10,8),"url(#taCutS)")+TA.cut(TA.R(536,356,10,8),"url(#taCutS)");
   s+=`<path d="M522 312L530 300V290H540" fill="none" stroke="#5b656b" stroke-width="5"/><rect x="510" y="196" width="30" height="8" fill="url(#taSteelH)" stroke="#262b2f"/>`;
   s+=TA.big(140,158,"FROM THE EQUIPMENT",TA.W)+TA.big(680,326,"TO THE RETURN",TA.W);
@@ -2975,7 +2973,7 @@ TA.T.ft={name:"Float and thermostatic (F&T)",fam:"Mechanical",
   if(flowing)s+=TA.flow(`M480 360Q520 352 ${TA.n(g.pad[0])} 350H786`,"w",t,1.2+g.open)+TA.bore(596,786,338,24,"w",t,1.4)+TA.puffs(786,338,t,g.stm);
   else s+=TA.bore(540,548,344,12,"wS",t);
   return s},
- labels(st){const g=this.geo(st);return TA.lab(TA.n(g.bx),TA.n(g.by-20),330,110,"BALL FLOAT","end")+TA.lab(g.P[0],g.P[1],620,270,"LEVER PIVOT")+TA.lab(544,350,620,420,"VALVE AND SEAT")+TA.lab(505,182,560,100,"THERMOSTATIC AIR VENT")+TA.lab(250,300,170,320,"COVER","end")+TA.lab(470,365,560,430,"WATER SEAL","end")}};
+ labels(st){const g=this.geo(st);return TA.lab(TA.n(g.bx),TA.n(g.by-20),330,110,"BALL FLOAT","end")+TA.lab(g.P[0],g.P[1],620,270,"LEVER PIVOT")+TA.lab(544,350,620,420,"VALVE AND SEAT")+TA.lab(505,182,560,100,"THERMOSTATIC AIR VENT")+TA.lab(470,365,560,430,"WATER SEAL","end")}};
 /* ===== Thermodynamic disc ===== */
 TA.T.td={name:"Thermodynamic (disc)",fam:"Thermodynamic",
  stages:[{l:"Start-up: pressure lifts the disc",d:4},{l:"Hot condensate flashes: the disc snaps shut",d:3.5},{l:"Closed: flash steam in the cap holds it down",d:5},{l:"Cap cools, the disc lifts and discharges",d:3}],
@@ -3089,7 +3087,6 @@ TA.ftStatBody=()=>{let s=TA.floor(410,190,440);
   s+=TA.stubH(14,40,170,24)+TA.thread(18,162,40)+TA.pipeH(40,268,170,24)+TA.stubH(760,786,338,24)+TA.thread(762,330,40)+TA.pipeH(548,760,338,24);
   s+=TA.backH(256,548,140,392,22);
   s+=TA.cut(`M256 132H548V392H256Z`)+TA.cav(TA.R(256,170,16,24),1)+TA.cav(TA.R(272,150,268,222))+TA.cav(TA.R(540,344,8,12),1);
-  s+=`<rect x="244" y="128" width="14" height="268" rx="3" fill="url(#taIron)" stroke="#262b2f"/>`+[150,210,270,330,380].map(y=>TA.bolt(250,y,16,9)).join("");
   s+=TA.cut(TA.R(536,336,10,8),"url(#taCutS)")+TA.cut(TA.R(536,356,10,8),"url(#taCutS)");return s};
 /* ===== Bimetallic ===== */
 TA.T.bm={name:"Bimetallic",fam:"Thermostatic",stages:TA.thermoStages(),
@@ -3203,7 +3200,7 @@ TA.T.ob={name:"Open bucket (old design)",fam:"Mechanical",
  stat(){let s=TA.floor(400,150,436);
   s+=TA.stubH(14,40,120,24)+TA.thread(18,112,40)+TA.pipeH(40,300,120,24)+TA.pipeH(500,760,70,24)+TA.stubH(760,786,70,24)+TA.thread(762,62,40);
   s+=TA.backV(300,500,96,420,18);
-  s+=TA.cut(`M300 96H500V420H300Z`)+TA.cav(TA.R(300,120,14,24),1)+TA.cav(TA.R(314,110,172,296))+TA.cav(TA.R(394,70,12,40))+TA.cav(TA.R(394,70,106,24),1);
+  s+=TA.cut(`M300 96H500V420H300Z`)+TA.cav(TA.R(300,120,14,24),1)+TA.cav(TA.R(314,110,172,296))+TA.cut(`M378 60H512V96H378Z`)+TA.cav(TA.R(394,70,12,40))+TA.cav(TA.R(394,70,118,24),1);
   s+=TA.cut(TA.R(386,98,8,10),"url(#taCutS)")+TA.cut(TA.R(406,98,8,10),"url(#taCutS)");
   s+=TA.big(170,110,"FROM THE EQUIPMENT",TA.W)+TA.big(640,60,"TO THE RETURN",TA.W);return s},
  dyn(st){const g=this.geo(st),t=st.t;let s="";const by=TA.n(170+g.down*40);
