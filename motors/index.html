@@ -1282,35 +1282,6 @@ Object.assign(RILL,{
  ${rL(275,74,230,20,226,16,"Starter (DO)")}${rL(290,170,300,220,336,236,"Current switch (DI)","end")}${rL(100,90,60,24,6,20,"Fan")}`)()}
 });
 RILL["pneu:sfan"]=RILL.blower;["pneu","ddc"].forEach(s=>{RILL[s+":hcoil"]=RILL["ctl:hcoil"];RILL[s+":ccoil"]=RILL["ctl:ccoil"];RILL[s+":zone"]=RILL.room});
-/* ---------- airflow ---------- */
-const rDuctH=(x1,x2,y,h,ins)=>`${ins?`<rect x="${x1}" y="${y-6}" width="${x2-x1}" height="${h+12}" rx="6" fill="#e3d6a8"/>${Array.from({length:Math.floor((x2-x1)/14)},(_,k)=>`<path d="M${x1+7+k*14} ${y-6} v4 M${x1+7+k*14} ${y+h+2} v4" stroke="#b9a874"/>`).join("")}`:""}<rect x="${x1}" y="${y}" width="${x2-x1}" height="${h}" fill="url(#r_galvH)" filter="url(#rGrain)"/>${Array.from({length:Math.floor((x2-x1)/60)},(_,k)=>`<rect x="${x1+58+k*60}" y="${y}" width="5" height="${h}" fill="url(#r_galvV)"/>`).join("")}`;
-Object.assign(RILL,{
-"air:furn":{s:(()=>`${rSh(170,240,110,6)}${rBox(100,30,140,200,24,"cab",{r:2})}<rect x="112" y="44" width="116" height="80" fill="#1e2226"/>${[0,1,2,3].map(k=>rFlameC(130+k*27,116,22,8)).join("")}<rect x="112" y="132" width="116" height="90" fill="#2c3237"/><circle cx="170" cy="177" r="36" fill="url(#r_galvV)"/><circle cx="170" cy="177" r="28" fill="#1d2124"/>${Array.from({length:20},(_,k)=>{const a=k/20*2*Math.PI;return `<path d="M${170+18*Math.cos(a)} ${177+18*Math.sin(a)} L${170+27*Math.cos(a+.25)} ${177+27*Math.sin(a+.25)}" stroke="#aeb6bb" stroke-width="2.5"/>`}).join("")}
- ${rArr("M60 200 H104","#3d7de0")}${rArr("M170 30 V6","#e0662a")}
- ${rL(150,90,60,40,6,36,"Heat exchanger + burners")}${rL(200,177,280,190,336,200,"Blower below, pushes up","end")}${RT(6,220,"Return in")}`)()},
-"air:ecoil":{s:(()=>{const A="M90 196 L166 54 H174 L250 196 H226 L170 92 L114 196 Z";return `${rSh(170,236,130,6)}${rBox(50,30,240,190,16,"white",{r:2})}<rect x="64" y="44" width="212" height="162" fill="#2c3237"/>${rClip("ac2",A,`<rect x="80" y="50" width="180" height="150" fill="#9aa3a9"/>${rFins(80,50,180,150,3)}${[70,100,130,160,190].map(y=>`<path d="M80 ${y} H260" stroke="#b87346" stroke-width="2"/>`).join("")}`)}<path d="${A}" fill="none" stroke="#555"/><rect x="72" y="194" width="196" height="12" fill="url(#r_blackV)"/>
- ${rArr("M170 236 V150","#3d7de0")}${rL(120,140,60,20,6,16,"A-coil: copper + aluminum fins")}${rL(240,200,280,226,336,240,"Drain pan","end")}${RT(6,226,"Dry: about 0.20 in.")}${RT(6,240,"Wet: about 20% more")}`})()},
-"air:plen":{s:(()=>`${rSh(150,236,110,6)}${rBox(60,40,160,190,14,"galv",{r:1,grain:true})}${rDuctH(220,340,60,50,false)}<circle cx="100" cy="80" r="6" fill="#e8c33a"/><circle cx="100" cy="190" r="6" fill="#e8c33a"/>${rArr("M140 220 V90 H330","#3d7de0")}
- ${rL(100,80,40,50,6,46,"P4: above the coil")}${rL(100,190,40,230,6,240,"P3: below the coil")}${RT(336,140,"P3 − P4 = coil drop","end")}`)()},
-"air:trunk":{s:(()=>`${rSh(170,232,160,6)}${rDuctH(10,330,80,70,true)}${rCylV(120,156,214,18,"galv",{top:false})}${rCylV(240,156,214,18,"galv",{top:false})}${rArr("M20 115 H320","#3d7de0")}${rArr("M120 170 V220","#3d7de0")}
- ${rL(60,74,60,30,6,26,"Insulated sheet metal")}${rL(240,200,280,226,336,240,"Takeoffs to each room","end")}${RT(336,26,"900 fpm max","end")}`)()},
-"air:damp":{s:(()=>`${rSh(170,232,120,6)}${rCylH(20,320,130,52,"galv",{rx:16,end:true})}${rClip("dm","M20 78 H320 V182 H20 Z",`<ellipse cx="170" cy="130" rx="16" ry="50" fill="url(#r_galvV)" transform="rotate(-30 170 130)"/>`)}<path d="M170 78 V60" stroke="#666" stroke-width="3"/><path d="M150 54 A30 30 0 0 1 190 54" stroke="#444" stroke-width="5" fill="none"/><path d="M170 62 L196 40" stroke="#c0281c" stroke-width="7" stroke-linecap="round"/>
- ${rL(196,40,250,30,336,26,"Locking quadrant","end")}${rL(160,130,90,210,6,220,"Blade across the branch")}${RT(336,226,"Closing adds static","end")}`)()},
-"air:flex":{s:(()=>`${rSh(170,232,160,6)}<path d="M10 150 C80 60 160 220 240 120 S320 90 330 90" stroke="#9aa3a9" stroke-width="56" fill="none" stroke-linecap="round"/><path d="M10 150 C80 60 160 220 240 120 S320 90 330 90" stroke="#c4cacf" stroke-width="46" fill="none"/><path d="M10 150 C80 60 160 220 240 120 S320 90 330 90" stroke="#9aa3a9" stroke-width="46" fill="none" stroke-dasharray="2 6"/><path d="M10 140 C80 50 160 210 240 110 S320 80 330 80" stroke="#fff" stroke-opacity=".35" stroke-width="8" fill="none"/>
- ${rL(130,130,100,40,6,30,"Insulated flex: more friction than metal")}${RT(336,226,"Pull it tight; kinks can halve the airflow","end")}`)()},
-"air:reg":{s:(()=>`${rSh(170,232,110,6)}<rect x="0" y="0" width="340" height="60" fill="#efece4"/>${rBox(80,60,180,140,10,"white",{r:4})}<rect x="96" y="76" width="148" height="108" fill="#d8dcdc"/>${Array.from({length:9},(_,k)=>`<rect x="100" y="${80+k*11.5}" width="140" height="6" fill="url(#r_whiteV)"/>`).join("")}<rect x="250" y="120" width="20" height="10" rx="2" fill="#888"/>
- ${rArr("M170 200 V244","#3d7de0")}${rL(260,125,300,90,336,86,"Lever damper","end")}${rL(120,120,60,30,6,26,"Ceiling diffuser")}${RT(336,226,"Read it with a flow hood","end")}`)()},
-"air:rgrille":{s:(()=>`${rSh(170,236,130,6)}${rBox(40,30,250,190,12,"white",{r:4})}<rect x="56" y="46" width="218" height="158" fill="#2a2f33"/>${Array.from({length:14},(_,k)=>`<rect x="${60+k*15.4}" y="46" width="7" height="158" fill="url(#r_whiteH)"/>`).join("")}
- ${rArr("M170 246 V210","#e0662a")}${rL(120,120,60,20,6,16,"Big grille, low velocity")}${RT(336,240,"Keep it clear","end")}`)()},
-"air:rduct":{s:(()=>`${rSh(170,236,150,6)}${rDuctH(10,240,60,70,false)}${rBox(240,40,70,190,10,"galv",{r:1,grain:true})}${rArr("M20 95 H270 V220","#e0662a")}
- ${rL(120,95,90,190,6,190,"Return duct and chase")}${RT(6,206,"700 fpm max")}${RT(6,240,"Undersized return = high static")}`)()},
-"air:ports":{s:(()=>`${rSh(170,232,160,6)}${rDuctH(10,330,140,70,false)}<path d="M200 60 C200 100 160 120 160 150 V180 H130" stroke="#222" stroke-width="4" fill="none"/><path d="M200 60 C200 100 160 120 160 150 V180 H130" stroke="#c9ced1" stroke-width="2" fill="none"/>${rBox(190,10,100,60,10,"yel",{r:8})}${rLcd(202,20,76,32,["0.55"],18)}<circle cx="160" cy="140" r="6" fill="#d0312d"/>
- ${rArr("M30 196 H320","#3d7de0")}${rL(132,180,60,120,6,110,"Static tip faces upstream")}${rL(160,140,80,40,6,36,"Port with rubber cap")}${RT(336,90,"in. w.c.","end")}`)()},
-"air:attic":{s:(()=>`${rSh(170,232,160,6)}<path d="M10 200 L170 40 L330 200 Z" fill="#8a6a4a"/><path d="M30 200 L170 60 L310 200 Z" fill="#2a1e14"/><rect x="10" y="200" width="320" height="16" fill="#e2d6a8"/>${rDuctH(80,260,160,30,true)}
- <text x="170" y="120" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="20" font-weight="700" fill="#f08a3a">120°F</text>${rArr("M170 130 V150","#f08a3a")}
- ${rL(240,175,280,226,336,240,"Ducts gain heat here","end")}${RT(6,240,"Outdoors + about 25°F")}`)()}
-});
-RILL["air:filt"]=RILL.filter;RILL["air:blow"]=RILL.blower;
 /* ---------- chiller plant ---------- */
 const rShell=(x1,x2,cy,r,m)=>`${rCylH(x1,x2,cy,r,m,{rx:r*.3})}<ellipse cx="${x1}" cy="${cy}" rx="${r*.3}" ry="${r}" fill="url(#r_${m}V)"/><ellipse cx="${x2}" cy="${cy}" rx="${r*.3}" ry="${r}" fill="url(#r_${m}V)"/>`;
 const rPump=(gpm)=>`${rSh(170,226,150,6)}${rBox(40,200,270,16,6,"iron",{r:1})}${rCylH(40,160,150,34,"blue",{rx:10})}${Array.from({length:8},(_,k)=>`<rect x="${50+k*13}" y="116" width="5" height="68" fill="#000" opacity=".22"/>`).join("")}${rCylH(160,190,150,12,"chrome")}${rCylV(240,110,196,52,"iron",{ry:16,top:false})}<ellipse cx="240" cy="150" rx="52" ry="48" fill="url(#r_ironV)"/><ellipse cx="240" cy="150" rx="20" ry="18" fill="url(#r_galvV)"/>
@@ -1941,8 +1912,8 @@ function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"Th
 /* every part on the drawing is a button with a name: for the keyboard, for screen readers, and as a tooltip with a mouse */
 /* the color key under the drawing, when a system has its own: [color, text] is a band, [color, text, 1] a dashed arrow */
 function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e.innerHTML=cur.legend.map(([c,t,d])=>`<span><i ${d?`class="ar" style="border-color:${c}"`:`style="background:${c}"`}></i>${t}</span>`).join("");const h=document.getElementById("hint");if(h&&cur.tip)h.firstChild.nodeValue=cur.tip}
-function fwParts(){fwLegend();const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;g.setAttribute("role","button");g.setAttribute("aria-label",p.n);
-  if(!g.querySelector(":scope>title")){const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=p.n;g.prepend(t)}})}
+function fwParts(){fwLegend();const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;const n=g.dataset.n||p.n;g.setAttribute("role","button");g.setAttribute("aria-label",n);
+  if(!g.querySelector(":scope>title")){const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=n;g.prepend(t)}})}
 const fwClk=s=>{s=Math.max(0,Math.ceil(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
 /* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find ([text,0] when it can't tell you anything in this state),1 if always worth doing]], sim.prove={fault:[ids that prove it]} */
 function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;let r=k[2](sim.S,sim.F,sim.V,sim),tells=true;if(Array.isArray(r)){r=r[0];tells=false}delete sim.chk[id];sim.chk[id]=[k[1],r];
@@ -1960,11 +1931,14 @@ function fwQuick(sim){const s=fwShown(sim).filter(([w])=>w.q);if(!s.length)retur
   return `<h4>Switches</h4>${fwSwitches(s,1)}${acts.length?`<div class="btns chkB">${acts.map(a=>`<button class="btn sm" data-act="${a.id}"${a.show(sim.S)?"":" hidden"}>${a.l}</button>`).join("")}</div>`:""}`}
 function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse(),here=c=>!(sim.noChk&&sim.noChk(c[0]));
   const own=sim.checks.filter(c=>c[3]===2&&here(c)),did=sim.call&&!sim.call.done?sim.call.did:sim.did||{};
-  return `<div class="btns chkB">${sim.checks.filter(c=>c[3]!==2&&here(c)).map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${own.length?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${own.map(([k,l])=>`<li class="${did[k]?"ok":""}">${l}${did[k]?`<b> ${did[k]===1?"done":did[k]}</b>`:""}</li>`).join("")}</ul>`:""}${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
+  return `<div class="btns chkB">${sim.checks.filter(c=>c[3]!==2&&here(c)).map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${own.length?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${own.map(([k,l])=>`<li class="${did[k]?"ok":""}">${l}${did[k]?`<b> ${did[k]===1?"done":did[k]}</b>`:""}</li>`).join("")}</ul>${sim.sheet?`<div class="btns chkB"><button class="btn sm" data-totab="sheet">Open the test sheet</button></div>`:""}`:""}${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
 /* a test the learner did on the drawing itself (moved the gauge, timed the dial): note it with what it showed. It counts as proof in a service call */
 function fwDid(sim,id,note){const c=sim.call&&!sim.call.done?sim.call:null,d=c?c.did:sim.did||(sim.did={}),v=note||1;if(d[id]===v)return;const had=!!d[id];d[id]=v;if(!had&&sim===cur){syncFaults()}}
 /* "Learn it" links on a part's card. window.LNAV.parts = {system: {part: [[title, path], ...]}} is written by build_site.py from part_lessons.py. */
 function fwLearn(sim,k){const l=((window.LNAV&&LNAV.parts||{})[sim.id]||{})[k];return l?`<h4>Learn it</h4><ul>${l.map(([t,p])=>`<li><a href="${p}">Lesson: ${t}</a></li>`).join("")}</ul>`:""}
+/* a tab whose content belongs to the system: sim.sheet={html() once, draw(sim,el) a few times a second while the tab is open}. The page brings a button with data-tab="sheet" and a panel p-sheet. */
+let fwShT=0;
+function fwSheet(now){const el=$("p-sheet");if(!el||!cur.sheet)return;if(el.dataset.id!==cur.id){el.dataset.id=cur.id;el.innerHTML=cur.sheet.html(cur)}if(el.hidden||now-fwShT<200)return;fwShT=now;cur.sheet.draw(cur,el)}
 
 /*FW-END*/
 function setFault(sim,k,on,quiet){if(sim.F[k]===on)return;sim.F[k]=on;sim.onFault&&sim.onFault(k,on);
@@ -2286,18 +2260,38 @@ const COMPLAINTS={
   jam:["Operator: \"The drive trips on overload and the fan is hard to turn by hand.\""],
   swap:["Operator: \"An electrician replaced the motor and now the airflow is weak.\""]},
  air:{
-  filterDirty:["Customer: \"Airflow from the vents is weak and the system runs a lot longer than it used to.\""],
-  coilDirty:["Customer: \"It doesn't cool like it used to. We never had the inside coil cleaned.\""],
-  wheelDirty:["Customer: \"Weak air out of every vent. The blower sounds normal. We did a remodel last year.\""],
-  capWeak:["Customer: \"The blower seems slower than it used to be and the air is weak.\"",{s:{motor:"psc"}}],
-  wrongTap:["Customer: \"Ever since the new furnace went in, the air conditioning blows gently and the coil sweats a lot.\"",{s:{motor:"psc"}}],
-  ecmSet:["Customer: \"The new variable-speed furnace is quiet, but the AC never keeps up.\"",{s:{motor:"ecm"}}],
-  returnBlock:["Customer: \"We rearranged the living room and now the system whistles and the air is weak.\""],
-  crushed:["Customer: \"The back bedroom is always hot. A cable guy was in the attic last month.\""],
-  disc:["Customer: \"Bed 1 gets no air at all, and the whole house is warmer than it should be.\""],
-  closedRegs:["Customer: \"The spare bedrooms are always cold and the system sounds louder than it used to. We've been trying to save money on the bill.\""],
-  supplyLeak:["Customer: \"The AC runs all afternoon, every room is a bit warm, and it's dusty.\""],
-  returnLeak:["Customer: \"It runs and runs and the house feels sticky, even though the air coming out is cool.\"",{v:{dew:68}}]},
+  filterDirty:["Customer: \"It runs from noon to midnight, and the house still won't get below 77. In May it was fine.\"",{v:{out:98},s:{pre:7}},
+   "The external static pressure is about 0.74 in. w.c. on a furnace rated for 0.5: something is in the way. The four parts tell you where. The return duct, the coil and the supply ducts all stay inside their share, and the filter alone takes about 0.4. Slide it out and you can see why. A new one brings the air back at once."],
+  hiMerv:["Customer: \"My daughter has allergies, so we've been trying to improve the air in here. Since then the hall closet sounds like a jet.\"",{s:{pre:4}},
+   "Static pressure is over 0.6 in. w.c. The filter takes about 0.28 of that, close to three times its share, and it is brand new. The frame says 1 in. and MERV 16. Paper that fine needs far more of it: a 4 in. filter in a proper cabinet, or a wider rack. In this rack MERV 8 to 11 is what the furnace can live with."],
+  grille2:["Customer: \"We bought the place last month. The air is weak in every room, and the filter in the furnace is brand new.\"",{s:{pre:5}},
+   "Static pressure is over 0.7 in. w.c. and the furnace's own filter takes its normal 0.1. But P1, ahead of the filter, already pulls close to 0.4 where 0.1 is plenty. So the return side is choked before the air gets to the furnace. Open the grille in the hall ceiling: the last owner's filter is still up there, black with dust."],
+  smallRet:["Customer: \"It has hissed in the hall ceiling ever since they put in the bigger air conditioner. The old one was quiet.\"",{s:{pre:4}},
+   "Static pressure is up, and P1 is near 0.3 where a return should take 0.1. Nothing sits behind the grille. The duct itself is the choke: one 14 in. flex for 3 tons. 1,200 CFM in it would go faster than 1,100 feet a minute, and a return should stay under 700. The old unit was smaller, so nobody noticed. It needs an 18 in. return, or a second one."],
+  coilDirty:["Customer: \"It gets weaker every summer. I change the filter like clockwork. With three dogs you have to.\"",{v:{out:92},s:{pre:5}},
+   "Static pressure is about 0.74 in. w.c. and the filter is fine. P3 to P4, across the coil, reads about 0.5 where a clean coil takes 0.2. From above the coil looks good. Look from below, where the air goes in: a mat of dust and dog hair. Clean it, and find out how the dust got past the filter."],
+  wheelDirty:["Customer: \"The heat hardly comes out of the vents. Right at the register it's hot, but it never reaches the couch.\"",{v:{out:15,set:71},s:{mode:"heat",pre:3}},
+   "Weak air, and yet the static pressure is low. So nothing blocks the air: the blower doesn't move it. At that static the maker's table gives well over 1,100 CFM on the heating speed, and the registers together give far less. The motor, its capacitor and its speed wire are fine. The wheel isn't: dust has filled the scoops of the blades, and flat blades don't throw air. It has to come out and be washed."],
+  capWeak:["Customer: \"The blower used to hum. Now it drones, lower than before, and the air hardly moves.\"",{s:{pre:4}},
+   "Low static and little air: the blower is the problem, not the ducts. The wheel is clean, and the high speed wire is where it should be. The capacitor says 10 \u00b5F and measures 6.1. The motor makes less torque, so it slips and turns slower. A new capacitor costs a few dollars. Test the motor's amps afterwards."],
+  wrongTap:["Customer: \"They put a new circuit board in the furnace last week. Now the flames come on, go off, come on again, and it never gets properly warm.\"",{v:{out:10,set:71},s:{mode:"heat",pre:3}},
+   "The flames go off because the high limit opens: the furnace gets too hot. Static pressure is only about 0.2 in. w.c., so the air isn't blocked. The blower just doesn't move much of it. At the control board the low speed wire sits on the terminals, for heating and for cooling. Move the medium wire to heat and the high wire to cool, and measure the temperature rise again."],
+  ecmSet:["Customer: \"We got a new furnace in April, and it's wonderfully quiet. But by four in the afternoon it's 80 in here.\"",{v:{out:100},s:{motor:"ecm",pre:6}},
+   "Static pressure is only about 0.2 in. w.c., and the registers together give under 800 CFM. A motor like this makes whatever airflow it is told to, so look at what it is told: the switches are set for 800 CFM, which is right for 2 tons. The outdoor unit is 3 tons. Set the switches for 1,200."],
+  crushed:["Customer: \"We can't sleep in the back bedroom any more, it's an oven. It was always the coolest room in the house.\"",{v:{out:96},s:{pre:8}},
+   "The blower, the filter and the coil are fine, and static pressure is close to normal. One closed branch hardly shows there. The flow hood finds it: three rooms get what they should and a bit more, and Bedroom 2 gets less than half. Follow that duct through the attic. A box of Christmas decorations lies on the flex."],
+  disc:["Customer: \"No air at all comes into our son's room, and now the rest of the house is warm too.\"",{v:{out:88,dew:60},s:{pre:5}},
+   "The furnace looks healthy: static pressure is even a bit low. The hood reads zero in Bedroom 1 and about a fifth too little everywhere else. The maker's table says 1,200 CFM and the registers give 730, so almost 500 CFM leave the furnace and never arrive. In the attic the pipe lies next to its boot and blows cold air over the insulation. And what is blown out up there gets pulled in through the walls as hot outdoor air. That is why the whole house suffers."],
+  closedRegs:["Customer: \"The air howls in the living room. The kids moved out last year, so now it's just the two of us.\"",{v:{out:93},s:{pre:7}},
+   "Static pressure is over its limit, and it is the supply side: P4 is up. The hood shows a living room with far more than it was designed for and two bedrooms with less than half. The levers on their registers are shut. With one blower and one thermostat that saves nothing: it costs static pressure and noise. Open them again."],
+  noPath:["Customer: \"Every night we wake up because it's warm and stuffy. In the daytime the bedrooms are fine.\"",{v:{out:86,dew:68},s:{pre:4},cmp:{s:{door:[0,0]},note:"Both are shown with the bedroom doors shut."}},
+   "By day you find nothing, because the doors are open. Shut them, as they are at night, and slide a hose under the door: the bedrooms are more than 10 pascals above the hall, where 3 is the limit. The air that the registers blow in can't get back out, so less and less comes in. Somebody has taped over the grilles above the doors that should let it through. Uncover them. If the light bothers them, a bigger gap under the door helps a little."],
+  supplyLeak:["Customer: \"On hot days it can't keep up any more, and there's dust on everything. And yes, the filter is new.\"",{v:{out:95},s:{pre:6}},
+   "The static pressure and the maker's table say 1,200 CFM. The hood says that less than 1,000 come out of the registers, and all four rooms are short by about the same share. So the air gets lost before the branches: the trunk in the attic is open at two seams. What blows out up there comes back in as hot, dusty air through every crack in the house. Seal the seams with mastic, not with cloth tape."],
+  returnLeak:["Customer: \"It's cool in here, but it feels like a swamp. The towels never dry.\"",{v:{dew:76,out:84,lat:28},s:{pre:14}},
+   "Airflow and static pressure look normal. But the air is several degrees warmer at the furnace than at the grille in the hall, and it has more water in it. On that way it only passes through the attic. A joint in the return duct is open and pulls in hot, damp attic air. The coil spends its work on that instead of on the house. Close the joint with mastic."],
+  lowCharge:["Customer: \"It blows just as hard as it always did. It just isn't cold.\"",{v:{out:92},s:{pre:4}},
+   "Static pressure is normal, and the registers together give what the maker's table says: the air side is healthy. But the air comes off the coil only about 13\u00b0F colder, where 20 would be normal. Now it's time for the gauges, and they show a starved coil: low suction pressure and high superheat. Find the leak. If you had put the gauges on first, a dirty filter could have fooled you with a low suction pressure, so airflow always comes before the charge."]},
  gas:{
   svcDroop:["Customer: \"Everything works by itself. When the heat, the hot water, the dryer and the stove all run, the flames shrink.\"",{s:{tap:"fin",on:{furn:true,wh:true,dryer:true,range:true}}},
    "The meter outlet reads over 7 in. w.c. at rest and sags to about 4.1 with everything on. That is before the house piping even starts, so the pipe isn't the problem: the regulator can't keep up. It belongs to the gas company."],
@@ -2479,7 +2473,7 @@ function svcWhy(sim,c){const w=((COMPLAINTS[sim.id]||{})[c.f[0]]||[])[2],p=Objec
 function svcHTML(sim){const c=sim.call;if(!c)return "";
   const opts=svcOpts(sim).slice().sort((a,b)=>a[1].localeCompare(b[1]));
   const t=clock(Math.max(0,(c.done?c.time:sim.S.t-c.t0)));
-  if(c.done)return `<div class="ticket"><b>Ticket</b><p>${c.text}</p><p class="${c.done==="won"?"good":"mystery"}">${c.done==="won"?"Solved":"Gave up"}: ${c.f[1]}.</p><p>Score ${c.score} · ${c.wrong} wrong · ${c.hints} hint${c.hints===1?"":"s"} · sim time ${t} · best ${svcBest(sim)}</p>${c.unproven?`<p class="hint">Right, but you named it without the check that proves it (${sim.prove[c.f[0]].map(x=>[x].flat().map(z=>sim.checks.find(y=>y[0]===z)[1].toLowerCase()).join(", and ")).join("; or ")}): −10.</p>`:""}${svcWhy(sim,c)}</div>`;
+  if(c.done)return `<div class="ticket"><b>Ticket</b><p>${c.text}</p><p class="${c.done==="won"?"good":"mystery"}">${c.done==="won"?"Solved":"Gave up"}: ${c.f[1]}.</p><p>Score ${c.score} · ${c.wrong} wrong · ${c.hints} hint${c.hints===1?"":"s"} · sim time ${t} · best ${svcBest(sim)}</p>${c.unproven?`<p class="hint">Right, but you named it without the check that proves it (${sim.prove[c.f[0]].map(x=>[x].flat().map(z=>sim.checks.find(y=>y[0]===z)[1].replace(/^./,c=>c.toLowerCase())).join(", and ")).join("; or ")}): −10.</p>`:""}${svcWhy(sim,c)}</div>`;
   return `<div class="ticket"><b>Ticket</b><p>${c.text}</p>${c.hint?`<p class="hint">Hint: ${c.hint}</p>`:""}
    ${fwQuick(sim)}${sim.checks?`<h4>Go and check</h4>${chkHTML(sim)}`:""}
    <label for="svcPick">Your diagnosis</label><select id="svcPick"><option value="">Choose the fault…</option>${opts.map(f=>`<option value="${f[0]}"${c.guesses.includes(f[0])?" disabled":""}>${f[1]}</option>`).join("")}</select>
@@ -2538,14 +2532,14 @@ function flatStrokes(root){root.querySelectorAll('[stroke^="url(#z"]').forEach(e
  else return;if(!xs.length)return;const flat=a=>Math.max(...a)-Math.min(...a)<0.01;if(flat(xs)||flat(ys))el.setAttribute("stroke",c)})}
 function switchSim(id){cur=SIMS[id];$("svg").innerHTML=`<g id="draw-${id}">${cur.svg}</g>`;rzTubes($("svg"));flatStrokes($("svg"));if(typeof placeMan==="function"){const m=MANP[cur.p]||[0,0];placeMan(cur.p,m[0],m[1])}
   document.querySelectorAll("[data-sim]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sim===id));
-  computeBoxes();fwSetup();fwParts();renderLamps();renderAll();closeSheet();fwCmpSync();
+  computeBoxes();fwSetup();fwParts();renderLamps();renderAll();closeSheet();fwCmpSync();if(cur.at){/* on a phone the drawing is wider than the screen: start at the part that matters (0 left, 1 right) */const sc=$("svg").parentElement;sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)*cur.at}
   const d=cur.S.dead;$("boom").hidden=!d;if(d){const r=cur.boom(d);$("boomT").textContent=r.t;$("boomB").innerHTML=r.b;if(r.wreck)at(cur.p+"burn","opacity",1)}
   try{localStorage.setItem("vt-sim",id)}catch(e){}
   cur.draw(0)}
-function showTab(t){tab=t;document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));["controls","failures","parts","log"].forEach(x=>$("p-"+x).hidden=x!==t);try{localStorage.setItem("vt-tab",t)}catch(e){}}
+function showTab(t){const bs=[...document.querySelectorAll("[data-tab]")];if(!bs.some(b=>b.dataset.tab===t))t="controls";tab=t;fwShT=0;bs.forEach(b=>{const on=b.dataset.tab===t;b.setAttribute("aria-selected",on);$("p-"+b.dataset.tab).hidden=!on});try{localStorage.setItem("vt-tab",t)}catch(e){}}
 function setSpeed(s){speed=s;$("speed").value=String(s)}
 let lastAlerts=null;
-function syncStrip(){const S=cur.S;fwStatus();
+function syncStrip(){const S=cur.S;fwStatus();fwSheet(performance.now());
   const rd=cur.reads(S).map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join("");if($("reads").innerHTML!==rd){$("reads").innerHTML=rd;const n=$("reads").children.length;$("reads").style.setProperty("--rc",n<5?n:n===5||n===6||n===9?3:4)}
   const on=cur.lampOn(S);cur.lamps.forEach(l=>{const e=$("L_"+l[0]);if(e)e.classList.toggle("on",!!on[l[0]])});
   const rs=cur.resets(S),sig=rs.map(r=>r[0]).join("|");
@@ -2563,7 +2557,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,.part");i
   if(t.dataset.chk){fwCheck(cur,t.dataset.chk);return}
   if(t.dataset.sim){switchSim(t.dataset.sim);return}
   if(t.dataset.part){openPart(t.dataset.part);return}
-  if(t.dataset.tab){showTab(t.dataset.tab);return}
+  if(t.dataset.tab||t.dataset.totab){showTab(t.dataset.tab||t.dataset.totab);if(t.dataset.totab)document.querySelector(`[data-tab="${t.dataset.totab}"]`).focus();return}
   switch(t.id){
     case "svcNew":svcStart(cur);break;
     case "svcGo":if(!$("svcPick").value){$("svcPick").focus();break}svcGuess(cur,$("svcPick").value);break;

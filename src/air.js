@@ -1,366 +1,187 @@
-/* ============ AIRFLOW AND DUCTS (furnace + add-on coil, attic ducts, four rooms, static pressure, psychrometrics) ============ */
-SRC.mqtesp=["measureQuick: Total external static pressure (most residential equipment rated 0.5 in. w.c.; over 70% of tested systems exceed it)","https://support.measurequick.com/portal/en/kb/articles/total-external-static-pressure"];
-SRC.mqdrop=["measureQuick: Component pressure drops (filters by MERV, coil clean 0.10–0.25 in. w.c., ducts 0.05–0.20)","https://support.measurequick.com/portal/en/kb/articles/component-pressure-drops"];
-SRC.mqcpt=["measureQuick: Airflow, CFM per ton (400 design, 350–375 humid climates, up to 450 dry; low airflow looks like overcharge)","https://support.measurequick.com/portal/en/kb/articles/cfm-per-ton"];
-SRC.nci=["National Comfort Institute: Measure and interpret static pressures (test port locations, measure the add-on coil separately)","https://trutechtools.com/content/brands/testo/documents/National%20Comfort%20Institute%20-%20Measure%20and%20Interpret%20Static%20Pressures.pdf"];
-SRC.fanlaw=["HVAC School: The 3 fan laws and fan curve charts (CFM ∝ RPM, static ∝ RPM², horsepower ∝ RPM³)","https://hvacrschool.com/the-3-fan-laws-and-fan-curve-charts"];
-SRC.ecm=["HVAC School: Blowers and how they behave (PSC airflow and watts fall as static rises; ECMs speed up and draw more watts to hold airflow)","https://hvacrschool.com/blowers-props-and-how-they-behave-or-misbehave"];
-SRC.manD=["Energy Vanguard: Duct design, sizing the ducts (ACCA Manual D velocity limits: supply 900 fpm, return 700 fpm)","https://energyvanguard.com/blog/duct-design-5-sizing-ducts"];
-SRC.heq=["Engineering ToolBox: Air heat equations (sensible 1.08 × CFM × ΔT, latent 0.68 × CFM × Δgrains)","https://engineeringtoolbox.com/cooling-heating-equations-d_747.html"];
-SRC.psy=["Engineering ToolBox: Enthalpy of moist air (0.240 dry air, 0.444 vapor, latent heat of water)","https://www.engineeringtoolbox.com/enthalpy-moist-air-d_683.html"];
-SRC.psylib=["PsychroLib: psychrometric functions from ASHRAE Handbook Fundamentals ch. 1 (saturation pressure, wet bulb, enthalpy)","https://github.com/psychrometrics/psychrolib"];
-SRC.cptEV=["Energy Vanguard: What's the correct airflow for an air conditioner?","https://energyvanguard.com/blog/whats-the-correct-air-flow-for-an-air-conditioner"];
+/* ============ AIRFLOW TRAINER: a house you test yourself ============
+ The machine is in air_sim.js (AFM), the drawing in air_art.js (AFA). This file is the page around them: tools, switches, test sheet and charts, checks, part texts. */
+SRC.gks=["Goodman GKS9 furnace: blower table (CFM at each external static pressure, without a filter), temperature rise 35 to 65\u00b0F","https://apps.goodmanmfg.com/brochures/files/54233b684b858SS-GKS9.pdf"];
+SRC.gmh=["Goodman furnace manual: where to read static pressure (return between filter and blower, supply between furnace and coil)","https://www.manualslib.com/manual/716765/Goodman-Mh95.html?page=32"];
+SRC.nci4=["ACHR News: four static pressure readings (filter up to 20%, coil 40%, supply duct 20% and return duct 20% of the fan's rating)","https://www.achrnews.com/articles/131530-duct-dynasty-four-essential-static-pressure-readings-for-diagnostics"];
+SRC.mqtesp=["measureQuick: total external static pressure (most equipment is rated for 0.5 in. w.c., and over 70% of tested systems are above it)","https://support.measurequick.com/portal/en/kb/articles/total-external-static-pressure"];
+SRC.mqdrop=["measureQuick: pressure drops of filters by MERV, coils and ducts","https://support.measurequick.com/portal/en/kb/articles/component-pressure-drops"];
+SRC.mqcpt=["measureQuick: CFM per ton (400 as a rule, less in humid climates, more in dry ones)","https://support.measurequick.com/portal/en/kb/articles/cfm-per-ton"];
+SRC.nci=["National Comfort Institute: measure and interpret static pressures","https://trutechtools.com/content/brands/testo/documents/National%20Comfort%20Institute%20-%20Measure%20and%20Interpret%20Static%20Pressures.pdf"];
+SRC.fanlaw=["HVAC School: the three fan laws and fan curves","https://hvacrschool.com/the-3-fan-laws-and-fan-curve-charts"];
+SRC.ecm=["HVAC School: how blowers behave (a PSC motor loses airflow and watts as static rises, a constant-airflow motor speeds up and draws more)","https://hvacrschool.com/blowers-props-and-how-they-behave-or-misbehave"];
+SRC.manD=["Energy Vanguard: sizing ducts (Manual D limits: 900 feet a minute in supply ducts, 700 in returns)","https://energyvanguard.com/blog/duct-design-5-sizing-ducts"];
+SRC.temd=["The Engineering Mindset: duct sizing and design (round duct, smooth bends, friction and fittings)","https://theengineeringmindset.com/ductwork-sizing-calculation-and-design-for-efficiency/"];
+SRC.cptEV=["Energy Vanguard: the right airflow for an air conditioner","https://energyvanguard.com/blog/whats-the-correct-air-flow-for-an-air-conditioner"];
+SRC.bal=["Contracting Business: how to balance a home's air system (hood every register, damper the ones over 110%, all within 10%, static last)","https://www.contractingbusiness.com/service/how-balance-residential-hvac-system"];
+SRC.xfer=["Building America: transfer grilles (closed rooms within 3 Pa of the house, 1 square inch of free area for each CFM)","https://basc.pnnl.gov/resource-guides/transfer-grilles"];
+SRC.ucut=["Energy Vanguard: can a door undercut work as a return path?","https://www.energyvanguard.com/blog/can-door-undercuts-work-as-return-air-pathways"];
+SRC.heq=["Engineering ToolBox: air heat equations (1.08 \u00d7 CFM \u00d7 \u0394T, 0.68 \u00d7 CFM \u00d7 \u0394grains)","https://engineeringtoolbox.com/cooling-heating-equations-d_747.html"];
+SRC.split=["Proctor Engineering: target temperature split for each return temperature and humidity (within 3\u00b0F is fine)","https://www.proctoreng.com/dnld/Temp_airflow.pdf"];
+SRC.psylib=["PsychroLib: moist air formulas from the ASHRAE Handbook","https://github.com/psychrometrics/psychrolib"];
+SRC.lowair=["HVAC School: what happens when the evaporator gets less air (colder coil, more moisture out, less capacity, ice)","https://hvacrschool.com/impacts-of-decreasing-evaporator-air-flow/"];
+SRC.ev32=["HVAC School: why the evaporator has to stay above 32\u00b0F","https://www.hvacrschool.com/32-saturation-evap-temperature"];
 
-PHOTOS.air={filt:[gimg("furnace filter rack MERV 8 pleated filter")],blow:[gimg("furnace blower wheel squirrel cage dirty")],furn:[gimg("gas furnace upflow cabinet open")],ecoil:[gimg("cased evaporator A coil on furnace")],
- plen:[gimg("supply plenum static pressure test port")],trunk:[gimg("attic supply trunk duct insulated")],flex:[gimg("crushed flex duct attic")],damp:[gimg("manual balancing damper round duct")],reg:[gimg("ceiling supply register flow hood")],
- rgrille:[gimg("central return air grille ceiling")],rduct:[gimg("return duct leak attic")],ports:[gimg("digital manometer static pressure test furnace")],tstat:[gimg("digital thermostat")],attic:[gimg("attic ductwork")],
- fanchart:[gimg("furnace blower performance table external static pressure")],psychart:[gimg("psychrometric chart")],rooms:[gimg("flow hood measuring register airflow")]};
+PHOTOS.air={filt:[gimg("furnace filter rack dirty pleated filter")],blow:[gimg("furnace blower wheel packed with dust")],furn:[gimg("upflow gas furnace with evaporator coil closet")],ecoil:[gimg("dirty evaporator A coil underside")],
+ plen:[gimg("supply plenum static pressure test port")],trunk:[gimg("insulated supply trunk duct attic")],flex:[gimg("crushed flex duct attic")],damp:[gimg("round duct manual balancing damper quadrant handle")],reg:[gimg("ceiling supply register lever")],
+ rgrille:[gimg("ceiling return air filter grille")],rduct:[gimg("return duct leak attic")],mano:[gimg("dual port manometer static pressure tips furnace")],hood:[gimg("flow hood balometer ceiling register")],thermo:[gimg("HVAC psychrometer probe duct supply return")],
+ tstat:[gimg("digital thermostat hallway")],lines:[gimg("frozen suction line evaporator coil")],attic:[gimg("attic ductwork insulation")],rooms:[gimg("room by room airflow manual j")],door:[gimg("bedroom door undercut return air")],xfer:[gimg("transfer grille above bedroom door")]};
 
-// ---- psychrometrics (sea level, ASHRAE Hyland-Wexler saturation pressure) ----
-const PSY={P:14.696,
- pws(T){const R=T+459.67;if(T<32)return Math.exp(-1.0214165e4/R-4.8932428-5.3765794e-3*R+1.9202377e-7*R*R+3.5575832e-10*R**3-9.0344688e-14*R**4+4.1635019*Math.log(R));
-  return Math.exp(-1.0440397e4/R-1.1294650e1-2.7022355e-2*R+1.2890360e-5*R*R-2.4780681e-9*R**3+6.5459673*Math.log(R))},
- Ws(T){const p=PSY.pws(T);return 0.621945*p/(PSY.P-p)},
- Wrh(T,rh){const p=rh*PSY.pws(T);return 0.621945*p/(PSY.P-p)},
- rh(T,W){return W*PSY.P/(0.621945+W)/PSY.pws(T)},
- h(T,W){return 0.240*T+W*(1061+0.444*T)},
- dew(W){let lo=-40,hi=130;for(let i=0;i<34;i++){const m=(lo+hi)/2;if(PSY.Ws(m)>W)hi=m;else lo=m}return (lo+hi)/2},
- wb(T,W){let lo=-20,hi=T;for(let i=0;i<34;i++){const m=(lo+hi)/2;const w=((1093-0.556*m)*PSY.Ws(m)-0.240*(T-m))/(1093+0.444*T-m);if(w>W)hi=m;else lo=m}return (lo+hi)/2}};
+const afMain=sim=>Object.prototype.hasOwnProperty.call(sim,"faults");
+/* the drawing doesn't show a hidden fault until the look that finds it has been taken */
+const afSeen=sim=>{const m=sim.mystery;if(!m)return sim.F;const F=Object.assign({},sim.F),d=sim.call&&sim.call.did||{};if(!AFLOOK[m[0]]||!d[AFLOOK[m[0]]])F[m[0]]=false;return F};
+/* the look (not the measurement) that finds each fault */
+const AFLOOK={filterDirty:"fl",hiMerv:"fl",grille2:"gr",smallRet:"rs",coilDirty:"cl",wheelDirty:"wh",capWeak:"cp",wrongTap:"sp",ecmSet:"sp",crushed:"at",disc:"at",closedRegs:"rg",noPath:"rg",supplyLeak:"at",returnLeak:"at",lowCharge:"gg"};
+const AFN={sp:["","low","medium-low","medium","high"],rooms:["Living room","Kitchen","Bedroom 1","Bedroom 2"]};
+const af0=x=>Math.round(x).toLocaleString("en-US"),afu=(v,u)=>`${v}<small>${u}</small>`;
 
-// ---- the house: four rooms on one trunk ----
-// [name, design CFM, share of envelope UA, share of sun, internal Btu/h, branch length factor]
-const AROOMS=[["Living",420,0.32,0.34,900,0.95],["Kitchen",260,0.20,0.18,1100,1.0],["Bed 1",280,0.24,0.26,300,1.05],["Bed 2",240,0.24,0.22,300,1.3]];
-const AQ0=1200;                  // design airflow (3 tons at 400 CFM/ton)
-const AFAN={s0:1.38,b:0.3/0.52e6,rpm:1075,taps:{high:1,mhigh:0.92,mlow:0.84,low:0.76},rmax:1.12}; // PSC wheel: 1200 CFM at 0.55", 1400 at 0.25" on high
-const FURN_IN=60000,FURN_EFF=0.96;
-const MERV_DROP=m=>{const t=[[4,0.05],[8,0.10],[11,0.15],[13,0.22],[16,0.32]];for(let i=1;i<t.length;i++)if(m<=t[i][0]){const [a,da]=t[i-1],[b,db]=t[i];return da+(db-da)*(m-a)/(b-a)}return 0.32};
-const ALAMP=[["call","Call","g"],["fan","Blower","g"],["cool","Cooling","g"],["heat","Burner","a"],["ice","Coil icing","r"],["hs","Over 0.5\" static","a"],["lim","High limit","r"]];
-
-// cooling coil and compressor in balance: the suction temperature settles where the coil's capacity equals the compressor's
-function aCoil(cfm,Tin,Win,odt,ua){
- const BF=0.04+0.08*(cfm/AQ0),film=11/Math.max(0.2,ua),hin=PSY.h(Tin,Win);
- const comp=Te=>36000*(1+0.021*(Te-45))*(1-0.009*(odt-95));
- const cq=Te=>{const a=Te+film;return 4.5*cfm*(1-BF)*Math.max(0,hin-PSY.h(a,PSY.Ws(a)))};
- let lo=-20,hi=75;for(let i=0;i<32;i++){const m=(lo+hi)/2;if(cq(m)>comp(m))lo=m;else hi=m}
- const Te=(lo+hi)/2,adp=Te+film,Wa=PSY.Ws(adp);
- const Tout=Tin-(1-BF)*(Tin-adp),Wout=Win>Wa?Win-(1-BF)*(Win-Wa):Win;
- return {Te,adp,Tout,Wout,wet:Win>Wa}}
-
-// fan and system curve chart and psychrometric chart, drawn into the SVG
-const FC={x0:548,x1:782,y0:206,y1:42,qmax:2000,pmax:1.4};
-const fcX=q=>FC.x0+(FC.x1-FC.x0)*q/FC.qmax,fcY=s=>FC.y0-(FC.y0-FC.y1)*s/FC.pmax;
-const PC={x0:548,x1:772,y0:438,y1:282,tmin:30,tmax:110,wmax:0.022};
-const pcX=T=>PC.x0+(PC.x1-PC.x0)*(T-PC.tmin)/(PC.tmax-PC.tmin),pcY=W=>PC.y0-(PC.y0-PC.y1)*W/PC.wmax;
-function aCharts(p){
- const fg=[];for(let q=0;q<=2000;q+=500)fg.push(`<line x1="${fcX(q)}" y1="${FC.y0}" x2="${fcX(q)}" y2="${FC.y1}" stroke="var(--line)" stroke-width=".4"/><text class="cht" x="${fcX(q)}" y="${FC.y0+11}" text-anchor="middle">${q}</text>`);
- for(let s=0;s<=1.4;s+=0.2)fg.push(`<line x1="${FC.x0}" y1="${fcY(s)}" x2="${FC.x1}" y2="${fcY(s)}" stroke="var(--line)" stroke-width=".4"/><text class="cht" x="${FC.x0-4}" y="${fcY(s)+3}" text-anchor="end">${s.toFixed(1)}</text>`);
- const pg=[];for(let T=40;T<=110;T+=10)pg.push(`<line x1="${pcX(T)}" y1="${PC.y0}" x2="${pcX(T)}" y2="${pcY(Math.min(PC.wmax,PSY.Ws(T)))}" stroke="var(--line)" stroke-width=".4"/><text class="cht" x="${pcX(T)}" y="${PC.y0+11}" text-anchor="middle">${T}</text>`);
- for(let g=0;g<=140;g+=20){const W=g/7000;pg.push(`<line x1="${pcX(Math.max(PC.tmin,PSY.dew(W)))}" y1="${pcY(W)}" x2="${PC.x1}" y2="${pcY(W)}" stroke="var(--line)" stroke-width=".4"/><text class="cht" x="${PC.x1+3}" y="${pcY(W)+3}">${g}</text>`)}
- const curve=rh=>{const pts=[];for(let T=PC.tmin;T<=PC.tmax;T+=2){const W=PSY.Wrh(T,rh);if(W>PC.wmax)break;pts.push(`${pcX(T).toFixed(1)},${pcY(W).toFixed(1)}`)}return pts.join(" ")};
- return `
-<g class="part" data-p="fanchart" tabindex="0">
- <rect class="hl" x="508" y="18" width="286" height="214" rx="6" fill="var(--paper)" stroke="var(--panel-edge)"/>
- <text class="lblS" x="516" y="32">Blower curve vs system curve</text>
- ${fg.join("")}
- <text class="cht" x="${(FC.x0+FC.x1)/2}" y="${FC.y0+22}" text-anchor="middle">CFM</text><text class="cht" x="519" y="${(FC.y0+FC.y1)/2}" text-anchor="middle" transform="rotate(-90 519 ${(FC.y0+FC.y1)/2})">in. w.c.</text>
- <line x1="${FC.x0}" y1="${fcY(0.5)}" x2="${FC.x1}" y2="${fcY(0.5)}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="4 3"/><text class="cht" x="${FC.x1-2}" y="${fcY(0.5)-3}" text-anchor="end" fill="var(--warn)">rated 0.5"</text>
- <polyline id="${p}fanCurve" fill="none" stroke="var(--cold)" stroke-width="2"/>
- <polyline id="${p}sysCurve" fill="none" stroke="var(--hot)" stroke-width="2"/>
- <circle id="${p}opPt" r="5" fill="var(--ink)" stroke="var(--paper)" stroke-width="1.5"/>
- <text id="${p}opTxt" class="cht" font-weight="600" x="788" y="32" text-anchor="end"></text>
- <text class="cht" x="552" y="228" fill="var(--cold)" font-weight="600">blue: blower</text><text class="cht" x="782" y="228" text-anchor="end" fill="var(--hot)" font-weight="600">red: ducts</text>
-</g>
-<g class="part" data-p="psychart" tabindex="0">
- <rect class="hl" x="508" y="246" width="286" height="218" rx="6" fill="var(--paper)" stroke="var(--panel-edge)"/>
- <text class="lblS" x="516" y="260">Psychrometric chart</text><text class="cht" x="790" y="260" text-anchor="end">grains/lb</text>
- ${pg.join("")}
- <polyline points="${curve(1)}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
- <polyline points="${curve(0.5)}" fill="none" stroke="var(--muted)" stroke-width=".9" stroke-dasharray="3 2"/><text class="cht" x="${pcX(98)}" y="${pcY(PSY.Wrh(98,0.5))-3}" fill="var(--muted)">50%</text>
- <text class="cht" x="${pcX(64)-5}" y="${pcY(PSY.Ws(64))}" text-anchor="end" fill="var(--ink)">100%</text>
- <text class="cht" x="${(PC.x0+PC.x1)/2}" y="${PC.y0+21}" text-anchor="middle">dry bulb °F</text>
- <line id="${p}pLine" stroke="var(--cold)" stroke-width="2" stroke-dasharray="4 2"/>
- <line id="${p}pAdp" stroke="var(--cold)" stroke-width="1" stroke-dasharray="1 3"/>
- <circle id="${p}pRet" r="4.5" fill="var(--hot)"/><circle id="${p}pSup" r="4.5" fill="var(--cold)"/><circle id="${p}pOut" r="3.5" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
- <text id="${p}pRetT" class="cht" font-weight="600"></text><text id="${p}pSupT" class="cht" font-weight="600"></text><text id="${p}pOutT" class="cht" fill="var(--muted)">outdoors</text>
-</g>`}
-
-function aSvg(p){
- const rooms=[[20,150],[150,250],[250,365],[365,470]],bx=[112,200,312,420];
- const duct=(d,w,fill="url(#zSteel)")=>`<path d="${d}" fill="none" stroke="#3d4448" stroke-width="${w+2}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${w}" stroke-linejoin="round"/>`;
- const flow=(d,id,w)=>`<path id="${p+id}" d="${d}" fill="none" stroke-width="${w}" stroke-dasharray="6 10" stroke-linecap="round" opacity=".85"/>`;
- return `
-<defs><linearGradient id="aInsul" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8d9a8"/><stop offset="1" stop-color="#c9b580"/></linearGradient>
- <pattern id="aIce" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#eef6fb"/><path d="M0 6 L6 0" stroke="#bcd7ea" stroke-width="1"/></pattern></defs>
-<line x1="6" y1="462" x2="500" y2="462" stroke="var(--line)" stroke-dasharray="2 4"/>
-<!-- roof and attic -->
-<g class="part" data-p="attic" tabindex="0">
- <path class="hl" d="M8 122 L245 26 L482 122 Z" fill="#8a7a63" fill-opacity=".18" stroke="#6b5a4a" stroke-width="3"/>
- <rect x="18" y="112" width="456" height="9" fill="url(#aInsul)" opacity=".8"/>
-</g>
-<text class="lblS" x="245" y="56" text-anchor="middle">Attic</text><text class="val" id="${p}atticTxt" x="245" y="70" text-anchor="middle" font-size="11">120°F</text>
-<text class="lblS" x="316" y="20">Outdoors</text><text class="val" id="${p}outTxt" x="316" y="34" font-size="11">95°F</text>
-<!-- rooms -->
-<g class="part" data-p="rooms" tabindex="0">
- <rect class="hl" x="18" y="121" width="456" height="181" fill="url(#zCabIn)" fill-opacity=".25" stroke="#a89a85" stroke-width="3"/>
- ${rooms.slice(1).map(([a])=>`<line x1="${a}" y1="122" x2="${a}" y2="300" stroke="#a89a85" stroke-width="3"/><rect x="${a-2}" y="246" width="4" height="54" fill="var(--bg)"/>`).join("")}
-</g>
-${AROOMS.map((r,i)=>`<rect id="${p}rm${i}" x="${rooms[i][0]+3}" y="124" width="${rooms[i][1]-rooms[i][0]-6}" height="174" fill="var(--cold)" opacity="0"/>
- <text class="lblS" x="${(rooms[i][0]+rooms[i][1])/2}" y="186" text-anchor="middle">${r[0]}</text>
- <text class="val" id="${p}rT${i}" x="${(rooms[i][0]+rooms[i][1])/2}" y="202" text-anchor="middle" font-size="13">75.0°F</text>
- <text class="val" id="${p}rQ${i}" x="${(rooms[i][0]+rooms[i][1])/2}" y="146" text-anchor="middle" font-size="10.5">0 CFM</text>
- <text class="cht" id="${p}rD${i}" x="${(rooms[i][0]+rooms[i][1])/2}" y="158" text-anchor="middle">design ${r[1]}</text>`).join("")}
-<!-- supply trunk and branches in the attic -->
-<g class="part" data-p="trunk" tabindex="0">
- ${duct("M484 330 V100 H96",14)}
- <path class="hl" d="M484 330 V100 H96" fill="none" stroke="transparent" stroke-width="16"/>
- <rect x="476" y="300" width="16" height="22" fill="url(#aInsul)" opacity=".6"/>
-</g>
-${flow("M484 330 V100 H96","fSup",4)}
-<g id="${p}leakS" opacity="0">${[180,300,440].map(x=>`<g class="puff"><circle cx="${x}" cy="90" r="4" fill="#cfe3f5"/><circle cx="${x+6}" cy="84" r="3" fill="#cfe3f5"/></g>`).join("")}</g>
-${bx.map((x,i)=>`<g class="part" data-p="${i===3?"flex":"damp"}" tabindex="0">${duct(`M${x} 100 V120`,9,i===3?"#c9c3b5":"url(#zSteel)")}<rect class="hl" x="${x-7}" y="99" width="14" height="22" fill="transparent"/>
- <line id="${p}dmp${i}" x1="${x-5}" y1="108" x2="${x+5}" y2="108" stroke="#2b2f33" stroke-width="2.2"/></g>`).join("")}
-<path id="${p}crush" d="M414 104 Q420 110 426 104 M414 114 Q420 108 426 114" stroke="#6b5a4a" stroke-width="2.2" fill="none" opacity="0"/>
-<g id="${p}disc" opacity="0"><rect x="305" y="104" width="14" height="9" fill="var(--bg)"/><circle class="puff" cx="300" cy="100" r="5" fill="#cfe3f5"/><text class="cht" x="322" y="96" fill="var(--bad)">loose</text></g>
-${bx.map((x,i)=>`<g class="part" data-p="reg" tabindex="0"><rect class="hl" x="${x-13}" y="120" width="26" height="6" rx="1" fill="url(#zGrille)" stroke="#555"/><rect id="${p}reg${i}" x="${x-13}" y="120" width="26" height="6" fill="#2b2f33" opacity="0"/></g>`).join("")}
-${bx.map((x,i)=>flow(`M${x} 100 V126`,"fB"+i,3)).join("")}
-<!-- return: ceiling grille in the living room, duct across the attic and down the chase -->
-<g class="part" data-p="rgrille" tabindex="0"><rect class="hl" x="44" y="119" width="36" height="8" rx="1" fill="url(#zGrille)" stroke="#555"/><rect id="${p}rblock" x="40" y="127" width="44" height="22" rx="2" fill="#7a5b3a" opacity="0"/></g>
-<text class="cht" id="${p}rblockT" x="62" y="160" text-anchor="middle" opacity="0" fill="var(--bad)">blocked</text>
-<g class="part" data-p="rduct" tabindex="0">${duct("M62 119 V80 H24 V448 H150",16)}<path class="hl" d="M62 119 V80 H24 V448 H150" fill="none" stroke="transparent" stroke-width="18"/></g>
-${flow("M62 122 V80 H24 V448 H150","fRet",4)}
-<g id="${p}leakR" opacity="0"><g class="puff"><circle cx="40" cy="74" r="4" fill="#f2c7a2"/><circle cx="46" cy="68" r="3" fill="#f2c7a2"/></g><text class="cht" x="50" y="70" fill="var(--bad)">attic air in</text></g>
-<!-- basement equipment -->
-<line x1="10" y1="304" x2="500" y2="304" stroke="#a89a85" stroke-width="3"/>
-<text class="lblS" x="150" y="320">Basement</text>
-<g class="part" data-p="filt" tabindex="0">${zFilter(150,424,14,34,p+"dirt")}</g>
-${duct("M164 441 H200",30)}
-<g class="part" data-p="furn" tabindex="0">
- <rect class="hl" x="200" y="362" width="70" height="96" rx="3" fill="url(#zCab)" stroke="#4d555a" stroke-width="1.4"/>
- <rect x="206" y="368" width="58" height="34" rx="2" fill="url(#zInside)"/>
- ${[0,1,2].map(i=>`<path d="M${214+i*18} 400 Q${218+i*18} ${386} ${214+i*18} 372" stroke="#7a4a2a" stroke-width="5" fill="none"/>`).join("")}
- <g id="${p}flame" opacity="0">${[0,1,2].map(i=>`<path d="M${210+i*18} 400 q4 -12 8 0 z" fill="url(#zFlame)"/>`).join("")}</g>
-</g>
-<g class="part" data-p="blow" tabindex="0">${zBlower(235,432,17,p+"blades")}<circle id="${p}wdirt" cx="235" cy="432" r="17" fill="#6b5a3a" opacity="0"/></g>
-<g class="part" data-p="ecoil" tabindex="0">
- <rect class="hl" x="200" y="322" width="70" height="40" rx="2" fill="url(#zCab)" stroke="#4d555a"/>
- <path d="M206 358 L235 328 L264 358" fill="none" stroke="url(#zFins)" stroke-width="7"/>
- <path id="${p}ice" d="M206 358 L235 328 L264 358" fill="none" stroke="url(#aIce)" stroke-width="9" opacity="0"/>
- <path id="${p}cdirt" d="M206 358 L235 328 L264 358" fill="none" stroke="#6b5a3a" stroke-width="8" opacity="0"/>
- <circle id="${p}drip" cx="235" cy="360" r="2" fill="var(--cold)" opacity="0"/>
-</g>
-<g class="part" data-p="plen" tabindex="0">${duct("M235 322 V314 H484 V330",14)}<path class="hl" d="M235 322 V314 H484" fill="none" stroke="transparent" stroke-width="16"/></g>
-${flow("M235 362 V314 H484","fPl",4)}
-<!-- test ports -->
-<g class="part" data-p="ports" tabindex="0">
- ${[[134,448,"P1"],[184,441,"P2"],[276,366,"P3"],[276,322,"P4"]].map(([x,y,l])=>`<circle class="hl" cx="${x}" cy="${y}" r="4" fill="#ffd34d" stroke="#6b5200"/>`+(l==="P1"?`<path d="M134 444 V430" stroke="var(--muted)" stroke-width=".8"/><text class="cht" x="131" y="425" text-anchor="end" font-weight="600">P1</text>`:`<text class="cht${l!=="P3"?" onm":""}" x="${x+ (x>200?7:-2)}" y="${y-7}" ${x>200?"":'text-anchor="end"'} font-weight="600">${l}</text>`)).join("")}
- <text id="${p}pv1" class="cht" x="136" y="425"></text><text id="${p}pv2" class="cht" x="186" y="420" text-anchor="middle"></text>
- <text id="${p}pv3" class="cht" x="298" y="359"></text><text id="${p}pv4" class="cht" x="282" y="334"></text>
- <rect x="40" y="336" width="92" height="64" rx="7" fill="#f2b632" stroke="#7a5600"/><rect x="48" y="344" width="76" height="28" rx="3" fill="url(#zLcd)" stroke="#6e7f71"/>
- <text id="${p}mano" x="86" y="364" text-anchor="middle" font-family="var(--mono)" font-size="15" fill="#1f2a22">0.00</text>
- <text class="cht" x="86" y="384" text-anchor="middle" fill="#3a2a00" font-weight="600">TESP in. w.c.</text><text class="cht" x="86" y="394" text-anchor="middle" fill="#3a2a00">|P2| + P3</text>
-</g>
-<g class="part" data-p="tstat" tabindex="0">${zTstat(156,214,34,40,p+"tstatTxt",p+"tstatLamp","75")}</g>
-<!-- readout panel -->
-<rect x="296" y="378" width="176" height="80" rx="5" fill="#16201a" stroke="#0b0f0c"/>
-${["r1","r2","r3","r4","r5","r6"].map((k,i)=>`<text id="${p+k}" x="302" y="${391+i*12.4}" font-family="var(--mono)" font-size="9.4" fill="#bfe8c4"></text>`).join("")}
-${aCharts(p)}`}
-
-const AIR={id:"air",p:"a_",name:"Airflow and ducts",svg:aSvg("a_"),lamps:ALAMP,txvOnly:[],
+const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},sheet:AFS,at:1,
+ legend:[["#4a97e6","Cold air",1],["#8799a6","Room air",1],["#e27a35","Hot air",1],["#ffd34d","Where the picked tool can go"]],
+ tip:"Pick a tool below the house, then tap where it goes. Tap a damper to close it a little, or a bedroom door to shut it. Anything else you tap tells you what it does.",
+ lamps:[["call","Thermostat calls","g"],["fan","Blower","g"],["cool","Compressor","g"],["heat","Burners","a"],["ice","Ice on the coil","r"],["lim","High limit open","r"]],
  sliders:[
-  {k:"set",l:"Thermostat",u:"°F",min:60,max:85,step:1,v:75,n:[68,78],note:"Cooling or heating setpoint."},
-  {k:"out",l:"Outdoor temperature",u:"°F",min:-10,max:110,step:1,v:95,note:"Heat mode wants a cold day: try 25°F."},
-  {k:"dew",l:"Outdoor dew point",u:"°F",min:20,max:76,step:1,v:62,note:"Muggy is 65°F and up. It sets the moisture that leaks into the house."},
-  {k:"tap",l:"PSC cooling speed tap",u:"",min:1,max:4,step:1,v:4,n:[3,4],note:"1 low, 2 med-low, 3 med-high, 4 high. Heat uses med-low. Each tap is a different winding: fan law 1 says CFM follows RPM."},
-  {k:"cpt",l:"ECM cooling airflow",u:" CFM/ton",min:300,max:450,step:25,v:400,n:[350,450],note:"Only for the ECM motor. 400 is design; 350–375 in humid climates; up to 450 dry."},
-  {k:"merv",l:"Filter MERV",u:"",min:4,max:16,step:1,v:8,n:[4,11],note:"Higher MERV catches more but adds static. A 1-inch MERV 13 can use up half the rated 0.5\"."},
-  {k:"ret",l:"Return duct size",u:" in.",min:10,max:20,step:1,v:16,n:[16,20],note:"Round equivalent. For 1200 CFM at 700 fpm (Manual D return limit) you need about 18 in."},
-  {k:"d0",l:"Damper: Living",u:"%",min:10,max:100,step:5,v:100,more:1},
-  {k:"d1",l:"Damper: Kitchen",u:"%",min:10,max:100,step:5,v:100,more:1},
-  {k:"d2",l:"Damper: Bed 1",u:"%",min:10,max:100,step:5,v:100,more:1},
-  {k:"d3",l:"Damper: Bed 2",u:"%",min:10,max:100,step:5,v:100,more:1},
-  {k:"lat",l:"Indoor moisture (people, cooking, showers)",u:" lb/day",min:5,max:40,step:1,v:15,n:[8,20],note:"Rough typical figure: a family of four adds something like 15–20 lb of water a day. It varies a lot with cooking, showers and drying clothes indoors.",more:1}],
- faults:[["filterDirty","Filter loaded with dust"],["coilDirty","Evaporator coil fouled"],["wheelDirty","Blower wheel caked with dirt"],["capWeak","PSC run capacitor weak"],["wrongTap","Cooling wired to the low speed tap"],
-  ["ecmSet","ECM set up for a 2-ton unit (ECM blower only)"],["returnBlock","Return grille blocked (furniture, closed door)"],["crushed","Flex duct to Bed 2 crushed in the attic"],["disc","Bed 1 branch disconnected in the attic"],
-  ["closedRegs","Homeowner closed the bedroom registers"],["supplyLeak","Supply trunk joints leaking into the attic"],["returnLeak","Return duct leaking attic air in"]],
- hidden:[],
- scenarios:[{l:"Iced coil: loaded filter, small return, 68°F setpoint on a mild night",f:["filterDirty"],v:{ret:12,set:68,merv:11,out:78},speed:60},
-  {l:"Hot back bedrooms: crushed flex and closed registers",f:["crushed","closedRegs"],speed:60},
-  {l:"Cool but clammy: ECM at 450 CFM/ton, muggy day, leaky return",f:["returnLeak"],v:{cpt:450,dew:72},s:{motor:"ecm"},speed:60},
-  {l:"Furnace cycling on its high limit: loaded MERV 13 filter, small return",f:["filterDirty"],v:{ret:11,merv:13,out:15,set:72},s:{mode:"heat"},speed:60}],
- svcS:{},
- startMsg(){return `3-ton system started in ${this.S.mode} mode. Rooms ${this.S.T[0].toFixed(0)}°F, outdoors ${this.V.out}°F. Blower: ${this.S.motor==="ecm"?"ECM":"PSC"}. This house starts with a 16 in. return, smaller than the 18 in. Manual D calls for, so TESP opens at about 0.56 in. w.c., over the 0.5 rating: try a bigger return.`},
- parts:{
-  filt:{n:"Filter rack",s:"Catches dust before the blower and coil.",w:"A 16×25 filter in a rack beside the furnace. A 1-inch pleated MERV 8 drops about 0.10 in. w.c. at 1200 CFM; MERV 13 about twice that. A 4-inch media filter has much more surface and drops about half as much.",
-   y:"Everything the blower moves passes through it, so its drop comes straight out of the blower's static budget. Read P1 and P2: the difference is the filter drop.",
-   f:"Loaded with dust its drop can triple. Airflow falls, the coil runs colder (it can ice up in cooling) and the heat exchanger runs hotter (the high limit can trip in heating). Flag it when the filter alone uses more than about 0.2\" on a 0.5\" system.",src:["mqdrop","mqtesp"],faults:["filterDirty"]},
-  blow:{n:"Blower",s:"Forward-curved squirrel-cage wheel and motor.",w:"PSC: a fixed-speed motor with several speed taps and a run capacitor. ECM: a programmed motor that changes speed to hold an airflow target.",
-   y:"Fan laws: CFM follows RPM, static follows RPM², horsepower follows RPM³. A PSC on one tap sits on one curve: more restriction means less air and, on this wheel, fewer watts. An ECM speeds up to hold its CFM and draws more watts until it hits its limit (here about 0.9\").",
-   f:"Dirty wheel: the cups fill with dust and the wheel moves far less air at the same RPM. Weak capacitor: a PSC slows down. ECM set up for the wrong tonnage: it holds the wrong airflow perfectly.",src:["fanlaw","ecm"],faults:["wheelDirty","capWeak","wrongTap","ecmSet"]},
-  furn:{n:"Furnace",s:`${FURN_IN/1000},000 Btu/h input, ${Math.round(FURN_EFF*100)}% efficient.`,w:"An upflow gas furnace. The blower sits below the heat exchanger and pushes air up through it and the coil.",
-   y:"Temperature rise method: output Btu/h ÷ (1.08 × rise) = CFM. The nameplate gives an allowed rise range (this one 35–65°F). Rise over the range means low airflow.",
-   f:"Low airflow in heating: the rise climbs past the nameplate range and the high limit opens the burner circuit. Repeated limit trips crack heat exchangers.",src:["heq"],faults:[]},
-  ecoil:{n:"Evaporator coil",s:"Cased A-coil on top of the furnace.",w:"Copper tubes and aluminum fins. Dry it drops about 0.20\" at 1200 CFM; wet with condensate this trainer adds about 20% (typical; measureQuick gives 0.10–0.25\" for a clean coil).",
-   y:"It cools and dries the air. The split (return minus supply dry bulb) is usually 18–22°F at normal indoor humidity. Lower airflow makes a colder coil and more moisture removal; higher airflow the reverse.",
-   f:"A fouled coil adds static and loses capacity. With low airflow or a cool house the coil drops below 32°F and frost builds, which cuts airflow more until the coil is a block of ice. Thaw it fully (fan on, cooling off) and fix the airflow.",src:["mqcpt","cptEV","mqdrop"],faults:["coilDirty"]},
-  plen:{n:"Supply plenum",s:"Box on top of the coil feeding the trunk.",w:"Sheet metal. P3 is drilled between the furnace and the coil, P4 above the coil.",y:"P3 minus P4 is the coil drop. P3 is the supply half of the furnace's external static, since the add-on coil is outside the furnace's rating.",f:"",src:["nci"],faults:[]},
-  trunk:{n:"Supply trunk",s:"Main duct across the attic.",w:"Insulated sheet metal. Manual D limits supply velocity to 900 fpm for noise.",y:"Air leaves through each branch in proportion to how easily it flows: short, open branches take more.",
-   f:"Leaky joints dump cold air into the attic. The rooms get less, and the house goes negative, which pulls in hot humid outdoor air.",src:["manD"],faults:["supplyLeak"]},
-  damp:{n:"Balancing dampers",s:"Plates in each branch to set room airflow.",w:"A blade with a locking quadrant handle near the trunk.",y:"Close the rooms that get too much to push air to the rooms that get too little. Closing dampers adds static, so check TESP after balancing.",f:"A loose disconnected branch dumps all its air into the attic.",src:["manD"],faults:["disc"]},
-  flex:{n:"Flex duct (Bed 2)",s:"The long run to the far bedroom.",w:"Insulated flexible duct. It has more friction than metal and must be pulled tight and supported.",y:"The longest run has the most resistance, so it already gets the least air.",f:"Crushed or kinked flex can cut the room's airflow by more than half. The room runs hot in summer and cold in winter while the thermostat elsewhere is happy.",src:["manD"],faults:["crushed"]},
-  reg:{n:"Supply registers",s:"Ceiling diffusers into each room.",w:"Stamped grilles with a lever damper.",y:"Measure room airflow with a flow hood on each one. Compare with the design CFM.",f:"Closing registers to save energy doesn't help a central system: static rises, total airflow drops, and the other rooms barely gain.",src:["mqtesp"],faults:["closedRegs"]},
-  rgrille:{n:"Return grille",s:"Central return in the living room ceiling.",w:"A large filter-less grille. All the air comes back through it.",y:"Rooms need a path back: door undercuts or transfer grilles, or doors closed can starve the return.",f:"Blocked by furniture or a closed door: return static jumps and airflow drops.",src:["mqtesp"],faults:["returnBlock"]},
-  rduct:{n:"Return duct",s:"Brings house air back to the furnace.",w:"Runs across the attic and down a chase. Manual D limits return velocity to 700 fpm.",y:"An undersized return is the most common cause of high static. P1 reads how hard the blower is pulling on it.",
-   f:"A leak in the attic pulls in 120°F+ attic air. The return gets hotter and more humid than the house, the coil works harder and the house never dries out.",src:["manD","mqtesp"],faults:["returnLeak"]},
-  ports:{n:"Test ports and manometer",s:"Where the static readings come from.",w:"Small holes plugged with rubber caps. A digital manometer with a static pressure tip, tip facing into the air.",
-   y:"P1: return before the filter. P2: between filter and blower. P3: between furnace and coil. P4: above the coil. Furnace TESP = |P2| + P3. Filter drop = P1 − P2 (−0.12 and −0.24 means 0.12\"). Coil drop = P3 − P4.",
-   f:"Most residential equipment is rated for 0.5\". 0.5–0.7\" is over the limit, above 0.7\" is badly restricted. If the only supply port is above the coil, add the coil drop.",src:["mqtesp","nci"],faults:[]},
-  tstat:{n:"Thermostat",s:"In the hallway by the kitchen.",w:"",y:"It reads roughly the house average, so one starved room can be miserable while the thermostat is satisfied.",f:"",src:[],faults:[]},
-  attic:{n:"Attic",s:"Where the ducts live.",w:"On a 95°F day this trainer runs the attic about 25°F hotter than outdoors, a typical figure: real attics vary a lot with roof color, venting and insulation. Its moisture follows the outdoors.",y:"Even insulated ducts pick up some heat. Leaks are worse: supply leaks waste cooling, return leaks bring attic air straight into the system.",f:"",src:[],faults:[]},
-  rooms:{n:"Rooms",s:"Four rooms with design airflows.",w:"Design CFM comes from each room's load (Manual J) and adds up to 1200 CFM for 3 tons.",y:"Each room's number above the register is what a flow hood would read.",f:"",src:["mqcpt"],faults:[]},
-  fanchart:{n:"Blower and system curves",s:"Where the airflow comes from.",w:"Blue: the blower's curve at its current speed (static it can make at each CFM). Red: this duct system's curve, static = K × CFM². The dot is where they cross.",
-   y:"A restriction makes the red curve steeper and the dot slides up and left: more static, less air. A faster tap or an ECM raises the blue curve. Fan law 2: double the airflow and static goes up four times.",f:"",src:["fanlaw","ecm"],faults:[]},
-  psychart:{n:"Psychrometric chart",s:"Return air, supply air and the coil line.",w:"Dry bulb across the bottom, moisture (grains per pound) up the side, saturation on the curve.",
-   y:"In cooling the line from return (red) to supply (blue) goes down and left: down is moisture removed (latent), left is temperature dropped (sensible). Extended, it points at the coil's apparatus dew point. Sensible = 1.08 × CFM × ΔT, latent = 0.68 × CFM × Δgrains.",f:"",src:["psy","heq","psylib"],faults:[]}},
- init(){const V=this.V;return {t:0,dead:null,mode:"cool",fan:"auto",motor:"psc",deep:false,labels:true,calling:false,comp:false,fire:false,blowerOn:false,offT:0,onT:0,delay:0,lim:false,
-  T:AROOMS.map(()=>V.set+1),W:PSY.Wrh(V.set+1,0.5),ice:0,q:0,qt:0,r:0,rpm:0,watts:0,K:0,tesp:0,p:[0,0,0,0],flows:[0,0,0,0],leakS:0,leakR:0,Tret:V.set,Wret:0.009,Tsup:V.set,Wsup:0.009,Te:45,adp:55,wet:false,
-  sens:0,lat:0,heatOut:0,ang:0,off:0,Treg:[],logs2:{}}},
+  {k:"set",l:"Thermostat",u:"\u00b0F",min:60,max:85,step:1,v:75,n:[68,78],note:"In the hall. Turn it far down (or up, in heat mode) to keep the equipment running while you test."},
+  {k:"out",l:"Outdoor temperature",u:"\u00b0F",min:-10,max:110,step:1,v:95,note:"The attic is about 25 degrees hotter than outdoors on a sunny day."},
+  {k:"d0",l:"Damper: living room",u:"\u00b0 closed",min:0,max:90,step:1,v:21,n:[0,45],note:"The handle outside shows the blade inside: 0 is wide open, 90 is shut."},
+  {k:"d1",l:"Damper: kitchen",u:"\u00b0 closed",min:0,max:90,step:1,v:21,n:[0,45]},
+  {k:"d2",l:"Damper: Bedroom 1",u:"\u00b0 closed",min:0,max:90,step:1,v:16,n:[0,45],note:"Bedroom 2 has no damper. It sits at the end of the longest run and gets too little as it is."},
+  {k:"ret",l:"Return duct",u:" in. round",min:12,max:20,step:1,v:18,n:[16,20],note:"3 tons need 1,200 CFM. To stay under 700 feet a minute that takes 18 in."},
+  {k:"merv",l:"Filter",u:"",f:v=>`MERV ${v}`,min:4,max:16,step:1,v:8,n:[4,13],note:"16 \u00d7 25 in. The higher the number, the finer it filters, and the more pressure it takes."},
+  {k:"tap",l:"Cooling speed (PSC motor)",u:"",f:v=>AFN.sp[v],min:1,max:4,step:1,v:4,n:[4,4],show:S=>S.motor==="psc",note:"Which wire of the motor is connected. The maker's table gives the CFM for each."},
+  {k:"cpt",l:"Cooling airflow (constant-airflow motor)",u:" CFM a ton",min:250,max:450,step:10,v:400,n:[350,450],show:S=>S.motor==="ecm",note:"Set with switches on the control board. 400 as a rule, 350 where it is humid, up to 450 where it is dry."},
+  {k:"htap",l:"Heating speed (PSC motor)",u:"",f:v=>AFN.sp[v],min:1,max:4,step:1,v:3,n:[3,4],show:S=>S.motor==="psc",note:"It has to keep the temperature rise between 35 and 65\u00b0F.",more:1},
+  {k:"dew",l:"Outdoor dew point",u:"\u00b0F",min:20,max:78,step:1,v:65,note:"65 and up feels muggy. Below 50 is dry.",more:1},
+  {k:"lat",l:"Moisture from people, cooking and showers",u:" lb a day",min:5,max:40,step:1,v:18,n:[8,25],note:"A family of four gives off something like 15 to 20 lb of water a day.",more:1}],
+ faults:[["filterDirty","Filter plugged with dust"],["hiMerv","Filter too fine for its size (1 in. MERV 16)"],["grille2","Forgotten second filter in the return grille"],["smallRet","Return duct too small"],["coilDirty","Cooling coil plugged with dust"],
+  ["wheelDirty","Blower wheel packed with dust"],["capWeak","Blower motor's capacitor is weak"],["wrongTap","Blower wired to its low speed"],["ecmSet","Blower set up for 2 tons"],
+  ["crushed","Flex duct to Bedroom 2 crushed"],["disc","Duct to Bedroom 1 came off"],["closedRegs","Bedroom registers pushed shut"],["noPath","Transfer grilles over the bedroom doors covered"],["supplyLeak","Supply trunk leaks into the attic"],["returnLeak","Return duct sucks in attic air"],["lowCharge","Low on refrigerant (the air is fine)"]],
+ na(k){return this.S.motor==="ecm"?k==="capWeak"||k==="wrongTap":k==="ecmSet"},
+ scenarios:[
+  {l:"Iced coil: plugged MERV 13 filter, small return, bedrooms shut off, thermostat at 62 on a mild night",f:["filterDirty","smallRet","closedRegs"],v:{merv:13,set:62,out:74,dew:62},s:{pre:.1,nf:3}},
+  {l:"Furnace that trips on its limit: packed blower wheel, plugged coil",f:["wheelDirty","coilDirty"],v:{out:12,set:72},s:{mode:"heat",pre:2,nf:2}},
+  {l:"The new motor hides it: plugged filter and small return, and still nearly 1,200 CFM",f:["filterDirty","smallRet"],v:{},s:{motor:"ecm",pre:3,nf:2}},
+  {l:"Ducts leak on both sides on a muggy day",f:["supplyLeak","returnLeak"],v:{dew:75,out:93},s:{pre:8,nf:2}}],
+ startMsg(){return "A 3-ton air conditioner on a gas furnace. Ducts in the attic, one return grille in the hall ceiling. Everything is healthy to start with."},
+ init(){const o=afMain(this)&&this.S||{},S=AFM.house.init(this.V);S.dead=null;if(this.V.out<58)S.mode="heat";this.live(S,{},3);S.m={};S.off={};["labels","view","tool"].forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});return S},
+ /* let a house that was comfortable run for some hours */
+ live(S,F,h){const heat=S.mode==="heat",t=this.V.set+(heat?-.5:.8);S.T=S.T.map(()=>t);S.W=AFM.air.W(t,heat?.3:.48);S.hall=t;S.call=S.comp=S.fire=S.lim=false;S.ice=0;AFM.house.settle(S,F,this.V,h)},
+ /* hours that have passed with the fault in place before you arrive. With nf faults it waits for the last one */
+ prep(){const S=this.S,h=S.pre;if(!h||this.faults.filter(f=>this.F[f[0]]).length<(S.nf||1))return;delete S.pre;delete S.nf;this.live(S,this.F,h)},
+ /* some faults only exist on one kind of blower motor: fit it, and put the old one back when the fault is cleared */
+ onFault(k,on){const S=this.S,need={ecmSet:"ecm",capWeak:"psc",wrongTap:"psc"},m=need[k],main=afMain(this);
+  if(on&&m){if(main)Object.keys(need).forEach(o=>{if(need[o]!==m&&this.F[o])setFault(this,o,false,true)});
+   if(S.motor!==m){const old=S.motor;this.motor(m);S.motor0=old;if(main&&!this.call)log(this,m==="ecm"?"This one only happens to a constant-airflow motor, so the furnace has one now.":"This one only happens to a PSC motor, so the furnace has one now.","w")}}
+  else if(!on&&m&&S.motor0&&!Object.keys(need).some(o=>o!==k&&this.F[o])){this.motor(S.motor0);S.motor0=""}
+  this.prep()},
+ motor(m){this.S.motor=m;if(this===cur)renderControls()},
+ /* taps on the drawing: tool:x picks a tool, jack:x picks up a hose, m: h: t: say where it goes */
+ go(id){const S=this.S,[k,a]=id.split(":"),nm=(l,x)=>l.find(y=>y[0]===x)[1],P=AFM.house;
+  if(k==="tool"){if(S.tool===a)openPart(a==="temp"?"thermo":a);else S.tool=a}
+  else if(k==="jack"){S.tool="mano";if(S.hand===a&&S[a]!=="open")this.put(a,"open");S.hand=a}
+  else if(k==="m"){const c=S.red===a?"red":S.blue===a?"blue":"";if(c){S.hand=c;this.put(c,"open")}else{this.put(S.hand,a);const o=S.hand==="red"?"blue":"red";if(S[o]==="open")S.hand=o}}
+  else if(k==="h")this.put("hood",S.hood===a?"":a);
+  else if(k==="t"){const c=S.pa===a?"pa":S.pb===a?"pb":"";if(c){S.hp=c;this.put(c,"")}else{this.put(S.hp,a);S.hp=S.hp==="pa"?"pb":"pa"}}
+  else if(k==="door"){S.door[+a]=S.door[+a]?0:1;log(this,`Bedroom ${+a+1}'s door is ${S.door[+a]?"open":"shut"}.`)}
+  else if(k==="damp"){const v=this.V["d"+a],n=v>=70?0:Math.floor(v/10+1)*10;this.V["d"+a]=n;log(this,`${AFN.rooms[+a]} damper: ${n?`${n}\u00b0 closed`:"wide open"}.`);if(this===cur&&tab==="controls")renderControls();fwCmpSync()}
+  syncSwitches()},
+ put(w,a){const S=this.S;if(S[w]===a)return;S[w]=a;S.mvT=S.t;const L=AFM.house,n=w==="red"||w==="blue"?`${w==="red"?"Red hose (+)":"Blue hose (\u2212)"}: ${L.PORT.find(x=>x[0]===a)[1]}.`:w==="hood"?a?`Flow hood on the ${L.HOOD.find(x=>x[0]===a)[1]}.`:"Flow hood put away.":`Thermo-hygrometer ${w==="pa"?1:2}: ${L.SPOT.find(x=>x[0]===a)[1]}.`;log(this,n)},
  switches:[
-  {l:S=>`Thermostat: ${S.mode}`,on:S=>S.mode!=="off",act(sim){const S=sim.S;S.mode={cool:"heat",heat:"off",off:"cool"}[S.mode];
-   if(S.mode==="heat"&&sim.V.out>60){sim.V.out=25;const sl=$("sl_out");if(sl){sl.value=25;$("o_out").textContent="25°F"}}
-   if(S.mode==="cool"&&sim.V.out<70){sim.V.out=95;const sl=$("sl_out");if(sl){sl.value=95;$("o_out").textContent="95°F"}}
-   log(sim,`Thermostat set to ${S.mode}.`)}},
-  {l:S=>`Fan: ${S.fan}`,on:S=>S.fan==="on",act(sim){sim.S.fan=sim.S.fan==="auto"?"on":"auto";log(sim,`Fan set to ${sim.S.fan}.`)}},
-  {l:S=>`Blower motor: ${S.motor==="ecm"?"ECM (holds CFM)":"PSC (speed taps)"}`,on:S=>S.motor==="ecm",act(sim){sim.S.motor=sim.S.motor==="ecm"?"psc":"ecm";log(sim,sim.S.motor==="ecm"?"ECM blower: it changes speed to hold its programmed airflow.":"PSC blower: fixed speed on the selected tap.")}},
-  {l:S=>`Filter: ${S.deep?"4-inch media":"1-inch pleated"}`,on:S=>S.deep,act(sim){sim.S.deep=!sim.S.deep;log(sim,sim.S.deep?"4-inch media filter: about four times the surface, about half the drop.":"1-inch pleated filter.")}},
-  {l:S=>`Labels: ${S.labels===false?"off":"on"}`,on:S=>S.labels!==false,act(sim){sim.S.labels=sim.S.labels===false}}],
- actions:[{id:"thaw",l:"Thaw the coil (cooling off, fan on)",show:S=>S.ice>0.05,act(sim){sim.S.mode="off";sim.S.fan="on";log(sim,"Cooling off, fan on to thaw the coil. It takes a while; the condensate drain will run hard.","w")}}],
- resets(S){return []},
- reads(S){const c=S.q;return [["Airflow",`${f0(c)} CFM`],["TESP",`${S.tesp.toFixed(2)}"`],["Blower",S.blowerOn?`${f0(S.watts)} W`:"off"],
-  ["Return",`${S.Tret.toFixed(1)}°F ${f0(PSY.rh(S.Tret,S.Wret)*100)}%`],["Supply",S.blowerOn?`${S.Tsup.toFixed(1)}°F`:"—"],["State",this.stText(S)]]},
- stText(S){if(S.mode==="off")return S.blowerOn?"fan only":"off";if(!S.calling)return S.blowerOn?"fan":"satisfied";if(S.mode==="cool")return S.comp?(S.ice>0.3?"cooling, coil iced":"cooling"):"waiting (delay)";return S.lim?"high limit open":S.fire?"heating":"igniting"},
- step(dt){const S=this.S;let r=dt;while(r>1e-9){const h=Math.min(0.5,r);this.sub(h);r-=h;if(S.dead)return}},
- // static pressures and airflow for the current blower speed and duct system
- flowSolve(){const S=this.S,F=this.F,V=this.V,q0=AQ0*AQ0;
-  const Kr=0.10/q0*Math.pow(16/V.ret,5)*(F.returnBlock?6:1)+0.03/q0;           // return duct + grille
-  const Kf=MERV_DROP(V.merv)*(S.deep?0.45:1)*(F.filterDirty?3.2:1)/q0;
-  const Kc=0.20/q0*(S.wet?1.2:1)*(F.coilDirty?2.4:1)*(1+5*S.ice*S.ice);
-  const Kt=0.03/q0;
-  const G=[];AROOMS.forEach((r,i)=>{const qd2=r[1]*r[1];let d=V["d"+i]/100;if(F.closedRegs&&(i===2||i===3))d=Math.min(d,0.15);
-   let K=0.075*r[5]/qd2+0.02/qd2*(1/(d*d)-1);if(F.crushed&&i===3)K*=10;if(F.disc&&i===2)K=0.02/qd2;G.push(1/Math.sqrt(K))});
-  const gL=1/Math.sqrt(0.10/(F.supplyLeak?260*260:45*45));
-  const Gs=G.reduce((a,b)=>a+b,0)+gL,Ksup=Kt+1/(Gs*Gs);
-  const K=Kr+Kf+Kc+Ksup;
-  // blower
-  const s0=AFAN.s0*(F.wheelDirty?0.62:1);let r=0,tgt=0;
-  if(S.motor==="ecm"){tgt=S.mode==="cool"&&S.comp?(F.ecmSet?800:V.cpt*3):S.mode==="heat"&&S.calling?1000:600;
-   r=Math.min(AFAN.rmax,tgt*Math.sqrt((AFAN.b+K)/s0))}
-  else{const tapN=S.mode==="cool"&&S.comp?(F.wrongTap?1:V.tap):S.mode==="heat"&&S.calling?2:1;r=[0,0.76,0.84,0.92,1][tapN]*(F.capWeak?0.87:1)}
-  if(!S.blowerOn)r=0;
-  const q=r>0?r*Math.sqrt(s0/(AFAN.b+K)):0;
-  return {Kr,Kf,Kc,Ksup,K,G,gL,Gs,q,r,s0,tgt}},
- sub(dt){const sim=this,S=this.S,F=this.F,V=this.V;S.t+=dt;
-  const summer=V.out>=70,Tatt=summer?V.out+25:V.out+5,Wout=PSY.Ws(Math.min(V.dew,V.out)),Tavg=AROOMS.reduce((a,r,i)=>a+S.T[i]*r[1],0)/AQ0;
-  // thermostat (hallway: reads the house average)
-  const was=S.calling;
-  if(S.mode==="cool"){if(!S.calling&&Tavg>V.set+0.75)S.calling=true;else if(S.calling&&Tavg<V.set-0.75)S.calling=false}
-  else if(S.mode==="heat"){if(!S.calling&&Tavg<V.set-0.75)S.calling=true;else if(S.calling&&Tavg>V.set+0.75)S.calling=false}else S.calling=false;
-  if(S.calling!==was)log(sim,S.calling?`Thermostat calls for ${S.mode==="cool"?"cooling":"heat"}.`:"Thermostat satisfied.");
-  // equipment sequence
-  S.delay=Math.max(0,S.delay-dt);
-  const compWas=S.comp;S.comp=S.mode==="cool"&&S.calling&&(S.comp||S.delay<=0);
-  if(S.comp&&!compWas)log(sim,"Compressor and blower on.");if(!S.comp&&compWas){S.delay=180;log(sim,"Compressor off. 3-minute delay before it can restart.")}
-  const heatCall=S.mode==="heat"&&S.calling;
-  if(heatCall&&!S.lim){S.onT+=dt}else S.onT=0;
-  const fireWas=S.fire;S.fire=heatCall&&!S.lim&&S.onT>=10;if(S.fire&&!fireWas)log(sim,"Burners lit.");
-  if(S.fire)S.heatT=(S.heatT||0)+dt;else S.heatT=0;
-  if(S.fire||S.comp)S.offT=S.fire?90:(S.motor==="ecm"?60:0);else S.offT=Math.max(0,S.offT-dt);
-  const blWas=S.blowerOn;S.blowerOn=S.fan==="on"||S.comp||(S.fire&&S.heatT>=30)||S.offT>0||S.lim;
-  if(S.blowerOn!==blWas&&S.fan!=="on")log(sim,S.blowerOn?"Blower on.":"Blower off.");
-  // airflow
-  const fs=this.flowSolve();S.K=fs.K;S.tgt=fs.tgt;
-  S.q+=(fs.q-S.q)*Math.min(1,dt/4);S.r+=(fs.r-S.r)*Math.min(1,dt/4);const q=S.q;
-  S.rpm=AFAN.rpm*S.r;const q2=q*q;
-  S.p=[-fs.Kr*q2,-(fs.Kr+fs.Kf)*q2,(fs.Kc+fs.Ksup)*q2,fs.Ksup*q2];S.tesp=-S.p[1]+S.p[2];
-  S.watts=!S.blowerOn||q<1?0:S.motor==="ecm"?40+q*(S.tesp+0.25)*0.1175/0.28*(F.wheelDirty?1.3:1):Math.pow(S.r,3)*(230+0.27*q)*(F.capWeak?1.08:1);
-  S.flows=fs.G.map(g=>q*g/fs.Gs);S.leakS=q*fs.gL/fs.Gs;const dFlow=S.flows.map((f,i)=>F.disc&&i===2?0:f);
-  if(F.disc)S.leakS+=S.flows[2];
-  const fr=F.returnLeak?0.18:0.02;S.leakR=q*fr;
-  // return air: rooms mixed by the air each one sends back, plus attic air through return leaks
-  const sumF=dFlow.reduce((a,b)=>a+b,0);const Th=sumF>5?dFlow.reduce((a,f,i)=>a+f*S.T[i],0)/sumF:Tavg;
-  S.Tret=(1-fr)*Th+fr*Tatt;S.Wret=(1-fr)*S.W+fr*Wout;
-  // conditioning
-  let Tc=S.Tret,Wc=S.Wret;S.wet=false;S.heatOut=0;
-  if(S.comp&&q>30){const ua=(F.coilDirty?0.8:1)*(1-0.7*S.ice);const c=aCoil(q,S.Tret,S.Wret,V.out,ua);Tc=c.Tout;Wc=c.Wout;S.Te=c.Te;S.adp=c.adp;S.wet=c.wet;
-   if(c.Te<32){S.ice=Math.min(1,S.ice+dt*(32-c.Te)/2400);if(S.ice>0.15&&!S.logs2.ice){S.logs2.ice=1;log(sim,`Coil below freezing (about ${f0(c.Te)}°F refrigerant). Frost is building and choking the airflow.`,"w")}}
-   else S.ice=Math.max(0,S.ice-dt/1800)}
-  else{S.Te=null;if(S.ice>0){S.ice=Math.max(0,S.ice-dt*(q>30?1/900:1/2400));if(S.ice===0&&S.logs2.ice){S.logs2.ice=0;log(sim,"Coil fully thawed.")}}}
-  // heat exchanger: warms during the blower-on delay, then settles at return + rise; the limit sits on the hot heat exchanger, so it reads about 1.45 × the rise
-  if(S.Thx==null)S.Thx=S.Tret;
-  if(S.fire){const out=FURN_IN*FURN_EFF;const ss=q>60?S.Tret+1.45*out/(1.08*q):S.Thx+60;S.Thx+=(ss-S.Thx)*Math.min(1,dt/30);if(q>30){S.heatOut=out;Tc=S.Tret+out/(1.08*q)*clamp((S.Thx-S.Tret)/(1.45*out/(1.08*q)),0,1)}}
-  else S.Thx+=(S.Tret-S.Thx)*Math.min(1,dt/90);
-  const Tfur=S.Thx;
-  if(S.fire&&Tfur>170&&!S.lim){S.lim=true;log(sim,`High limit opened: ${f0(Tfur)}°F at the limit switch. Burners off, blower keeps running.`,"b");S.limN=(S.limN||0)+1}
-  if(S.lim&&(!heatCall||S.limT>120)){S.lim=false;S.limT=0;log(sim,"High limit reset (cooled down).")}if(S.lim)S.limT=(S.limT||0)+dt;
-  S.Tsup=S.blowerOn&&q>1?Tc:S.Tsup+(S.Tret-S.Tsup)*Math.min(1,dt/60);S.Wsup=Wc;
-  if(S.comp&&q>30){S.sens=1.08*q*(S.Tret-Tc);S.lat=4840*q*Math.max(0,S.Wret-Wc)}else{S.sens=0;S.lat=0}
-  // rooms
-  const sun=summer?6000*clamp((V.out-70)/25,0,1.3):0,UA=520,Cr=3200,inf=(60+Math.max(0,S.leakS-S.leakR))*1.08;
-  S.Treg=[];
-  AROOMS.forEach((r,i)=>{const f=dFlow[i];const gain=f>1?(Tatt-S.Tsup)*(1-Math.exp(-14*r[5]/(1.08*f))):0;const Treg=S.Tsup+gain;S.Treg[i]=Treg;
-   const Qi=UA*r[2]*(V.out-S.T[i])+sun*r[3]+r[4]+(S.blowerOn?1.08*f*(Treg-S.T[i]):0)+inf*(AQ0>0?r[1]/AQ0:0)*(V.out-S.T[i])+400*(Tavg-S.T[i]);
-   S.T[i]+=Qi*dt/3600/(Cr*r[2])});
-  // house moisture (lb water per lb dry air, with the furnishings buffering it)
-  const mDel=4.5*sumF,mInf=4.5*(60+Math.max(0,S.leakS-S.leakR));
-  S.W+=(mDel*(S.blowerOn?S.Wsup-S.W:0)*(sumF>5?1:0)+mInf*(Wout-S.W)+V.lat/24)*dt/3600/2500;
-  S.W=clamp(S.W,0.001,0.03);
-  // logs (wait until the blower is up to speed)
-  S.runT=S.blowerOn?(S.runT||0)+dt:0;
-  if(S.blowerOn&&q>100&&S.runT>30){const hs=S.tesp>0.5;if(hs&&!S.logs2.hs&&S.tesp>0.55){S.logs2.hs=1;log(sim,`Total external static ${S.tesp.toFixed(2)}" w.c. is over the 0.5" rating.`,"w")}if(S.tesp<0.45)S.logs2.hs=0}
-  if(S.comp&&S.runT>30&&q>100&&q/3<330&&!S.logs2.lowq){S.logs2.lowq=1;log(sim,`Airflow ${f0(q)} CFM is only ${f0(q/3)} CFM per ton (design 400).`,"w")}if(!S.comp||q/3>360)S.logs2.lowq=0;
-  if(S.fire&&q>100&&S.runT>60){const rise=Tc-S.Tret;if(rise>66&&!S.logs2.rise){S.logs2.rise=1;log(sim,`Temperature rise ${f0(rise)}°F is over the nameplate range (35–65°F). Airflow is too low.`,"w")}if(rise<60)S.logs2.rise=0}
-  const rh=PSY.rh(Th,S.W);if(rh>0.6&&!S.logs2.rh){S.logs2.rh=1;log(sim,`Indoor humidity is ${f0(rh*100)}%. Over 60% feels clammy and grows mold.`,"w")}if(rh<0.55)S.logs2.rh=0},
- draw(dt){const S=this.S,F=this.F,V=this.V,p="a_";
-  const on=S.blowerOn&&S.q>20;S.off-=dt*S.q/40;
-  [["fSup",S.Tsup],["fPl",S.Tsup],["fRet",S.Tret]].forEach(([id,T])=>{const e=$(p+id);if(e){e.style.strokeDashoffset=S.off;e.style.opacity=on?0.85:0;e.setAttribute("stroke",acol(T))}});
-  AROOMS.forEach((r,i)=>{const e=$(p+"fB"+i);const f=F.disc&&i===2?0:S.flows[i];if(e){e.style.strokeDashoffset=S.off*(f/r[1]);e.style.opacity=on&&f>20?0.85:0;e.setAttribute("stroke",acol(S.Treg[i]??S.Tsup))}
-   txt(p+"rT"+i,`${S.T[i].toFixed(1)}°F`);txt(p+"rQ"+i,on?`${f0(f)} CFM`:"0 CFM");at(p+"rQ"+i,"fill",on&&Math.abs(f-r[1])>0.25*r[1]?"var(--bad)":"var(--ink)");
-   const dev=S.T[i]-V.set;at(p+"rm"+i,"fill",dev>0?"var(--hot)":"var(--cold)");at(p+"rm"+i,"opacity",clamp(Math.abs(dev)/12,0,0.35).toFixed(2));
-   let d=V["d"+i]/100;at(p+"dmp"+i,"transform",`rotate(${(90*(1-d)).toFixed(0)} ${[112,200,312,420][i]} 108)`);
-   at(p+"reg"+i,"opacity",F.closedRegs&&(i===2||i===3)?0.85:0)});
-  at(p+"crush","opacity",F.crushed?1:0);at(p+"disc","opacity",F.disc?1:0);at(p+"leakS","opacity",F.supplyLeak&&on?(blink(500)?1:.5):0);at(p+"leakR","opacity",F.returnLeak&&on?(blink(600)?1:.5):0);
-  at(p+"rblock","opacity",F.returnBlock?0.9:0);at(p+"rblockT","opacity",F.returnBlock?1:0);
-  at(p+"dirt","opacity",F.filterDirty?0.55:0);at(p+"cdirt","opacity",F.coilDirty?0.6:0);at(p+"wdirt","opacity",F.wheelDirty?0.35:0);
-  at(p+"ice","opacity",S.ice.toFixed(2));at(p+"drip","opacity",S.wet&&on?(blink(700)?1:0):0);at(p+"flame","opacity",S.fire?1:0);
-  if(on)S.ang=(S.ang+dt*S.rpm*0.6)%360;at(p+"blades","transform",`rotate(${S.ang.toFixed(1)} 235 432)`);
-  const pf=v=>(v>=0?"+":"")+v.toFixed(2);
-  ["pv1","pv2","pv3","pv4"].forEach((k,i)=>txt(p+k,on?pf(S.p[i]):"0.00"));txt(p+"mano",on?S.tesp.toFixed(2):"0.00");
-  txt(p+"tstatTxt",String(V.set));at(p+"tstatLamp","fill",S.calling?(S.mode==="cool"?"var(--cold)":"#e0662a"):"var(--lamp-off)");
-  const Tatt=V.out>=70?V.out+25:V.out+5;txt(p+"atticTxt",`${f0(Tatt)}°F`);txt(p+"outTxt",`${V.out}°F, dew ${Math.min(V.dew,V.out)}°F`);
-  const wbR=PSY.wb(S.Tret,S.Wret),wbS=PSY.wb(S.Tsup,S.Wsup);
-  txt(p+"r1",`RET ${S.Tret.toFixed(1)}°F ${wbR.toFixed(1)}WB ${f0(PSY.rh(S.Tret,S.Wret)*100)}%`);
-  txt(p+"r2",on?`SUP ${S.Tsup.toFixed(1)}°F ${wbS.toFixed(1)}WB  Δ${(S.Tsup-S.Tret>=0?"+":"")+(S.Tsup-S.Tret).toFixed(1)}`:"SUP --");
-  txt(p+"r3",on?`${f0(S.q)} CFM`+(S.comp?` ${f0(S.q/3)}/ton`:"")+(S.motor==="ecm"&&S.tgt?` tgt ${f0(S.tgt)}`:""):"BLOWER OFF");
-  txt(p+"r4",S.comp?`SENS ${(S.sens/1000).toFixed(1)}k LAT ${(S.lat/1000).toFixed(1)}k`:S.fire?`HEAT ${(S.heatOut/1000).toFixed(1)}k Btu/h`:"");
-  txt(p+"r5",on?`${f0(S.rpm)} rpm ${f0(S.watts)} W ${S.motor.toUpperCase()}`:"");
-  txt(p+"r6",S.comp&&S.Te!=null?`COIL ${f0(S.Te)}°F${S.ice>0.05?" ICE "+f0(S.ice*100)+"%":""}`:S.fire?`RISE ${f0(S.Tsup-S.Tret)}°F (35-65)`:"");
-  // fan chart
-  const s0=AFAN.s0*(F.wheelDirty?0.62:1),r=Math.max(S.r,0.01),pts=[];
-  for(let q=0;q<=2000;q+=50){const sp=r*r*s0-AFAN.b*q*q;if(sp<0)break;pts.push(`${fcX(q).toFixed(1)},${fcY(Math.min(1.4,sp)).toFixed(1)}`)}
-  at(p+"fanCurve","points",on?pts.join(" "):"");
-  const sp=[];for(let q=0;q<=2000;q+=50){const s=S.K*q*q;if(s>1.4)break;sp.push(`${fcX(q).toFixed(1)},${fcY(s).toFixed(1)}`)}at(p+"sysCurve","points",sp.join(" "));
-  at(p+"opPt","cx",fcX(on?S.q:0).toFixed(1));at(p+"opPt","cy",fcY(on?Math.min(1.4,S.tesp):0).toFixed(1));at(p+"opPt","opacity",on?1:0);
-  txt(p+"opTxt",on?`${f0(S.q)} CFM at ${S.tesp.toFixed(2)}"`:"blower off");
-  // psych chart
-  const pt=(id,T,W)=>{at(p+id,"cx",pcX(clamp(T,PC.tmin,PC.tmax)).toFixed(1));at(p+id,"cy",pcY(clamp(W,0,PC.wmax)).toFixed(1))};
-  pt("pRet",S.Tret,S.Wret);pt("pSup",S.Tsup,S.Wsup);pt("pOut",V.out,PSY.Ws(Math.min(V.dew,V.out)));
-  at(p+"pSup","opacity",on?1:0);at(p+"pLine","opacity",on?1:0);
-  at(p+"pLine","x1",pcX(S.Tret).toFixed(1));at(p+"pLine","y1",pcY(S.Wret).toFixed(1));at(p+"pLine","x2",pcX(clamp(S.Tsup,PC.tmin,PC.tmax)).toFixed(1));at(p+"pLine","y2",pcY(S.Wsup).toFixed(1));
-  const ad=S.comp&&S.Te!=null;at(p+"pAdp","opacity",ad&&on?1:0);if(ad){at(p+"pAdp","x1",pcX(S.Tsup).toFixed(1));at(p+"pAdp","y1",pcY(S.Wsup).toFixed(1));at(p+"pAdp","x2",pcX(clamp(S.adp,PC.tmin,PC.tmax)).toFixed(1));at(p+"pAdp","y2",pcY(PSY.Ws(S.adp)).toFixed(1))}
-  const tp=(id,T,W,dx)=>{at(p+id,"x",(pcX(clamp(T,PC.tmin,PC.tmax))+dx).toFixed(1));at(p+id,"y",(pcY(clamp(W,0,PC.wmax))-6).toFixed(1))};
-  tp("pRetT",S.Tret,S.Wret,6);txt(p+"pRetT",`return ${f0(S.Wret*7000)} gr`);at(p+"pSupT","x",(pcX(clamp(S.Tsup,PC.tmin,PC.tmax))-(S.fire?60:62)).toFixed(1));at(p+"pSupT","y",(pcY(clamp(S.Wsup,0,PC.wmax))+(S.fire?16:-6)).toFixed(1));txt(p+"pSupT",on?`supply ${f0(S.Wsup*7000)} gr`:"");
-  tp("pOutT",V.out,PSY.Ws(Math.min(V.dew,V.out)),5);
-  document.querySelectorAll("#svg .lbl,#svg .lblS").forEach(e=>e.style.opacity=S.labels===false?0:1);
- },
- boom(){return{t:"",b:"",wreck:0}}};
-AIR.lampOn=S=>({call:S.calling,fan:S.blowerOn,cool:S.comp,heat:S.fire,ice:S.ice>0.05,hs:S.blowerOn&&S.tesp>0.5,lim:S.lim});
-AIR.PSY=PSY;
+  {g:"Thermostat",q:1,label:"Mode",opts:[["cool","cool"],["heat","heat"],["off","off"]],get:S=>S.mode,set(sim,v){const S=sim.S,V=sim.V;S.mode=v;if(!(sim.call&&!sim.call.done)){if(v==="heat"&&V.out>60){V.out=25;V.set=70;S.T=S.T.map(()=>68);S.W=AFM.air.W(68,.3)}if(v==="cool"&&V.out<70){V.out=95;V.set=75;S.T=S.T.map(()=>76.5);S.W=AFM.air.W(76,.48)}if(sim===cur)renderControls()}log(sim,`Thermostat set to ${v}.${v==="heat"&&V.out===25?" It is 25\u00b0F outside now.":""}`)}},
+  {g:"Thermostat",q:1,l:S=>`Fan: ${S.fan}`,on:S=>S.fan==="on",act(sim){const S=sim.S;S.fan=S.fan==="on"?"auto":"on";log(sim,S.fan==="on"?"Fan switch on: the blower runs all the time.":"Fan switch on auto: the blower follows the equipment.")}},
+  {g:"Tools",q:1,label:"Red hose (+)",opts:AFM.house.PORT,get:S=>S.red,set(sim,v){sim.S.tool="mano";sim.put("red",v)}},
+  {g:"Tools",q:1,label:"Blue hose (\u2212)",opts:AFM.house.PORT,get:S=>S.blue,set(sim,v){sim.S.tool="mano";sim.put("blue",v)}},
+  {g:"Tools",q:1,label:"Flow hood",opts:AFM.house.HOOD,get:S=>S.hood,set(sim,v){sim.S.tool="hood";sim.put("hood",v)}},
+  {g:"Tools",q:1,label:"Thermo-hygrometer 1",opts:AFM.house.SPOT,get:S=>S.pa,set(sim,v){sim.S.tool="temp";sim.put("pa",v)}},
+  {g:"Tools",q:1,label:"Thermo-hygrometer 2",opts:AFM.house.SPOT,get:S=>S.pb,set(sim,v){sim.S.tool="temp";sim.put("pb",v)}},
+  {g:"Bedroom doors",q:1,l:S=>`Bedroom 1: ${S.door[0]?"open":"shut"}`,on:S=>!S.door[0],act(sim){sim.go("door:0")}},
+  {g:"Bedroom doors",q:1,l:S=>`Bedroom 2: ${S.door[1]?"open":"shut"}`,on:S=>!S.door[1],act(sim){sim.go("door:1")}},
+  {g:"Equipment",label:"Blower motor",opts:[["psc","PSC (four speeds)"],["ecm","constant airflow (ECM)"]],get:S=>S.motor,set(sim,v){if(sim.call&&!sim.call.done){log(sim,"Finish the service call before you swap the motor.","w");return}sim.motor(v);log(sim,v==="ecm"?"Constant-airflow motor: it speeds up until it gets the airflow it is set for.":"PSC motor: one steady speed for each wire.")}},
+  {g:"Equipment",label:"Filter thickness",opts:[["1","1 in."],["4","4 in. media filter"]],get:S=>S.deep?"4":"1",set(sim,v){sim.S.deep=v==="4";log(sim,sim.S.deep?"4 in. media filter: deep folds, about four times the paper, less than half the pressure drop.":"1 in. pleated filter.")}},
+  {g:"Drawing",label:"Duct color",opts:[["","none: arrows show the temperature"],["p","pressure: blue pulls, orange pushes"]],get:S=>S.view||"",set(sim,v){sim.S.view=v}},
+  {g:"Drawing",l:S=>`Names: ${S.labels===false?"off":"on"}`,on:S=>S.labels!==false,act(sim){sim.S.labels=sim.S.labels===false}}],
+ actions:[{id:"thaw",q:1,l:"Thaw the coil (cooling off, fan on)",show:S=>S.ice>.05&&!(S.mode==="off"&&S.fan==="on"),act(sim){sim.S.mode="off";sim.S.fan="on";log(sim,"Cooling off, fan on. The ice melts into the drain pan. It takes about an hour.","w");syncSwitches()}},
+  {id:"away",l:"Put all the tools away",show:S=>S.red!=="open"||S.blue!=="open"||!!S.hood||!!S.pa||!!S.pb,act(sim){Object.assign(sim.S,{red:"open",blue:"open",hand:"red",hood:"",pa:"",pb:"",hp:"pa"});log(sim,"Tools packed up. Put the plugs back in the test holes.");syncSwitches()}}],
+ resets(){return []},
+ reads(S){const V=this.V,r=(S.rh||0)*100;
+  if(this.mystery)return [["Thermostat",`${V.set}\u00b0F<small>set, ${(S.hall??S.T[0]).toFixed(0)} now</small>`],["Outdoors",`${Math.round(V.out)}\u00b0F`],["Humidity inside",`${Math.round(r)}%`],["Equipment",this.stText(S)]];
+  const on=S.blow&&S.q>60,lo=Math.min(...S.T),hi=Math.max(...S.T),cool=S.mode!=="heat";
+  return [["External static",on?afu(S.s.toFixed(2),"in. w.c."):"\u2014"],["Airflow",on?afu(af0(S.q),"CFM"):"\u2014"],cool?["For each ton",on&&S.comp?afu(af0(S.q/AFM.TONS),"CFM"):"\u2014"]:["Temperature rise",on&&S.fire&&S.heatT>60?`${(S.Tsup-S.Tret).toFixed(0)}\u00b0F`:"\u2014"],["Blower",on?`${af0(S.watts)} W`:"off"],
+   ["Return, supply",on?`${S.Tret.toFixed(0)}, ${S.Tsup.toFixed(0)}\u00b0F`:"\u2014"],["Registers",on?afu(af0(S.fl.reduce((a,b)=>a+b,0)),"CFM"):"\u2014"],["Rooms",`${lo.toFixed(0)} to ${hi.toFixed(0)}\u00b0F`],["Humidity",`${Math.round(r)}%`]]},
+ stText(S){return S.lim?"burners off, blower on":S.comp?"cooling":S.fire?S.blow?"heating":"burners lit":S.blow?"blower only":S.call?"starting":S.mode==="off"?"off":"resting"},
+ status(S){if(!this.mystery)return AFM.house.say(S,this.F,this.V);const w={cool:"Cooling.",heat:"Heating.",off:"The thermostat is off."}[S.mode],x=[];
+  x.push(S.comp?"It cools, and the blower runs.":S.fire?S.blow?"The burners are lit and the blower runs.":"The burners are lit. The blower starts in a moment.":S.blow?S.lim?"The burners have gone out and the blower keeps running.":"Only the blower runs.":S.mode==="off"?w:"It rests.");
+  if(S.ice>.12)x.push("There is frost on the big refrigerant line.");if(![S.m.D,S.m.P,S.m.H,S.m.A].some(o=>o&&Object.keys(o).length))x.push("Start by measuring: static pressure or the flow hood.");return x.join(" ")},
+ lampOn:S=>({call:S.call,fan:S.blow,cool:S.comp,heat:S.fire,ice:S.ice>.12,lim:S.lim}),
+ cmp:{t:10800,keep:["mode","motor","deep","door","fan"],pick:S=>S.comp?S.runT>400?.9:.3:S.fire?S.heatT>150?.9:.3:.05},
+ checks:[
+  ["tesp","Static pressure across the furnace: P2 to P3",()=>"",2],["fd","Across the filter: P1 to P2",()=>"",2],["cd","Across the coil: P3 to P4",()=>"",2],["rd","Return duct: P1 against the room",()=>"",2],["sd","Supply ducts: P4 against the room",()=>"",2],
+  ["hood","Flow hood on all four registers",()=>"",2],["grt","Return air at the grille and at the furnace",()=>"",2],["split","Return air at the furnace and supply air after the coil",()=>"",2],["dr","Under a shut bedroom door, against the hall",()=>"",2],
+  ["fl","Slide the filter out",(S,F,V)=>F.filterDirty?`MERV ${V.merv}, covered with grey felt and bent toward the blower. No light gets through.`:F.hiMerv?"Clean and new. The frame says 16 \u00d7 25 \u00d7 1, MERV 16.":`Clean. The frame says 16 \u00d7 25 \u00d7 ${S.deep?4:1}, MERV ${V.merv}.`],
+  ["gr","Open the return grille and look up",(S,F)=>F.grille2?"A second filter sits in the grille, black with dust.":"Nothing in there but a clean duct."],
+  ["rs","Measure the return duct",(S,F,V)=>{const d=F.smallRet?14:V.ret,v=AFM.vel(1200,d);return `${F.smallRet?"One 14 in. flex duct":`${d} in. round metal`} for 3 tons. ${af0(1200)} CFM would move through it at ${af0(v)} feet a minute${v>710?", and a return should stay under 700.":", which is fine for a return."}`}],
+  ["wh","Take the blower door off and look at the wheel",(S,F)=>F.wheelDirty?"The blades are packed. You can't see the scoop in them any more.":"Clean. Every blade has its scoop."],
+  ["cp","Test the blower motor's capacitor",(S,F)=>S.motor==="ecm"?["This motor has no run capacitor.",0]:F.capWeak?"The label says 10 \u00b5F. It measures 6.1.":"The label says 10 \u00b5F. It measures 9.8."],
+  ["sp","Control board: which speed is it set to?",(S,F,V)=>S.motor==="ecm"?`The switches are set for ${af0(F.ecmSet?800:V.cpt*3)} CFM. The outdoor unit is ${AFM.TONS} tons.`:F.wrongTap?"The motor's low speed wire is on the terminal for both cooling and heating. The high and medium wires are parked.":`Cooling uses the ${AFN.sp[V.tap]} speed, heating the ${AFN.sp[V.htap]} speed.`],
+  ["cl","Open the coil box and look at the coil from below",(S,F)=>S.ice>.35?["A block of ice. Thaw it first.",0]:F.coilDirty?"A mat of dust and hair covers the side where the air goes in.":S.comp?"Clean fins, and water runs down them into the pan.":"Clean fins."],
+  ["rg","Walk through the rooms: registers, grilles, doors",(S,F)=>`${F.closedRegs?"In both bedrooms the lever on the register is pushed shut.":"All four registers are open."} ${F.noPath?"Cardboard is taped over the transfer grilles above the bedroom doors.":"The transfer grilles above the bedroom doors are clear."}`,1],
+  ["at","Go up in the attic and follow the ducts",(S,F)=>F.crushed?"A box of Christmas decorations sits on the flex duct to Bedroom 2 and has pressed it flat.":F.disc?`The pipe to Bedroom 1 has come off its boot.${S.blow?" It blows across the insulation.":""}`:F.supplyLeak?`Two seams of the supply trunk are open, and the tape hangs down.${S.blow?" You feel the air blowing out from three feet away.":""}`:F.returnLeak?`A joint in the return duct has a gap as wide as a hand.${S.blow?" It pulls a tissue in.":""}`:"All the ducts are connected, sealed and wrapped. The flex is pulled tight."],
+  ["gg","Gauges and a pipe thermometer at the outdoor unit",(S,F)=>!S.comp||S.runT<240?["The compressor has to run for a few minutes first.",0]:F.lowCharge?`The refrigerant boils at ${Math.round(S.Te)}\u00b0F, and the big line is ${Math.round(28+(S.Tret-75)*.6)} degrees warmer than that. The coil is starved: low on refrigerant.`:`The refrigerant boils at ${Math.round(S.Te)}\u00b0F, superheat 10, subcooling 10. The charge is right.`]],
+ prove:{filterDirty:[["fd","fl"]],hiMerv:[["fd","fl"]],grille2:[["rd","gr"]],smallRet:[["rd","rs"]],coilDirty:[["cd","cl"]],wheelDirty:[["tesp","wh"]],capWeak:[["tesp","cp"]],wrongTap:[["tesp","sp"]],ecmSet:[["tesp","sp"]],crushed:[["hood","at"]],disc:[["hood","at"]],closedRegs:[["hood","rg"],["sd","rg"]],noPath:[["dr","rg"]],supplyLeak:[["hood","at"]],returnLeak:[["grt","at"]],lowCharge:[["tesp","gg"],["hood","gg"]]},
+ step(dt){const S=this.S;if(S.pre){delete S.nf;this.prep();if(S.pre){this.live(S,this.F,S.pre);delete S.pre}}
+  AFM.house.step(S,this.F,this.V,dt,(t,c,how)=>{if(this.mystery&&how){if(how==="m"||how==="rh")return;if(how==="ice")t="Frost shows on the big refrigerant line.";if(how==="lim")t="The burners go out. The blower keeps running."}log(this,t,c)});
+  if(afMain(this))this.measure()},
+ /* the air side as it is set now. A reading that was taken at another setting is out of date */
+ mkey(){const S=this.S,V=this.V;if(S.blow)S.sk=AFM.house.speed(S,this.F,V)||String(Math.round(AFM.house.target(S,this.F,V)));return [S.sk,S.motor,S.deep,S.door.join(""),V.d0,V.d1,V.d2,V.d3,V.ret,V.merv,Math.round(S.ice*6),this.faults.filter(f=>this.F[f[0]]).map(f=>f[0]).join()].join("|")},
+ /* the test sheet fills itself with whatever the tools read, once they have been in place for a moment and the blower is up to speed */
+ measure(){const S=this.S,H=AFM.house,m=S.m;if(S.t-(S.mvT||0)<2||!S.blow||S.runT<20)return;const k=this.mkey(),pt=x=>/^p\d$/.test(x),r=S.red,b=S.blue,v=H.mano(S),D=m.D||(m.D={}),P=m.P||(m.P={}),W=m.H||(m.H={}),A=m.A||(m.A={}),ok=x=>x&&x.k===k,did=(id,x,u)=>{if(x!=null)fwDid(this,id,u(x))},wc=x=>`${Math.abs(x).toFixed(2)} in. w.c.`;
+  if(pt(r)&&pt(b)&&r!==b)D[r+b]={v,k};else if(b==="open"&&r!=="open")P[r]={v,k};else if(r==="open"&&b!=="open")P[b]={v:-v,k};
+  const g=(x,y)=>ok(D[x+y])?D[x+y].v:ok(D[y+x])?-D[y+x].v:ok(P[x])&&ok(P[y])?P[x].v-P[y].v:null,o=x=>ok(P[x])?P[x].v:null;
+  did("tesp",g("p3","p2"),wc);did("fd",g("p1","p2"),wc);did("cd",g("p3","p4"),wc);did("rd",o("p1"),wc);did("sd",o("p4"),wc);
+  [0,1].forEach(i=>{if(!S.door[i])did("dr",o("d"+(i+1)),x=>`${Math.abs(x*AFM.PA).toFixed(1)} Pa`)});
+  if(S.hood)W[S.hood]={v:H.hood(S),k};const h=[0,1,2,3].map(i=>W["r"+i]);if(h.every(ok))did("hood",h.reduce((a,x)=>a+x.v,0),x=>`${af0(x)} CFM together`);
+  /* air: a probe's reading counts while the equipment runs steadily */
+  const on=S.comp&&S.runT>240?"c":S.fire&&S.heatT>150?"h":S.fan==="on"&&!S.comp&&!S.fire?"f":"",kt=k+S.mode;if(!on)return;
+  ["pa","pb"].forEach(q=>{const x=S[q];if(x){const [t,w]=H.spot(S,this.V,x);A[x]={t,w,k:kt,on}}});const both=(x,y)=>A[x]&&A[y]&&A[x].k===kt&&A[y].k===kt?A[y].t-A[x].t:null;
+  did("grt",both("grl","ret"),x=>`${Math.abs(x).toFixed(1)}\u00b0F apart`);if(on!=="f")did("split",both("ret","sup"),x=>`${Math.abs(x).toFixed(1)}\u00b0F`)},
+ draw(dt){const S=this.S,F=afSeen(this),V=this.V,p=this.p;S.ang=((S.ang||0)+(dt||0)*Math.min(900,S.q*.7))%360;HA.set(p,AFA.look(S,F,V,{pres:S.view==="p"&&!this.mystery,ang:S.ang}));AFA.move(p,AFA.air2(S,F,V),dt||0,S.off||(S.off={}))},
+ boom(){return {t:"",b:"",wreck:0}},
+ parts:{
+  rgrille:{n:"Return grille",s:"Where the house's air goes back to the furnace.",w:"One big grille in the hall ceiling. All 1,200 CFM go through it.",y:"Every room has to get its air back to this grille: through open doors, or through a transfer grille when a door is shut.",
+   f:"Whistles or rattles when it is too small. Look behind it: somebody may have put a second filter up there years ago and forgotten it.",src:["nci4"],faults:["grille2"]},
+  rduct:{n:"Return duct",s:"Pulls the air back to the furnace.",w:"Here 18 in. round, across the attic and down beside the furnace. The air in it is below room pressure all the way.",y:"P1 tells how hard the blower has to pull: up to about 0.1 in. w.c. is fine. Keep the air under 700 feet a minute.",
+   f:"Too small: P1 climbs and it hisses. A gap in the attic: it pulls in 120\u00b0F air, so the air at the furnace is warmer than the air at the grille.",src:["manD","nci4","temd"],faults:["smallRet","returnLeak"]},
+  filt:{n:"Filter",s:"Keeps dust out of the blower and the coil.",w:"16 \u00d7 25 \u00d7 1 in., in a rack on the side of the furnace. The MERV number says how fine it filters.",y:"P1 to P2 is the filter's pressure drop. About 0.1 in. w.c. (20% of the furnace's rating) is what the budget allows. A clean 1 in. MERV 13 takes 0.15 to 0.30.",
+   f:"Loaded with dust it can take more than the rest of the system together. A 4 in. filter has more paper and takes less than half as much.",src:["mqdrop","nci4"],faults:["filterDirty","hiMerv"]},
+  blow:{n:"Blower",s:"Moves all the air.",w:"A squirrel-cage wheel on a motor. A PSC motor runs at one steady speed for each of its wires. A constant-airflow motor (ECM) speeds up until it gets the CFM it was set for.",
+   y:"The maker's table gives the CFM for each speed and each static pressure. PSC: more static, less air, fewer watts. Constant airflow: more static, the same air, more watts, up to its limit.",
+   f:"Little air at low static means the blower is the problem: a packed wheel, a weak capacitor, the wrong speed. Little air at high static means something is in its way.",src:["gks","fanlaw","ecm"],faults:["wheelDirty","capWeak","wrongTap","ecmSet"]},
+  furn:{n:"Furnace",s:"70,000 Btu/h in, 64,400 out.",w:"The blower pushes the air up between the hot steel cells of the heat exchanger. The maker rates it for 0.5 in. w.c. of external static pressure.",
+   y:"Heating is a second way to find the airflow: CFM = Btu/h out \u00f7 (1.08 \u00d7 temperature rise). This furnace has to stay between 35 and 65\u00b0F of rise.",
+   f:"Too little air: the rise goes over the plate, and in the end the high limit opens. The burners go out, the blower cools the furnace, and it all starts again.",src:["gks","gmh","heq"],faults:[]},
+  ecoil:{n:"Cooling coil",s:"Cools and dries the air.",w:"Two slabs of fins and copper tubes in an A, in a box on top of the furnace. The air comes in from below. Water drips into the pan.",
+   y:"P3 to P4 is its pressure drop: about 0.2 in. w.c. when it is clean and wet. It belongs to the external static, because the furnace maker didn't count it.",
+   f:"Dust collects on the underside, where nobody looks. With too little air, or too little refrigerant, the coil falls below 32\u00b0F and turns into a block of ice.",src:["mqdrop","nci4","lowair","ev32"],faults:["coilDirty"]},
+  lines:{n:"Refrigerant lines",s:"To and from the unit outdoors.",w:"The big line with the black foam brings cold gas back to the compressor. The thin bare one brings liquid to the coil.",
+   y:"Not part of the air side, but the big line tells you about it: in cooling it should be cold and sweaty.",f:"Frost on the big line means that the coil is below 32\u00b0F. Too little air is the first suspect, a low charge the second. Put gauges on only after the airflow is right.",src:["lowair","ev32"],faults:["lowCharge"]},
+  plen:{n:"Supply plenum",s:"The box on top of the coil.",w:"Sheet metal, with the trunk leaving from its side.",y:"P4 is here: the pressure that is left to push the air through the supply ducts. About 0.1 in. w.c. is normal.",f:"High: something in the ducts or at the registers is shut. Low: a big leak, or little air to begin with.",src:["nci4","nci"],faults:[]},
+  trunk:{n:"Supply trunk",s:"Carries the cold or hot air across the attic.",w:"Wrapped sheet metal. It gets smaller after the big rooms, so the air keeps its speed.",y:"Each branch takes the air that comes easily. The rooms at the end get what is left, unless somebody balances it.",
+   f:"Open seams blow the air you paid for into the attic. Static pressure looks good, the maker's table looks good, and the registers together give much less.",src:["manD","temd"],faults:["supplyLeak"]},
+  damp:{n:"Balancing damper",s:"A plate that holds one branch back.",w:"The handle outside stands the way the blade stands inside: along the pipe is open, across it is shut. A wing nut locks it.",
+   y:"Close it a little on the rooms that get too much, and the air goes to the others. The first 20 degrees do little. Most of it happens between 30 and 60.",f:"Closing dampers adds static pressure. Measure it again when you are done.",src:["bal"],faults:["disc"]},
+  flex:{n:"Flex duct",s:"The long run to Bedroom 2.",w:"A wire spiral with plastic skin and insulation. Quick to install, and easy to install badly.",y:"Pulled tight and held up every few feet it works. It still takes more pressure than smooth metal, and this is the longest run.",
+   f:"Pressed flat, kinked or left loose it can cut a room's air to a fraction. The rest of the house barely notices.",src:["temd","manD"],faults:["crushed"]},
+  reg:{n:"Supply register",s:"Lets the air into the room.",w:"A grille with a lever and a small damper behind it.",y:"The flow hood goes over it. Compare what you read with what the room was designed for: living room 420, kitchen 260, Bedroom 1 280, Bedroom 2 240 CFM.",
+   f:"Shutting registers doesn't save money with one central system. The static pressure goes up, the open rooms get loud, and the shut rooms drift away from the rest.",src:["bal"],faults:["closedRegs"]},
+  door:{n:"Bedroom door",s:"Shut, it cuts the room off from the return.",w:"Tap it to shut or open it. A gap of an inch under it passes about 60 CFM.",y:"The register pushes 240 to 280 CFM into the room. When the door is shut that air needs another way out.",
+   f:"With no way out the room blows up like a balloon and the rest of the house goes below outdoor pressure. Less air gets in, and outdoor air is pulled in through the walls.",src:["ucut","xfer"],faults:[]},
+  xfer:{n:"Transfer grille",s:"Lets a shut bedroom's air back to the hall.",w:"An opening above the door with a grille on each side. It needs 1 square inch of free area for each CFM.",y:"With it, a shut room stays within 3 pascals of the hall. Measure it with a hose under the door.",
+   f:"People cover them because of light and noise. Then the pressure in the room rises to 10 pascals and more, and a fifth of the air stays out.",src:["xfer"],faults:["noPath"]},
+  mano:{n:"Manometer",s:"Shows the difference between two pressures.",w:"The red hose is plus, the blue hose is minus. The display shows red minus blue. 1 in. w.c. is 249 pascals.",
+   y:"Red on P3, blue on P2: total external static pressure. Blue on P2 and red open to the room: what the return side takes. Red on P3 and blue on P4: the coil.",
+   f:"The supply hose goes between the furnace and the coil, as the furnace maker shows it. Some guides put it after the coil: then the coil's drop is missing, and the furnace looks better than it is.",src:["gmh","gks","mqtesp","nci"],faults:[]},
+  hood:{n:"Flow hood",s:"Reads the CFM of one register.",w:"A cloth funnel over the register and a meter at its narrow end.",y:"Hood all four and add them up. Then compare with the maker's table: what is missing got lost in the attic.",f:"It has to cover the whole register and sit tight. A leak at its edge reads low.",src:["bal"],faults:[]},
+  thermo:{n:"Thermo-hygrometers",s:"Two probes for temperature and moisture.",w:"Each shows the temperature, the wet-bulb temperature (WB) and the relative humidity (RH).",y:"One at the furnace's return and one after the coil: the difference is the split, about 17 to 22\u00b0F in cooling, less in humid air. In heating it is the temperature rise.",
+   f:"A probe that can see the hot heat exchanger or the cold coil reads wrong. Move it around a corner.",src:["split","heq","psylib"],faults:[]},
+  tstat:{n:"Thermostat",s:"Feels the hall, not the bedrooms.",w:"It turns the equipment on at three quarters of a degree above or below the setting.",y:"With the bedroom doors shut it knows nothing about them. A room can be miserable while the thermostat is satisfied.",f:"",src:[],faults:[]},
+  attic:{n:"Attic",s:"120\u00b0F on a hot afternoon.",w:"This house runs the attic 25 degrees above outdoors in the sun. Real attics differ with the roof, the vents and the insulation.",y:"Every duct up here gains heat through its wrap, and the longest run gains the most.",f:"Look here first when one room is wrong: boxes on flex duct, pipes that came off, open seams.",src:[],faults:[]},
+  rooms:{n:"Rooms",s:"Each was designed for a certain airflow.",w:"The design CFM comes from each room's heat gain and adds up to 1,200 for 3 tons.",y:"A room that gets too little air ends up warmer in summer and colder in winter than the hall.",f:"",src:["mqcpt","cptEV"],faults:[]}}};
+AIR.svg=(()=>{const V=Object.assign({},AFM.V0),S=AFM.house.init(V),L=AFA.look(S,{},V);return AFA.defs()+AFA.house("a_",L)+AFA.kit("a_",L)})();
