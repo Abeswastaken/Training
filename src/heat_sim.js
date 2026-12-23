@@ -264,7 +264,7 @@ HM.oil={
 /* ---------- hydronic air handler: boiler, zone valve, circulator, hot water coil ----------
  The coil follows First Co's table for the HWC1520 (66.3 MBH at 3 GPM, 180°F water, 1200 CFM of 70°F air; 74.3 at 5 GPM; 42.2 at 140°F).
  Blower on when the coil water reaches 130°F, off 30 s after the call: ADP B Series manual. */
-HM.AHU={input:100000,eff:.84,relief:30,zv:30,off:30};
+HM.AHU={input:100000,eff:.84,relief:30,zv:30,off:30,top:4};
 /* counterflow coil: heat from gpm, cfm, water in, air in. ua 1 = clean */
 HM.coilQ=(gpm,cfm,ewt,eat,ua=1)=>{if(gpm<=.01||cfm<=1)return 0;const Ca=1.08*cfm,Cw=500*gpm,mn=Math.min(Ca,Cw),r=mn/Math.max(Ca,Cw),n=.82*1296/mn*Math.pow(gpm/3,.1)*Math.pow(cfm/1200,.5)*ua,x=Math.exp(-n*(1-r));return (Math.abs(1-r)<1e-6?n/(1+n):(1-x)/(1-r*x))*mn*(ewt-eat)};
 HM.ahu={
@@ -277,13 +277,16 @@ HM.ahu={
   const was=S.zv>=.95;S.zv=F.zvStuck?1:S.calling&&!F.zvMotor?Math.min(1,S.zv+dt/O.zv):Math.max(0,S.zv-dt/8);const open=Math.max(S.zv,S.manual?1:0);
   if(S.manual&&S.calling&&!F.zvMotor&&S.zv>.3){S.manual=false;say("The motor has taken over, and the lever drops back to auto.")}
   S.es=S.zv>=.95&&!F.endSw;if(S.zv>=.95&&!was&&S.calling)say(S.es?"Zone valve all the way open. Its end switch closes: circulator and boiler get the call.":"Zone valve all the way open.");
-  S.pump=S.es&&!F.circ&&!F.freeze;
+  S.pump=S.es&&!F.circ&&!F.freeze&&!S.svc;
   // boiler: the aquastat fires it 15 degrees under its setting and stops it at the setting
   const call=S.es&&!F.boiler;S.fire=call&&(S.fire?S.Tb<V.bset:S.Tb<=V.bset-15);S.vh+=((S.fire?1:0)-S.vh)*Math.min(1,dt/(S.fire?20:60));
   // air that collects at the coil, the high point
-  if(F.air&&!S.airDone){S.airDone=true;S.air=1}if(!F.air)S.airDone=false;if(F.lowP&&S.pump)S.air=Math.min(1,S.air+dt/240);
+  if(F.air&&!S.airDone){S.airDone=true;S.air=1}if(!F.air)S.airDone=false;
+  // what is left of the pressure at the coil: 0.433 psi less for every foot it is above the boiler's gauge (lessons set lift, fill, vent and svc)
+  const hi=S.hi=S.psi-.433*(V.lift||0);if((F.lowP||V.lift&&hi<HM.AHU.top)&&S.pump)S.air=Math.min(1,S.air+dt/240);
+  S.spray=false;if(S.vent){if(hi<=0)S.air=Math.min(1,S.air+dt/20);else if(S.air>.02)S.air=S.pump?Math.max(Math.min(S.air,.5),S.air-dt/60):Math.max(0,S.air-dt/30);else S.spray=true}
   // pressure: 12 psi cold. Water grows as it heats; with a dead expansion tank there is nowhere to put it
-  let P=(F.freeze?2:F.lowP?1.5:12)+Math.max(0,S.Tb-80)*(F.wlog?.22:.03)+(S.pump?1.5:0);if(P>=O.relief){if(!S.relief&&!S.said.rel){S.said.rel=1;say(`Boiler pressure at ${O.relief} psi. The relief valve opens and dumps hot water on the floor.`,"b")}S.relief=true;P=O.relief}else if(P<26){S.relief=false;S.said.rel=0}
+  let P=(F.freeze?2:F.lowP?1.5:V.fill??12)+Math.max(0,S.Tb-80)*(F.wlog?.22:.03)+(S.pump?1.5:0);if(P>=O.relief){if(!S.relief&&!S.said.rel){S.said.rel=1;say(`Boiler pressure at ${O.relief} psi. The relief valve opens and dumps hot water on the floor.`,"b")}S.relief=true;P=O.relief}else if(P<26){S.relief=false;S.said.rel=0}
   S.psi+=(P-S.psi)*Math.min(1,dt/4);S.puddle=S.relief||F.freeze&&S.calling?1:Math.max(0,S.puddle-dt/1800);
   // water through the coil
   const gpm=S.gpm=S.pump?V.gpm*Math.min(1,open*1.1)*(1-.95*S.air)*(F.strainer?.35:1):0,cfm=S.cfm=S.blowerOn?V.cfm*(F.afilter?.5:1)*(F.bcap?.45:1)*(F.coilDirty?.65:1):0;

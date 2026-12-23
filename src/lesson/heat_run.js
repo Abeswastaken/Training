@@ -12,10 +12,12 @@ HL.neg=(x,d=2)=>(x>=.5*10**-d?"\u2212":"")+Math.abs(x).toFixed(d);
 HL.DEF={furn:{set:70,out:30,cfm:1200,man:3.5,inlet:7,lim:165,boff:120},oil:{set:70,out:30,pump:140,air:50,drs:.04,cfm:1250,lim:200},ahu:{set:70,out:25,bset:180,gpm:4,cfm:1200,fdon:130}};
 /* what the board sees (in) and what it switches on (out), in the order of a normal start */
 HL.ROW={furn:[["call","Call for heat","in"],["ind","Inducer","out"],["ps","Pressure switch","in"],["ign","Igniter","out"],["gv","Gas valve","out"],["fl","Flame signal","in"],["bl","Blower","out"],["lim","Limit switches","in"]],
- oil:[["call","Call for heat","in"],["mot","Motor: fan and pump","out"],["ign","Spark","out"],["ov","Oil valve","out"],["fl","Cad cell sees light","in"]]};
+ oil:[["call","Call for heat","in"],["mot","Motor: fan and pump","out"],["ign","Spark","out"],["ov","Oil valve","out"],["fl","Cad cell sees light","in"]],
+ ahu:[["call","Call for heat","in"],["zv","Zone valve motor","out"],["es","End switch","in"],["circ","Circulator","out"],["burn","Boiler burner","out"],["hot","Coil water hot","in"],["bl","Blower","out"]]};
 /* the equipment a lesson is about, for drawings that are laid out before there is a machine */
 HL.kind="furn";
-HL.sig={furn:S=>({call:S.calling,ind:S.ind,ps:S.psC,ign:S.ign,gv:S.gvOn,fl:S.uA>=.5,bl:!!S.want,lim:!S.limOpen&&!S.rollOpen}),oil:S=>({call:S.calling,mot:S.mot,ign:S.ign,ov:S.valve,fl:S.cadR<HM.OIL.cad})};
+HL.sig={furn:S=>({call:S.calling,ind:S.ind,ps:S.psC,ign:S.ign,gv:S.gvOn,fl:S.uA>=.5,bl:!!S.want,lim:!S.limOpen&&!S.rollOpen}),oil:S=>({call:S.calling,mot:S.mot,ign:S.ign,ov:S.valve,fl:S.cadR<HM.OIL.cad}),
+ ahu:S=>({call:S.calling,zv:S.calling,es:S.es,circ:S.es&&!S.svc,burn:S.fire,hot:!!S.sens,bl:!!S.want})};
 HL.new=(kind,o={})=>{const m={kind,V:{...HL.DEF[kind],...o.V},F:{...o.F},t:0,log:[],trk:{},boom:null};m.S=HM[kind].init(m.V,o.type);Object.assign(m.S,o.s);HL.mark(m);if(o.warm){HL.step(m,o.warm);const z=m.t;m.t=0;for(const k in m.trk)m.trk[k]=m.trk[k].map(([a,b])=>[a-z,b===null?null:b-z]);m.log.forEach(l=>{l[0]-=z})}return m};
 HL.mark=m=>{const g=HL.sig[m.kind](m.S,m.F);for(const k in g){const a=m.trk[k]||(m.trk[k]=[]),last=a[a.length-1],on=last&&last[1]===null;if(g[k]&&!on)a.push([m.t,null]);else if(!g[k]&&on)last[1]=m.t}};
 HL.step=(m,dt)=>{const ev=(t,a,c)=>{if(t==="boom"){if(!m.boom)m.boom=a}else m.log.push([m.t,a,c])};let r=dt;while(r>1e-9){const h=Math.min(.25,r);HM[m.kind].step(m.S,m.F,m.V,h,ev);m.t+=h;r-=h;HL.mark(m)}return m};
@@ -26,12 +28,13 @@ HL.until=(m,fn,max=1200)=>{let n=0;while(!fn(m.S)&&n<max){HL.step(m,.25);n+=.25}
 HL.tape=(kind,o)=>{const m=HL.new(kind,o),snap=[],ev=(o.ev||[]).slice();for(let i=0;i<=o.secs*2;i++){while(ev.length&&m.t>=ev[0][0]-1e-6)ev.shift()[1](m);HL.mark(m);snap.push([structuredClone(m.S),{...m.V},{...m.F}]);HL.step(m,.5)}
  return {kind,secs:o.secs,trk:m.trk,log:m.log,at(t){const i=Math.max(0,Math.min(snap.length-1,Math.round(t*2))),[S,V,F]=snap[i];return {kind,S,V,F,t:i/2,trk:m.trk,log:m.log}}}};
 /* fans and dashes: kept per drawing, so a redraw doesn't throw them back to the start */
-HL.mv={};HL.spin=(p,m,dt)=>{const q=HL.mv[p]||(HL.mv[p]={ang:0,iang:0,bang:0,aoff:0,spin:0,dash:0});Object.assign(m.S,q);if(dt&&!HL.calm&&HM[m.kind].spin)HM[m.kind].spin(m.S,m.F,dt);for(const k in q)q[k]=m.S[k]??q[k]};
+HL.mv={};HL.spin=(p,m,dt)=>{const q=HL.mv[p]||(HL.mv[p]={ang:0,iang:0,bang:0,aoff:0,woff:0,spin:0,dash:0});Object.assign(m.S,q);if(dt&&!HL.calm&&HM[m.kind].spin)HM[m.kind].spin(m.S,m.F,dt);for(const k in q)q[k]=m.S[k]??q[k]};
 /* hide: faults the picture must not give away yet */
 HL.look=(m,ms=performance.now(),o={})=>HM[m.kind].look(m.S,o.hide?{...m.F,...o.hide}:m.F,m.V,ms,{lightF:m.F});
 /* one word for what the board is doing, and the seconds left in it */
 HL.word=m=>{const S=m.S,F=m.F;if(m.clock)return m.clock();
  if(m.kind==="oil")return {idle:[S.calling?S.limOpen?"Limit: cooling down":"Won't start: sees light":"Waiting for a call"],safe:["Safe start check",3-S.tm],vod:["Fan and spark first",15-S.tm],tfi:["Oil on: prove flame",15-S.tm],carry:["Flame proved",10-S.tm],run:["Firing"],recycle:["Flame lost: waiting",60-S.tm],lock:[S.rlock?"Restricted lockout":"Lockout"]}[S.st]||[""];
+ if(m.kind==="ahu")return S.mode!=="heat"?["Thermostat off"]:S.calling?S.zv<.95?S.tm>4&&S.zv<.02?["Zone valve doesn't move"]:["Zone valve opening",(.95-S.zv)*HM.AHU.zv]:!S.es?["Valve open, no signal"]:S.blowerOn?["Heating"]:S.sensHot?["Coil hot, no blower"]:["Waiting for hot water"]:S.blowerOn?S.off>0?["Blower off delay",S.off]:["Blower running"]:["Waiting for a call"];
  if(m.kind==="furn"){if(!S.door)return ["No power"];if(F.fuse)return ["No 24 volts"];if(S.lock)return ["Lockout"];
   switch(S.st){case "idle":return S.limB>0?["Limit: cooling down",S.limB]:S.up>0?["Power is back",S.up]:S.bOffT>0?["Blower off delay",S.bOffT]:["Waiting for a call"];case "psErr":return ["Won't start"];case "waitPS":return [S.psF||S.tm>30?"No draft proved":"Proving the draft"];case "psRest":return ["Inducer resting",900-S.tm];
    case "prepurge":return ["Prepurge",15-S.tm];case "igwarm":return ["Igniter warming up",17-S.tm];case "trial":return [S.trials?`Try ${S.trials+1} of 4`:"Gas on: prove flame",7-S.tm];case "interpurge":return ["Purge, then retry",15-S.tm];case "run":return S.bOnT>0?["Flame proved, blower waits",S.bOnT]:["Heating"];
@@ -72,10 +75,10 @@ HL.furn=(p,m,L,o)=>{const k=HA.pen(p,L),cam=o.camOf?o.small&&o.camOf.n||o.camOf:
 /* ---------- the board's record: what it sees and what it switches on, over time ---------- */
 HL.CIN="#58aeea";HL.COUT="#f0a336";HL.COFF="#465259";HL.CBAD="#ff6f55";
 /* o: x,y,w,h, rows (keys), one (names and bars on one line), t0 and t1 (a fixed window) or win (the last so many seconds), vals (false hides the readings), head (false leaves the top line out), code (show the code in words) */
-HL.NW={oil:176};
+HL.NW={oil:176,ahu:160};
 HL.recG=(m,o)=>{const all=HL.ROW[m.kind],rows=o.rows?all.filter(r=>o.rows.includes(r[0])):all,hd=o.head===false?8:50,ax=20,rh=(o.h-hd-ax)/rows.length,bx=o.one?o.x+(o.nameW||HL.NW[m.kind]||148):o.x+30,bw=o.x+o.w-14-bx;return {rows,hd,ax,rh,bx,bw}};
 /* the bar sits under its name; with room to spare it is thicker and stays close to it */
-HL.barH=(o,rh)=>o.one?10:rh>60?15:8;HL.barY=(o,ry,rh)=>o.one?ry+rh/2-5:rh>60?ry+28:ry+rh-13;
+HL.barH=(o,rh)=>o.one?10:rh>60?15:rh>50?12:8;HL.barY=(o,ry,rh)=>o.one?ry+rh/2-5:rh>50?ry+28:ry+rh-13;
 HL.rec=(p,m,o)=>{const {rows,hd,rh,bx,bw}=HL.recG(m,o),{x,y,w,h}=o,yb=y+h-20,T="#eef2f4",D="#a9b5bb";
  let s=`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#20282d" stroke="#0e1316"/>`;
  if(o.head!==false)s+=`<circle cx="${x+20}" cy="${y+20}" r="13" fill="url(#rfHglow)" id="${p}rLg" opacity="0"/><circle cx="${x+20}" cy="${y+20}" r="6.5" id="${p}rL" fill="#5a4a22" stroke="#0b0d0e"/>`+HL.txt(x+36,y+26,"",{id:`id="${p}rW"`,c:T,h:0,s:19,w:700})+HL.num(x+w-12,y+26,"",{id:`id="${p}rC"`,a:"end",c:"#ffd98a",s:17})+HL.txt(x+36,y+42,"",{id:`id="${p}rK"`,c:D,h:0,s:12.5});
@@ -86,9 +89,10 @@ HL.rec=(p,m,o)=>{const {rows,hd,rh,bx,bw}=HL.recG(m,o),{x,y,w,h}=o,yb=y+h-20,T="
 HL.stamp=t=>t<100?`${Math.round(t)} s`:`${Math.floor(t/60)}:${String(Math.round(t%60)).padStart(2,"0")}`;
 HL.val={furn:(m,k)=>{const S=m.S;return {call:S.calling?"24 V on W":"no call",ind:S.ind?"on":"off",ps:`${HL.neg(S.draft)} in. w.c.`,ign:S.ign?"on":"off",gv:S.gvOn?`${HL.f1(S.man)} in. w.c.`:"closed",fl:`${HL.f1(S.uA)} µA`,bl:S.want?"on":S.st==="run"&&S.bOnT>0?`in ${Math.ceil(S.bOnT)} s`:"off",lim:S.rollOpen?"rollout open":S.limOpen?"limit open":`${HL.f0(S.Tlim)}°F`}[k]}};
  HL.val.oil=(m,k)=>{const S=m.S;return {call:S.calling?"T to T closed":"no call",mot:S.mot?m.F.motorOL?"called, not turning":"on":"off",ign:S.ign?"on":"off",ov:S.valve?S.gph?`${S.gph.toFixed(2)} GPH`:"open":"closed",fl:S.cadR>=20000?"dark":`${Math.round(S.cadR/10)*10} \u03a9`}[k]};
+ HL.val.ahu=(m,k)=>{const S=m.S;return {call:S.calling?"24 V on W":"no call",zv:S.calling?S.zv>=.95?"open":`${Math.round(S.zv*100)}% open`:S.zv>.02?"springs shut":"closed",es:S.es?"closed":"open",circ:S.pump?S.gpm>=.05?`${HL.f1(S.gpm)} GPM`:"on":S.es&&!S.svc?"power, not turning":"off",burn:`${HL.f0(S.Tb)}°F`,hot:`${HL.f0(S.Twc)}°F`,bl:S.blowerOn?S.calling?"on":`off in ${Math.ceil(Math.max(0,S.off))} s`:"off"}[k]};
 HL.code=m=>m.kind==="furn"?HM.furn.code(m.S,m.F):0;
 /* what the one light on the board or the primary is doing */
-HL.light=m=>{if(m.kind==="oil")return m.S.st==="lock"?"Light: \u00bd s on, \u00bd s off: lockout":m.S.st==="recycle"?"Light: 2 s on, 2 s off: waiting":m.S.cadR<HM.OIL.cad?"Light: on, the cell sees light":"Light: off, the cell sees dark";const c=HL.code(m);return c<0?"Light: dark":c?`Light flashes code ${c}: ${HM.flashes(c)}`:"Light: steady, no fault"};
+HL.light=m=>{if(m.kind==="ahu")return `House ${HL.f1(m.S.Troom)}°F, thermostat ${m.S.mode==="heat"?HL.f0(m.V.set)+"°F":"off"}`;if(m.kind==="oil")return m.S.st==="lock"?"Light: \u00bd s on, \u00bd s off: lockout":m.S.st==="recycle"?"Light: 2 s on, 2 s off: waiting":m.S.cadR<HM.OIL.cad?"Light: on, the cell sees light":"Light: off, the cell sees dark";const c=HL.code(m);return c<0?"Light: dark":c?`Light flashes code ${c}: ${HM.flashes(c)}`:"Light: steady, no fault"};
 HL.recSet=(p,m,o)=>{const G=id=>document.getElementById(p+id),{rows,hd,rh,bx,bw}=HL.recG(m,o),fix=o.t1!=null,t1=fix?o.t1:m.t,t0=fix?o.t0||0:t1-(o.win||180),X=t=>bx+(t-t0)/(t1-t0)*bw,g=HL.sig[m.kind](m.S,m.F),cut=fix?m.t:1e9,off=m.kind==="furn"&&(!m.S.door||m.F.fuse);
  const put=(e,v)=>{if(e&&e.textContent!==v)e.textContent=v},at=(e,a,v)=>{if(e&&e.getAttribute(a)!==String(v))e.setAttribute(a,v)};
  if(o.head!==false){const [a,b]=o.word?[o.word]:HL.word(m);put(G("rW"),a);put(G("rC"),b!=null&&b>0?(b<100?`${Math.ceil(b-.01)} s`:`${Math.floor(b/60)}:${String(Math.floor(b%60)).padStart(2,"0")}`):"");put(G("rK"),o.code===false?"":HL.light(m))}
@@ -102,7 +106,7 @@ HL.recSet=(p,m,o)=>{const G=id=>document.getElementById(p+id),{rows,hd,rh,bx,bw}
  if(fix)ax+=`<path d="M${X(m.t).toFixed(1)} ${o.y+hd}V${yb}" stroke="#fff" stroke-width="1" opacity=".22"/>`;
  const A=G("rA");if(A&&A._h!==ax){A._h=ax;A.innerHTML=ax}
  const cx=X(m.t).toFixed(1),N=G("rN"),n=fix?`<path d="${rows.map((_,i)=>{const ry=o.y+hd+i*rh;return o.one?`M${cx} ${ry+3}V${ry+rh-3}`:`M${cx} ${HL.barY(o,ry,rh)-4}V${HL.barY(o,ry,rh)+HL.barH(o,rh)+4}`}).join("")}" stroke="#fff" stroke-width="2.4"/>`:"";if(N&&N._h!==n){N._h=n;N.innerHTML=n}};
-HL.led=(p,m,ms)=>{const e=document.getElementById(p+"rL");if(!e)return;const on=m.kind==="oil"?HM.oil.led(m.S,ms):HM.led(HL.code(m),ms);e.setAttribute("fill",on?"#ffb52e":"#5a4a22");document.getElementById(p+"rLg").setAttribute("opacity",on?".95":"0")};
+HL.led=(p,m,ms)=>{const e=document.getElementById(p+"rL");if(!e)return;const on=m.kind==="oil"?HM.oil.led(m.S,ms):m.kind==="ahu"?m.S.calling:HM.led(HL.code(m),ms);e.setAttribute("fill",on?"#ffb52e":"#5a4a22");document.getElementById(p+"rLg").setAttribute("opacity",on?".95":"0")};
 /* ---------- a whole picture: equipment and record ----------
  o: cam, names, on, tags, over (equipment); rec {rows,t0,t1,win,vals,code} or false; side(m) => svg drawn in place of the record; nh: height of the equipment part on one-column screens */
 HL.geo=o=>{const n=HL.nar(),ew=n?452:466,eh=!n?456:o.pic?o.nh||330:o.rec!==false&&!o.recOut?o.nh||282:456,rn=o.rec===false?0:(o.rec&&o.rec.rows||HL.ROW[HL.kind]).length;
@@ -130,8 +134,8 @@ HL.panel=o=>{const p=o.p,q=m=>o.at?{...o,...o.at(m)}:o;let el=null;
  patch:(m,svg)=>{const c=q(m);HL.set(p,m,{...c,recOut:HL.OUT()});svg.querySelectorAll(".part").forEach(e=>e.classList.toggle("on",!!m.pick&&e.dataset.p===m.pick))},frame:(m,dt)=>HL.frame(p,m,dt,q(m)),
  after:m=>{const side=document.getElementById((o.pre||"")+"seeSvg").closest(".lsSee").querySelector(".lsSide");let b=side.querySelector(".hlRec");const out=HL.nar()&&q(m).rec!==false&&!o.scene;if(out&&!b){side.querySelector(".runN").insertAdjacentHTML("afterend",`<div class="hlRec"><svg viewBox="0 0 452 ${HL.OUT().h}" role="img" aria-label="What the control board sees and switches on, over the last minutes">${HL.rec(p,m,{...q(m).rec,...HL.OUT(),one:true})}</svg></div>`);HL.recSet(p,m,{...q(m).rec,...HL.OUT(),one:true})}else if(!out&&b)b.remove()},
  reads:o.reads,note:o.note,groups:o.groups,act:o.act,speeds:o.speeds||HL.SPD,sliders:o.sliders,sliderT:o.sliderT,set:o.set};if(o.tap)cfg.tap=o.tap;return K.run(cfg)};
-/* See it. m: settings for HL.new, faults [[key,label]], parts {key:[name,what it does,(m)=>what it does now]}, same {drawing key: parts key} */
-HL.see=o=>HL.panel({...o,p:"hs_",init:st=>HL.new(o.kind,{...o.m,...st,V:{...(o.m||{}).V,...st.V},F:{...(o.m||{}).F,...st.F}}),
+/* See it. m: settings for HL.new, ready(m,start) runs once the machine is there, faults [[key,label]], parts {key:[name,what it does,(m)=>what it does now]}, same {drawing key: parts key} */
+HL.see=o=>HL.panel({...o,p:"hs_",init:st=>{const m=HL.new(o.kind,{...o.m,...st,V:{...(o.m||{}).V,...st.V},F:{...(o.m||{}).F,...st.F}});if(o.ready)o.ready(m,st);return m},
  tap:(k,m)=>{const q=(o.same||{})[k]||k;m.pick=m.pick===q||!o.parts[q]?null:q},note:m=>m.pick?HL.partNote(o.parts[m.pick],m):o.note(m),
  groups:m=>o.groups(m).concat(o.faults?[["Break something",o.faults.map(([k,l])=>["f_"+k,l,{on:!!m.F[k]}])]]:[]),act:(k,m)=>{if(k.startsWith("f_")){const f=k.slice(2);m.F[f]=!m.F[f]}else o.act(k,m)}});
 HL.partNote=([n,what,now],m)=>`<b>${n}.</b> ${what}${now?` <b>Now:</b> ${now(m)}`:""}`;
