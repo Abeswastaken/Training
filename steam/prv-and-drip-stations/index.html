@@ -3730,7 +3730,7 @@ STA.tin=(S,F)=>{const a=S._a||{now:0,op:1,cp:0},t=a.now||0,cl=HA.cl,fed=S.vin&&!
   if(F.shut){st.s=2}else if(blow){const q=(t*3.4)%1;lift=q<.55?1:.12;cap=.3;st.s=1;flash=1;x=TA.steam(TA.R(438,316,322,24),.4)+TA.flow("M447 328H786","s",t,2.6)}
   else if(low){st.s=2}else if(!run&&!a.wet){st.s=2;cap=.7}else if(a.op){lift=a.wet?1:a.cp<.8?1:1-TA.ease((a.cp-.8)/.2);st.s=1;flash=a.wet?0:a.cp;cap=a.wet?0:a.cp*.5}else{st.s=2;cap=1-a.cp*.5}
   g={lift,cap,flash,click}}
- if(S.labels!==false){const fs={ft:15,ib:24,td:16.2}[S.type],nm=(x1,y1,x2,y2,w,e)=>`<path d="M${HA.f1(x1)} ${HA.f1(y1)}L${x2} ${HA.f1(y2)}" stroke="#20282c" stroke-width="${fs*.09}"/><circle cx="${HA.f1(x1)}" cy="${HA.f1(y1)}" r="${fs*.18}" fill="#20282c"/>`+HA.l(x2+(e?-fs*.3:fs*.3),HA.f1(y2+fs*.36),w,{a:e?"end":"start",s:fs,h:"#eef0ec"}).replace("<text","<text data-n");
+ if(S.labels!==false){const fs={ft:18,ib:24,td:16.2}[S.type],nm=(x1,y1,x2,y2,w,e)=>`<path d="M${HA.f1(x1)} ${HA.f1(y1)}L${x2} ${HA.f1(y2)}" stroke="#20282c" stroke-width="${fs*.09}"/><circle cx="${HA.f1(x1)}" cy="${HA.f1(y1)}" r="${fs*.18}" fill="#20282c"/>`+HA.l(x2+(e?-fs*.3:fs*.3),HA.f1(y2+fs*.36),w,{a:e?"end":"start",s:fs,h:"#eef0ec"}).replace("<text","<text data-n");
   if(S.type==="ft")x+=nm(g.bx,g.by,330,cl(g.by-46,196,320),"FLOAT",1)+(g.by<232?nm(511,182,443,262,"AIR VENT",1):nm(511,182,474,212,"AIR VENT",1))+nm(g.pad[0],g.pad[1],466,cl(g.lvl+18,300,356),"VALVE",1);
   else if(S.type==="ib")x+=nm(430,HA.f1(g.tip+4),280,86,"VALVE",1)+nm(372,g.by+2,280,150,"VENT HOLE",1)+nm(463,g.by+88,540,250,"BUCKET")+nm(480,350,540,330,blow&&F.prime&&!S.held?"NO WATER SEAL":"WATER SEAL");
   else x+=nm(456,249-g.lift*20,520,236,"DISC")+nm(442,196,520,196,"CHAMBER")+nm(400,300,286,276,"INLET",1)+nm(447,300,520,284,"OUTLET")}
@@ -3842,7 +3842,7 @@ STA.trap2=(p,L,o,q)=>{const {k,ir,br,W,part,l,puffs}=q;let s="";
   +lb("ptv",`<svg x="20" y="248" width="338" height="184" viewBox="0 0 338 184"><rect width="338" height="184" fill="#5f6d75"/><rect width="338" height="184" fill="url(#rfTbox)" opacity=".55"/><g id="${p}djet"></g><path d="M0 78H92V106H0Z" fill="url(#rfTcast)" stroke="#12161a"/><path d="M92 74h9v36h-9z" fill="url(#zBrass)" ${br}/><path d="M6 82H88" stroke="#aab5ba" stroke-width="2" opacity=".7"/><ellipse cx="101" cy="92" rx="3.500" ry="12" fill="#1d2327"/></svg>`));
  return s};
 /* what part of each cutaway the panel shows, and the names on it */
-STA.TV={ft:"196 130 449 244.4",ib:"36 44 728 396",td:"158 150 484 263"};
+STA.TV={ft:"156 108 540 294",ib:"36 44 728 396",td:"158 150 484 263"};
 /* the trap station as piping drawings: under a coil, and on a steam main */
 STA.isoLine=(K,d,z,x0,drop)=>{const w=(k,c,q)=>K.part(k,q,K.P(...c)),X=[x0+44,x0+92,x0+128,x0+164,x0+200,x0+232,x0+278,x0+324],end=x0+366,u=(x)=>K.part("union",K.union([x,0,z],d));
  let s=K.l([x0,0,z],[end,0,z])+K.part("tvalve",K.l([X[5],0,z],[X[5],0,z-54],2.4)+K.valve([X[5],0,z-30],K.dir([0,0,0],[0,0,-1]),"gate",7))+K.part("return",K.l([end,0,z],[end,0,z-drop])+K.l([end,-60,z-drop],[end,96,z-drop],5))+K.arrow([end,30,z-drop],[end,96,z-drop])+K.arrow([end,0,z-drop+40],[end,0,z-drop+6]);
