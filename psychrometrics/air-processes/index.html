@@ -2843,9 +2843,9 @@ const PU={CFM:4000,CHW:44,HOT:60,RE:40,GR:70,
 /* color of air by its temperature: blue when cold, gray at room temperature, orange when hot */
 PV.tc=T=>T<66?HA.mix("#2f86e8","#a9bcc4",(T-36)/30):HA.mix("#a9bcc4","#e8622a",(T-78)/26);
 /* a coil seen from its end: fins, tube bends, frame */
-const slab=(x,y,w,h,c="none")=>{let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#rfAfin)" stroke="#4d585f"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" opacity=".22"/>`;const n=Math.floor(h/9);for(let i=0;i<n;i++){const yy=y+h*(i+.5)/n;s+=U(x+w*.28,yy+(i%2?1.5:-1.5))+U(x+w*.72,yy-(i%2?1.5:-1.5))}return s+`<path d="M${x-2} ${y}H${x+w+2}M${x-2} ${y+h}H${x+w+2}" stroke="#7d888f" stroke-width="4"/>`};
+const slab=(x,y,w,h,c="none")=>{let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#rfAfin)" stroke="#4d585f"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" opacity=".22"/>`;const n=Math.floor(h/9);for(let i=0;i<n;i++){const yy=y+h*(i+.5)/n;s+=U(x+w*.28,yy+(i%2?1.5:-1.5))+U(x+w*.72,yy-(i%2?1.5:-1.5))}return s+`<path d="M${x-2} ${y}H${x+w+2}M${x-2} ${y+h}H${x+w+2}" stroke="#7d888f" stroke-width="4"/>`};PV.slab=slab;
 const drop=(x,y,r=2.1)=>`<path d="M${x} ${y-r*1.8}q${r} ${r*1.45} ${r} ${r*2.1}a${r} ${r} 0 0 1 -${2*r} 0q0 -${r*.65} ${r} -${r*2.1}z" fill="#4b9be0" stroke="#1f5f9e" stroke-width=".5"/>`;PV.drop=drop;
-const num=(x,y,t,c,r=9)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#fff" stroke-width="2"/>`+PV.ts(x,y+4.4,t,{a:"middle",w:700,c:"#fff",s:12.5});
+const num=(x,y,t,c,r=9)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#fff" stroke-width="2"/>`+PV.ts(x,y+4.4,t,{a:"middle",w:700,c:"#fff",s:12.5});PV.num=num;
 const cloud=(x,y,k=1)=>[[0,0,7],[9,-5,9],[20,2,10],[31,-4,9],[40,3,7]].map(([a,b,r])=>`<circle cx="${x+a*k}" cy="${y+b*k}" r="${r*k}" fill="#fff" opacity=".5"/>`).join("");
 /* ---------- one machine in a duct ---------- */
 const DEV={
