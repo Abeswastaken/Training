@@ -1,60 +1,54 @@
-/* ============ Lesson: Steam traps ============ */
+/* ============ Lesson: Steam traps ============
+ The radiator trap and the float trap cut open and running, the bucket and the disc for high pressure, what thermometer, ear and eye can tell, and a two-pipe house where one bad trap spoils another radiator.
+ The cutaways are the steam trap page's (trap_art.js). Needs also run.js, boil_run.js and boil_rad.js. */
 (()=>{
-const D=[1/8,3/16,1/8,1/8],HRS=4000,PRICE=10;   // stuck-open orifice by trap type (in.), heating-season hours, $ per 1,000 lb of steam
-const CONDS=["Working","Failed open (blowing steam)","Failed closed (blocked)"];
-const model=S=>{const Ts=B.Tsat(S.P),lp=Math.min(Ts,212);let tin,tout,loss=0;
- if(S.cond===2){tin=120;tout=85}
- else if(S.cond===1){tin=Ts;tout=Ts-0.25*(Ts-212)-1;loss=B.trapLoss(S.P,D[S.k])}
- else{tin=S.k===0?Ts-12:Ts-2;tout=S.k===0?Math.min(Ts-25,lp-8):lp-5}
- const cost=loss*HRS/1000*PRICE;return {Ts,tin,tout,dT:tin-tout,loss,cost,btu:loss*B.hfg(S.P)}};
-/* radiator or coil, piping, trap and return; IR readings at the trap inlet and outlet */
-const scene=(R,S,o={})=>{let s=`<path d="M10 350 H710" stroke="#8a7f70" stroke-width="4"/>`;const k=S.k,st=["ok","open","closed"][S.cond];
- s+=B.pipe("M30 70 H120 V110",B.STM,10)+B.rad(70,110,8,110,S.cond!==2);
- if(S.cond===2)s+=`<rect x="74" y="150" width="108" height="62" fill="var(--cold)" opacity=".5"/>`+B.L(128,240,"CONDENSATE BACKED UP",{size:11,fill:"var(--cold)"});
- const ty=250,tx=380;s+=B.pipe(`M190 205 H230 V${ty} H${tx-60}`,S.cond===2?B.COND:"#7ea7c9",9)+B.pipe(`M${tx+60} ${ty} H690`,S.cond===1?B.STM:"#7ea7c9",9);
- if(S.cond===1)s+=B.flow(`M${tx+60} ${ty} H690`,true,.5)+`<g class="lsPulse"><path d="M600 ${ty-14} q-8 -16 4 -30" stroke="#b9c3ca" stroke-width="4" fill="none"/><path d="M640 ${ty-14} q-8 -16 4 -30" stroke="#b9c3ca" stroke-width="4" fill="none"/></g>`;
- s+=B.trap(k,tx,ty-(k===2?14:0),1.5,st);
- s+=K.lcd(tx-110,ty-60,K.f0(R.tin)+"°F",86)+B.L(tx-110,ty-84,"INLET",{size:12})+K.lcd(tx+110,ty-60,K.f0(R.tout)+"°F",86)+B.L(tx+110,ty-84,"OUTLET",{size:12});
- s+=B.L(tx,ty+76,B.TRAPS[k].toUpperCase(),{size:13})+B.L(620,ty+30,"TO THE RETURN",{size:12});
- if(!o.noBox)s+=B.box(470,30,230,64,"STEAM "+S.P+" PSIG",K.f1(R.Ts)+"°F",{vs:20})+B.box(470,106,230,64,"LOST THROUGH THE TRAP",R.loss?K.f1(R.loss)+" LB/H":"NONE",{vs:20,vc:R.loss?"var(--bad)":"var(--ok)",st:R.loss?"var(--bad)":null});
- return s};
+const M=BLM.steam,H=HL,T=H.txt,N=H.num,f0=H.f0,f1=H.f1,cl=HA.cl,say=H.fill,C=BLA.SC,WA=C.wa,ST=C.st,AIR=C.air,RED="#b3261a",BLUE="#1b5fa8",OCH="#7a5200",GRN="#1f6d2b",WALL="#dfe4e4",{box}=BR;
+const kept=f=>{let a={};return st=>{const q=JSON.stringify(st);return a[q]||(a={[q]:f(st)},a[q])}};
+/* the page's cutaways without their words, and their steam as strong as in the other steam drawings */
+const bare=s=>s.replace(/<text[\s\S]*?<\/text>/g,"").replace(/<ellipse[^>]*taBlur[^>]*>/g,""),hot=s=>s.replace(/(url\(#taSteam\)"[^>]*?opacity=")[\d.]+/g,"$1.92"),R=(x,y,w,h,c)=>`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(0,w))}" height="${f1(Math.max(0,h))}" fill="${c}"/>`;
+const wall=(w,h)=>`<rect width="${w}" height="${h}" fill="${WALL}"/><path d="M0 56H${w}M0 112H${w}M0 168H${w}M0 224H${w}M0 280H${w}" stroke="#d0d7d7"/>`;
+/* a line from a part to its name */
+const tag=(x1,y1,x2,y2,t,o={})=>H.tag(x1,y1,x2,y2,t,{s:13,h:WALL,...o});
+/* ---------- the radiator trap cut open ----------
+ V.p steam pressure, V.c its bellows: 0 good, 1 cracked and short, 2 cracked and hanging down.
+ S.a seconds of air left, S.T what the bellows feels, S.shut, S.k its stretch, S.w water in the body (0 to 1), S.Ti and S.To thermometers on the pipes. It opens 12.5°F under the steam (10 to 15 in the sources). The air is much quicker than in a house */
+HL.DEF.rt={p:1,c:0};
+HL.M.rt={init:V=>({t:0,a:7,T:70,shut:V.c===2,k:V.c===2?1:0,w:0,Ti:75,To:72,h:[],n:0,Ts:BLM.tsat(V.p),op:BLM.tsat(V.p)-12.500}),
+ step(S,F,V,dt){const Ts=BLM.tsat(V.p),lag=(k,x,s)=>{S[k]+=(x-S[k])*Math.min(1,dt/s)};S.t+=dt;
+  if(V.c===2){S.shut=true;lag("T",84,60);S.w=Math.min(1,S.w+dt/90);lag("Ti",92,40);lag("To",72,30)}
+  else if(S.a>0){S.a-=dt;lag("T",S.a>2.500?96:150,3);lag("Ti",S.a>2.500?100:170,3);lag("To",110,6)}
+  else if(V.c===1){lag("T",Ts,1);S.w=0;lag("Ti",Ts-1.500,3);lag("To",Math.min(212,Ts)-1,5)}
+  else{const full=S.w>.07;if(S.shut){S.w=Math.min(1,S.w+dt/20);if(S.w>.34)S.T-=dt*.95;else lag("T",Ts-.5,1.200);if(S.T<=S.op){S.shut=false;S.n++}}else{if(full){S.w=Math.max(0,S.w-dt/2.600);lag("To",Math.min(212,S.T)-3,4)}else{lag("T",Ts,.8);if(S.T>Ts-3)S.shut=true}}lag("Ti",Ts-2,4);if(S.shut)lag("To",150,200)}
+  S.k+=((V.c===1?0:S.shut?1:0)-S.k)*Math.min(1,dt/.35);
+  const l=S.h[S.h.length-1];if(!l||S.t-l[0]>=.4)S.h.push([S.t,S.T]);while(S.h.length&&S.h[0][0]<S.t-60)S.h.shift()},
+ look:()=>({})};
+const RTX=x=>x*.74-140,RTY=y=>y*.74-72,GY=(S,v)=>262-cl((v-S.op+7)/22,0,1)*92;
+/* what stands or runs in the trap, in the cutaway's own coordinates */
+const rtDyn=m=>{const {S,V}=m,air=S.a>0||V.c===2,open=S.k<.5,lv=312-160*S.w*.6,run=open&&S.w>.07,blow=V.c===1&&S.a<=0,back=S.w>.55,y1=154+100+S.k*22;let s="";
+ s+=R(200,236,152,24,air?AIR:back?WA:ST)+R(352,152,96,160,air?AIR:ST)+R(388,312,24,150,blow?ST:AIR);if(!air&&!back)s+=R(200,254,152,6,WA);
+ s+=R(352,lv,96,312-lv,WA);if(run)s+=R(391,312,18,150,WA);
+ const n=9,len=y1-154;let pl="M374 154";for(let i=0;i<n;i++)pl+=`L368 ${f1(154+len*(i+.5)/n)}L374 ${f1(154+len*(i+1)/n)}`;pl+="H426";for(let i=n-1;i>=0;i--)pl+=`L432 ${f1(154+len*(i+.5)/n)}L426 ${f1(154+len*i/n)}`;
+ s+=`<path d="${pl}Z" fill="url(#taSteel)" stroke="#262b2f" stroke-width="1.300"/>`;for(let i=1;i<n;i++)s+=`<path d="M374 ${f1(154+len*i/n)}H426" stroke="#7f898f"/>`;if(V.c)s+=`<path d="M432 190l-10 9l9 8l-11 9l8 8" fill="none" stroke="#c0281c" stroke-width="3.400"/>`;
+ return s+`<path d="M400 ${f1(y1)}V${f1(y1+38)}" stroke="#4b5459" stroke-width="5"/><path d="M386 ${f1(y1+34)}Q400 ${f1(y1+70)} 414 ${f1(y1+34)}Z" fill="url(#taBall)" stroke="#262b2f" stroke-width="1.300"/>`};
+const rtW=m=>{const {S,V}=m,air=S.a>0,open=S.k<.5,run=open&&S.w>.07,blow=V.c===1&&!air,on=V.c!==2;return [["M200 248H362V312Q362 332 400 332V470",air&&on||blow?12:0,air?"#6f7d85":"#fff",blow?1:.55,3.400,6],["M200 257H356V300Q372 326 400 326V470",run?9:0,"#e8f4ff",1,3,3]]};
+const rtS={vb:()=>"0 0 452 300",draw(p,m,L){const S=m.S;return TA.defs()+wall(452,300)+`<g transform="translate(-140 -72) scale(.74)">${bare(TA.T.rad.stat())}<rect x="380" y="440" width="40" height="70" fill="url(#taIron)" stroke="#20262a"/><g id="${p}dy"></g><g pointer-events="none">${H.dots(p,[["M0 0",12,"#6f7d85",1,3.600],["M0 0",9,"#e8f4ff",1,3]])}</g></g>
+ ${tag(RTX(371),RTY(190),66,34,"Bellows",{a:"end"})}${tag(RTX(390),RTY(296+16),74,166,"Cone",{a:"end"})}${T(8,88,"From the",{s:12.500,h:WALL,c:BLUE})}${T(8,146,"radiator",{s:12.500,h:WALL,c:BLUE})}${T(128,292,"To the return",{a:"end",s:12.500,h:WALL,c:BLUE})}
+ <g id="${p}b1"></g><rect x="226" y="66" width="220" height="226" rx="6" fill="#fffef8" stroke="#8b979d"/>${T(236,85,"What the bellows feels",{s:13,h:0})}<path id="${p}l1" stroke="${ST}" stroke-width="1.600" stroke-dasharray="6 4"/><path id="${p}l2" stroke="${BLUE}" stroke-width="1.600" stroke-dasharray="6 4"/><g id="${p}lt"></g><path id="${p}tr" fill="none" stroke="#2a3136" stroke-width="2.600" stroke-linejoin="round"/><circle id="${p}td" r="4.500" fill="#ffb020" stroke="#12161a"/>${T(236,284,"The last minute",{s:12,h:0,c:"#59636a"})}${T(438,284,"Now",{a:"end",s:12,h:0,c:"#59636a"})}`},
+ set(p,m){const S=m.S,V=m.V,open=S.k<.5;H.fill(p+"dy",rtDyn(m));const W=rtW(m);W.forEach(([d,n],i)=>{const e=document.getElementById(p+"w"+i);if(e&&e.getAttribute("d")!==d)e.setAttribute("d",d);for(let j=0;j<(i?9:12);j++){const c=document.getElementById(`${p}w${i}_${j}`);if(c)c.style.display=n?"":"none"}});
+  H.fill(p+"b1",box(226,8,106,"Pipe before it",`${f0(S.Ti)}°F`)+box(340,8,106,"Pipe after it",`${f0(S.To)}°F`,V.c===1&&S.a<=0?RED:0));
+  const X=t=>438-(S.t-t)*3.300,y1=GY(S,S.Ts),y2=GY(S,S.op);HA.set(p,{l1:{d:`M236 ${f1(y1)}H438`},l2:{d:`M236 ${f1(y2)}H438`},tr:{d:S.h.length?S.h.map(([t,v],i)=>`${i?"L":"M"}${f1(X(t))} ${f1(GY(S,v))}`).join(""):"M0 0"},td:{cx:438,cy:f1(GY(S,S.T))}});
+  H.fill(p+"lt",T(236,y1-6,`Steam ${f0(S.Ts)}°F`,{s:12.500,h:"#fffef8",c:RED})+T(236,y2+15,`It opens at ${f0(S.op)}°F`,{s:12.500,h:"#fffef8",c:BLUE}));say("sB",RTT(m))},
+ frame(p,m){const W=rtW(m);H.flow(p,W.map(([d,n,c,v,r,w],i)=>[d,i?9:12,c,n?v:0,r,w]))}};
+const RTT=m=>{const {S,V}=m,t=f0(S.T);if(V.c===2)return "The bellows has cracked and hangs down. The hole stays shut, so air and water can't leave, and <b>the radiator stays cold</b>. Somebody will call about this one.";
+ if(S.a>0)return "Cold, the bellows is short and the hole is wide open. The air rushes out ahead of the steam.";
+ if(V.c===1)return "The bellows has a crack, and its liquid is gone. Nothing stretches it any more, and steam blows straight into the return. <b>The radiator is still hot, so nobody notices.</b>";
+ if(!S.shut)return S.w>.07?`At ${f0(S.op)}°F the bellows has cooled enough. It shrinks, the hole opens, and the steam pushes the water out.`:"The water is gone, and steam reaches the bellows. The liquid in it starts to boil.";
+ return S.w<=.34?`<b>Shut.</b> The liquid in the bellows boils and stretches it, until the cone sits in the hole. The steam stays in the radiator.`:`Water from the radiator stands around the bellows and cools down: <b>${t}°F</b>. The trap waits until it is about 12 degrees colder than the steam.`};
+/* ---------- Learn ---------- */
+const RAD=m=>{const {S,V}=m;return V.e===2?"With a plug in the hole, a little steam squeezes in and stops against the air. The rest of the radiator stays cold.":V.e===1?S.blow?"Now it's hot, and <b>steam runs straight through into the return</b>. It heats nothing there, and it holds back the air of every other radiator.":"An open pipe lets the air out. So far, so good.":S.f>=.985?"The trap felt the steam and shut. From now on it opens only for the water.":"The trap is open. The air leaves, and the steam moves in behind it."};
 const steps=[
- {t:"What a steam trap does",
-  body:`<p>When steam gives up its heat it turns to water. That <b>condensate</b>, and the air that was in the pipes, have to get out of the radiator or coil. The steam has to stay in until it has given up its heat.</p><p>A <b>steam trap</b> is an automatic valve that does both: it opens for condensate and air and closes on steam.</p><p>If it fails <b>open</b>, live steam blows into the return. If it fails <b>closed</b>, condensate backs up, the coil goes cold, and it can bang.</p>`,
-  draw:()=>{const S={k:1,cond:0,P:5};return scene(model(S),S,{noBox:true})+B.L(520,100,"STEAM STAYS IN",{fill:"#6c7a84"})+B.L(520,124,"CONDENSATE AND AIR OUT",{fill:B.COND})}},
- {t:"Thermostatic traps",
-  body:`<p>A <b>thermostatic</b> trap works on temperature. A sealed <b>bellows</b> (or a bimetal strip) expands when steam reaches it and pushes the valve shut. When cooler condensate or air surrounds it, it shrinks and opens.</p><ul><li>Great at letting <b>air</b> out, so they're used on radiators in two-pipe systems.</li><li>They hold condensate back until it cools a little, so the outlet runs cooler than steam.</li><li>Bellows wear out in a few years and fail <b>open</b> or <b>closed</b>.</li></ul>`,
-  draw:()=>B.trap(0,300,190,3.2,"ok")+B.pipe("M80 190 H188",B.STM,14)+B.pipe("M412 190 V300 H640",B.COND,12)+B.co(300,150,460,80,"BELLOWS: SWELLS ON STEAM",{a:"start"})+B.co(300,252,460,240,"VALVE AND SEAT",{a:"start"})+B.L(120,170,"FROM THE RADIATOR",{size:12})+B.L(560,286,"TO THE DRY RETURN",{size:12,fill:B.COND})},
- {t:"Float and thermostatic (F&T)",
-  body:`<p>An <b>F&amp;T trap</b> has a ball <b>float</b> on a lever. As condensate fills the body the float rises and opens the outlet, so water leaves as fast as it arrives. Steam can't lift the float, so the valve stays shut on steam.</p><p>A small <b>thermostatic air vent</b> at the top lets air out at startup.</p><p>It drains continuously, so it's the usual choice for coils, unit heaters and the ends of low-pressure mains.</p>`,
-  draw:()=>B.trap(1,330,190,3.4,"ok")+B.pipe("M60 150 H176",B.STM,14)+B.pipe("M484 230 H660",B.COND,12)+B.co(310,210,140,270,"FLOAT RISES WITH WATER",{a:"end"})+B.co(380,240,520,300,"OUTLET VALVE",{a:"start"})+B.co(412,118,520,80,"THERMOSTATIC AIR VENT",{a:"start"})},
- {t:"Inverted bucket and thermodynamic",
-  body:`<ul><li><b>Inverted bucket</b>: an upside-down bucket on a lever. Steam fills the bucket and floats it up, closing the valve. When the steam condenses the bucket sinks and opens it. Rugged, handles dirt and high pressure, discharges in bursts.</li><li><b>Thermodynamic (disc)</b>: a flat disc. Fast-moving flash steam under it, and pressure above it, snap it shut; it opens again as the steam above it cools. Small and tough for high-pressure drips, but it clicks and doesn't suit low-pressure heating.</li></ul>`,
-  draw:()=>K.cards([{t:"INVERTED BUCKET",inner:B.trap(2,90,96,.85,"ok")+B.L(160,64,"STEAM IN THE",{a:"start",size:12})+B.L(160,82,"BUCKET: CLOSED",{a:"start",size:12})+B.L(160,108,"WATER: SINKS,",{a:"start",size:12})+B.L(160,126,"OPENS",{a:"start",size:12}),note:"process and high pressure"},
-   {t:"THERMODYNAMIC DISC",inner:B.trap(3,90,96,1,"ok")+B.L(160,72,"DISC SNAPS SHUT",{a:"start",size:12})+B.L(160,90,"ON FLASH STEAM",{a:"start",size:12})+B.L(160,116,"CLICKS EVERY CYCLE",{a:"start",size:12}),note:"high-pressure main drips"}],{h:180})},
- {t:"Failed open, failed closed: test by temperature",
-  body:`<p>Measure the trap's <b>inlet</b> and <b>outlet</b> with an infrared or contact thermometer, and listen to it (a stethoscope or ultrasonic tester):</p><ul><li><b>Working</b>: inlet near steam temperature, outlet clearly cooler, flow on and off or a steady trickle.</li><li><b>Failed open</b>: outlet almost as hot as the inlet and a steady roar. The return gets hot far downstream.</li><li><b>Failed closed</b>: inlet well <b>below</b> steam temperature, outlet cold, equipment cold.</li></ul><p>A 1/8 in. orifice stuck open at 150 psig blows about 76 lb of steam an hour (DOE).</p>`,
-  draw:()=>K.chart({x:90,y:40,w:560,h:260,X:[0,150],Y:[0,3500],xt:[0,25,50,75,100,125,150],xf:v=>v,yt:[0,1000,2000,3000],yf:v=>"$"+v/1000+"k",title:"ONE 1/8 IN. TRAP STUCK OPEN: COST PER HEATING SEASON",xl:"steam pressure, psig ("+HRS+" h, $"+PRICE+" per 1,000 lb)",
-   series:[{f:P=>B.trapLoss(P,1/8)*HRS/1000*PRICE,c:"#d0312d",lbl:"steam lost",lblAt:80,dy:-14}],dots:[{x:150,y:B.trapLoss(150,1/8)*HRS/1000*PRICE,c:"#d0312d",lbl:K.f0(B.trapLoss(150,1/8))+" lb/h at 150 psig",a:"end",dx:-12,dy:-16}]})}];
-const see=K.see({init:{k:1,cond:0,P:15},
- sliders:[["k","Trap type",0,3,1,v=>B.TRAPS[v]],["cond","Condition",0,2,1,v=>CONDS[v]],["P","Steam pressure",1,150,1,v=>v+" psig"]],
- model, draw:(R,S)=>scene(R,S),
- reads:(R,S)=>[["Steam temperature",K.f1(R.Ts)+"°F"],["Inlet",K.f0(R.tin)+"°F",S.cond===2],["Outlet",K.f0(R.tout)+"°F",S.cond===1],["Inlet minus outlet",K.f0(R.dT)+"°F"],["Steam lost",R.loss?K.f1(R.loss)+" lb/h":"none",R.loss>0],["Cost per season",R.loss?B.money(R.cost):"$0",R.loss>0]],
- note:(R,S)=>S.cond===1?`Outlet almost as hot as the inlet, and steam in the return. At ${S.P} psig a ${D[S.k]===1/8?"1/8":"3/16"} in. orifice blows ${K.f1(R.loss)} lb/h.`:S.cond===2?"Inlet far below steam temperature: condensate is backed up. The radiator or coil goes cold and can bang.":S.k===3&&S.P<15?"Disc traps need a few psi of pressure difference to work well; they're a poor fit for low-pressure heating.":S.k===0&&S.P>50?"Radiator-style thermostatic traps are for low pressure; check the rating.":"",
- log:[["Trap",(R,S)=>["Thermo","F&T","Bucket","Disc"][S.k]],["Condition",(R,S)=>["OK","open","closed"][S.cond]],["psig",(R,S)=>S.P],["In/out",R=>K.f0(R.tin)+" / "+K.f0(R.tout)],["Loss",R=>R.loss?K.f1(R.loss)+" lb/h":"0"]]});
-const tasks=[
- K.goal({t:"Compare a good and a failed-open F&T trap",intro:"Set an <b>F&amp;T</b> trap at <b>15 psig</b>. Log it <b>working</b>, then log it <b>failed open</b>, and compare the inlet and outlet.",
-  check:(S,R,L)=>{const f=c=>L.some(r=>r.S.k===1&&r.S.P===15&&r.S.cond===c);return f(0)&&f(1)?true:!f(0)?"Log a working F&T trap at 15 psig.":"Now log it failed open."},ok:"Working, the outlet runs well below the inlet. Failed open, the two are close and the return fills with steam."}),
- K.goal({t:"Put a price on a failed trap",intro:"Make a trap that's <b>failed open</b> waste at least <b>$1,000</b> of steam in a heating season.",
-  check:(S,R)=>S.cond!==1?"Set the condition to Failed open.":R.cost<1000?`It's wasting ${B.money(R.cost)}. Try a higher pressure.`:true,ok:(S,R)=>`${K.f1(R.loss)} lb/h, ${B.money(R.cost)} a season, from one trap. That's why plants survey their traps every year.`}),
- K.goal({t:"Find a blocked radiator trap",intro:"Set a <b>thermostatic</b> radiator trap at <b>5 psig or less</b>, <b>failed closed</b>, and confirm the inlet reads at least <b>40°F below</b> steam temperature.",
-  check:(S,R)=>S.k!==0?"Set the trap type to Thermostatic.":S.P>5?"Set the pressure to 5 psig or less.":S.cond!==2?"Set the condition to Failed closed.":R.Ts-R.tin<40?"Inlet is too close to steam temperature.":true,ok:(S,R)=>`Inlet ${K.f0(R.tin)}°F against ${K.f1(R.Ts)}°F steam: water is sitting in the radiator. Replace the trap element.`})];
-window.LESSON={id:"boil-traps",sec:"Steam",secHref:"/steam/",title:"Steam traps",lead:"How thermostatic, float and thermostatic, inverted bucket and disc traps hold steam in, and how to tell failed open from failed closed by temperature.",
- steps,see,tryIntro:"Three setups in See it. Change the sliders, then press Check.",tasks,
- job:K.job({read:["<b>Steam pressure</b> at the trap (and its saturation temperature).","<b>Inlet and outlet temperature</b> right at the trap, IR or contact probe.","<b>Sound</b>: on-off cycling, steady trickle, or a steady roar.","<b>Return line</b>: hot and hammering far downstream means traps blowing through."],
-  table:[["Reading","Working","Failed open","Failed closed"],["Inlet","Near steam temp","Steam temp","Well below steam temp"],["Outlet","Clearly cooler than inlet","Nearly as hot as inlet","Cold"],["Sound","Cycles or trickles","Steady roar","Silent"],["Equipment","Heats","Heats, return hot","Cold, may bang"]],
-  steps:["Make sure the equipment is calling and steam is on.","Read the steam pressure and look up its temperature.","Read the inlet and outlet temperatures right at the trap body.","Listen to it, then compare against the table.","Tag and record failed traps; repair or replace with the same type and pressure rating."],stepsT:"Testing a trap",
-  safety:["Trap bodies and outlets are hotter than 212°F. Use gloves and don't touch with bare hands.","Isolate and depressurize before opening a trap; let it cool.","Never open a trap's test valve toward your face or a walkway."],
-  mistakes:["Judging only the outlet: flash steam makes a good trap's outlet look 'steamy' too.","Replacing a trap with a different type or pressure rating.","Ignoring failed-closed traps because they don't waste steam: they cause water hammer and frozen coils."]}),
- sources:[["The Engineering Mindset: thermostatic radiator traps","https://theengineeringmindset.com/thermostatic-radiator-traps/"],["TLV: steam trap varieties and applications","https://tlv.com/global/US/steam-theory/steam-trap-varieties-and-applications.html"],["U.S. DOE Steam Tip Sheet 1: inspect and repair steam traps","https://nrel.gov/docs/fy02osti/31493.pdf"]]};
+ H.on({scene:BR.rad("sA",RAD),live:1,t:"Air and water out, steam stays in",body:`<p>Steam gives its heat to the radiator and turns to water. The water has to leave, and before that, the air. The steam has to stay.</p><p>What does it take at the end of the radiator? Try all three.</p><p id="sA"></p>`,init:{e:1},ctl:K.ctl(["e","At the end",0,2,1,i=>["A trap","Just a pipe","A plug"][i]]),m:kept(st=>H.new("rad",{V:{k:1,v:0,l:0,e:+st.e}}))}),
+ H.on({scene:rtS,live:1,t:"The radiator trap feels the heat",body:`<p>A <b>bellows</b> with a few drops of liquid inside hangs over a hole. That's the whole trap.</p><p id="sB"></p>`,init:{p:0,c:0},ctl:K.ctl(["p","Steam",0,2,1,i=>["1 psi","5 psi","10 psi"][i]],["c","The bellows",0,2,1,i=>["Good","Cracked and short","Cracked, hangs down"][i]]),m:kept(st=>H.new("rt",{V:{p:[1,5,10][st.p],c:+st.c}})),
+  math:"<b>Why it wears out:</b> The Engineering Mindset counts three openings a minute. 3 × 60 × 1,000 hours of heat = 180,000 a season.<br>They give a bellows three to five years. HeatingHelp says makers count on about ten."})];
+const see=null,tasks=[];window.LESSON={id:"boil-traps",sec:"Steam",secHref:"/steam/",title:"Steam traps",lead:"x",steps,see,tryIntro:"x",tasks,job:K.job({read:["x"],table:[["a","b"],["c","d"]],steps:["x"],safety:["x"],mistakes:["x"]}),sources:[["x","https://theengineeringmindset.com/"]]};
 })();
