@@ -76,7 +76,7 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
    const b=await p.$(`${sel} [data-fx="${fx}"]`);if(b)await press(b);ok(await isOk(t.i),`${nm}: the right repair doesn't finish it`);if(await isOk(t.i))solved++}
   else if(t.hands){const fin=await p.evaluate(HANDS,t.i);ok(fin&&await isOk(t.i),`${nm}: the job doesn't finish`);if(await isOk(t.i))solved++}
   else if(t.drill){const answer=async good=>{const q=await p.evaluate(i=>{const q=__ls.L.tasks[i].now();return {ans:q.ans,opts:!!q.opts,tol:q.tol||0,txt:q.q+q.why+(q.draw||'')}},t.i);ok(!BAD.test(q.txt),`${nm} NaN: ${q.txt.slice(0,80)}`);
-    if(q.opts)await press(await p.$(`${sel} .drO[data-i="${good?q.ans:(q.ans?0:1)}"]`));else{await p.fill(sel+' .drIn input',String(good?Math.round(q.ans*100)/100:q.ans+q.tol*3+50));await press(await p.$(sel+' .drC'))}};
+    if(q.opts)await press(await p.$(`${sel} .drO[data-i="${good?q.ans:(q.ans?0:1)}"]`));else{await p.fill(sel+' .drIn input',String(good?+q.ans.toFixed(q.tol<.01?4:2):q.ans+q.tol*3+50));await press(await p.$(sel+' .drC'))}};
    await answer(false);ok(!(await isOk(t.i)),`${nm}: a wrong answer counts`);await press(await p.$(sel+' .drX'));
    for(let k=0;k<12&&!(await isOk(t.i));k++){await answer(true);if(!(await isOk(t.i)))await press(await p.$(sel+' .drX'))}
    ok(await isOk(t.i),`${nm}: right answers don't finish it`);if(await isOk(t.i))solved++}

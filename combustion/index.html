@@ -1984,6 +1984,7 @@ CBA.gas=(p,L)=>{const k=HA.pen(p,L),DK=HA.DK,gy=446;let s=CBA.defs();
 CBA.CELL=[80,118,156,194];                     // left edge of each heat exchanger cell, 28 wide
 CBA.pa=v=>`${v<=-.05?"-":v>=.05?"+":""}${Math.abs(v).toFixed(1)} Pa`;
 CBA.wc=v=>`${v<=-.0005?"-":v>=.0005?"+":""}${Math.abs(v).toFixed(3)}`;
+CBA.whOut=S=>S.whSp>=.05||!S.wh&&(S.back||S.on&&S.hoodSp>.3);
 CBA.look.burn=(S,F,V,o={})=>{const now=o.now||0,seen=o.seen!==false,R=o.real||F,ho=HA.onoff,on=S.on,da=v=>HA.f1(-((now*v)%1200)),z=CBM.burn.fans(S,F,V),f=S.fans,L={},sp=S.hoodSp,wsp=S.whSp,op=x=>HA.f1(HA.cl(x,0,1)),cold=V.out<=34;
  const an=CBM.burn.an(S,V),n0=v=>v==null?"--":String(Math.round(v)),dash=v=>v==null;
  Object.assign(L,{sky:{fill:cold?"#d7e3ec":"#bfe0f5"},snow:{display:ho(cold)},outTxt:{$:`${Math.round(V.out)}°F`},
@@ -2006,7 +2007,8 @@ CBA.look.burn=(S,F,V,o={})=>{const now=o.now||0,seen=o.seen!==false,R=o.real||F,
   // analyzer
   o2T:{$:`${an.o2.toFixed(1)} %`},coT2:{$:an.co>4000?"OVER":`${n0(an.co)} ppm`},afT:{$:dash(an.coaf)?"--":an.coaf>9999?"OVER":`${n0(an.coaf)} ppm`},c2T:{$:`${an.co2.toFixed(1)} %`},eaT:{$:dash(an.ea)?"--":an.ea>400?"over 400%":`${n0(an.ea)} %`},tsT:{$:`${n0(an.ts)}°F`},efT:{$:dash(an.eff)?"--":`${an.eff.toFixed(1)} %`},
   labels:{display:ho(o.labels!==false)}});
- const sm=S.smoke>0;L.smk={display:ho(sm)};L.smFi={opacity:sm&&sp<.05&&!(S.back&&!on)?1:0};L.smFo={opacity:sm&&(sp>=.05||S.back&&!on)?1:0};L.smWi={opacity:sm&&wsp<.05&&!(S.back&&!S.wh)?1:0};L.smWo={opacity:sm&&(wsp>=.05||S.back&&!S.wh)?1:0};if(sm){L.spF.opacity=on?op(sp*1.3):0;L.spW.opacity=S.wh?op(wsp*1.3):0}
+ /* the two hoods share a chimney: what it can't take from one appliance also comes out at the hood of the one that is off */
+ const sm=S.smoke>0,fo=sp>=.05||!on&&(S.back||S.wh&&wsp>.3),wo=CBA.whOut(S);L.smk={display:ho(sm)};L.smFi={opacity:sm&&!fo?1:0};L.smFo={opacity:sm&&fo?1:0};L.smWi={opacity:sm&&!wo?1:0};L.smWo={opacity:sm&&wo?1:0};if(sm){L.spF.opacity=on?op(sp*1.3):0;L.spW.opacity=S.wh?op(wsp*1.3):0}
  const P={c1:[94,247],c2:[132,247],c3:[170,247],c4:[208,247],vent:[252,195],wh:[332,250],room:[414,371]}[S.probe]||[132,232];L.probe={transform:`translate(${P[0]} ${P[1]})`};
  // cells: color of the gas, flames
  const ST={blue:"b",lifting:"b","yellow tips":"y","lazy yellow":"y",flashback:"f",off:"b"};
