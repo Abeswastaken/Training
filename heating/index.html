@@ -1498,7 +1498,7 @@ HA.look.furn=o=>{const c96=o.type===96,h=HA.cl(o.hot||0,0,1),base=o.Tflue||70,f=
  const L={g80:{display:HA.onoff(!c96)},g96:{display:HA.onoff(c96)},typeTxt:{$:c96?"96% CONDENSING FURNACE":"80% FURNACE"},
   ...G("a1",1900),...G("a2",1500),...G("a3",1200),...G("a4",950),...G("a5",750),...G("a6",560),...G("a7",430),...G("b1",1900),...G("b2",1500),...G("b3",1150),...G("b4",900),...G("b5",700),
   cpl:{fill:f(520)},led:{fill:o.ledOn?"#ffb52e":"#5a4a22"},ledG:{opacity:o.ledOn?.9:0},door:{fill:o.door===false?"#e0402e":"#3fae5a"},blades:{transform:`rotate(${Math.round(o.ang||0)} 178 278)`},
-  dirt:{opacity:o.dirt?.72:0},capB:{opacity:o.cap?1:0},soot8:{opacity:o.soot?1:0},soot9:{opacity:o.soot?1:0},crk80:{opacity:o.crack&&!c96?1:0},crk96:{opacity:o.crack&&c96?1:0},crkA8:{opacity:o.crack&&o.air&&!c96?1:0,"stroke-dashoffset":da},crkA9:{opacity:o.crack&&o.air&&c96?1:0,"stroke-dashoffset":da},glow8:{opacity:HA.cl(((o.Thx||70)-330)/420,0,.62).toFixed(2)},glow9:{opacity:HA.cl(((o.Thx||70)-330)/420,0,.62).toFixed(2)},aIn:{opacity:o.air?1:0,stroke:HA.air(o.ret||68),"stroke-dashoffset":HA.f1(o.dash||0)},limTxt:{$:`${Math.round(o.Tlim||70)}°F`},
+  dirt:{opacity:o.dirt===true?.72:Math.round((o.dirt||0)*80)/100},capB:{opacity:o.cap?1:0},soot8:{opacity:o.soot?1:0},soot9:{opacity:o.soot?1:0},crk80:{opacity:o.crack&&!c96?1:0},crk96:{opacity:o.crack&&c96?1:0},crkA8:{opacity:o.crack&&o.air&&!c96?1:0,"stroke-dashoffset":da},crkA9:{opacity:o.crack&&o.air&&c96?1:0,"stroke-dashoffset":da},glow8:{opacity:HA.cl(((o.Thx||70)-330)/420,0,.62).toFixed(2)},glow9:{opacity:HA.cl(((o.Thx||70)-330)/420,0,.62).toFixed(2)},aIn:{opacity:o.air?1:0,stroke:HA.air(o.ret||68),"stroke-dashoffset":HA.f1(o.dash||0)},aRet:{opacity:o.air?1:0,stroke:HA.air(o.ret||68),"stroke-dashoffset":HA.f1(o.dash||0)},limTxt:{$:`${Math.round(o.Tlim||70)}°F`},
   inTxt:{$:HA.f1(o.inlet)},manTxt:{$:HA.f1(o.man)},draftTxt:{$:`${(o.draft||0)>=.005?"-":""}${(o.draft||0).toFixed(2)}`},uaTxt:{$:`${HA.f1(o.uA)} µA`},flueTxt:{$:`${Math.round(o.Tflue)}°F`},coFTxt:{$:`${Math.round(o.co)} ppm`},riseTxt:{$:o.rise==null?"--":`${Math.round(o.rise)}°F`},
   riseBox:{fill:o.riseBad?"#a92318":"#101c0e"},plume:{opacity:on&&o.flame?(c96?.85:.4):0},nest8:{display:HA.onoff(o.nest)},nest9:{display:HA.onoff(o.nest)},twig8:{display:HA.onoff(o.twigs)},twig9:{display:HA.onoff(o.twigs)},t80:{display:HA.onoff(!c96)},t96:{display:HA.onoff(c96)}};
  L.riseTxt.fill=o.riseBad?"#a92318":"#101c0e";
@@ -1774,13 +1774,13 @@ HM.furn={
     case "lock":S.ign=false;gasOff();S.ind=S.tm<15;if(S.tm>=10800){S.lock=S.trials=S.recycles=S.limTrips=0;go("idle","3 hours are up. The lockout resets itself.")}break}}
   // igniter glow, flame current in the sensor
   S.igGlow=cl(S.igGlow+(S.ign&&!F.ign?dt/10:-dt/4),0,1);
-  S.uA=S.flame?4.8*(F.fsDirty?.07:1)*(F.ground?.04:1)*(S.man<1.5?.4:1)*(F.crack&&S.blowerOn?.8:1):0;
+  S.uA=S.flame?4.8*(F.fsDirty?.07:1)*(F.ground?.04:1)*(S.man<1.5?.4:1)*(F.crack&&S.blowerOn?.8:1)*(V.sig??1):0;
   // blower
   if(S.bOnT>0){S.bOnT-=dt;if(S.bOnT<=0&&S.st==="run")say(F.blower?"The board sends power to the blower. Nothing turns.":"Blower on, heating speed.")}
   if(S.bOffT>0)S.bOffT-=dt;
   const want=S.hand?S.hand.bl:power&&(S.fan==="on"&&v24||S.st==="run"&&S.bOnT<=0||S.bOffT>0||S.limB>0||S.limOpen||S.up>0&&S.up<=90);
   S.want=want;S.blowerOn=!!want&&!F.blower;
-  const cfm=S.cfm=S.blowerOn?V.cfm*(F.filter?.5:1)*(F.bcap?.45:1):0;
+  const cfm=S.cfm=S.blowerOn?V.cfm*(F.filter?.5:1-.5*(V.load||0)**1.4)*(F.bcap?.45:1):0;
   // heat: flame into the metal, metal into the air, air into the house, house to the outdoors
   S.input=S.flame?HM.INPUT*Math.sqrt(S.man/3.5):0;const out=S.input*(S.eff-(F.hxBlock?.08:0)),Tr=S.Troom,ep=.9,toAir=1.08*cfm*ep*(S.Thx-Tr);
   S.Thx+=(out-toAir-30*(S.Thx-Tr))/3600/25*dt;S.Tsup=cfm>0?Tr+ep*(S.Thx-Tr):Tr+(S.Thx-Tr)*.15;
@@ -1836,7 +1836,7 @@ HM.furn={
    h=HA.look.house({out:V.out,room:S.Troom,set:V.set,call:S.calling,sup:S.Tsup,ret:S.Troom,air:S.blowerOn,dash:S.aoff||0,co:F.coDead?null:S.coHouse,coOn:co&&ms%500<250,labels:o.labels});
   if(co&&ms%500>=250)h.coLamp.fill="#7a1a12";if((o.lightF||F).fuse||!S.door){h.tstatTxt.$="--";h.tstatLamp.fill="#8d979c"}
   return Object.assign(h,HA.look.furn({type:S.type,ind:S.ind&&!(o.lightF||F).inducer,spin:S.iang||0,ang:S.ang||0,draft:S.draft,ps:S.psC,ign:S.igGlow,gv:S.gvOn,gas:S.man>.3,flame:S.flame,lazy:S.man>4.2||(o.lightF||F).hxBlock||S.man<1.8,wob,hot:S.fg,ledOn:HM.led(HM.furn.code(S,o.lightF||F),ms),
-   limOpen:S.limOpen,rollOpen:S.rollOpen,roll:S.flame&&S.Troll>240?(ms%400<200?1:.7):0,door:S.door,dirt:F.filter,cap:F.bcap,soot:F.hxBlock,crack:F.crack,nest:F.ventFull,twigs:F.vent,trap:c96?S.trapLvl:0,slime:F.trap,hose:F.psHose,rod:F.fsDirty,gnd:F.ground,man:S.man,inlet:S.inlet,uA:S.uA,Tflue:S.Tflue,co:S.co,
+   limOpen:S.limOpen,rollOpen:S.rollOpen,roll:S.flame&&S.Troll>240?(ms%400<200?1:.7):0,door:S.door,dirt:F.filter||V.load||0,cap:F.bcap,soot:F.hxBlock,crack:F.crack,nest:F.ventFull,twigs:F.vent,trap:c96?S.trapLvl:0,slime:F.trap,hose:F.psHose,rod:F.fsDirty,gnd:F.ground,man:S.man,inlet:S.inlet,uA:S.uA,Tflue:S.Tflue,co:S.co,
    rise:rise!==null&&(S.flame||S.fg>.3)?rise:null,riseBad:S.flame&&S.tm>90&&rise!==null&&(rise>HM.PLATE[1]+.5||rise<HM.PLATE[0]-.5),Tlim:S.Tlim,Thx:S.Thx,air:S.blowerOn,ret:S.Troom,dash:S.aoff||0,dripOn:ms%900<500}))},
  spin(S,F,dt){if(S.blowerOn)S.ang=((S.ang||0)+dt*(F.bcap?300:800))%360;if(S.ind&&!F.inducer)S.iang=((S.iang||0)+dt*1400)%360;S.aoff=((S.aoff||0)-dt*30)%4800}};
 /* ---------- oil furnace: flame-retention gun burner, electronic primary, fan and limit control ----------

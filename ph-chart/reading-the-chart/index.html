@@ -391,7 +391,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .drRes:empty,.tapR:empty{display:none}.tapB{display:flex;flex-direction:column;gap:6px}.tapB p{margin:0}
 .tapS{fill:transparent;stroke:transparent;stroke-width:3;cursor:pointer;outline:none}.tapS:hover,.tapS:focus-visible{stroke:var(--brass);stroke-dasharray:7 5}.tapS.ok{stroke:var(--ok);stroke-dasharray:none}.tapS.no{stroke:var(--bad);stroke-dasharray:none}
 .caseA{margin:6px 0 0;font-size:14.5px;line-height:1.45}.caseAct[aria-pressed="true"]{border-color:var(--brass)}
-.lsReads b{white-space:normal;overflow-wrap:anywhere}
+.lsReads b{white-space:normal;overflow-wrap:anywhere}.lsReads b small{font-size:.7em}
 .rowC{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.rowC>span,.rowC>label{font-size:15px;flex:1 1 130px}.segC{display:flex;flex-wrap:wrap;gap:5px}.segC .btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border:1px solid var(--ink)}
 .rowC select{flex:0 1 190px;width:auto!important}
 .lsOrd{display:grid;gap:12px}@media (min-width:760px){.lsOrd{grid-template-columns:1fr 1fr}}.lsOrd p{margin:0 0 6px}
@@ -1499,14 +1499,16 @@ K.chart=o=>{const x0=o.x??60,y0=o.y??30,w=o.w??600,h=o.h??260;const X=v=>x0+(v-o
  (o.dots||[]).forEach(d=>{s+=`<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r||6}" fill="${d.c||"var(--hot)"}" stroke="var(--paper)" stroke-width="2"/>`+(d.lbl?K.lbl(X(d.x)+(d.dx??10),Y(d.y)+(d.dy??-10),d.lbl,{a:d.a||"start",fill:d.c}):"")});
  if(o.xl)s+=K.txt(x0+w/2,y0+h+42,o.xl);if(o.yl)s+=`<text transform="translate(${x0-44} ${y0+h/2}) rotate(-90)" class="lsG">${o.yl}</text>`;if(o.title)s+=K.lbl(x0,y0-12,o.title,{a:"start"});
  return s};
-K.reads=list=>list.map(([a,b,bad])=>`<div><span>${a}</span><b${bad?' class="bad"':''}>${b}</b></div>`).join("");
+/* buttons and small headings are set in capitals, which would turn µA, mA and kΩ into other units: those keep their own letters */
+K.unit=t=>String(t).replace(/µ[A-Z]?|\bm[AV]\b|\bk[WΩ]\b/g,u=>`<span style="text-transform:none">${u}</span>`);
+K.reads=list=>list.map(([a,b,bad])=>`<div><span>${K.unit(a)}</span><b${bad?' class="bad"':''}>${b}</b></div>`).join("");
 /* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label,S=>shown?]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick], drag(point,S,key): moves whatever was drawn with K.handle(x,y,key), tap(key,S): a press on a part drawn with data-p="key"}
  A slider with up to 6 positions whose format gives names instead of the number is shown as buttons; up to 12 names, as a list. play adds a Run button that moves that slider by itself. */
 K.names=([,,a,b,st,fmt])=>{const n=Math.round((b-a)/st)+1;if(!fmt||n>12||n<2)return null;const t=[];for(let i=0;i<n;i++){const v=+(a+i*st).toFixed(6);t.push([v,String(fmt(v))])}
  return (n<=6?t.some(([v,x])=>parseFloat(x)!==v):t.every(([,x])=>!/^[^A-Za-z]*\d/.test(x)))?t:null};
 K.ctlRow=(sl,pre)=>{const p=typeof pre==="string"?pre:"se",[k,l,a,b,st]=sl,t=K.names(sl);if(!t)return `<div class="row"><label for="${p}_${k}">${l}</label><output id="${p}o_${k}"></output><input type="range" id="${p}_${k}" data-se="${k}" min="${a}" max="${b}" step="${st}"></div>`;
  return t.length>6?`<div class="row rowC"><label for="${p}_${k}">${l}</label><select id="${p}_${k}" data-se="${k}">${t.map(([v,x])=>`<option value="${v}">${x}</option>`).join("")}</select></div>`
- :`<div class="row rowC"><span id="${p}l_${k}">${l}</span><div class="segC" role="group" aria-labelledby="${p}l_${k}">${t.map(([v,x])=>`<button type="button" class="btn sm" data-sev="${k}" data-v="${v}">${x}</button>`).join("")}</div></div>`};
+ :`<div class="row rowC"><span id="${p}l_${k}">${l}</span><div class="segC" role="group" aria-labelledby="${p}l_${k}">${t.map(([v,x])=>`<button type="button" class="btn sm" data-sev="${k}" data-v="${v}">${K.unit(x)}</button>`).join("")}</div></div>`};
 /* controls under a Learn drawing. rows use the slider format above; step.init holds the starting values, step.draw(st) reads them */
 K.ctl=(...rows)=>({html:rows.map(r=>K.ctlRow(r,"lc")).join(""),rows,input(t,st){if(t.dataset.se)st[t.dataset.se]=+t.value;else if(t.dataset.sev)st[t.dataset.sev]=+t.dataset.v},
  sync(el,st){rows.forEach(([k,,,,,f])=>{const o=el.querySelector("#lco_"+k),i=el.querySelector("#lc_"+k);if(o)o.textContent=f?f(st[k]):st[k];if(i)i.value=st[k]});el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",st[b.dataset.sev]===+b.dataset.v))}});
@@ -1555,7 +1557,7 @@ K.run=run=>({run,mount(el){let S;const N=run.pre||"",q=id=>document.getElementBy
  let last="",lastR="",lastN="",lastK=null,seen=0;const sv=q("seeSvg"),vb=()=>(typeof run.vb==="function"?run.vb(S):run.vb)||"0 0 720 420";
  /* with run.key the drawing is built once per key and then only patched, so nothing under a finger is replaced */
  const paint=()=>{const v=vb(),k=run.key?String(run.key(S)):null;if(sv.getAttribute("viewBox")!==v)sv.setAttribute("viewBox",v);if(k===null||k!==lastK)K.paint(sv,run.draw(S));lastK=k;if(k!==null)run.patch(S,sv)};
- const upd=()=>{seen=performance.now();paint();(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=f?f(S[k]):S[k];if(o.textContent!==String(t))o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll(".runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${t}</button>`).join("")}</div></div>`).join("");
+ const upd=()=>{seen=performance.now();paint();(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=f?f(S[k]):S[k];if(o.textContent!==String(t))o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll(".runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${K.unit(t)}</button>`).join("")}</div></div>`).join("");
   if(r!==lastR)q("seeReads").innerHTML=lastR=r;if(n!==lastN)q("seeNote").innerHTML=lastN=n;if(g!==last)K.morph(q("runG"),last=g);el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd));if(run.after)run.after(S)};
  run.api={get S(){return S},set:o=>{fresh(o);upd()},upd};if(!N)K.seeSet=run.api.set;
  const slid=(k,v)=>{S[k]=+v;if(run.set)run.set(k,S);upd()};el.addEventListener("input",e=>{if(e.target.dataset.se)slid(e.target.dataset.se,e.target.value)});

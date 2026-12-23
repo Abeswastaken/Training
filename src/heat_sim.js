@@ -81,13 +81,13 @@ HM.furn={
     case "lock":S.ign=false;gasOff();S.ind=S.tm<15;if(S.tm>=10800){S.lock=S.trials=S.recycles=S.limTrips=0;go("idle","3 hours are up. The lockout resets itself.")}break}}
   // igniter glow, flame current in the sensor
   S.igGlow=cl(S.igGlow+(S.ign&&!F.ign?dt/10:-dt/4),0,1);
-  S.uA=S.flame?4.8*(F.fsDirty?.07:1)*(F.ground?.04:1)*(S.man<1.5?.4:1)*(F.crack&&S.blowerOn?.8:1):0;
+  S.uA=S.flame?4.8*(F.fsDirty?.07:1)*(F.ground?.04:1)*(S.man<1.5?.4:1)*(F.crack&&S.blowerOn?.8:1)*(V.sig??1):0;
   // blower
   if(S.bOnT>0){S.bOnT-=dt;if(S.bOnT<=0&&S.st==="run")say(F.blower?"The board sends power to the blower. Nothing turns.":"Blower on, heating speed.")}
   if(S.bOffT>0)S.bOffT-=dt;
   const want=S.hand?S.hand.bl:power&&(S.fan==="on"&&v24||S.st==="run"&&S.bOnT<=0||S.bOffT>0||S.limB>0||S.limOpen||S.up>0&&S.up<=90);
   S.want=want;S.blowerOn=!!want&&!F.blower;
-  const cfm=S.cfm=S.blowerOn?V.cfm*(F.filter?.5:1)*(F.bcap?.45:1):0;
+  const cfm=S.cfm=S.blowerOn?V.cfm*(F.filter?.5:1-.5*(V.load||0)**1.4)*(F.bcap?.45:1):0;
   // heat: flame into the metal, metal into the air, air into the house, house to the outdoors
   S.input=S.flame?HM.INPUT*Math.sqrt(S.man/3.5):0;const out=S.input*(S.eff-(F.hxBlock?.08:0)),Tr=S.Troom,ep=.9,toAir=1.08*cfm*ep*(S.Thx-Tr);
   S.Thx+=(out-toAir-30*(S.Thx-Tr))/3600/25*dt;S.Tsup=cfm>0?Tr+ep*(S.Thx-Tr):Tr+(S.Thx-Tr)*.15;
@@ -143,7 +143,7 @@ HM.furn={
    h=HA.look.house({out:V.out,room:S.Troom,set:V.set,call:S.calling,sup:S.Tsup,ret:S.Troom,air:S.blowerOn,dash:S.aoff||0,co:F.coDead?null:S.coHouse,coOn:co&&ms%500<250,labels:o.labels});
   if(co&&ms%500>=250)h.coLamp.fill="#7a1a12";if((o.lightF||F).fuse||!S.door){h.tstatTxt.$="--";h.tstatLamp.fill="#8d979c"}
   return Object.assign(h,HA.look.furn({type:S.type,ind:S.ind&&!(o.lightF||F).inducer,spin:S.iang||0,ang:S.ang||0,draft:S.draft,ps:S.psC,ign:S.igGlow,gv:S.gvOn,gas:S.man>.3,flame:S.flame,lazy:S.man>4.2||(o.lightF||F).hxBlock||S.man<1.8,wob,hot:S.fg,ledOn:HM.led(HM.furn.code(S,o.lightF||F),ms),
-   limOpen:S.limOpen,rollOpen:S.rollOpen,roll:S.flame&&S.Troll>240?(ms%400<200?1:.7):0,door:S.door,dirt:F.filter,cap:F.bcap,soot:F.hxBlock,crack:F.crack,nest:F.ventFull,twigs:F.vent,trap:c96?S.trapLvl:0,slime:F.trap,hose:F.psHose,rod:F.fsDirty,gnd:F.ground,man:S.man,inlet:S.inlet,uA:S.uA,Tflue:S.Tflue,co:S.co,
+   limOpen:S.limOpen,rollOpen:S.rollOpen,roll:S.flame&&S.Troll>240?(ms%400<200?1:.7):0,door:S.door,dirt:F.filter||V.load||0,cap:F.bcap,soot:F.hxBlock,crack:F.crack,nest:F.ventFull,twigs:F.vent,trap:c96?S.trapLvl:0,slime:F.trap,hose:F.psHose,rod:F.fsDirty,gnd:F.ground,man:S.man,inlet:S.inlet,uA:S.uA,Tflue:S.Tflue,co:S.co,
    rise:rise!==null&&(S.flame||S.fg>.3)?rise:null,riseBad:S.flame&&S.tm>90&&rise!==null&&(rise>HM.PLATE[1]+.5||rise<HM.PLATE[0]-.5),Tlim:S.Tlim,Thx:S.Thx,air:S.blowerOn,ret:S.Troom,dash:S.aoff||0,dripOn:ms%900<500}))},
  spin(S,F,dt){if(S.blowerOn)S.ang=((S.ang||0)+dt*(F.bcap?300:800))%360;if(S.ind&&!F.inducer)S.iang=((S.iang||0)+dt*1400)%360;S.aoff=((S.aoff||0)-dt*30)%4800}};
 /* ---------- oil furnace: flame-retention gun burner, electronic primary, fan and limit control ----------

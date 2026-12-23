@@ -40,18 +40,24 @@ HL.ON={hx:[182,20,"Heat exchanger"],blower:[190,219,"Blower"],filter:[290,262,"F
 HL.CAM={all:{k:1,x:150,y:100},fire:{k:2.25,x:62,y:-112},draft:{k:1.9,x:96,y:34}};
 /* the same views when the record sits under them on a phone: together they must leave room for the text and the slider */
 HL.CAMN={all:{k:.63,x:258,y:62},fire:{k:1.75,x:72,y:-98},draft:{k:1.45,x:112,y:24}};
-HL.txt=(x,y,t,o={})=>`<text class="lsFix" x="${x}" y="${y}" ${o.id||""} style="font:${o.w||600} ${o.s||14.5}px var(--display),sans-serif;letter-spacing:.045em;text-transform:uppercase;text-anchor:${o.a||"start"}${o.id&&/fill=/.test(o.id)?"":`;fill:${o.c||HA.DK}`}${o.h===0?"":`;paint-order:stroke;stroke:${o.h||"#e2e6e5"};stroke-width:4px;stroke-linejoin:round`}">${t}</text>`;
-HL.num=(x,y,t,o={})=>`<text class="lsFix" x="${x}" y="${y}" ${o.id||""} style="font:500 ${o.s||14}px var(--mono),monospace;text-anchor:${o.a||"start"}${o.id&&/fill=/.test(o.id)?"":`;fill:${o.c||HA.DK}`}">${t}</text>`;
+/* capitals would turn µA into MA and mA into MA, so units like these keep their own letters */
+HL.cap=t=>String(t).replace(/µ[A-Z]?|\bm[AV]\b/g,u=>`<tspan style="text-transform:none">${u}</tspan>`);
+HL.txt=(x,y,t,o={})=>`<text class="lsFix" x="${x}" y="${y}" ${o.id||""} style="font:${o.w||600} ${o.s||14.5}px var(--display),sans-serif;letter-spacing:.045em;text-transform:uppercase;text-anchor:${o.a||"start"}${o.id&&/fill=/.test(o.id)?"":`;fill:${o.c||HA.DK}`}${o.h===0?"":`;paint-order:stroke;stroke:${o.h||"#e2e6e5"};stroke-width:4px;stroke-linejoin:round`}">${HL.cap(t)}</text>`;
+HL.num=(x,y,t,o={})=>`<text class="lsFix" x="${x}" y="${y}" ${o.id||""} style="font:500 ${o.s||14}px var(--mono),monospace;text-anchor:${o.a||"start"}${o.id&&/fill=/.test(o.id)?"":`;fill:${o.c||HA.DK}`}${o.h?`;paint-order:stroke;stroke:${o.h};stroke-width:4px;stroke-linejoin:round`:""}">${t}</text>`;
+/* a draft reading for the reading boxes, with a small unit */
+HL.wc=x=>`${HL.neg(x)} <small>in. w.c.</small>`;
 HL.tag=(x1,y1,x2,y2,t,o={})=>{const a=o.a||(x2<x1?"end":"start"),ex=a==="end"?x2+5:a==="start"?x2-5:x2,d=`M${x1} ${y1}L${ex} ${y2-5}`;return `<path d="${d}" stroke="#fff" stroke-opacity=".7" stroke-width="3.4" fill="none"/><path d="${d}" stroke="#39434a" stroke-width="1.3" fill="none"/><circle cx="${x1}" cy="${y1}" r="3" fill="#1f2528" stroke="#fff" stroke-width="1"/>`+HL.txt(x2,y2,t,{a,...o})};
 /* names down the left side: they keep clear of each other and of the gas pipe */
 HL.side=(cam,type,keys,x,h)=>{const A=HL.AN[type],py=cam.k<.9?-999:cam.y+cam.k*(type===96?78:134),it=keys.filter(k=>A[k]).map(k=>({k,ax:cam.x+cam.k*A[k][0],ay:cam.y+cam.k*A[k][1],o:A[k][3]||A[k][1],n:A[k][2]})).sort((a,b)=>a.o-b.o);let y=-99;
  it.forEach(q=>{q.y=Math.max(q.ay+5,y+20);if(q.y>py-11&&q.y<py+20)q.y=q.ay<py-2&&py-11-y>=20?py-11:py+20;y=q.y});
  for(let i=it.length-1,m=h-8;i>=0;i--){it[i].y=Math.min(it[i].y,m);m=it[i].y-20}return it.map(q=>HL.tag(q.ax,q.ay,x,q.y,q.n)).join("")};
 HL.wall=(w,h,fl)=>{let s=`<rect width="${w}" height="${h}" fill="url(#rfHutil)"/><path d="`;for(let y=20,r=0;y<h;y+=76,r++){s+=`M0 ${y}H${w}`;for(let x=r%2?48:120;x<w;x+=144)s+=`M${x} ${y}V${Math.min(h,y+76)}`}return s+`" stroke="#c6cccc" stroke-width="1" fill="none"/>`+(fl<h?`<rect y="${fl}" width="${w}" height="${h-fl}" fill="url(#rfHslab)"/><path d="M0 ${fl+.5}H${w}" stroke="#dcd8cd" stroke-width="1.4"/>`:"")};
-/* the furnace standing in the equipment room, w x h, with short stubs of its ducts. o: cam, names (left side), on (names on the parts), tap */
+/* the furnace standing in the equipment room, w x h, with short stubs of its ducts, or trunk:true for ducts that run on to the right. o: cam, names (left side), on (names on the parts), tap */
 HL.furn=(p,m,L,o)=>{const k=HA.pen(p,L),cam=o.camOf?o.small&&o.camOf.n||o.camOf:(o.small?HL.CAMN:HL.CAM)[o.cam||"all"],w=o.w||466,h=o.h||456,type=m.S.type,X=v=>cam.x+cam.k*v,Y=v=>cam.y+cam.k*v,fire=cam.k>1.5;
  let s=`<clipPath id="${p}cl"><rect width="${w}" height="${h}" rx="6"/></clipPath><g clip-path="url(#${p}cl)">`+HL.wall(w,h,Y(344))+`<g transform="translate(${cam.x} ${cam.y}) scale(${cam.k})">`;
- s+=`<path d="M106 -100V2H277V-100Z" fill="url(#rfHduct)" stroke="#66717a" stroke-width="1.4"/><path d="M106 -47H277" stroke="#7f8a90" stroke-width="2"/>`+HA.dash(k.a("aSup"),"M192 -14V-84")+`<path ${k.a("aSupH")} d="M184 -76l8 -12 8 12" fill="none" stroke-width="3" stroke-linecap="round"/>`
+ if(o.trunk){const R=Math.ceil((w-cam.x)/cam.k)+4;s+=`<path d="M106 2V-88Q106 -98 116 -98H${R}V-46H277V2Z" fill="url(#rfHduct)" stroke="#66717a" stroke-width="1.4"/><path d="M106 -44H277M340 -98V-46M480 -98V-46M620 -98V-46" stroke="#7f8a90" stroke-width="2"/>`+HA.dash(k.a("aSup"),`M192 -10V-56Q192 -72 208 -72H${R-24}`)+`<path ${k.a("aSupH")} d="M${R-34} -80l12 8 -12 8" fill="none" stroke-width="3" stroke-linecap="round"/>`
+  +`<path d="M296 262H${R}V344H296Z" fill="url(#rfHduct)" stroke="#66717a" stroke-width="1.4"/><path d="M400 262V344M540 262V344" stroke="#7f8a90" stroke-width="2"/>`+HA.dash(k.a("aRet"),`M${R} 303H318`)+HA.furnace(p,L)+`</g>`}
+ else s+=`<path d="M106 -100V2H277V-100Z" fill="url(#rfHduct)" stroke="#66717a" stroke-width="1.4"/><path d="M106 -47H277" stroke="#7f8a90" stroke-width="2"/>`+HA.dash(k.a("aSup"),"M192 -14V-84")+`<path ${k.a("aSupH")} d="M184 -76l8 -12 8 12" fill="none" stroke-width="3" stroke-linecap="round"/>`
   +`<path d="M296 262H340V344H296Z" fill="url(#rfHduct)" stroke="#66717a" stroke-width="1.4"/>`+HA.furnace(p,L)+`</g>`;
  const on=o.on||(fire?[]:["hx","blower","filter"]);s+=on.map(q=>{const [x,y,n]=HL.ON[q];return HL.txt(q==="filter"&&w<460?w-4:X(x),Y(y),n,{a:q==="filter"&&w<460?"end":"middle",c:q==="filter"?HA.DK:HA.LT,h:q==="filter"?undefined:"#39434a",s:13.5})}).join("");
  if(!fire&&o.duct!==0)s+=HL.txt(X(242),Y(-72),"Supply",{a:"middle",s:13,h:"#ccd4d8"})+HL.num(X(242),Y(-72)+17,k.t("supTxt"),{id:k.a("supTxt"),a:"middle",s:14});
@@ -88,15 +94,18 @@ HL.recSet=(p,m,o)=>{const G=id=>document.getElementById(p+id),{rows,hd,rh,bx,bw}
 HL.led=(p,m,ms)=>{const e=document.getElementById(p+"rL");if(!e)return;const on=HM.led(HL.code(m),ms);e.setAttribute("fill",on?"#ffb52e":"#5a4a22");document.getElementById(p+"rLg").setAttribute("opacity",on?".95":"0")};
 /* ---------- a whole picture: equipment and record ----------
  o: cam, names, on, tags, over (equipment); rec {rows,t0,t1,win,vals,code} or false; side(m) => svg drawn in place of the record; nh: height of the equipment part on one-column screens */
-HL.geo=o=>{const n=HL.nar(),ew=n?452:466,eh=n&&o.rec!==false&&!o.recOut?o.nh||282:456,rn=o.rec===false?0:(o.rec&&o.rec.rows||HL.ROW.furn).length;
+HL.geo=o=>{const n=HL.nar(),ew=n?452:466,eh=!n?456:o.pic?o.nh||330:o.rec!==false&&!o.recOut?o.nh||282:456,rn=o.rec===false?0:(o.rec&&o.rec.rows||HL.ROW.furn).length;
  const rec=o.rec===false?null:{...o.rec,...(n?{x:0,y:eh+8,w:452,h:rn*22+(o.rec&&o.rec.head===false?28:70),one:true}:{x:478,y:0,w:282,h:456})};return {n,ew,eh,rec,small:n&&eh<456,vb:n?`0 0 452 ${rec&&!o.recOut?eh+8+rec.h:eh}`:"0 0 760 456"}};
+/* o.pic = {draw(p,m,L,{w,h}), set(p,m,o), frame(p,m,dt,o)}: a lesson's own picture in the place of the furnace, with the board's record beside it as usual */
 /* a lesson can bring its own picture: o.scene = {vb(narrow), draw(p,m,L,narrow,o), set(p,m,narrow,o), frame(p,m,narrow,o)} */
 HL.vb=o=>o.scene?o.scene.vb(HL.nar()):HL.geo(o).vb;
-HL.draw=(p,m,o)=>{HL.spin(p,m,0);const g=o.scene?null:HL.geo(o),L=HL.look(m,performance.now(),{hide:o.hide&&o.hide(m)});let s=o.scene?o.scene.draw(p,m,L,HL.nar(),o):HL.furn(p,m,L,{...o,w:g.ew,h:g.eh,small:g.small});if(g&&g.rec&&!(g.n&&o.recOut))s+=HL.rec(p,m,g.rec);if(!o.tap)s=s.replace(/ tabindex="0"/g,"").replace(/class="part"/g,'class="part" pointer-events="none"');return s};
-HL.set=(p,m,o)=>{HA.set(p,HL.look(m,performance.now(),{hide:o.hide&&o.hide(m)}));if(o.scene)return o.scene.set&&o.scene.set(p,m,HL.nar(),o);const g=HL.geo(o);if(g.rec&&document.getElementById(p+"rA"))HL.recSet(p,m,g.n&&o.recOut?{...g.rec,...o.recOut}:g.rec)};
-HL.frame=(p,m,dt,o={})=>{const ms=performance.now();HL.spin(p,m,dt);HA.set(p,HL.look(m,ms,{hide:o.hide&&o.hide(m)}));HL.led(p,m,ms);if(o.scene&&o.scene.frame)o.scene.frame(p,m,HL.nar(),o)};
+HL.draw=(p,m,o)=>{HL.spin(p,m,0);const g=o.scene?null:HL.geo(o),L=HL.look(m,performance.now(),{hide:o.hide&&o.hide(m)});let s=o.scene?o.scene.draw(p,m,L,HL.nar(),o):o.pic?o.pic.draw(p,m,L,{w:g.ew,h:g.eh}):HL.furn(p,m,L,{...o,w:g.ew,h:g.eh,small:g.small});if(g&&g.rec&&!(g.n&&o.recOut))s+=HL.rec(p,m,g.rec);if(!o.tap)s=s.replace(/ tabindex="0"/g,"").replace(/class="part"/g,'class="part" pointer-events="none"');return s};
+HL.set=(p,m,o)=>{HA.set(p,HL.look(m,performance.now(),{hide:o.hide&&o.hide(m)}));if(o.scene)return o.scene.set&&o.scene.set(p,m,HL.nar(),o);if(o.pic)o.pic.set(p,m,o);const g=HL.geo(o);if(g.rec&&document.getElementById(p+"rA"))HL.recSet(p,m,g.n&&o.recOut?{...g.rec,...o.recOut}:g.rec)};
+HL.frame=(p,m,dt,o={})=>{const ms=performance.now();HL.spin(p,m,dt);HA.set(p,HL.look(m,ms,{hide:o.hide&&o.hide(m)}));HL.led(p,m,ms);if(o.scene&&o.scene.frame)o.scene.frame(p,m,HL.nar(),o);if(o.pic&&o.pic.frame)o.pic.frame(p,m,dt,o)};
 /* replaces the inside of a group that nobody taps, only when it has changed */
 HL.fill=(id,h)=>{const e=document.getElementById(id);if(e&&e._h!==h){e._h=h;e.innerHTML=h}};
+/* a Learn step on a lesson's own scene. o: scene, m(st) => machine (kept until the settings change), after(st,m) */
+HL.on=o=>{let k=null,v=null;const m=st=>{const q=JSON.stringify(st);if(q!==k){k=q;v=o.m(st)}return v};return {...o,vb:()=>HL.vb(o),draw(st){const a=m(st);queueMicrotask(()=>{HL.set("hl_",a,o);if(o.after)o.after(st,a)});return HL.draw("hl_",a,o)},frame(st,svg,dt){HL.frame("hl_",m(st),dt,o)}}};
 /* a Learn step that moves along a recorded run. o adds: tape, from, to, step, label, start, cam and the rest of HL.draw's settings */
 HL.scrub=(t,body,o)=>{const p="hl_",at=st=>(typeof o.tape==="function"?o.tape(st):o.tape).at(st.t),R=o.rec===false?false:{t0:o.from,t1:o.to,...o.rec},q=st=>({...o,...(o.by?o.by(st):{}),rec:R});
  return {t,body,math:o.math,vb:st=>HL.vb(q(st)),init:{t:o.start??o.from,...o.init},ctl:K.ctl(...(o.ctl||[]),["t",o.label||"Seconds since the call",o.from,o.to,o.step||1,v=>`${v} s`]),play:["t",o.by1||o.step||1,o.ms||200],
