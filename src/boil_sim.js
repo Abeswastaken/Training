@@ -156,10 +156,10 @@ BLM.steam={
  VB:16,UA:.0833,CR:1250,UAR:.046,HR:11165,HM:2400,KP:1.5,RUPTURE:45,B:50,BACK:120,
  NORM:.6,FEED:.5,LW1:.45,LW2:.38,HART:.33,CROWN:.25,FULL:.95,COCKS:[["top",.75],["middle",.6],["bottom",.45]],
  V0:{t1:68,out:25,cutin:.5,diff:1,hl:5,sv:15,v0:3,v1:3},
- AT:[.62,.97],                                  // where along the main each radiator's pipe leaves it: downstairs, upstairs
- TEMPS:{two:[["r0i","downstairs trap, before it"],["r0o","downstairs trap, after it"],["r1i","upstairs trap, before it"],["r1o","upstairs trap, after it"],["me","end of the main"],["dr","dry return, at its vent"]],one:[["r0i","downstairs radiator, at its vent"],["r1i","upstairs radiator, at its vent"],["me","end of the main"],["dr","wet return"]]},
+ AT:[.635,.947],                                // where along the main each radiator's pipe leaves it: downstairs, upstairs
+ TEMPS:{two:[["r0i","downstairs trap, before it","TRAP DOWN, IN"],["r0o","downstairs trap, after it","TRAP DOWN, OUT"],["r1i","upstairs trap, before it","TRAP UP, IN"],["r1o","upstairs trap, after it","TRAP UP, OUT"],["me","end of the main","END OF MAIN"],["dr","dry return, at its vent","DRY RETURN"]],one:[["r0i","downstairs radiator, at its vent","RADIATOR DOWN"],["r1i","upstairs radiator, at its vent","RADIATOR UP"],["me","end of the main","END OF MAIN"],["dr","wet return","WET RETURN"]]},
  ZN:["Downstairs","Upstairs"],
- init(V){const S=Object.assign({t:0,dead:null,two:true,cnt:false,hart:true,svc:true,feedValve:true,z:[{T:66.6},{T:66.2}],r:[{f:0,h:.25,wat:0},{f:0,h:.2,wat:0}],Tw:195,P:0,fm:0,hm:.3,w:.6*this.VB,L:.6,out:0,dr:0,call:false,ptOpen:false,hlTrip:false,low1:false,lw2Trip:false,relief:false,feeding:false,flood:false,dry:false,boil:false,m:0,vent:0,blow:0,ham:0,hamAt:"",pool:0,endw:0,bd:0,bb:0,sol:0,sludge:.15,surge:false,pF:0,gF:.6,th:"r1o",thT:0,cock:"",cockT:0,said:{},labels:true,add:0,top:0,stk:0},BLM.fire0());S.Tm=195;S.sol=300*S.w;return S},
+ init(V){const S=Object.assign({t:0,dead:null,two:true,cnt:false,hart:true,svc:true,feedValve:true,z:[{T:66.6},{T:66.2}],r:[{f:0,h:.25,wat:0},{f:0,h:.2,wat:0}],Tw:195,P:0,fm:0,hm:.3,w:.6*this.VB,L:.6,out:0,dr:0,call:false,ptOpen:false,hlTrip:false,low1:false,lw2Trip:false,relief:false,feeding:false,flood:false,dry:false,boil:false,m:0,vent:0,blow:0,ham:0,hamAt:"",pool:0,endw:0,bd:0,bb:0,sol:0,sludge:.15,surge:false,pF:0,gF:.6,th:"r1o",thT:0,tc:"",tcT:0,vm:0,rv:[0,0],said:{},labels:true,add:0,top:0,stk:0},BLM.fire0());S.Tm=195;S.sol=300*S.w;return S},
  tds(S){return S.sol/Math.max(1,S.w)},
  /* how fast air can leave a radiator (part of its volume a second) with a little pressure behind it */
  airR(S,F,V,i){if(S.two){if(i===1&&F.trapShut)return 1/30000;return 1/260*(F.mainVent?.1:1)*(i===1&&S.trapB?.03:i===0&&F.trapOpen?3:1)*(S.dr>.6?.12:1)}
@@ -188,22 +188,22 @@ BLM.steam={
   const wet=S.L>c.CROWN?1:Math.max(0,S.L/c.CROWN);S.dry=S.L<c.CROWN;if(S.dry&&S.flame&&!said.dry){said.dry=1;ev("The water is below the hot surfaces and the burner is on: dry firing.","b",1)}if(!S.dry)said.dry=0;
   const Ts=BLM.tsat(S.P),C=S.w*8.33+150,loss=.004*(S.Tw-65);let m=0;
   if(S.Tw<Ts-.2){S.Tw=Math.min(Ts,S.Tw+(q*wet-loss)/C*dt)}else{m=Math.max(0,q*wet-loss)/970;S.Tw=q?Ts:Math.min(Ts,Math.max(65,S.Tw-loss/C*dt))}
-  if(m>0&&!said.boil){said.boil=1;ev("The water boils. Steam pushes the air down the main.","",0)}if(!S.call)said.boil=0;S.boil=m>0;S.m=m;
+  if(m>0&&!said.boil){said.boil=1;ev("The water boils. Steam pushes the air down the main.","",0)}if(!S.call&&!m)said.boil=0;S.boil=m>0;S.m=m;
   if(BLM.iron(S,q,wet,S.Tw,dt)){ev("boom","crack");return}
   /* steam: what the pipes and radiators take now, then how far the fronts move */
   const g=cl(Math.sqrt((S.P+.04)/.1),.6,4),dT=Ts-68,wetS=S.surge||S.flood?.7:1;
   const nM=(.0029*(F.bare?5:1)*dT*S.fm+c.HM*Math.max(0,S.fm-S.hm)/30)/970,nR=R.map((r,i)=>(c.UAR*Math.min(r.h,r.f)*(Ts-z[i].T)+c.HR*Math.max(0,r.f-r.h)/40)/970),leak=S.trapB?.0032:0;
   const need=nM+nR[0]+nR[1]+leak,av=m+S.P/c.KP/8,k=need>0?Math.min(1,av/need):1;
-  const push=m>0||S.P>.02?(S.P>.005?1:cl(av/Math.max(need,1e-6),0,1)):0;S.vent=0;
-  if(push>0){const a=c.airM(S,F)*g*push;if(S.fm<1){const d=Math.min(a*dt,1-S.fm);S.fm+=d;S.vent=d>1e-6?1:0;if(S.fm>=1&&!said.main){said.main=1;ev(two?"Steam reached the end of the main. The trap there closed on it.":"Steam reached the main vent. The vent closed.","",0)}}
-   R.forEach((r,i)=>{if(S.fm>c.AT[i]&&r.f<1){const d=Math.min(c.airR(S,F,V,i)*g*push*dt,(S.two&&i===1&&F.trapShut?.35:1)-r.f);if(d>0){r.f+=d;S.vent=1}}})}
+  const push=m>0||S.P>.02?(S.P>.005?1:cl(av/Math.max(need,1e-6),0,1)):0;S.vent=S.vm=0;S.rv[0]=S.rv[1]=0;
+  if(push>0){const a=c.airM(S,F)*g*push;if(S.fm<1){const d=Math.min(a*dt,1-S.fm);S.fm+=d;S.vent=S.vm=d>1e-6?1:0;if(S.fm>=1&&!said.main){said.main=1;ev(two?"Steam reached the end of the main. The trap there closed on it.":"Steam reached the main vent. The vent closed.","",0)}}
+   R.forEach((r,i)=>{if(S.fm>c.AT[i]&&r.f<1){const d=Math.min(c.airR(S,F,V,i)*g*push*dt,(S.two&&i===1&&F.trapShut?.35:1)-r.f);if(d>0){r.f+=d;S.vent=S.rv[i]=1}}})}
   if(k<.98&&S.P<=.005||!push){const b=1-k;S.fm=Math.max(0,S.fm-(push?b*.4:1)*dt/240);R.forEach(r=>r.f=Math.max(0,r.f-(push?b*.4:1)*dt/150));if(!push)said.main=0}
   S.hm+=(k*nM*970-.0029*(F.bare?5:1)*145*S.hm)/c.HM*dt;S.hm=cl(S.hm,0,1);
   R.forEach((r,i)=>{const out=c.UAR*r.h*Math.max(0,215-z[i].T)*(wetS<1?.85:1);r.h=cl(r.h+(k*nR[i]*970*wetS-out)/c.HR*dt,0,1);z[i].q=out;
    z[i].T+=(out-c.UA*(z[i].T-V.out)+(i?1:-1)*.01*(z[0].T-z[1].T))/c.CR*dt});
   const cond=k*need;S.P=Math.max(0,S.P+(m-cond)*c.KP*dt);
   /* a trap that can't close: once its radiator is full, steam runs into the dry return and holds the other traps shut */
-  const tb=two&&!!F.trapOpen&&R[0].f>.6&&S.P+m>0;if(tb&&!S.trapB&&!said.tb){said.tb=1;ev("Steam blows through the downstairs trap into the dry return.","w",0)}S.trapB=tb;
+  const tb=two&&!!F.trapOpen&&R[0].f>.95&&S.P+m>0;if(tb&&!S.trapB&&!said.tb){said.tb=1;ev("Steam blows through the downstairs trap into the dry return.","w",0)}S.trapB=tb;
   /* safety valve */
   if(!S.relief&&S.P>=V.sv&&!F.svStuck){S.relief=true;ev(`Safety valve pops at ${V.sv} psi and roars steam.`,"b",1)}else if(S.relief&&S.P<=V.sv-2)S.relief=false;
   if(S.relief){const d=Math.min(S.P-V.sv+2,.5*dt);S.P-=d;S.w-=d/c.KP/8.33}
@@ -227,12 +227,12 @@ BLM.steam={
   S.pool=F.sag?S.flame?S.pool:Math.min(.25,S.pool+dt/2400):0;S.endw=two&&F.ftFail?cl(S.endw+(m>0?nM*k/8.33*dt*1.5+.00012*dt:-.0006*dt),0,.6):0;
   const bang=(at,secs,why)=>{S.ham=secs;S.hamAt=at;if(!(S.t-said["h"+at]<240)){said["h"+at]=S.t;ev(why[0],"w",1);if(why[1])ev(why[1],"w",0)}};
   S.ham=Math.max(0,S.ham-dt);
-  if(F.sag&&S.pool>.05&&S.fm>.42&&S.vent&&push){S.pool=0;bang("sag",45,["Bang! Bang! The main hammers as the steam comes through.","Water was lying in the sag. The steam picks it up and throws it down the pipe."])}
+  if(F.sag&&S.pool>.05&&S.fm>.74&&S.vent&&push){S.pool=0;bang("sag",45,["Bang! Bang! The main hammers as the steam comes through.","Water was lying in the sag. The steam picks it up and throws it down the pipe."])}
   if(S.endw>.12&&S.fm>.6&&push&&S.ham<=0&&S.t-(said.endT||-99)>70){said.endT=S.t;bang("end",14,["Banging at the far end of the main.","The trap there doesn't open, so the water has nowhere to go."])}
   if(S.trapB&&S.ham<=0&&S.t-(said.retT||-99)>80){said.retT=S.t;bang("ret",10,["Banging in the return pipe.","Steam in the return meets cooler water and collapses."])}
   if((S.flood||S.dr>.6)&&push&&S.ham<=0&&S.t-(said.flT||-99)>50){said.flT=S.t;bang(S.flood?"main":"ret",12,[S.flood?"The main hammers.":"The flooded return hammers."])}
   if(F.trapShut&&two)R[1].wat=cl(R[1].wat+(k*nR[1]>0?dt/500:-dt/4000),0,.6);else R[1].wat=Math.max(0,R[1].wat-dt/60);
-  if(S.cockT>0)S.cockT=Math.max(0,S.cockT-dt)},
+  if(S.tcT>0)S.tcT=Math.max(0,S.tcT-dt)},
  /* one line: what is going on and why */
  say(S,F,V){const n=S.call?"The thermostat calls":"No call for heat",R=S.r;if(!S.svc)return "The service switch is off.";if(S.runaway)return "The gas valve is stuck open. Nothing in the control chain can stop this burner.";
   if(S.lw2Trip)return "The second low water cutoff holds the burner off until somebody resets it.";if(S.low1)return S.bd>0?"Blowdown: the float dropped and shut the burner off.":"The float low water cutoff holds the burner off.";if(S.hlTrip)return "The high limit holds the burner off until somebody resets it.";
