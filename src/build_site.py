@@ -31,11 +31,11 @@ def lesson_row(d):
     if d=='pneumatics':ls=[l for l in ls if l[2] in ('controls/pneumatic-basics','controls/spring-ranges','controls/sequencing')]
     if not ls:return ''
     return '<nav class="wrap lesW" aria-labelledby="lesH"><h2 id="lesH">Lessons that go with this trainer</h2><ol>'+''.join(f'<li><a href="/{p}/">{t}</a></li>' for sl,t,p,fs in ls)+'</ol></nav>\n'
-SIM_IDS={'refrigeration':['split','hp','cooler','freezer'],'heating':['furnace','oil','ahu'],'controls':['pneu','ddc'],'airflow':['air'],'combustion':['gas','burn'],'chiller':['chill'],'motors':['vfd'],'boiler-trainer':['hyd','steam'],'hydronics':['hyd'],'steam':['steam']}
+SIM_IDS={'refrigeration':['split','hp','cooler','freezer'],'heating':['furnace','oil','ahu'],'controls':['pneu','ddc'],'airflow':['air'],'combustion':['gas','burn'],'chiller':['chill'],'motors':['vfd'],'boiler-trainer':['hyd','steam','prv','trp'],'hydronics':['hyd'],'steam':['steam','prv','trp']}
 def lnav(d):
     ids=SIM_IDS.get(d,[])
     return '<script>window.LNAV='+json.dumps({'parts':{i:{k:[[_LT[p],f'/{p}/'] for p in l] for k,l in PART_LESSONS[i].items()} for i in ids}},ensure_ascii=False,separators=(',',':'))+'</script>\n' if ids else ''
-ONLY={'hydronics':('hyd','Hydronic Boiler Trainer','#simSteam,#simSta'),'steam':('steam','Steam Boiler Trainer','#simHyd')}
+ONLY={'hydronics':('hyd','Hydronic Boiler Trainer','.seg[aria-label="Simulator"]'),'steam':('steam','Steam Boiler Trainer','#simHyd')}
 SITES+=[('hydronics','boiler-trainer.html','Hydronics'),('steam','boiler-trainer.html','Steam')]
 for d,f,name in SITES:
     s=open(T+f).read()
@@ -81,7 +81,7 @@ assert 'claude.ai' not in h
 # Tabs are read from the built page, so new tabs show up here without editing this list.
 EXTRA={'refrigeration':['Gauges, PT charts and six refrigerants','Service calls and hidden faults'],
  'heating':['Cutaways to tap, board flash codes, draft, flame signal, temperature rise','Oil: smoke, CO₂, draft and pump pressure','50 service calls that need proof, plus hidden faults'],
- 'boiler-trainer':['Water-level cutaway, LWCOs, relief valve, Hartford loop','One-pipe (parallel flow or counterflow) and two-pipe steam','Steam stations: PRV, trap and drip, in 2D and isometric','Failures and explosion scenarios'],
+ 'boiler-trainer':['<b>Tabs:</b> Hot water, Steam, Reducing station, Trap station','A two-story house with a cut-open boiler you can run','48 service calls: take readings, test, then name the fault','Explosions, dry firing and water hammer in slow motion'],
  'airflow':['Static pressure, fan curves and balancing','Psychrometrics: what the coil does to the air'],
  'combustion':['Manometer and stopwatch on the gas piping, natural gas or propane','Furnace and water heater on one chimney: analyzer, draft, smoke test and worst-case CAZ test','23 service calls that need proof, plus hidden faults'],
  'chiller':['Approaches, lift and surge','Tower water treatment and safeties'],
@@ -95,8 +95,8 @@ EXTRA={'refrigeration':['Gauges, PT charts and six refrigerants','Service calls 
  'carlyle-06d':['<b>Tabs:</b> Run it, Look inside, Take it apart, Service calls, Specs','Start-up, pump-down valve test, unloader and oil switch on a running compressor','Valve plate and bearing head jobs with tools, torques and consequences','12 service calls that need proof'],
  'psychrometrics':['<b>Tabs:</b> Chart, Process, Mixed air','Sensible, latent and total heat with constants corrected for elevation','Outside air percentage from three temperatures'],
  'ph-chart':['<b>Tabs:</b> Chart, Calculator, Property table, Practice','R-410A, R-454B, R-32, R-22, R-134a and R-404A','Calculator laid out like the class P/E sheet, with both methods side by side']}
-EXTRA['hydronics']=['Hot water boiler: circulator, expansion tank, air separator, fill valve','Water-level and pressure readings, LWCO and 30 psi relief valve','Failures, service calls and explosion scenarios']
-EXTRA['steam']=['<b>Tabs:</b> Steam, Steam stations','Gauge glass, LWCOs, pressuretrol, 15 psi safety valve, Hartford loop','One-pipe (parallel flow or counterflow) and two-pipe steam','Steam stations: PRV, trap and drip, in 2D and isometric','Failures, service calls and explosion scenarios']
+EXTRA['hydronics']=['Hot water boiler with circulator, zone valves, expansion tank and air separator','Move a pressure gauge and a thermometer around the pipes','13 service calls, 17 faults, boiler explosion and dry firing']
+EXTRA['steam']=['<b>Tabs:</b> Steam, Reducing station, Trap station','Two-pipe or one-pipe, with or without the Hartford loop','100 to 15 psi reducing station and a steam trap station, cut open','35 service calls: gauge glass, test valve, blow-off, thermometer']
 EXTRA['steam-traps']=['<b>Tabs:</b> Cutaways, Compare, Choose, Test']
 EXTRA['pneumatics']=['Air supply to end device: compressor, dryer, PRV, thermostats, transmitters, receiver-controllers, relays, PE/EP switches','2-way and 3-way valves and dampers on water and duct, with Air off to show failsafe','Valve piping drill from the class textbook (Ch. 2) figures, 8 examples, service calls, build checker, printable Diagram view']
 EXTRA['ecm']=['<b>Tabs:</b> Run it, Inside the motor, Plugs and meter, Service calls, Bench test and field card']

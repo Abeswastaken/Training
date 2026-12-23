@@ -103,6 +103,7 @@ details .group{gap:10px}
 .pcard{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:6px;cursor:pointer;color:var(--ink);font:inherit}
 .pcard:hover{border-color:var(--brass)}
 .pcard svg{display:block;width:100%;aspect-ratio:4/3;height:auto;background:var(--paper);border-radius:4px;pointer-events:none}
+.pcard .cLb{display:none}
 .pcard b{font-family:var(--display);font-size:15px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
 .pcard span{font-size:12px;color:var(--muted);line-height:1.3}
 .photoNote{font-size:12px;color:var(--muted);margin:0}
@@ -189,6 +190,7 @@ details .group{gap:10px}
 .swSel select{border:0;background:transparent;color:var(--ink);font:inherit;letter-spacing:.03em;text-transform:none;min-height:38px;padding:0 4px;cursor:pointer}
 .swSel select option{background:var(--paper);color:var(--ink)}
 .swSel:hover{border-color:var(--brass)}
+.swG{margin:12px 0 5px;font:600 13px var(--display),sans-serif;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}.swG:first-child{margin-top:4px}
 .btn.sm{font-size:14px;letter-spacing:.03em;padding:4px 10px;min-height:36px}
 .chkB{gap:5px}
 .btn.sm[data-chk][aria-pressed="true"]{background:transparent;color:var(--muted);border-color:var(--line);border-style:dashed}
@@ -617,7 +619,7 @@ const card=lbl=>`<ellipse cx="150" cy="238" rx="120" ry="6" fill="#000" opacity=
  ${lbl(98,62,60,22,6,16,"Bulb pressure pushes down: opens")}${lbl(24,126,20,96,6,86,"Liquid in")}${lbl(116,146,66,176,6,184,"Pin and port")}${lbl(110,182,60,206,6,212,"Spring closes")}${lbl(196,172,214,150,224,146,"To the coil")}${lbl(116,222,150,236,160,246,"Adjusting stem")}${lbl(292,182,300,204,336,222,"Bulb on suction line","end")}`;
 return {defs,tube,bub,valve,bulb,card}})();
 
-const zL=(x1,y1,x2,y2,tx,ty,t,anchor="start")=>{const w=String(t).length*6.6;if(anchor==="start"&&tx+w>336){anchor="end";tx=336}if(anchor==="end"&&tx-w<4){anchor="start";tx=4}const l=anchor==="end"?tx-w:tx,r=l+w;let ex="";{let px=x2,py=y2;if(x2<l-4){px=l-3;py=ty-4}else if(x2>r+4){px=r+3;py=ty-4}else if(y2<ty-13){py=ty-13}else if(y2>ty+4){py=ty+4}if(Math.hypot(px-x2,py-y2)>5)ex=` L${px} ${py}`}return `<path d="M${x1} ${y1} L${x2} ${y2}${ex}" stroke="#4a5257" stroke-width="1" fill="none"/><circle cx="${x1}" cy="${y1}" r="2" fill="#4a5257"/><text x="${tx}" y="${ty}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round" text-anchor="${anchor}">${t}</text>`};
+const zL=(x1,y1,x2,y2,tx,ty,t,anchor="start")=>{const w=String(t).length*6.6;if(anchor==="start"&&tx+w>336){anchor="end";tx=336}if(anchor==="end"&&tx-w<4){anchor="start";tx=4}const l=anchor==="end"?tx-w:tx,r=l+w;let ex="";{let px=x2,py=y2;if(x2<l-4){px=l-3;py=ty-4}else if(x2>r+4){px=r+3;py=ty-4}else if(y2<ty-13){py=ty-13}else if(y2>ty+4){py=ty+4}if(Math.hypot(px-x2,py-y2)>5)ex=` L${px} ${py}`}return `<g class="cLb"><path d="M${x1} ${y1} L${x2} ${y2}${ex}" stroke="#4a5257" stroke-width="1" fill="none"/><circle cx="${x1}" cy="${y1}" r="2" fill="#4a5257"/><text x="${tx}" y="${ty}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round" text-anchor="${anchor}">${t}</text></g>`};
 const zFA=(d,col)=>`<path d="${d}" stroke="${col}" class="zFlow"/>`;
 function zSpiral(cx,cy,a0,turns,b,rot){let d="";for(let i=0;i<=turns*48;i++){const t=i/48*2*Math.PI,r=4+b*t,x=cx+r*Math.cos(t+a0+rot),y=cy+r*0.62*Math.sin(t+a0+rot);d+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)}return d}
 ZILL.compressor=`
@@ -845,7 +847,7 @@ const rClip=(id,d,body)=>`<clipPath id="${id}"><path d="${d}"/></clipPath><g cli
 const rTermS=(cx,cy)=>`<circle cx="${cx}" cy="${cy}" r="2.8" fill="url(#r_chromeV)"/><path d="M${cx-1.8} ${cy} h3.6" stroke="#333" stroke-width=".8"/>`;
 
 /* ============ SHARED REALISTIC PART CARDS (340x250), used on every trainer with the same part key ============ */
-const RT=(x,y,t,a="start",c="#2a3135")=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="${c}">${t}</text>`;
+const RT=(x,y,t,a="start",c="#2a3135")=>`<text class="cLb" x="${x}" y="${y}" text-anchor="${a}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="${c}"${c==="#2a3135"?' stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round"':""}>${t}</text>`;
 /* finned coil face: aluminum fins over copper tube rows */
 const rFins=(x,y,w,h,pitch=3)=>{let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#r_alF)"/>`;for(let i=x+1;i<x+w;i+=pitch)s+=`<line x1="${i}" y1="${y}" x2="${i}" y2="${y+h}" stroke="#7d868c" stroke-width=".6" opacity=".7"/>`;for(let j=y+8;j<y+h;j+=14)s+=`<line x1="${x}" y1="${j}" x2="${x+w}" y2="${j}" stroke="#b8693a" stroke-width="1.3" opacity=".45"/>`;return s+`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#rGlass)" opacity=".25"/>`};
 /* wire with insulation color */
@@ -2636,7 +2638,7 @@ function reset(sim,quiet){sim.F={};sim.faults.forEach(f=>sim.F[f[0]]=false);sim.
   log(sim,sim.startMsg?sim.startMsg():`${sim.name} system started. Room ${sim.S.Troom}°F, outdoors ${sim.V.out}°F, thermostat in ${sim.S.mode}.`);
   if(sim===cur&&!quiet){$("log").innerHTML="";sim.logs.forEach(([t,m,c])=>{const d=document.createElement("div");d.innerHTML=`<time>${t}</time><span class="${c}">${m}</span>`;$("log").append(d)});$("boom").hidden=true;$("drawing").classList.remove("shake");at(sim.p+"burn","opacity",0);renderAll();fwCmpSync()}}
 /*FW-BEGIN*/
-/* ---- framework extras, shared by every trainer (inline.py puts this in app.js, boiler/patch.py in the boiler page) ----
+/* ---- framework extras, shared by every trainer (inline.py puts this in app.js) ----
    status line: sim.status(S) says in one line what the equipment is doing and why.
    compare box: the same sim run twice at the same weather, once healthy and once as it is set now, side by side.
      sim.cmp={t:seconds to run, pick:S=>true while the reading is worth taking (or a number under 1: second best, the highest wins), keep:[S keys that are a choice, not a condition], start(twin,sim):extra start state}
@@ -2691,12 +2693,20 @@ function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e
 function fwParts(){fwLegend();const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;g.setAttribute("role","button");g.setAttribute("aria-label",p.n);
   if(!g.querySelector(":scope>title")){const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=p.n;g.prepend(t)}})}
 const fwClk=s=>{s=Math.max(0,Math.ceil(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
-/* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find,1 if always worth doing]], sim.prove={fault:[ids that prove it]} */
-function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;const r=k[2](sim.S,sim.F,sim.V,sim);delete sim.chk[id];sim.chk[id]=[k[1],r];
-  if(sim.call&&!sim.call.done)sim.call.did[id]=1;log(sim,`${k[1]}: ${r}`);syncFaults();const b=document.querySelector(`[data-chk="${id}"]`);if(b)b.focus({preventScroll:true})}
+/* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find ([text,0] when it can't tell you anything in this state),1 if always worth doing]], sim.prove={fault:[ids that prove it]} */
+function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;let r=k[2](sim.S,sim.F,sim.V,sim),tells=true;if(Array.isArray(r)){r=r[0];tells=false}delete sim.chk[id];sim.chk[id]=[k[1],r];
+  if(tells&&sim.call&&!sim.call.done)sim.call.did[id]=1;log(sim,`${k[1]}: ${r}`);syncFaults();const b=document.querySelector(`[data-chk="${id}"]`);if(b)b.focus({preventScroll:true})}
+/* the switches as buttons and pick lists. Those with g:"heading" are sorted under small headings */
+function fwSwitches(list,sm){const g=[];list.forEach(([w,i])=>{let e=g.find(x=>x[0]===(w.g||""));if(!e)g.push(e=[w.g||"",[]]);
+  e[1].push(w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${(typeof w.opts==="function"?w.opts():w.opts).map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn${sm?" sm":""}" data-sw="${i}"></button>`)});
+  return g.map(([n,b])=>`${n?`<h4 class="swG">${n}</h4>`:""}<div class="btns${sm?" chkB":""}">${b.join("")}</div>`).join("")}
 /* switches and buttons marked q sit in the ticket too, so nobody has to leave the call to work the equipment */
-function fwQuick(sim){const s=sim.switches.map((w,i)=>[w,i]).filter(([w])=>w.q);if(!s.length)return "";
-  return `<h4>Switches</h4><div class="btns chkB">${s.map(([w,i])=>w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${w.opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn sm" data-sw="${i}"></button>`).join("")}${sim.actions.filter(a=>a.q).map(a=>`<button class="btn sm" data-act="${a.id}"${a.show(sim.S)?"":" hidden"}>${a.l}</button>`).join("")}</div>`}
+/* a fault counts as proved when one of its checks is done; an entry that is a list of checks needs all of them */
+const fwProved=(sim,k,did)=>((sim.prove||{})[k]||[]).some(x=>Array.isArray(x)?x.every(y=>did[y]):did[x]);
+/* switches and sliders with show:(S)=>… are left out while that says no */
+const fwShown=sim=>sim.switches.map((w,i)=>[w,i]).filter(([w])=>!w.show||w.show(sim.S));
+function fwQuick(sim){const s=fwShown(sim).filter(([w])=>w.q);if(!s.length)return "";const acts=sim.actions.filter(a=>a.q);
+  return `<h4>Switches</h4>${fwSwitches(s,1)}${acts.length?`<div class="btns chkB">${acts.map(a=>`<button class="btn sm" data-act="${a.id}"${a.show(sim.S)?"":" hidden"}>${a.l}</button>`).join("")}</div>`:""}`}
 function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse(),here=c=>!(sim.noChk&&sim.noChk(c[0]));
   const own=sim.checks.filter(c=>c[3]===2&&here(c)),did=sim.call&&!sim.call.done?sim.call.did:sim.did||{};
   return `<div class="btns chkB">${sim.checks.filter(c=>c[3]!==2&&here(c)).map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${own.length?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${own.map(([k,l])=>`<li class="${did[k]?"ok":""}">${l}${did[k]?`<b> ${did[k]===1?"done":did[k]}</b>`:""}</li>`).join("")}</ul>`:""}${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
@@ -2721,11 +2731,11 @@ const fwVal=(s,v)=>s.f?s.f(v):(s.step<1?(+v).toFixed(s.step%.1>.001&&s.step%.1<.
 function sliderRow(sim,s){const v=sim.V[s.k];return `<div class="row" id="row_${s.k}"><label for="sl_${s.k}">${s.l}</label><output id="o_${s.k}">${fwVal(s,v)}</output><input type="range" id="sl_${s.k}" data-k="${s.k}" min="${s.min}" max="${s.max}" step="${s.step}" value="${v}">${s.note?`<small>${s.note}</small>`:""}</div>`}
 function outside(sim,s){const V=sim.V;if(s.bad)return s.bad(V);return s.n?V[s.k]<s.n[0]||V[s.k]>s.n[1]:false}
 function renderControls(){const sim=cur;
-  const main=sim.sliders.filter(s=>!s.more),more=sim.sliders.filter(s=>s.more);
+  const here=sim.sliders.filter(s=>!s.show||s.show(sim.S)),main=here.filter(s=>!s.more),more=here.filter(s=>s.more);
   $("p-controls").innerHTML=`
-   <div class="group"><h3>Switches</h3><div class="btns" id="switches">${sim.switches.map((w,i)=>w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${w.opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn" data-sw="${i}"></button>`).join("")}</div>
+   <div class="group"><h3>Switches</h3><div id="switches">${fwSwitches(fwShown(sim),sim.switches.length>9)}</div>
    <div class="btns" id="actions">${sim.actions.map(a=>`<button class="btn ${a.cls||""}" data-act="${a.id}" hidden>${a.l}</button>`).join("")}</div><div id="actRes" class="actRes" role="status" aria-live="polite" hidden></div></div>
-   <div class="group"><h3>Settings</h3><p>Sliders go well past normal so you can see what a wrong setting or wrong charge does. They turn red outside the normal range.</p>${main.map(s=>sliderRow(sim,s)).join("")}<div class="btns"><button class="btn" id="normal">Back to normal settings</button></div></div>
+   <div class="group"><h3>Settings</h3><p>Sliders go well past normal so you can see what a wrong setting does. They turn red outside the normal range.</p>${main.map(s=>sliderRow(sim,s)).join("")}<div class="btns"><button class="btn" id="normal">Back to normal settings</button></div></div>
    <details id="more"><summary>More settings</summary><div class="group">${more.map(s=>sliderRow(sim,s)).join("")}</div></details>`;
   sim.sliders.forEach(s=>markRow(sim,s));syncSwitches();
 }
@@ -2736,6 +2746,27 @@ function syncChargeSlider(){const sl=$("sl_charge");if(!sl)return;const v=Math.r
 // Each entry: [what the customer says, setup, how it is proved]. Setup: {v:sliders, s:state} are the conditions of the job,
 // fx:{v,s} is what the fault has already done by the time you arrive, cmp:{v,s,note} only matters for the healthy/faulty comparison
 const COMPLAINTS={
+ trp:{
+  open:["Boiler operator: \"The vent on the condensate tank has been steaming for months. We put in more fresh water every week.\"",{s:{app:"main",type:"ib",pre:120},cmp:{note:"The thermometers look the same with a good trap. Temperature alone can't show you a trap that blows steam."}},
+   "Both thermometers read what they should, and that proves nothing: a trap that blows live steam is just as hot. At the test valve a hard, straight jet comes out and never stops. A bucket trap does that when its water is gone or when its seat is worn, so shut the inlet valve for a few minutes, let water collect, and open it again. It still blows. The seat is worn or something is stuck in it. Rebuild or replace the trap."],
+  prime:["Boiler operator: \"The boiler tripped on Sunday and we started it right back up. Since then steam comes out of the tank's vent.\"",{s:{app:"main",type:"ib",pre:120},cmp:{note:"The thermometers look the same with a good trap. Temperature alone can't show you a trap that blows steam."}},
+   "A hard jet at the test valve, without a pause: live steam. But it started when the pressure dropped suddenly. The hot water in the trap boiled away, and without water the bucket can't float up and shut the valve. Shut the inlet valve for a few minutes and open it again. The water that collected fills the trap, and it works in bursts again. Nothing is broken. If it happens often, a check valve ahead of the trap keeps its water in."],
+  shut:["Facility manager: \"The air handler for the labs goes off on its freezestat. We reset it, and an hour later it's off again.\"",{v:{oa:8},s:{app:"coil",type:"ft",pre:170},cmp:{t:300}},
+   "Water stands in the coil, the pipe at the trap is getting cold, and nothing comes out of the test valve. That can be the trap or something ahead of it. Blow off the strainer: a strong jet of hot water. So the water gets as far as the strainer, and the trap doesn't let it through. Replace the trap. The freezestat did its job: it saved the coil."],
+  strain:["Facility manager: \"We had new steam pipes put in last summer. Now, with the first cold week, the lobby's air handler keeps shutting off.\"",{v:{oa:10},s:{app:"coil",type:"ft",pre:200},cmp:{t:300}},
+   "It looks like a trap that is stuck shut: water in the coil, a cold trap, only a trickle at the test valve. But the strainer's blow-off gives a few brown drops instead of a jet. Scale and cuttings from the new pipes have packed the screen. Pull it, clean it, and blow it off again after a week."],
+  vent:["Shop foreman: \"It takes forever to get warm in here on Mondays. The unit runs, the valve is wide open, and the air is lukewarm.\"",{v:{oa:15},s:{app:"coil",type:"ft",pre:240,set:{air:1}},cmp:{t:420,s:{set:{air:1}},note:"Both start full of air, as after a weekend."}},
+   "The valve is wide open, the coil has 14 psi, and the air is still cold. There is no water in the coil. So something else takes up the room: air that came in over the weekend. The trap has a small vent that should let it out. Crack the plug on top of the trap and air whistles out, on and on, while the coil gets hot. The vent element has failed shut. Replace it, or the trap."],
+  check:["Building engineer: \"Every Monday morning that unit bangs like somebody hits it with a sledgehammer. By ten it's quiet.\"",{v:{oa:30,lift:10},s:{app:"coil",type:"ft",on:false,pre:420},cmp:{t:420,s:{on:false},v:{lift:10},note:"Both are shown with the air handler off and the steam shut."}},
+   "The steam is off, and the coil is full of water. Condensate can't make that much with the steam shut, so it comes from somewhere else. Shut the inlet valve and open the test valve with the outlet valve still open: water runs out, and it comes from the overhead return. The check valve leaks. Replace it. And think about the return: a coil with a modulating valve should drain down to a tank with a pump, not up to a pipe overhead."],
+  bp:["Tenant: \"Since last Thursday our unit knocks, and half of the vents blow cold air. The same on the floor below. Nobody has worked on anything.\"",{v:{oa:40},s:{app:"coil",type:"ft",pre:420},cmp:{t:600}},
+   "Two units at once, so look at what they share: the return. Its gauge shows 9 psi where it should be near zero. In this weather the coil has almost no pressure, so the water can't get out. The trap is fine. Walk along the return: the next air handler's trap roars without a pause. It blows live steam into the pipe that everybody drains into. Fix that one, and both units are cured."],
+  vb:["Building engineer: \"When it's really cold the unit runs perfectly. On a mild day like this it knocks, and the coil is half cold.\"",{v:{oa:40},s:{app:"coil",type:"ft",pre:420},cmp:{t:600}},
+   "On a mild day the coil needs so little steam that it goes into a vacuum, and the gauge shows it. The vacuum breaker should let air in. A strip of paper at its opening hangs still, so it is stuck shut. The vacuum holds the water up in the coil. In cold weather there is pressure in the coil and the problem goes away. Replace the breaker."],
+  short:["Caretaker: \"Every Monday at six the timer brings the steam up, and the pipe in the basement bangs. They've put in two new traps.\"",{v:{mv:10,ret:.5},s:{app:"main",type:"ib",set:{P:0,Tm:70,Tw:75,T1:75,T2:75}},cmp:{t:75,s:{set:{P:0,Tm:70,Tw:75,T1:75,T2:75}},note:"Both are shown a minute into the warm-up."}},
+   "The bangs come only while the cold main warms up. The trap works: it runs hard at the test valve. But the leg is only 10 in. long. While there is no pressure in the main, 10 in. of water push with a third of a psi, and that hardly moves anything. The leg is full in no time and the rest stays in the main. A main that warms up with nobody there needs a leg of at least 28 in. Until then, somebody has to open the drain valve first."],
+  wrong:["Property manager: \"The trap on this coil quit in the fall. Our man put in a new one he had on the truck. Since then it knocks, and the vents blow cold.\"",{v:{oa:35},s:{app:"coil",type:"ft",pre:420},cmp:{t:600}},
+   "Nothing comes out of the test valve, and yet the strainer blows off a strong jet. The trap isn't broken, though. Its nameplate says it is a disc trap that needs at least 4 psi. This coil has no pressure in it on most days, so the disc never lifts. A coil with a modulating valve needs a float and thermostatic trap."]},
  split:{
   leak:["Customer: \"It runs all day and never gets cold. Somebody topped it off last summer.\"",{fx:{v:{charge:72}},cmp:{note:"The leak is shown with 72% of the charge left."}},
    "Low suction, low head, high superheat and low subcooling together: there isn't enough refrigerant in the system. A restriction also gives low suction and high superheat, but its subcooling goes up. Find the leak and repair it before you add any."],
@@ -3078,28 +3109,84 @@ const COMPLAINTS={
   blowdown:["Customer: \"The water treatment rep says our tower water is way too concentrated, and there's white crust on the tower.\"",{s:{cnd:2300}}],
   chwPump:["Customer: \"The chiller tripped on low chilled water flow. The pump motor is running.\""]},
  hyd:{
-  pumpFail:["Customer: \"The boiler keeps firing and shutting off, but the radiators are cold.\""],
-  waterlog:["Customer: \"The relief valve drips every time the boiler heats up, and the gauge swings a lot.\""],
-  air:["Customer: \"I hear gurgling in the pipes and the upstairs radiators stay cold.\""],
-  fillStuck:["Customer: \"The pressure gauge keeps climbing and the relief valve dribbles water.\""],
-  leak:["Customer: \"There's a wet spot on the ceiling under a pipe and the boiler gauge keeps dropping.\""],
-  aqStuck:["Customer: \"Whenever the heat is on, the pipes get scalding hot and the gauge climbs.\""],
-  gasStuck:["Customer: \"The boiler is roaring, the gauge is way up and the thermostat is turned down.\""],
-  flameRod:["Customer: \"The burner lights for a few seconds, goes out and tries again.\""],
-  weep:["Customer: \"There's a puddle under the pipe coming off the side of the boiler.\""]},
+  pumpFail:["Customer: \"No heat on either floor. I hear the boiler light, run a few minutes and stop, over and over.\"",{s:{Tb:170},v:{out:20},fx:{s:{rooms:[61,60.5]}}},
+   "The burner reaches the aquastat's setting within minutes, because the heat can't leave the boiler. Both returns stay cold. The gauge reads the same on both sides of the circulator, with 115 V on its motor: it has power and doesn't pump."],
+  waterlog:["Customer: \"I empty the bucket by the boiler every evening. When I look at the gauge in the morning it's fine.\"",{s:{cool:95},fx:{s:{lost:.9}}},
+   "Cold, the gauge looks normal. As the water heats it climbs to 30 and the relief valve opens, because there is no air left to squeeze. The fill valve puts back what was lost, and it starts over. Water at the tank's air valve proves it."],
+  air:["Customer: \"It gurgles in the walls and upstairs won't warm up. I bled it last week.\"",{fx:{s:{rooms:[67.6,60.5],airs:[.1,.85]}}},
+   "The upstairs return stays cold while the supply is hot: no water moves through that loop. There is plenty of pressure up there, so the air isn't being sucked in. It just never gets out. Press the pin in the air vent, and out comes the air its float should have let go."],
+  lowFill:["Customer: \"Every couple of weeks upstairs goes cold and I have to let air out of the pipe up there. Then it's good for a while.\"",{v:{out:45},s:{cool:95},cmp:{s:{cool:95}},fx:{s:{rooms:[67.6,64],airs:[0,.6]}}},
+   "The gauge shows 5 psi cold. It takes 18 × 0.433 = 7.8 psi just to lift the water to the upstairs pipe. So with the circulator off the pressure up there is below zero, and air gets in. Bleeding alone never cures that. Set the fill valve and the tank's air for 12 psi."],
+  fillStuck:["Customer: \"Water runs out of that copper pipe by the boiler, even in the afternoon when the heat isn't on.\"",{v:{out:55,t1:60,t2:60},fx:{s:{rooms:[66,66],vw:1.45,lost:.7}},cmp:{v:{out:55,t1:60,t2:60},note:"With no call for heat."}},
+   "The burner is off, and the gauge climbs anyway until the relief valve opens. Shut the valve before the fill valve and the climb stops: city water leaks through the fill valve's seat. A tank without air is different. There the pressure rises only while the water heats."],
+  leak:["Customer: \"The water bill went up. The pipe that feeds the boiler is always cold and wet, and it hisses.\"",{},
+   "The gauge looks almost normal, because the fill valve keeps up. Shut the valve before it and the pressure falls within a minute: water is leaving the system. The relief pipe is dry, so walk the pipes. A joint in the return drips straight into the floor drain. Until it is fixed, the low water cutoff is what protects this boiler."],
+  weep:["Customer: \"There's a bucket by the boiler and I have to empty it every other day.\"",{fx:{s:{lost:.8}}},
+   "The gauge stays far below 30 psi through a whole cycle, so nothing pushes the valve open. It drips anyway, because dirt keeps its disc off the seat. Replace it. Never plug its pipe."],
+  zvShut:["Customer: \"Upstairs is freezing. Downstairs is fine.\"",{fx:{s:{rooms:[67.7,59.5]}}},
+   "Upstairs calls, there are 24 V across the valve's motor, and its lever never moves. Hold it open by hand while downstairs runs, and the upstairs return warms up: the loop is fine, the motor isn't. With a bad end switch the valve would open."],
+  zvOpen:["Customer: \"It's way too warm downstairs. I turned it down to 62 and it does nothing.\"",{v:{t1:62},fx:{s:{rooms:[72,66.5]}},cmp:{v:{t1:62}}},
+   "Downstairs doesn't call and its valve has no voltage, yet its return gets hot whenever upstairs runs. The valve stands open without power: its spring is broken or something holds the ball."],
+  endSw:["Customer: \"Upstairs only warms up when the heat is on downstairs too.\"",{v:{t1:60},fx:{s:{rooms:[66,61.5]}},cmp:{v:{t1:60}}},
+   "Upstairs calls, its valve opens all the way, and nothing starts. When downstairs calls as well, both floors get heat. So the valve and the loop work, and the message never gets out: 24 V across the end switch with the valve open."],
+  flameRod:["Customer: \"No heat since last night. Something ticks down there every few minutes, then it's quiet again.\"",{s:{cool:85},cmp:{s:{cool:85}},fx:{s:{rooms:[60,59.5]}}},
+   "Call, zone valve, circulator and damper all work, and the pilot lights. After 15 seconds the gas goes off again: the control reads 0.4 microamp and wants 1.0. Clean the sensor and check its ground before you blame the control."],
+  aqStuck:["Customer: \"The pipes along the wall burn my hand, and they tick and crack all evening.\"",{v:{out:0,t1:70,t2:70},s:{Tb:165},fx:{s:{rooms:[66,65.5]}},cmp:{v:{out:0,t1:70,t2:70}}},
+   "The aquastat is set for 180°F and the burner still fires at 190. Its contacts don't open, so only the manual-reset limit is left to stop it. That one is the backup. Don't leave a boiler running on its backup."],
+  gasStuck:["Customer: \"Steam is roaring out of the pipe by the boiler, and I've turned both thermostats all the way down!\"",{v:{t1:55,t2:55},fx:{s:{Tb:272,flame:true,mrTrip:true,lost:.6,rooms:[67,67]}},cmp:{v:{t1:55,t2:55},t:900,note:"With both thermostats turned down."}},
+   "No thermostat calls, there are 0 V on the gas valve, and the burners burn anyway. Shut the gas off by hand first, then talk. Until you do, the relief valve is the only thing that protects the house."]},
+ prv:{
+  seat:["Customer: \"Steam blows out of our roof at night. By the time the kitchen opens it has stopped.\"",{s:{load:0,pre:250},cmp:{s:{load:0},note:"Both are shown with nobody using steam."}},
+   "Nobody uses steam, the pilot has closed, and the outlet climbs anyway until the relief valve opens. The bypass is silent. With both gate valves shut the climb stops, so the steam comes through the reducing valve: its seat is worn. In the daytime the building uses more than the leak, and nobody notices. Put in a new seat and plug, and look at the strainer while you are there."],
+  byp:["Customer: \"They rebuilt the reducing valve last month because the relief valve kept going off on weekends. It still goes off on weekends.\"",{s:{load:0,pre:250},cmp:{s:{load:0},note:"Both are shown with nobody using steam."}},
+   "It looks like a worn seat, and that is why somebody rebuilt the wrong valve. Shut both gate valves and the outlet keeps climbing: the steam doesn't come through the reducing valve at all. The bypass hisses with its wheel tight. Shut the wheel both ways a few times to wash the seat, and replace the valve if it still leaks."],
+  sense:["Customer: \"Steam has been roaring out of the pipe on the roof since this morning. It stops for a second and starts again.\"",{s:{pre:60}},
+   "The outlet runs up to 25 psi while the building uses steam, so far more comes in than a leaking seat could pass. The pilot must be asking for it. Its sensing pipe is blocked, so it feels no pressure and holds the main valve wide open. Only the relief valve protects the building. Shut the station and feed the building through the bypass while you clean the pipe."],
+  tap:["Customer: \"We had the pipes in the valve room moved. Since then the pressure goes up and down all day and the valve growls.\"",{s:{pre:180},cmp:{note:"The outlet swings between 15 and 20 psi. The table shows one moment of it."}},
+   "The recorder draws a saw blade between 15 and 20 psi. The valve itself works: it opens and closes. The sensing pipe goes in 2 pipe diameters after the reducer, where the steam is still a jet, so the pilot gets a false reading that changes with the flow. Move the tap to a straight piece, at least 10 pipe diameters away."],
+  diaph:["Customer: \"There's no steam in the whole building. The boiler room says everything is fine on their end.\"",{s:{pre:120}},
+   "The inlet has 100 psi and the outlet nothing, so the main valve stays shut. Is it the pilot or the big diaphragm? Loosen the loading pipe: steam blows out, so the pilot does its part. The steam gets away through the torn diaphragm and can't lift the valve. Replace the diaphragm, and blow the strainer off before you start it up again."],
+  pilot:["Customer: \"At night the pressure comes up fine. In the morning somebody opens one valve and it's gone.\"",{s:{pre:120}},
+   "A trickle still gets through, enough to fill the pipes overnight and not enough to feed anything. The inlet has full pressure and the pilot should be wide open, yet no steam comes out of the loading pipe. Dirt has plugged the pilot's tiny valve or its screen. Clean it, then find out why the strainer let the dirt through."],
+  strain:["Customer: \"With one kettle on, everything is fine. When the whole kitchen cooks, the kettles barely simmer.\"",{s:{load:10,pre:60},cmp:{s:{load:100},note:"Both are shown at full load."}},
+   "At light load both gauges are normal. At full load the supply gauge still shows 100 psi and the inlet gauge drops to about 33. The pressure is lost between them, and there is only an open valve and the strainer. Its blow-off gives a weak brown jet. Pull the screen, clean it, and blow it off regularly."],
+  drip:["Customer: \"It hammers in the valve room, and it's getting worse.\"",{fx:{s:{wt:3.7,wet:1,pre:40}},cmp:{t:300}},
+   "Something bangs right at the reducing valve, and only water does that. Blow off the strainer and water comes out for the whole ten seconds. The drip trap ahead of it is lukewarm under a pocket full of hot water: it is stuck shut. Replace it, and have a look at the reducing valve's seat, because the water has been cutting it."],
+  weep:["Customer: \"The roofer says steam has been coming out of our pipe all week. Everything in the building works.\"",{s:{pre:60}},
+   "The outlet stays at 15 psi and the relief valve is set for 25, so nothing pushes it open. A thin plume comes out anyway: its seat leaks. Replace it or have it rebuilt by a shop that is allowed to seal it again. Never plug the pipe to stop the steam."],
+  rvLow:["Customer: \"Somebody put in a new relief valve last fall. Now it goes off every time the kitchen shuts down.\"",{s:{load:100,pre:60},cmp:{t:120,s:{load:0,lift:.67,P2:14.8,Ps:14.8},note:"Both are shown right after the building stops using steam."}},
+   "When the kitchen shuts down, the reducing valve needs a few seconds to close, and the outlet rises by about a psi. That is normal. The new relief valve is set at 16 psi, only 1 above the outlet, so it opens every time. It needs to sit at least 10 psi higher: 25, which is still below the 30 psi the equipment is built for."],
+  gauge:["Customer: \"The inspector wrote us up. He says the pressure after the valve is way too high. Nobody has noticed anything.\"",{s:{pre:60}},
+   "The gauge on the pipe shows 22 psi, the recorder 15, and nothing in the building acts like 22. Two instruments disagree, so bring a third: the test gauge reads 15. The gauge has no siphon, and live steam has cooked its tube. Fit a new one with a siphon. Don't turn the pilot down to please a bad gauge."]},
  steam:{
-  feedStuck:["Customer: \"The radiators spit water and the pipes bang. The water glass is almost full.\""],
-  returnLeak:["Customer: \"There's water on the basement floor and the auto feeder runs a lot.\""],
-  pigtail:["Customer: \"The steam gauge never moves off zero, but the burner runs long and the pipes knock.\""],
-  ptStuck:["Customer: \"The boiler never cycles off on pressure. Only the high limit stops it.\""],
-  mainVent:["Customer: \"Steam takes forever to reach the radiators and the boiler short-cycles.\"",{s:{two:false}}],
-  radVent:["Customer: \"The radiators are only hot at the inlet end, and they never hiss anymore.\"",{s:{two:false}}],
-  gasStuck:["Customer: \"The boiler won't stop firing and the gauge is climbing fast.\""],
-  flameRod:["Customer: \"The burner lights, drops out and relights over and over.\""],
-  dirtyWater:["Customer: \"The water in the sight glass is rusty brown and bounces a couple of inches when it fires. The radiators hiss and spit water.\""],
-  trapOpen:["Customer: \"The return pipes bang, and the vent on the return pipe spits steam.\"",{s:{two:true}}],
-  trapShut:["Customer: \"One radiator is cold at the bottom and hot only at the top.\"",{s:{two:true}}],
-  ftFail:["Customer: \"Banging in the main, and steam takes a long time to get to the far rooms.\"",{s:{two:true}}]}
+  mainVent:["Customer: \"It takes more than an hour until the radiators get warm. The burner keeps going off and on the whole time.\"",{s:{two:false,cool:110},fx:{s:{rooms:[62.5,62]}}},
+   "The burner goes off at 1.5 psi while the radiators are still cold. The pressuretrol does its job: the steam has nowhere to go, because the air can't leave the main. Unscrew the big vent. Nothing passes through it, and with it off the air rushes out of the pipe. Replace it."],
+  radVent:["Customer: \"The radiators are hot next to the pipe and cold at the other end. Both floors are like that.\"",{s:{two:false},fx:{s:{rooms:[62.5,62]}}},
+   "Steam is at the end of the main within minutes, so the big vent works. Each radiator is warm at the pipe and cold at the far end, and its vent never hisses: the air can't get out. Unscrew the vent. Nothing passes through it, and with it off the radiator fills."],
+  trapOpen:["Customer: \"Upstairs won't get warm. And something in the basement bangs every couple of minutes.\"",{fx:{s:{rooms:[66.5,60]}}},
+   "The downstairs radiator is hot to the end, and the pipe after its trap is as hot as the pipe before it. Live steam blows through. It puts the return under pressure, and then the air upstairs can't get out. So the cold radiator has a good trap, and the hot one has the bad trap. Replace its bellows and its seat."],
+  trapShut:["Customer: \"The radiator upstairs is warm at one end and cold everywhere else. Downstairs is fine.\"",{fx:{s:{rooms:[66.5,58.5]}}},
+   "Downstairs heats normally, so there is steam in the main and the return vent works. Upstairs, steam reaches only the first few sections. Loosen the union before its trap: air whistles out, water follows, and the radiator heats all the way across. The trap never opened."],
+  ftFail:["Customer: \"Upstairs gets warm long after downstairs does. And something hammers at the far end of the basement.\"",{fx:{s:{rooms:[66.5,63.5],endw:.1}}},
+   "It bangs at the far end, again and again, as long as there is steam. So water lies there. The main falls evenly, so it isn't a sag. The pipe under the end-of-main trap is dry and cold: neither the water nor the air gets through. Replace its float valve and its thermostatic element."],
+  sag:["Customer: \"Bang, bang, bang, every time the heat comes on. After a minute or so it's quiet.\"",{s:{cool:150},fx:{s:{pool:.22}}},
+   "It bangs only when the first steam comes through, and always at the same place. Water from the last cycle lies there. A trap that doesn't drain would bang through the whole cycle. The level shows a belly in the main: a hanger has let go. Lift the pipe so it falls evenly again."],
+  bare:["Customer: \"The gas bill is way up this winter. At least the basement is nice and warm.\"",{v:{out:10},cmp:{v:{out:10},t:1200,note:"The readings are close. The difference shows on the gas bill and in the basement."}},
+   "Vents, traps and controls all work. The main is bare iron at 212°F, and every foot of it heats the basement: over five times the loss of insulated pipe. The steam gets wetter on the way, and the main is cold again soon after the burner stops. Insulate it. Leave any old covering that is still there alone, because in an older house it can be asbestos."],
+  pigtail:["Customer: \"Ever since it got really cold, the pipes near the floor bang at night. It sounds like it never takes a break.\"",{v:{out:-5,t1:72},fx:{s:{rooms:[68,67.5],full:1.1}},cmp:{v:{out:-5,t1:72},t:2400}},
+   "The gauge shows zero, but water stands more than 40 inches up in the return, and it takes over a psi to hold it there. A second gauge on another tapping shows the real pressure. The pigtail is plugged with rust. So the pressuretrol and the high limit feel nothing either, and only the safety valve is left. Clean it before you run the boiler again."],
+  ptStuck:["Customer: \"No heat again this morning. Yesterday I pushed a red button down there and it ran for a while.\"",{v:{out:0,t1:72},s:{hlTrip:true},fx:{s:{rooms:[63,62.5],full:1.4}},cmp:{v:{out:0,t1:72},t:1500}},
+   "The high limit is the backup. It trips only when the pressuretrol lets the pressure climb. Reset it, and watch: the gauge passes 1.5 psi and the burner keeps going. There are 0 V across the pressuretrol's contacts, so they are still closed. Replace the pressuretrol. Don't just press the button again."],
+  feedStuck:["Customer: \"Water spits out of the radiators and everything bangs. It started a few days ago.\"",{s:{two:false,cool:120},fx:{s:{lvl:.84}}},
+   "The glass is nearly full. With the burner off it still climbs, and it stops when you shut the valve before the feeder: city water leaks through the feeder's seat. The boiler overfills, and the steam carries water into the main. Repair the feeder, then drain the boiler down to the mark."],
+  returnLeak:["Customer: \"The water bill is way up, and the basement smells damp.\"",{fx:{s:{lvl:.52}}},
+   "The feeder adds water every couple of minutes. In a tight system the same water goes around for months, so it is getting out somewhere. Follow the wet return: the floor over it is wet, because the pipe has rusted through from the outside. Replace it. All that fresh water also brings minerals and oxygen that eat the boiler."],
+  dirtyWater:["Customer: \"The pipes knock while it's heating, all over the basement. We've never had to do anything to that boiler.\"",{},
+   "The line in the glass jumps while it steams, and the water is brown. A sample shows 1,600 ppm. Over 1,000 the water foams, and the steam throws it into the main. One blowdown takes out only part of the dirt. Drain the boiler, rinse it until the water runs clear, and fill it fresh."],
+  flameRod:["Customer: \"The house is freezing. The boiler clicks, I see a small flame, and then it goes out again.\"",{s:{cool:85},cmp:{s:{cool:85}},fx:{s:{rooms:[58,57.5]}}},
+   "Every switch in the burner circuit is closed, the damper opens and the pilot lights. After 15 seconds the gas goes off again: the control reads 0.4 microamp and wants 1.0. Clean the sensor and check its ground before you blame the control."],
+  gasStuck:["Customer: \"Steam is roaring out of a pipe next to the boiler! I turned the thermostat all the way down and it won't stop!\"",{v:{t1:55},fx:{s:{full:14.6,flame:true,hlTrip:true,rooms:[71,70.5]}},cmp:{v:{t1:55},t:900,note:"With the thermostat turned down."}},
+   "The thermostat doesn't call, there are 0 V on the gas valve, and the burners burn anyway. Shut the gas off by hand first, then look for the cause. Until you do, the safety valve is the only thing that protects the house."]}
 };
 function svcPool(sim){return sim.faults.filter(f=>!(sim.hidden||[]).includes(f[0]))}
 function svcOpts(sim){return svcPool(sim).filter(f=>!(sim.na&&sim.na(f[0])))}
@@ -3125,11 +3212,11 @@ function svcHint(sim){const c=sim.call;if(!c||c.done)return;
   const h=!p?"Check every reading against its normal range.":c.hints===1?`Look at the ${p.n.toLowerCase()}.`:p.f;
   c.hint=h;log(sim,"Hint: "+h,"w");syncFaults()}
 // checks that prove this fault, or that you'd always do, are free; one that has nothing to do with it costs 3
-function svcOff(sim,c){const ok=(sim.prove||{})[c.f[0]]||[];return Object.keys(c.did||{}).filter(k=>!ok.includes(k)&&!(sim.checks.find(x=>x[0]===k)||[])[3]).length}
+function svcOff(sim,c){const ok=((sim.prove||{})[c.f[0]]||[]).flat();return Object.keys(c.did||{}).filter(k=>!ok.includes(k)&&!(sim.checks.find(x=>x[0]===k)||[])[3]).length}
 function svcScore(c,sim=cur){return Math.max(0,100-25*c.wrong-15*c.hints-3*svcOff(sim,c)-(c.unproven?10:0))}
 function svcGuess(sim,k){const c=sim.call;if(!c||c.done||!k)return;
   const g=sim.faults.find(f=>f[0]===k);
-  if(k===c.f[0]){const pr=(sim.prove||{})[k];c.unproven=!!pr&&!pr.some(x=>c.did[x]);svcClose(sim);c.done="won";const sc=svcScore(c,sim);const best=svcBest(sim);if(sc>best)try{localStorage.setItem("cg-svc-"+sim.id,sc)}catch(e){}
+  if(k===c.f[0]){const pr=(sim.prove||{})[k];c.unproven=!!pr&&!fwProved(sim,k,c.did);svcClose(sim);c.done="won";const sc=svcScore(c,sim);const best=svcBest(sim);if(sc>best)try{localStorage.setItem("cg-svc-"+sim.id,sc)}catch(e){}
     c.score=sc;c.time=sim.S.t-c.t0;sim.mystery=null;sim.revealed=c.f[1];setFault(sim,k,false,true);
     log(sim,`Correct: ${c.f[1]}. Repaired. Score ${sc}.`,"b");if(sim===cur)renderControls()}
   else{c.wrong++;c.guesses.push(k);log(sim,`Not it: ${g?g[1]:k}. Keep checking.`,"w")}
@@ -3141,7 +3228,7 @@ function svcWhy(sim,c){const w=((COMPLAINTS[sim.id]||{})[c.f[0]]||[])[2],p=Objec
 function svcHTML(sim){const c=sim.call;if(!c)return "";
   const opts=svcOpts(sim).slice().sort((a,b)=>a[1].localeCompare(b[1]));
   const t=clock(Math.max(0,(c.done?c.time:sim.S.t-c.t0)));
-  if(c.done)return `<div class="ticket"><b>Ticket</b><p>${c.text}</p><p class="${c.done==="won"?"good":"mystery"}">${c.done==="won"?"Solved":"Gave up"}: ${c.f[1]}.</p><p>Score ${c.score} · ${c.wrong} wrong · ${c.hints} hint${c.hints===1?"":"s"} · sim time ${t} · best ${svcBest(sim)}</p>${c.unproven?`<p class="hint">Right, but you named it without the check that proves it (${sim.prove[c.f[0]].map(x=>sim.checks.find(y=>y[0]===x)[1].toLowerCase()).join(" or ")}): −10.</p>`:""}${svcWhy(sim,c)}</div>`;
+  if(c.done)return `<div class="ticket"><b>Ticket</b><p>${c.text}</p><p class="${c.done==="won"?"good":"mystery"}">${c.done==="won"?"Solved":"Gave up"}: ${c.f[1]}.</p><p>Score ${c.score} · ${c.wrong} wrong · ${c.hints} hint${c.hints===1?"":"s"} · sim time ${t} · best ${svcBest(sim)}</p>${c.unproven?`<p class="hint">Right, but you named it without the check that proves it (${sim.prove[c.f[0]].map(x=>[x].flat().map(z=>sim.checks.find(y=>y[0]===z)[1].toLowerCase()).join(", and ")).join("; or ")}): −10.</p>`:""}${svcWhy(sim,c)}</div>`;
   return `<div class="ticket"><b>Ticket</b><p>${c.text}</p>${c.hint?`<p class="hint">Hint: ${c.hint}</p>`:""}
    ${fwQuick(sim)}${sim.checks?`<h4>Go and check</h4>${chkHTML(sim)}`:""}
    <label for="svcPick">Your diagnosis</label><select id="svcPick"><option value="">Choose the fault…</option>${opts.map(f=>`<option value="${f[0]}"${c.guesses.includes(f[0])?" disabled":""}>${f[1]}</option>`).join("")}</select>
@@ -3174,7 +3261,7 @@ function computeBoxes(){boxes={};const svg=$("svg");
 const thumb=(k,cls="")=>{const b=boxes[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use href="#draw-${cur.id}"/></svg>`:""};
 function renderParts(){const sim=cur;
   $("p-parts").innerHTML=`<p class="photoNote">Tap a part for what it does, where it sits in the system, how it fails, a photo search, and the sources.</p>
-   <div class="parts">${Object.entries(sim.parts).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`}
+   <div class="parts">${Object.entries(sim.parts).filter(([k])=>!(sim.hide&&sim.hide(k))).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`}
 function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k)+(k==="rv"&&typeof rvToggle==="function"?rvToggle():"");let h=im?im+`<div class="illNote">Drawing of a typical part. Photo search link below.</div><h4>Where it is</h4>`+thumb(k,"thumb"):thumb(k,"thumb");
   h+=`<h4>What it is</h4><p>${d.w}</p><h4>In the system</h4><p>${d.y}</p>`;
   if(d.f)h+=`<h4>When it goes wrong</h4><p>${d.f}</p>`;

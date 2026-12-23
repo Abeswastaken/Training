@@ -9,22 +9,29 @@ await Promise.all(files.map(async f=>{
   // tests the learner does on the drawing (no button): how to do each one, by hand on the state
   const onAll=(S,v)=>Object.keys(S.on).forEach(k=>S.on[k]=v),OWN={rest:[S=>{S.tap='sup';onAll(S,false)}],load:[S=>{S.tap='sup';onAll(S,true)}],fin:[S=>{S.tap='fin';onAll(S,true)}],man:[S=>{S.tap='man';onAll(S,true)}],dial:[S=>onAll(S,false)],
    clk:[(S,sim)=>{onAll(S,false);S.on.furn=true;sim.actions.find(a=>a.id==='swgo').act(sim)}],cells:[S=>{S.fire=true},S=>{S.probe='c1'},S=>{S.probe='c2'},S=>{S.probe='c3'},S=>{S.probe='c4'}],blw:[1,2,3,4].map(i=>S=>{S.fire=true;S.bl=false;S.tf=0;S.probe='c'+i}),
-   fans:[S=>{S.fans.k=S.fans.b=S.fans.d=false;S.fan='auto';S.fire=false;S.door='closed'},S=>{S.fans.k=S.fans.b=S.fans.d=true}],door:[S=>{S.fans.k=true;S.door='open'}]};
+   fans:[S=>{S.fans.k=S.fans.b=S.fans.d=false;S.fan='auto';S.fire=false;S.door='closed'},S=>{S.fans.k=S.fans.b=S.fans.d=true}],door:[S=>{S.fans.k=true;S.door='open'}],};
+  // the boiler page's four systems: turn the valves and wait, as the learner would
+  const sw=(sim,re)=>sim.switches.find(w=>w.l&&re.test(w.l(sim.S))).act(sim),wait=(sim,ok,max=7200)=>{for(let i=0;i<max&&!ok(sim.S);i+=5)R.step(10,.5)},off=[(S,sim)=>{wait(sim,S=>S.flame);sw(sim,/^Service switch/)}];
+  const BY={hyd:{dp:[(S,sim)=>{wait(sim,S=>S.pumpOn);sim.go('pt:suc');R.step(60);sim.go('pt:dis')}],top:[(S,sim)=>{sim.V.t1=sim.V.t2=50;sim.go('pt:top')},S=>{}],hold:[(S,sim)=>{sim.V.t1=sim.V.t2=50},S=>{},S=>{S.fillOpen=false},S=>{}],aq:[(S,sim)=>{sim.V.t1=50;sim.V.t2=76;R.step(8000)}],off},
+   steam:{trd:[(S,sim)=>{sim.go('th:r0i');wait(sim,S=>S.r[0].h>.95);R.step(60);sim.go('th:r0o')}],tru:[(S,sim)=>{sim.go('th:r1i');wait(sim,S=>S.r[1].h>.95);R.step(60);sim.go('th:r1o')}],fill:[(S,sim)=>{sim.go('th:me');R.step(1200)}],pt:[(S,sim)=>{sim.V.t1=80;sim.V.cutin=.5;sim.V.diff=.5;R.step(9000)}],hold:[(S,sim)=>{sim.V.t1=50;R.step(1800)},S=>{S.feedValve=false},S=>{}],bdn:[(S,sim)=>{wait(sim,S=>S.flame);R.step(20);sw(sim,/^Blow down float/)}],off},
+   prv:{creep:[S=>{S.load=0},S=>{}],iso:[S=>{S.load=0},S=>{S.vin=S.vout=false}],full:[S=>{S.load=100}],bdn:[(S,sim)=>sw(sim,/^Blow off/)]},
+   trp:{tv:[S=>{S.vout=false;S.tv=true}],bdn:[(S,sim)=>sw(sim,/^Blow off/)],reprime:[S=>{S.vin=false},S=>{},S=>{S.vin=true},S=>{S.vout=false;S.tv=true}],backf:[S=>{S.vin=false;S.tv=true}]}};
+  const own=(sim,q)=>(BY[sim.id]||{})[q]||OWN[q]||[];
   for(const id of Object.keys(R.SIMS)){(document.querySelector(`[data-sim="${id}"]`)||document.getElementById('sim'+id[0].toUpperCase()+id.slice(1)))?.click();const sim=R.SIMS[id];
    const vis=sim.faults.filter(x=>!sim.hidden.includes(x[0])).map(x=>x[0]);const C=R.svc.C[id]||{};
    const missing=vis.filter(k=>!C[k]),extra=Object.keys(C).filter(k=>!vis.includes(k));
    let bad=[];
-   for(const k of vis){const pr=(sim.prove||{})[k];if(sim.checks){if(!pr||!pr.every(x=>sim.checks.some(c=>c[0]===x)))bad.push(k+':no check proves it');if(!C[k]||!C[k][2])bad.push(k+':no proof text')}
+   for(const k of vis){const pr=(sim.prove||{})[k];if(sim.checks){if(!pr||!pr.flat().every(x=>sim.checks.some(c=>c[0]===x)))bad.push(k+':no check proves it');if(!C[k]||!C[k][2])bad.push(k+':no proof text')}
     R.svc.start(sim,k);if(!sim.F[k]||sim.call.f[0]!==k)bad.push(k+':notset');R.step(400);
     // without the proving check a right answer costs 10
     const wrongK=vis.find(x=>x!==k);R.svc.guess(sim,wrongK);R.svc.hint(sim);R.svc.guess(sim,k);
     if(sim.call.done!=="won"||sim.call.score!==(pr?50:60)||sim.F[k])bad.push(k+':score'+sim.call.score);
     if(sim.cmp&&!sim.call.cmp)bad.push(k+':no comparison');
     // with it, a clean call scores 100, and the fault's effects on the settings are repaired
-    if(pr){R.svc.start(sim,k);R.step(200);const btn=document.querySelector(`[data-chk="${pr[0]}"]`);if(btn)btn.click();else(OWN[pr[0]]||[]).forEach(f=>{f(sim.S,sim);R.step(200,.5)});R.svc.guess(sim,k);if(sim.call.score!==100)bad.push(k+':clean call scored '+sim.call.score)}
+    if(pr){R.svc.start(sim,k);R.step(200);for(const q of [pr[0]].flat()){const btn=document.querySelector(`[data-chk="${q}"]`);if(btn)for(let i=0;i<40&&!sim.call.did[q];i++){/* some checks can't tell yet: wait and try again */document.querySelector(`[data-chk="${q}"]`).click();if(!sim.call.did[q]){if(sim.resets)sim.resets(sim.S).forEach(x=>x[1]());R.step(200,.5)}}else own(sim,q).forEach(f=>{f(sim.S,sim);R.step(200,.5)})}R.svc.guess(sim,k);if(sim.call.score!==100)bad.push(k+':clean call scored '+sim.call.score)}
     const fx=((C[k]||[])[1]||{}).fx||{};Object.keys(fx.v||{}).forEach(x=>{if(sim.V[x]!==sim.sliders.find(s=>s.k===x).v)bad.push(k+':'+x+' not repaired')})}
    // every one of those own tests gets ticked by doing it
-   for(const c of (sim.checks||[]).filter(c=>c[3]===2)){sim.sliders.forEach(s=>sim.V[s.k]=s.v);R.reset(sim);(OWN[c[0]]||[]).forEach(f=>{f(sim.S,sim);R.step(300,.5)});if(!(sim.did||{})[c[0]])bad.push('own test '+c[0]+' never ticked')}
+   for(const c of (sim.checks||[]).filter(c=>c[3]===2&&!(sim.noChk&&sim.noChk(c[0])))){sim.sliders.forEach(s=>sim.V[s.k]=s.v);R.reset(sim);own(sim,c[0]).forEach(f=>{f(sim.S,sim);R.step(300,.5)});if(!(sim.did||{})[c[0]])bad.push('own test '+c[0]+' never ticked')}
    // UI path
    $("svcNew").click();const nOpt=vis.filter(k=>!(sim.na&&sim.na(k))).length;/* svcStart picks a random fault and setup; sim.na hides faults that do not apply to it (one-pipe steam hides the trap faults) */const ok=!!$("svcPick")&&nOpt>0&&$("svcPick").options.length===nOpt+1;$("svcQuit").click();
    out.push({id,n:vis.length,missing,extra,bad,ui:ok,best:localStorage.getItem("rt-svc-"+id)})}

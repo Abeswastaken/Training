@@ -69,7 +69,7 @@ const PRV={legend:[["#cf3a2a","High pressure steam"],["#eb9a8c","Low pressure st
   if(S.T2>247&&S.warmed===false){S.warmed=true;log(this,S.hamN-S.ham0<2?`The low pressure main is hot after ${stTm(S.t-S.warmT)}, without a bang.`:`The low pressure main is hot after ${stTm(S.t-S.warmT)}, and it banged ${S.hamN-S.ham0} times. Next time open the bypass less.`,S.hamN-S.ham0<2?"":"w")}if(S.T2<120&&S.warmed!==false){S.warmed=false;S.ham0=S.hamN;S.warmT=S.t}if(S.warmed===false&&S.warm<1&&S.T2<120)S.warmT=S.t;
   /* tests the learner makes by waiting and watching the outlet gauge */
   const w=S.w,g=this.g2(S),hold=(id,ok,note,sec=60)=>{if(!ok||S.rvN!==n0||S.rv){delete w[id];return}const q=w[id]||(w[id]={t:S.t,p:g});if(S.t-q.t>=sec){fwDid(this,id,note((g-q.p)*60/(S.t-q.t)));w[id]={t:S.t,p:g}}},idle=S.load===0&&V.byp===0;
-  hold("creep",idle&&S.vin&&S.vout&&S.lift<.004,stRise);hold("iso",idle&&!S.vin&&!S.vout,stRise);hold("full",S.load===100&&S.vin&&S.vout,()=>`supply ${Math.round(V.ps)}, inlet ${Math.round(S.P1)}, outlet ${g.toFixed(1)} psi`,30)},
+  S.idT=idle&&S.vin&&S.vout?(S.idT||0)+dt:0;hold("creep",S.idT>25,stRise);hold("iso",idle&&!S.vin&&!S.vout,stRise);hold("full",S.load===100&&S.vin&&S.vout,()=>`supply ${Math.round(V.ps)}, inlet ${Math.round(S.P1)}, outlet ${g.toFixed(1)} psi`,30)},
  draw(dt){const S=this.S,m=this.mystery,d=m&&this.call&&this.call.did||{},ok=!m||fwProved(this,m[0],d),q=this.p;STA.spin(S,dt||0);
   const iso=S.view==="iso";HA.set(q,{vcut:{display:HA.onoff(!iso)},viso:{display:HA.onoff(iso)}});/* where the sensing pipe goes in is there for everybody to see */
   const F=Object.assign({},blSeen(this),{tap:this.F.tap});if(!iso)HA.set(q,STA.look.prv(S,F,this.V,{cover:!ok,gauge:!!this.F.gauge,str:!!d.bdn,pock:!!d.tt}))},
