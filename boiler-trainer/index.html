@@ -2274,7 +2274,7 @@ BLM.hw={
  fin:(dT,gpm)=>dT<=0?0:160*Math.pow(dT/45,1.373)*BLM.cl(1+.057*Math.log2(Math.max(gpm,.1))/2,.7,1.08),
  /* what the fill valve and the tank are really set to. lowFill: somebody set both for 5 psi */
  set(F,V){return F.lowFill?5:V.fill},pre(F,V){return F.waterlog?0:F.lowFill?5:V.pre},
- init(V){const z=T=>({T,call:false,zv:0,end:false,lever:false,air:0,gpm:0,tr:110,loop:112,q:0});
+ init(V){const z=T=>({T,call:false,zv:0,end:false,lever:false,air:0,gpm:0,tr:110,loop:112,q:0,out:0});
   const S=Object.assign({t:0,dead:null,z:[z(66.4),z(66)],Tb:142,Tr:110,L:1,n:0,vw:0,p:V.fill,relief:false,lost:0,steam:false,svc:true,pumpMode:"auto",side:"away",fillOpen:true,ff:false,purge:0,out:0,add:0,pumpOn:false,run:false,Q:0,H:0,tt:false,opOpen:false,mrTrip:false,lwTrip:false,dry:false,pt:"dis",ptT:0,th:"sup",thT:0,said:{},cond:0,cold:0,deficit:0,labels:true,Tsys:0,bleed:0,lwTest:0,rvTest:0},BLM.fire0());
   S.Tsys=this.tsys(S);S.last=S.Tsys;this.refill(S,{},V);S.p=this.pres(S,{},V);return S},
  tsys:S=>.5*S.Tb+.25*(S.z[0].loop+S.z[1].loop),
@@ -2378,7 +2378,7 @@ BLM.steam={
  AT:[.635,.947],                                // where along the main each radiator's pipe leaves it: downstairs, upstairs
  TEMPS:{two:[["r0i","downstairs trap, before it","TRAP DOWN, IN"],["r0o","downstairs trap, after it","TRAP DOWN, OUT"],["r1i","upstairs trap, before it","TRAP UP, IN"],["r1o","upstairs trap, after it","TRAP UP, OUT"],["me","end of the main","END OF MAIN"],["dr","dry return, at its vent","DRY RETURN"]],one:[["r0i","downstairs radiator, at its vent","RADIATOR DOWN"],["r1i","upstairs radiator, at its vent","RADIATOR UP"],["me","end of the main","END OF MAIN"],["dr","wet return","WET RETURN"]]},
  ZN:["Downstairs","Upstairs"],
- init(V){const S=Object.assign({t:0,dead:null,two:true,cnt:false,hart:true,svc:true,feedValve:true,z:[{T:66.6},{T:66.2}],r:[{f:0,h:.25,wat:0},{f:0,h:.2,wat:0}],Tw:195,P:0,fm:0,hm:.3,w:.6*this.VB,L:.6,out:0,dr:0,call:false,ptOpen:false,hlTrip:false,low1:false,lw2Trip:false,relief:false,feeding:false,flood:false,dry:false,boil:false,m:0,vent:0,blow:0,ham:0,hamAt:"",pool:0,endw:0,bd:0,bb:0,sol:0,sludge:.15,surge:false,pF:0,gF:.6,th:"r1o",thT:0,tc:"",tcT:0,vm:0,rv:[0,0],said:{},labels:true,add:0,top:0,stk:0},BLM.fire0());S.Tm=195;S.sol=300*S.w;return S},
+ init(V){const S=Object.assign({t:0,dead:null,two:true,cnt:false,hart:true,svc:true,feedValve:true,z:[{T:66.6,q:0},{T:66.2,q:0}],r:[{f:0,h:.25,wat:0},{f:0,h:.2,wat:0}],Tw:195,P:0,fm:0,hm:.3,w:.6*this.VB,L:.6,out:0,dr:0,call:false,ptOpen:false,hlTrip:false,low1:false,lw2Trip:false,relief:false,feeding:false,flood:false,dry:false,boil:false,m:0,vent:0,blow:0,ham:0,hamAt:"",pool:0,endw:0,bd:0,bb:0,sol:0,sludge:.15,surge:false,pF:0,gF:.6,th:"r1o",thT:0,tc:"",tcT:0,vm:0,rv:[0,0],said:{},labels:true,add:0,top:0,stk:0},BLM.fire0());S.Tm=195;S.sol=300*S.w;return S},
  tds(S){return S.sol/Math.max(1,S.w)},
  /* how fast air can leave a radiator (part of its volume a second) with a little pressure behind it */
  airR(S,F,V,i){if(S.two){if(i===1&&F.trapShut)return 1/30000;return 1/260*(F.mainVent?.1:1)*(i===1&&S.trapB?.03:i===0&&F.trapOpen?3:1)*(S.dr>.6?.12:1)}

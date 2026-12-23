@@ -1,7 +1,8 @@
 BK=['lesson/kit.js','lesson/boil_kit.js']
+BH=['lesson/kit.js','heat_art.js','comb_sim.js','comb_art.js','boil_sim.js','boil_art.js','lesson/run.js','lesson/boil_run.js']
 # Hydronics (hot water boilers) and Steam each have their own home card and folder.
 # ALSO lists lessons that cover both and are shown under the other card too.
-L=[('boil-basics','Hot water boiler basics','hydronics/hot-water-basics',BK+['lesson/boil_basics.js'])]
+L=[('boil-basics','Hot water boiler basics','hydronics/hot-water-basics',BH+['lesson/boil_basics.js'])]
 L+=[('boil-tank','Expansion tank and fill pressure','hydronics/expansion-tank',BK+['lesson/boil_tank.js'])]
 L+=[('boil-air','Air elimination','hydronics/air-elimination',BK+['lesson/boil_air.js'])]
 L+=[('boil-relief','Relief valves','hydronics/relief-valves',BK+['lesson/boil_relief.js'])]
