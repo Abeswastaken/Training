@@ -1,28 +1,16 @@
-
 /* Heat exchangers page */
-.hxSubs{margin:0 0 10px}.hxSubs[hidden]{display:none}
-.hxSide{display:flex;flex-direction:column;gap:10px;min-width:0}
-.hxGraph{padding:8px 8px 4px}.hxGraph h3{font:700 14px var(--display);text-transform:uppercase;letter-spacing:.06em;margin:0 0 4px;color:var(--brass)}
-#hxSvg{display:block;width:100%;min-width:600px;height:auto}
-#graph{display:block;width:100%;min-width:560px;height:auto}
-.hxL{font:700 11px var(--display);letter-spacing:.05em;fill:var(--ink)}.hxL.m{fill:var(--muted);font-weight:600}.hxL.bad{fill:var(--bad)}.hxL.onm{fill:#3a4146;font-weight:600}
-.hxT{font:600 11px var(--mono);fill:var(--ink)}
-.hxG{font:500 11px var(--body);fill:var(--muted)}
-.hxNums{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-bottom:6px}
-.hxNums div{background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column}
-.hxNums b{font:700 20px var(--display);line-height:1.1}.hxNums span{font-size:12px;color:var(--muted)}
-.note.bad{color:var(--bad-t)}
-.hxInfo h3{color:var(--brass)}.hxInfo p{font-size:14px;line-height:1.45}
-.hxFlow{animation:hxDash 1.4s linear infinite}.hxFlow.fast{animation-duration:.7s}
-@keyframes hxDash{to{stroke-dashoffset:-32}}
-.hxSpin{animation:hxRot 1.2s linear infinite}
-@keyframes hxRot{to{transform:translateY(24px)}}
-.hxDrip circle{animation:hxDrop 1.2s ease-in infinite}
-@keyframes hxDrop{from{transform:translateY(-8px);opacity:0}30%{opacity:1}to{transform:translateY(14px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.hxFlow,.hxSpin,.hxDrip circle{animation:none}}
-/* phones: the drawing and graph fit the width (no sideways swipe); labels are drawn larger so they stay readable when scaled down */
-@media (max-width:700px){
- #hxSvg,#graph{min-width:0}
- #drawWrap .scroller,.hxGraph .scroller{overflow:visible}
- .hxL{font-size:16px;letter-spacing:.02em}.hxL.sm{font-size:12px}.hxT{font-size:16px}.hxG{font-size:14px}
-}
+:root{--hxh:#c93a26;--hxc:#2867c4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hxh:#ff7f69;--hxc:#74a9ff}}
+:root[data-theme="dark"]{--hxh:#ff7f69;--hxc:#74a9ff}
+/* the row of types: groups with a small heading, one line that scrolls on small screens */
+.hxNav{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end}
+.hxGr{display:flex;gap:5px;align-items:flex-end;position:relative;flex:none}
+.hxGr:has(>span){padding-top:17px}
+.hxGr>span{position:absolute;top:0;left:1px;font:600 12.5px var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--brass);white-space:nowrap}
+.hxNav button{font-family:var(--display);font-size:15px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);padding:6px 11px;min-height:38px;cursor:pointer;box-shadow:0 2px 0 var(--panel-edge);white-space:nowrap}
+.hxNav button:hover{border-color:var(--brass)}
+.hxNav button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate);box-shadow:inset 0 -3px 0 var(--brass)}
+@media (max-width:999px){.hxNav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:none;margin-inline:-12px;padding-inline:12px}.hxNav::-webkit-scrollbar{display:none}}
+/* test sheet */
+.hxT th:first-child{width:44%}.hxT td.no{color:var(--muted)}.hxT td.old{color:var(--muted);opacity:.75}.hxT td.hi{color:var(--warn-t);font-weight:600}
+.hxT tr.sum td{font-weight:600}.hxN{margin:8px 0 0;font-size:13.5px}.hxW{color:var(--warn-t)}
