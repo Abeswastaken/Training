@@ -2259,8 +2259,10 @@ BLM.fire=(S,F,dt,want,ev)=>{const off=()=>{S.spark=S.pilot=S.main=false;S.uA=0};
  if(!S.cock&&S.main){S.st="pilot";S.tT=12;off()}
  if(S.runaway&&!S.runT){S.runT=1;ev("The controls called for the burner to stop. The gas valve didn't close, and it keeps firing.","b",1)}if(!S.runaway)S.runT=0;
  return S.flame?1:0};
-/* the iron: with water on it, it stays near the water. Dry, it heats until it cracks. Returns "crack" when it does */
-BLM.iron=(S,q,wet,Tw,dt)=>{if(wet>=1||!q){S.Tm+=(Tw-S.Tm)*Math.min(1,dt/(wet>=1?20:240));return ""}S.Tm+=q*(1-wet)*dt/13;return S.Tm>=1000?"crack":""};
+/* the iron: with water on it, it stays near the water. Dry, it heats until it cracks. Returns "crack" when it does. With the burner off and no water on it, it takes hours to cool.
+ Water on hot, dry iron: above 600°F it flashes and the boiler bursts, above 350°F the iron cracks. Both limits are this model's own */
+BLM.wetHot=S=>S.Tm>600?"flash":S.Tm>350?"shock":"";
+BLM.iron=(S,q,wet,Tw,dt)=>{if(wet>=1||!q){S.Tm+=(Tw-S.Tm)*Math.min(1,dt/(wet>=1?20:2400));return ""}S.Tm+=q*(1-wet)*dt/13;return S.Tm>=1000?"crack":""};
 
 /* ---------------- hot water ---------------- */
 BLM.hw={
@@ -2323,7 +2325,7 @@ BLM.hw={
   S.Tsys=c.tsys(S);S.vw+=c.VS*(c.ex(S.Tsys)-c.ex(S.last));S.last=S.Tsys;let p=c.pres(S,F,V);
   if(F.leak)S.vw-=.012*dt*cl(p/6,.3,1);if(F.weep){S.vw-=2e-5*dt;S.lost+=2e-5*dt}/* about a drip a second */
   const ok=S.fillOpen&&!F.fillFail,want=c.set(F,V);let add=0;if(ok){if(p<want-.02)add=.05*cl((want-p)/1.5,0,1);if(F.fillStuck)add+=.002*Math.sqrt(Math.max(0,c.CITY-p)/48);if(S.ff)add+=.12*Math.sqrt(Math.max(0,c.CITY-p)/48)}
-  if(add>0&&S.Tm>600&&S.L<.6){ev("boom","flash");return}
+  if(add>0&&(S.dry||S.Tm>600&&S.L<.6)){const b=BLM.wetHot(S);if(b){ev("boom",b);return}}
   S.add=add;S.vw+=add*dt;if(add>.03&&S.Tb>150&&S.ff){S.cold+=dt;if(S.cold>20&&!said.cold){said.cold=1;ev("Cold city water is going into a hot boiler. Cast iron can crack from that: shut the burner off and let it cool first.","w",1)}}else if(S.Tb<130)S.cold=said.cold=0;
   S.out=S.purge?.025*Math.sqrt(p)*(z[S.purge-1].zv>.5?1:0):0;S.vw-=S.out*dt;
   S.rvTest=Math.max(0,S.rvTest-dt);if(S.rvTest>0&&!F.reliefStuck&&p>1){const v=.03*Math.sqrt(p/12)*dt;S.vw-=v;S.lost+=v}
@@ -2379,7 +2381,7 @@ BLM.steam={
  AT:[.635,.947],                                // where along the main each radiator's pipe leaves it: downstairs, upstairs
  TEMPS:{two:[["r0i","downstairs trap, before it","TRAP DOWN, IN"],["r0o","downstairs trap, after it","TRAP DOWN, OUT"],["r1i","upstairs trap, before it","TRAP UP, IN"],["r1o","upstairs trap, after it","TRAP UP, OUT"],["me","end of the main","END OF MAIN"],["dr","dry return, at its vent","DRY RETURN"]],one:[["r0i","downstairs radiator, at its vent","RADIATOR DOWN"],["r1i","upstairs radiator, at its vent","RADIATOR UP"],["me","end of the main","END OF MAIN"],["dr","wet return","WET RETURN"]]},
  ZN:["Downstairs","Upstairs"],
- init(V){const S=Object.assign({t:0,dead:null,two:true,cnt:false,hart:true,svc:true,feedValve:true,z:[{T:66.6,q:0},{T:66.2,q:0}],r:[{f:0,h:.25,wat:0},{f:0,h:.2,wat:0}],Tw:195,P:0,fm:0,hm:.3,w:.6*this.VB,L:.6,out:0,dr:0,call:false,ptOpen:false,hlTrip:false,low1:false,lw2Trip:false,relief:false,feeding:false,flood:false,dry:false,boil:false,m:0,vent:0,blow:0,ham:0,hamAt:"",pool:0,endw:0,bd:0,bb:0,sol:0,sludge:.15,surge:false,pF:0,gF:.6,th:"r1o",thT:0,tc:"",tcT:0,vm:0,rv:[0,0],said:{},labels:true,add:0,top:0,stk:0},BLM.fire0());S.Tm=195;S.sol=300*S.w;return S},
+ init(V){const S=Object.assign({t:0,dead:null,two:true,cnt:false,hart:true,svc:true,feedValve:true,z:[{T:66.6,q:0},{T:66.2,q:0}],r:[{f:0,h:.25,wat:0},{f:0,h:.2,wat:0}],Tw:195,P:0,fm:0,hm:.3,w:.6*this.VB,L:.6,ch:.6,fl:.6,out:0,dr:0,call:false,ptOpen:false,hlTrip:false,low1:false,lw2Trip:false,relief:false,feeding:false,flood:false,dry:false,boil:false,m:0,vent:0,blow:0,ham:0,hamAt:"",pool:0,endw:0,bd:0,bb:0,dn:0,sol:0,sludge:.15,surge:false,pF:0,gF:.6,th:"r1o",thT:0,tc:"",tcT:0,vm:0,rv:[0,0],said:{},labels:true,add:0,top:0,stk:0},BLM.fire0());S.Tm=195;S.sol=300*S.w;return S},
  tds(S){return S.sol/Math.max(1,S.w)},
  /* how fast air can leave a radiator (part of its volume a second) with a little pressure behind it */
  airR(S,F,V,i){if(S.two){if(i===1&&F.trapShut)return 1/30000;return 1/260*(F.mainVent?.1:1)*(i===1&&S.trapB?.03:i===0&&F.trapOpen?3:1)*(S.dr>.6?.12:1)}
@@ -2399,9 +2401,10 @@ BLM.steam={
   const ps=F.pigtail?S.pF:S.P,co=V.cutin+V.diff;if(!F.pigtail)S.pF=S.P;
   if(F.ptStuck)S.ptOpen=false;else if(!S.ptOpen&&ps>=co){S.ptOpen=true;ev(`Pressuretrol opens at ${ps.toFixed(1)} psi: burner off.`,"",0)}else if(S.ptOpen&&ps<=V.cutin){S.ptOpen=false;if(S.call)ev(`Pressuretrol closes at ${ps.toFixed(1)} psi: burner back on.`,"",0)}
   if(!S.hlTrip&&!F.hlFail&&ps>=V.hl){S.hlTrip=true;ev(`High limit tripped at ${ps.toFixed(1)} psi. It stays off until somebody presses its button.`,"b",1)}
-  /* low water cutoffs. The float also drops when its chamber is blown down */
-  const low=!F.lwco1Fail&&(S.L<c.LW1||S.bd>0);if(low&&!S.low1&&!(S.bd>0))ev("Low water: the float dropped and shut the burner off.","b",1);S.low1=low;
-  if(S.bd>0){S.bd=Math.max(0,S.bd-dt);S.w-=.02*dt}
+  /* low water cutoffs. ch: the water in the float's own chamber, which a blowdown empties in two seconds. fl: where the float is. Mud under it holds it up (lwco1Fail). The low water cutoff lesson has two more: a stiff pivot that lets go only when the water rushes out (stiff1), and a plugged lower pipe, so the chamber no longer follows the boiler (plug1) */
+  S.ch=S.bd>0?Math.max(.2,S.ch-.2*dt):S.ch+(S.L-S.ch)*Math.min(1,dt/(F.plug1?9000:1.5));S.fl=F.lwco1Fail?Math.max(.6,S.ch):F.stiff1&&!(S.bd>0)?Math.max(S.fl,S.ch):S.ch;
+  const low=S.fl<c.LW1;if(low&&!S.low1&&!(S.bd>0))ev("Low water: the float dropped and shut the burner off.","b",1);S.low1=low;
+  if(S.bd>0){S.bd=Math.max(0,S.bd-dt);if(!F.plug1)S.w-=.05*dt}
   if(!S.lw2Trip&&!F.lwco2Fail&&S.L<c.LW2){S.lw2Trip=true;ev("Second low water cutoff tripped. It needs a person to reset it.","b",1)}
   S.limits=S.svc&&!S.hlTrip&&!S.lw2Trip&&!S.low1;const q=BLM.fire(S,F,dt,S.call&&!S.ptOpen&&S.limits,ev)*BLM.QB;
   /* the boiler: heat the water, then make steam */
@@ -2435,10 +2438,12 @@ BLM.steam={
   /* two-pipe: the return has only its own height to push against the boiler's pressure, 30 inches for each psi */
   S.stk=two?30*S.P:30*(.05+Math.min(.15,m*6.5));const want=two&&S.stk>c.B?Math.min(4,(S.stk-c.B)/9):0;if(Math.abs(want-S.dr)>.001){const d=cl(want-S.dr,-.05*dt,.05*dt);S.dr+=d;S.w-=d}
   if(S.dr>.6&&!said.dr){said.dr=1;ev(S.stk>70?`${S.P.toFixed(1)} psi holds the water back. It can't get into the boiler any more and floods the dry return.`:`${S.P.toFixed(1)} psi holds the water back: it stands ${Math.round(S.stk)} inches up and floods the dry return.`,"w",1)}if(S.dr<.1)said.dr=0;
-  /* feeder: its float asks for water */
-  let add=0;if(S.feedValve&&!F.feedFail&&(S.L<c.FEED||S.feedOn&&S.L<c.FEED+.03)&&!F.lwco1Fail)add+=.04;S.feedOn=add>0;if(S.feedValve&&F.feedStuck&&S.L<1.04)add+=.005;if(S.hand>0){S.hand=Math.max(0,S.hand-dt);add+=.06}
-  if(add>0&&S.Tm>600&&S.dry){ev("boom","flash");return}
+  /* feeder: the same float asks for water */
+  let add=0;if(S.feedValve&&!F.feedFail&&(S.fl<c.FEED||S.feedOn&&S.fl<c.FEED+.03))add+=.04;S.feedOn=add>0;if(S.feedValve&&F.feedStuck&&S.L<1.04)add+=.005;if(S.hand>0){S.hand=Math.max(0,S.hand-dt);add+=.06}
+  if(add>0&&S.dry){const b=BLM.wetHot(S);if(b){ev("boom",b);return}}
   if(add>0&&!S.feeding&&!(S.t-said.feedT<90)){said.feedT=S.t;ev("The feeder adds water.","",1)}S.feeding=add>0;S.add=add;S.w+=add*dt;S.sol+=add*dt*150;if(add>0&&S.Tw>120)S.Tw-=add*dt*8.33*(S.Tw-55)/C;
+  /* dn: the bottom valve just cracked open for the slow drain test, gallons a second. Nobody fills it up again */
+  if(S.dn>0){const d=Math.min(S.w,S.dn*dt);S.sol-=d*c.tds(S);S.w-=d}
   /* dirt: steam leaves it behind, every gallon of make-up brings more */
   if(S.bb>0){const d=Math.min(Math.max(0,S.w-.5),.15*dt);S.sol-=d*c.tds(S);S.w-=d;S.topup=(S.topup||0)+d;S.bb=Math.max(0,S.bb-dt);if(!S.bb){S.sludge*=.3;ev("Blowdown done. Fresh water goes back in up to the water line.","",1);S.hand=S.topup/.06;S.topup=0}}
   S.w=Math.max(0,S.w);S.sol=Math.max(0,S.sol);const tds=c.tds(S),sg=S.boil&&tds>(S.surge?900:1000);if(sg&&!S.surge)ev("The water line jumps in the glass. Dirty water foams and throws wet steam into the main.","w",0);S.surge=sg;
@@ -2651,7 +2656,7 @@ BLA.look.steam=(S,F,V,o={})=>{const h=HA,f1=h.f1,ho=h.onoff,a=S._a||{s:0,u:0,d:0
  Object.assign(fi.water,{y:f1(yB),height:f1(390-yB),fill:wa});if(S.Tm<300)fi.inBg.fill=live?"#e8796b":C.air;Object.assign(L,fi);
  L.bubs={opacity:S.boil?1:0};for(let i=0;i<5;i++)for(let j=0;j<3;j++){const q=(now*(.55+.13*j)+i*.37+j*.41)%1;L["bub"+i+j]={cy:f1(386-q*Math.max(0,384-yB))}}
  /* water in the glass, in the float chamber, in the legs */
- const gl=h.cl((F.glassShut?S.gF:S.L+foam*1.6),0,1),gy=h.cl(Y(gl),Y(.85),Y(.25)),lvC=S.bd>0?.3:Lv,fl=F.lwco1Fail?.6:lvC,yLeg=h.cl(Y(S.L)-1.02*S.stk,293,430);
+ const gl=h.cl((F.glassShut?S.gF:S.L+foam*1.6),0,1),gy=h.cl(Y(gl),Y(.85),Y(.25)),lvC=h.cl(S.ch+(S.bd>0?0:Lv-S.L),0,1),fl=S.fl>S.ch+.004?S.fl:lvC,yLeg=h.cl(Y(S.L)-1.02*S.stk,293,430);
  const eqW=Math.min(Y(S.L)+(S.stk>40&&two?0:0),430),broke=F.returnLeak,empty="#dfe6ea",wet={stroke:broke&&S.L<=M.HART+.02?empty:C.wa};
  Object.assign(L,{lvlTxt:{$:S.L>.93?"OVERFULL":S.L<.02?"EMPTY":S.L<M.CROWN?"BARE IRON":S.L<.44?"LOW WATER":"",display:ho(S.L<.44||S.L>.93)},
   glW:{y:f1(gy),height:f1(Y(.25)-gy),fill:wa},chW:{y:f1(h.cl(Y(lvC),324,382)),height:f1(382-h.cl(Y(lvC),324,382)),fill:wa},flt:{transform:`translate(0 ${f1(h.cl(Y(fl),331,375)-343)})`},
@@ -2678,7 +2683,7 @@ BLA.look.steam=(S,F,V,o={})=>{const h=HA,f1=h.f1,ho=h.onoff,a=S._a||{s:0,u:0,d:0
   rp0:{opacity:!two&&S.rv[0]&&!F.radVent?(blink(7)?.9:.35):0},rp1:{opacity:!two&&S.rv[1]&&!F.radVent?(blink(7,.2)?.9:.35):0},leak:{opacity:broke?(S.drain?(blink(6,-.3)?1:.6):.35):0},pudd:{opacity:broke?.8:0},
   feedW:{stroke:S.feedValve?BLA.tc(52):"#dfe6ea"},feedF:{opacity:S.add>.002&&flow?.95:0,"stroke-dashoffset":f1(-now*60)},feedL:lamp("#3a8fe0",S.feeding),fvH:{transform:S.feedValve?"":"rotate(90 394 412)"},
   svL:{transform:S.relief||S.svTest>0?"rotate(-22 166 283)":""},svJ:{opacity:S.relief||S.svTest>0&&!F.svStuck&&S.P>.3?(blink(31,-.4)?1:.6):0},svP:{opacity:S.relief?.85:S.svTest>0&&!F.svStuck&&S.P>.3?.5:0},
-  bdH:{transform:S.bd>0?"":"rotate(90 250 419.500)"},bdJ:{opacity:S.bd>0?(blink(23,-.3)?1:.6):0},bbH:{transform:S.bb>0?"":"rotate(90 300 421)"},bbJ:{opacity:S.bb>0?(blink(23,-.3)?1:.6):0,stroke:S.sludge>.5||tds>1000?C.dirt:C.wa},
+  bdH:{transform:S.bd>0?"":"rotate(90 250 419.500)"},bdJ:{opacity:S.bd>0?(blink(23,-.3)?1:.6):0},bbH:{transform:S.bb>0?"":S.dn>0?"rotate(52 300 421)":"rotate(90 300 421)"},bbJ:{opacity:S.bb>0?(blink(23,-.3)?1:.6):S.dn>0?.7:0,"stroke-width":S.bb>0?4.5:2.2,stroke:S.sludge>.5||tds>1000?C.dirt:C.wa},
   ...Object.fromEntries(M.COCKS.map(([n,l],i)=>{const on=S.tcT>0&&S.tc===n,w=S.L>l;return ["tc"+i,{opacity:on?(blink(19,-.4)?1:.65):0,stroke:w?C.wa:live?"#fff":"#9fb0b8","stroke-width":w?3:5}]})),...Object.fromEntries(M.COCKS.map(([n],i)=>["tk"+i,{transform:S.tcT>0&&S.tc===n?`rotate(80 172 ${f1(Y(M.COCKS[i][1]))})`:""}])),
   svcH:{transform:S.svc?"":"rotate(180 404 317)"}});
  /* bang: where the water gets thrown */
@@ -2742,7 +2747,7 @@ BLA.steam=(p,L,o={})=>{const k=HA.pen(p,L),br=BLA.BR,ir=`stroke="#121618" stroke
  s+=part("lwco",`<path d="M190 325H234M190 380H234" stroke="#121618" stroke-width="8.600"/><path d="M190 325H234M190 380H234" stroke="#59646a" stroke-width="7"/><path d="M190 322.600H234M190 377.600H234" stroke="#aab5ba" stroke-width="1"/><rect class="hl" x="229" y="317" width="42" height="72" rx="9" fill="url(#rfHiron)" ${ir}/><rect x="235" y="323" width="30" height="60" rx="5" fill="#e8edef" stroke="#121618" stroke-width=".7"/><clipPath id="${p}clF"><rect x="235.500" y="323.500" width="29" height="59" rx="4.500"/></clipPath><g clip-path="url(#${p}clF)"><rect x="235" width="30" ${k.a("chW")}/></g><g ${k.a("flt")}><path d="M250 343V312" stroke="#59646a" stroke-width="1.800"/><ellipse cx="250" cy="342" rx="11" ry="7" fill="url(#rfKvent)" stroke="#39434a" stroke-width=".8"/></g><rect x="229" y="299" width="42" height="19" rx="2.500" fill="url(#zPlasticDk)" stroke="#0b0d0e"/><circle ${k.a("lw1")} cx="239" cy="308.500" r="3.200"/>`)
   +part("lwco",`<path d="M250 389V424" stroke="#121618" stroke-width="8.600"/><path d="M250 389V424" stroke="#59646a" stroke-width="7"/><rect x="243" y="413" width="14" height="13" rx="2.500" fill="url(#zBrass)" ${br}/><g ${k.a("bdH")}><rect class="hl" x="247.700" y="408" width="4.600" height="23" rx="2" fill="#e8b21e" stroke="#6b4b05" stroke-width=".7"/></g>`);
  s+=part("bblow",`<path d="M300 404V428" stroke="#121618" stroke-width="9.600"/><path d="M300 404V428" stroke="#59646a" stroke-width="8"/><rect x="292.500" y="414" width="15" height="14" rx="2.500" fill="url(#zBrass)" ${br}/><g ${k.a("bbH")}><rect class="hl" x="297.700" y="408" width="4.600" height="26" rx="2" fill="#e8b21e" stroke="#6b4b05" stroke-width=".7"/></g>`);
- const bucket=(x,A)=>`<path d="M${x-13} 431h26l-3 15h-20Z" fill="url(#rfKbuck)" stroke="#4d565c"/><path ${A} d="M${x} 424V441" stroke-width="4.500" stroke-dasharray="6 2"/>`;s+=bucket(250,k.a("bdJ")+` stroke="${C.wa}"`)+bucket(300,k.a("bbJ"));
+ const bucket=(x,A)=>`<path d="M${x-13} 431h26l-3 15h-20Z" fill="url(#rfKbuck)" stroke="#4d565c"/><path ${A} d="M${x} 424V441" stroke-dasharray="6 2"/>`;s+=bucket(250,k.a("bdJ")+` stroke="${C.wa}" stroke-width="4.500"`)+bucket(300,k.a("bbJ"));
  /* water feeder on the return */
  s+=part("feeder",BLA.cu("M414 412H341",k.a("feedW"),7)+dash(k.a("feedF"),"M412 412H342","#fff",1.6)+`<rect x="412" y="402" width="5" height="20" rx="1" fill="#8c959a" stroke="#39434a" stroke-width=".7"/><rect x="386" y="406" width="16" height="12" rx="2" fill="url(#zBrassH)" ${br}/><g ${k.a("fvH")}><rect x="385" y="409.500" width="18" height="5" rx="2.500" fill="#c23a2c" stroke="#5a1410" stroke-width=".7"/></g><rect class="hl" x="349" y="401" width="28" height="22" rx="3" fill="url(#zAlu)" stroke="#39434a"/><rect x="353" y="405" width="14" height="8" rx="1" fill="#39434a"/><circle ${k.a("feedL")} cx="371" cy="417" r="2.800"/>`);
  s+=`<g ${k.a("wl")} pointer-events="none"><path d="M274 0H292M308 0H444" stroke="#1b5fa8" stroke-width="1.200" stroke-dasharray="4 3"/><g ${k.a("wlT")}>${HA.l(312,-4,"WATER LINE",{s:11,c:"#1b5fa8",h:"#e3e7e6"})}</g></g>`;
@@ -3340,6 +3345,12 @@ const HYD={legend:[["#d4281a","Hot supply"],["#8d7fcb","Cooler return"],["#2f86e
     <li class="f"><b>Failed</b>No make-up water while the leak ran. It came back on after the iron was red hot.</li></ul>
     <p>Never put water into a boiler that has run dry. Shut the gas off, let it cool for hours, and have it inspected.</p>
     <small>Simplified: this happens here when water reaches iron above 600°F.</small>`,wreck:1};
+  if(kind==="shock")return{t:"Boiler destroyed: cold water on hot iron",b:`<p>The iron was bare and at ${Math.round(S.Tm)}\u00b0F when cold water reached it. The wetted side shrank, the rest didn't, and a section cracked.</p><ul>
+    ${li(F.leak,"A leak drained the system.","No leak.")}
+    ${li(F.lwcoFail,"Low water cutoff stuck closed: the burner kept firing without water.","Low water cutoff.")}
+    <li class="f"><b>Failed</b>Water went back in before the iron was cool.</li></ul>
+    <p>Shut the gas off and leave a dry boiler alone for hours. Then fill it slowly and look for leaks.</p>
+    <small>Simplified: here the iron cracks when water reaches it above 350\u00b0F. That number is this simulator's own.</small>`,wreck:0};
   return{t:"Boiler destroyed: cracked sections",b:`<p>The boiler fired dry until the bare cast iron reached ${Math.round(S.Tm)}°F and cracked. It is scrap, and flue gas can now leak into the house.</p><ul>
     ${li(F.lwcoFail,"Low water cutoff stuck closed: the burner kept firing without water.","Low water cutoff.")}
     ${li(F.fillFail||!S.fillOpen,"No make-up water.","Make-up water.")}
@@ -3433,14 +3444,15 @@ const STEAM={legend:[["#e2503f","Steam"],["#aebabf","Air"],["#3f8fe0","Water"],[
   {g:"Water",q:1,l:S=>`Feeder supply: ${S.feedValve?"open":"shut"}`,on:S=>S.feedValve,act(sim){const S=sim.S;S.feedValve=!S.feedValve;log(sim,S.feedValve?"City water open to the feeder.":"City water to the feeder shut. Nothing adds water now.")}},
   {g:"Water",q:1,l:S=>S.bd>0?"Float chamber: draining":"Blow down float cutoff",on:S=>S.bd>0,act(sim){const S=sim.S,f=S.flame;S.bd=10;S.bdF=f;log(sim,!f?"The burner wasn't lit, so this only rinses the chamber. Do it while it fires to test the cutoff.":sim.F.lwco1Fail?"Chamber drained, and the burner keeps firing. This cutoff doesn't work. Shut the boiler down.":"Chamber drained: the float dropped and the burner stopped. The cutoff works.",f&&sim.F.lwco1Fail?"b":"")}},
   {g:"Water",q:1,l:S=>S.bb>0?"Bottom valve: open":"Bottom blowdown",on:S=>S.bb>0,act(sim){const S=sim.S;if(S.bb>0){S.bb=.01;return}const t=Math.round(BLM.steam.tds(S));S.bb=10;log(sim,`Bottom valve open for ten seconds: ${S.sludge>.5?"thick brown sludge":t>1000?"dirty brown water":"slightly cloudy water"} runs into the bucket. Watch the glass the whole time.`,S.sludge>.5||t>1000?"w":"")}},
+  {g:"Water",q:1,l:S=>S.dn>0?"Slow drain: open":"Slow drain test",on:S=>S.dn>0,act(sim){const S=sim.S;S.dn=S.dn>0?0:.0133;log(sim,S.dn?`Bottom valve cracked open: the water sinks about an inch a minute.${S.feedValve?" The feeder will fill it up again unless you shut its valve first.":""} The float cutoff has to stop the burner while there is still water in the glass.`:"Bottom valve shut again. Fill the boiler back up to the normal line.")}},
   ...BLM.steam.COCKS.map(([n,l])=>({g:"Water",q:1,l:S=>`Try cock: ${n}`,on:S=>S.tcT>0&&S.tc===n,act(sim){const S=sim.S,w=S.L>l,h=S.Tw>=210;S.tc=n;S.tcT=5;const off=sim.F.glassShut&&Math.abs(S.gF-S.L)>.05;log(sim,`${n[0].toUpperCase()+n.slice(1)} try cock: ${w?h?"water, flashing as it leaves":"water":h?"steam":"air. It isn't steaming yet"}.${off?" That doesn't match the glass.":""}`,off?"w":"")}})),
   {g:"Test the safeties",q:1,l:S=>S.svTest>0?"Safety valve lever: up":"Safety valve lever",on:S=>S.svTest>0,act(sim){const S=sim.S;S.svTest=4;log(sim,S.P<.3?"Lever lifted. There is no steam pressure to push anything out.":sim.F.svStuck?"Lever lifted: nothing comes out. The valve is stuck shut. Shut the boiler down and replace it.":"Lever lifted: steam roars out of the pipe, and it stops when the lever drops.",sim.F.svStuck&&S.P>=.3?"b":"")}},
   {g:"Piping and names",label:"System",opts:[["2","two-pipe with traps"],["1","one-pipe with air vents"]],get:S=>S.two?"2":"1",set(sim,v){sim.pipe(v==="2")}},
   {g:"Piping and names",l:S=>`One-pipe main: ${S.cnt?"counterflow":"parallel flow"}`,on:S=>!!S.cnt,act(sim){const S=sim.S;if(S.two){log(sim,"Parallel flow and counterflow are ways to lay a one-pipe main. Switch the system to one-pipe first.");return}S.cnt=!S.cnt;if(!sim.spots().some(t=>t[0]===S.th))S.th="r1i";log(sim,S.cnt?"Counterflow: the main rises away from the boiler, and the water runs back against the steam. It needs twice the pitch and a bigger pipe.":"Parallel flow: the main falls away from the boiler. Steam and water run the same way, and the water drops into the wet return at the end.")}},
   {g:"Piping and names",l:S=>`Hartford loop: ${S.hart?"in":"out"}`,on:S=>S.hart,act(sim){const S=sim.S;S.hart=!S.hart;log(sim,S.hart?"Hartford loop in: the return joins the equalizer just under the lowest water line.":"Hartford loop out: the return runs straight into the bottom of the boiler. A leak in it can now empty the boiler.",S.hart?"":"w")}},
   blNames],
- actions:[{id:"hand",l:"Add water by hand",q:1,show:S=>!S.dead&&S.L<.62&&!(S.dry&&S.Tm>400),act(sim){const S=sim.S;S.hand=(S.hand||0)+Math.max(8,(.6-S.L)*16/.06);log(sim,"Water added by hand, up to the normal line.")}},
-  {id:"addWater",l:"Turn the feed water back on",cls:"blue",show:S=>S.dry&&S.Tm>400&&!S.dead,act(sim){log(sim,"Feed water back on, onto dry, hot iron.","w");sim.S.feedValve=true;setFault(sim,"feedFail",false);setFault(sim,"lwco1Fail",false)}}],
+ actions:[{id:"hand",l:"Add water by hand",q:1,show:S=>!S.dead&&S.L<.62&&!(S.dry&&S.Tm>350),act(sim){const S=sim.S;S.hand=(S.hand||0)+Math.max(8,(.6-S.L)*16/.06);log(sim,"Water added by hand, up to the normal line.")}},
+  {id:"addWater",l:"Turn the feed water back on",cls:"blue",show:S=>S.dry&&S.Tm>350&&!S.dead,act(sim){log(sim,"Feed water back on, onto dry, hot iron.","w");sim.S.feedValve=true;setFault(sim,"feedFail",false);setFault(sim,"lwco1Fail",false)}}],
  resets(S){const r=[];if(S.hlTrip)r.push(["Reset the high limit",()=>{if((this.F.pigtail?S.pF:S.P)<this.V.hl-1){S.hlTrip=false;log(this,"High limit reset. Find out why the pressuretrol let it get that far.","w")}else log(this,`It won't stay in: there are still ${S.P.toFixed(1)} psi on it.`,"w")}]);
   if(S.lw2Trip)r.push(["Reset the 2nd low water cutoff",()=>{if(S.L>=BLM.steam.LW2){S.lw2Trip=false;log(this,"Second cutoff reset. Find out where the water went.","w")}else log(this,"It won't stay in: its probe is still out of the water.","w")}]);return r},
  reads(S){const m=!!this.mystery,z=S.z,gl=stUp(this.F.glassShut?S.gF:S.L);return [["Boiler gauge",`${S.pF.toFixed(1)} psi`],["Gauge glass",gl==="empty"||gl==="full"?gl:gl+" up"],["Downstairs",`${z[0].T.toFixed(1)}\u00b0F`],["Upstairs",`${z[1].T.toFixed(1)}\u00b0F`],["Steam in the main",m&&S.th!=="me"?"\u2014":stPct(S.fm)],["Radiator, down",`${stPct(S.r[0].h)} hot`],["Radiator, up",`${stPct(S.r[1].h)} hot`],["Water in return",S.two?`${S.stk>99?"over 99":Math.round(S.stk)} in. up`:"\u2014"]]},
@@ -3471,7 +3483,7 @@ const STEAM={legend:[["#e2503f","Steam"],["#aebabf","Air"],["#3f8fe0","Water"],[
   ["gv","Meter on the gas valve's coil",S=>S.runaway?"0 V, and the burners are burning. The valve is stuck open.":S.main?"24 V, and the burners are lit.":"0 V, and no flame."]],
  prove:{mainVent:["mv"],radVent:["rvt"],trapOpen:["trd","crd"],trapShut:["cru"],ftFail:["ft"],sag:["lvl"],bare:["ins"],pigtail:["g2"],ptStuck:["mp","pt"],feedStuck:["hold"],returnLeak:["floor"],dirtyWater:["tds"],flameRod:["ua"],gasStuck:["gv","off"]},
  /* start conditions: rooms [down, up], full = the whole system hot at so many psi, rads = how hot the radiators are, lvl = water in the boiler */
- prep(){const S=this.S,M=BLM.steam;if(S.rooms){S.z.forEach((r,i)=>r.T=S.rooms[i]);delete S.rooms}if(S.full!=null){S.P=S.full;if(!this.F.pigtail)S.pF=S.P;S.Tw=S.Tm=BLM.tsat(S.P);S.fm=S.hm=1;S.r.forEach(r=>r.f=r.h=1);S.stk=S.two?30*S.P:0;delete S.full}if(S.rads){S.r.forEach((r,i)=>r.f=r.h=S.rads[i]);delete S.rads}if(S.lvl!=null){const t=M.tds(S);S.w=S.lvl*M.VB;S.L=S.gF=S.lvl;S.sol=t*S.w;delete S.lvl}if(S.cool){S.Tw=S.Tm=S.cool;S.hm=.05;delete S.cool}if(!this.spots().some(t=>t[0]===S.th))S.th="r1i"},
+ prep(){const S=this.S,M=BLM.steam;if(S.rooms){S.z.forEach((r,i)=>r.T=S.rooms[i]);delete S.rooms}if(S.full!=null){S.P=S.full;if(!this.F.pigtail)S.pF=S.P;S.Tw=S.Tm=BLM.tsat(S.P);S.fm=S.hm=1;S.r.forEach(r=>r.f=r.h=1);S.stk=S.two?30*S.P:0;delete S.full}if(S.rads){S.r.forEach((r,i)=>r.f=r.h=S.rads[i]);delete S.rads}if(S.lvl!=null){const t=M.tds(S);S.w=S.lvl*M.VB;S.L=S.gF=S.ch=S.fl=S.lvl;S.sol=t*S.w;delete S.lvl}if(S.cool){S.Tw=S.Tm=S.cool;S.hm=.05;delete S.cool}if(!this.spots().some(t=>t[0]===S.th))S.th="r1i"},
  onFault(k,on){const S=this.S;this.prep();if(k==="dirtyWater"){S.sol=(on?1600:300)*S.w;S.sludge=on?1:.15}if(k==="pigtail"&&on&&this.call)S.pF=0},
  step(dt){const S=this.S,F=this.F,V=this.V,M=BLM.steam;if(S.rooms||S.full!=null||S.rads||S.lvl!=null||S.cool)this.prep();
   const b0=S.boil,f0=S.fm;M.step(S,F,V,dt,blEv(this));if(S.svTest>0){S.svTest=Math.max(0,S.svTest-dt);if(!F.svStuck&&S.P>.1){const d=Math.min(S.P,.08*dt);S.P-=d;S.w-=d/M.KP/8.33}}if(S.ham>0)S.bangs=S.hamAt;
@@ -3502,6 +3514,13 @@ const STEAM={legend:[["#e2503f","Steam"],["#aebabf","Air"],["#3f8fe0","Water"],[
     <li class="f"><b>Failed</b>No feed water while the level fell. It came back on after the iron was red hot.</li></ul>
     <p>Never put water into a boiler that has run dry. Shut the gas off, let it cool for hours, and have it inspected.</p>
     <small>Simplified: this happens here when water reaches iron above 600\u00b0F.</small>`,wreck:1};
+  if(kind==="shock")return{t:"Boiler destroyed: cold water on hot iron",b:`<p>The iron was bare and at ${Math.round(S.Tm)}\u00b0F when cold water reached it. The wetted side shrank, the rest didn't, and a section cracked.</p><ul>
+    ${li(F.returnLeak,"Wet return leaked the water away.","Wet return.")}
+    ${li(F.lwco1Fail,"Float cutoff stuck.","Float cutoff.")}
+    ${li(F.lwco2Fail,"Second low water cutoff stuck closed.","Second low water cutoff.")}
+    <li class="f"><b>Failed</b>Water went back in before the iron was cool.</li></ul>
+    <p>Shut the gas off and leave a dry boiler alone for hours. Then fill it slowly and look for leaks.</p>
+    <small>Simplified: here the iron cracks when water reaches it above 350\u00b0F. That number is this simulator's own.</small>`,wreck:0};
   return{t:"Boiler destroyed: cracked sections",b:`<p>The boiler fired dry until the bare cast iron reached ${Math.round(S.Tm)}\u00b0F and cracked. It is scrap, and flue gas can now leak into the house.</p><ul>
     ${li(F.lwco1Fail,"Float cutoff stuck: the burner kept firing without water.","Float cutoff.")}
     ${li(F.lwco2Fail,"Second low water cutoff stuck closed.","Second low water cutoff.")}
@@ -3537,7 +3556,7 @@ STEAM.parts={
  gauge:{n:"Boiler gauge",s:"0 to 30 psi. You use the first two.",w:"The big dial is the small gauge on the pigtail, up close. The display under it shows the same pressure with a decimal.",y:"A house needs less than 2 psi. While the pipes still fill, the needle sits on zero. That is good, because steam moves on almost no pressure.",f:"It never moves: the pigtail is plugged. Compare it with a second gauge on another tapping.",src:["sgs","sbc"],faults:["pigtail"]},
  ptrol:{n:"Pressuretrol",s:"Rests the burner when the system is full.",w:"A pressure switch with two settings. The cut-in is where the burner comes back on. The differential is added to it: 0.5 + 1 = off at 1.5 psi. The number on the box is that sum.",y:"It works only on cold days, when the call lasts longer than the radiators need to fill.",f:"Contacts stuck closed: the gauge climbs past the setting and the burner stays on until the high limit trips. Set too high: the water can't get back, and the return floods.",src:["spt","sbc"],faults:["ptStuck","pigtail"]},
  hl:{n:"High limit",s:"A second pressure switch that waits for a person.",w:"Set above the pressuretrol and below the 15 psi safety valve. When it opens, somebody has to press the red button.",y:"It matters only when the pressuretrol has failed.",f:"If it has tripped, find out why before you press it. It hangs on the same pigtail, so a plugged pigtail blinds it too.",src:["bcsd","boep"],faults:["hlFail","ptStuck"]},
- lwco:{n:"Float low water cutoff",s:"Stops the burner when the water gets low, and runs the feeder.",w:"A float in its own chamber, cut open here. The water in the chamber stands as high as in the boiler. When the float sinks, its switch opens.",y:"Mud settles in the chamber and can hold the float up. So blow it down every week while the burner fires. The burner has to stop.",f:"It keeps firing during the blowdown: shut the boiler off and fix it. Nothing is more dangerous on a steam boiler.",src:["smm","bcsd"],faults:["lwco1Fail"]},
+ lwco:{n:"Float low water cutoff",s:"Stops the burner when the water gets low, and runs the feeder.",w:"A float in its own chamber, cut open here. The water in the chamber stands as high as in the boiler. When the float sinks, its switch opens.",y:"Mud settles in the chamber and can hold the float up. So blow it down every week while the burner fires. The burner has to stop. Every few months do the slow test, too: feeder shut, bottom valve open a crack. The burner has to stop while you still see water in the glass.",f:"It keeps firing during the blowdown: shut the boiler off and fix it. Nothing is more dangerous on a steam boiler.",src:["smm","bcsd"],faults:["lwco1Fail"]},
  lwco2:{n:"Second low water cutoff",s:"A backup, set a little lower.",w:"A probe in the boiler. While water touches it, a tiny current flows. When the water drops away, it locks the burner off.",y:"A person has to reset it. It should never trip, because the float cutoff sits higher.",f:"It has tripped: the float cutoff didn't do its job. Test that one.",src:["bcsd","boep"],faults:["lwco2Fail"]},
  feeder:{n:"Water feeder",s:"Adds water when the float asks for it.",w:"A valve on the city water pipe. It feeds into the return, so cold water never hits hot iron directly.",y:"Steam comes back as water, so a tight system hardly ever needs a drop. Every gallon you add brings minerals and oxygen that eat the iron.",f:"It runs often: water is getting out somewhere, usually from a wet return. It leaks through: the boiler fills up on its own and the pipes bang.",src:["smm","seg"],faults:["feedStuck","feedFail"]},
  sv:{n:"Safety valve",s:"Opens at 15 psi, whatever the controls do.",w:"A spring holds a disc on its seat. At 15 psi it pops wide open and blows steam until the pressure has dropped.",y:"Its pipe is as big as the valve, runs down and ends above the floor, with no valve and no plug anywhere.",f:"It has blown: something upstream failed. Never put a bigger number in its place.",src:["seg","boep"],faults:["svStuck"]},

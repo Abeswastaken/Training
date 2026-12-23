@@ -2386,8 +2386,10 @@ BLM.fire=(S,F,dt,want,ev)=>{const off=()=>{S.spark=S.pilot=S.main=false;S.uA=0};
  if(!S.cock&&S.main){S.st="pilot";S.tT=12;off()}
  if(S.runaway&&!S.runT){S.runT=1;ev("The controls called for the burner to stop. The gas valve didn't close, and it keeps firing.","b",1)}if(!S.runaway)S.runT=0;
  return S.flame?1:0};
-/* the iron: with water on it, it stays near the water. Dry, it heats until it cracks. Returns "crack" when it does */
-BLM.iron=(S,q,wet,Tw,dt)=>{if(wet>=1||!q){S.Tm+=(Tw-S.Tm)*Math.min(1,dt/(wet>=1?20:240));return ""}S.Tm+=q*(1-wet)*dt/13;return S.Tm>=1000?"crack":""};
+/* the iron: with water on it, it stays near the water. Dry, it heats until it cracks. Returns "crack" when it does. With the burner off and no water on it, it takes hours to cool.
+ Water on hot, dry iron: above 600°F it flashes and the boiler bursts, above 350°F the iron cracks. Both limits are this model's own */
+BLM.wetHot=S=>S.Tm>600?"flash":S.Tm>350?"shock":"";
+BLM.iron=(S,q,wet,Tw,dt)=>{if(wet>=1||!q){S.Tm+=(Tw-S.Tm)*Math.min(1,dt/(wet>=1?20:2400));return ""}S.Tm+=q*(1-wet)*dt/13;return S.Tm>=1000?"crack":""};
 
 /* ---------------- hot water ---------------- */
 BLM.hw={
@@ -2450,7 +2452,7 @@ BLM.hw={
   S.Tsys=c.tsys(S);S.vw+=c.VS*(c.ex(S.Tsys)-c.ex(S.last));S.last=S.Tsys;let p=c.pres(S,F,V);
   if(F.leak)S.vw-=.012*dt*cl(p/6,.3,1);if(F.weep){S.vw-=2e-5*dt;S.lost+=2e-5*dt}/* about a drip a second */
   const ok=S.fillOpen&&!F.fillFail,want=c.set(F,V);let add=0;if(ok){if(p<want-.02)add=.05*cl((want-p)/1.5,0,1);if(F.fillStuck)add+=.002*Math.sqrt(Math.max(0,c.CITY-p)/48);if(S.ff)add+=.12*Math.sqrt(Math.max(0,c.CITY-p)/48)}
-  if(add>0&&S.Tm>600&&S.L<.6){ev("boom","flash");return}
+  if(add>0&&(S.dry||S.Tm>600&&S.L<.6)){const b=BLM.wetHot(S);if(b){ev("boom",b);return}}
   S.add=add;S.vw+=add*dt;if(add>.03&&S.Tb>150&&S.ff){S.cold+=dt;if(S.cold>20&&!said.cold){said.cold=1;ev("Cold city water is going into a hot boiler. Cast iron can crack from that: shut the burner off and let it cool first.","w",1)}}else if(S.Tb<130)S.cold=said.cold=0;
   S.out=S.purge?.025*Math.sqrt(p)*(z[S.purge-1].zv>.5?1:0):0;S.vw-=S.out*dt;
   S.rvTest=Math.max(0,S.rvTest-dt);if(S.rvTest>0&&!F.reliefStuck&&p>1){const v=.03*Math.sqrt(p/12)*dt;S.vw-=v;S.lost+=v}
@@ -2506,7 +2508,7 @@ BLM.steam={
  AT:[.635,.947],                                // where along the main each radiator's pipe leaves it: downstairs, upstairs
  TEMPS:{two:[["r0i","downstairs trap, before it","TRAP DOWN, IN"],["r0o","downstairs trap, after it","TRAP DOWN, OUT"],["r1i","upstairs trap, before it","TRAP UP, IN"],["r1o","upstairs trap, after it","TRAP UP, OUT"],["me","end of the main","END OF MAIN"],["dr","dry return, at its vent","DRY RETURN"]],one:[["r0i","downstairs radiator, at its vent","RADIATOR DOWN"],["r1i","upstairs radiator, at its vent","RADIATOR UP"],["me","end of the main","END OF MAIN"],["dr","wet return","WET RETURN"]]},
  ZN:["Downstairs","Upstairs"],
- init(V){const S=Object.assign({t:0,dead:null,two:true,cnt:false,hart:true,svc:true,feedValve:true,z:[{T:66.6,q:0},{T:66.2,q:0}],r:[{f:0,h:.25,wat:0},{f:0,h:.2,wat:0}],Tw:195,P:0,fm:0,hm:.3,w:.6*this.VB,L:.6,out:0,dr:0,call:false,ptOpen:false,hlTrip:false,low1:false,lw2Trip:false,relief:false,feeding:false,flood:false,dry:false,boil:false,m:0,vent:0,blow:0,ham:0,hamAt:"",pool:0,endw:0,bd:0,bb:0,sol:0,sludge:.15,surge:false,pF:0,gF:.6,th:"r1o",thT:0,tc:"",tcT:0,vm:0,rv:[0,0],said:{},labels:true,add:0,top:0,stk:0},BLM.fire0());S.Tm=195;S.sol=300*S.w;return S},
+ init(V){const S=Object.assign({t:0,dead:null,two:true,cnt:false,hart:true,svc:true,feedValve:true,z:[{T:66.6,q:0},{T:66.2,q:0}],r:[{f:0,h:.25,wat:0},{f:0,h:.2,wat:0}],Tw:195,P:0,fm:0,hm:.3,w:.6*this.VB,L:.6,ch:.6,fl:.6,out:0,dr:0,call:false,ptOpen:false,hlTrip:false,low1:false,lw2Trip:false,relief:false,feeding:false,flood:false,dry:false,boil:false,m:0,vent:0,blow:0,ham:0,hamAt:"",pool:0,endw:0,bd:0,bb:0,dn:0,sol:0,sludge:.15,surge:false,pF:0,gF:.6,th:"r1o",thT:0,tc:"",tcT:0,vm:0,rv:[0,0],said:{},labels:true,add:0,top:0,stk:0},BLM.fire0());S.Tm=195;S.sol=300*S.w;return S},
  tds(S){return S.sol/Math.max(1,S.w)},
  /* how fast air can leave a radiator (part of its volume a second) with a little pressure behind it */
  airR(S,F,V,i){if(S.two){if(i===1&&F.trapShut)return 1/30000;return 1/260*(F.mainVent?.1:1)*(i===1&&S.trapB?.03:i===0&&F.trapOpen?3:1)*(S.dr>.6?.12:1)}
@@ -2526,9 +2528,10 @@ BLM.steam={
   const ps=F.pigtail?S.pF:S.P,co=V.cutin+V.diff;if(!F.pigtail)S.pF=S.P;
   if(F.ptStuck)S.ptOpen=false;else if(!S.ptOpen&&ps>=co){S.ptOpen=true;ev(`Pressuretrol opens at ${ps.toFixed(1)} psi: burner off.`,"",0)}else if(S.ptOpen&&ps<=V.cutin){S.ptOpen=false;if(S.call)ev(`Pressuretrol closes at ${ps.toFixed(1)} psi: burner back on.`,"",0)}
   if(!S.hlTrip&&!F.hlFail&&ps>=V.hl){S.hlTrip=true;ev(`High limit tripped at ${ps.toFixed(1)} psi. It stays off until somebody presses its button.`,"b",1)}
-  /* low water cutoffs. The float also drops when its chamber is blown down */
-  const low=!F.lwco1Fail&&(S.L<c.LW1||S.bd>0);if(low&&!S.low1&&!(S.bd>0))ev("Low water: the float dropped and shut the burner off.","b",1);S.low1=low;
-  if(S.bd>0){S.bd=Math.max(0,S.bd-dt);S.w-=.02*dt}
+  /* low water cutoffs. ch: the water in the float's own chamber, which a blowdown empties in two seconds. fl: where the float is. Mud under it holds it up (lwco1Fail). The low water cutoff lesson has two more: a stiff pivot that lets go only when the water rushes out (stiff1), and a plugged lower pipe, so the chamber no longer follows the boiler (plug1) */
+  S.ch=S.bd>0?Math.max(.2,S.ch-.2*dt):S.ch+(S.L-S.ch)*Math.min(1,dt/(F.plug1?9000:1.5));S.fl=F.lwco1Fail?Math.max(.6,S.ch):F.stiff1&&!(S.bd>0)?Math.max(S.fl,S.ch):S.ch;
+  const low=S.fl<c.LW1;if(low&&!S.low1&&!(S.bd>0))ev("Low water: the float dropped and shut the burner off.","b",1);S.low1=low;
+  if(S.bd>0){S.bd=Math.max(0,S.bd-dt);if(!F.plug1)S.w-=.05*dt}
   if(!S.lw2Trip&&!F.lwco2Fail&&S.L<c.LW2){S.lw2Trip=true;ev("Second low water cutoff tripped. It needs a person to reset it.","b",1)}
   S.limits=S.svc&&!S.hlTrip&&!S.lw2Trip&&!S.low1;const q=BLM.fire(S,F,dt,S.call&&!S.ptOpen&&S.limits,ev)*BLM.QB;
   /* the boiler: heat the water, then make steam */
@@ -2562,10 +2565,12 @@ BLM.steam={
   /* two-pipe: the return has only its own height to push against the boiler's pressure, 30 inches for each psi */
   S.stk=two?30*S.P:30*(.05+Math.min(.15,m*6.5));const want=two&&S.stk>c.B?Math.min(4,(S.stk-c.B)/9):0;if(Math.abs(want-S.dr)>.001){const d=cl(want-S.dr,-.05*dt,.05*dt);S.dr+=d;S.w-=d}
   if(S.dr>.6&&!said.dr){said.dr=1;ev(S.stk>70?`${S.P.toFixed(1)} psi holds the water back. It can't get into the boiler any more and floods the dry return.`:`${S.P.toFixed(1)} psi holds the water back: it stands ${Math.round(S.stk)} inches up and floods the dry return.`,"w",1)}if(S.dr<.1)said.dr=0;
-  /* feeder: its float asks for water */
-  let add=0;if(S.feedValve&&!F.feedFail&&(S.L<c.FEED||S.feedOn&&S.L<c.FEED+.03)&&!F.lwco1Fail)add+=.04;S.feedOn=add>0;if(S.feedValve&&F.feedStuck&&S.L<1.04)add+=.005;if(S.hand>0){S.hand=Math.max(0,S.hand-dt);add+=.06}
-  if(add>0&&S.Tm>600&&S.dry){ev("boom","flash");return}
+  /* feeder: the same float asks for water */
+  let add=0;if(S.feedValve&&!F.feedFail&&(S.fl<c.FEED||S.feedOn&&S.fl<c.FEED+.03))add+=.04;S.feedOn=add>0;if(S.feedValve&&F.feedStuck&&S.L<1.04)add+=.005;if(S.hand>0){S.hand=Math.max(0,S.hand-dt);add+=.06}
+  if(add>0&&S.dry){const b=BLM.wetHot(S);if(b){ev("boom",b);return}}
   if(add>0&&!S.feeding&&!(S.t-said.feedT<90)){said.feedT=S.t;ev("The feeder adds water.","",1)}S.feeding=add>0;S.add=add;S.w+=add*dt;S.sol+=add*dt*150;if(add>0&&S.Tw>120)S.Tw-=add*dt*8.33*(S.Tw-55)/C;
+  /* dn: the bottom valve just cracked open for the slow drain test, gallons a second. Nobody fills it up again */
+  if(S.dn>0){const d=Math.min(S.w,S.dn*dt);S.sol-=d*c.tds(S);S.w-=d}
   /* dirt: steam leaves it behind, every gallon of make-up brings more */
   if(S.bb>0){const d=Math.min(Math.max(0,S.w-.5),.15*dt);S.sol-=d*c.tds(S);S.w-=d;S.topup=(S.topup||0)+d;S.bb=Math.max(0,S.bb-dt);if(!S.bb){S.sludge*=.3;ev("Blowdown done. Fresh water goes back in up to the water line.","",1);S.hand=S.topup/.06;S.topup=0}}
   S.w=Math.max(0,S.w);S.sol=Math.max(0,S.sol);const tds=c.tds(S),sg=S.boil&&tds>(S.surge?900:1000);if(sg&&!S.surge)ev("The water line jumps in the glass. Dirty water foams and throws wet steam into the main.","w",0);S.surge=sg;
@@ -2778,7 +2783,7 @@ BLA.look.steam=(S,F,V,o={})=>{const h=HA,f1=h.f1,ho=h.onoff,a=S._a||{s:0,u:0,d:0
  Object.assign(fi.water,{y:f1(yB),height:f1(390-yB),fill:wa});if(S.Tm<300)fi.inBg.fill=live?"#e8796b":C.air;Object.assign(L,fi);
  L.bubs={opacity:S.boil?1:0};for(let i=0;i<5;i++)for(let j=0;j<3;j++){const q=(now*(.55+.13*j)+i*.37+j*.41)%1;L["bub"+i+j]={cy:f1(386-q*Math.max(0,384-yB))}}
  /* water in the glass, in the float chamber, in the legs */
- const gl=h.cl((F.glassShut?S.gF:S.L+foam*1.6),0,1),gy=h.cl(Y(gl),Y(.85),Y(.25)),lvC=S.bd>0?.3:Lv,fl=F.lwco1Fail?.6:lvC,yLeg=h.cl(Y(S.L)-1.02*S.stk,293,430);
+ const gl=h.cl((F.glassShut?S.gF:S.L+foam*1.6),0,1),gy=h.cl(Y(gl),Y(.85),Y(.25)),lvC=h.cl(S.ch+(S.bd>0?0:Lv-S.L),0,1),fl=S.fl>S.ch+.004?S.fl:lvC,yLeg=h.cl(Y(S.L)-1.02*S.stk,293,430);
  const eqW=Math.min(Y(S.L)+(S.stk>40&&two?0:0),430),broke=F.returnLeak,empty="#dfe6ea",wet={stroke:broke&&S.L<=M.HART+.02?empty:C.wa};
  Object.assign(L,{lvlTxt:{$:S.L>.93?"OVERFULL":S.L<.02?"EMPTY":S.L<M.CROWN?"BARE IRON":S.L<.44?"LOW WATER":"",display:ho(S.L<.44||S.L>.93)},
   glW:{y:f1(gy),height:f1(Y(.25)-gy),fill:wa},chW:{y:f1(h.cl(Y(lvC),324,382)),height:f1(382-h.cl(Y(lvC),324,382)),fill:wa},flt:{transform:`translate(0 ${f1(h.cl(Y(fl),331,375)-343)})`},
@@ -2805,7 +2810,7 @@ BLA.look.steam=(S,F,V,o={})=>{const h=HA,f1=h.f1,ho=h.onoff,a=S._a||{s:0,u:0,d:0
   rp0:{opacity:!two&&S.rv[0]&&!F.radVent?(blink(7)?.9:.35):0},rp1:{opacity:!two&&S.rv[1]&&!F.radVent?(blink(7,.2)?.9:.35):0},leak:{opacity:broke?(S.drain?(blink(6,-.3)?1:.6):.35):0},pudd:{opacity:broke?.8:0},
   feedW:{stroke:S.feedValve?BLA.tc(52):"#dfe6ea"},feedF:{opacity:S.add>.002&&flow?.95:0,"stroke-dashoffset":f1(-now*60)},feedL:lamp("#3a8fe0",S.feeding),fvH:{transform:S.feedValve?"":"rotate(90 394 412)"},
   svL:{transform:S.relief||S.svTest>0?"rotate(-22 166 283)":""},svJ:{opacity:S.relief||S.svTest>0&&!F.svStuck&&S.P>.3?(blink(31,-.4)?1:.6):0},svP:{opacity:S.relief?.85:S.svTest>0&&!F.svStuck&&S.P>.3?.5:0},
-  bdH:{transform:S.bd>0?"":"rotate(90 250 419.500)"},bdJ:{opacity:S.bd>0?(blink(23,-.3)?1:.6):0},bbH:{transform:S.bb>0?"":"rotate(90 300 421)"},bbJ:{opacity:S.bb>0?(blink(23,-.3)?1:.6):0,stroke:S.sludge>.5||tds>1000?C.dirt:C.wa},
+  bdH:{transform:S.bd>0?"":"rotate(90 250 419.500)"},bdJ:{opacity:S.bd>0?(blink(23,-.3)?1:.6):0},bbH:{transform:S.bb>0?"":S.dn>0?"rotate(52 300 421)":"rotate(90 300 421)"},bbJ:{opacity:S.bb>0?(blink(23,-.3)?1:.6):S.dn>0?.7:0,"stroke-width":S.bb>0?4.5:2.2,stroke:S.sludge>.5||tds>1000?C.dirt:C.wa},
   ...Object.fromEntries(M.COCKS.map(([n,l],i)=>{const on=S.tcT>0&&S.tc===n,w=S.L>l;return ["tc"+i,{opacity:on?(blink(19,-.4)?1:.65):0,stroke:w?C.wa:live?"#fff":"#9fb0b8","stroke-width":w?3:5}]})),...Object.fromEntries(M.COCKS.map(([n],i)=>["tk"+i,{transform:S.tcT>0&&S.tc===n?`rotate(80 172 ${f1(Y(M.COCKS[i][1]))})`:""}])),
   svcH:{transform:S.svc?"":"rotate(180 404 317)"}});
  /* bang: where the water gets thrown */
@@ -2869,7 +2874,7 @@ BLA.steam=(p,L,o={})=>{const k=HA.pen(p,L),br=BLA.BR,ir=`stroke="#121618" stroke
  s+=part("lwco",`<path d="M190 325H234M190 380H234" stroke="#121618" stroke-width="8.600"/><path d="M190 325H234M190 380H234" stroke="#59646a" stroke-width="7"/><path d="M190 322.600H234M190 377.600H234" stroke="#aab5ba" stroke-width="1"/><rect class="hl" x="229" y="317" width="42" height="72" rx="9" fill="url(#rfHiron)" ${ir}/><rect x="235" y="323" width="30" height="60" rx="5" fill="#e8edef" stroke="#121618" stroke-width=".7"/><clipPath id="${p}clF"><rect x="235.500" y="323.500" width="29" height="59" rx="4.500"/></clipPath><g clip-path="url(#${p}clF)"><rect x="235" width="30" ${k.a("chW")}/></g><g ${k.a("flt")}><path d="M250 343V312" stroke="#59646a" stroke-width="1.800"/><ellipse cx="250" cy="342" rx="11" ry="7" fill="url(#rfKvent)" stroke="#39434a" stroke-width=".8"/></g><rect x="229" y="299" width="42" height="19" rx="2.500" fill="url(#zPlasticDk)" stroke="#0b0d0e"/><circle ${k.a("lw1")} cx="239" cy="308.500" r="3.200"/>`)
   +part("lwco",`<path d="M250 389V424" stroke="#121618" stroke-width="8.600"/><path d="M250 389V424" stroke="#59646a" stroke-width="7"/><rect x="243" y="413" width="14" height="13" rx="2.500" fill="url(#zBrass)" ${br}/><g ${k.a("bdH")}><rect class="hl" x="247.700" y="408" width="4.600" height="23" rx="2" fill="#e8b21e" stroke="#6b4b05" stroke-width=".7"/></g>`);
  s+=part("bblow",`<path d="M300 404V428" stroke="#121618" stroke-width="9.600"/><path d="M300 404V428" stroke="#59646a" stroke-width="8"/><rect x="292.500" y="414" width="15" height="14" rx="2.500" fill="url(#zBrass)" ${br}/><g ${k.a("bbH")}><rect class="hl" x="297.700" y="408" width="4.600" height="26" rx="2" fill="#e8b21e" stroke="#6b4b05" stroke-width=".7"/></g>`);
- const bucket=(x,A)=>`<path d="M${x-13} 431h26l-3 15h-20Z" fill="url(#rfKbuck)" stroke="#4d565c"/><path ${A} d="M${x} 424V441" stroke-width="4.500" stroke-dasharray="6 2"/>`;s+=bucket(250,k.a("bdJ")+` stroke="${C.wa}"`)+bucket(300,k.a("bbJ"));
+ const bucket=(x,A)=>`<path d="M${x-13} 431h26l-3 15h-20Z" fill="url(#rfKbuck)" stroke="#4d565c"/><path ${A} d="M${x} 424V441" stroke-dasharray="6 2"/>`;s+=bucket(250,k.a("bdJ")+` stroke="${C.wa}" stroke-width="4.500"`)+bucket(300,k.a("bbJ"));
  /* water feeder on the return */
  s+=part("feeder",BLA.cu("M414 412H341",k.a("feedW"),7)+dash(k.a("feedF"),"M412 412H342","#fff",1.6)+`<rect x="412" y="402" width="5" height="20" rx="1" fill="#8c959a" stroke="#39434a" stroke-width=".7"/><rect x="386" y="406" width="16" height="12" rx="2" fill="url(#zBrassH)" ${br}/><g ${k.a("fvH")}><rect x="385" y="409.500" width="18" height="5" rx="2.500" fill="#c23a2c" stroke="#5a1410" stroke-width=".7"/></g><rect class="hl" x="349" y="401" width="28" height="22" rx="3" fill="url(#zAlu)" stroke="#39434a"/><rect x="353" y="405" width="14" height="8" rx="1" fill="#39434a"/><circle ${k.a("feedL")} cx="371" cy="417" r="2.800"/>`);
  s+=`<g ${k.a("wl")} pointer-events="none"><path d="M274 0H292M308 0H444" stroke="#1b5fa8" stroke-width="1.200" stroke-dasharray="4 3"/><g ${k.a("wlT")}>${HA.l(312,-4,"WATER LINE",{s:11,c:"#1b5fa8",h:"#e3e7e6"})}</g></g>`;
@@ -3046,7 +3051,7 @@ BR.crop=(s,[x0,y0,w,h])=>s.replace(/<text [^>]*?>[^<]*<\/text>/g,t=>{const g=(k,
 BR.house=(kind,o={})=>{const g=(k,q)=>q&&q[k]!==undefined?q[k]:o[k],cam=(n,q)=>(n?g("cam",q):g("camW",q))||[0,0,800,470],W=n=>n?452:800,H=(n,q)=>{const c=cam(n,q);return Math.round(W(n)*c[3]/c[2])},fh=(n,q)=>{const f=g("foot",q);return f?f.h(n):0},art=kind==="prv"||kind==="trap"?(p,L)=>STA[kind](p,L):(p,L)=>BLA[kind](p,L);
  return {vb:(n,q)=>`0 0 ${W(n)} ${H(n,q)+fh(n,q)}`,
   draw(p,m,L,n,q){const c=cam(n,q),all=n&&c[2]>=700,big=g("big",q),over=g("over",q),f=g("foot",q);m.pic={...m.pic,nolab:all};if(all)L.labels={display:"none"};
-   return `<svg x="0" y="0" width="${W(n)}" height="${H(n,q)}" viewBox="${c.join(" ")}">${n&&!all?BR.crop(art(p,L),c):art(p,L)}${all&&big?big.map(([x,y,t,a])=>HL.txt(x,y,t,{a,s:25,h:"#eef1f0"})).join(""):""}${over?over(p,m,L,n,q):""}</svg>${f?`<g transform="translate(0 ${H(n,q)})">${f.draw(p,m,n,q)}</g>`:""}`},
+   return `<svg x="0" y="0" width="${W(n)}" height="${H(n,q)}" viewBox="${c.join(" ")}">${!all&&(n||c[2]<800)?BR.crop(art(p,L),c):art(p,L)}${all&&big?big.map(([x,y,t,a])=>HL.txt(x,y,t,{a,s:25,h:"#eef1f0"})).join(""):""}${over?over(p,m,L,n,q):""}</svg>${f?`<g transform="translate(0 ${H(n,q)})">${f.draw(p,m,n,q)}</g>`:""}`},
   set(p,m,n,q){const s=g("put",q);if(s)s(p,m,n,q)},frame(p,m,n,q){const f=g("frame",q);if(f)f(p,m,n,q)}}};
 /* an orange ring that points something out. HA.set moves it: {ring:{transform:...,display:...}} */
 BR.ring=(p,x,y,r=20,id="ring")=>`<g id="${p}${id}" pointer-events="none"${x==null?' display="none"':` transform="translate(${x} ${y}) scale(${r/20})"`}><circle r="20" fill="none" stroke="#12161a" stroke-width="6.500" opacity=".55"/><circle r="20" fill="none" stroke="#ffb020" stroke-width="4"/></g>`;
@@ -3076,6 +3081,48 @@ BR.blast=(p,t,t2)=>`<g id="${p}boom" display="none"><defs><radialGradient id="${
 BR.wall=(w,h,fl)=>`<rect width="${w}" height="${h}" fill="url(#rfHutil)"/><path d="${[...Array(Math.ceil(h/56))].map((_,i)=>`M0 ${i*56+20}H${w}${[...Array(Math.ceil(w/112)+1)].map((_,j)=>`M${j*112+(i%2?56:0)} ${i*56+20}V${(i+1)*56+20}`).join("")}`).join("")}" stroke="#c9cfcf" fill="none"/>${fl!=null?`<rect y="${fl}" width="${w}" height="${h-fl}" fill="url(#rfHslab)"/><path d="M0 ${fl+.5}H${w}" stroke="#dcd8cd" stroke-width="1.400"/>`:""}`;
 /* gas flames side by side: x of each, the y they stand on, how high */
 BR.flames=(xs,y,h=30,id="")=>`<g ${id}>${xs.map(x=>`<path d="M${x-h*.23} ${y}Q${x-h*.27} ${y-h*.55} ${x} ${y-h}Q${x+h*.27} ${y-h*.55} ${x+h*.23} ${y}Z" fill="url(#rfKfla)"/><path d="M${x-h*.12} ${y}Q${x-h*.14} ${y-h*.3} ${x} ${y-h*.58}Q${x+h*.14} ${y-h*.3} ${x+h*.12} ${y}Z" fill="#d6ecff" opacity=".85"/>`).join("")}</g>`;
+/* ---------- close-ups of a steam boiler, for lessons that list boil_steam.js ---------- */
+/* inches from the normal water line (the model's whole height is 20 in.), and where the bare iron starts */
+BR.IN=L=>(L-BLM.steam.NORM)*20;BR.IRON=BR.IN(BLM.steam.CROWN);
+/* puts the water of a steam house so many inches from the normal line: in the boiler, the glass and the float's chamber */
+BR.line=(m,i)=>{const S=m.S;S.L=S.ch=S.fl=S.gF=BLM.steam.NORM+i/20;S.w=S.L*BLM.steam.VB;return m};
+/* a small box with a name and a number */
+BR.box=(x,y,w,t,v,c)=>`<rect x="${x}" y="${y}" width="${w}" height="50" rx="6" fill="#fffef8" stroke="#8b979d"/>${HL.txt(x+w/2,y+17,t,{a:"middle",h:0,s:12,c:"#59636a"})}${HL.num(x+w/2,y+41,v,{a:"middle",s:17.500,c:c||HA.DK})}`;
+/* water hammer: a star that comes and goes */
+BR.star=(x,y,id,on)=>`<g id="${id}" transform="translate(${x} ${y})" opacity="${on?1:0}" pointer-events="none"><path d="M0 -24L7 -10L22 -16L14 -3L28 5L12 7L14 21L1 10L-10 22L-10 8L-26 7L-14 -2L-23 -15L-8 -10Z" fill="#ffd34d" stroke="#b3261a" stroke-width="1.800"/>${HL.txt(0,5,"Bang",{a:"middle",s:12.500,h:0,c:"#8a1a10"})}</g>`;
+BR.blink=(p,on)=>{const e=document.getElementById(p+"bang");if(e)e.setAttribute("opacity",on&&performance.now()/1000%2.400<.6?1:0)};
+/* iron pipes cut open: all the iron first and what is in them on top (BR.wet), so the joints run into each other. list: [[path, width], ...]; plain: fittings, without the fine light line */
+BR.iron=(l,plain)=>{const f1=HL.f1,go=(c,f,q=0,o="")=>l.map(([d,w])=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${f1(f(w))}" stroke-linejoin="round" ${o}${q?` transform="translate(${f1(q*w)} ${f1(q*w)})"`:""}/>`).join("");
+ return go("#121618",w=>w+2.400)+go(plain?"#717d84":"#66727a",w=>w)+(plain?"":go("#0d1012",w=>w*.200,.390,'opacity=".300"')+go("#fff",w=>w*.260,-.200,'opacity=".200"')+go("#d3dce0",()=>1.700,-.400,'opacity=".750"'))};
+BR.wet=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+/* a dimension line between two heights, with its number beside it */
+BR.dim=(x,y0,y1,t,o={})=>`<path d="M${x-6} ${y0}h12M${x-6} ${y1}h12M${x} ${y0}V${y1}${Math.abs(y1-y0)<16?"":`M${x-3.500} ${y0+(y1>y0?6:-6)}L${x} ${y0}l3.500 ${y1>y0?6:-6}M${x-3.500} ${y1-(y1>y0?6:-6)}L${x} ${y1}l3.500 ${y1>y0?-6:6}`}" fill="none" stroke="${o.c||HA.DK}" stroke-width="1.600"/>${HL.num(x+9,(y0+y1)/2+5,t,{s:15,c:o.c,h:"#e2e6e5"})}`;
+/* a steam boiler cut open, 11 px an inch: the normal water line at y 96, the top of the iron at 173, the floor at 298, its casing from x 12 to 183.
+ q: lv (inches from the line), fire, gas (color of what is over the water), dirt (0 to 1), glow (0 to 1). ids: bw the water, bs its surface, b the bubbles (BR.bub with HL.flow) */
+BR.cy=i=>96-11*i;
+BR.bub=(lv,on)=>{const t=Math.min(219,BR.cy(lv)+3);return [39,65,91,117,143].map((x,i)=>[`M${x} 222C${x-3} ${HL.f0(222-(222-t)*.3)} ${x+3} ${HL.f0(222-(222-t)*.6)} ${x} ${HL.f0(t)}`,on&&t<216?3:0,"#f4fafd",.62+i*.07,2.700,5])};
+BR.cut=(p,q)=>{const f1=HL.f1,C=BLA.SC,PX=[52,78,104,130],yl=HA.cl(BR.cy(q.lv),44,230),wa=HA.mix(C.wa,C.dirt,q.dirt||0),tube=(x,A)=>`<path d="M${x-8} 240V181a8 8 0 0 1 16 0V240" ${A}/>`;
+ return `<defs><linearGradient id="${p}hot" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffa24a"/><stop offset=".5" stop-color="#a5491a"/><stop offset="1" stop-color="#3a1a0d"/></linearGradient><clipPath id="${p}bc"><rect x="31" y="44" width="120" height="186" rx="6"/></clipPath><clipPath id="${p}ab"><rect id="${p}bh" x="24" y="44" width="134" height="${f1(yl-44)}"/></clipPath></defs>
+ <ellipse cx="98" cy="300" rx="96" ry="5" fill="#000" opacity=".25"/><path d="M170 26L183 16V288L170 298Z" fill="#4c211c" stroke="#3a1612"/><path d="M12 26L25 16H183L170 26Z" fill="#c98576" stroke="#6a2f28"/><rect x="12" y="26" width="158" height="272" rx="3" fill="url(#rfKsjack)" stroke="#3a1612" stroke-width="1.500"/>
+ <rect x="20" y="34" width="142" height="256" rx="6" fill="url(#rfKbase)" stroke="#0c0d0e"/><rect x="24" y="37" width="134" height="200" rx="11" fill="url(#rfKiron)" stroke="#0f1214"/>
+ <g clip-path="url(#${p}bc)"><rect x="31" y="44" width="120" height="186" fill="${q.gas}"/><rect id="${p}bw" x="31" y="${f1(yl)}" width="120" height="${f1(231-yl)}" fill="${wa}"/><path id="${p}bs" d="M31 0H151" transform="translate(0 ${f1(yl)})" stroke="#d5ebff" stroke-width="1.600" opacity="${yl>229?0:.8}"/><g pointer-events="none">${HL.dots(p+"b",BR.bub(q.lv,q.fire))}</g></g>
+ ${PX.map(x=>tube(x,'fill="none" stroke="#12161a" stroke-width="7"')+tube(x,`fill="${q.fire?`url(#${p}hot)`:"#17120f"}" stroke="#59646a" stroke-width="4.600"`)).join("")}${q.glow?`<g clip-path="url(#${p}ab)" opacity="${q.glow}">${PX.map(x=>tube(x,'fill="none" stroke="#ff5a1f" stroke-width="5"')).join("")}</g>`:""}
+ <rect x="24" y="237" width="134" height="51" fill="#17110e"/><rect x="28" y="280" width="126" height="8" rx="3" fill="url(#rfHiron)" stroke="#0c0d0e"/>${PX.map(x=>`<rect x="${x-9}" y="273" width="18" height="8" rx="2" fill="url(#zSteel)" stroke="#39434a" stroke-width=".7"/>`).join("")}${q.fire?BR.flames(PX,274,33):""}`};
+/* that boiler's own gauge glass, 12 inches from its lowest to its highest point. id sg: its water */
+BR.glass=(p,lv,wa)=>{const y=HA.cl(BR.cy(lv),48,166);return `${[41,173].map(v=>`<path d="M182 ${v}H206" stroke="#5e400e" stroke-width="8"/><path d="M182 ${v}H206" stroke="#d9b04a" stroke-width="6"/><rect x="194" y="${v-7}" width="20" height="14" rx="2.500" fill="url(#zBrass)" ${BLA.BR}/>`).join("")}<rect x="198" y="48" width="12" height="118" fill="#eef4f6" stroke="#59646a"/><rect id="${p}sg" x="199" y="${HL.f1(y)}" width="10" height="${HL.f1(166-y)}" fill="${wa||BLA.SC.wa}"/><path d="M201 50V164" stroke="#fff" stroke-width="1.800" opacity=".8"/>`};
+/* the water line's last hour, as a strip under the steam house (foot). list: [[inches, name, color, x of the name, id, (m) => is it there], ...]; the bare iron is always marked. lo, hi: the inches it shows; on: names stand on their lines, for lines close together. m.hist fills itself in .note(m) */
+BR.level=(list,{lo=-12,hi=2,on=false}={})=>{const LV={h:()=>116,y:i=>30+(hi-HA.cl(i,lo,hi))*80/(hi-lo),
+ draw(p,m,n){const W=n?452:800,f1=HL.f1,T=HL.txt,I=BR.IRON,line=([i,t,c,x=14,id])=>`<g ${id?`id="${p}${id}"`:""}><path d="M8 ${f1(LV.y(i))}H${W-8}" stroke="${c}" stroke-width="1.400" stroke-dasharray="6 4"/>${on&&i>I?`<rect x="${x-3}" y="${f1(LV.y(i)-4)}" width="${f1(t.length*6.300+5)}" height="8" fill="#fbfaf4"/>`:""}${T(x,LV.y(i)+(i<=I?13:on?4:-3),t,{s:11.500,h:i<=I?"#f8d3c9":on?0:"#fbfaf4",c})}</g>`;
+  return `<rect width="${W}" height="116" fill="#2a3034"/>${T(8,15,"Water in the boiler, last hour",{h:0,s:12.500,c:"#dfe5e8"})}${T(W-8,15,"Now",{a:"end",h:0,s:12.500,c:"#dfe5e8"})}<rect x="8" y="22" width="${W-16}" height="88" fill="#fbfaf4"/><rect x="8" y="${f1(LV.y(I))}" width="${W-16}" height="${f1(110-LV.y(I))}" fill="#f8d3c9"/>${list.map(line).join("")}${line([I,"Below this the iron is bare","#a3150c"])}<path id="${p}lvT" fill="none" stroke="#2f74d0" stroke-width="2.600" stroke-linejoin="round"/><circle id="${p}lvD" r="4" fill="#2f74d0" stroke="#fff"/>`},
+ put(p,m,n){const W=n?452:800,f1=HL.f1,h=m.hist||[],e=h[h.length-1],X=t=>W-14-(m.t-t)/3600*(W-26),L={};let d="";h.forEach(([t,v],i)=>{d+=`${i?"L":"M"}${f1(X(t))} ${f1(LV.y(v))}`});L.lvT={d:d||"M0 0"};L.lvD=e?{cx:f1(X(e[0])),cy:f1(LV.y(e[1]))}:{cx:-20};list.forEach(([,,,,id,on])=>{if(id&&on)L[id]={display:on(m)?"inline":"none"}});HA.set(p,L)},
+ note(m){const h=m.hist||(m.hist=[]),l=h[h.length-1],v=BR.IN(m.S.L);if(!l||m.t-l[0]>=20||Math.abs(v-l[1])>.15)h.push([m.t,v]);while(h.length&&h[0][0]<m.t-3600)h.shift()}};return LV};
+/* the basement of the steam house, with a strip from BR.level under it. The boiler cracks or bursts on the picture when it does in the model */
+BR.CAM=[0,214,452,256];BR.WIDE=[0,214,800,256];
+BR.basement=(LV,camW=BR.WIDE)=>BR.house("steam",{cam:BR.CAM,camW,foot:LV,over:p=>`<g id="${p}crk" display="none" pointer-events="none"><path d="M36 316l12 17l-9 15l20 13l-7 20l17 12" fill="none" stroke="#fff" stroke-width="5"/><path d="M36 316l12 17l-9 15l20 13l-7 20l17 12" fill="none" stroke="#b3261a" stroke-width="2.400"/>${HL.txt(83,412,"Cracked",{a:"middle",s:17,h:"#fff",c:"#a3150c"})}</g>`+BR.blast(p,"Cold water on red-hot iron","The boiler has burst"),
+ put:(p,m,n)=>{const d=m.S.dead,c=d==="crack"||d==="shock";LV.put(p,m,n);HA.set(p,{crk:{display:c?"inline":"none"},boom:{display:d&&!c?"inline":"none"}})}});
+BR.DEAD={crack:"The iron has cracked. It was bare, and the burner kept heating it.",shock:"Cold water ran onto hot, bare iron, and it cracked.",flash:"Cold water hit red-hot iron, and the boiler burst.",pressure:"The boiler has burst."};
+/* what the steam boiler's burner is doing, and why */
+BR.who=S=>S.flame?"on":!S.svc?"off, red switch":!S.call?"off, no call":S.lw2Trip?"off, 2nd cutoff":S.low1?"off, float cutoff":S.ptOpen?"off, pressuretrol":"starting";
 
 /* ============ Lesson: Steam basics: one-pipe and two-pipe ============
  The trainer's house on low pressure steam (BLM.steam), plus close-ups of its own: a pound of water on its way to steam, a radiator cut open on one pipe and on two, what pressure does to the water in the return, and the slope of a steam main. Uses lesson/boil_run.js. */

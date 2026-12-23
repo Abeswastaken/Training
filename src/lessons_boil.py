@@ -9,6 +9,6 @@ L+=[('boil-air','Air elimination','hydronics/air-elimination',BH+['lesson/boil_a
 L+=[('boil-relief','Relief valves','hydronics/relief-valves',BH+['lesson/boil_relief.js'])]
 L+=[('boil-steam','Steam basics: one-pipe and two-pipe','steam/steam-basics',BS+['lesson/boil_steam.js'])]
 L+=[('boil-hartford','The Hartford loop and the water line','steam/hartford-loop',BS+['lesson/boil_hartford.js'])]
-L+=[('boil-lwco','Low-water cutoffs','steam/low-water-cutoffs',BK+['lesson/boil_lwco.js'])]
+L+=[('boil-lwco','Low-water cutoffs','steam/low-water-cutoffs',BS+['lesson/boil_lwco.js'])]
 L+=[('boil-traps','Steam traps','steam/steam-traps',BK+['lesson/boil_traps.js'])]
 L+=[('boil-stations','PRV, trap and drip stations','steam/prv-and-drip-stations',BK+['lesson/boil_stations.js'])]
