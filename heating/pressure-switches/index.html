@@ -449,7 +449,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .group p.lsRes{font-size:14.5px;color:var(--ink)}
 /* heating lessons: the control board's record on phones, results of a hands-on round */
 .hlRec svg{display:block;width:100%;height:auto}.hlOk{color:var(--ok-t);font-weight:600}.hlNo{color:var(--bad-t);font-weight:600}.hlB{margin:6px 0 0;padding-left:20px;font-size:14.5px;line-height:1.45}
-.hlP .btns,.hlFx .btns{margin-top:8px}.hlP .caseRes:empty,.hlFx .fxR:empty{display:none}.hlFx .btns{flex-direction:column;align-items:stretch}.hlFl b{font-family:inherit;font-weight:600;color:var(--ink);margin:0}
+.hlP .btns,.hlFx .btns{margin-top:8px}.hlP .caseRes:empty,.hlFx .fxR:empty{display:none}.hlFx .btns{flex-direction:column;align-items:stretch}.hlFx .fxR{margin:10px 0 0}.hlFl b{font-family:inherit;font-weight:600;color:var(--ink);margin:0}
 .lsTap .part.on .hl{stroke:#f5b400;stroke-width:3.4}
 .hlW{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}.hlW select{width:100%;max-width:460px;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:8px;min-height:42px}
 @media (min-width:900px){.hlSee{grid-template-rows:auto 1fr}.hlSee>.lsView{position:static}.hlSee>.lsSide{grid-row:1/span 2;grid-column:2}.hlSee>.hlW{grid-column:1}}
@@ -2329,7 +2329,7 @@ HL.see=o=>HL.panel({...o,p:"hs_",init:st=>{const m=HL.new(o.kind,{...o.m,...st,V
 HL.partNote=([n,what,now],m)=>`<b>${n}.</b> ${what}${now?` <b>Now:</b> ${now(m)}`:""}`;
 /* ---------- a service call on running equipment ----------
  o: t, intro, kind, m (faults and settings), warm (seconds it has run before you get there), arrive (first note), see(m) => what anyone can see [[label,text]], checks [{k,l (button),run(m) time passes until the moment to look,say(m) => what you find,read:[label,(m)=>live reading]}],
- k_ checks may also set things with run. m.tell(key,label,text) adds something the learner measured with a tool in the drawing; meas {key: [what to press]} tells the site's own test how. prove [check keys; an inner list means all of those], hide [faults the drawing leaves out until one of the proving checks is made], causes [[key,label]], ans, why, hint, fix [[label, true if right, what happens], ...], ctl(m) more buttons, act(key,m) */
+ k_ checks may also set things with run. m.tell(key,label,text) adds something the learner measured with a tool in the drawing; meas {key: [what to press]} tells the site's own test how. prove [check keys; an inner list means all of those], hide [faults the drawing leaves out until one of the proving checks is made], causes [[key,label]], ans, why, hint, fix [[label, true if right, what happens, (m)=>the change it makes to the machine], ...], ctl(m) more buttons, act(key,m) */
 HL.call=o=>({t:o.t,intro:o.intro,live:{ans:o.ans,meas:o.meas,prove:o.prove.flat(),fix:o.fix?o.fix.findIndex(f=>f[1]):-1},mount(el,done){const pre=K.uid("hc")+"_",p=pre+"d_";let M=null;this.at=()=>M;
  const norec=o.rec===false||!HL.OUT,proved=m=>o.prove.some(k=>Array.isArray(k)?k.every(x=>m.did[x]):m.did[k]),hid=m=>!proved(m)&&o.hide?Object.fromEntries(o.hide.map(k=>[k,false])):null,say=(x,m)=>typeof x==="function"?x(m):x;
  const rec={word:"The board's record",...o.rec,vals:false},pan=HL.panel({...o,p,pre,rec:norec?false:rec,at:m=>({rec:norec?false:{...rec,code:!!m.did.code},...(o.at?o.at(m):{})}),hide:hid,init:()=>{const m=M=HL.new(o.kind,o.m||{});if(o.warm)HL.step(m,o.warm);if(o.ready)o.ready(m);m.did={};m.found=[];m.tell=(k,l,t)=>{const h=`<b>${l}.</b> ${t}`,f=m.found.find(f=>f[0]===k);if(f&&f[1]===h)return;m.did[k]=1;m.found=m.found.filter(f=>f[0]!==k).concat([[k,h]]);notes()};return m},
@@ -2346,7 +2346,7 @@ HL.call=o=>({t:o.t,intro:o.intro,live:{ans:o.ans,meas:o.meas,prove:o.prove.flat(
    if(!proved(M))return res("mid","You may be right, but nothing you've checked proves it yet. Make the check that would settle it, then press Check again.");
    if(!o.fix){res("ok","Right. "+say(o.why,M));return done(true)}
    res("ok","Right. "+say(o.why,M)+" <b>What do you do about it?</b>");const f=q(".hlFx");f.hidden=false;f.innerHTML=`<div class="btns">${o.fix.map((x,i)=>`<button type="button" class="btn ordB" data-fx="${i}">${x[0]}</button>`).join("")}</div><p class="fxR" aria-live="polite"></p>`}
-  const b=e.target.closest("[data-fx]");if(b){const x=o.fix[+b.dataset.fx],r=q(".fxR");r.className="fxR lsRes "+(x[1]?"ok":"no");r.innerHTML=x[2];if(x[1])done(true)}})}});
+  const b=e.target.closest("[data-fx]");if(b){const x=o.fix[+b.dataset.fx],r=q(".fxR");r.className="fxR lsRes "+(x[1]?"ok":"no");r.innerHTML=x[2];if(x[3])x[3](M);if(x[1])done(true)}})}});
 
 /* ============ Heating lessons: the trainer's own equipment, running inside a lesson ============
  Uses lesson/run.js. The machines are HM's (heat_sim.js) and the pictures HA's (heat_art.js). trk holds, for every row of the recorder, when it was on.
