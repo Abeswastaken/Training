@@ -4,11 +4,11 @@ app=open('app.js').read()
 head=app[:app.index("const SPLIT_LAMPS")]
 glob=app[app.index("let speed=10"):app.index("/* ============ SPLIT AC")]
 fw=app[app.index("const SIMS="):]
-fur='\n'.join(open(f).read() for f in ['heat_art.js','comb_sim.js','comb_art.js','boiler_cards.js','boil_sim.js','boil_art.js','boil_steam.js','boil.js'])+'\n'
+fur='\n'.join(open(f).read() for f in ['heat_art.js','comb_sim.js','comb_art.js','boiler_cards.js','boil_sim.js','boil_art.js','boil_steam.js','boil.js','sta_sim.js','sta_art.js','sta.js'])+'\n'
 def rep(s,a,b):
     assert a in s,a
     return s.replace(a,b)
-fw=rep(fw,"const SIMS={split:SPLIT,hp:HP,cooler:COOLER,freezer:FREEZER};","const SIMS={hyd:HYD,steam:STEAM};")
+fw=rep(fw,"const SIMS={split:SPLIT,hp:HP,cooler:COOLER,freezer:FREEZER};","const SIMS={hyd:HYD,steam:STEAM,prv:PRV};")
 fw=rep(fw,"if(meter&&sim===SPLIT)","if(meter&&sim.id===\"split\")")
 fw=rep(fw,'let startSim="split"','let startSim="hyd"')
 fw=rep(fw,"cur=SIMS[startSim]||SPLIT","cur=SIMS[startSim]||HYD")
