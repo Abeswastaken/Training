@@ -191,7 +191,7 @@ details .group{gap:10px}
 .swSel:hover{border-color:var(--brass)}
 .btn.sm{font-size:14px;letter-spacing:.03em;padding:4px 10px;min-height:36px}
 .chkB{gap:5px}
-.btn.sm[aria-pressed="true"]{background:transparent;color:var(--muted);border-color:var(--line);border-style:dashed}
+.btn.sm[data-chk][aria-pressed="true"]{background:transparent;color:var(--muted);border-color:var(--line);border-style:dashed}
 .chkR{list-style:none;margin:8px 0 4px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
 .chkR li{border-left:3px solid var(--brass);padding-left:9px}
 .chkO{margin:10px 0 4px;font-size:14px}
@@ -201,6 +201,7 @@ details .group{gap:10px}
 .chkD li.ok::before{background:var(--ok);border-color:var(--ok)}
 .chkD li b{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--ok-t);margin-left:3px}
 .chkR b{font-family:var(--display);letter-spacing:.04em;text-transform:uppercase;font-size:13px;margin-right:3px}
+.ticket label.swSel{display:inline-flex;margin-top:0;color:var(--ink);font-size:14px;font-weight:600;letter-spacing:.03em;min-height:36px}.ticket .swSel select{width:auto;margin:0;border:0;background:transparent;font-size:14px;min-height:34px;padding:0 4px}
 .ticket h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 5px}
 .ticket>p{font-size:14px;color:var(--ink)}.ticket .svcmeta{color:var(--muted);font-size:12.5px}
 .ticket>b:first-child{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--brass)}
@@ -436,7 +437,7 @@ const ILL={
  tstat:`${box(36,20,88,80,"#efece4",10)}${box(48,32,64,34,"#2f3337",4)}${label(80,55,"74°",WH,16)}${label(80,82,"COOL  AUTO",K,7)}`,
  room:`<path d="M20 60 L80 16 L140 60 V110 H20 Z" fill="#e9e6dd" stroke="${K}" stroke-width="1.2"/>${box(66,74,28,36,"#8a6a4a",2)}${box(34,70,20,18,"#cfe6f5",1)}${box(106,70,20,18,"#cfe6f5",1)}${label(80,52,"74°F",K,10)}`
 };
-const ZMAP={meter:"txv",motor:"motor3"};/* part keys that mean something else on these tabs: skip the shared drawing */const ZSKIP={gas:["meter"],chill:["evap"]};function ill(simId,k){const v="0 0 340 250";const big=cur&&cur.id===simId&&cur.illL&&cur.illL[k];if(big)return `<svg class="ill" viewBox="${v}" aria-hidden="true">${big}</svg>`;if(typeof RILL!=="undefined"&&RILL[simId+":"+k]){const r=RILL[simId+":"+k].s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}if((ZSKIP[simId]||[]).includes(k)){const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];return own?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`:""}if(typeof RILL!=="undefined"&&(RILL[simId+":"+k]||RILL[k]&&(!RILL[k].only||RILL[k].only.includes(simId)))){const r=(RILL[simId+":"+k]||RILL[k]).s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];if(own)return `<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`;const z=zillSvg(ZMAP[k]||k);if(z)return z;const s=ILL[k];return s?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${s}</svg>`:""}
+const ZMAP={meter:"txv",motor:"motor3"};/* part keys that mean something else on these tabs: skip the shared drawing */const ZSKIP={gas:["meter","house"],burn:["house"],chill:["evap"]};function ill(simId,k){const v="0 0 340 250";const big=cur&&cur.id===simId&&cur.illL&&cur.illL[k];if(big)return `<svg class="ill" viewBox="${v}" aria-hidden="true">${big}</svg>`;if(typeof RILL!=="undefined"&&RILL[simId+":"+k]){const r=RILL[simId+":"+k].s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}if((ZSKIP[simId]||[]).includes(k)){const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];return own?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`:""}if(typeof RILL!=="undefined"&&(RILL[simId+":"+k]||RILL[k]&&(!RILL[k].only||RILL[k].only.includes(simId)))){const r=(RILL[simId+":"+k]||RILL[k]).s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];if(own)return `<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`;const z=zillSvg(ZMAP[k]||k);if(z)return z;const s=ILL[k];return s?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${s}</svg>`:""}
 
 /*RZ-BEGIN*/
 /* ============ REALISTIC PARTS LIBRARY (shared by every trainer) ============ */
@@ -2571,16 +2572,19 @@ function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"Th
   const busy=cur.call&&!cur.call.done,on=busy?[]:cur.faults.filter(f=>cur.F[f[0]]).map(f=>f[1]),n=busy?"Service call open: one hidden fault":on.length?`${on.length>1?on.length+" failures on":"Failure on"}: ${on.join(", ")}`:"";if($("stF").textContent!==n)$("stF").textContent=n}
 /* every part on the drawing is a button with a name: for the keyboard, for screen readers, and as a tooltip with a mouse */
 /* the color key under the drawing, when a system has its own: [color, text] is a band, [color, text, 1] a dashed arrow */
-function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e.innerHTML=cur.legend.map(([c,t,d])=>`<span><i ${d?`class="ar" style="border-color:${c}"`:`style="background:${c}"`}></i>${t}</span>`).join("")}
+function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e.innerHTML=cur.legend.map(([c,t,d])=>`<span><i ${d?`class="ar" style="border-color:${c}"`:`style="background:${c}"`}></i>${t}</span>`).join("");const h=document.getElementById("hint");if(h&&cur.tip)h.firstChild.nodeValue=cur.tip}
 function fwParts(){fwLegend();const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;g.setAttribute("role","button");g.setAttribute("aria-label",p.n);
   if(!g.querySelector(":scope>title")){const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=p.n;g.prepend(t)}})}
 const fwClk=s=>{s=Math.max(0,Math.ceil(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
 /* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find,1 if always worth doing]], sim.prove={fault:[ids that prove it]} */
 function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;const r=k[2](sim.S,sim.F,sim.V,sim);delete sim.chk[id];sim.chk[id]=[k[1],r];
   if(sim.call&&!sim.call.done)sim.call.did[id]=1;log(sim,`${k[1]}: ${r}`);syncFaults();const b=document.querySelector(`[data-chk="${id}"]`);if(b)b.focus({preventScroll:true})}
-function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse();
-  const own=sim.checks.filter(c=>c[3]===2),did=sim.call&&!sim.call.done?sim.call.did:sim.did||{};
-  return `<div class="btns chkB">${sim.checks.filter(c=>c[3]!==2).map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${own.length?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${own.map(([k,l])=>`<li class="${did[k]?"ok":""}">${l}${did[k]?`<b> ${did[k]===1?"done":did[k]}</b>`:""}</li>`).join("")}</ul>`:""}${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
+/* switches and buttons marked q sit in the ticket too, so nobody has to leave the call to work the equipment */
+function fwQuick(sim){const s=sim.switches.map((w,i)=>[w,i]).filter(([w])=>w.q);if(!s.length)return "";
+  return `<h4>Switches</h4><div class="btns chkB">${s.map(([w,i])=>w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${w.opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn sm" data-sw="${i}"></button>`).join("")}${sim.actions.filter(a=>a.q).map(a=>`<button class="btn sm" data-act="${a.id}"${a.show(sim.S)?"":" hidden"}>${a.l}</button>`).join("")}</div>`}
+function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse(),here=c=>!(sim.noChk&&sim.noChk(c[0]));
+  const own=sim.checks.filter(c=>c[3]===2&&here(c)),did=sim.call&&!sim.call.done?sim.call.did:sim.did||{};
+  return `<div class="btns chkB">${sim.checks.filter(c=>c[3]!==2&&here(c)).map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${own.length?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${own.map(([k,l])=>`<li class="${did[k]?"ok":""}">${l}${did[k]?`<b> ${did[k]===1?"done":did[k]}</b>`:""}</li>`).join("")}</ul>`:""}${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
 /* a test the learner did on the drawing itself (moved the gauge, timed the dial): note it with what it showed. It counts as proof in a service call */
 function fwDid(sim,id,note){const c=sim.call&&!sim.call.done?sim.call:null,d=c?c.did:sim.did||(sim.did={}),v=note||1;if(d[id]===v)return;const had=!!d[id];d[id]=v;if(!had&&sim===cur){syncFaults()}}
 /* "Learn it" links on a part's card. window.LNAV.parts = {system: {part: [[title, path], ...]}} is written by build_site.py from part_lessons.py. */
@@ -2914,18 +2918,18 @@ const COMPLAINTS={
    "The manifold reads 4.7 in. w.c. and the plate says 3.5. The dial agrees: about 93,000 Btu/h into an 80,000 furnace. Too much gas overheats the heat exchanger, and the high limit cuts it off. Set the screw to the plate and clock it again."],
   small:["Customer: \"The new water heater is great, until somebody cooks while the furnace is on. Then the shower turns lukewarm.\"",{v:{msize:1.25},s:{tl:true,tap:"wh",on:{furn:true,wh:true,dryer:true,range:true}}},
    "The meter outlet holds near 6 in. w.c., but every inlet in the house is low when they all run: the main itself loses more than 1.5 in. The old tank burned 40,000 Btu/h, this heater 199,000. The table asks for 1¼ in. pipe for this load and length."],
-  lpLow:["Customer: \"It's five below. The furnace flames look tiny and the dryer takes forever.\"",{s:{fuel:"lp",tap:"fin",on:{furn:true,wh:true,dryer:true,range:false}}},
+  lpLow:["Customer: \"It's five below. The furnace flames look weak and the dryer takes forever.\"",{s:{fuel:"lp",tap:"fin",on:{furn:true,wh:true,dryer:true,range:false}}},
    "The supply sags for every appliance, and more the more of them run. The tank gauge says why: 4% left. Cold liquid that barely covers the bottom of the tank can't boil into gas fast enough."]},
  burn:{
   ventPartial:["Customer: \"When the furnace runs, the basement gets stuffy and the window down there sweats.\"",{v:{out:50}},
    "All fans off, door open, and the hood still spills after 5 minutes. So the house isn't the problem. The draft reads almost nothing although the flue gas is hot: it can't get out. A mirror up the flue shows why."],
   ventBlock:["Customer: \"The furnace shuts off two or three minutes after it lights. Every time.\"",{},
    "Draft 0.000 with hot gas in the vent, and all of it comes out of the hood and trips the spill switch. The switch did its job. Find what blocks the chimney before you reset anything."],
-  connLoose:["Customer: \"It smells like exhaust in the basement when the heat is on. The furnace never shuts off by itself.\"",{},
+  connLoose:["Customer: \"It smells like exhaust in the basement when the heat is on. The furnace never shuts off by itself.\"",{s:{probe:"vent"}},
    "Smoke is drawn in at both hoods, so the hoods are fine, yet the test hole reads no draft. The gas gets lost past the hood. Smoke along the pipe shows the open elbow. The spill switch sits at the hood and never feels it."],
   coldChim:["Customer: \"The top of the water heater is rusty, and the plastic rings on its pipes have melted.\"",{v:{out:45},s:{fire:false,wh:true,probe:"wh"},cmp:{t:420,note:"Both with only the water heater burning."}},
    "Every fan is off and the water heater alone still spills after 5 minutes. With the furnace on too, the chimney pulls. So the flue is too big and too cold for 40,000 Btu/h by itself. White stains on the brick say it runs wet. It needs a liner sized for what is connected."],
-  tight:["Customer: \"The CO alarm beeps on laundry day. It never did that before this year.\"",{s:{fire:false,wh:true,fans:{k:false,b:false,d:true},probe:"wh"}},
+  tight:["Customer: \"On laundry day the basement windows fog up and it smells like exhaust. It never did that before this year.\"",{s:{fire:false,wh:true,fans:{k:false,b:false,d:true},probe:"wh"}},
    "The dryer alone pulls the basement about 6 Pa below outdoors, and the chimney runs backward. Turn the dryer off or open the window and the hood draws again. The leakage test says 900 CFM50: the house was sealed and nothing brings air in."],
   bigHood:["Customer: \"We smell exhaust downstairs when we cook for company. Never on other days.\"",{s:{fire:false,wh:true,fans:{k:true,b:false,d:false},door:"open",probe:"wh"}},
    "With the kitchen hood off everything drafts. Turn it on and the basement drops well below outdoors and the chimney turns around. Nothing is wrong with the chimney. 900 CFM has to come in somewhere, and there is no make-up air."],
@@ -2937,13 +2941,13 @@ const COMPLAINTS={
    "The manifold pressure is right, but the flames burn back inside the tubes and the flue gas is full of unused air (O₂ around 13%). Right pressure and far too little gas means the holes are too small: propane orifices, stamped 55, on natural gas."],
   bigOrif:["Customer: \"The last tech cleaned the burners. Since then one flame is taller than the others.\"",{},
    "Three cells read about 20 ppm and cell 2 well over 1,000. The manifold pressure is right, so that one burner gets too much gas: its orifice was opened up with a drill. An average of all four would have looked half as bad. That is why you probe every cell."],
-  lint:["Customer: \"The flames have been getting yellow and soft since fall. The laundry is right next to the furnace.\"",{},
+  lint:["Customer: \"The flames have been getting yellow and soft since fall. The furnace is in the laundry room.\"",{},
    "The gas pressure is right and there is plenty of O₂, so the flue is open, but all four flames are yellow and the CO is up. What is missing is the air that mixes in before the flame. The openings are furry with dryer lint."],
-  imp:["Customer: \"The gas company tested the furnace, didn't like the CO and turned it off. It heats fine.\"",{},
+  imp:["Customer: \"The gas company tested the furnace, didn't like the CO and turned it off. It heated fine.\"",{s:{fire:false},cmp:{s:{fire:true}}},
    "One cell reads high and the others don't, with the right gas pressure and normal O₂. Too much gas would have lowered the O₂ in that cell. The burner sits crooked, its flame leans on cold steel and doesn't burn out."],
-  soot:["Customer: \"The furnace shut itself off and won't come back on.\"",{},
+  soot:["Customer: \"The furnace shut itself off and won't come back on.\"",{s:{roll:true}},
    "The rollout switch tripped. After a reset you have two minutes: O₂ near zero and thousands of ppm of CO in all four cells at the right gas pressure. The burners can't get air because the cells are plugged. Clean it, and find out what made the soot."],
-  crack:["Customer: \"The CO alarm shows 10 or 15 now and then. Only when the heat runs.\"",{},
+  crack:["Customer: \"Our low-level CO monitor shows 5 to 10 on cold nights. With the heat off it reads zero.\"",{cmp:{s:{probe:"c3"},note:"Both with the probe in cell 3."}},
    "Cell 3 reads fine until the blower starts. Then its flame moves, the O₂ jumps and the CO climbs, while the other cells don't change. The blower is pushing house air into that cell. Confirm it with a borescope, shut the furnace down and tag it."]},
  chill:{
   condFoul:["Customer: \"Our energy bills keep creeping up every summer, and the chiller's head pressure is higher than it used to be on hot days.\"",{v:{load:100,wb:78}}],
@@ -3024,7 +3028,7 @@ function svcHTML(sim){const c=sim.call;if(!c)return "";
   const t=clock(Math.max(0,(c.done?c.time:sim.S.t-c.t0)));
   if(c.done)return `<div class="ticket"><b>Ticket</b><p>${c.text}</p><p class="${c.done==="won"?"good":"mystery"}">${c.done==="won"?"Solved":"Gave up"}: ${c.f[1]}.</p><p>Score ${c.score} · ${c.wrong} wrong · ${c.hints} hint${c.hints===1?"":"s"} · sim time ${t} · best ${svcBest(sim)}</p>${c.unproven?`<p class="hint">Right, but you named it without the check that proves it (${sim.prove[c.f[0]].map(x=>sim.checks.find(y=>y[0]===x)[1].toLowerCase()).join(" or ")}): −10.</p>`:""}${svcWhy(sim,c)}</div>`;
   return `<div class="ticket"><b>Ticket</b><p>${c.text}</p>${c.hint?`<p class="hint">Hint: ${c.hint}</p>`:""}
-   ${sim.checks?`<h4>Go and check</h4>${chkHTML(sim)}`:""}
+   ${fwQuick(sim)}${sim.checks?`<h4>Go and check</h4>${chkHTML(sim)}`:""}
    <label for="svcPick">Your diagnosis</label><select id="svcPick"><option value="">Choose the fault…</option>${opts.map(f=>`<option value="${f[0]}"${c.guesses.includes(f[0])?" disabled":""}>${f[1]}</option>`).join("")}</select>
    <div class="btns"><button class="btn" id="svcGo">Submit</button>${c.hints<2?'<button class="btn" id="svcHint">Hint (−15)</button>':""}<button class="btn" id="svcQuit">Give up</button></div>
    <p class="svcmeta">Score now ${svcScore(c,sim)} · sim time ${t}</p></div>`}
@@ -3041,7 +3045,7 @@ function renderFailures(){const sim=cur;
      <div class="btns">${sim.scenarios.map((s,i)=>`<button class="btn danger" data-sc="${i}">${s.l}</button>`).join("")}</div></div>`;
   syncFaults()}
 function syncFaults(){const sim=cur;document.querySelectorAll("input[data-f]").forEach(i=>{i.checked=!!sim.F[i.dataset.f]&&!(sim.mystery&&sim.mystery[0]===i.dataset.f);i.disabled=!!sim.mystery});
-  const sb=$("svcBox"),pk=$("svcPick"),pv=pk&&pk.value;if(sb){sb.innerHTML=svcHTML(sim);const n=$("svcPick");if(n&&pv&&!n.querySelector(`[value="${pv}"]`)?.disabled)n.value=pv}
+  const sb=$("svcBox"),pk=$("svcPick"),pv=pk&&pk.value;if(sb){sb.innerHTML=svcHTML(sim);const n=$("svcPick");if(n&&pv&&!n.querySelector(`[value="${pv}"]`)?.disabled)n.value=pv;syncSwitches()}
   const cg=$("chkG");if(cg){cg.hidden=!!(sim.call&&!sim.call.done);$("chkBox").innerHTML=cg.hidden?"":chkHTML(sim)}
   const sn=$("svcNew");if(sn)sn.textContent=sim.call&&!sim.call.done?"New call (abandons this one)":"Start service call"}
 let boxes={};
@@ -3051,7 +3055,7 @@ function computeBoxes(){boxes={};const svg=$("svg");
     gs.forEach(g=>{const b=g.getBBox(),G=g.getScreenCTM();if(!C||!G||!b.width&&!b.height)return;const m=C.inverse().multiply(G);
       [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].forEach(([x,y])=>{const X=m.a*x+m.c*y+m.e,Y=m.b*x+m.d*y+m.f;x1=Math.min(x1,X);y1=Math.min(y1,Y);x2=Math.max(x2,X);y2=Math.max(y2,Y)})});
     if(x2<x1)continue;
-    let w=x2-x1,h=y2-y1,cx=(x1+x2)/2,cy=(y1+y2)/2;w=Math.max(w+40,h*4/3+40,120);h=w*3/4;boxes[k]=[cx-w/2,cy-h/2,w,h]}}
+    let w=x2-x1,h=y2-y1,cx=(x1+x2)/2,cy=(y1+y2)/2;w=Math.max(w+40,h*4/3+40,120);h=w*3/4;const vb=svg.viewBox.baseVal,fit=(c,s,a,l)=>s<l?Math.max(a+s/2,Math.min(a+l-s/2,c)):a+l/2;if(vb&&vb.width){cx=fit(cx,w,vb.x,vb.width);cy=fit(cy,h,vb.y,vb.height)}boxes[k]=[cx-w/2,cy-h/2,w,h]}}
 const thumb=(k,cls="")=>{const b=boxes[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use href="#draw-${cur.id}"/></svg>`:""};
 function renderParts(){const sim=cur;
   $("p-parts").innerHTML=`<p class="photoNote">Tap a part for what it does, where it sits in the system, how it fails, a photo search, and the sources.</p>

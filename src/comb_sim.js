@@ -17,6 +17,8 @@ CBM.orQ=(d,h,sg)=>1658.5*.9*Math.PI*d*d/4*Math.sqrt(Math.max(0,h)/sg);
 CBM.ID={.5:.622,.75:.824,1:1.049,1.25:1.38,1.5:1.61,2:2.067};
 /* IFGC 402.4: pressure lost in L feet of Schedule 40 pipe, in. w.c. */
 CBM.drop=(q,id,L,cr)=>q<=0?0:cr*L*Math.pow(q/(2313*Math.pow(id,2.623)),1/.541);
+/* "the furnace, the dryer and the range" */
+CBM.list=(a,the="the ")=>a.map((x,i)=>(i?i===a.length-1?" and ":", ":"")+the+x.toLowerCase()).join("");
 CBM.nps=d=>({.5:"\u00bd",.75:"\u00be",1:"1",1.25:"1\u00bc",1.5:"1\u00bd",2:"2"}[d]||d)+" in.";
 
 /* ---------------- gas piping ---------------- */
@@ -27,19 +29,21 @@ CBM.gas={
  /* where the manometer hose goes */
  TAPS:[["sup","meter outlet"],["fin","furnace inlet"],["man","furnace manifold"],["wh","water heater inlet"],["range","range inlet"]],
  V0:{msize:1,mlen:40,hv:1030,sreg:7,mset:3.5},
+ /* what the regulators are set to for each fuel: house pressure, furnace manifold */
+ SET:{ng:{sreg:7,mset:3.5},lp:{sreg:11,mset:10}},
  init(){return {t:0,fuel:"ng",tl:false,on:{furn:true,wh:true,dryer:false,range:false},tap:"fin",creep:0,ang:0,ang2:0,a1:0,sw:null,swLast:null,soap:0,said:{},idle:0}},
  main:(F,V)=>F.small?.75:V.msize,
  apps(S){const a=CBM.APP.map(x=>x.slice());if(S.tl){a[1][1]="Tankless heater";a[1][2]=199000;a[1][3]=.75;a[1][7]=5;a[1][8]=8}return a},
  /* steady flows and pressures with this set of appliances firing */
  solve(S,F,V,on){const ng=S.fuel==="ng",fu=CBM.FUEL[S.fuel],hv=ng?V.hv:fu.hv,apps=this.apps(S),pin={},q={},pm={},any=apps.some(a=>on[a[0]]);
-  apps.forEach(a=>{pin[a[0]]=ng?V.sreg:11.6;q[a[0]]=0});let sup=ng?V.sreg:11.6,qt=0,dMain=0;
+  const reg=ng?V.sreg:V.sreg+.6;apps.forEach(a=>{pin[a[0]]=reg;q[a[0]]=0});let sup=reg,qt=0,dMain=0;
   for(let it=0;it<14;it++){
-   apps.forEach(a=>{const k=a[0];pm[k]=0;if(!on[k]){q[k]=0;return}const nom=ng?a[5]:a[6],set=k==="furn"?(ng?(F.manHigh?4.7:V.mset):(F.manHigh?13:10)):nom;let pi=pin[k];if(k==="furn"&&F.screen)pi-=4.4*Math.pow((q[k]||1)/(80000/hv),2);
+   apps.forEach(a=>{const k=a[0];pm[k]=0;if(!on[k]){q[k]=0;return}const nom=ng?a[5]:a[6],set=k==="furn"?(F.manHigh?(ng?4.7:13):V.mset):nom;let pi=pin[k];if(k==="furn"&&F.screen)pi-=4.4*Math.pow((q[k]||1)/(80000/hv),2);
     const m=Math.max(0,Math.min(set,pi-.7));pm[k]=m;const nq=a[2]/hv*Math.sqrt(m/nom)*(m<1.2?0:1);q[k]=it?(q[k]+nq)/2:nq});
    qt=Object.values(q).reduce((s,x)=>s+x,0)+(F.leak?6:0);
    const lock=.4*Math.exp(-qt/15);
-   if(ng)sup=V.sreg+lock+(F.lockup?11*S.creep:0)-.25*qt/250-(F.svcDroop?2.7*Math.pow(qt/250,1.3):0)-.5*Math.pow(qt/250,2);
-   else sup=11.6+lock-.25*qt/100-(F.lpLow?4.6*Math.pow(qt/90,1.2):0);
+   if(ng)sup=V.sreg+lock+(F.lockup?11*S.creep:0)-.25*qt/250-(F.svcDroop?3.6*Math.pow(qt/250,1.3):0)-.5*Math.pow(qt/250,2);
+   else sup=reg+lock-.25*qt/100-(F.lpLow?9*Math.pow(qt/90,1.2):0);
    sup=Math.max(0,sup);dMain=CBM.drop(qt,CBM.ID[this.main(F,V)],V.mlen,fu.cr);
    apps.forEach(a=>{const k=a[0];let id=CBM.ID[a[3]];if(k==="range"&&F.csst)id*=.5;let d=CBM.drop(q[k],id,a[4],fu.cr);if(k==="furn"&&F.cock)d+=4.1*Math.pow(q[k]/(80000/hv),2);pin[k]=Math.max(0,sup-dMain-d)})}
   const inp={};apps.forEach(a=>inp[a[0]]=q[a[0]]*hv);return {apps,pin,q,pm,qt,sup,dMain,hv,inp,any}},
@@ -59,16 +63,17 @@ CBM.gas={
    else if(S.sw.t>=600){ev(`Ten minutes and the 2 ft\u00b3 dial hasn't made a full turn. ${r.qt>.5?"Something small is using gas.":"Nothing is flowing."}`,r.qt>.5?"w":"",1);S.sw=null}}
   if(S.creep>.5&&!said.lock){said.lock=1;ev(`Nothing is burning and the pressure has crept up to ${r.sup.toFixed(1)} in. w.c. The service regulator isn't closing.`,"b")}if(S.creep<.2)said.lock=0;
   if(!any&&F.leak&&ng&&S.idle>120&&!said.leak){said.leak=1;ev("Everything is off and the \u00bd ft\u00b3 dial is still creeping. Gas is going somewhere.","w")}if(any)said.leak=0;
-  r.apps.forEach(a=>{const k=a[0],key="low"+k;if(!S.on[k]){said[key]=0;return}const least=this.least(S,a),low=r.pin[k]<least-.05;
-   if(low&&!said[key]){said[key]=1;ev(`${a[1]}: ${r.pin[k].toFixed(1)} in. w.c. at its inlet while it fires. It needs ${least}.${r.inp[k]<1?" It can't stay lit.":r.inp[k]<a[2]*.97?` It burns ${Math.round(100*r.inp[k]/a[2])}% of its rating.`:""}`,"w")}if(!low)said[key]=0});
+  const lows=[];r.apps.forEach(a=>{const k=a[0],key="low"+k;if(!S.on[k]){said[key]=0;return}const least=this.least(S,a),low=r.pin[k]<least-.05;
+   if(low&&!said[key]){said[key]=1;lows.push(`${a[1].toLowerCase()} ${r.pin[k].toFixed(1)} (needs ${least}${r.inp[k]<1?", can't stay lit":r.inp[k]<a[2]*.97?`, burns ${Math.round(100*r.inp[k]/a[2])}% of its rating`:""})`)}if(!low)said[key]=0});
+  if(lows.length)ev(`Low gas pressure at the inlet while firing, in. w.c.: ${lows.join(", ")}.`,"w");
   const f=r.inp.furn;if(S.on.furn&&f>86000&&!said.over){said.over=1;ev(`The furnace burns ${Math.round(f/1000)},000 Btu/h. Its plate says 80,000.`,"w")}if(f<84000)said.over=0},
  say(S,F,V){const r=S.r,ng=S.fuel==="ng";if(!r)return "";const n=r.apps.filter(a=>S.on[a[0]]),low=n.filter(a=>r.pin[a[0]]<this.least(S,a)-.05);
   if(S.sw)return `Timing the 2 ft\u00b3 dial: ${S.sw.t.toFixed(0)} s, ${Math.round(S.sw.v/2*100)}% of a turn.`;
   if(!n.length)return S.creep>.3?"Nothing is burning, and the pressure keeps climbing.":r.qt>1&&ng?"Nothing is burning, but the meter still moves.":"Nothing is burning. The regulator holds the pressure and the meter stands still.";
-  if(low.length)return `${low.map(a=>a[1]).join(" and ")}: not enough gas pressure while ${n.length>1?"these run together":"it runs"}.`;
+  if(low.length)return `Not enough gas pressure at ${CBM.list(low.map(a=>a[1]))} while ${n.length>1?low.length>1?"they run together":"everything runs":"it runs"}.`;
   if(S.on.furn&&r.inp.furn>86000)return "The furnace burns more gas than its plate allows.";
   if(S.on.furn&&r.pm.furn<(ng?3.2:9.3))return "The furnace gets less gas than it should.";
-  return `${n.map(a=>a[1]).join(", ")} firing. ${Math.round(r.qt)} cubic feet an hour.`}
+  const l=CBM.list(n.map(a=>a[1]));return `${l[0].toUpperCase()+l.slice(1)} ${n.length>1?"are":"is"} firing. ${Math.round(r.qt)} cubic feet an hour.`}
 };
 
 /* ---------------- burner, chimney and house ---------------- */
@@ -84,7 +89,7 @@ CBM.burn={
  V0:{mp:3.5,sh:50,out:30,tight:3500,mua:0,chim:22,hv:1030},
  PROBE:[["c1","furnace flue, cell 1"],["c2","furnace flue, cell 2"],["c3","furnace flue, cell 3"],["c4","furnace flue, cell 4"],["vent","vent, past the draft hood"],["wh","water heater flue"],["room","basement air"]],
  init(V){return {t:0,fuel:"ng",orif:"ng",fire:true,wh:false,fan:"auto",win:false,fans:{k:false,b:false,d:false},door:"closed",probe:"c2",
-  tf:0,tw:0,bl:false,blT:0,ts:70,tsw:70,Tc:Math.min(75,(V.out+70)/2),roll:false,rollT:0,bv:false,bvT:0,sootT:0,hoodSp:0,whSp:0,gapSp:0,vit:0,room:0,dose:0,alarm:false,spT:0,D:1,said:{},mpNow:3.5,cells:[],caz:0,dr:0,fl:"off",o2:20.9,co:0,coaf:0,cfh:0,input:0,r:1,lam:1.67}},
+  tf:0,tw:0,bl:false,blT:0,ts:70,tsw:70,Tc:Math.min(75,(V.out+70)/2),roll:false,rollT:0,bv:false,bvT:0,sootT:0,hoodSp:0,whSp:0,gapSp:0,vit:0,room:0,dose:0,alarm:false,spT:0,D:1,said:{},mpNow:3.5,cells:[],caz:0,dr:0,fl:"off",look:"off",o2:20.9,co:0,coaf:0,o2w:20.9,cow:0,cfh:0,cfhw:0,input:0,r:1,lam:1.67}},
  hood:F=>F.bigHood?CBM.FAN.big:CBM.FAN.k,
  cfm50:(F,V)=>F.tight?Math.min(V.tight,900):V.tight,
  /* fan pressure in the basement for a set of fans; the last answer is kept because every step asks for it */
@@ -129,6 +134,8 @@ CBM.burn={
   /* burners that breathe spilled flue gas slowly run short of oxygen */
   S.vit=cl(S.vit+(S.spill>.35?dt/1500:-dt/300),0,1);
   const fl=!on?"off":r<.55&&pr>.55?"flashback":pr<.18||lam<1?"lazy yellow":pr<.32||lam<1.18?"yellow tips":lift?"lifting":"blue";S.fl=fl;
+  /* the same, as somebody looking in would say it: one odd burner shows too */
+  S.look=!on?"off":fl!=="blue"?fl:F.bigOrif?"no. 2 tall and yellow":F.imp?"no. 2 leans over":crack?"no. 3 dances":r>1.12?"blue, big and loud":r<.8?"blue, small":"blue";
   if(fl!==said.fl){if(on&&fl!=="blue")ev(`Flames: ${fl}.`,"w",1);said.fl=fl}
   /* rollout: the heat exchanger can't carry the flue gas away, or there is far too much flame */
   S.rollT=on&&(F.soot?S.tf>100:r>1.6||lam<.6)?S.rollT+dt:0;
@@ -136,7 +143,7 @@ CBM.burn={
   /* the spill switch on the furnace's draft hood opens after flue gas has washed over it for a few minutes */
   if(on&&S.hoodSp>.4){S.bvT+=dt;if(S.bvT>150){if(!F.bvssJump){S.bv=true;ev("Hot flue gas has been spilling on the switch at the draft hood. It opened and shut the furnace burners off. It has to be reset by hand.","b",1)}else if(!said.bvj){said.bvj=1;ev("Flue gas has washed over the spill switch for minutes and the burners keep firing. The switch is jumpered.","b")}}}else S.bvT=Math.max(0,S.bvT-dt);
   /* CO in the basement air: about 6,400 cubic feet */
-  const exh=(S.fans.k?this.hood(F):0)+(S.fans.b?CBM.FAN.b:0)+(S.fans.d?CBM.FAN.d:0),src=Math.max(S.hoodSp,S.gapSp)*nf*S.co+S.whSp*nw*S.cow+(crack?.04*cfh*fu.air*S.cells[2].co:0),ach=.45*6400+20*exh+60*V.mua+(S.win?6400:0);
+  const exh=(S.fans.k?this.hood(F):0)+(S.fans.b?CBM.FAN.b:0)+(S.fans.d?CBM.FAN.d:0),src=Math.max(S.hoodSp,S.gapSp)*nf*S.co+S.whSp*nw*S.cow+(crack?.11*cfh*fu.air*S.cells[2].co:0),ach=.45*6400+20*exh+60*V.mua+(S.win?6400:0);
   S.room=Math.max(0,S.room+(src-S.room*ach)/6400*dt/3600);S.pk=Math.max(S.pk||0,S.room);
   S.dose=Math.max(0,S.dose+dt/60*(S.room>=400?1/9.5:S.room>=150?1/30:S.room>=70?1/150:-1/30));
   if(!S.alarm&&S.dose>=1){S.alarm=true;ev(`The CO alarm sounds: ${Math.round(S.room)} ppm. Everybody out, then shut the gas off from outside.`,"b",1)}if(S.alarm&&S.room<30){S.alarm=false;S.dose=0}
@@ -149,9 +156,9 @@ CBM.burn={
   if(p==="room"||(p==="wh"?!S.wh:!S.on))return {o2:20.9,co:S.room,coaf:null,co2:0,ea:null,ts:p==="wh"?S.tsw:p==="room"?70:S.ts,eff:null,room:true};
   if(p==="wh")return out(S.o2w,S.cow,S.tsw);
   if(p==="vent"){const D=S.D;return out((S.o2+20.9*D)/(1+D),S.co/(1+D),(S.ts+70*D)/(1+D),{dil:D>.15})}
-  const c=S.cells[+p[1]-1];return out(c.o2,c.co+(S.lift?90:0)+S.light,S.ts)},
+  const c=S.cells[+p[1]-1];if(!c)return out(20.9,0,S.ts);return out(c.o2,c.co+(S.lift?90:0)+S.light,S.ts)},
  say(S,F,V){if(S.alarm)return "The CO alarm is sounding. Everybody out.";if(S.roll)return "Off: the rollout switch tripped.";if(S.bv)return "Off: the spill switch on the draft hood tripped.";
   const on=S.on,n=on&&S.wh?"Both appliances fire":on?"The furnace fires":S.wh?"The water heater fires":"";if(!n)return S.back?"Nothing fires, and cold air is coming down the chimney.":"Nothing is burning.";
   if(S.gapSp>.08)return `${n}, and flue gas leaks out of the furnace vent.`;if(S.spill>.08)return S.back?`${n}, but the fans pull air down the chimney. Flue gas comes out of the draft hood.`:S.spT<120?`${n}. The chimney is still cold, so some flue gas spills at the draft hood.`:`${n}, and the draft hood has been spilling for ${Math.floor(S.spT/60)} min.`;
-  if(on&&S.coaf>400)return `${n}, with far too much CO in the flue gas.`;if(on&&S.fl!=="blue")return `${n}. Flames: ${S.fl}.`;return `${n}. The chimney pulls.`}
+  if(on&&S.coaf>400)return `${n}, with far too much CO in the flue gas.`;if(on&&S.look!=="blue")return `${n}. Flames: ${S.look}.`;return `${n}. The chimney pulls.`}
 };

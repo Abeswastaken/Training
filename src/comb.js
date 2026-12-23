@@ -35,7 +35,7 @@ PHOTOS.gas={riser:[gimg("residential gas meter service riser shutoff")],reg:[gim
 PHOTOS.burn={burners:[gimg("atmospheric furnace ribbon burner flames")],orifs:[gimg("gas furnace manifold orifices spuds")],shutter:[gimg("primary air shutter gas burner")],gv:[gimg("gas valve manifold pressure tap")],furnace:[gimg("natural draft furnace draft hood basement")],blower:[gimg("furnace blower wheel")],
  hx:[gimg("atmospheric furnace heat exchanger clamshell")],roll:[gimg("furnace flame rollout switch")],hood:[gimg("draft hood water heater furnace")],bvss:[gimg("blocked vent spill switch draft hood")],vent:[gimg("vent connector chimney thimble")],chim:[gimg("masonry chimney clay liner")],wh:[gimg("orphaned water heater chimney")],
  analyzer:[gimg("combustion analyzer furnace flue test")],chart:[gimg("combustion chart O2 CO2 excess air")],mano:[gimg("CAZ depressurization test manometer pascals")],smoke:[gimg("smoke pencil draft hood spillage test")],coalarm:[gimg("carbon monoxide alarm")],khood:[gimg("kitchen range hood exhaust fan")],bfan:[gimg("bathroom exhaust fan")],dryer:[gimg("gas dryer vent basement")],
- bdoor:[gimg("basement door")],bwin:[gimg("basement hopper window")],mua:[gimg("make-up air duct mechanical room")],ret:[gimg("return duct leak basement")],house:[gimg("stack effect house")]};
+ mua:[gimg("make-up air duct mechanical room")],ret:[gimg("return duct leak basement")]};
 
 /* in a call, only what a person would see or hear goes in the log; the third argument marks it */
 const cbEv=sim=>(t,a,c)=>{if(t==="boom"){if(!sim.S.dead)explode(sim,a);return}if(sim.mystery&&!c)return;log(sim,t,a)};
@@ -45,41 +45,44 @@ const cbK=v=>(Math.round(v/100)*100).toLocaleString("en-US"),inwc="<small>in. w.
 const cbNames={l:S=>`Names: ${S.labels===false?"off":"on"}`,on:S=>S.labels!==false,act(sim){sim.S.labels=sim.S.labels===false}};
 
 /* ---------------- gas piping and meter ---------------- */
-const GAS={legend:[["#4b555c","Gas pipe (black iron)"],["#a8dcff","Gas moving",1],["#ffd34d","Test port: tap to put the manometer there"],["#f0c83a","Shutoff, connector"]],id:"gas",p:"g_",name:"Gas piping and meter",svg:"",txvOnly:[],
+const GAS={legend:[["#4b555c","Gas pipe (black iron)"],["#a8dcff","Gas moving",1],["#ffd34d","Test port: tap to put the manometer there"],["#f0c83a","Shutoff, connector"]],id:"gas",p:"g_",name:"Gas piping and meter",tip:"Tap any part to see what it does. Tap a yellow port to move the manometer there.",svg:"",txvOnly:[],
  lamps:[["flow","Gas flowing","g"],["low","Inlet under its minimum","a"],["over","Furnace overfired","a"],["out","Appliance won't light","r"],["hi","Over 14 in. w.c.","r"]],
  sliders:[
   {k:"msize",l:"Main pipe size",u:"",f:v=>CBM.nps(v),min:.5,max:1.5,step:.25,v:1,n:[1,1.5],note:"Schedule 40 black iron. The main carries every appliance at once."},
   {k:"mlen",l:"Main, meter to the farthest tee",u:" ft",min:10,max:100,step:5,v:40,note:"The longer the pipe, the more pressure it takes to push the gas through."},
-  {k:"mset",l:"Furnace gas valve set to",u:" in. w.c.",min:1.5,max:7,step:.1,v:3.5,n:[3.2,3.8],note:"The regulator screw in the gas valve. Natural gas: 3.5 in. on this furnace's plate."},
+  {k:"mset",l:"Furnace gas valve set to",u:" in. w.c.",min:1.5,max:14,step:.1,v:3.5,n:[3.2,3.8],note:"The regulator screw in the gas valve. This furnace's plate says 3.5 in. for natural gas, 10 in. for propane."},
   {k:"hv",l:"Heating value of the gas",u:" Btu/ft³",min:950,max:1100,step:5,v:1030,note:"Natural gas. Your utility publishes it. 1,000 is the round number people use.",more:1},
-  {k:"sreg",l:"Service regulator set to",u:" in. w.c.",min:4,max:9,step:.1,v:7,n:[6,8],note:"Natural gas: about 7 in. w.c. at most houses.",more:1}],
+  {k:"sreg",l:"House regulator set to",u:" in. w.c.",min:4,max:14,step:.1,v:7,n:[6,8],note:"Natural gas: about 7 in. w.c. at most houses. Propane: about 11 in.",more:1}],
  faults:[["svcDroop","Service regulator worn (sags under load)"],["lockup","Service regulator won't close (pressure creeps up)"],["leak","Leak at a pipe union"],["csst","Connector folded behind the range"],["cock","Furnace shutoff left half closed"],["screen","Inlet screen in the furnace gas valve plugged"],["manHigh","Furnace gas valve set too high"],["small","Main pipe too small for the load"],["lpLow","Propane tank nearly empty in the cold"]],
  hidden:[],
  na(k){return this.S.fuel==="ng"?k==="lpLow":["svcDroop","lockup","leak"].includes(k)},
  scenarios:[{l:"New tankless water heater on the old ¾ in. main, everything on",f:["small"],s:{tl:true,tap:"wh",on:{furn:true,wh:true,dryer:true,range:true}},v:{msize:1.25},speed:10},
   {l:"Worn regulator and a folded range connector, everything on",f:["svcDroop","csst"],s:{tap:"range",on:{furn:true,wh:true,dryer:true,range:true}},speed:10}],
- startMsg(){return `Gas piping started. ${CBM.FUEL[this.S.fuel].n}. Furnace and water heater on.`},
- init(){return Object.assign(CBM.gas.init(),{dead:null,labels:true})},
+ startMsg(){return "Gas piping started."},
+ fuelSet(f,quiet){const lp=f==="lp",N=lp?{mset:[9.5,10.5],sreg:[10,12]}:{mset:[3.2,3.8],sreg:[6,8]};for(const k of ["mset","sreg"]){const s=this.sliders.find(x=>x.k===k);s.v=this.V[k]=CBM.gas.SET[f][k];s.n=N[k]}if(!quiet&&this===cur)renderControls()},
+ init(){if(Object.prototype.hasOwnProperty.call(this,"faults")&&this.S&&this.S.fuel==="lp")this.fuelSet("ng",1);return Object.assign(CBM.gas.init(),{dead:null,labels:true})},
+ /* these faults belong to one fuel: switching one on switches the house over */
+ onFault(k,on){const f=k==="lpLow"?"lp":["svcDroop","lockup"].includes(k)?"ng":"";if(!on||!f||!Object.prototype.hasOwnProperty.call(this,"faults")||f==="ng"&&this.S.fuel==="ng")return;this.S.fuel=f;this.S.sw=null;this.fuelSet(f)},
  go(id){const S=this.S;S.tap=id;S.tapT=S.t;log(this,`Manometer moved to the ${CBM.gas.TAPS.find(t=>t[0]===id)[1]}.`);syncSwitches()},
  fire(k,v){this.S.on[k]=v;this.S.fT=this.S.t},
  switches:[
-  {label:"Manometer at",opts:CBM.gas.TAPS,get:S=>S.tap,set(sim,v){sim.go(v)}},
-  ...[["furn","Furnace"],["wh","Water heater"],["dryer","Dryer"],["range","Range"]].map(([k,n])=>({l:S=>`${n}: ${S.on[k]?"on":"off"}`,on:S=>S.on[k],act(sim){sim.fire(k,!sim.S.on[k])}})),
+  {q:1,label:"Manometer at",opts:CBM.gas.TAPS,get:S=>S.tap,set(sim,v){sim.go(v)}},
+  ...[["furn","Furnace"],["wh","Water heater"],["dryer","Dryer"],["range","Range"]].map(([k,n])=>({q:1,l:S=>`${n}: ${S.on[k]?"on":"off"}`,on:S=>S.on[k],act(sim){sim.fire(k,!sim.S.on[k])}})),
   {l:S=>`Water heater type: ${S.tl?"tankless, 199,000":"tank, 40,000"}`,on:S=>S.tl,act(sim){if(sim.call&&!sim.call.done){log(sim,"Finish the service call before you swap the water heater.","w");return}sim.S.tl=!sim.S.tl;log(sim,sim.S.tl?"Swapped in a 199,000 Btu/h tankless heater on a ¾ in. branch. The main is still the same pipe.":"Back to the 40,000 Btu/h tank heater.")}},
-  {l:S=>`Fuel: ${S.fuel==="ng"?"natural gas":"propane"}`,on:S=>S.fuel==="lp",act(sim){if(sim.call&&!sim.call.done){log(sim,"Finish the service call before you change the fuel.","w");return}sim.S.fuel=sim.S.fuel==="ng"?"lp":"ng";sim.S.sw=null;log(sim,sim.S.fuel==="lp"?"Propane: a tank with two regulators, about 11 in. w.c. to the house, appliances converted (10 in. manifold). No meter.":"Natural gas: meter and service regulator, about 7 in. w.c. to the house.");syncFaults()}},
+  {l:S=>`Fuel: ${S.fuel==="ng"?"natural gas":"propane"}`,on:S=>S.fuel==="lp",act(sim){if(sim.call&&!sim.call.done){log(sim,"Finish the service call before you change the fuel.","w");return}sim.S.fuel=sim.S.fuel==="ng"?"lp":"ng";sim.fuelSet(sim.S.fuel);sim.S.sw=null;log(sim,sim.S.fuel==="lp"?"Propane: a tank with two regulators, about 11 in. w.c. to the house, appliances converted (10 in. manifold). No meter.":"Natural gas: meter and service regulator, about 7 in. w.c. to the house.");syncFaults()}},
   cbNames],
  actions:[
-  {id:"swgo",l:"Time the 2 ft³ dial",show:S=>S.fuel==="ng"&&!S.sw,act(sim){const S=sim.S;S.ang=0;S.sw={t:0,v:0,on:Object.keys(S.on).filter(k=>S.on[k]).join()};log(sim,"Stopwatch started as the hand passes the top. It stops after one full turn.")}},
-  {id:"swno",l:"Stop the stopwatch",show:S=>!!S.sw,act(sim){sim.S.sw=null;log(sim,"Stopwatch stopped before the hand came around.")}},
-  {id:"alloff",l:"Turn everything off",show:S=>Object.values(S.on).some(Boolean),act(sim){Object.keys(sim.S.on).forEach(k=>sim.fire(k,false));log(sim,"Every appliance is off.")}},
-  {id:"allon",l:"Turn everything on",show:S=>!Object.values(S.on).every(Boolean),act(sim){Object.keys(sim.S.on).forEach(k=>sim.fire(k,true));log(sim,"Every appliance is on.")}}],
+  {q:1,id:"swgo",l:"Time the 2 ft³ dial",show:S=>S.fuel==="ng"&&!S.sw,act(sim){const S=sim.S;S.ang=0;S.sw={t:0,v:0,on:Object.keys(S.on).filter(k=>S.on[k]).join()};log(sim,"Stopwatch started as the hand passes the top. It stops after one full turn.")}},
+  {q:1,id:"swno",l:"Stop the stopwatch",show:S=>!!S.sw,act(sim){sim.S.sw=null;log(sim,"Stopwatch stopped before the hand came around.")}},
+  {q:1,id:"alloff",l:"Turn everything off",show:S=>Object.values(S.on).some(Boolean),act(sim){Object.keys(sim.S.on).forEach(k=>sim.fire(k,false));log(sim,"Every appliance is off.")}},
+  {q:1,id:"allon",l:"Turn everything on",show:S=>!Object.values(S.on).every(Boolean),act(sim){Object.keys(sim.S.on).forEach(k=>sim.fire(k,true));log(sim,"Every appliance is on.")}}],
  resets(){return []},
  reads(S){const r=S.r||(S.r=CBM.gas.solve(S,this.F,this.V,S.on)),tap=CBM.gas.TAPS.find(t=>t[0]===S.tap)[1],nm=tap[0].toUpperCase()+tap.slice(1),man=[nm,`${CBM.gas.read(S).toFixed(2)}${inwc}`],hv=r.hv,x=[];
   if(this.mystery){const q=S.swLast?7200/S.swLast:0;x.push(man);if(S.fuel==="ng")x.push(["2 ft³ dial",S.sw?`${S.sw.t.toFixed(0)} s…`:q?`${S.swLast.toFixed(1)} s a turn`:"not timed"],["Gas flow",q?`${Math.round(q)} CFH`:"—"],["Input",q?`${cbK(q*hv)}<small>Btu/h</small>`:"—"]);return x}
   x.push(man,["Gas flow",`${Math.round(r.qt)} CFH`],["2 ft³ dial",S.fuel!=="ng"?"no meter":r.qt>.5?`${(7200/r.qt).toFixed(r.qt>20?1:0)} s a turn`:"stands still"],["Lost in the main",`${r.dMain.toFixed(2)}${inwc}`],["Furnace input",S.on.furn?`${cbK(r.inp.furn)}<small>Btu/h</small>`:"off"],["Total input",`${cbK((r.qt-(this.F.leak?6:0))*hv)}<small>Btu/h</small>`]);return x},
  stText(S){return Object.values(S.on).some(Boolean)?"flowing":"no load"},
  status(S){if(!this.mystery)return CBM.gas.say(S,this.F,this.V);const r=S.r;if(!r)return "";if(S.sw)return CBM.gas.say(S,this.F,this.V);const n=r.apps.filter(a=>S.on[a[0]]);if(!n.length)return "Everything is off.";
-  const weak=n.filter(a=>r.inp[a[0]]<a[2]*.93&&a[0]!=="dryer"),big=S.on.furn&&r.inp.furn>86000;return `${n.map(a=>a[1]).join(", ")} on.${weak.length?` Small flames: ${weak.map(a=>a[1].toLowerCase()).join(", ")}.`:""}${big?" The furnace flames are big and loud.":""}`},
+  const weak=n.filter(a=>r.inp[a[0]]<a[2]*.93&&a[0]!=="dryer"),big=S.on.furn&&r.inp.furn>86000;const l=CBM.list(n.map(a=>a[1]));return `${l[0].toUpperCase()+l.slice(1)} ${n.length>1?"are":"is"} on.${weak.length?` Small flames: ${weak.map(a=>a[1].toLowerCase()).join(", ")}.`:""}${big?" The furnace flames are big and loud.":""}`},
  cmp:{t:300,keep:["fuel","tl","on","tap"],pick:S=>S.t>60},
  checks:[
   ["rest","Pressure at the meter outlet with everything off (give it a minute)",()=>"",2],["load","Pressure at the meter outlet with everything on",()=>"",2],["fin","Pressure at the furnace inlet while it runs",()=>"",2],["man","Pressure at the furnace manifold while it runs",()=>"",2],["clk","Time the dial with only the furnace on",()=>"",2],["dial","Watch the dial with everything off for 2 minutes",()=>"",2],
@@ -90,6 +93,7 @@ const GAS={legend:[["#4b555c","Gas pipe (black iron)"],["#a8dcff","Gas moving",1
   ["adj","Regulator screw of the furnace gas valve",(S,F)=>F.manHigh?"The cap is missing and the screw is turned nearly all the way in.":"Capped, with the factory seal."],
   ["pipe","Size of the main",(S,F,V)=>{const d=CBM.gas.main(F,V);return `The pipe measures ${({.5:"0.84",.75:"1.05",1:"1.32",1.25:"1.66",1.5:"1.90"})[d]} in. across the outside: that is ${CBM.nps(d)} pipe. The load on it adds up to ${CBM.gas.apps(S).reduce((a,x)=>a+x[2],0).toLocaleString("en-US")} Btu/h.`}],
   ["tank","Gauge on the propane tank",(S,F)=>S.fuel!=="lp"?"This house has a gas meter, no tank.":F.lpLow?"4%. There is frost on the bottom few inches of the tank.":"62%."]],
+ noChk(k){return k==="tank"?this.S.fuel==="ng":["clk","dial"].includes(k)&&this.S.fuel!=="ng"},
  prove:{svcDroop:["load"],lockup:["rest"],leak:["soap"],csst:["back"],cock:["hand"],screen:["scr"],manHigh:["adj","clk"],small:["pipe"],lpLow:["tank"]},
  step(dt){const S=this.S;CBM.gas.step(S,this.F,this.V,dt,cbEv(this));if(S.swLast!==S.swSeen){S.swSeen=S.swLast;if(S.swOn==="furn")fwDid(this,"clk",`${S.swLast.toFixed(1)} s`)}if(S.sw)S.swOn=S.sw.on;
   if(!Object.prototype.hasOwnProperty.call(this,"faults"))return;const n=Object.values(S.on).filter(Boolean).length,st=S.t-Math.max(S.fT||0,S.tapT||0),v=()=>`${CBM.gas.read(S).toFixed(1)} in.`;
@@ -127,7 +131,7 @@ GAS.lampOn=function(S){const r=S.r;if(!r)return {};const h=!!this.mystery;return
 GAS.svg=HA.defs()+CBA.gas("g_",CBA.look.gas(Object.assign(CBM.gas.init(),{r:CBM.gas.solve(CBM.gas.init(),{},CBM.gas.V0,{furn:true,wh:true})}),{},CBM.gas.V0,{}));
 
 /* ---------------- burner, chimney and house ---------------- */
-const BURN={legend:[["#3d7de0","Gas flame"],["#e0662a","Flue gas",1],["#4a94d8","Air",1],["#d9622a","Flue gas coming out (spilling)"]],id:"burn",p:"b_",name:"Burner, chimney and house",svg:"",txvOnly:[],
+const BURN={legend:[["#3d7de0","Gas flame"],["#e0662a","Flue gas",1],["#4a94d8","Air",1],["#d9622a","Flue gas coming out (spilling)"]],id:"burn",p:"b_",name:"Burner, chimney and house",tip:"Tap any part to see what it does. Tap a yellow port to put the analyzer probe there.",svg:"",txvOnly:[],
  lamps:[["fire","Furnace burners","g"],["whl","Water heater","g"],["bl","Blower","g"],["spill","Spilling","a"],["co","CO over 100 ppm air-free","a"],["bv","Spill switch open","r"],["roll","Rollout switch open","r"],["alarm","CO alarm","r"]],
  sliders:[
   {k:"mp",l:"Manifold pressure",u:" in. w.c.",min:1,max:14,step:.1,v:3.5,n:[3.2,3.8],note:"Natural gas 3.5 in., propane 10 in. The input follows the square root of it."},
@@ -140,32 +144,32 @@ const BURN={legend:[["#3d7de0","Gas flame"],["#e0662a","Flue gas",1],["#4a94d8",
  faults:[["ventPartial","Chimney partly blocked"],["ventBlock","Chimney blocked"],["connLoose","Furnace vent elbow pulled apart"],["coldChim","Chimney too big and cold for the water heater"],["tight","House sealed tight, no make-up air"],["bigHood","Kitchen hood far too strong, no make-up air"],["ret","Return duct open in the basement"],
   ["regHigh","Gas valve regulator set too high"],["orif","Orifices for the wrong gas"],["bigOrif","One orifice drilled too big"],["lint","Lint in the burners' air openings"],["imp","One burner sits crooked"],["soot","Heat exchanger plugged with soot"],["crack","Cracked heat exchanger"],["bvssJump","Spill switch jumpered"]],
  hidden:["bvssJump"],
- scenarios:[{l:"Tight house, every fan on, and the spill switch jumpered",f:["tight","bvssJump","lint"],s:{fans:{k:true,b:true,d:true},wh:true},v:{out:45},speed:60},
+ scenarios:[{l:"Tight house, every fan on, one orifice drilled out, spill switch jumpered",f:["tight","bvssJump","bigOrif"],s:{fans:{k:true,b:true,d:true},wh:true},v:{out:45},speed:60},
   {l:"Propane sent through natural gas orifices",f:["orif"],s:{lpNow:1},speed:10},
-  {l:"Sooted furnace on a blocked chimney, switch jumpered",f:["ventBlock","bvssJump","lint","bigOrif"],speed:60}],
- startMsg(){return `Basement furnace, 80,000 Btu/h, and a 40,000 Btu/h water heater on one chimney. ${this.V.out}°F outdoors.`},
+  {l:"Blocked chimney, gas pressure too high, spill switch jumpered",f:["ventBlock","bvssJump","regHigh","bigOrif"],s:{wh:true},speed:60}],
+ startMsg(){return "Basement furnace, 80,000 Btu/h, and a 40,000 Btu/h water heater on one chimney."},
  fuelSet(f,quiet){const s=this.sliders.find(x=>x.k==="mp"),lp=f==="lp";s.v=lp?10:3.5;s.n=lp?[9.5,10.5]:[3.2,3.8];this.V.mp=s.v;if(!quiet&&this===cur)renderControls()},
  init(){if(Object.prototype.hasOwnProperty.call(this,"faults")&&this.S&&this.S.fuel==="lp")this.fuelSet("ng",1);return Object.assign(CBM.burn.init(this.V),{dead:null,labels:true,smoke:0,seen:true,pb:{}})},
  go(id){const S=this.S;S.probe=id;S.prT=S.t;log(this,`Analyzer probe in the ${CBM.burn.PROBE.find(t=>t[0]===id)[1]}.`);syncSwitches()},
  switches:[
-  {label:"Analyzer probe in",opts:CBM.burn.PROBE,get:S=>S.probe,set(sim,v){sim.go(v)}},
-  {l:S=>`Furnace: ${S.fire?"on":"off"}`,on:S=>S.fire,act(sim){sim.S.fire=!sim.S.fire;log(sim,sim.S.fire?"Furnace burners lit.":"Furnace burners off.")}},
-  {l:S=>`Water heater: ${S.wh?"on":"off"}`,on:S=>S.wh,act(sim){sim.S.wh=!sim.S.wh;log(sim,sim.S.wh?"Water heater lit.":"Water heater off.")}},
-  {l:S=>`Furnace blower: ${S.fan}`,on:S=>S.fan==="on",act(sim){sim.S.fan=sim.S.fan==="on"?"auto":"on";log(sim,sim.S.fan==="on"?"Fan switch on: the blower runs all the time.":"Fan switch on auto: the blower follows the burners.")}},
-  ...[["k","Kitchen hood"],["b","Bath fan"],["d","Dryer"]].map(([k,n])=>({l:S=>`${n}: ${S.fans[k]?"on":"off"}`,on:S=>S.fans[k],act(sim){sim.S.fans[k]=!sim.S.fans[k]}})),
-  {l:S=>`Basement door: ${S.door}`,on:S=>S.door==="open",act(sim){sim.S.door=sim.S.door==="open"?"closed":"open"}},
-  {l:S=>`Basement window: ${S.win?"open":"closed"}`,on:S=>S.win,act(sim){sim.S.win=!sim.S.win}},
+  {q:1,label:"Analyzer probe in",opts:CBM.burn.PROBE,get:S=>S.probe,set(sim,v){sim.go(v)}},
+  {q:1,l:S=>`Furnace: ${S.fire?"on":"off"}`,on:S=>S.fire,act(sim){sim.S.fire=!sim.S.fire;log(sim,sim.S.fire?"Furnace burners lit.":"Furnace burners off.")}},
+  {q:1,l:S=>`Water heater: ${S.wh?"on":"off"}`,on:S=>S.wh,act(sim){sim.S.wh=!sim.S.wh;log(sim,sim.S.wh?"Water heater lit.":"Water heater off.")}},
+  {q:1,l:S=>`Furnace blower: ${S.fan}`,on:S=>S.fan==="on",act(sim){sim.S.fan=sim.S.fan==="on"?"auto":"on";log(sim,sim.S.fan==="on"?"Fan switch on: the blower runs all the time.":"Fan switch on auto: the blower follows the burners.")}},
+  ...[["k","Kitchen hood"],["b","Bath fan"],["d","Dryer"]].map(([k,n])=>({q:1,l:S=>`${n}: ${S.fans[k]?"on":"off"}`,on:S=>S.fans[k],act(sim){sim.S.fans[k]=!sim.S.fans[k]}})),
+  {q:1,l:S=>`Basement door: ${S.door}`,on:S=>S.door==="open",act(sim){sim.S.door=sim.S.door==="open"?"closed":"open"}},
+  {q:1,l:S=>`Basement window: ${S.win?"open":"closed"}`,on:S=>S.win,act(sim){sim.S.win=!sim.S.win}},
   {l:S=>`Fuel: ${S.fuel==="ng"?"natural gas":"propane"}`,on:S=>S.fuel==="lp",act(sim){if(sim.call&&!sim.call.done){log(sim,"Finish the service call before you change the fuel.","w");return}const f=sim.S.fuel==="ng"?"lp":"ng";sim.S.fuel=sim.S.orif=f;sim.fuelSet(f);log(sim,f==="lp"?"Changed to propane: #55 orifices and 10 in. w.c. in the manifold.":"Changed to natural gas: #45 orifices and 3.5 in. w.c. in the manifold.")}},
   {l:S=>`Moving gas: ${S.seen===false?"hidden":"shown"}`,on:S=>S.seen!==false,act(sim){sim.S.seen=sim.S.seen===false}},
   cbNames],
  actions:[{id:"smoke",l:"Smoke test at the draft hoods",show:S=>!(S.smoke>0),act(sim){fwCheck(sim,"smoke")}}],
  resets(S){const r=[];if(S.bv)r.push(["Reset the spill switch",()=>{S.bv=false;S.bvT=0;S.tf=0;log(this,"Spill switch reset. If the flue gas still can't get out, it will trip again.","w")}]);if(S.roll)r.push(["Reset the rollout switch",()=>{S.roll=false;S.rollT=0;S.tf=0;log(this,"Rollout switch reset by hand. On a real furnace, find the cause before you press it.","w")}]);return r},
- reads(S){const a=CBM.burn.an(S,this.V),n=v=>Math.round(v).toLocaleString("en-US");return [["O₂",`${a.o2.toFixed(1)} %`],["CO air-free",a.coaf==null?"—":a.coaf>9999?"over range":`${n(a.coaf)} ppm`],["Gas temp",`${Math.round(a.ts)}°F`],["Draft",`${CBA.wc(S.dr/CBM.PA)}${inwc}`],["Basement",`${CBA.pa(S.caz)}`],["CO in the room",`${Math.round(S.room)} ppm`],["Manifold",S.on?`${S.mpNow.toFixed(1)}${inwc}`:"—"],["Flames",S.on?S.fl:"off"]]},
- stText(S){return S.bv?"spill switch open":S.roll?"rollout switch open":S.on?S.fl:"off"},
- status(S){if(!this.mystery)return CBM.burn.say(S,this.F,this.V);if(S.alarm||S.roll||S.bv)return CBM.burn.say(S,this.F,this.V);const n=[S.on?"furnace":"",S.wh?"water heater":""].filter(Boolean),t=n.length?`The ${n.join(" and the ")} ${n.length>1?"fire":"fires"}.`:"Nothing is burning.",fl=S.on&&S.fl!=="blue"?` Flames: ${S.fl}.`:"";return t+fl+(S.fans.k||S.fans.b||S.fans.d?" Fans are running.":"")},
+ reads(S){const a=CBM.burn.an(S,this.V),n=v=>Math.round(v).toLocaleString("en-US");return [["O₂",`${a.o2.toFixed(1)} %`],["CO air-free",a.coaf==null?"—":a.coaf>9999?"over range":`${n(a.coaf)} ppm`],["Gas temp",`${Math.round(a.ts)}°F`],["Draft",`${CBA.wc(S.dr/CBM.PA)}${inwc}`],["Basement",`${CBA.pa(S.caz)}`],["CO in the room",`${n(S.room)} ppm`],["Manifold",S.on?`${S.mpNow.toFixed(1)}${inwc}`:"—"],["Flames",S.look.replace(/^blue, (.*)/,"blue<small>$1</small>").replace(/^(no\..*)/,"blue<small>but $1</small>")]]},
+ stText(S){return S.bv?"spill switch open":S.roll?"rollout switch open":S.look},
+ status(S){if(!this.mystery)return CBM.burn.say(S,this.F,this.V);if(S.alarm||S.roll||S.bv)return CBM.burn.say(S,this.F,this.V);const n=[S.on?"furnace":"",S.wh?"water heater":""].filter(Boolean),t=n.length?`The ${n.join(" and the ")} ${n.length>1?"fire":"fires"}.`:"Nothing is burning.",fl=S.on&&S.look!=="blue"?` Flames: ${S.look}.`:"";return t+fl+(S.fans.k||S.fans.b||S.fans.d?" Fans are running.":"")},
  cmp:{t:420,keep:["fuel","orif","fire","wh","fan","win","fans","door","probe"],pick:S=>S.on&&S.tf>200||S.wh&&S.tw>200&&!S.fire?1:S.on||S.wh?.2+Math.min(.6,(S.tf+S.tw)/2000):0},
  checks:[
-  ["cells","Probe all four cells after 3 minutes of firing",()=>"",2],["blw","Watch one cell's O₂ as the blower starts",()=>"",2],["fans","Basement pressure with the fans off, then on",()=>"",2],["door","The same with the basement door open",()=>"",2],
+  ["cells","Probe all four cells after 3 minutes of firing",()=>"",2],["blw","Watch each cell's O₂ as the blower starts, until one changes",()=>"",2],["fans","Basement pressure with the fans off, then on",()=>"",2],["door","The same with the basement door open",()=>"",2],
   ["smoke","Smoke at the draft hoods",(S,F)=>{S.smoke=45;const f=S.on,w=S.wh;if(!f&&!w)return S.back?"Smoke blows out of both hoods: cold air is coming down the chimney.":"Nothing is burning. The smoke drifts slowly up into the hoods.";const t=[];if(f)t.push(F.connLoose?"At the furnace hood the smoke is drawn in.":S.hoodSp>.05?`At the furnace hood the smoke blows out: it spills${S.tf<120?", but it has only burned "+Math.round(S.tf)+" s. Look again after 2 to 5 minutes":""}.`:"At the furnace hood the smoke is drawn in.");if(w)t.push(S.whSp>.05?`At the water heater it blows out: it spills${S.tw<120?", but it has only burned "+Math.round(S.tw)+" s":""}.`:"At the water heater it is drawn in.");return t.join(" ")}],
   ["pipe","Smoke along the vent pipe",(S,F)=>F.connLoose?"At the second elbow the smoke blows away. The joint has come apart, with no screws in it.":"No leaks. Three screws in every joint."],
   ["mirror","Mirror up the chimney",(S,F)=>F.ventBlock?"Black. No daylight at all: something fills the flue.":F.ventPartial?"Only a sliver of daylight, with twigs around it.":"Daylight at the top."],
@@ -177,14 +181,15 @@ const BURN={legend:[["#3d7de0","Gas flame"],["#e0662a","Flue gas",1],["#4a94d8",
   ["bdt","House leakage test (blower door)",(S,F,V)=>`${CBM.burn.cfm50(F,V).toLocaleString("en-US")} CFM50.${CBM.burn.cfm50(F,V)<1500?" That is a tight house, and it has no make-up air.":" That is a leaky older house."}`],
   ["hood","Label on the kitchen hood",(S,F)=>F.bigHood?"900 CFM, installed this spring. No make-up air anywhere.":"350 CFM."]],
  prove:{ventPartial:["mirror"],ventBlock:["mirror"],connLoose:["pipe"],coldChim:["brick"],tight:["bdt"],bigHood:["hood"],ret:["duct"],regHigh:["man"],orif:["orf"],bigOrif:["orf","cells"],lint:["burn"],imp:["burn"],soot:["scope"],crack:["scope","blw"],bvssJump:[]},
- step(dt){const S=this.S,F=this.F;CBM.burn.step(S,F,this.V,dt,cbEv(this));S.smoke=Math.max(0,S.smoke-dt);if(S.room>1500&&!S.dead&&S.alarm&&typeof explode==="function"&&Object.prototype.hasOwnProperty.call(this,"faults")){explode(this,"co");return}
+ step(dt){const S=this.S,F=this.F;CBM.burn.step(S,F,this.V,dt,cbEv(this));S.smoke=Math.max(0,S.smoke-dt);if(S.alarm){if(!S.alT)S.alT=S.t}else S.alT=0;if(S.room>1200&&!S.dead&&S.alarm&&typeof explode==="function"&&Object.prototype.hasOwnProperty.call(this,"faults")){explode(this,"co");return}
   if(!Object.prototype.hasOwnProperty.call(this,"faults"))return;const c=/^c\d$/.test(S.probe)?S.probe:"",a=c&&S.on?CBM.burn.an(S,this.V):null;
   if(a&&S.tf>180&&S.t-(S.prT||0)>2){S.pb[c]=Math.round(a.coaf);if(Object.keys(S.pb).length===4)fwDid(this,"cells",["c1","c2","c3","c4"].map(k=>S.pb[k].toLocaleString("en-US")).join(", ")+" ppm")}
-  if(a){if(!S.bl)S.b0={c,o2:a.o2};else if(S.b0&&S.b0.c===c&&S.t-S.blAt>8&&S.blAt)fwDid(this,"blw",`cell ${c[1]}: ${S.b0.o2.toFixed(1)}, then ${a.o2.toFixed(1)} %`)}
+  if(S.bl&&!S.blWas)S.blAt=S.t;S.blWas=S.bl;
+  if(a){if(!S.bl)S.b0={c,o2:a.o2};else if(S.b0&&S.b0.c===c&&S.t-S.blAt>8&&S.blAt){S.bw=S.bw||{};S.bw[c]=1;if(Math.abs(a.o2-S.b0.o2)>1)fwDid(this,"blw",`cell ${c[1]}: ${S.b0.o2.toFixed(1)}, then ${a.o2.toFixed(1)} %`);else if(Object.keys(S.bw).length===4)fwDid(this,"blw","no change in any cell")}}
   const f=S.fans.k||S.fans.b||S.fans.d||S.fan==="on",k=S.door==="open"?"o":"c";S.pz=S.pz||{};if(!f)S.pz[k+0]=S.caz;else S.pz[k+1]=Math.min(S.pz[k+1]||0,S.caz);if(S.pz.c0!=null&&S.pz.c1!=null&&f&&k==="c")fwDid(this,"fans",`${CBA.pa(S.pz.c0)}, then ${CBA.pa(S.pz.c1)}`);if(k==="o"&&f)fwDid(this,"door",CBA.pa(S.caz))},
  draw(){const S=this.S,F=cbSeen(this);HA.set(this.p,CBA.look.burn(S,F,this.V,{now:performance.now(),labels:S.labels,seen:!this.mystery&&S.seen!==false,real:this.F}))},
  onFault(k,on){if(k==="orif"&&on&&this.S.lpNow&&Object.prototype.hasOwnProperty.call(this,"faults")){this.S.fuel=this.S.orif="lp";this.fuelSet("lp")}},
- boom(){const F=this.F,S=this.S;return{t:"Carbon monoxide filled the basement",b:`<p>${Math.round(S.room).toLocaleString("en-US")} ppm. At this level people pass out within minutes.</p><ul>${F.tight||F.bigHood?li(1,"Fans pulled the chimney backward: nothing brought in make-up air."):""}${F.ventBlock||F.ventPartial?li(1,"The chimney was blocked."):""}${F.lint||F.bigOrif||F.soot||F.orif?li(1,"The burners made far too much CO."):""}${li(F.bvssJump,"The spill switch on the draft hood was jumpered.","Spill switch.")}</ul><p>The spill switch should have shut the burners off after a few minutes. Never jumper one. When a CO alarm sounds: everybody out first, then shut the gas off from outside and call for help.</p><small>Simplified and sped up.</small>`,wreck:0}},
+ boom(){const F=this.F,S=this.S;return{t:"Carbon monoxide filled the basement",b:`<p>${Math.round(S.room).toLocaleString("en-US")} ppm, the level NIOSH lists as immediately dangerous to life. The alarm has been sounding for ${Math.round((S.t-S.alT)/60)} minutes.</p><ul>${F.tight||F.bigHood?li(1,"Fans pulled the chimney backward: nothing brought in make-up air."):""}${F.ventBlock||F.ventPartial?li(1,"The chimney was blocked."):""}${F.lint||F.bigOrif||F.soot||F.orif||F.regHigh?li(1,"The burners made far too much CO."):""}${li(F.bvssJump,"The spill switch on the draft hood was jumpered.","Spill switch.")}</ul><p>The spill switch should have shut the burners off after a few minutes. Never jumper one. When a CO alarm sounds: everybody out first, then shut the gas off from outside and call for help.</p><small>Simplified and sped up.</small>`,wreck:0}},
  parts:{
   burners:{n:"Burners",s:"Mix gas with air and hold the flame.",w:"The gas jet from the orifice pulls some air in with it (primary air). The rest comes in around the flame (secondary air). These are slotted burners, one under each cell of the heat exchanger.",
    y:"A good flame is blue, steady, sits on its slots and stands straight. Propane shows a little more yellow at the tips.",f:"Yellow tips: too little primary air (shutter, lint). Lifting: too much air or too much gas. Flame burning back inside the tube with a whistle: too little gas for the hole size. A flame that leans onto cold metal makes CO.",src:["gasfund"],faults:["lint","imp"]},
