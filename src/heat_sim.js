@@ -165,7 +165,7 @@ HM.oil={
   const motor=S.run=S.mot&&!F.motorOL,pump=motor&&!F.coupling,oil=pump&&!S.air&&S.tank>.5;
   S.vac=pump?(S.air?.2:F.leak?.4:1.5+(F.ofilter?10.5:0)):0;
   let P=oil?V.pump:0;if(oil&&F.ofilter)P*=.72+.16*Math.sin(S.t*.35);if(oil&&F.leak)P*=.84+.16*Math.sin(S.t*5.3);S.psi=P;
-  let gph=S.valve&&!F.ovalve&&P>=85?O.noz*Math.sqrt(P/100)*(F.nozzle?.6:1):0;
+  let gph=S.valve&&!F.ovalve&&P>=85?(V.noz||O.noz)*Math.sqrt(P/100)*(F.nozzle?.6:1):0;
   if(gph&&F.water&&Math.sin(S.t*.09+1)>.98)gph=0;   // a slug of water reaches the nozzle
   if(gph&&F.leak&&Math.sin(S.t*.06)>.985)gph=0;     // a pocket of air reaches the nozzle
   S.gph=gph;S.tank=Math.max(0,S.tank-gph*dt/3600);
@@ -195,7 +195,7 @@ HM.oil={
   if(F.soot)S.soot=Math.max(S.soot,.75);
   S.fg+=((S.flame?1:0)-S.fg)*Math.min(1,dt/(S.flame?6:25));
   // cad cell: dark over 20,000 ohms, about 520 in a clean flame
-  S.cadR=S.flame?520*(F.nozzle?1.9:1)*(F.cad?6:1)*(S.smoke>4?1.4:1):F.cadLight?700:F.cad?60000:50000;const seen=S.cadR<O.cad;
+  S.cadR=S.flame?520*(F.nozzle?1.9:1)*(F.cad?6:1+6.5*(V.cad||0)**2)*(S.smoke>4?1.4:1):F.cadLight?700:F.cad?60000:50000;const seen=S.cadR<O.cad;
   // fan and limit control: a dial in the plenum
   S.Tpl=S.blowerOn?S.Tsup:S.Troom+(S.Thx-S.Troom)*.75;
   if(!S.limOpen&&!F.limitFail&&S.Tpl>=V.lim){S.limOpen=true;say(`The limit opened at ${r(S.Tpl)}°F. Burner off, blower on.`,"b")}
