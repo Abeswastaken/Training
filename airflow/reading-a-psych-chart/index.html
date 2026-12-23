@@ -2694,9 +2694,9 @@ PC.back=(M,o={})=>{const {x0,x1,y0,y1,a,b,g,X,Y}=M,n=PC.t;let s=`<rect x="${M.x+
  if(o.title)s+=n(x0,M.y+15,o.title,{a:"start",c:"var(--ink)",w:600});
  return s+`<g id="${o.id||"pcO"}" pointer-events="none"></g>`+(o.drag?`<rect data-pc="${o.drag}" data-m="${[x0,x1,y0,y1,a,b,g].join()}" x="${x0}" y="${y0-6}" width="${x1-x0}" height="${y1-y0+12}" fill="transparent" style="cursor:crosshair;touch-action:none"/>`:"")};
 /* everything that moves. p: a condition of air (PA.st) with its lines: show = any of "db gr dp wb h rh"; marks: [{T,W,n|t,c,a,dx,dy}] numbered or named points; segs: [{a,b,c,w,d,arrow}] in T,W; surf: [T, words] a surface temperature; note: words beside the point */
-PC.over=(M,o={})=>{const {x0,x1,y0,y1,X,Y}=M,cx=v=>Math.max(x0,Math.min(x1,v)),f=v=>v.toFixed(1).replace(/\.0$/,"");let s="";
+PC.over=(M,o={})=>{const {x0,x1,y0,y1,X,Y}=M,cx=v=>Math.max(x0,Math.min(x1,v)),cy=v=>Math.max(y0,Math.min(y1,v)),f=v=>v.toFixed(1).replace(/\.0$/,"");let s="";
  if(o.surf){const [T,w]=o.surf,x=cx(X(T)),yt=Y(Math.min(M.g/7000,PA.Ws(T)));s+=PC.ln([[x,y1],[x,yt]],"var(--cold)",3)+(w?PC.t(x-6,y1-8,w,{a:"end",c:"var(--ink)",w:600,h:1}):"")}
- (o.segs||[]).forEach(q=>{const A=[X(q.a[0]),Y(q.a[1])],B=[X(q.b[0]),Y(q.b[1])],L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<2)return;const u=[(B[0]-A[0])/L,(B[1]-A[1])/L],e=q.arrow?[B[0]-u[0]*(q.gap??9),B[1]-u[1]*(q.gap??9)]:B;s+=PC.ln([A,e],q.c,q.w||2.6,q.d);
+ (o.segs||[]).forEach(q=>{const A=[cx(X(q.a[0])),cy(Y(q.a[1]))],B=[cx(X(q.b[0])),cy(Y(q.b[1]))],L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<2)return;const u=[(B[0]-A[0])/L,(B[1]-A[1])/L],e=q.arrow?[B[0]-u[0]*(q.gap??9),B[1]-u[1]*(q.gap??9)]:B;s+=PC.ln([A,e],q.c,q.w||2.6,q.d);
   if(q.arrow&&L>14)s+=`<path d="M0 0L-11 -5.500V5.500Z" fill="${q.c}" transform="translate(${e[0].toFixed(1)} ${e[1].toFixed(1)}) rotate(${(Math.atan2(u[1],u[0])*180/Math.PI).toFixed(1)})"/>`});
  const p=o.p,sh=" "+(o.show||"")+" ",on=k=>sh.includes(" "+k+" ");
  if(p){const x=X(p.T),y=Y(p.W),xd=cx(X(p.dp)),D="6 4";let a="",b="";
@@ -2752,9 +2752,26 @@ PV.glass=(box,t,dp)=>{const n=Math.max(0,Math.min(26,Math.round((dp-t)*1.6))),ic
 /* one pound of air as a cube, and its water in a small cup with teaspoon marks (a teaspoon is 4.93 ml, a grain 0.0648 g) */
 PV.pound=(box,v,g)=>{const e=Math.cbrt(v),k=30,a=e*k,x=41,y=146-a,d=18,ml=g*.0648,tsp=ml/4.929;return PV.fit(box,`<rect width="240" height="160" fill="#e6ecee"/><rect y="138" width="240" height="22" fill="#9aa5a9"/><ellipse cx="${x+a/2+8}" cy="147" rx="${a*.62}" ry="5" fill="#000" opacity=".16"/><path d="M${x} ${y}h${a}v${a}h-${a}z" fill="#bcdcf2" opacity=".5"/><path d="M${x} ${y}l${d} -${d*.7}h${a}l-${d} ${d*.7}zM${x+a} ${y}l${d} -${d*.7}v${a}l-${d} ${d*.7}z" fill="#d7ebf8" opacity=".7"/><path d="M${x} ${y}h${a}v${a}h-${a}zM${x} ${y}l${d} -${d*.7}h${a}l-${d} ${d*.7}M${x+a} ${y+a}l${d} -${d*.7}v-${a}" fill="none" stroke="#3f7ba8" stroke-width="1.500"/>${ts(x+a/2,y+a/2-2,"1 lb of air",{a:"middle",w:600,s:12.5})}${ts(x+a/2,y+a/2+14,`${e.toFixed(1)} ft wide`,{a:"middle",s:12.5})}
  <g transform="translate(-4 0)"><ellipse cx="170" cy="147" rx="24" ry="4" fill="#000" opacity=".2"/><path d="M155 ${146-Math.min(3.2,tsp)*22}H185V146H155Z" fill="#5aa3e6"/><path d="M152 70V146H188V70" fill="none" stroke="#4d5b62" stroke-width="3"/>${[1,2,3].map(i=>`<path d="M188 ${146-i*22}h-9" stroke="#4d5b62" stroke-width="1.500"/>`+ts(192,150-i*22,i,{s:12.5})).join("")}${ts(170,62,"teaspoons",{a:"middle",s:12.5})}</g>`)};
-/* the two parts of the heat in a pound of air: s warm air, l in its water vapor */
-PV.heat=([x,y,w,h],s,l,o={})=>{const k=(w-24)/46,y1=y+h*.42,b=Math.min(26,h*.22),A=s*k,B=l*k;return `<rect x="${x+.5}" y="${y+.5}" width="${w-1}" height="${h-1}" rx="4" fill="var(--paper)" stroke="var(--panel-edge)"/>${PC.t(x+10,y+18,"Heat in a pound of this air",{a:"start",c:"var(--ink)",w:600,s:13})}<rect x="${x+12}" y="${y1-b/2}" width="${A.toFixed(1)}" height="${b}" rx="2" fill="var(--hot)"/><rect x="${(x+14+A).toFixed(1)}" y="${y1-b/2}" width="${Math.max(0,B-2).toFixed(1)}" height="${b}" rx="2" fill="var(--cold)"/>
- ${[["in the warm air",s,"var(--hot)"],["in its water vapor",l,"var(--cold)"],["together, Btu",s+l,"var(--warn)"]].map(([t,v,c],i)=>{const yy=y1+b/2+(h*.58-b/2)*(i+.62)/3;return `<rect x="${x+12}" y="${(yy-9).toFixed(1)}" width="4" height="12" rx="1.500" fill="${c}"/>`+PC.t(x+21,yy+1,t,{a:"start",s:12.5,...(i===2?{w:600,c:"var(--ink)"}:{})})+`<text class="lsFix" x="${x+w-12}" y="${(yy+1).toFixed(1)}" style="font:600 14px var(--mono),monospace;text-anchor:end;fill:var(--ink)">${v.toFixed(1)}</text>`}).join("")}`};
+/* two parts of an amount of heat as one bar: s what a thermometer shows, l what is in the water. o: title, words for the three rows, full (what fills the bar), f (number format) */
+PV.heat=([x,y,w,h],s,l,o={})=>{const k=(w-24)/(o.full||46),f=o.f||(v=>v.toFixed(1)),W=o.words||["in the warm air","in its water vapor","together, Btu"],y1=y+h*.42,b=Math.min(26,h*.22),A=s*k,B=l*k;return `<rect x="${x+.5}" y="${y+.5}" width="${w-1}" height="${h-1}" rx="4" fill="var(--paper)" stroke="var(--panel-edge)"/>${PC.t(x+10,y+18,o.title||"Heat in a pound of this air",{a:"start",c:"var(--ink)",w:600,s:13})}<rect x="${x+12}" y="${y1-b/2}" width="${A.toFixed(1)}" height="${b}" rx="2" fill="var(--hot)"/><rect x="${(x+14+A).toFixed(1)}" y="${y1-b/2}" width="${Math.max(0,B-2).toFixed(1)}" height="${b}" rx="2" fill="var(--cold)"/>
+ ${[[W[0],s,"var(--hot)"],[W[1],l,"var(--cold)"],[W[2],s+l,"var(--warn)"]].map(([t,v,c],i)=>{const yy=y1+b/2+(h*.58-b/2)*(i+.62)/3;return `<rect x="${x+12}" y="${(yy-9).toFixed(1)}" width="4" height="12" rx="1.500" fill="${c}"/>`+PC.t(x+21,yy+1,t,{a:"start",s:12.5,...(i===2?{w:600,c:"var(--ink)"}:{})})+`<text class="lsFix" x="${x+w-12}" y="${(yy+1).toFixed(1)}" style="font:600 14px var(--mono),monospace;text-anchor:end;fill:var(--ink)">${f(v)}</text>`}).join("")}`};
+/* an A-coil on top of a furnace, cut open: air comes up between the slabs, goes out through them and on into the duct. Drawn once in a 240 x 160 picture (PV.coil(p)), then patched with PV.coilSet.
+ ids: cW water on the fins, cI ice, cD the drops under the drain, cB water in the bucket, cQ its words, cX the parcel of air. PV.CL: lanes for AFA.lanes */
+PV.CL=()=>({cw:AFA.mk([[[106,158],[106,104]],20,.8]),cv:AFA.mk([[[98,112],[85,96]],17,.55]),cz:AFA.mk([[[114,112],[127,96]],17,.55]),cl:AFA.mk([[[70,88],[68,58],[88,36],[96,4]],21,.72]),cr:AFA.mk([[[142,88],[144,58],[124,36],[116,4]],21,.72])});
+PV.coil=(p,box,L)=>{const slab=(x0,x1,d)=>`M${x0} 120L${x1} 46h${d}L${x0+d} 120Z`,tubes=(x0,x1,d)=>[...Array(7)].map((_,i)=>{const f=(i+.5)/7,x=x0+(x1-x0)*f+d*(i%2?.3:.7),y=120-74*f;return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.600" fill="#c17a45" stroke="#6b3a1a" stroke-width=".7"/>`}).join("");
+ const drops=[[66,108],[72,96],[78,82],[84,70],[90,58],[64,116],[146,108],[140,96],[134,82],[128,70],[122,58],[148,116]].map(([x,y],i)=>`<path d="M${x} ${y-4}q2.300 3.200 2.300 4.800a2.300 2.300 0 0 1 -4.600 0q0 -1.600 2.300 -4.800z" fill="#4b9be0" stroke="#1f5f9e" stroke-width=".5"/>`).join("");
+ return PV.fit(box,`<rect width="240" height="160" fill="#e4e0d3"/><rect y="150" width="240" height="10" fill="#8f979b"/><path d="M34 94H58M34 104H58" stroke="#8a4f24" stroke-width="7"/><path d="M34 94H58M34 104H58" stroke="#c98a58" stroke-width="4"/><path d="M34 102H52V108H34Z" fill="#23292d"/>
+ <path d="M76 -4V34H136V-4Z" fill="url(#rfAfoil)" stroke="#4d585f"/><rect x="82" y="-4" width="48" height="40" fill="#3f4a50"/><rect x="54" y="34" width="104" height="94" fill="url(#zSteel)" stroke="#39434a" stroke-width="1.300"/><rect x="59" y="38" width="94" height="86" fill="#39454b"/><rect x="82" y="30" width="48" height="12" fill="#39454b"/><path d="M50 128H162V164H50Z" fill="url(#zSteel)" stroke="#39434a" stroke-width="1.300"/><rect x="82" y="124" width="48" height="40" fill="#39454b"/>
+ <path d="${slab(62,90,16)}" fill="url(#rfAfin)" stroke="#5d686e" stroke-width=".8"/><path d="${slab(134,106,16)}" fill="url(#rfAfin)" stroke="#5d686e" stroke-width=".8"/><path d="M88 46H124L118 40H94Z" fill="#aeb8bd" stroke="#5d686e" stroke-width=".8"/>${[...Array(12)].map((_,i)=>{const y=116-i*6,f=(120-y)/74;return `<path d="M${(62+28*f).toFixed(1)} ${y}h16M${(134-28*f).toFixed(1)} ${y}h16" stroke="#7a858a" stroke-width=".8"/>`}).join("")}${tubes(62,90,16)}${tubes(134,106,16)}
+ <path d="M58 116H82V123H58ZM130 116H154V123H130Z" fill="#dfe4e6" stroke="#4d585f" stroke-width=".9"/><g id="${p}cW">${drops}<path d="M60 119H80M132 119H152" stroke="#4b9be0" stroke-width="3"/></g><g id="${p}cI"><path d="${slab(58,86,24)}" fill="#f4faff" stroke="#a9c6d8"/><path d="${slab(130,102,24)}" fill="#f4faff" stroke="#a9c6d8"/><path d="M62 112q6 -8 4 -16q8 -6 6 -16q8 -4 8 -16q6 -2 8 -14M150 112q-6 -8 -4 -16q-8 -6 -6 -16q-8 -4 -8 -16q-6 -2 -8 -14" fill="none" stroke="#b9d6e6" stroke-width="2.500"/></g>
+ <path d="M152 121H178V128" fill="none" stroke="#a5a59a" stroke-width="7"/><path d="M152 121H178V128" fill="none" stroke="#f6f6f0" stroke-width="4.600"/><g id="${p}cD">${[0,1].map(i=>`<path id="${p}cD${i}" d="M178 -3q2 3 2 4.400a2 2 0 0 1 -4 0q0 -1.400 2 -4.400z" fill="#4b9be0" stroke="#1f5f9e" stroke-width=".5"/>`).join("")}</g>
+ <ellipse cx="178" cy="152" rx="17" ry="3" fill="#000" opacity=".25"/><path d="M165 146L167 151H189L191 146Z" fill="#4b9be0"/><path d="M162 132L167 152H189L194 132" fill="#e9eef0" fill-opacity=".5" stroke="#5f6b71" stroke-width="1.800"/>
+ ${AFA.lanes(p,L)}<g id="${p}cX" display="none"><circle r="8" fill="#ffd94f" stroke="#1f2528" stroke-width="2"/></g>${[[1,106,131,"#c9661a"],[2,106,29,"#1f8a55"]].map(([t,x,y,c])=>`<circle cx="${x}" cy="${y}" r="9" fill="${c}" stroke="#fff" stroke-width="2"/>`+ts(x,y+4.500,t,{a:"middle",w:700,c:"#fff"})).join("")}`)};
+/* o: wet, ice 0 to 1, x: how far a parcel of air has come (0 to 1) */
+PV.coilSet=(p,o)=>{const X=[[106,131],[106,110],[90,96],[70,78],[68,58],[88,40],[104,29]];let at={display:"none"};if(o.x!=null){const n=X.length-1,q=Math.min(n-1e-6,o.x*n),i=Math.floor(q),f=q-i;at={display:"inline",transform:`translate(${(X[i][0]+(X[i+1][0]-X[i][0])*f).toFixed(1)} ${(X[i][1]+(X[i+1][1]-X[i][1])*f).toFixed(1)})`}}
+ HA.set(p,{cW:{display:o.wet?"inline":"none"},cI:{opacity:Math.min(1,o.ice||0).toFixed(2)},cX:at})};
+/* list for the lanes: q CFM through the coil; drops: gal gallons an hour, kept in m.dr */
+PV.coilGo=(p,m,dt,q,gal,cold,L)=>{const v=q*.55;AFA.move(p,{cw:[v,"#e0662a"],cv:[v,"#e0662a"],cz:[v,"#e0662a"],cl:[v*.9,cold?"#6db3f2":"#e0662a"],cr:[v*.9,cold?"#6db3f2":"#e0662a"]},dt,m.la||(m.la={}),L);m.dr=((m.dr||0)+dt*(gal>.02?.5+Math.min(2,gal)*.9:0))%1;[0,1].forEach(i=>{const e=document.getElementById(p+"cD"+i);if(!e)return;const f=(m.dr+i*.5)%1,s=gal>.02?"inline":"none";if(e.getAttribute("display")!==s)e.setAttribute("display",s);e.setAttribute("transform",`translate(0 ${(130+f*f*17).toFixed(1)})`)})};
 /* two thermometers, the right one with a wet wick, in moving air. 452 x 300. T dry bulb, b wet bulb */
 PV.sling=(T,b)=>{const Y=t=>196-(t-30)/80*150,th=(x,t,wet)=>`<rect x="${x-13}" y="26" width="26" height="196" rx="13" fill="#fff" stroke="#8c979d" stroke-width="2"/><rect x="${x-3.500}" y="40" width="7" height="176" rx="3.500" fill="#e8ecee" stroke="#c4ccd0"/>${[...Array(9)].map((_,i)=>{const q=30+i*10,y=Y(q);return `<path d="M${x+(wet?-13:13)} ${y}h${wet?6:-6}" stroke="#39434a" stroke-width="1.300"/>`+ts(x+(wet?-19:19),y+4.500,q,{a:wet?"end":"start",s:12.5})}).join("")}<path d="M${x} ${Y(t).toFixed(1)}V222" stroke="#c0281c" stroke-width="5"/><circle cx="${x}" cy="230" r="13" fill="#c0281c" stroke="#7c150c" stroke-width="1.500"/><circle cx="${x-4}" cy="225" r="3.500" fill="#fff" opacity=".55"/>`,k=Math.max(0,Math.min(1,(T-b)/28));
  return `<rect width="452" height="300" fill="#e2eaec"/><rect y="262" width="452" height="38" fill="#9aa5a9"/><rect x="118" y="10" width="216" height="256" rx="10" fill="url(#zSteel)" stroke="#59646a"/><rect x="126" y="18" width="200" height="240" rx="7" fill="#f4f6f5" stroke="#a5afb4"/>${th(172,T,0)}${th(280,b,1)}
@@ -2764,17 +2781,36 @@ PV.sling=(T,b)=>{const Y=t=>196-(t-30)/80*150,th=(x,t,wet)=>`<rect x="${x-13}" y
  ${HL.txt(172,284,"Dry bulb",{a:"middle",s:14,h:"#9aa5a9"})}${HL.txt(280,284,"Wet wick",{a:"middle",s:14,h:"#9aa5a9"})}${HL.num(92,284,T.toFixed(0)+"\u00b0F",{a:"end",s:20,h:"#9aa5a9"})}${HL.num(356,284,b.toFixed(1)+"\u00b0F",{s:20,h:"#9aa5a9"})}`};
 })();
 
+/* ============ Psychrometric lessons: two small pictures and the chart in one drawing ============
+ PS.page({A,B,back,over}): A(m,box) and B(m,box) return the pictures (psy_art.js), over(m) what the chart shows (PC.over), back the chart's paper (PC.back). On a wide screen the pictures stand left of the chart, on a phone above it.
+ A or B can also be {draw(p,box,m), set(p,m), frame(p,m,dt)}: drawn once, then patched, for pictures with moving parts. PS.step makes a Learn step from such a page. */
+const PS={box:q=>q?{A:[0,0,222,116],B:[228,0,224,116],M:PC.map({y:122})}:{A:[0,0,196,190],B:[0,196,196,134],M:PC.map({x:204,h:330})}};
+HL.M.air={init:()=>({}),look:()=>({}),spin:()=>({})};HL.DEF.air={};
+PS.page=o=>{const live=["A","B"].filter(k=>typeof o[k]!=="function");
+ return {vb:q=>q?"0 0 452 444":"0 0 656 330",draw:(p,m,L,q)=>{const b=PS.box(q);return ["A","B"].map(k=>live.includes(k)?o[k].draw(p,b[k],m):`<g id="${p}${k}"></g>`).join("")+PC.back(b.M,{...(typeof o.back==="function"?o.back(m):o.back||{}),id:p+"pc"})},
+  set:(p,m,q)=>{const b=PS.box(q);["A","B"].forEach(k=>live.includes(k)?o[k].set(p,m):HL.fill(p+k,o[k](m,b[k])));HL.fill(p+"pc",PC.over(b.M,o.over(m)))},
+  frame:(p,m,q,x,dt)=>live.forEach(k=>o[k].frame&&o[k].frame(p,m,dt))}};
+/* at(st): the state this step shows, from its sliders as numbers. after(st,m) fills in words */
+PS.step=(scene,o)=>HL.on({...o,scene,m:st=>({kind:"air",S:{},V:{},F:{},...o.at(Object.fromEntries(Object.entries(st).map(([k,v])=>[k,+v])))})});
+/* the coil picture. m.co = {q, gal, wet, ice, x, cold} */
+PS.coil=(()=>{let L=null;const l=()=>L||(L=PV.CL());return {draw:(p,b)=>PV.coil(p,b,l()),set:(p,m)=>PV.coilSet(p,m.co),frame:(p,m,dt)=>PV.coilGo(p,m,dt,m.co.q,m.co.gal,m.co.cold!==false,l())}})();
+/* ---------- a 3-ton coil: what it does to q CFM of air a (PA.st) ----------
+ The coil and compressor of the airflow trainer (AFM.house.coil). target: Proctor Engineering's table of temperature splits, a straight line in dry bulb for each wet bulb */
+PS.WB=[23.6,23.5,23.3,23.1,22.9,22.6,22.2,21.9,21.4,21,20.4,19.9,19.3,18.6,17.9,17.2,16.4,15.5,14.7,13.7,12.7,11.7,10.7,9.5,8.4,7.2,5.9];
+PS.target=(T,b)=>{const x=Math.max(50,Math.min(75.999,b))-50,i=Math.floor(x);return PS.WB[i]+(PS.WB[i+1]-PS.WB[i])*(x-i)+.543*(T-75)};
+/* o: ua (share of the fins that still works), low (short of refrigerant), ice (0 to 1): the air then touches ice, and more of it finds a way around */
+PS.work=(q,a,odt=95,o={})=>{const c=AFM.house.coil(q,a.T,a.W,odt,o.ua||1,!!o.low);if(o.ice>.02){const s=Math.max(27,c.adp),x=1-(.1+.25*o.ice),w=PA.Ws(s);Object.assign(c,{te:Math.max(14,c.te),adp:s,T:a.T-x*(a.T-s),W:a.W>w?a.W-x*(a.W-w):a.W})}
+ const b=PA.st(c.T,c.W),tot=Math.max(0,4.5*q*(a.h-b.h)),sen=Math.min(tot,1.08*q*(a.T-b.T));
+ return {a,b,q,te:c.te,adp:c.adp,wet:c.wet,tot,sen,lat:tot-sen,shr:tot>1?sen/tot:1,gal:Math.max(0,4.5*q*(a.W-b.W)/8.34),dg:a.gr-b.gr,split:a.T-b.T,target:PS.target(a.T,a.wb)}};
+/* the process on the chart: down for the water, left for the temperature, and the line straight from 1 to 2 */
+PS.C1="#c9661a";PS.C2="#1f8a55";
+PS.legs=(r,o={})=>({segs:[...(o.legs===0?[]:[{a:[r.a.T,r.a.W],b:[r.a.T,r.b.W],c:"var(--cold)",w:5},{a:[r.a.T,r.b.W],b:[r.b.T,r.b.W],c:"var(--hot)",w:5}]),{a:[r.a.T,r.a.W],b:[r.b.T,r.b.W],c:"var(--ink)",w:2.4,arrow:1,gap:10},...(o.segs||[])],marks:[{T:r.a.T,W:r.a.W,n:1,c:PS.C1},{T:r.b.T,W:r.b.W,n:2,c:PS.C2},...(o.marks||[])]});
+
 /* ============ Lesson: Reading a psychrometric chart (sea level) ============
- Measure the air in six places and find it on the chart by dragging a point. Uses psy_air.js, psy_chart.js, psy_art.js. */
+ Measure the air in six places and find it on the chart by dragging a point. Uses psy_air.js, psy_chart.js, psy_art.js and lesson/psy_run.js. */
 (()=>{
-const n=v=>Math.round(v).toLocaleString("en-US"),f1=v=>v.toFixed(1),say=HL.fill,none=()=>({});
-HL.M.air={init:none,look:none,spin:none};HL.DEF.air={};
-/* two pictures and the chart: side by side on a wide screen, stacked on a phone */
-const box=q=>q?{A:[0,0,222,116],B:[228,0,224,116],M:PC.map({y:122})}:{A:[0,0,196,190],B:[0,196,196,134],M:PC.map({x:204,h:330})};
-const page=o=>({vb:q=>q?"0 0 452 444":"0 0 656 330",draw:(p,m,L,q)=>`<g id="${p}A"></g><g id="${p}B"></g>${PC.back(box(q).M,{...(o.back||{}),id:p+"pc"})}`,
- set:(p,m,q)=>{const b=box(q);HL.fill(p+"A",o.A(m,b.A));HL.fill(p+"B",o.B(m,b.B));HL.fill(p+"pc",PC.over(b.M,o.over(m)))}});
-/* the state a Learn step needs, and nothing else */
-const L1=(scene,o)=>HL.on({...o,scene,m:st=>({kind:"air",S:{},V:{},F:{},...o.at(Object.fromEntries(Object.entries(st).map(([k,v])=>[k,+v])))})});
+const n=v=>Math.round(v).toLocaleString("en-US"),f1=v=>v.toFixed(1),say=HL.fill;
+const page=PS.page,L1=PS.step;
 const meter=(m,b)=>PV.meter(b,[f1(m.db),f1(m.wb)]);
 /* ---------- Learn ---------- */
 const FIND=["Dry bulb","Wet bulb","Your point","Humidity","Dew point","Water"],LIV=PA.fb(75,62.5);

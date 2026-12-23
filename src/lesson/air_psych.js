@@ -1,14 +1,8 @@
 /* ============ Lesson: Reading a psychrometric chart (sea level) ============
- Measure the air in six places and find it on the chart by dragging a point. Uses psy_air.js, psy_chart.js, psy_art.js. */
+ Measure the air in six places and find it on the chart by dragging a point. Uses psy_air.js, psy_chart.js, psy_art.js and lesson/psy_run.js. */
 (()=>{
-const n=v=>Math.round(v).toLocaleString("en-US"),f1=v=>v.toFixed(1),say=HL.fill,none=()=>({});
-HL.M.air={init:none,look:none,spin:none};HL.DEF.air={};
-/* two pictures and the chart: side by side on a wide screen, stacked on a phone */
-const box=q=>q?{A:[0,0,222,116],B:[228,0,224,116],M:PC.map({y:122})}:{A:[0,0,196,190],B:[0,196,196,134],M:PC.map({x:204,h:330})};
-const page=o=>({vb:q=>q?"0 0 452 444":"0 0 656 330",draw:(p,m,L,q)=>`<g id="${p}A"></g><g id="${p}B"></g>${PC.back(box(q).M,{...(o.back||{}),id:p+"pc"})}`,
- set:(p,m,q)=>{const b=box(q);HL.fill(p+"A",o.A(m,b.A));HL.fill(p+"B",o.B(m,b.B));HL.fill(p+"pc",PC.over(b.M,o.over(m)))}});
-/* the state a Learn step needs, and nothing else */
-const L1=(scene,o)=>HL.on({...o,scene,m:st=>({kind:"air",S:{},V:{},F:{},...o.at(Object.fromEntries(Object.entries(st).map(([k,v])=>[k,+v])))})});
+const n=v=>Math.round(v).toLocaleString("en-US"),f1=v=>v.toFixed(1),say=HL.fill;
+const page=PS.page,L1=PS.step;
 const meter=(m,b)=>PV.meter(b,[f1(m.db),f1(m.wb)]);
 /* ---------- Learn ---------- */
 const FIND=["Dry bulb","Wet bulb","Your point","Humidity","Dew point","Water"],LIV=PA.fb(75,62.5);

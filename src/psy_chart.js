@@ -28,9 +28,9 @@ PC.back=(M,o={})=>{const {x0,x1,y0,y1,a,b,g,X,Y}=M,n=PC.t;let s=`<rect x="${M.x+
  if(o.title)s+=n(x0,M.y+15,o.title,{a:"start",c:"var(--ink)",w:600});
  return s+`<g id="${o.id||"pcO"}" pointer-events="none"></g>`+(o.drag?`<rect data-pc="${o.drag}" data-m="${[x0,x1,y0,y1,a,b,g].join()}" x="${x0}" y="${y0-6}" width="${x1-x0}" height="${y1-y0+12}" fill="transparent" style="cursor:crosshair;touch-action:none"/>`:"")};
 /* everything that moves. p: a condition of air (PA.st) with its lines: show = any of "db gr dp wb h rh"; marks: [{T,W,n|t,c,a,dx,dy}] numbered or named points; segs: [{a,b,c,w,d,arrow}] in T,W; surf: [T, words] a surface temperature; note: words beside the point */
-PC.over=(M,o={})=>{const {x0,x1,y0,y1,X,Y}=M,cx=v=>Math.max(x0,Math.min(x1,v)),f=v=>v.toFixed(1).replace(/\.0$/,"");let s="";
+PC.over=(M,o={})=>{const {x0,x1,y0,y1,X,Y}=M,cx=v=>Math.max(x0,Math.min(x1,v)),cy=v=>Math.max(y0,Math.min(y1,v)),f=v=>v.toFixed(1).replace(/\.0$/,"");let s="";
  if(o.surf){const [T,w]=o.surf,x=cx(X(T)),yt=Y(Math.min(M.g/7000,PA.Ws(T)));s+=PC.ln([[x,y1],[x,yt]],"var(--cold)",3)+(w?PC.t(x-6,y1-8,w,{a:"end",c:"var(--ink)",w:600,h:1}):"")}
- (o.segs||[]).forEach(q=>{const A=[X(q.a[0]),Y(q.a[1])],B=[X(q.b[0]),Y(q.b[1])],L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<2)return;const u=[(B[0]-A[0])/L,(B[1]-A[1])/L],e=q.arrow?[B[0]-u[0]*(q.gap??9),B[1]-u[1]*(q.gap??9)]:B;s+=PC.ln([A,e],q.c,q.w||2.6,q.d);
+ (o.segs||[]).forEach(q=>{const A=[cx(X(q.a[0])),cy(Y(q.a[1]))],B=[cx(X(q.b[0])),cy(Y(q.b[1]))],L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<2)return;const u=[(B[0]-A[0])/L,(B[1]-A[1])/L],e=q.arrow?[B[0]-u[0]*(q.gap??9),B[1]-u[1]*(q.gap??9)]:B;s+=PC.ln([A,e],q.c,q.w||2.6,q.d);
   if(q.arrow&&L>14)s+=`<path d="M0 0L-11 -5.500V5.500Z" fill="${q.c}" transform="translate(${e[0].toFixed(1)} ${e[1].toFixed(1)}) rotate(${(Math.atan2(u[1],u[0])*180/Math.PI).toFixed(1)})"/>`});
  const p=o.p,sh=" "+(o.show||"")+" ",on=k=>sh.includes(" "+k+" ");
  if(p){const x=X(p.T),y=Y(p.W),xd=cx(X(p.dp)),D="6 4";let a="",b="";
