@@ -8,6 +8,7 @@ CBA.defs=()=>`<defs>
  <linearGradient id="rfCwhite" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dee1"/></linearGradient>
  <linearGradient id="rfCcast" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2e7ea"/><stop offset=".55" stop-color="#b9c2c7"/><stop offset="1" stop-color="#8b969c"/></linearGradient>
  <linearGradient id="rfCyel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffcf4d"/><stop offset="1" stop-color="#d9930f"/></linearGradient>
+ <linearGradient id="rfCorg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f59355"/><stop offset=".6" stop-color="#e3692c"/><stop offset="1" stop-color="#b94a17"/></linearGradient>
  <linearGradient id="rfCglass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a565d"/><stop offset="1" stop-color="#1d2326"/></linearGradient>
  <linearGradient id="rfClp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4e8ea"/><stop offset="1" stop-color="#9aa4aa"/></linearGradient>
  <linearGradient id="rfCgfl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2a5fd6"/><stop offset=".6" stop-color="#58a6ff"/><stop offset="1" stop-color="#bfe3ff" stop-opacity=".5"/></linearGradient>
