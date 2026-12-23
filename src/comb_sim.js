@@ -93,9 +93,11 @@ CBM.burn={
   tf:0,tw:0,bl:false,blT:0,ts:70,tsw:70,Tc:Math.min(75,(V.out+70)/2),roll:false,rollT:0,bv:false,bvT:0,sootT:0,hoodSp:0,whSp:0,gapSp:0,vit:0,room:0,dose:0,alarm:false,spT:0,D:1,said:{},mpNow:3.5,cells:[],caz:0,dr:0,fl:"off",look:"off",o2:20.9,co:0,coaf:0,o2w:20.9,cow:0,cfh:0,cfhw:0,input:0,r:1,lam:1.67}},
  hood:F=>F.bigHood?CBM.FAN.big:CBM.FAN.k,
  cfm50:(F,V)=>F.tight?Math.min(V.tight,900):V.tight,
+ /* what a set of fans blows out, and the make-up air that starts with them: never more than they need, and none when they rest */
+ exh(F,k){return (k.k?this.hood(F):0)+(k.b?CBM.FAN.b:0)+(k.d?CBM.FAN.d:0)},mk(F,V,k){return Math.min(V.mua,this.exh(F,k))},
  /* fan pressure in the basement for a set of fans; the last answer is kept because every step asks for it */
  fans(S,F,V,o={}){const k=o.fans||S.fans,bl=o.bl??S.bl,door=o.door||S.door,win=o.win??S.win,key=[k.k,k.b,k.d,F.bigHood,bl&&F.ret,door,win,this.cfm50(F,V),V.mua].join();if(S._z&&S._z.key===key)return S._z.v;
-  const ret=bl&&F.ret?CBM.FAN.r:0,v=CBM.zones({cfm50:this.cfm50(F,V),up:(k.k?this.hood(F):0)+(k.b?CBM.FAN.b:0)-ret,down:(k.d?CBM.FAN.d:0)+ret,mua:V.mua,win,open:door==="open"});S._z={key,v};return v},
+  const ret=bl&&F.ret?CBM.FAN.r:0,v=CBM.zones({cfm50:this.cfm50(F,V),up:(k.k?this.hood(F):0)+(k.b?CBM.FAN.b:0)-ret,down:(k.d?CBM.FAN.d:0)+ret,mua:this.mk(F,V,k),win,open:door==="open"});S._z={key,v};return v},
  /* warm air rising through the house pulls the basement a little below outdoors in winter */
  base:V=>-.02*Math.max(0,70-V.out),
  /* basement against outdoors, Pa. o: ask "what if" with other fans, door or blower */
@@ -144,7 +146,7 @@ CBM.burn={
   /* the spill switch on the furnace's draft hood opens after flue gas has washed over it for a few minutes */
   if(on&&S.hoodSp>.4){S.bvT+=dt;if(S.bvT>150){if(!F.bvssJump){S.bv=true;ev("Hot flue gas has been spilling on the switch at the draft hood. It opened and shut the furnace burners off. It has to be reset by hand.","b",1)}else if(!said.bvj){said.bvj=1;ev("Flue gas has washed over the spill switch for minutes and the burners keep firing. The switch is jumpered.","b")}}}else S.bvT=Math.max(0,S.bvT-dt);
   /* CO in the basement air: about 6,400 cubic feet */
-  const exh=(S.fans.k?this.hood(F):0)+(S.fans.b?CBM.FAN.b:0)+(S.fans.d?CBM.FAN.d:0),src=Math.max(S.hoodSp,S.gapSp)*nf*S.co+S.whSp*nw*S.cow+(crack?.11*cfh*fu.air*S.cells[2].co:0),ach=.45*6400+20*exh+60*V.mua+(S.win?6400:0);
+  const exh=this.exh(F,S.fans),src=Math.max(S.hoodSp,S.gapSp)*nf*S.co+S.whSp*nw*S.cow+(crack?.11*cfh*fu.air*S.cells[2].co:0),ach=.45*6400+20*exh+60*this.mk(F,V,S.fans)+(S.win?6400:0);
   S.room=Math.max(0,S.room+(src-S.room*ach)/6400*dt/3600);S.pk=Math.max(S.pk||0,S.room);
   S.dose=Math.max(0,S.dose+dt/60*(S.room>=400?1/9.5:S.room>=150?1/30:S.room>=70?1/150:-1/30));
   if(!S.alarm&&S.dose>=1){S.alarm=true;ev(`The CO alarm sounds: ${Math.round(S.room)} ppm. Everybody out, then shut the gas off from outside.`,"b",1)}if(S.alarm&&S.room<30){S.alarm=false;S.dose=0}

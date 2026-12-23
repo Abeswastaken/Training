@@ -1,7 +1,7 @@
 /* ============ Lesson: Draft and vent categories ============
  The trainer's basement with a draft gauge on the vent and a look at the top of the chimney, plus three drawings of its own: the two columns of air, the draft hood close up, and the four categories. Uses lesson/comb_run.js. */
 (()=>{
-const B=CBM.burn,T=HL.txt,N=HL.num,f0=CL.f0,cl=HA.cl,inw=pa=>pa/CBM.PA,sgn=(v,d=3)=>Math.abs(v)<.5*Math.pow(10,-d)?(0).toFixed(d):(v<0?"−":"+")+Math.abs(v).toFixed(d);
+const B=CBM.burn,T=HL.txt,N=HL.num,f0=CL.f0,cl=HA.cl,inw=pa=>pa/CBM.PA,sgn=(v,d=3)=>CL.sgn(v,d);
 /* ---------- the basement, x 58 to 522 and y 170 to 478 of the trainer's drawing ---------- */
 const Z=452/464,OX=x=>(x-58)*Z,OY=y=>(y-170)*Z;
 const TWIGS=[[-15,-2,14,-5],[-12,-6,16,-1],[-16,-8,8,2],[-6,-10,15,-6],[-14,1,12,-9],[-4,2,17,-4],[-10,-11,4,3]];
@@ -11,7 +11,7 @@ const TOP=(k,p)=>`<g transform="translate(340 130)"><clipPath id="${p}ctc"><circ
 const GX=v=>28+(cl(v,-.06,.03)+.06)*2300,GAUGE=k=>`<rect x="2" y="305" width="448" height="86" rx="9" fill="#2a3034" stroke="#12161a"/><rect x="2" y="305" width="448" height="8" rx="4" fill="#59636a" opacity=".5"/><rect x="12" y="314" width="240" height="68" rx="6" fill="#fbfaf4" stroke="#12161a"/><rect x="${GX(-.04)}" y="342" width="${GX(-.02)-GX(-.04)}" height="9" fill="#57b26a"/><rect x="${GX(0)}" y="342" width="${GX(.03)-GX(0)}" height="9" fill="#e0816f"/><path d="M${GX(-.06)} 351H${GX(.03)}" stroke="#12161a" stroke-width="1.4"/>${[...Array(19)].map((_,i)=>{const v=-.06+i*.005,b=i%4===0;return `<path d="M${GX(v).toFixed(1)} 351v${b?-11:-6}" stroke="#12161a" stroke-width="${b?1.6:.9}"/>`}).join("")}${[-.06,-.04,-.02,0,.02].map(v=>N(GX(v),365,v===0?"0":(v<0?"−":"+")+Math.abs(v).toFixed(2).slice(1),{a:"middle",s:11.5})).join("")}${T(GX(-.03),377,"Pulls",{a:"middle",h:0,s:11.5,c:"#1f6d2b"})}${T(GX(.015),377,"Pushes",{a:"middle",h:0,s:11.5,c:"#a3150c"})}<g ${k.a("ndl")}><path d="M0 318L3 326V356H-3V326Z" fill="#c22f1c" stroke="#7a1208" stroke-width=".7"/></g>
  <rect x="262" y="314" width="178" height="30" rx="4" fill="url(#rfHlcd)" stroke="#12161a"/>${N(372,335,k.t("drT"),{a:"end",s:19,id:k.a("drT"),c:"#10200c"})}${T(379,328,"In.",{h:0,s:10.5,c:"#2b3a22"})}${T(379,339,"w.c.",{h:0,s:10.5,c:"#2b3a22"})}${N(372,361,k.t("paT"),{a:"end",s:14,c:"#dfe6ea",id:k.a("paT")})}${N(379,361,"Pa",{s:14,c:"#dfe6ea"})}<text x="262" y="379" ${k.a("smT")} style="font:600 13.5px var(--display),sans-serif;letter-spacing:.04em;text-transform:uppercase">${k.t("smT")}</text>`;
 HL.DEF.flue=B.V0;
-HL.M.flue={...HL.M.burn,init:V=>Object.assign(B.init(V),{fire:false,smoke:1,go:0}),step(S,F,V,dt,ev){B.step(S,F,V,dt,ev);S.go=S.on||S.wh?S.go+dt:0},
+HL.M.flue={...CL.lit,
  look(S,F,V,ms,o){const L=CBA.look.burn(S,F,V,{now:S.dash||0,real:o.lightF}),fired=S.on||S.wh,out=S.spill>.05||S.back&&!fired;L.probe={display:"none"};
   Object.assign(L,{ctSky:{fill:V.out<=34?"#d7e3ec":"#a9d6f3"},ctP:{opacity:fired&&!S.back&&!F.ventBlock&&S.D+.2>S.spill?(V.out<45?.85:.45):0},ctN:{display:HA.onoff(F.ventPartial||F.ventBlock),transform:F.ventBlock?"translate(0 2) scale(1.12 1.25)":""},ctW:{display:HA.onoff(F.coldChim)},
    ndl:{transform:`translate(${GX(inw(S.dr)).toFixed(1)} 0)`},drT:{$:sgn(inw(S.dr))},paT:{$:sgn(S.dr,1)},smT:{$:!fired?S.back?"Cold air comes down":"Nothing burns":out?"Flue gas comes out":"Smoke goes in",fill:out?"#ff9b86":"#9fe0ab"}});return L}};
