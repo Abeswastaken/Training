@@ -1,6 +1,6 @@
 
 /* ============ SHARED REALISTIC PART CARDS (340x250), used on every trainer with the same part key ============ */
-const RT=(x,y,t,a="start",c="#2a3135")=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="${c}">${t}</text>`;
+const RT=(x,y,t,a="start",c="#2a3135")=>`<text class="cLb" x="${x}" y="${y}" text-anchor="${a}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="${c}"${c==="#2a3135"?' stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round"':""}>${t}</text>`;
 /* finned coil face: aluminum fins over copper tube rows */
 const rFins=(x,y,w,h,pitch=3)=>{let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#r_alF)"/>`;for(let i=x+1;i<x+w;i+=pitch)s+=`<line x1="${i}" y1="${y}" x2="${i}" y2="${y+h}" stroke="#7d868c" stroke-width=".6" opacity=".7"/>`;for(let j=y+8;j<y+h;j+=14)s+=`<line x1="${x}" y1="${j}" x2="${x+w}" y2="${j}" stroke="#b8693a" stroke-width="1.3" opacity=".45"/>`;return s+`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#rGlass)" opacity=".25"/>`};
 /* wire with insulation color */

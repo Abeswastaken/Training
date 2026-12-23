@@ -1,4 +1,4 @@
-/* ---- framework extras, shared by every trainer (inline.py puts this in app.js, boiler/patch.py in the boiler page) ----
+/* ---- framework extras, shared by every trainer (inline.py puts this in app.js) ----
    status line: sim.status(S) says in one line what the equipment is doing and why.
    compare box: the same sim run twice at the same weather, once healthy and once as it is set now, side by side.
      sim.cmp={t:seconds to run, pick:S=>true while the reading is worth taking (or a number under 1: second best, the highest wins), keep:[S keys that are a choice, not a condition], start(twin,sim):extra start state}
@@ -53,12 +53,20 @@ function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e
 function fwParts(){fwLegend();const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;g.setAttribute("role","button");g.setAttribute("aria-label",p.n);
   if(!g.querySelector(":scope>title")){const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=p.n;g.prepend(t)}})}
 const fwClk=s=>{s=Math.max(0,Math.ceil(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
-/* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find,1 if always worth doing]], sim.prove={fault:[ids that prove it]} */
-function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;const r=k[2](sim.S,sim.F,sim.V,sim);delete sim.chk[id];sim.chk[id]=[k[1],r];
-  if(sim.call&&!sim.call.done)sim.call.did[id]=1;log(sim,`${k[1]}: ${r}`);syncFaults();const b=document.querySelector(`[data-chk="${id}"]`);if(b)b.focus({preventScroll:true})}
+/* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find ([text,0] when it can't tell you anything in this state),1 if always worth doing]], sim.prove={fault:[ids that prove it]} */
+function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;let r=k[2](sim.S,sim.F,sim.V,sim),tells=true;if(Array.isArray(r)){r=r[0];tells=false}delete sim.chk[id];sim.chk[id]=[k[1],r];
+  if(tells&&sim.call&&!sim.call.done)sim.call.did[id]=1;log(sim,`${k[1]}: ${r}`);syncFaults();const b=document.querySelector(`[data-chk="${id}"]`);if(b)b.focus({preventScroll:true})}
+/* the switches as buttons and pick lists. Those with g:"heading" are sorted under small headings */
+function fwSwitches(list,sm){const g=[];list.forEach(([w,i])=>{let e=g.find(x=>x[0]===(w.g||""));if(!e)g.push(e=[w.g||"",[]]);
+  e[1].push(w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${(typeof w.opts==="function"?w.opts():w.opts).map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn${sm?" sm":""}" data-sw="${i}"></button>`)});
+  return g.map(([n,b])=>`${n?`<h4 class="swG">${n}</h4>`:""}<div class="btns${sm?" chkB":""}">${b.join("")}</div>`).join("")}
 /* switches and buttons marked q sit in the ticket too, so nobody has to leave the call to work the equipment */
-function fwQuick(sim){const s=sim.switches.map((w,i)=>[w,i]).filter(([w])=>w.q);if(!s.length)return "";
-  return `<h4>Switches</h4><div class="btns chkB">${s.map(([w,i])=>w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${w.opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn sm" data-sw="${i}"></button>`).join("")}${sim.actions.filter(a=>a.q).map(a=>`<button class="btn sm" data-act="${a.id}"${a.show(sim.S)?"":" hidden"}>${a.l}</button>`).join("")}</div>`}
+/* a fault counts as proved when one of its checks is done; an entry that is a list of checks needs all of them */
+const fwProved=(sim,k,did)=>((sim.prove||{})[k]||[]).some(x=>Array.isArray(x)?x.every(y=>did[y]):did[x]);
+/* switches and sliders with show:(S)=>… are left out while that says no */
+const fwShown=sim=>sim.switches.map((w,i)=>[w,i]).filter(([w])=>!w.show||w.show(sim.S));
+function fwQuick(sim){const s=fwShown(sim).filter(([w])=>w.q);if(!s.length)return "";const acts=sim.actions.filter(a=>a.q);
+  return `<h4>Switches</h4>${fwSwitches(s,1)}${acts.length?`<div class="btns chkB">${acts.map(a=>`<button class="btn sm" data-act="${a.id}"${a.show(sim.S)?"":" hidden"}>${a.l}</button>`).join("")}</div>`:""}`}
 function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse(),here=c=>!(sim.noChk&&sim.noChk(c[0]));
   const own=sim.checks.filter(c=>c[3]===2&&here(c)),did=sim.call&&!sim.call.done?sim.call.did:sim.did||{};
   return `<div class="btns chkB">${sim.checks.filter(c=>c[3]!==2&&here(c)).map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${own.length?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${own.map(([k,l])=>`<li class="${did[k]?"ok":""}">${l}${did[k]?`<b> ${did[k]===1?"done":did[k]}</b>`:""}</li>`).join("")}</ul>`:""}${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
