@@ -48,7 +48,7 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
  /* a running panel only reacts as time passes: let half a minute of its own time go by first */
  const txt=()=>p.evaluate(()=>{const s=__ls.L.see,r=s&&s.run;if(r&&r.api){const v=Math.max(...r.speeds.map(x=>x[1]));for(let i=0;i<60;i++)r.step(r.api.S,.05*v);r.api.upd()}return (document.getElementById('seeReads')||document.getElementById('lsSee')).innerText});
  const all=()=>p.evaluate(()=>document.getElementById('lsSee').innerText+((document.getElementById('seeSvg')||{}).innerHTML||''));
- const sl=await p.$$('#lsSee input[type=range]');let moved=sl.length===0;
+ const sl=await p.$$('#lsSee input[type=range]');let moved=sl.length===0;await p.evaluate(()=>{const r=__ls.L.see&&__ls.L.see.run;if(r&&r.prep){r.prep(r.api.S);r.api.upd()}});
  for(const s of sl)for(const end of ['max','min']){const before=await txt();await s.evaluate((e,k)=>{e.value=e[k];e.dispatchEvent(new Event('input',{bubbles:true}))},end);if(before!==await txt())moved=true;ok(!BAD.test(await all()),`${f} See it slider at ${end}: NaN`)}
  ok(moved,`${f} See it sliders change nothing`);
  for(const s of await p.$$('#lsSee [data-sev]')){await s.click();ok(!BAD.test(await all()),`${f} See it choice: NaN`)}
@@ -87,7 +87,11 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
   else if(t.live){const {ans,prove,fix}=t.live,pick=async v=>{await p.selectOption(sel+' .casePick',v);await press(await p.$(sel+' .caseCheck'));return p.evaluate(s=>document.querySelector(s+' .caseRes').innerText,sel)},wrong=await p.$$eval(sel+' .casePick option',(o,a)=>o.map(x=>x.value).filter(v=>v&&v!==a),ans);
    await pick(wrong[0]);ok(!(await isOk(t.i)),`${nm}: a wrong cause is accepted`);ok(/nothing you've checked proves it/.test(await pick(ans)),`${nm}: accepted without its proof`);
    const all=await p.$$eval(sel+' [data-run^="k_"]',b=>b.map(x=>x.dataset.run.slice(2)));for(const k of all.filter(k=>!prove.includes(k)))await press(await p.$(`${sel} [data-run="k_${k}"]`));
-   ok(/nothing you've checked proves it/.test(await pick(ans)),`${nm}: accepted on checks that don't prove it`);for(const k of prove){ok(all.includes(k),`${nm}: no check ${k}`);await press(await p.$(`${sel} [data-run="k_${k}"]`))}
+   ok(/nothing you've checked proves it/.test(await pick(ans)),`${nm}: accepted on checks that don't prove it`);for(const k of prove){const m=t.live.meas&&t.live.meas[k];if(!m){ok(all.includes(k),`${nm}: no check ${k}`);await press(await p.$(`${sel} [data-run="k_${k}"]`));continue}
+    /* a measurement with tools in the drawing: put them away, press each spot, let the reading settle */
+    const sp=await p.$$(sel+' [data-spd]');await press(sp[sp.length-1]);await press(await p.$(sel+' [data-run="away"]'));
+    for(const x of m){if(x.includes(':')){const at=await p.evaluate(([s,x])=>{const e=document.querySelector(`${s} svg [data-p="${x}"]`);if(!e)return null;e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]},[sel,x]);ok(!!at,`${nm}: nothing to tap at ${x}`);if(at){await p.mouse.move(...at);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up()}}else await press(await p.$(`${sel} [data-run="${x}"]`));await p.waitForTimeout(700)}
+    const has=()=>p.evaluate(([i,k])=>!!__ls.L.tasks[i].at().did[k],[t.i,k]);for(let n=0;n<120&&!(await has());n++)await p.waitForTimeout(120);ok(await has(),`${nm}: measuring ${k} gives no result`)}
    const why=await pick(ans);ok(/^Right/.test(why),`${nm}: not solved by its answer: ${why.slice(0,100)}`);
    if(fix>=0){const n=(await p.$$(sel+' [data-fx]')).length;await press(await p.$(`${sel} [data-fx="${(fix+1)%n}"]`));ok(!(await isOk(t.i)),`${nm}: a wrong repair is accepted`);await press(await p.$(`${sel} [data-fx="${fix}"]`))}
    ok(await isOk(t.i),`${nm}: the right cause and repair don't finish it`);if(await isOk(t.i))solved++;ok(!BAD.test(await p.evaluate(s=>document.querySelector(s).innerText,sel)),`${nm} NaN`)}

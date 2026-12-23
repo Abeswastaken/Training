@@ -1795,6 +1795,8 @@ AFM.house={
 
  /* let hours go by quickly, then stop while the equipment runs steadily: what a tech finds on arrival */
  settle(S,F,V,hours=6){if(S.mode==="heat")S.W=AFM.air.W(70,.3);for(let i=0;i<hours*720;i++)this.sub(S,F,V,5,()=>{});for(let i=0;i<2000&&S.mode!=="off"&&!(S.comp&&S.runT>600||S.fire&&S.heatT>150)&&S.limN<3;i++)this.sub(S,F,V,5,()=>{});S.t=0;S.limN=0;S.said={};return S},
+ /* let a house that was comfortable run for some hours */
+ live(S,F,V,h){const heat=S.mode==="heat",t=V.set+(heat?-.5:.8);S.T=S.T.map(()=>t);S.W=AFM.air.W(t,heat?.3:.48);S.hall=t;S.call=S.comp=S.fire=S.lim=false;S.ice=0;return this.settle(S,F,V,h)},
  step(S,F,V,dt,ev=()=>{}){const m=dt>=2?2:.5;let r=dt;while(r>1e-9){const h=Math.min(m,r);this.sub(S,F,V,h,ev);r-=h}},
  sub(S,F,V,dt,ev){S.t+=dt;const A=AFM.air,R=AFM.ROOM,Ta=this.attic(V),Wo=this.wOut(V),said=S.said,f0=x=>Math.round(x).toLocaleString("en-US");
   /* the thermostat hangs in the hall: it feels the living room and kitchen, and the bedrooms only while their doors are open */
@@ -1850,6 +1852,37 @@ AFM.house={
  PORT:[["open","open to the room"],["p1","P1: return duct, before the filter"],["p2","P2: between filter and blower"],["p3","P3: between furnace and coil"],["p4","P4: after the coil"],["d1","under Bedroom 1's door"],["d2","under Bedroom 2's door"],["out","outdoors"]],
  HOOD:[["","in its case"],["r0","living room register"],["r1","kitchen register"],["r2","Bedroom 1 register"],["r3","Bedroom 2 register"],["ret","return grille"]],
  SPOT:[["","in its case"],["grl","air at the return grille"],["ret","return duct, at the furnace"],["sup","supply air, after the coil"],["r0","living room register"],["r1","kitchen register"],["r2","Bedroom 1 register"],["r3","Bedroom 2 register"],["hall","hall, by the thermostat"],["b1","in Bedroom 1"],["b2","in Bedroom 2"],["attic","attic"]],
+ /* ---- a person with the tools. say(text) gets a line for the log ---- */
+ put(S,w,a,say=()=>{}){if(S[w]===a)return;S[w]=a;S.mvT=S.t;const at=(l,x)=>l.find(y=>y[0]===x)[1];
+  say(w==="red"||w==="blue"?`${w==="red"?"Red hose (+)":"Blue hose (\u2212)"}: ${at(this.PORT,a)}.`:w==="hood"?a?`Flow hood on the ${at(this.HOOD,a)}.`:"Flow hood put away.":`Thermo-hygrometer ${w==="pa"?1:2}: ${at(this.SPOT,a)}.`)},
+ /* a tap on the drawing: tool:x picks a tool ("card" when it was picked already), jack:x picks up a hose, m: h: t: say where the hose, the hood or a probe goes, door: and damp: turn something in the house */
+ tap(S,V,id,say=()=>{}){const [k,a]=id.split(":"),put=(w,x)=>this.put(S,w,x,say);
+  if(k==="tool"){if(S.tool===a)return "card";S.tool=a}
+  else if(k==="jack"){S.tool="mano";if(S.hand===a&&S[a]!=="open")put(a,"open");S.hand=a}
+  else if(k==="m"){const c=S.red===a?"red":S.blue===a?"blue":"";if(c){S.hand=c;put(c,"open")}else{put(S.hand,a);const o=S.hand==="red"?"blue":"red";if(S[o]==="open")S.hand=o}}
+  else if(k==="h")put("hood",S.hood===a?"":a);
+  else if(k==="t"){const c=S.pa===a?"pa":S.pb===a?"pb":"";if(c){S.hp=c;put(c,"")}else{put(S.hp,a);S.hp=S.hp==="pa"?"pb":"pa"}}
+  else if(k==="door"){S.door[+a]=S.door[+a]?0:1;say(`Bedroom ${+a+1}'s door is ${S.door[+a]?"open":"shut"}.`)}
+  else if(k==="damp"){const v=V["d"+a],n=v>=70?0:Math.floor(v/10+1)*10,r=AFM.ROOM[+a][0].toLowerCase().replace("bedroom","Bedroom");V["d"+a]=n;say(`${r[0].toUpperCase()+r.slice(1)} damper: ${n?`${n}\u00b0 closed`:"wide open"}.`)}
+  return ""},
+ /* the air side as it is set now. A reading that was taken at another setting is out of date */
+ mkey(S,F,V){if(S.blow)S.sk=this.speed(S,F,V)||String(Math.round(this.target(S,F,V)));return [S.sk,S.motor,S.deep,S.door.join(""),V.d0,V.d1,V.d2,V.d3,V.ret,V.merv,Math.round(S.ice*6),Object.keys(F).filter(k=>F[k]).sort().join()].join("|")},
+ /* S.m = {D: between two ports, P: port against the room, H: hood, A: probes} fills itself with whatever the tools read, once they have been in place for a moment and the air has settled.
+  did(test, text) is told about every test that is complete at the present settings */
+ measure(S,F,V,did=()=>{}){const m=S.m||(S.m={});if(S.t-(S.mvT||0)<2||!S.blow||S.runT<20||S.sol&&Math.abs(S.q-S.sol.q)>.008*S.sol.q)return;const k=this.mkey(S,F,V),pt=x=>/^p\d$/.test(x),r=S.red,b=S.blue,v=this.mano(S),D=m.D||(m.D={}),P=m.P||(m.P={}),W=m.H||(m.H={}),A=m.A||(m.A={});
+  if(pt(r)&&pt(b)&&r!==b)D[r+b]={v,k};else if(b==="open"&&r!=="open")P[r]={v,k};else if(r==="open"&&b!=="open")P[b]={v:-v,k};
+  if(S.hood)W[S.hood]={v:this.hood(S),k};
+  /* a probe's reading counts while the equipment runs steadily: c cooling, h heating, f only the fan */
+  const on=S.comp&&S.runT>240?"c":S.fire&&S.heatT>150?"h":S.fan==="on"&&!S.comp&&!S.fire?"f":"";if(on)["pa","pb"].forEach(q=>{const x=S[q];if(x){const [t,w]=this.spot(S,V,x);A[x]={t,w,k:k+S.mode,on}}});
+  const t=this.tests(S,F,V);for(const id in t)did(id,this.TEST[id][1](t[id]))},
+ /* the tests a tech does with the tools: name, and the result in words */
+ TEST:(()=>{const wc=x=>`${Math.abs(x).toFixed(2)} in. w.c.`;return {tesp:["P2 to P3, external static",wc],fd:["P1 to P2, across the filter",wc],cd:["P3 to P4, across the coil",wc],rd:["P1, return duct against the room",wc],sd:["P4, supply ducts against the room",wc],dr:["Under the shut door, against the hall",x=>`${Math.abs(x*AFM.PA).toFixed(1)} Pa`],
+  hood:["Flow hood, all four registers",x=>`${Math.round(x).toLocaleString("en-US")} CFM together`],hr:["Flow hood on the return grille",x=>`${Math.round(x).toLocaleString("en-US")} CFM`],grt:["Return air, from the grille to the furnace",x=>`${Math.abs(x).toFixed(1)}\u00b0F apart`],split:["Temperature split, return to supply",x=>`${Math.abs(x).toFixed(1)}\u00b0F`]}})(),
+ /* what has been measured at the present settings: {test: number} */
+ tests(S,F,V){const m=S.m||{},k=this.mkey(S,F,V),{D={},P={},H={},A={}}=m,ok=x=>x&&x.k===k,r={},set=(i,x)=>{if(x!=null)r[i]=x},g=(x,y)=>ok(D[x+y])?D[x+y].v:ok(D[y+x])?-D[y+x].v:ok(P[x])&&ok(P[y])?P[x].v-P[y].v:null,o=x=>ok(P[x])?P[x].v:null;
+  set("tesp",g("p3","p2"));set("fd",g("p1","p2"));set("cd",g("p3","p4"));set("rd",o("p1"));set("sd",o("p4"));[0,1].forEach(i=>{if(!S.door[i])set("dr",o("d"+(i+1)))});
+  const h=[0,1,2,3].map(i=>H["r"+i]);if(h.every(ok))set("hood",h.reduce((a,x)=>a+x.v,0));if(ok(H.ret))set("hr",H.ret.v);
+  const kt=k+S.mode,both=(x,y)=>A[x]&&A[y]&&A[x].k===kt&&A[y].k===kt?A[y].t-A[x].t:null;set("grt",both("grl","ret"));if(A.sup&&A.sup.on!=="f")set("split",both("ret","sup"));return r},
  /* pressure at a hose end, in. w.c. against the air where the manometer lies */
  p(S,k){return k==="p1"?S.P[0]:k==="p2"?S.P[1]:k==="p3"?S.P[2]:k==="p4"?S.P[3]:k==="d1"?S.dz[0]/AFM.PA:k==="d2"?S.dz[1]/AFM.PA:k==="out"?-S.ph/AFM.PA:0},
  mano(S){return this.p(S,S.red)-this.p(S,S.blue)},
@@ -1931,11 +1964,13 @@ AFA.LANE={
  lks:[[[318,100],[312,76]],12,.8],lkt:[[[566,97],[572,76]],12,.8],
  lkr:[[[610,82],[610,58]],12,.7],dis:[[[180,146],[164,150],[142,146]],15,.8],
  u3:[[[118,360],[118,366],[140,366]],14,.6]};
-Object.values(AFA.LANE).forEach(l=>{const p=l[0];let s=0;l.d=[0];for(let i=1;i<p.length;i++){s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);l.d.push(s)}l.len=s;l.n=Math.max(1,Math.round(s/l[1]))});
+AFA.mk=l=>{const p=l[0];let s=0;l.d=[0];for(let i=1;i<p.length;i++){s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);l.d.push(s)}l.len=s;l.n=Math.max(1,Math.round(s/l[1]));return l};
+Object.values(AFA.LANE).forEach(AFA.mk);
 AFA.pt=(l,d)=>{const p=l[0];let i=1;while(i<p.length-1&&d>l.d[i])i++;const a=p[i-1],b=p[i],f=(d-l.d[i-1])/(l.d[i]-l.d[i-1]);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,Math.atan2(b[1]-a[1],b[0]-a[0])*57.296]};
-AFA.lanes=(p,ids=Object.keys(AFA.LANE))=>`<g pointer-events="none">${ids.map(id=>{const l=AFA.LANE[id];return `<g id="${p}L_${id}" display="none">${[...Array(l.n)].map((_,i)=>{const q=AFA.pt(l,(i+.5)*l.len/l.n);return `<path transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) rotate(${q[2].toFixed(0)}) scale(${l[2]})" d="M-9 -2.600H1V-6.500L9.500 0L1 6.500V2.600H-9Z"/>`}).join("")}</g>`}).join("")}</g>`;
+/* set: another list of lanes, each put through AFA.mk */
+AFA.lanes=(p,set=AFA.LANE)=>`<g pointer-events="none">${Object.keys(set).map(id=>{const l=set[id];return `<g id="${p}L_${id}" display="none">${[...Array(l.n)].map((_,i)=>{const q=AFA.pt(l,(i+.5)*l.len/l.n);return `<path transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) rotate(${q[2].toFixed(0)}) scale(${l[2]})" d="M-9 -2.600H1V-6.500L9.500 0L1 6.500V2.600H-9Z"/>`}).join("")}</g>`}).join("")}</g>`;
 /* list: {id:[feet a minute, color] or 0}. off keeps each lane's travel between calls */
-AFA.move=(p,list,dt,off)=>{for(const id in list){const g=document.getElementById(p+"L_"+id);if(!g)continue;const v=list[id],l=AFA.LANE[id],on=v&&v[0]>12;if((g.getAttribute("display")!=="none")!==!!on)g.setAttribute("display",on?"inline":"none");if(!on)continue;
+AFA.move=(p,list,dt,off,set=AFA.LANE)=>{for(const id in list){const g=document.getElementById(p+"L_"+id);if(!g)continue;const v=list[id],l=set[id],on=v&&v[0]>12;if((g.getAttribute("display")!=="none")!==!!on)g.setAttribute("display",on?"inline":"none");if(!on)continue;
   if(g.getAttribute("fill")!==v[1])g.setAttribute("fill",v[1]);const st=l.len/l.n;off[id]=((off[id]||0)+dt*Math.min(150,10+v[0]/10))%st;if(!dt)continue;
   for(let i=0,e=g.firstElementChild;e;i++,e=e.nextElementSibling){const d=i*st+off[id],q=AFA.pt(l,d),o=Math.min(1,d/9,(l.len-d)/9);e.setAttribute("transform",`translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) rotate(${q[2].toFixed(0)}) scale(${(l[2]*(.35+.65*Math.max(0,o))).toFixed(2)})`)}}};
 
@@ -2032,12 +2067,13 @@ AFA.tools=k=>`<g pointer-events="none"><path ${k.a("hsB")} fill="none" stroke="#
  ${["A","B"].map(q=>`<g ${k.a("pr"+q)} pointer-events="none"><path d="M0 0L16 -10" stroke="#dfe5e8" stroke-width="2.600"/><rect x="13" y="-17" width="21" height="8" rx="3.500" transform="rotate(-32 13 -10)" fill="${q==="A"?"#ef8a2c":"#2fa86a"}" stroke="#20272b" stroke-width=".8"/><circle r="3" fill="#fff" stroke="#20272b"/></g>`).join("")}`;
 
 /* ---------------- instruments on the bench below the house ---------------- */
-AFA.kit=(p,L)=>{const k=HA.pen(p,L),box=(x,w,go,part,fill,st)=>`<rect x="${x+2}" y="393" width="${w}" height="74" rx="8" fill="#000" opacity=".22"/><rect class="hl" x="${x}" y="389" width="${w}" height="74" rx="8" fill="${fill}" stroke="${st}"/>`;
+/* only: the instruments that are there, all three without it */
+AFA.kit=(p,L,only=["mano","hood","temp"])=>{const k=HA.pen(p,L),box=(x,w,go,part,fill,st)=>`<rect x="${x+2}" y="393" width="${w}" height="74" rx="8" fill="#000" opacity=".22"/><rect class="hl" x="${x}" y="389" width="${w}" height="74" rx="8" fill="${fill}" stroke="${st}"/>`;
  let s=`<rect x="0" y="383" width="800" height="87" fill="#59646b"/><path d="M0 383.500H800" stroke="#39434a"/>`;
  /* flow hood readout */
- s+=`<g class="part" data-p="hood" data-go="tool:hood" tabindex="0">${box(6,134,"","","url(#zPlasticDk)","#0b0d0e")}${HA.l(73,403,"FLOW HOOD",{a:"middle",s:12,c:"#eef2f4"})}<rect x="13" y="409" width="120" height="47" rx="3" fill="url(#rfHlcd)"/>${HA.v(20,423,k.a("kH1"),k.t("kH1"),{s:11.5,c:"#24331f"})}<text x="126" y="448" ${k.a("kH2")} style="font:600 18.500px var(--mono),monospace;text-anchor:end;fill:#14210f">${k.t("kH2")}</text></g>`;
+ if(only.includes("hood"))s+=`<g class="part" data-p="hood" data-go="tool:hood" tabindex="0">${box(6,134,"","","url(#zPlasticDk)","#0b0d0e")}${HA.l(73,403,"FLOW HOOD",{a:"middle",s:12,c:"#eef2f4"})}<rect x="13" y="409" width="120" height="47" rx="3" fill="url(#rfHlcd)"/>${HA.v(20,423,k.a("kH1"),k.t("kH1"),{s:11.5,c:"#24331f"})}<text x="126" y="448" ${k.a("kH2")} style="font:600 18.500px var(--mono),monospace;text-anchor:end;fill:#14210f">${k.t("kH2")}</text></g>`;
  /* two thermo-hygrometers */
- s+=`<g class="part" data-p="thermo" data-go="tool:temp" tabindex="0">${box(148,348,"","","url(#zPlasticDk)","#0b0d0e")}${HA.l(161,403,"TWO THERMO-HYGROMETERS",{s:12,c:"#eef2f4"})}<rect x="155" y="409" width="334" height="47" rx="3" fill="url(#rfHlcd)"/><circle cx="165" cy="420" r="4.500" fill="#ef8a2c" stroke="#7a3706"/><circle cx="165" cy="436" r="4.500" fill="#2fa86a" stroke="#0d4b2b"/>${["A","B"].map((q,i)=>HA.v(174,424+i*16,k.a("k"+q+"n"),k.t("k"+q+"n"),{s:12,c:"#24331f"})+HA.v(346,424+i*16,k.a("k"+q+"t"),k.t("k"+q+"t"),{a:"end",s:13,c:"#14210f"})+HA.v(421,424+i*16,k.a("k"+q+"w"),k.t("k"+q+"w"),{a:"end",s:11.5,c:"#24331f"})+HA.v(484,424+i*16,k.a("k"+q+"r"),k.t("k"+q+"r"),{a:"end",s:11.5,c:"#24331f"})).join("")}<path d="M160 441.500H484" stroke="#7d8a66" stroke-width=".7"/>${HA.v(174,453,"","Difference",{s:12,c:"#24331f"})}${HA.v(346,453,k.a("kD"),k.t("kD"),{a:"end",s:13,c:"#14210f"})}</g>`;
+ if(only.includes("temp"))s+=`<g class="part" data-p="thermo" data-go="tool:temp" tabindex="0">${box(148,348,"","","url(#zPlasticDk)","#0b0d0e")}${HA.l(161,403,"TWO THERMO-HYGROMETERS",{s:12,c:"#eef2f4"})}<rect x="155" y="409" width="334" height="47" rx="3" fill="url(#rfHlcd)"/><circle cx="165" cy="420" r="4.500" fill="#ef8a2c" stroke="#7a3706"/><circle cx="165" cy="436" r="4.500" fill="#2fa86a" stroke="#0d4b2b"/>${["A","B"].map((q,i)=>HA.v(174,424+i*16,k.a("k"+q+"n"),k.t("k"+q+"n"),{s:12,c:"#24331f"})+HA.v(346,424+i*16,k.a("k"+q+"t"),k.t("k"+q+"t"),{a:"end",s:13,c:"#14210f"})+HA.v(421,424+i*16,k.a("k"+q+"w"),k.t("k"+q+"w"),{a:"end",s:11.5,c:"#24331f"})+HA.v(484,424+i*16,k.a("k"+q+"r"),k.t("k"+q+"r"),{a:"end",s:11.5,c:"#24331f"})).join("")}<path d="M160 441.500H484" stroke="#7d8a66" stroke-width=".7"/>${HA.v(174,453,"","Difference",{s:12,c:"#24331f"})}${HA.v(346,453,k.a("kD"),k.t("kD"),{a:"end",s:13,c:"#14210f"})}</g>`;
  /* dual port manometer */
  s+=`<g class="part" data-p="mano" data-go="tool:mano" tabindex="0">${box(504,290,"","","url(#rfAyel)","#7a5600")}<rect x="511" y="394" width="156" height="64" rx="5" fill="#2c2408"/>${HA.l(589,405,"MANOMETER",{a:"middle",s:11.5,c:"#ffe08a"})}</g>`;
  s+=`<g class="part" data-p="mano" data-go="jack:red" tabindex="0"><rect class="hl" x="514" y="408.500" width="150" height="22" rx="4" ${k.a("jR")}/><circle cx="525" cy="419.500" r="6" fill="#e0402c" stroke="#5a150c" stroke-width="1.500"/><path d="M522 419.500h6M525 416.500v6" stroke="#fff" stroke-width="1.600"/>${HA.v(536,423.5,k.a("jRt"),k.t("jRt"),{s:11.5,c:"#fff"})}</g>`;
@@ -2083,25 +2119,30 @@ AFA.air2=(S,F,V)=>{const c=AFA.air,q=S.q,on=S.blow&&q>40,b=S.brq||S.fl,Tr=c(S.Tr
  [0,1,2,3].forEach(i=>{const off=i===2&&F.disc;x["b"+i]=on&&!off?[b[i]/(i?.35:.55),c(i===3?(S.Tsup+S.Treg[3])/2:S.Tsup)]:0;const v=on&&S.fl[i]>12?[S.fl[i]/.5,c(S.Treg[i])]:0;x["j"+i+"a"]=v;x["j"+i+"b"]=v});
  x.g=on?[S.qg/2.6,c(S.Tg??S.hall)]:0;const lk=on&&F.supplyLeak?[500,Ts]:0;x.lks=lk;x.lkt=lk;x.lkr=on&&F.returnLeak?[500,c(AFM.house.attic(V))]:0;x.dis=on&&F.disc?[700,Ts]:0;x.u3=0;return x};
 
-/* ============ The charts of the airflow pages: pressure along the air's way, the maker's blower chart, the psychrometric chart ============
+/* ============ The charts of the airflow pages: pressure along the air's way, the maker's blower chart, pressure against airflow for any blower, the psychrometric chart ============
  Each returns the inside of an <svg viewBox="0 0 w h">. Draw them at the width they get on the page, so the text keeps its size on a phone. No page and no trainer in here. */
 const AFC={BUD:[["rd","Return duct",.1],["fd","Filter",.1],["cd","Cooling coil",.2],["sd","Supply ducts",.1]],
  t:(x,y,s,o={})=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${o.a||"start"}" style="font:${o.w||500} ${o.s||12}px var(--body);fill:${o.c||"var(--muted)"}${o.h?`;paint-order:stroke;stroke:var(--panel);stroke-width:3.500px;stroke-linejoin:round`:""}">${s}</text>`,
  dot:(x,y,c,t="")=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${c}" stroke="var(--panel)" stroke-width="2">${t?`<title>${t}</title>`:""}</circle>`,
  ln:(p,c,o={})=>`<path d="${p.map(([x,y],i)=>`${i?"L":"M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("")}" fill="none" stroke="${c}" stroke-width="${o.w||2}" stroke-linejoin="round" stroke-linecap="round"${o.d?` stroke-dasharray="${o.d}"`:""}/>`,
  n2:v=>`${v<-.004?"\u2212":""}${Math.abs(v).toFixed(2)}`,
- /* pressure along the way of the air. P={p1:[value,old],…} against the room, whatever is known */
- way(o){const w=o.w,h=o.h||206,x0=38,x1=w-10,y0=22,y1=h-24,P=o.P||{},A="var(--cold)",G="var(--line)",vals=Object.values(P).map(a=>Math.abs(a[0]));
-  const lim=Math.max(.4,Math.ceil((Math.max(0,...vals)+.04)*5)/5),X=f=>x0+(x1-x0)*f,Y=v=>(y0+y1)/2-v/lim*(y1-y0)/2,at={r0:0,p1:.24,p2:.4,b:.49,p3:.58,p4:.77,r1:1},n2=this.n2;
-  const st=lim>.8?.4:.2;let s="";for(let v=-lim;v<=lim+1e-6;v+=st)if(Math.abs(v/st-Math.round(v/st))<1e-6)s+=`<path d="M${x0} ${Y(v).toFixed(1)}H${x1}" stroke="${Math.abs(v)<1e-6?"var(--muted)":"var(--panel-edge)"}"/>`+this.t(x0-6,Y(v)+4,Math.abs(v)<1e-6?"0":(v<0?"\u2212":"+")+Math.abs(v).toFixed(1),{a:"end",s:11});
-  ["p1","p2","p3","p4"].forEach(k=>{s+=`<path d="M${X(at[k]).toFixed(1)} ${y0}V${y1}" stroke="var(--panel-edge)"/>`+this.t(X(at[k]),y0-7,k.toUpperCase(),{a:"middle",s:12,w:600,c:"var(--ink)"})});
-  [["return duct",0,.24],["filter",.24,.4],["blower",.4,.58],["coil",.58,.77],["supply ducts",.77,1]].forEach(([n,a,b])=>{s+=this.t(X((a+b)/2),h-7,n,{a:"middle",s:11.5})});
-  const leg=(a,b,va,vb)=>a==="p2"?[[X(at.p2),Y(va)],[X(at.b),Y(va)],[X(at.b),Y(vb)],[X(at.p3),Y(vb)]]:[[X(at[a]),Y(va)],[X(at[b]),Y(vb)]];
-  if(o.budget!==false){const b={r0:0,p1:-.1,p2:-.2,p3:.3,p4:.1,r1:0},l=[["r0","p1"],["p1","p2"],["p2","p3"],["p3","p4"],["p4","r1"]].flatMap(([a,c])=>leg(a,c,b[a],b[c]));s+=this.ln(l,"var(--muted)",{w:1.5,d:"6 4"})}
+ /* the order of the parts. at: how far along the way each port and the blower (b) sit, run: the points in order, bud: what each point would read if every part took its share.
+  fur: a furnace that blows through a separate coil. ahu: an air handler that pulls through its own coil (pc, behind it, is inside the box and has no port) */
+ LAY:{fur:{at:{r0:0,p1:.24,p2:.4,b:.49,p3:.58,p4:.77,r1:1},ports:{p1:"P1",p2:"P2",p3:"P3",p4:"P4"},names:[["return duct",0,.24],["filter",.24,.4],["blower",.4,.58],["coil",.58,.77],["supply ducts",.77,1]],run:["r0","p1","p2","p3","p4","r1"],bl:["p2","p3"],bud:{p1:-.1,p2:-.2,p3:.3,p4:.1}},
+  ahu:{at:{r0:0,p1:.2,p2:.36,pc:.575,b:.665,p3:.785,r1:1},ports:{p1:"P1",p2:"P2",p3:"P3"},names:[["return duct",0,.2],["filter",.2,.36],["coil",.36,.575],["blower",.575,.76],["supply ducts",.785,1]],run:["r0","p1","p2","pc","p3","r1"],bl:["pc","p3"],bud:{p1:-.1,p2:-.2,pc:-.4,p3:.1}}},
+ /* pressure along the way of the air. P={p1:[value,old],…} against the room, whatever is known. lay: which order. mark: [how far along, the pressure there]. box: [from, to, words] a shaded stretch */
+ way(o){const Q=this.LAY[o.lay||"fur"],at=Q.at,w=o.w,h=o.h||206,x0=38,x1=w-10,y0=22,y1=h-24,P=o.P||{},A="var(--cold)",G="var(--line)",vals=Object.values(P).map(a=>Math.abs(a[0])),legs=Q.run.slice(1).map((k,i)=>[Q.run[i],k]);
+  const lim=Math.max(.4,Math.ceil((Math.max(0,...vals)+.04)*5)/5),X=f=>x0+(x1-x0)*f,Y=v=>(y0+y1)/2-v/lim*(y1-y0)/2,n2=this.n2;
+  const st=lim>.8?.4:.2;let s=o.box?`<rect x="${X(o.box[0]).toFixed(1)}" y="${y0}" width="${(X(o.box[1])-X(o.box[0])).toFixed(1)}" height="${y1-y0}" fill="var(--brass)" opacity=".16"/>`+this.t(X((o.box[0]+o.box[1])/2),y1-8,o.box[2],{a:"middle",s:11.5,w:600,h:1}):"";for(let v=-lim;v<=lim+1e-6;v+=st)if(Math.abs(v/st-Math.round(v/st))<1e-6)s+=`<path d="M${x0} ${Y(v).toFixed(1)}H${x1}" stroke="${Math.abs(v)<1e-6?"var(--muted)":"var(--panel-edge)"}"/>`+this.t(x0-6,Y(v)+4,Math.abs(v)<1e-6?"0":(v<0?"\u2212":"+")+Math.abs(v).toFixed(1),{a:"end",s:11});
+  Object.keys(Q.ports).forEach(k=>{s+=`<path d="M${X(at[k]).toFixed(1)} ${y0}V${y1}" stroke="var(--panel-edge)"/>`+this.t(X(at[k]),y0-7,Q.ports[k],{a:"middle",s:12,w:600,c:"var(--ink)"})});
+  Q.names.forEach(([n,a,b])=>{s+=this.t(X((a+b)/2),h-7,n,{a:"middle",s:11.5})});
+  const leg=(a,b,va,vb)=>a===Q.bl[0]?[[X(at[a]),Y(va)],[X(at.b),Y(va)],[X(at.b),Y(vb)],[X(at[b]),Y(vb)]]:[[X(at[a]),Y(va)],[X(at[b]),Y(vb)]];
+  if(o.budget!==false){const b={r0:0,r1:0,...Q.bud},l=legs.flatMap(([a,c])=>leg(a,c,b[a],b[c]));s+=this.ln(l,"var(--muted)",{w:1.5,d:"6 4"})}
   const v=k=>k==="r0"||k==="r1"?[0,0]:P[k];
-  [["r0","p1"],["p1","p2"],["p2","p3"],["p3","p4"],["p4","r1"]].forEach(([a,b])=>{const p=v(a),q=v(b);if(p&&q)s+=this.ln(leg(a,b,p[0],q[0]),p[1]||q[1]?G:A,{w:a==="p2"?3:2.2})});
-  const tp=P.p2&&P.p3?[P.p3[0]-P.p2[0],P.p2[1]||P.p3[1]]:null;
-  Object.keys(P).forEach(k=>{const [a,old]=P[k],up=k==="p3"||k==="p4";s+=this.dot(X(at[k]),Y(a),old?G:A,`${k.toUpperCase()}: ${n2(a)} in. w.c. against the room`)+this.t(X(at[k])+(up?7:-7),Y(a)+(up?-7:16),n2(a),{a:up?"start":"end",w:600,c:old?"var(--muted)":"var(--ink)",h:1})});
+  legs.forEach(([a,b])=>{const p=v(a),q=v(b);if(p&&q)s+=this.ln(leg(a,b,p[0],q[0]),p[1]||q[1]?G:A,{w:a===Q.bl[0]?3:2.2})});
+  const tp=!o.lay&&P.p2&&P.p3?[P.p3[0]-P.p2[0],P.p2[1]||P.p3[1]]:null;
+  Object.keys(P).forEach(k=>{const [a,old]=P[k],up=k==="p3"||k==="p4";s+=this.dot(X(at[k]),Y(a),old?G:A,`${Q.ports[k]?Q.ports[k]+": ":""}${n2(a)} in. w.c. against the room`)+this.t(X(at[k])+(up?7:-7),Y(a)+(up?-7:16),n2(a),{a:up?"start":"end",w:600,c:old?"var(--muted)":"var(--ink)",h:1})});
+   if(o.mark){const [f,v]=o.mark,x=X(f).toFixed(1);s+=`<path d="M${x} ${Y(0).toFixed(1)}V${Y(v).toFixed(1)}" stroke="var(--ink)" stroke-width="1.500"/>`+`<circle cx="${x}" cy="${Y(v).toFixed(1)}" r="6" fill="var(--brass)" stroke="var(--panel)" stroke-width="2"/>`}
   if(tp)s+=this.t(X(at.b)+5,Y(0)-5,tp[0].toFixed(2),{w:700,s:13,c:tp[1]?"var(--muted)":"var(--ink)",h:1});
   return s},
  /* the maker's blower chart. speed: the curve to read, s: measured external static, hood: measured CFM, live: {q,s} the point it runs at now */
@@ -2118,6 +2159,18 @@ const AFC={BUD:[["rd","Return duct",.1],["fd","Filter",.1],["cd","Cooling coil",
   if(o.s!=null&&o.s>0&&o.s<=top){const q=o.ecm?Math.min(o.target,AFM.fan("hi",o.s,AFM.ECMAX,AFM.ECMAX**2)):AFM.tab(hot,o.s);s+=`<path d="M${x0} ${Y(o.s).toFixed(1)}H${X(q).toFixed(1)}V${y1}" fill="none" stroke="${o.old?"var(--line)":A}" stroke-width="1.500" stroke-dasharray="6 4"/>`+this.dot(X(q),Y(o.s),o.old?"var(--line)":A,`${f0(q)} CFM at ${o.s.toFixed(2)} in. w.c.`)+this.t(X(q)+13,Y(o.s)+5,f0(q),{w:700,s:13,c:o.old?M:"var(--ink)",h:1})}
   if(!o.ecm)AFM.SPD.forEach(([k,n])=>{s+=this.t(X(AFM.tab(k,.1)),Y(.035),n==="medium-low"?"med-low":n,{a:"middle",s:11.5,w:k===hot?700:500,c:k===hot?"var(--ink)":M,h:1})});
   return s},
+ /* pressure against airflow, for any blower. X: [from, to, every] CFM, Y: [top, every] in. w.c. fans: [{f(pressure)=>CFM, s0, s1 (pressures it runs from and to), t name, at (0 to 1: where the name sits), below (name left of and under the line), foot (name under the end of the line), on, c}], sys: [{k (in. w.c. per CFM squared), t, at, low (name right of and under the line), on}],
+  pts: [{q,s,t,c, soft (an earlier point), left (its words go to the left, up: above its height), under (its words go below)}], box: [from CFM, to CFM, words] a shaded band */
+ duty(o){const w=o.w,h=o.h||200,x0=38,x1=w-20,y0=20,y1=h-36,[a,b,xs]=o.X,[top,ys]=o.Y,M="var(--muted)",A="var(--cold)",B="var(--brass)",X=q=>x0+(q-a)/(b-a)*(x1-x0),Y=s=>y1-s/top*(y1-y0),f0=x=>Math.round(x).toLocaleString("en-US");
+  let s=o.box?`<rect x="${X(o.box[0]).toFixed(1)}" y="${y0}" width="${(X(o.box[1])-X(o.box[0])).toFixed(1)}" height="${y1-y0}" fill="var(--ok)" opacity=".2"/>`+this.t((X(o.box[0])+X(o.box[1]))/2,y1-6,o.box[2],{a:"middle",s:11.5,h:1}):"";
+  for(let v=0;v<=top+1e-6;v+=ys)s+=`<path d="M${x0} ${Y(v).toFixed(1)}H${x1}" stroke="${v<1e-6?M:"var(--panel-edge)"}"/>`+this.t(x0-6,Y(v)+4,v<1e-6?"0":v.toFixed(1),{a:"end",s:11});
+  for(let q=a;q<=b;q+=xs)s+=`<path d="M${X(q).toFixed(1)} ${y1}v4" stroke="${M}"/>`+this.t(X(q),y1+16,f0(q),{a:"middle",s:11});
+  s+=this.t((x0+x1)/2,h-6,"airflow, CFM",{a:"middle",s:11.5})+this.t(2,11,"pressure, in. w.c.",{s:11.5});let names="";
+  const put=(p,t,at,o2)=>{if(!t||!p.length)return;const q=p[Math.min(p.length-1,Math.round(at*(p.length-1)))];names+=this.t(q[0]+o2.dx,q[1]+o2.dy,t,{a:o2.a,s:11.5,w:o2.w||500,c:o2.on?"var(--ink)":M,h:1})};
+  (o.sys||[]).forEach(y=>{const p=[];for(let i=0;i<=50;i++){const q=a+(b-a)*i/50,v=y.k*q*q;if(v<=top)p.push([X(q),Y(v)])}s+=this.ln(p,y.on?B:"var(--line)",{w:y.on?2.2:1.5});put(p,y.t,y.at??.9,{...(y.low?{dx:8,dy:13,a:"start"}:{dx:-8,dy:-2,a:"end"}),on:y.on})});
+  (o.fans||[]).forEach(y=>{const p=[];for(let i=0;i<=60;i++){const v=y.s1+(y.s0-y.s1)*i/60,q=y.f(v);if(v<=top&&q>=a-1&&q<=b+1)p.push([X(q),Y(v)])}s+=this.ln(p,y.on?y.c||A:"var(--line)",{w:y.on?2.5:1.5});put(p,y.t,y.foot?1:y.at??.3,{...(y.foot?{dx:0,dy:12,a:"middle"}:y.below?{dx:-8,dy:14,a:"end"}:{dx:6,dy:-7,a:"start"}),on:y.on,w:600})});
+  s+=names;(o.pts||[]).forEach(p=>{const x=X(Math.min(b,p.q)),y=Y(Math.min(top,p.s));s+=p.soft?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="var(--panel)" stroke="${M}" stroke-width="1.800"/>`:`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.500" fill="${p.c||A}" stroke="var(--panel)" stroke-width="2"><title>${f0(p.q)} CFM at ${p.s.toFixed(2)} in. w.c.</title></circle>`+(p.t?this.t(x+(p.left?-11:p.under?7:11),y+(p.left?p.left==="up"?-9:15:p.under?23:5),p.t,{a:p.left?"end":"start",w:700,s:13,c:"var(--ink)",h:1}):"")});
+  return s},
  /* psychrometric chart, sea level. pts: [{n:"1",t,w,c,l}], x: [low, high] in degrees F, top: humidity ratio at the top */
  psy(o){const A=AFM.air,w=o.w,h=o.h||240,x0=12,x1=w-40,y0=22,y1=h-36,[a,b]=o.x||[40,110],top=o.top||.024,X=t=>x0+(t-a)/(b-a)*(x1-x0),Y=v=>y1-v/top*(y1-y0),M="var(--muted)";let s="";
   const id="afpc"+(o.id||"");s+=`<clipPath id="${id}"><rect x="${x0}" y="${y0-8}" width="${x1-x0}" height="${y1-y0+8}"/></clipPath>`;
@@ -2133,7 +2186,7 @@ const AFC={BUD:[["rd","Return duct",.1],["fd","Filter",.1],["cd","Cooling coil",
   return s}};
 
 /* ============ TEST SHEET of the airflow trainer: a tab that fills itself with what the learner measures ============
- AIR.measure() (air.js) writes readings into S.m: D pairs of ports, P one port against the room, H flow hood, A air at a probe. Each has v and k, the setting it was taken at: another k now means it is out of date. */
+ AFM.house.measure() (air_sim.js) writes readings into S.m: D pairs of ports, P one port against the room, H flow hood, A air at a probe. Each has v and k, the setting it was taken at: another k now means it is out of date. */
 const AFS={
  html:()=>`<div class="group"><h3>Test sheet</h3><p>Whatever you measure on the drawing is written down here once the reading has settled. Gray means that you changed something after you took it.</p></div>
   <div class="group"><h3>Static pressure</h3><svg class="afC" id="afWay" role="img" aria-label="Pressure along the way of the air"></svg><p class="afK"><span><i></i>measured</span><span><i class="afB"></i>what the furnace's rating leaves for each part</span></p><table class="afT" id="afWayT"></table></div>
@@ -2142,7 +2195,7 @@ const AFS={
   <details class="afDt"><summary>How to read this sheet</summary><ul class="afU"><li><b>High static, little air:</b> something is in the way. The part that is far over its share is the one to open.</li><li><b>Low static, little air:</b> nothing is in the way. The blower isn't doing its job.</li><li><b>The table says enough, the registers give less:</b> the air gets lost on the way.</li><li><b>All rooms fine but one:</b> follow that one duct.</li><li><b>Air warmer at the furnace than at the grille:</b> the return duct sucks in attic air.</li><li><b>Airflow right and it still doesn't cool:</b> now look at the refrigerant.</li></ul></details>`,
  put(id,h){const e=$(id);if(e&&e.__h!==h){e.__h=h;e.innerHTML=h}},
  svg(id,w,h,s){const e=$(id);if(!e)return;const v=`0 0 ${w} ${h}`;if(e.getAttribute("viewBox")!==v){e.setAttribute("viewBox",v);e.style.height=h+"px"}this.put(id,s)},
- draw(sim,el){const S=sim.S,V=sim.V,m=S.m||{},k=sim.mkey(),busy=!!sim.mystery,f0=af0,w=Math.max(280,Math.round(($("afWay").parentElement||el).clientWidth)||420),old=x=>!!x&&x.k!==k,A=AFM.air;
+ draw(sim,el){const S=sim.S,V=sim.V,m=S.m||{},k=AFM.house.mkey(S,sim.F,V),busy=!!sim.mystery,f0=af0,w=Math.max(280,Math.round(($("afWay").parentElement||el).clientWidth)||420),old=x=>!!x&&x.k!==k,A=AFM.air;
   /* one port at a time against the room, or worked out from a pair */
   const P={};["p1","p2","p3","p4"].forEach(p=>{const x=(m.P||{})[p];if(x)P[p]=[x.v,old(x)]});for(let i=0;i<4;i++)Object.entries(m.D||{}).forEach(([ab,x])=>{const a=ab.slice(0,2),b=ab.slice(2);if(P[a]&&!P[b])P[b]=[P[a][0]-x.v,P[a][1]||old(x)];else if(P[b]&&!P[a])P[a]=[P[b][0]+x.v,P[b][1]||old(x)]});
   this.svg("afWay",w,206,AFC.way({w,P}));
@@ -2228,11 +2281,9 @@ const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
   {l:"The new motor hides it: plugged filter and small return, and still nearly 1,200 CFM",f:["filterDirty","smallRet"],v:{},s:{motor:"ecm",pre:3,nf:2}},
   {l:"Ducts leak on both sides on a muggy day",f:["supplyLeak","returnLeak"],v:{dew:75,out:93},s:{pre:8,nf:2}}],
  startMsg(){return "A 3-ton air conditioner on a gas furnace. Ducts in the attic, one return grille in the hall ceiling. Everything is healthy to start with."},
- init(){const o=afMain(this)&&this.S||{},S=AFM.house.init(this.V);S.dead=null;if(this.V.out<58)S.mode="heat";this.live(S,{},3);S.m={};S.off={};["labels","view","tool"].forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});return S},
- /* let a house that was comfortable run for some hours */
- live(S,F,h){const heat=S.mode==="heat",t=this.V.set+(heat?-.5:.8);S.T=S.T.map(()=>t);S.W=AFM.air.W(t,heat?.3:.48);S.hall=t;S.call=S.comp=S.fire=S.lim=false;S.ice=0;AFM.house.settle(S,F,this.V,h)},
+ init(){const o=afMain(this)&&this.S||{},S=AFM.house.init(this.V);S.dead=null;if(this.V.out<58)S.mode="heat";AFM.house.live(S,{},this.V,3);S.m={};S.off={};["labels","view","tool"].forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});return S},
  /* hours that have passed with the fault in place before you arrive. With nf faults it waits for the last one */
- prep(){const S=this.S,h=S.pre;if(!h||this.faults.filter(f=>this.F[f[0]]).length<(S.nf||1))return;delete S.pre;delete S.nf;this.live(S,this.F,h)},
+ prep(){const S=this.S,h=S.pre;if(!h||this.faults.filter(f=>this.F[f[0]]).length<(S.nf||1))return;delete S.pre;delete S.nf;AFM.house.live(S,this.F,this.V,h)},
  /* some faults only exist on one kind of blower motor: fit it, and put the old one back when the fault is cleared */
  onFault(k,on){const S=this.S,need={ecmSet:"ecm",capWeak:"psc",wrongTap:"psc"},m=need[k],main=afMain(this);
   if(on&&m){if(main)Object.keys(need).forEach(o=>{if(need[o]!==m&&this.F[o])setFault(this,o,false,true)});
@@ -2240,17 +2291,10 @@ const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
   else if(!on&&m&&S.motor0&&!Object.keys(need).some(o=>o!==k&&this.F[o])){this.motor(S.motor0);S.motor0=""}
   this.prep()},
  motor(m){this.S.motor=m;if(this===cur)renderControls()},
- /* taps on the drawing: tool:x picks a tool, jack:x picks up a hose, m: h: t: say where it goes */
- go(id){const S=this.S,[k,a]=id.split(":"),nm=(l,x)=>l.find(y=>y[0]===x)[1],P=AFM.house;
-  if(k==="tool"){if(S.tool===a)openPart(a==="temp"?"thermo":a);else S.tool=a}
-  else if(k==="jack"){S.tool="mano";if(S.hand===a&&S[a]!=="open")this.put(a,"open");S.hand=a}
-  else if(k==="m"){const c=S.red===a?"red":S.blue===a?"blue":"";if(c){S.hand=c;this.put(c,"open")}else{this.put(S.hand,a);const o=S.hand==="red"?"blue":"red";if(S[o]==="open")S.hand=o}}
-  else if(k==="h")this.put("hood",S.hood===a?"":a);
-  else if(k==="t"){const c=S.pa===a?"pa":S.pb===a?"pb":"";if(c){S.hp=c;this.put(c,"")}else{this.put(S.hp,a);S.hp=S.hp==="pa"?"pb":"pa"}}
-  else if(k==="door"){S.door[+a]=S.door[+a]?0:1;log(this,`Bedroom ${+a+1}'s door is ${S.door[+a]?"open":"shut"}.`)}
-  else if(k==="damp"){const v=this.V["d"+a],n=v>=70?0:Math.floor(v/10+1)*10;this.V["d"+a]=n;log(this,`${AFN.rooms[+a]} damper: ${n?`${n}\u00b0 closed`:"wide open"}.`);if(this===cur&&tab==="controls")renderControls();fwCmpSync()}
-  syncSwitches()},
- put(w,a){const S=this.S;if(S[w]===a)return;S[w]=a;S.mvT=S.t;const L=AFM.house,n=w==="red"||w==="blue"?`${w==="red"?"Red hose (+)":"Blue hose (\u2212)"}: ${L.PORT.find(x=>x[0]===a)[1]}.`:w==="hood"?a?`Flow hood on the ${L.HOOD.find(x=>x[0]===a)[1]}.`:"Flow hood put away.":`Thermo-hygrometer ${w==="pa"?1:2}: ${L.SPOT.find(x=>x[0]===a)[1]}.`;log(this,n)},
+ /* taps on the drawing: hoses, hood, probes, doors and dampers (AFM.house.tap) */
+ go(id){const [k,a]=id.split(":");if(AFM.house.tap(this.S,this.V,id,t=>log(this,t))==="card")openPart(a==="temp"?"thermo":a);
+  if(k==="damp"){if(this===cur&&tab==="controls")renderControls();fwCmpSync()}syncSwitches()},
+ put(w,a){AFM.house.put(this.S,w,a,t=>log(this,t))},
  switches:[
   {g:"Thermostat",q:1,label:"Mode",opts:[["cool","cool"],["heat","heat"],["off","off"]],get:S=>S.mode,set(sim,v){const S=sim.S,V=sim.V;S.mode=v;if(!(sim.call&&!sim.call.done)){if(v==="heat"&&V.out>60){V.out=25;V.set=70;S.T=S.T.map(()=>68);S.W=AFM.air.W(68,.3)}if(v==="cool"&&V.out<70){V.out=95;V.set=75;S.T=S.T.map(()=>76.5);S.W=AFM.air.W(76,.48)}if(sim===cur)renderControls()}log(sim,`Thermostat set to ${v}.${v==="heat"&&V.out===25?" It is 25\u00b0F outside now.":""}`)}},
   {g:"Thermostat",q:1,l:S=>`Fan: ${S.fan}`,on:S=>S.fan==="on",act(sim){const S=sim.S;S.fan=S.fan==="on"?"auto":"on";log(sim,S.fan==="on"?"Fan switch on: the blower runs all the time.":"Fan switch on auto: the blower follows the equipment.")}},
@@ -2293,22 +2337,9 @@ const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
   ["at","Go up in the attic and follow the ducts",(S,F)=>F.crushed?"A box of Christmas decorations sits on the flex duct to Bedroom 2 and has pressed it flat.":F.disc?`The pipe to Bedroom 1 has come off its boot.${S.blow?" It blows across the insulation.":""}`:F.supplyLeak?`Two seams of the supply trunk are open, and the tape hangs down.${S.blow?" You feel the air blowing out from three feet away.":""}`:F.returnLeak?`A joint in the return duct has a gap as wide as a hand.${S.blow?" It pulls a tissue in.":""}`:"All the ducts are connected, sealed and wrapped. The flex is pulled tight."],
   ["gg","Gauges and a pipe thermometer at the outdoor unit",(S,F)=>!S.comp||S.runT<240?["The compressor has to run for a few minutes first.",0]:F.lowCharge?`The refrigerant boils at ${Math.round(S.Te)}\u00b0F, and the big line is ${Math.round(28+(S.Tret-75)*.6)} degrees warmer than that. The coil is starved: low on refrigerant.`:`The refrigerant boils at ${Math.round(S.Te)}\u00b0F, superheat 10, subcooling 10. The charge is right.`]],
  prove:{filterDirty:[["fd","fl"]],hiMerv:[["fd","fl"]],grille2:[["rd","gr"]],smallRet:[["rd","rs"]],coilDirty:[["cd","cl"]],wheelDirty:[["tesp","wh"]],capWeak:[["tesp","cp"]],wrongTap:[["tesp","sp"]],ecmSet:[["tesp","sp"]],crushed:[["hood","at"]],disc:[["hood","at"]],closedRegs:[["hood","rg"],["sd","rg"]],noPath:[["dr","rg"]],supplyLeak:[["hood","at"]],returnLeak:[["grt","at"]],lowCharge:[["tesp","gg"],["hood","gg"]]},
- step(dt){const S=this.S;if(S.pre){delete S.nf;this.prep();if(S.pre){this.live(S,this.F,S.pre);delete S.pre}}
+ step(dt){const S=this.S;if(S.pre){delete S.nf;this.prep();if(S.pre){AFM.house.live(S,this.F,this.V,S.pre);delete S.pre}}
   AFM.house.step(S,this.F,this.V,dt,(t,c,how)=>{if(this.mystery&&how){if(how==="m"||how==="rh")return;if(how==="ice")t="Frost shows on the big refrigerant line.";if(how==="lim")t="The burners go out. The blower keeps running."}log(this,t,c)});
-  if(afMain(this))this.measure()},
- /* the air side as it is set now. A reading that was taken at another setting is out of date */
- mkey(){const S=this.S,V=this.V;if(S.blow)S.sk=AFM.house.speed(S,this.F,V)||String(Math.round(AFM.house.target(S,this.F,V)));return [S.sk,S.motor,S.deep,S.door.join(""),V.d0,V.d1,V.d2,V.d3,V.ret,V.merv,Math.round(S.ice*6),this.faults.filter(f=>this.F[f[0]]).map(f=>f[0]).join()].join("|")},
- /* the test sheet fills itself with whatever the tools read, once they have been in place for a moment and the blower is up to speed */
- measure(){const S=this.S,H=AFM.house,m=S.m;if(S.t-(S.mvT||0)<2||!S.blow||S.runT<20)return;const k=this.mkey(),pt=x=>/^p\d$/.test(x),r=S.red,b=S.blue,v=H.mano(S),D=m.D||(m.D={}),P=m.P||(m.P={}),W=m.H||(m.H={}),A=m.A||(m.A={}),ok=x=>x&&x.k===k,did=(id,x,u)=>{if(x!=null)fwDid(this,id,u(x))},wc=x=>`${Math.abs(x).toFixed(2)} in. w.c.`;
-  if(pt(r)&&pt(b)&&r!==b)D[r+b]={v,k};else if(b==="open"&&r!=="open")P[r]={v,k};else if(r==="open"&&b!=="open")P[b]={v:-v,k};
-  const g=(x,y)=>ok(D[x+y])?D[x+y].v:ok(D[y+x])?-D[y+x].v:ok(P[x])&&ok(P[y])?P[x].v-P[y].v:null,o=x=>ok(P[x])?P[x].v:null;
-  did("tesp",g("p3","p2"),wc);did("fd",g("p1","p2"),wc);did("cd",g("p3","p4"),wc);did("rd",o("p1"),wc);did("sd",o("p4"),wc);
-  [0,1].forEach(i=>{if(!S.door[i])did("dr",o("d"+(i+1)),x=>`${Math.abs(x*AFM.PA).toFixed(1)} Pa`)});
-  if(S.hood)W[S.hood]={v:H.hood(S),k};const h=[0,1,2,3].map(i=>W["r"+i]);if(h.every(ok))did("hood",h.reduce((a,x)=>a+x.v,0),x=>`${af0(x)} CFM together`);
-  /* air: a probe's reading counts while the equipment runs steadily */
-  const on=S.comp&&S.runT>240?"c":S.fire&&S.heatT>150?"h":S.fan==="on"&&!S.comp&&!S.fire?"f":"",kt=k+S.mode;if(!on)return;
-  ["pa","pb"].forEach(q=>{const x=S[q];if(x){const [t,w]=H.spot(S,this.V,x);A[x]={t,w,k:kt,on}}});const both=(x,y)=>A[x]&&A[y]&&A[x].k===kt&&A[y].k===kt?A[y].t-A[x].t:null;
-  did("grt",both("grl","ret"),x=>`${Math.abs(x).toFixed(1)}\u00b0F apart`);if(on!=="f")did("split",both("ret","sup"),x=>`${Math.abs(x).toFixed(1)}\u00b0F`)},
+  if(afMain(this))AFM.house.measure(S,this.F,this.V,(id,t)=>fwDid(this,id,t))},
  draw(dt){const S=this.S,F=afSeen(this),V=this.V,p=this.p;S.ang=((S.ang||0)+(dt||0)*Math.min(900,S.q*.7))%360;HA.set(p,AFA.look(S,F,V,{pres:S.view==="p"&&!this.mystery,ang:S.ang}));AFA.move(p,AFA.air2(S,F,V),dt||0,S.off||(S.off={}))},
  boom(){return {t:"",b:"",wreck:0}},
  parts:{

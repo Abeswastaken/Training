@@ -26,8 +26,6 @@ BR.hw=(o={})=>{const {T,rooms,airs,F={},s,warm=0,...r}=o,m=HL.new("hw",{...r,F:{
 BR.cold=(m,T=185)=>{const S=m.S;Object.assign(S,BLM.fire0(),{Tw:T,Tm:T,P:0,pF:0,fm:0,hm:0,m:0,out:0,dr:0,boil:false,call:false,ptOpen:false,vent:0,vm:0,rv:[0,0],stk:0,ham:0,endw:0,trapB:false,pool:m.F.sag?.25:0,said:{}});S.r.forEach(r=>{r.f=r.h=r.wat=0});return m};
 /* a steam system that starts like that. two: two-pipe; T: the water; rooms: [downstairs, upstairs] */
 BR.steam=(o={})=>{const {T,rooms,two=false,warm=0,s,...r}=o,m=HL.new("steam",{...r,s:{two,...s}});BR.cold(m,T);if(rooms)m.S.z.forEach((z,i)=>z.T=rooms[i]);HL.step(m,warm);m.log.forEach(l=>{l[0]-=m.t});m.t=0;return m};
-/* leaves out the names that the edge of a camera [x,y,w,h] would cut through */
-BR.crop=(s,[x0,y0,w,h])=>s.replace(/<text [^>]*?>[^<]*<\/text>/g,t=>{const g=(k,d)=>(t.match(k)||[0,d])[1],x=+g(/ x="([-\d.]+)"/,NaN),y=+g(/ y="([-\d.]+)"/,NaN),z=+g(/ ([\d.]+)px/,12),a=g(/text-anchor:(\w+)/,"start"),n=g(/>([^<]*)</,"").length*z*(/mono/.test(t)?.6:.5);if(isNaN(x)||isNaN(y)||!n)return t;const l=a==="end"?x-n:a==="middle"?x-n/2:x,r=l+n,cut=l<x0&&r>x0+1||r>x0+w&&l<x0+w-1||y-z*.7<y0&&y>y0||y>y0+h&&y-z*.7<y0+h;return cut?"":t});
 /* ---------- the house as a scene ----------
  cam: the part shown on a one-column screen, camW: the same for wide ones. over(p,m,L,narrow,o) => svg on top, in the house's coordinates. big: names for a whole house on a phone, [[x,y,text,anchor], ...].
  drop: parts a one-column screen does without (stations only), because its camera would cut through them.
@@ -35,7 +33,7 @@ BR.crop=(s,[x0,y0,w,h])=>s.replace(/<text [^>]*?>[^<]*<\/text>/g,t=>{const g=(k,
 BR.house=(kind,o={})=>{const g=(k,q)=>q&&q[k]!==undefined?q[k]:o[k],cam=(n,q)=>(n?g("cam",q):g("camW",q))||[0,0,800,470],W=n=>n?452:800,H=(n,q)=>{const c=cam(n,q);return Math.round(W(n)*c[3]/c[2])},fh=(n,q)=>{const f=g("foot",q);return f?f.h(n):0},art=(p,L,n,q)=>kind==="prv"||kind==="trap"?STA[kind](p,L,{drop:n?g("drop",q):null}):BLA[kind](p,L);
  return {vb:(n,q)=>`0 0 ${W(n)} ${H(n,q)+fh(n,q)}`,
   draw(p,m,L,n,q){const c=cam(n,q),all=n&&c[2]>=700,big=g("big",q),over=g("over",q),f=g("foot",q);m.pic={...m.pic,nolab:all};BR.names(L,{m});
-   return `<svg x="0" y="0" width="${W(n)}" height="${H(n,q)}" viewBox="${c.join(" ")}">${!all&&(n||c[2]<800)?BR.crop(art(p,L,n,q),c):art(p,L,n,q)}${all&&big?big.map(([x,y,t,a])=>HL.txt(x,y,t,{a,s:25,h:"#eef1f0"})).join(""):""}${over?over(p,m,L,n,q):""}</svg>${f?`<g transform="translate(0 ${H(n,q)})">${f.draw(p,m,n,q)}</g>`:""}`},
+   return `<svg x="0" y="0" width="${W(n)}" height="${H(n,q)}" viewBox="${c.join(" ")}">${!all&&(n||c[2]<800)?HL.crop(art(p,L,n,q),c):art(p,L,n,q)}${all&&big?big.map(([x,y,t,a])=>HL.txt(x,y,t,{a,s:25,h:"#eef1f0"})).join(""):""}${over?over(p,m,L,n,q):""}</svg>${f?`<g transform="translate(0 ${H(n,q)})">${f.draw(p,m,n,q)}</g>`:""}`},
   set(p,m,n,q){const s=g("put",q);if(kind==="trap")BR.tin(p,m);if(s)s(p,m,n,q)},frame(p,m,n,q){const f=g("frame",q);if(kind==="trap")BR.tin(p,m);if(f)f(p,m,n,q)}}};
 /* the trap station's moving close-ups: the inside of the trap, or the jet at the open test valve */
 BR.tin=(p,m)=>{const {S,F}=m;if(S.tv)HL.fill(p+"djet",STA.tjet(S,F));else if(!(m.pic&&m.pic.cover))HL.fill(p+"d"+S.type,STA.tin(S,F))};
