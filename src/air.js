@@ -24,7 +24,7 @@ SRC.ev32=["HVAC School: why the evaporator has to stay above 32\u00b0F","https:/
 PHOTOS.air={filt:[gimg("furnace filter rack dirty pleated filter")],blow:[gimg("furnace blower wheel packed with dust")],furn:[gimg("upflow gas furnace with evaporator coil closet")],ecoil:[gimg("dirty evaporator A coil underside")],
  plen:[gimg("supply plenum static pressure test port")],trunk:[gimg("insulated supply trunk duct attic")],flex:[gimg("crushed flex duct attic")],damp:[gimg("round duct manual balancing damper quadrant handle")],reg:[gimg("ceiling supply register lever")],
  rgrille:[gimg("ceiling return air filter grille")],rduct:[gimg("return duct leak attic")],mano:[gimg("dual port manometer static pressure tips furnace")],hood:[gimg("flow hood balometer ceiling register")],thermo:[gimg("HVAC psychrometer probe duct supply return")],
- tstat:[gimg("digital thermostat hallway")],attic:[gimg("attic ductwork insulation")],rooms:[gimg("room by room airflow manual j")],door:[gimg("bedroom door undercut return air")],xfer:[gimg("transfer grille above bedroom door")]};
+ tstat:[gimg("digital thermostat hallway")],lines:[gimg("frozen suction line evaporator coil")],attic:[gimg("attic ductwork insulation")],rooms:[gimg("room by room airflow manual j")],door:[gimg("bedroom door undercut return air")],xfer:[gimg("transfer grille above bedroom door")]};
 
 const afMain=sim=>Object.prototype.hasOwnProperty.call(sim,"faults");
 /* the drawing doesn't show a hidden fault until the look that finds it has been taken */
@@ -34,7 +34,7 @@ const AFLOOK={filterDirty:"fl",hiMerv:"fl",grille2:"gr",smallRet:"rs",coilDirty:
 const AFN={sp:["","low","medium-low","medium","high"],rooms:["Living room","Kitchen","Bedroom 1","Bedroom 2"]};
 const af0=x=>Math.round(x).toLocaleString("en-US"),afu=(v,u)=>`${v}<small>${u}</small>`;
 
-const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},sheet:AFS,
+const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},sheet:AFS,at:1,
  legend:[["#4a97e6","Cold air",1],["#8799a6","Room air",1],["#e27a35","Hot air",1],["#ffd34d","Where the picked tool can go"]],
  tip:"Pick a tool below the house, then tap where it goes. Tap a damper to close it a little, or a bedroom door to shut it. Anything else you tap tells you what it does.",
  lamps:[["call","Thermostat calls","g"],["fan","Blower","g"],["cool","Compressor","g"],["heat","Burners","a"],["ice","Ice on the coil","r"],["lim","High limit open","r"]],
@@ -56,14 +56,16 @@ const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
   ["crushed","Flex duct to Bedroom 2 crushed"],["disc","Duct to Bedroom 1 came off"],["closedRegs","Bedroom registers pushed shut"],["noPath","Transfer grilles over the bedroom doors covered"],["supplyLeak","Supply trunk leaks into the attic"],["returnLeak","Return duct sucks in attic air"],["lowCharge","Low on refrigerant (the air is fine)"]],
  na(k){return this.S.motor==="ecm"?k==="capWeak"||k==="wrongTap":k==="ecmSet"},
  scenarios:[
-  {l:"Iced coil: plugged MERV 13 filter, small return, bedrooms shut off, thermostat at 62 on a mild night",f:["filterDirty","smallRet","closedRegs"],v:{merv:13,set:62,out:74,dew:62},s:{pre:.1}},
-  {l:"Furnace that trips on its limit: packed blower wheel, plugged coil",f:["wheelDirty","coilDirty"],v:{out:12,set:72},s:{mode:"heat",pre:2}},
-  {l:"The new motor hides it: plugged filter and small return, and still nearly 1,200 CFM",f:["filterDirty","smallRet"],v:{},s:{motor:"ecm",pre:3}},
-  {l:"Ducts leak on both sides on a muggy day",f:["supplyLeak","returnLeak"],v:{dew:75,out:93},s:{pre:8}}],
+  {l:"Iced coil: plugged MERV 13 filter, small return, bedrooms shut off, thermostat at 62 on a mild night",f:["filterDirty","smallRet","closedRegs"],v:{merv:13,set:62,out:74,dew:62},s:{pre:.1,nf:3}},
+  {l:"Furnace that trips on its limit: packed blower wheel, plugged coil",f:["wheelDirty","coilDirty"],v:{out:12,set:72},s:{mode:"heat",pre:2,nf:2}},
+  {l:"The new motor hides it: plugged filter and small return, and still nearly 1,200 CFM",f:["filterDirty","smallRet"],v:{},s:{motor:"ecm",pre:3,nf:2}},
+  {l:"Ducts leak on both sides on a muggy day",f:["supplyLeak","returnLeak"],v:{dew:75,out:93},s:{pre:8,nf:2}}],
  startMsg(){return "A 3-ton air conditioner on a gas furnace. Ducts in the attic, one return grille in the hall ceiling. Everything is healthy to start with."},
- init(){const o=afMain(this)&&this.S||{},S=AFM.house.init(this.V);S.dead=null;AFM.house.settle(S,{},this.V,3);S.m={};S.off={};["labels","view","tool"].forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});return S},
- /* hours that have passed with the fault in place before you arrive */
- prep(){const S=this.S;if(!S.pre)return;const h=S.pre;delete S.pre;AFM.house.settle(S,this.F,this.V,h)},
+ init(){const o=afMain(this)&&this.S||{},S=AFM.house.init(this.V);S.dead=null;if(this.V.out<58)S.mode="heat";this.live(S,{},3);S.m={};S.off={};["labels","view","tool"].forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});return S},
+ /* let a house that was comfortable run for some hours */
+ live(S,F,h){const heat=S.mode==="heat",t=this.V.set+(heat?-.5:.8);S.T=S.T.map(()=>t);S.W=AFM.air.W(t,heat?.3:.48);S.hall=t;S.call=S.comp=S.fire=S.lim=false;S.ice=0;AFM.house.settle(S,F,this.V,h)},
+ /* hours that have passed with the fault in place before you arrive. With nf faults it waits for the last one */
+ prep(){const S=this.S,h=S.pre;if(!h||this.faults.filter(f=>this.F[f[0]]).length<(S.nf||1))return;delete S.pre;delete S.nf;this.live(S,this.F,h)},
  onFault(k,on){const S=this.S;if(on&&k==="ecmSet"&&S.motor!=="ecm")this.motor("ecm");if(on&&(k==="capWeak"||k==="wrongTap")&&S.motor!=="psc")this.motor("psc");this.prep()},
  motor(m){this.S.motor=m;if(this===cur)renderControls()},
  /* taps on the drawing: tool:x picks a tool, jack:x picks up a hose, m: h: t: say where it goes */
@@ -98,7 +100,7 @@ const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
   if(this.mystery)return [["Thermostat",`${V.set}\u00b0F<small>set, ${(S.hall??S.T[0]).toFixed(0)} now</small>`],["Outdoors",`${Math.round(V.out)}\u00b0F`],["Humidity inside",`${Math.round(r)}%`],["Equipment",this.stText(S)]];
   const on=S.blow&&S.q>60,lo=Math.min(...S.T),hi=Math.max(...S.T),cool=S.mode!=="heat";
   return [["External static",on?afu(S.s.toFixed(2),"in. w.c."):"\u2014"],["Airflow",on?afu(af0(S.q),"CFM"):"\u2014"],cool?["For each ton",on&&S.comp?afu(af0(S.q/AFM.TONS),"CFM"):"\u2014"]:["Temperature rise",on&&S.fire&&S.heatT>60?`${(S.Tsup-S.Tret).toFixed(0)}\u00b0F`:"\u2014"],["Blower",on?`${af0(S.watts)} W`:"off"],
-   ["Return, supply",on?`${S.Tret.toFixed(0)}, ${S.Tsup.toFixed(0)}\u00b0F`:"\u2014"],["Out of the registers",on?afu(af0(S.fl.reduce((a,b)=>a+b,0)),"CFM"):"\u2014"],["Rooms",`${lo.toFixed(0)} to ${hi.toFixed(0)}\u00b0F`],["Humidity",`${Math.round(r)}%`]]},
+   ["Return, supply",on?`${S.Tret.toFixed(0)}, ${S.Tsup.toFixed(0)}\u00b0F`:"\u2014"],["Registers",on?afu(af0(S.fl.reduce((a,b)=>a+b,0)),"CFM"):"\u2014"],["Rooms",`${lo.toFixed(0)} to ${hi.toFixed(0)}\u00b0F`],["Humidity",`${Math.round(r)}%`]]},
  stText(S){return S.lim?"burners off, blower on":S.comp?"cooling":S.fire?S.blow?"heating":"burners lit":S.blow?"blower only":S.call?"starting":S.mode==="off"?"off":"resting"},
  status(S){if(!this.mystery)return AFM.house.say(S,this.F,this.V);const w={cool:"Cooling.",heat:"Heating.",off:"The thermostat is off."}[S.mode],x=[];
   x.push(S.comp?"It cools, and the blower runs.":S.fire?S.blow?"The burners are lit and the blower runs.":"The burners are lit. The blower starts in a moment.":S.blow?S.lim?"The burners have gone out and the blower keeps running.":"Only the blower runs.":S.mode==="off"?w:"It rests.");
@@ -119,7 +121,7 @@ const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
   ["at","Go up in the attic and follow the ducts",(S,F)=>F.crushed?"A box of Christmas decorations sits on the flex duct to Bedroom 2 and has pressed it flat.":F.disc?`The pipe to Bedroom 1 has come off its boot.${S.blow?" It blows across the insulation.":""}`:F.supplyLeak?`Two seams of the supply trunk are open, and the tape hangs down.${S.blow?" You feel the air blowing out from three feet away.":""}`:F.returnLeak?`A joint in the return duct has a gap as wide as a hand.${S.blow?" It pulls a tissue in.":""}`:"All the ducts are connected, sealed and wrapped. The flex is pulled tight."],
   ["gg","Gauges and a pipe thermometer at the outdoor unit",(S,F)=>!S.comp||S.runT<240?["The compressor has to run for a few minutes first.",0]:F.lowCharge?`The refrigerant boils at ${Math.round(S.Te)}\u00b0F, and the big line is ${Math.round(28+(S.Tret-75)*.6)} degrees warmer than that. The coil is starved: low on refrigerant.`:`The refrigerant boils at ${Math.round(S.Te)}\u00b0F, superheat 10, subcooling 10. The charge is right.`]],
  prove:{filterDirty:[["fd","fl"]],hiMerv:[["fd","fl"]],grille2:[["rd","gr"]],smallRet:[["rd","rs"]],coilDirty:[["cd","cl"]],wheelDirty:[["tesp","wh"]],capWeak:[["tesp","cp"]],wrongTap:[["tesp","sp"]],ecmSet:[["tesp","sp"]],crushed:[["hood","at"]],disc:[["hood","at"]],closedRegs:[["hood","rg"],["sd","rg"]],noPath:[["dr","rg"]],supplyLeak:[["hood","at"]],returnLeak:[["grt","at"]],lowCharge:[["tesp","gg"],["hood","gg"]]},
- step(dt){const S=this.S;if(S.pre)this.prep();
+ step(dt){const S=this.S;if(S.pre){delete S.nf;this.prep();if(S.pre){this.live(S,this.F,S.pre);delete S.pre}}
   AFM.house.step(S,this.F,this.V,dt,(t,c,how)=>{if(this.mystery&&how){if(how==="m"||how==="rh")return;if(how==="ice")t="Frost shows on the big refrigerant line.";if(how==="lim")t="The burners go out. The blower keeps running."}log(this,t,c)});
   if(afMain(this))this.measure()},
  /* the air side as it is set now. A reading that was taken at another setting is out of date */
@@ -152,7 +154,9 @@ const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
    f:"Too little air: the rise goes over the plate, and in the end the high limit opens. The burners go out, the blower cools the furnace, and it all starts again.",src:["gks","gmh","heq"],faults:[]},
   ecoil:{n:"Cooling coil",s:"Cools and dries the air.",w:"Two slabs of fins and copper tubes in an A, in a box on top of the furnace. The air comes in from below. Water drips into the pan.",
    y:"P3 to P4 is its pressure drop: about 0.2 in. w.c. when it is clean and wet. It belongs to the external static, because the furnace maker didn't count it.",
-   f:"Dust collects on the underside, where nobody looks. With too little air, or too little refrigerant, the coil falls below 32\u00b0F and turns into a block of ice.",src:["mqdrop","nci4","lowair","ev32"],faults:["coilDirty","lowCharge"]},
+   f:"Dust collects on the underside, where nobody looks. With too little air, or too little refrigerant, the coil falls below 32\u00b0F and turns into a block of ice.",src:["mqdrop","nci4","lowair","ev32"],faults:["coilDirty"]},
+  lines:{n:"Refrigerant lines",s:"To and from the unit outdoors.",w:"The big line with the black foam brings cold gas back to the compressor. The thin bare one brings liquid to the coil.",
+   y:"Not part of the air side, but the big line tells you about it: in cooling it should be cold and sweaty.",f:"Frost on the big line means that the coil is below 32\u00b0F. Too little air is the first suspect, a low charge the second. Put gauges on only after the airflow is right.",src:["lowair","ev32"],faults:["lowCharge"]},
   plen:{n:"Supply plenum",s:"The box on top of the coil.",w:"Sheet metal, with the trunk leaving from its side.",y:"P4 is here: the pressure that is left to push the air through the supply ducts. About 0.1 in. w.c. is normal.",f:"High: something in the ducts or at the registers is shut. Low: a big leak, or little air to begin with.",src:["nci4","nci"],faults:[]},
   trunk:{n:"Supply trunk",s:"Carries the cold or hot air across the attic.",w:"Wrapped sheet metal. It gets smaller after the big rooms, so the air keeps its speed.",y:"Each branch takes the air that comes easily. The rooms at the end get what is left, unless somebody balances it.",
    f:"Open seams blow the air you paid for into the attic. Static pressure looks good, the maker's table looks good, and the registers together give much less.",src:["manD","temd"],faults:["supplyLeak"]},

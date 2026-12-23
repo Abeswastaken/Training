@@ -1,0 +1,54 @@
+// Airflow trainer: the house model against its sources, the tools on the drawing, the test sheet, the scenarios.
+const fs=require('fs'),path=require('path'),{chromium}=require('playwright');const src=path.join(__dirname,'..');
+const AFM=new Function(fs.readFileSync(path.join(src,'air_sim.js'),'utf8')+';return AFM')(),H=AFM.house,A=AFM.air;
+const fails=[],ok=(n,c,x='')=>{if(!c)fails.push(n+' '+x)},near=(n,a,b,t)=>ok(n,Math.abs(a-b)<=t,`${a} should be ${b} ± ${t}`);
+/* ---- the maker's numbers ---- */
+[['hi',.5,1201],['hi',.1,1449],['med',.4,1094],['lo',.8,502],['ml',.3,943]].forEach(([k,s,q])=>near(`table ${k} ${s}`,AFM.tab(k,s),q,.01));
+ok('table falls with static',['hi','med','ml','lo'].every(k=>{for(let s=.1;s<1.3;s+=.02)if(AFM.tab(k,s+.02)>AFM.tab(k,s)+1e-6)return false;return true}));
+near('rise at 1,100 CFM',AFM.OUT/(1.08*1100),54.2,.2);
+/* ---- moist air: ASHRAE values at sea level ---- */
+near('Ws at 55 F',A.Ws(55),.009233,.00006);near('Ws at 32 F',A.Ws(32),.003790,.00003);near('wet bulb of 75 F 50%',A.wb(75,A.W(75,.5)),62.6,.2);near('dew point of 75 F 50%',A.dew(A.W(75,.5)),55.1,.2);near('enthalpy 75 F 50%',A.h(75,A.W(75,.5)),28.1,.15);
+/* ---- coil against Proctor Engineering's target splits at 400 CFM a ton ---- */
+const Wof=(t,wb)=>((1093-.556*wb)*A.Ws(wb)-.24*(t-wb))/(1093+.444*t-wb);
+[[74,62,18.7],[75,63,18.6],[76,62,19.8],[76,64,18.5],[78,64,19.5],[78,66,18]].forEach(([t,w,s])=>near(`split at ${t}/${w}`,t-H.coil(1200,t,Wof(t,w),95,1,false).T,s,2));
+/* ---- the house ---- */
+const run=(F,v,s,secs=900)=>{const V=Object.assign({},AFM.V0,v),S=H.init(V);Object.assign(S,s||{});H.step(S,F,V,secs);S.V=V;return S},sum=a=>a.reduce((x,y)=>x+y,0);
+const h=run({});near('healthy airflow',h.q,1200,15);near('healthy static',h.s,.5,.02);h.fl.forEach((q,i)=>near(`room ${i}`,q/AFM.ROOM[i][1],1,.05));ok('ports in order',h.P[0]<0&&h.P[1]<h.P[0]&&h.P[2]>h.P[3]&&h.P[3]>0);near('static is P3 less P2',h.P[2]-h.P[1],h.s,.001);
+near('air in equals air out',h.qg+h.lkR,h.q,1);near('blower air equals rooms and leaks',sum(h.fl)+h.lkS,h.q,3);
+const hi=['filterDirty','hiMerv','grille2','smallRet','coilDirty','closedRegs'],lo=['wheelDirty','capWeak','wrongTap'];
+hi.forEach(f=>{const S=run({[f]:true});ok(f+': static goes up',S.s>h.s+.05,S.s);ok(f+': less air',S.q<h.q-3,S.q)});lo.forEach(f=>{const S=run({[f]:true});ok(f+': static goes down',S.s<h.s-.1,S.s);ok(f+': less air',S.q<h.q-150,S.q)});
+const share=(S)=>({rd:-S.P[0],fd:S.P[0]-S.P[1],cd:S.P[2]-S.P[3],sd:S.P[3]});[['filterDirty','fd'],['hiMerv','fd'],['grille2','rd'],['smallRet','rd'],['coilDirty','cd'],['closedRegs','sd']].forEach(([f,k])=>{const x=share(run({[f]:true})),b={rd:.1,fd:.1,cd:.2,sd:.1};ok(f+': its part is the one over its share',Object.keys(b).every(q=>q===k?x[q]>b[q]*1.5:x[q]<b[q]*1.3),JSON.stringify(x))});
+let S=run({supplyLeak:true});ok('supply leak: the table is happy, the registers are not',S.q>1190&&sum(S.fl)<1000);S=run({disc:true});ok('came off: nothing in Bedroom 1',S.fl[2]===0&&S.lkS>400);S=run({returnLeak:true});ok('return leak: warmer at the furnace than at the grille',S.Tret-S.Tg>4&&h.Tret-h.Tg<2);S=run({lowCharge:true});ok('low charge: airflow stays, split shrinks',Math.abs(S.q-h.q)<5&&S.Tret-S.Tsup<.7*(h.Tret-h.Tsup)&&S.Te<h.Te-4);
+S=run({},{},{door:[0,0]});ok('shut doors with grilles: under 3 Pa',Math.max(...S.dz)<3&&S.dz[0]>1);S=run({noPath:true},{},{door:[0,0]});ok('shut doors without: over 8 Pa',Math.min(...S.dz)>8&&S.fl[2]<.85*h.fl[2]&&S.ph<-1);
+S=run({},{},{motor:'ecm'});near('constant airflow motor',S.q,1200,2);const w0=S.watts;S=run({filterDirty:true},{},{motor:'ecm'});ok('constant airflow motor holds the air and pays in watts',S.q>1190&&S.watts>w0*1.15);S=run({filterDirty:true});ok('PSC motor loses air and watts',S.watts<h.watts);
+/* heat */
+const heat=(F,v)=>{const V=Object.assign({},AFM.V0,{out:20,set:72},v),S=H.init(V);S.mode='heat';S.T=S.T.map(()=>66);H.step(S,F,V,600);return S};S=heat({});ok('heating rise on the plate',S.Tsup-S.Tret>45&&S.Tsup-S.Tret<62&&!S.limN,S.Tsup-S.Tret);S=heat({wheelDirty:true});ok('packed wheel: rise off the plate',S.Tsup-S.Tret>65);S=heat({wrongTap:true});ok('low speed: the limit trips',S.limN>0);
+/* ice */
+{const V=Object.assign({},AFM.V0,{merv:13,set:62,out:74,dew:62}),F={filterDirty:true,smallRet:true,closedRegs:true},S=H.init(V);H.settle(S,F,V,.1);H.step(S,F,V,2700,()=>{});ok('starved coil ices up',S.ice>.95&&S.q<450);S.mode='off';S.fan='on';H.step(S,F,V,4200);ok('and thaws with the fan on',S.ice<.05,S.ice)}
+{let bad=0;for(let i=0;i<40;i++){const V={};for(const k in AFM.V0)V[k]=AFM.V0[k];V.set=60+Math.random()*25;V.out=-10+Math.random()*120;V.dew=20+Math.random()*58;V.merv=4+Math.round(Math.random()*12);V.ret=12+Math.round(Math.random()*8);['d0','d1','d2'].forEach(k=>V[k]=Math.random()*90);const F={};'filterDirty hiMerv grille2 smallRet coilDirty wheelDirty capWeak wrongTap ecmSet crushed disc closedRegs noPath supplyLeak returnLeak lowCharge'.split(' ').forEach(k=>F[k]=Math.random()<.2);const S=H.init(V);S.motor=Math.random()<.5?'psc':'ecm';S.mode=Math.random()<.5?'cool':'heat';S.door=[Math.random()<.5?0:1,Math.random()<.5?0:1];H.step(S,F,V,1500);if([S.q,S.s,S.W,S.Tsup,S.Tret,S.ice,S.watts,...S.T,...S.P,...S.fl,...S.dz].some(x=>!isFinite(x))||S.q<0||S.T.some(t=>t<20||t>140))bad++}ok('40 random houses stay finite',!bad,bad)}
+/* ---- the page ---- */
+(async()=>{const b=await chromium.launch(),errs=[],p=await b.newPage({viewport:{width:1280,height:900}});p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+process.cwd()+'/fullair.html');await p.waitForTimeout(300);await p.evaluate(()=>document.getElementById('discOk')?.click());
+/* a slow press, like a finger: a drawing that is rebuilt every frame would lose it */
+const press=async sel=>{const q=await p.$(sel);if(!q){fails.push('no '+sel);return}const r=await q.boundingBox();if(!r){fails.push('hidden '+sel);return}await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up();await p.waitForTimeout(40)};
+const go=id=>press(`#svg [data-go="${id}"]`),S=e=>p.evaluate(e),step=n=>p.evaluate(n=>__rt.step(n),n);
+await p.click('#run');await step(900);
+await go('m:p3');await go('m:p2');ok('hoses by tapping',await S(`__rt.cur().S.red==='p3'&&__rt.cur().S.blue==='p2'`),await S(`__rt.cur().S.red+__rt.cur().S.blue`));await step(20);
+ok('test sheet has the static pressure',await S(`(__rt.cur().did||{}).tesp`)==='0.50 in. w.c.',await S(`(__rt.cur().did||{}).tesp`));
+await go('m:p3');ok('tapping an occupied port pulls that hose',await S(`__rt.cur().S.red`)==='open');await go('m:p4');ok('and the hose in hand goes to the next one',await S(`__rt.cur().S.red`)==='p4');
+await go('jack:blue');await go('m:p1');ok('a placed hose can be picked up again',await S(`__rt.cur().S.blue`)==='p1');
+await go('tool:hood');for(const h of ['r0','r1','r2','r3']){await go('h:'+h);await step(20)}ok('hood on four registers',/^1,1\d\d CFM/.test(await S(`__rt.cur().did.hood`)||''),await S(`__rt.cur().did.hood`));
+await go('tool:temp');await go('t:grl');await go('t:ret');await step(20);await go('t:grl');await go('t:sup');await step(20);ok('two probes',/^1\d\.\d|^2[0-3]\.\d/.test(await S(`__rt.cur().did.split`)||'')&&!!(await S(`__rt.cur().did.grt`)),await S(`JSON.stringify(__rt.cur().did)`));
+await press('[data-tab="sheet"]');await p.waitForTimeout(260);const T=await p.$eval('#p-sheet',e=>e.innerText);ok('sheet shows it all',/External static[\s\S]*0\.50\s+0\.50/.test(T)&&/All four[\s\S]*1,1\d\d/.test(T)&&/Temperature split[\s\S]*\u2212?2\d\.\d/.test(T),T.slice(0,600));
+ok('no reading is out of date yet',!(await p.$('#p-sheet tr.old')));await go('damp:0');await go('damp:0');await step(20);await p.waitForTimeout(260);ok('a damper moved: the hood readings go gray',(await p.$$('#afHood tr.old')).length>=3&&await S(`__rt.cur().V.d0`)===40,await S(`__rt.cur().V.d0`));
+await go('door:1');ok('door shuts',await S(`__rt.cur().S.door[1]`)===0);await press('#svg [data-p="furn"] .hl');ok('a part opens its card',await p.$eval('#sheetT',e=>e.textContent)==='Furnace');await press('#sheetX');
+/* the display belongs to the tool, the two rows beside it to the hoses */const lcd=async()=>{const r=await(await p.$('#svg')).boundingBox();await p.mouse.move(r.x+730/800*r.width,r.y+440/470*r.height);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up();await p.waitForTimeout(40)};await go('tool:hood');await lcd();ok('tapping a tool picks it',await S(`__rt.cur().S.tool`)==='mano');await lcd();ok('tapping the picked tool opens its card',await p.$eval('#sheetT',e=>e.textContent)==='Manometer');await press('#sheetX');
+/* every part has a card picture, every fault shows in the comparison */
+const r=await p.evaluate(()=>{const c=__rt.cur(),o=[];for(const k in c.parts){if(!(c.illL||{})[k]&&k!=='tstat')o.push('no picture: '+k);if(!document.querySelector(`#svg [data-p="${k}"]`))o.push('not on the drawing: '+k)}c.faults.forEach(f=>{if(!Object.values(c.parts).some(q=>q.faults.includes(f[0])))o.push('fault without a part: '+f[0])});return o});r.forEach(x=>fails.push(x));
+/* nothing in a call may give the fault away: neither the drawing nor the readings */
+const leak=await p.evaluate(()=>{const o=[],R=__rt,c=R.cur(),svg=document.getElementById('svg');const vis=id=>{const e=document.getElementById('a_'+id);return !!e&&getComputedStyle(e).display!=='none'};for(const f of c.faults){R.svc.start(c,f[0]);R.step(60);c.draw(0);['fD','whD','cD','fxBad','fxBox','dcG','lksG','lkrG','f2','rc2','xf0'].forEach(id=>{if(vis(id))o.push(f[0]+' shows '+id)});const t=c.reads(c.S).join()+c.status(c.S);if(/CFM|in\. w\.c/.test(t))o.push(f[0]+' tells '+t);R.svc.quit(c)}return o});leak.forEach(x=>fails.push('call: '+x));
+/* scenarios do what they say */
+const sc=await p.evaluate(()=>{const o=[],c=__rt.cur(),R=__rt;[0,1,2,3].forEach(i=>{document.querySelector(`[data-sc="${i}"]`).click();R.step(i===0?5400:1200);const S=c.S;o.push([S.ice,S.limN,S.q,S.fl.reduce((a,b)=>a+b,0),S.s])});return o});
+ok('scenario 1 ices the coil',sc[0][0]>.9,sc[0]);ok('scenario 2 trips the limit',sc[1][1]>2,sc[1]);ok('scenario 3 keeps the air at a high static',sc[2][2]>1130&&sc[2][4]>.95,sc[2]);ok('scenario 4 loses air in the attic',sc[3][2]-sc[3][3]>200,sc[3]);
+/* phone */
+const q=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});q.on('pageerror',e=>errs.push('phone '+e.message));await q.goto('file://'+process.cwd()+'/fullair.html');await q.waitForTimeout(300);ok('phone starts at the furnace',await q.evaluate(()=>{const s=document.getElementById('svg').parentElement;return s.scrollLeft>150}));ok('nothing wider than the phone',await q.evaluate(()=>document.documentElement.scrollWidth<=390));
+await b.close();console.log('ERR',errs);if(errs.length)fails.push('page errors');console.log(fails.length?'FAIL\n'+fails.join('\n'):'testair: all checks passed');if(fails.length)process.exitCode=1})();

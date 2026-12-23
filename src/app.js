@@ -936,7 +936,6 @@ Object.assign(RILL,{
  ${rL(275,74,230,20,226,16,"Starter (DO)")}${rL(290,170,300,220,336,236,"Current switch (DI)","end")}${rL(100,90,60,24,6,20,"Fan")}`)()}
 });
 RILL["pneu:sfan"]=RILL.blower;["pneu","ddc"].forEach(s=>{RILL[s+":hcoil"]=RILL["ctl:hcoil"];RILL[s+":ccoil"]=RILL["ctl:ccoil"];RILL[s+":zone"]=RILL.room});
-/* ---------- airflow ---------- */
 /* ---------- chiller plant ---------- */
 const rShell=(x1,x2,cy,r,m)=>`${rCylH(x1,x2,cy,r,m,{rx:r*.3})}<ellipse cx="${x1}" cy="${cy}" rx="${r*.3}" ry="${r}" fill="url(#r_${m}V)"/><ellipse cx="${x2}" cy="${cy}" rx="${r*.3}" ry="${r}" fill="url(#r_${m}V)"/>`;
 const rPump=(gpm)=>`${rSh(170,226,150,6)}${rBox(40,200,270,16,6,"iron",{r:1})}${rCylH(40,160,150,34,"blue",{rx:10})}${Array.from({length:8},(_,k)=>`<rect x="${50+k*13}" y="116" width="5" height="68" fill="#000" opacity=".22"/>`).join("")}${rCylH(160,190,150,12,"chrome")}${rCylV(240,110,196,52,"iron",{ry:16,top:false})}<ellipse cx="240" cy="150" rx="52" ry="48" fill="url(#r_ironV)"/><ellipse cx="240" cy="150" rx="20" ry="18" fill="url(#r_galvV)"/>
@@ -2616,8 +2615,8 @@ function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"Th
 /* every part on the drawing is a button with a name: for the keyboard, for screen readers, and as a tooltip with a mouse */
 /* the color key under the drawing, when a system has its own: [color, text] is a band, [color, text, 1] a dashed arrow */
 function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e.innerHTML=cur.legend.map(([c,t,d])=>`<span><i ${d?`class="ar" style="border-color:${c}"`:`style="background:${c}"`}></i>${t}</span>`).join("");const h=document.getElementById("hint");if(h&&cur.tip)h.firstChild.nodeValue=cur.tip}
-function fwParts(){fwLegend();const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;g.setAttribute("role","button");g.setAttribute("aria-label",p.n);
-  if(!g.querySelector(":scope>title")){const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=p.n;g.prepend(t)}})}
+function fwParts(){fwLegend();const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;const n=g.dataset.n||p.n;g.setAttribute("role","button");g.setAttribute("aria-label",n);
+  if(!g.querySelector(":scope>title")){const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=n;g.prepend(t)}})}
 const fwClk=s=>{s=Math.max(0,Math.ceil(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
 /* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find ([text,0] when it can't tell you anything in this state),1 if always worth doing]], sim.prove={fault:[ids that prove it]} */
 function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;let r=k[2](sim.S,sim.F,sim.V,sim),tells=true;if(Array.isArray(r)){r=r[0];tells=false}delete sim.chk[id];sim.chk[id]=[k[1],r];
@@ -3236,7 +3235,7 @@ function flatStrokes(root){root.querySelectorAll('[stroke^="url(#z"]').forEach(e
  else return;if(!xs.length)return;const flat=a=>Math.max(...a)-Math.min(...a)<0.01;if(flat(xs)||flat(ys))el.setAttribute("stroke",c)})}
 function switchSim(id){cur=SIMS[id];$("svg").innerHTML=`<g id="draw-${id}">${cur.svg}</g>`;rzTubes($("svg"));flatStrokes($("svg"));if(typeof placeMan==="function"){const m=MANP[cur.p]||[0,0];placeMan(cur.p,m[0],m[1])}
   document.querySelectorAll("[data-sim]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sim===id));
-  computeBoxes();fwSetup();fwParts();renderLamps();renderAll();closeSheet();fwCmpSync();
+  computeBoxes();fwSetup();fwParts();renderLamps();renderAll();closeSheet();fwCmpSync();if(cur.at){/* on a phone the drawing is wider than the screen: start at the part that matters (0 left, 1 right) */const sc=$("svg").parentElement;sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)*cur.at}
   const d=cur.S.dead;$("boom").hidden=!d;if(d){const r=cur.boom(d);$("boomT").textContent=r.t;$("boomB").innerHTML=r.b;if(r.wreck)at(cur.p+"burn","opacity",1)}
   try{localStorage.setItem("rt-sim",id)}catch(e){}
   cur.draw(0)}

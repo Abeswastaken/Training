@@ -436,7 +436,6 @@ Object.assign(RILL,{
  ${rL(275,74,230,20,226,16,"Starter (DO)")}${rL(290,170,300,220,336,236,"Current switch (DI)","end")}${rL(100,90,60,24,6,20,"Fan")}`)()}
 });
 RILL["pneu:sfan"]=RILL.blower;["pneu","ddc"].forEach(s=>{RILL[s+":hcoil"]=RILL["ctl:hcoil"];RILL[s+":ccoil"]=RILL["ctl:ccoil"];RILL[s+":zone"]=RILL.room});
-/* ---------- airflow ---------- */
 /* ---------- chiller plant ---------- */
 const rShell=(x1,x2,cy,r,m)=>`${rCylH(x1,x2,cy,r,m,{rx:r*.3})}<ellipse cx="${x1}" cy="${cy}" rx="${r*.3}" ry="${r}" fill="url(#r_${m}V)"/><ellipse cx="${x2}" cy="${cy}" rx="${r*.3}" ry="${r}" fill="url(#r_${m}V)"/>`;
 const rPump=(gpm)=>`${rSh(170,226,150,6)}${rBox(40,200,270,16,6,"iron",{r:1})}${rCylH(40,160,150,34,"blue",{rx:10})}${Array.from({length:8},(_,k)=>`<rect x="${50+k*13}" y="116" width="5" height="68" fill="#000" opacity=".22"/>`).join("")}${rCylH(160,190,150,12,"chrome")}${rCylV(240,110,196,52,"iron",{ry:16,top:false})}<ellipse cx="240" cy="150" rx="52" ry="48" fill="url(#r_ironV)"/><ellipse cx="240" cy="150" rx="20" ry="18" fill="url(#r_galvV)"/>
