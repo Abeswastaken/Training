@@ -14,9 +14,9 @@ HL.step=(m,dt)=>{const ev=(t,a,c)=>{if(t==="boom"){if(!m.boom)m.boom=a}else m.lo
 /* run on until fn(S) is true, at most max seconds */
 HL.until=(m,fn,max=1200)=>{let n=0;while(!fn(m.S)&&n<max){HL.step(m,.25);n+=.25}return n<max};
 /* warm: seconds it has already run when the clock starts at 0 */
-/* a run recorded once and looked at by the second. ev:[[second,(m)=>change], ...] */
-HL.tape=(kind,o)=>{const m=HL.new(kind,o),snap=[],ev=(o.ev||[]).slice();for(let i=0;i<=o.secs*2;i++){while(ev.length&&m.t>=ev[0][0]-1e-6)ev.shift()[1](m);HL.mark(m);snap.push([structuredClone(m.S),{...m.V},{...m.F}]);HL.step(m,.5)}
- return {kind,secs:o.secs,trk:m.trk,log:m.log,at(t){const i=Math.max(0,Math.min(snap.length-1,Math.round(t*2))),[S,V,F]=snap[i];return {kind,S,V,F,t:i/2,trk:m.trk,log:m.log}}}};
+/* a run recorded once and looked at by the second. ev:[[second,(m)=>change], ...]; m: a machine that is already set up; every: seconds from one picture to the next (long runs) */
+HL.tape=(kind,o)=>{const m=o.m||HL.new(kind,o),q=o.every||.5,snap=[],ev=(o.ev||[]).slice();for(let i=0;i<=o.secs/q;i++){while(ev.length&&m.t>=ev[0][0]-1e-6)ev.shift()[1](m);HL.mark(m);snap.push([structuredClone(m.S),{...m.V},{...m.F}]);HL.step(m,q)}
+ return {kind,secs:o.secs,trk:m.trk,log:m.log,at(t){const i=Math.max(0,Math.min(snap.length-1,Math.round(t/q))),[S,V,F]=snap[i];return {kind,S,V,F,t:i*q,trk:m.trk,log:m.log}}}};
 /* fans and dashes: kept per drawing, so a redraw doesn't throw them back to the start. HL.MV: the names a section uses for them in its machines' states */
 HL.MV=["dash"];HL.mv={};HL.spin=(p,m,dt)=>{if(!HL.M[m.kind].spin)return;const q=HL.mv[p]||(HL.mv[p]=Object.fromEntries(HL.MV.map(k=>[k,0])));Object.assign(m.S,q);if(dt&&!HL.calm)HL.M[m.kind].spin(m.S,m.F,dt);for(const k in q)q[k]=m.S[k]??q[k]};
 /* hide: faults the picture must not give away yet */
@@ -39,6 +39,9 @@ HL.set=(p,m,o)=>{HA.set(p,HL.look(m,performance.now(),{hide:o.hide&&o.hide(m)}))
 HL.frame=(p,m,dt,o={})=>{const ms=performance.now();HL.spin(p,m,dt);HA.set(p,HL.look(m,ms,{hide:o.hide&&o.hide(m)}));if(HL.led)HL.led(p,m,ms);if(o.scene&&o.scene.frame)o.scene.frame(p,m,HL.nar(),o);if(o.pic&&o.pic.frame)o.pic.frame(p,m,dt,o)};
 /* replaces the inside of a group that nobody taps, only when it has changed */
 HL.fill=(id,h)=>{const e=document.getElementById(id);if(e&&e._h!==h){e._h=h;e.innerHTML=h}};
+/* dots that travel along paths nobody sees. list: [[path, how many, color, turns a second, radius, how far they stray], ...]. HL.flow moves them, from a scene's set and frame; where they are is kept per drawing, so a slider doesn't throw them back */
+HL.dots=(p,list)=>list.map(([d,n,c,,r],i)=>`<path id="${p}w${i}" d="${d}" fill="none"/>`+[...Array(n)].map((_,j)=>`<circle id="${p}w${i}_${j}" r="${r||3.6}" fill="${c}" stroke="#12161a" stroke-width=".6"/>`).join("")).join("");
+HL.fa={};HL.flow=(p,list)=>{const t=performance.now(),q=HL.fa[p]||(HL.fa[p]={a:[]}),dt=q.t&&!HL.calm?Math.min(.1,(t-q.t)/1000):0;q.t=t;list.forEach(([,n,,v,,wide=5],i)=>{q.a[i]=(q.a[i]||0)+dt*v;const e=document.getElementById(p+"w"+i);if(!e)return;const len=e.getTotalLength();for(let j=0;j<n;j++){const c=document.getElementById(`${p}w${i}_${j}`);if(!c)break;const f=((q.a[i]+(j+((j*.5698)%1-.5)*.7)/n+.13*i)%1+1)%1,z=e.getPointAtLength(f*len);c.setAttribute("cx",(z.x+((j*.7549+.2)%1-.5)*2*wide).toFixed(1));c.setAttribute("cy",(z.y+((j*.4371+.6)%1-.5)*wide).toFixed(1));c.setAttribute("opacity",Math.min(1,f*9,(1-f)*9).toFixed(2))}})};
 /* a Learn step on a lesson's own scene. o: scene, m(st) => machine (kept until the settings change), after(st,m). live: the machine keeps running at so many times real speed, with run(m,seconds) in place of HL.step if the lesson has more to do */
 HL.on=o=>{let k=null,v=null;const m=st=>{const q=JSON.stringify(st);if(q!==k){k=q;v=o.m(st)}return v};return {...o,vb:()=>HL.vb(o),draw(st){const a=m(st);queueMicrotask(()=>{HL.set("hl_",a,o);if(o.after)o.after(st,a)});return HL.draw("hl_",a,o)},frame(st,svg,dt){const a=m(st);if(o.live&&dt){(o.run||HL.step)(a,dt*o.live);HL.set("hl_",a,o)}HL.frame("hl_",a,dt,o)}}};
 /* a Learn step that moves along a recorded run. o adds: tape, from, to, step, label, start, cam and the rest of HL.draw's settings */
@@ -52,7 +55,10 @@ HL.panel=o=>{const p=o.p,q=m=>({...(o.at?{...o,...o.at(m)}:o),recOut:HL.OUT&&HL.
  const cfg={pre:o.pre,vb:m=>HL.vb(q(m)),init:o.init,step:o.step||HL.step,key:m=>HL.nar()+"|"+m.S.type+"|"+(m.view||"")+(o.key?"|"+o.key(m):""),draw:m=>HL.draw(p,m,q(m)),
  patch:(m,svg)=>{HL.set(p,m,q(m));svg.querySelectorAll(".part").forEach(e=>e.classList.toggle("on",!!m.pick&&e.dataset.p===m.pick))},frame:(m,dt)=>HL.frame(p,m,dt,q(m)),
  after:m=>{if(!HL.OUT)return;const side=document.getElementById((o.pre||"")+"seeSvg").closest(".lsSee").querySelector(".lsSide");let b=side.querySelector(".hlRec");const out=HL.nar()&&q(m).rec!==false&&!o.scene;if(out&&!b){side.querySelector(".runN").insertAdjacentHTML("afterend",`<div class="hlRec"><svg viewBox="0 0 452 ${HL.OUT().h}" role="img" aria-label="What the control board sees and switches on, over the last minutes">${HL.rec(p,m,{...q(m).rec,...HL.OUT(),one:true})}</svg></div>`);HL.recSet(p,m,{...q(m).rec,...HL.OUT(),one:true})}else if(!out&&b)b.remove()},
- reads:o.reads,note:o.note,groups:o.groups,act:o.act,speeds:o.speeds||HL.SPD,sliders:o.sliders,sliderT:o.sliderT,set:o.set};if(o.tap)cfg.tap=o.tap;return K.run(cfg)};
+ reads:o.reads,note:o.note,groups:o.groups,act:o.act,speeds:o.speeds||HL.SPD,sliders:o.sliders,sliderT:o.sliderT,set:o.set};if(o.tap)cfg.tap=o.tap;
+ /* fine: the machine moves with every repaint instead of eight times a second, for drawings whose parts move fast */
+ if(o.fine){cfg.step=()=>{};cfg.frame=(m,dt)=>{if(dt){(o.step||HL.step)(m,dt*cfg.speeds[m.spd][1]);HL.set(p,m,q(m))}HL.frame(p,m,dt,q(m))}}
+ return K.run(cfg)};
 /* See it. m: settings for HL.new, ready(m,start) runs once the machine is there, faults [[key,label]], parts {key:[name,what it does,(m)=>what it does now]}, same {drawing key: parts key} */
 HL.see=o=>HL.panel({...o,p:"hs_",init:st=>{const m=HL.new(o.kind,{...o.m,...st,V:{...(o.m||{}).V,...st.V},F:{...(o.m||{}).F,...st.F}});if(o.ready)o.ready(m,st);return m},
  tap:(k,m)=>{const q=(o.same||{})[k]||k;m.pick=m.pick===q||!o.parts[q]?null:q},note:m=>m.pick?HL.partNote(o.parts[m.pick],m):o.note(m),

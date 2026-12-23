@@ -97,7 +97,7 @@ EXTRA={'refrigeration':['Gauges, PT charts and six refrigerants','Service calls 
  'ph-chart':['<b>Tabs:</b> Chart, Calculator, Property table, Practice','R-410A, R-454B, R-32, R-22, R-134a and R-404A','Calculator laid out like the class P/E sheet, with both methods side by side']}
 EXTRA['hydronics']=['Hot water boiler with circulator, zone valves, expansion tank and air separator','Move a pressure gauge and a thermometer around the pipes','13 service calls, 17 faults, boiler explosion and dry firing']
 EXTRA['steam']=['<b>Tabs:</b> Steam, Reducing station, Trap station','Two-pipe or one-pipe, with or without the Hartford loop','100 to 15 psi reducing station and a steam trap station, cut open','35 service calls: gauge glass, test valve, blow-off, thermometer']
-EXTRA['steam-traps']=['<b>Tabs:</b> Cutaways, Compare, Choose, Test']
+EXTRA['steam-traps']=['<b>Tabs:</b> Cut open, Which one?, Test round, Size and cost','13 traps to run and to break, each also from outside','A test round past 8 traps, with new faults every time','Sizes from a maker\'s table, and what a bad trap costs']
 EXTRA['pneumatics']=['Air supply to end device: compressor, dryer, PRV, thermostats, transmitters, receiver-controllers, relays, PE/EP switches','2-way and 3-way valves and dampers on water and duct, with Air off to show failsafe','Valve piping drill from the class textbook (Ch. 2) figures, 8 examples, service calls, build checker, printable Diagram view']
 EXTRA['ecm']=['<b>Tabs:</b> Run it, Inside the motor, Plugs and meter, Service calls, Bench test and field card']
 def tabs_of(d):

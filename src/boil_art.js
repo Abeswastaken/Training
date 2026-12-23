@@ -22,8 +22,8 @@ BLA.defs=()=>`<defs>
  <pattern id="rfKfin" width="4" height="20" patternUnits="userSpaceOnUse"><rect width="1.700" height="20" fill="#e3e8ea"/><rect x="1.700" width=".6" height="20" fill="#6b757b"/></pattern>
  <pattern id="rfKside" width="24" height="9" patternUnits="userSpaceOnUse"><rect width="24" height="9" fill="#c9d3d6"/><path d="M0 8.500H24" stroke="#93a0a5" stroke-width="1"/></pattern>
 </defs>`;
-/* copper pipe along a path, cut open so the water in it shows. A: id and stroke color of the water */
-BLA.cu=(d,A,w=10)=>`<g fill="none" stroke-linejoin="round"><path d="${d}" stroke="#4e2410" stroke-width="${w+1.6}"/><path d="${d}" stroke="#b56f3d" stroke-width="${w}"/><path d="${d}" stroke="#eab88f" stroke-width="1.100" transform="translate(${(-w*.34).toFixed(1)} ${(-w*.34).toFixed(1)})"/><path ${A} d="${d}" stroke-width="${(w*.5).toFixed(1)}"/></g>`;
+/* copper pipe along a path, cut open so the water in it shows. A: id and stroke color of the water. The wide clear path lets a finger find it */
+BLA.cu=(d,A,w=10)=>`<g fill="none" stroke-linejoin="round"><path d="${d}" stroke="transparent" stroke-width="${w+12}"/><path d="${d}" stroke="#4e2410" stroke-width="${w+1.6}"/><path d="${d}" stroke="#b56f3d" stroke-width="${w}"/><path d="${d}" stroke="#eab88f" stroke-width="1.100" transform="translate(${(-w*.34).toFixed(1)} ${(-w*.34).toFixed(1)})"/><path ${A} d="${d}" stroke-width="${(w*.5).toFixed(1)}"/></g>`;
 /* moving water in a pipe */
 BLA.run=(A,d,w=2)=>`<path ${A} class="air" d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-dasharray="6 11" stroke-linecap="round" pointer-events="none"/>`;
 BLA.elb=(x,y,r=7.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#c07d49" stroke="#4e2410" stroke-width=".9"/><circle cx="${x-1.5}" cy="${y-1.8}" r="${(r*.45).toFixed(1)}" fill="#edc39f" opacity=".7"/>`;
@@ -75,11 +75,11 @@ BLA.spin=(S,dt)=>{const a=S._a||(S._a={s:0,u:0,d:0,r:0,imp:0,now:0});dt=Math.min
  if(S.r){a.s+=dt*(S.m*2.6+S.P*4);a.d+=dt*(S.hm>.05?S.flame?15:7:0);a.u+=dt*(S.vent?26:0)}else if(z){a.u+=dt*(S.purge===2?S.out*60:z[1].gpm)*9;a.d+=dt*(S.purge===1?S.out*60:z[0].gpm)*9;a.s+=dt*S.Q*4.6;if(S.run)a.imp=(a.imp+dt*620)%360}return a};
 BLA.look.hw=(S,F,V,o={})=>{const h=HA,f1=h.f1,a=S._a||{s:0,u:0,d:0,imp:0,now:0},z=S.z,tc=BLA.tc,ho=h.onoff,L=BLA.look.house({out:V.out,T0:z[0].T,T1:z[1].T,s0:V.t1,s1:V.t2,c0:z[0].call,c1:z[1].call,labels:S.labels}),now=a.now,on=S.flame,away=S.side!=="toward",fl=(q,v)=>({opacity:q>.05&&o.flow!==false?.8:0,"stroke-dashoffset":f1(-v)});
  const vf=h.cl(S.vw/BLM.hw.VT,0,1),air=S.p,ps=BLM.hw.at(S,V,S.pt),th=BLM.hw.temp(S,S.th),nm=(l,id)=>l.find(x=>x[0]===id)[1].toUpperCase(),lamp=(c,x)=>({fill:x?c:"#4b555b"});
- const NO="#e6ecee",dry=i=>S.deficit>.3&&z[i].air>=.99,wt=(i,T)=>({stroke:dry(i)?NO:tc(T)}),mv=i=>z[i].gpm>.05,gq=i=>S.purge?S.purge===i+1?S.out*60:0:z[i].gpm;
- Object.assign(L,{wSup:{stroke:S.L<.97?NO:tc(S.Tb)},wUp:wt(1,mv(1)?S.Tb:z[1].loop),wDn:wt(0,mv(0)?S.Tb:z[0].loop),wB1:wt(1,mv(1)?(S.Tb+z[1].tr)/2:z[1].loop),wB0:wt(0,mv(0)?(S.Tb+z[0].tr)/2:z[0].loop),wRu:wt(1,z[1].tr),wRd:wt(0,z[0].tr),wRet:{stroke:tc(S.Tr)},wTank:{stroke:tc(h.cl(S.Tb-50,70,140))},wCity:{stroke:tc(52)},
+ const NO="#e6ecee",lv=o.full?1:S.L,dry=i=>!o.full&&S.deficit>.3&&z[i].air>=.99,wt=(i,T)=>({stroke:dry(i)?NO:tc(T)}),mv=i=>z[i].gpm>.05,gq=i=>S.purge?S.purge===i+1?S.out*60:0:z[i].gpm;
+ Object.assign(L,{wSup:{stroke:lv<BLM.hw.LW?NO:tc(S.Tb)},wUp:wt(1,mv(1)?S.Tb:z[1].loop),wDn:wt(0,mv(0)?S.Tb:z[0].loop),wB1:wt(1,mv(1)?(S.Tb+z[1].tr)/2:z[1].loop),wB0:wt(0,mv(0)?(S.Tb+z[0].tr)/2:z[0].loop),wRu:wt(1,z[1].tr),wRd:wt(0,z[0].tr),wRet:{stroke:tc(S.Tr)},wTank:{stroke:tc(h.cl(S.Tb-50,70,140))},wCity:{stroke:tc(52)},
   fSup:fl(S.purge?0:S.Q,a.s),fUp:fl(gq(1),a.u),fDn:fl(gq(0),a.d),fB1:fl(gq(1),a.u),fB0:fl(gq(0),a.d),fRu:fl(S.purge===2?0:z[1].gpm,a.u),fRd:fl(S.purge===1?0:z[0].gpm,a.d),fRet:fl(S.purge?0:S.Q,a.s),fCity:{opacity:S.add>.002&&o.flow!==false?.9:0,"stroke-dashoffset":f1(now*-S.add*420)},
   heat0:{opacity:f1(h.cl(z[0].out*3600/18000,0,1))},heat1:{opacity:f1(h.cl(z[1].out*3600/18000,0,1))},
-  steam:{opacity:S.steam?(Math.sin(now*17)>0?1:.45):0},lvlTxt:{$:S.L<.99?`WATER ${Math.round(S.L*100)}%`:"",display:ho(S.L<.99)},
+  steam:{opacity:S.steam?(Math.sin(now*17)>0?1:.45):0},lvlTxt:{$:lv<.99?`WATER ${Math.round(S.L*100)}%`:"",display:ho(lv<.99)},
   aqL:{fill:S.opOpen?"#ffb52e":"#3fae5a"},mrL:{fill:S.mrTrip?"#e0402e":"#3fae5a"},lwL:{fill:S.lwTrip?"#e0402e":"#3fae5a"},aqTxt:{$:String(V.hi)},
   zc0:lamp("#ffb52e",z[0].call),zc1:lamp("#ffb52e",z[1].call),zo0:lamp("#3fae5a",z[0].end),zo1:lamp("#3fae5a",z[1].end),ttL:lamp("#3fae5a",S.tt),svcH:{transform:S.svc?"":"rotate(180 612 364)"},
   ...Object.fromEntries([0,1].flatMap(i=>[["zl"+i,{transform:`rotate(${z[i].lever||S.purge===i+1?-48:Math.round(-34*z[i].zv)} 486 ${i?250:292})`}],["zg"+i,{transform:`translate(0 ${f1(-6*z[i].zv)})`}]])),
@@ -94,7 +94,7 @@ BLA.look.hw=(S,F,V,o={})=>{const h=HA,f1=h.f1,a=S._a||{s:0,u:0,d:0,imp:0,now:0},
   leak:{opacity:F.leak?(Math.sin(now*6)>-.3?1:.5):0},stain:{opacity:F.leak?1:0},
   needP:{transform:`rotate(${f1(-80+160*h.cl(S.p,0,60)/60)} 170 70)`},needT:{transform:`rotate(${f1(-160*(h.cl(S.Tb,80,320)-80)/240)} 170 70)`},smP:{transform:`rotate(${f1(-80+160*h.cl(S.p,0,60)/60)} 165 353)`},
   gTxt:{$:`${S.p.toFixed(1)} psi`,fill:S.p>=V.rv-3?"#b3261a":"#101c0e"},gT:{$:`${Math.round(S.Tb)}\u00b0F`},ptN:{$:nm(BLM.hw.SPOTS,S.pt)},ptV:{$:`${ps<-.05?"-":""}${Math.abs(ps).toFixed(1)} psi`,fill:ps<0?"#b3261a":"#101c0e"},thN:{$:nm(BLM.hw.TEMPS,S.th)},thV:{$:`${Math.round(th)}\u00b0F`},htTxt:{$:`HIGHEST PIPE: ${V.ht} FT ABOVE THIS GAUGE`},wetF:{opacity:S.cond>300?h.cl((S.cond-300)/600,0,1).toFixed(2):0}});
- const fi=BLA.look.fire(S,o,BLA.HWB);fi.water.fill=tc(S.Tb);Object.assign(L,fi);
+ const fi=BLA.look.fire(S,o,BLA.HWB);fi.water.fill=tc(S.Tb);if(o.full)Object.assign(fi.water,{y:BLA.HWB.y0,height:BLA.HWB.y1-BLA.HWB.y0});Object.assign(L,fi);
  for(const [id] of BLM.hw.SPOTS)L["on_pt_"+id]={opacity:S.pt===id?.75:0};for(const [id] of BLM.hw.TEMPS)L["on_th_"+id]={opacity:S.th===id?.75:0};
  return L};
 BLA.hw=(p,L,o={})=>{const k=HA.pen(p,L),P=BLA.HW,DK="#2a3136";let s=BLA.defs()+BLA.house(k,o);

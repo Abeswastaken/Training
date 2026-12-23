@@ -66,7 +66,7 @@ STA.look.prv=(S,F,V,o={})=>{const h=HA,f1=h.f1,ho=h.onoff,a=S._a||{now:0,hp:0,lp
  const T=S.tr||[],x0=520,x1=780,yy=p=>431-h.cl(p,0,32)*2.6,n=T.length;L.trc={d:n>1?T.map((p,i)=>`${i?"L":"M"}${f1(x1-(n-1-i)*(x1-x0)/150)} ${f1(yy(p))}`).join(""):"M780 392h.1"};L.pen={transform:`translate(0 ${f1(yy(n?T[n-1]:S.P2))})`};L.rset={transform:`translate(0 ${f1(yy(V.set))})`};L.rrv={transform:`translate(0 ${f1(yy(M.rvAt(V,F)))})`,display:ho(!(cov&&F.rvLow))};
  L.load={$:S.load>0?`${Math.round(S.load)}% LOAD`:"NO LOAD"};L.tmp={$:`${Math.round(S.T2)}\u00b0F`};
  L.labels={display:ho(S.labels!==false)};L.tbd={display:ho(near)};return L};
-STA.prv=(p,L,o={})=>{const k=HA.pen(p,L),P=STA.PR,ir='stroke="#12161a" stroke-width=".9"',br=BLA.BR,part=(n,s,c="")=>o.only&&!o.only.includes(n)?"":`<g class="part" data-p="${n}" tabindex="0"${c}>${s}</g>`,l=(x,y,t,q={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e3",...q}),hat="url(#rfThat)",hats="url(#rfThats)";let s=STA.defs();
+STA.prv=(p,L,o={})=>{const k=HA.pen(p,L),P=STA.PR,ir='stroke="#12161a" stroke-width=".9"',br=BLA.BR,part=(n,s,c="")=>o.only&&!o.only.includes(n)||o.drop&&o.drop.includes(n)?"":`<g class="part" data-p="${n}" tabindex="0"${c}>${s}</g>`,l=(x,y,t,q={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e3",...q}),hat="url(#rfThat)",hats="url(#rfThats)";let s=STA.defs();
  /* room, floor and roof */
  s+=`<rect width="800" height="470" fill="url(#rfTwall)"/><path d="M0 446H800V470H0Z" fill="url(#rfTfloor)"/><path d="M0 446H800" stroke="#6e6a5f" stroke-width="1.500"/><rect x="712" y="0" width="88" height="66" fill="#bfe0f5"/><rect x="706" y="66" width="94" height="13" fill="#7a7f82" stroke="#4b5256"/><path d="M706 69H800" stroke="#c9ced0" stroke-width="1.500"/><path d="M706 0V79" stroke="#9aa3a6" stroke-width="2"/>`;
  /* bypass and its globe valve */
@@ -203,7 +203,7 @@ STA.tin=(S,F)=>{const a=S._a||{now:0,op:1,cp:0},t=a.now||0,cl=HA.cl,fed=S.vin&&!
   if(F.shut){st.s=2}else if(blow){const q=(t*3.4)%1;lift=q<.55?1:.12;cap=.3;st.s=1;flash=1;x=TA.steam(TA.R(438,316,322,24),.4)+TA.flow("M447 328H786","s",t,2.6)}
   else if(low){st.s=2}else if(!run&&!a.wet){st.s=2;cap=.7}else if(a.op){lift=a.wet?1:a.cp<.8?1:1-TA.ease((a.cp-.8)/.2);st.s=1;flash=a.wet?0:a.cp;cap=a.wet?0:a.cp*.5}else{st.s=2;cap=1-a.cp*.5}
   g={lift,cap,flash,click}}
- if(S.labels!==false){const fs={ft:15,ib:24,td:16.2}[S.type],nm=(x1,y1,x2,y2,w,e)=>`<path d="M${HA.f1(x1)} ${HA.f1(y1)}L${x2} ${HA.f1(y2)}" stroke="#20282c" stroke-width="${fs*.09}"/><circle cx="${HA.f1(x1)}" cy="${HA.f1(y1)}" r="${fs*.18}" fill="#20282c"/>`+HA.l(x2+(e?-fs*.3:fs*.3),HA.f1(y2+fs*.36),w,{a:e?"end":"start",s:fs,h:"#eef0ec"}).replace("<text","<text data-n");
+ if(S.labels!==false){const fs={ft:18,ib:24,td:16.2}[S.type],nm=(x1,y1,x2,y2,w,e)=>`<path d="M${HA.f1(x1)} ${HA.f1(y1)}L${x2} ${HA.f1(y2)}" stroke="#20282c" stroke-width="${fs*.09}"/><circle cx="${HA.f1(x1)}" cy="${HA.f1(y1)}" r="${fs*.18}" fill="#20282c"/>`+HA.l(x2+(e?-fs*.3:fs*.3),HA.f1(y2+fs*.36),w,{a:e?"end":"start",s:fs,h:"#eef0ec"}).replace("<text","<text data-n");
   if(S.type==="ft")x+=nm(g.bx,g.by,330,cl(g.by-46,196,320),"FLOAT",1)+(g.by<232?nm(511,182,443,262,"AIR VENT",1):nm(511,182,474,212,"AIR VENT",1))+nm(g.pad[0],g.pad[1],466,cl(g.lvl+18,300,356),"VALVE",1);
   else if(S.type==="ib")x+=nm(430,HA.f1(g.tip+4),280,86,"VALVE",1)+nm(372,g.by+2,280,150,"VENT HOLE",1)+nm(463,g.by+88,540,250,"BUCKET")+nm(480,350,540,330,blow&&F.prime&&!S.held?"NO WATER SEAL":"WATER SEAL");
   else x+=nm(456,249-g.lift*20,520,236,"DISC")+nm(442,196,520,196,"CHAMBER")+nm(400,300,286,276,"INLET",1)+nm(447,300,520,284,"OUTLET")}
@@ -257,7 +257,7 @@ STA.look.trap=(S,F,V,o={})=>{const h=HA,f1=h.f1,ho=h.onoff,cl=h.cl,a=S._a||{now:
  L.ptv={display:ho(S.tv)};L.pt={$:S.tv?"AT THE OPEN TEST VALVE":cov?"THE TRAP, CLOSED UP":{ft:"INSIDE THE TRAP: FLOAT AND THERMOSTATIC",ib:"INSIDE THE TRAP: INVERTED BUCKET",td:"INSIDE THE TRAP: THERMODYNAMIC DISC"}[ty]};
  L.tn={$:{ft:"FLOAT TRAP",ib:"BUCKET TRAP",td:"DISC TRAP"}[ty],y:ty==="ib"?64:ty==="ft"?56:30};
  L.labels={display:ho(S.labels!==false)};L.lbs={...L.stn,display:L.labels.display};L.lbc={display:ho(S.labels!==false&&coil)};L.lbm={display:ho(S.labels!==false&&!coil)};return L};
-STA.trap=(p,L,o={})=>{const k=HA.pen(p,L),ir='stroke="#12161a" stroke-width=".9"',br=BLA.BR,W=BLA.SC.wa,part=(n,s)=>o.only&&!o.only.includes(n)?"":`<g class="part" data-p="${n}" tabindex="0">${s}</g>`,l=(x,y,t,q={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e3",...q}),puffs=(id,n=4)=>[...Array(n)].map((_,i)=>`<circle ${k.a(id+i)} fill="#fff" stroke="#c9d6dc" stroke-width=".6"/>`).join("");let s=STA.defs()+TA.defs();
+STA.trap=(p,L,o={})=>{const k=HA.pen(p,L),ir='stroke="#12161a" stroke-width=".9"',br=BLA.BR,W=BLA.SC.wa,part=(n,s)=>o.only&&!o.only.includes(n)||o.drop&&o.drop.includes(n)?"":`<g class="part" data-p="${n}" tabindex="0">${s}</g>`,l=(x,y,t,q={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e3",...q}),puffs=(id,n=4)=>[...Array(n)].map((_,i)=>`<circle ${k.a(id+i)} fill="#fff" stroke="#c9d6dc" stroke-width=".6"/>`).join("");let s=STA.defs()+TA.defs();
  s+=`<rect width="800" height="470" fill="url(#rfTwall)"/><path d="M0 446H800V470H0Z" fill="url(#rfTfloor)"/><path d="M0 446H800" stroke="#6e6a5f" stroke-width="1.500"/>`;
  /* ---- the heating coil, seen from behind: the air comes toward you ---- */
  let c="";
@@ -315,7 +315,7 @@ STA.trap2=(p,L,o,q)=>{const {k,ir,br,W,part,l,puffs}=q;let s="";
   +lb("ptv",`<svg x="20" y="248" width="338" height="184" viewBox="0 0 338 184"><rect width="338" height="184" fill="#5f6d75"/><rect width="338" height="184" fill="url(#rfTbox)" opacity=".55"/><g id="${p}djet"></g><path d="M0 78H92V106H0Z" fill="url(#rfTcast)" stroke="#12161a"/><path d="M92 74h9v36h-9z" fill="url(#zBrass)" ${br}/><path d="M6 82H88" stroke="#aab5ba" stroke-width="2" opacity=".7"/><ellipse cx="101" cy="92" rx="3.500" ry="12" fill="#1d2327"/></svg>`));
  return s};
 /* what part of each cutaway the panel shows, and the names on it */
-STA.TV={ft:"196 130 449 244.4",ib:"36 44 728 396",td:"158 150 484 263"};
+STA.TV={ft:"156 108 540 294",ib:"36 44 728 396",td:"158 150 484 263"};
 /* the trap station as piping drawings: under a coil, and on a steam main */
 STA.isoLine=(K,d,z,x0,drop)=>{const w=(k,c,q)=>K.part(k,q,K.P(...c)),X=[x0+44,x0+92,x0+128,x0+164,x0+200,x0+232,x0+278,x0+324],end=x0+366,u=(x)=>K.part("union",K.union([x,0,z],d));
  let s=K.l([x0,0,z],[end,0,z])+K.part("tvalve",K.l([X[5],0,z],[X[5],0,z-54],2.4)+K.valve([X[5],0,z-30],K.dir([0,0,0],[0,0,-1]),"gate",7))+K.part("return",K.l([end,0,z],[end,0,z-drop])+K.l([end,-60,z-drop],[end,96,z-drop],5))+K.arrow([end,30,z-drop],[end,96,z-drop])+K.arrow([end,0,z-drop+40],[end,0,z-drop+6]);

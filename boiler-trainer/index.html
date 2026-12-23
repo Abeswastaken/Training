@@ -2258,12 +2258,15 @@ BLM.fire=(S,F,dt,want,ev)=>{const off=()=>{S.spark=S.pilot=S.main=false;S.uA=0};
  if(!S.cock&&S.main){S.st="pilot";S.tT=12;off()}
  if(S.runaway&&!S.runT){S.runT=1;ev("The controls called for the burner to stop. The gas valve didn't close, and it keeps firing.","b",1)}if(!S.runaway)S.runT=0;
  return S.flame?1:0};
-/* the iron: with water on it, it stays near the water. Dry, it heats until it cracks. Returns "crack" when it does */
-BLM.iron=(S,q,wet,Tw,dt)=>{if(wet>=1||!q){S.Tm+=(Tw-S.Tm)*Math.min(1,dt/(wet>=1?20:240));return ""}S.Tm+=q*(1-wet)*dt/13;return S.Tm>=1000?"crack":""};
+/* the iron: with water on it, it stays near the water. Dry, it heats until it cracks. Returns "crack" when it does. With the burner off and no water on it, it takes hours to cool.
+ Water on hot, dry iron: above 600°F it flashes and the boiler bursts, above 350°F the iron cracks. Both limits are this model's own */
+BLM.wetHot=S=>S.Tm>600?"flash":S.Tm>350?"shock":"";
+BLM.iron=(S,q,wet,Tw,dt)=>{if(wet>=1||!q){S.Tm+=(Tw-S.Tm)*Math.min(1,dt/(wet>=1?20:2400));return ""}S.Tm+=q*(1-wet)*dt/13;return S.Tm>=1000?"crack":""};
 
 /* ---------------- hot water ---------------- */
 BLM.hw={
- CB:250,VS:20,VT:4.4,RUPTURE:200,FT:40,UA:.0833,CR:1250,CITY:60,
+ /* LW: how full the boiler still is when the pipe above it, where the low water probe sits, has run empty */
+ LW:.97,CB:250,VS:20,VT:4.4,RUPTURE:200,FT:40,UA:.0833,CR:1250,CITY:60,
  V0:{t1:68,t2:68,out:25,hi:180,diff:10,mr:220,rv:30,fill:12,pre:12,ht:18},
  /* where the pressure gauge and the pipe thermometer can go */
  SPOTS:[["tee","tank tee"],["suc","pump inlet"],["dis","pump outlet"],["top","upstairs bleeder"],["air","tank's air valve"]],
@@ -2274,7 +2277,7 @@ BLM.hw={
  fin:(dT,gpm)=>dT<=0?0:160*Math.pow(dT/45,1.373)*BLM.cl(1+.057*Math.log2(Math.max(gpm,.1))/2,.7,1.08),
  /* what the fill valve and the tank are really set to. lowFill: somebody set both for 5 psi */
  set(F,V){return F.lowFill?5:V.fill},pre(F,V){return F.waterlog?0:F.lowFill?5:V.pre},
- init(V){const z=T=>({T,call:false,zv:0,end:false,lever:false,air:0,gpm:0,tr:110,loop:112,q:0});
+ init(V){const z=T=>({T,call:false,zv:0,end:false,lever:false,air:0,gpm:0,tr:110,loop:112,q:0,out:0});
   const S=Object.assign({t:0,dead:null,z:[z(66.4),z(66)],Tb:142,Tr:110,L:1,n:0,vw:0,p:V.fill,relief:false,lost:0,steam:false,svc:true,pumpMode:"auto",side:"away",fillOpen:true,ff:false,purge:0,out:0,add:0,pumpOn:false,run:false,Q:0,H:0,tt:false,opOpen:false,mrTrip:false,lwTrip:false,dry:false,pt:"dis",ptT:0,th:"sup",thT:0,said:{},cond:0,cold:0,deficit:0,labels:true,Tsys:0,bleed:0,lwTest:0,rvTest:0},BLM.fire0());
   S.Tsys=this.tsys(S);S.last=S.Tsys;this.refill(S,{},V);S.p=this.pres(S,{},V);return S},
  tsys:S=>.5*S.Tb+.25*(S.z[0].loop+S.z[1].loop),
@@ -2305,7 +2308,7 @@ BLM.hw={
   const sensed=S.L<.85?Math.min(S.Tb,120):S.Tb;
   if(F.aqStuck)S.opOpen=false;else if(!S.opOpen&&sensed>=V.hi){S.opOpen=true;if(S.main||S.st==="pilot")ev(`Aquastat opens at ${Math.round(S.Tb)}\u00b0F: burner off${S.run?", circulator keeps running":""}.`,"",0)}else if(S.opOpen&&sensed<=V.hi-V.diff){S.opOpen=false;if(tt)ev(`Aquastat closes at ${Math.round(S.Tb)}\u00b0F: burner back on.`,"",0)}
   if(!S.mrTrip&&!F.mrFail&&sensed>=V.mr){S.mrTrip=true;ev(`Manual-reset high limit tripped at ${Math.round(S.Tb)}\u00b0F. It stays off until somebody presses its button.`,"b",1)}
-  if(!S.lwTrip&&!F.lwcoFail&&S.L<.8){S.lwTrip=true;ev("Low water: the low water cutoff shut the burner off.","b",1)}
+  if(!S.lwTrip&&!F.lwcoFail&&S.L<c.LW){S.lwTrip=true;ev("Low water: the low water cutoff shut the burner off.","b",1)}
   S.lwTest=Math.max(0,S.lwTest-dt);S.limits=S.svc&&!S.mrTrip&&!S.lwTrip&&!(S.lwTest>0&&!F.lwcoFail);const q=BLM.fire(S,F,dt,tt&&!S.opOpen&&S.limits,ev)*BLM.QB;
   /* circulator and flow */
   S.pumpOn=S.svc&&(S.pumpMode==="on"||S.pumpMode==="auto"&&tt);S.run=S.pumpOn&&!F.pumpFail&&S.L>.5;const f=S.fl=c.flow(S);S.Q=f.Q;S.H=f.H;
@@ -2322,7 +2325,7 @@ BLM.hw={
   S.Tsys=c.tsys(S);S.vw+=c.VS*(c.ex(S.Tsys)-c.ex(S.last));S.last=S.Tsys;let p=c.pres(S,F,V);
   if(F.leak)S.vw-=.012*dt*cl(p/6,.3,1);if(F.weep){S.vw-=2e-5*dt;S.lost+=2e-5*dt}/* about a drip a second */
   const ok=S.fillOpen&&!F.fillFail,want=c.set(F,V);let add=0;if(ok){if(p<want-.02)add=.05*cl((want-p)/1.5,0,1);if(F.fillStuck)add+=.002*Math.sqrt(Math.max(0,c.CITY-p)/48);if(S.ff)add+=.12*Math.sqrt(Math.max(0,c.CITY-p)/48)}
-  if(add>0&&S.Tm>600&&S.L<.6){ev("boom","flash");return}
+  if(add>0&&(S.dry||S.Tm>600&&S.L<.6)){const b=BLM.wetHot(S);if(b){ev("boom",b);return}}
   S.add=add;S.vw+=add*dt;if(add>.03&&S.Tb>150&&S.ff){S.cold+=dt;if(S.cold>20&&!said.cold){said.cold=1;ev("Cold city water is going into a hot boiler. Cast iron can crack from that: shut the burner off and let it cool first.","w",1)}}else if(S.Tb<130)S.cold=said.cold=0;
   S.out=S.purge?.025*Math.sqrt(p)*(z[S.purge-1].zv>.5?1:0):0;S.vw-=S.out*dt;
   S.rvTest=Math.max(0,S.rvTest-dt);if(S.rvTest>0&&!F.reliefStuck&&p>1){const v=.03*Math.sqrt(p/12)*dt;S.vw-=v;S.lost+=v}
@@ -2333,7 +2336,7 @@ BLM.hw={
   if(S.deficit>0&&S.Tb>212&&(F.leak||S.purge)){S.Tb=212;S.vw-=.003*dt;S.steam=true;p=0}
   if(S.steam&&!said.steam&&!S.deficit){said.steam=1;ev(`The water passed boiling (${Math.round(S.Tb)}\u00b0F). Steam is forming inside the boiler.`,"b",1)}if(!S.steam)said.steam=0;
   if(F.reliefStuck)S.relief=false;else if(!S.relief&&p>=V.rv){S.relief=true;if(!(S.t-said.rvT<120))ev(S.steam?`Relief valve lifts at ${V.rv} psi and blows steam.`:`Relief valve lifts at ${V.rv} psi. Water runs out of the discharge pipe.`,"b",1);said.rvT=S.t}else if(S.relief&&p<=V.rv-4)S.relief=false;
-  if(S.relief){const v=S.steam?.0031*dt/* what 100,000 Btu/h can boil away */:Math.min(.12*dt,Math.max(.002,S.vw-(c.VT-S.n/(V.rv-4+BLM.ATM))));S.vw-=v;S.lost+=v;if(S.steam){S.Tb=Math.min(S.Tb,BLM.tsat(V.rv));p=Math.min(p,V.rv)}else p=Math.min(V.rv,c.pres(S,F,V))}
+  if(S.relief){const v=S.steam?.0031*dt/* what 100,000 Btu/h can boil away */:Math.min(.12*dt,Math.max(.002,S.vw-(c.VT-S.n/(V.rv-4+BLM.ATM))));S.vw-=v;S.lost+=v;if(S.steam){/* the steam takes its heat along, 930 Btu a pound */S.Tb=Math.min(S.Tb-v*7440/(c.CB*(.3+.7*S.L)),BLM.tsat(V.rv));p=Math.min(p,V.rv)}else p=Math.min(V.rv,c.pres(S,F,V))}
   if(p>60&&!said.p60){said.p60=1;ev(`Pressure ${Math.round(p)} psi and climbing.${V.rv>60?` The relief valve is set at ${V.rv} psi.`:" Nothing is letting it out."}`,"b",1)}if(p<50)said.p60=0;
   S.p=p;if(p>=c.RUPTURE){ev("boom","pressure");return}
   /* air. The highest pipe has the least pressure: below zero there, air gets in through the vent */
@@ -2378,7 +2381,7 @@ BLM.steam={
  AT:[.635,.947],                                // where along the main each radiator's pipe leaves it: downstairs, upstairs
  TEMPS:{two:[["r0i","downstairs trap, before it","TRAP DOWN, IN"],["r0o","downstairs trap, after it","TRAP DOWN, OUT"],["r1i","upstairs trap, before it","TRAP UP, IN"],["r1o","upstairs trap, after it","TRAP UP, OUT"],["me","end of the main","END OF MAIN"],["dr","dry return, at its vent","DRY RETURN"]],one:[["r0i","downstairs radiator, at its vent","RADIATOR DOWN"],["r1i","upstairs radiator, at its vent","RADIATOR UP"],["me","end of the main","END OF MAIN"],["dr","wet return","WET RETURN"]]},
  ZN:["Downstairs","Upstairs"],
- init(V){const S=Object.assign({t:0,dead:null,two:true,cnt:false,hart:true,svc:true,feedValve:true,z:[{T:66.6},{T:66.2}],r:[{f:0,h:.25,wat:0},{f:0,h:.2,wat:0}],Tw:195,P:0,fm:0,hm:.3,w:.6*this.VB,L:.6,out:0,dr:0,call:false,ptOpen:false,hlTrip:false,low1:false,lw2Trip:false,relief:false,feeding:false,flood:false,dry:false,boil:false,m:0,vent:0,blow:0,ham:0,hamAt:"",pool:0,endw:0,bd:0,bb:0,sol:0,sludge:.15,surge:false,pF:0,gF:.6,th:"r1o",thT:0,tc:"",tcT:0,vm:0,rv:[0,0],said:{},labels:true,add:0,top:0,stk:0},BLM.fire0());S.Tm=195;S.sol=300*S.w;return S},
+ init(V){const S=Object.assign({t:0,dead:null,two:true,cnt:false,hart:true,svc:true,feedValve:true,z:[{T:66.6,q:0},{T:66.2,q:0}],r:[{f:0,h:.25,wat:0},{f:0,h:.2,wat:0}],Tw:195,P:0,fm:0,hm:.3,w:.6*this.VB,L:.6,ch:.6,fl:.6,out:0,dr:0,call:false,ptOpen:false,hlTrip:false,low1:false,lw2Trip:false,relief:false,feeding:false,flood:false,dry:false,boil:false,m:0,vent:0,blow:0,ham:0,hamAt:"",pool:0,endw:0,bd:0,bb:0,dn:0,sol:0,sludge:.15,surge:false,pF:0,gF:.6,th:"r1o",thT:0,tc:"",tcT:0,vm:0,rv:[0,0],said:{},labels:true,add:0,top:0,stk:0},BLM.fire0());S.Tm=195;S.sol=300*S.w;return S},
  tds(S){return S.sol/Math.max(1,S.w)},
  /* how fast air can leave a radiator (part of its volume a second) with a little pressure behind it */
  airR(S,F,V,i){if(S.two){if(i===1&&F.trapShut)return 1/30000;return 1/260*(F.mainVent?.1:1)*(i===1&&S.trapB?.03:i===0&&F.trapOpen?3:1)*(S.dr>.6?.12:1)}
@@ -2387,8 +2390,8 @@ BLM.steam={
  /* thermometer */
  temp(S,F,k){const Ts=BLM.tsat(S.P),mix=(a,b,f)=>a+(b-a)*BLM.cl(f,0,1),end=i=>{const r=S.r[i],T=S.z[i].T;return S.two&&i===1&&F.trapShut?mix(T,96,r.h*3):mix(T,Ts-2,(r.h-.72)/.24)*(r.f>.97||r.h>.9?1:1)};
   if(k==="r0i"||k==="r1i")return end(+k[1]);
-  if(k==="r0o"){const e=end(0);return S.trapB?e-1:mix(S.z[0].T,Math.max(S.z[0].T,e-48),(e-90)/80)}
-  if(k==="r1o"){const e=end(1);return F.trapShut?S.z[1].T:mix(S.z[1].T,Math.max(S.z[1].T,e-48),(e-90)/80)}
+  if(k==="r0o"){const e=end(0);return S.trapB?e-1:mix(S.z[0].T,Math.max(S.z[0].T,e-15),(e-90)/80)}
+  if(k==="r1o"){const e=end(1);return F.trapShut?S.z[1].T:mix(S.z[1].T,Math.max(S.z[1].T,e-15),(e-90)/80)}
   if(k==="me")return mix(75,Ts-1,(S.hm-.8)/.18);
   return S.two?S.trapB?Math.min(209,Ts-3):mix(72,150,Math.min(S.r[0].h,1)*1.1):mix(75,165,S.out*2.2)},
  step(S,F,V,dt,ev=()=>{}){let r=dt;while(r>1e-9&&!S.dead){const h=Math.min(.5,r);this.sub(S,F,V,h,ev);r-=h}},
@@ -2398,9 +2401,10 @@ BLM.steam={
   const ps=F.pigtail?S.pF:S.P,co=V.cutin+V.diff;if(!F.pigtail)S.pF=S.P;
   if(F.ptStuck)S.ptOpen=false;else if(!S.ptOpen&&ps>=co){S.ptOpen=true;ev(`Pressuretrol opens at ${ps.toFixed(1)} psi: burner off.`,"",0)}else if(S.ptOpen&&ps<=V.cutin){S.ptOpen=false;if(S.call)ev(`Pressuretrol closes at ${ps.toFixed(1)} psi: burner back on.`,"",0)}
   if(!S.hlTrip&&!F.hlFail&&ps>=V.hl){S.hlTrip=true;ev(`High limit tripped at ${ps.toFixed(1)} psi. It stays off until somebody presses its button.`,"b",1)}
-  /* low water cutoffs. The float also drops when its chamber is blown down */
-  const low=!F.lwco1Fail&&(S.L<c.LW1||S.bd>0);if(low&&!S.low1&&!(S.bd>0))ev("Low water: the float dropped and shut the burner off.","b",1);S.low1=low;
-  if(S.bd>0){S.bd=Math.max(0,S.bd-dt);S.w-=.02*dt}
+  /* low water cutoffs. ch: the water in the float's own chamber, which a blowdown empties in two seconds. fl: where the float is. Mud under it holds it up (lwco1Fail). The low water cutoff lesson has two more: a stiff pivot that lets go only when the water rushes out (stiff1), and a plugged lower pipe, so the chamber no longer follows the boiler (plug1) */
+  S.ch=S.bd>0?Math.max(.2,S.ch-.2*dt):S.ch+(S.L-S.ch)*Math.min(1,dt/(F.plug1?9000:1.5));S.fl=F.lwco1Fail?Math.max(.6,S.ch):F.stiff1&&!(S.bd>0)?Math.max(S.fl,S.ch):S.ch;
+  const low=S.fl<c.LW1;if(low&&!S.low1&&!(S.bd>0))ev("Low water: the float dropped and shut the burner off.","b",1);S.low1=low;
+  if(S.bd>0){S.bd=Math.max(0,S.bd-dt);if(!F.plug1)S.w-=.05*dt}
   if(!S.lw2Trip&&!F.lwco2Fail&&S.L<c.LW2){S.lw2Trip=true;ev("Second low water cutoff tripped. It needs a person to reset it.","b",1)}
   S.limits=S.svc&&!S.hlTrip&&!S.lw2Trip&&!S.low1;const q=BLM.fire(S,F,dt,S.call&&!S.ptOpen&&S.limits,ev)*BLM.QB;
   /* the boiler: heat the water, then make steam */
@@ -2434,10 +2438,12 @@ BLM.steam={
   /* two-pipe: the return has only its own height to push against the boiler's pressure, 30 inches for each psi */
   S.stk=two?30*S.P:30*(.05+Math.min(.15,m*6.5));const want=two&&S.stk>c.B?Math.min(4,(S.stk-c.B)/9):0;if(Math.abs(want-S.dr)>.001){const d=cl(want-S.dr,-.05*dt,.05*dt);S.dr+=d;S.w-=d}
   if(S.dr>.6&&!said.dr){said.dr=1;ev(S.stk>70?`${S.P.toFixed(1)} psi holds the water back. It can't get into the boiler any more and floods the dry return.`:`${S.P.toFixed(1)} psi holds the water back: it stands ${Math.round(S.stk)} inches up and floods the dry return.`,"w",1)}if(S.dr<.1)said.dr=0;
-  /* feeder: its float asks for water */
-  let add=0;if(S.feedValve&&!F.feedFail&&(S.L<c.FEED||S.feedOn&&S.L<c.FEED+.03)&&!F.lwco1Fail)add+=.04;S.feedOn=add>0;if(S.feedValve&&F.feedStuck&&S.L<1.04)add+=.005;if(S.hand>0){S.hand=Math.max(0,S.hand-dt);add+=.06}
-  if(add>0&&S.Tm>600&&S.dry){ev("boom","flash");return}
+  /* feeder: the same float asks for water */
+  let add=0;if(S.feedValve&&!F.feedFail&&(S.fl<c.FEED||S.feedOn&&S.fl<c.FEED+.03))add+=.04;S.feedOn=add>0;if(S.feedValve&&F.feedStuck&&S.L<1.04)add+=.005;if(S.hand>0){S.hand=Math.max(0,S.hand-dt);add+=.06}
+  if(add>0&&S.dry){const b=BLM.wetHot(S);if(b){ev("boom",b);return}}
   if(add>0&&!S.feeding&&!(S.t-said.feedT<90)){said.feedT=S.t;ev("The feeder adds water.","",1)}S.feeding=add>0;S.add=add;S.w+=add*dt;S.sol+=add*dt*150;if(add>0&&S.Tw>120)S.Tw-=add*dt*8.33*(S.Tw-55)/C;
+  /* dn: the bottom valve just cracked open for the slow drain test, gallons a second. Nobody fills it up again */
+  if(S.dn>0){const d=Math.min(S.w,S.dn*dt);S.sol-=d*c.tds(S);S.w-=d}
   /* dirt: steam leaves it behind, every gallon of make-up brings more */
   if(S.bb>0){const d=Math.min(Math.max(0,S.w-.5),.15*dt);S.sol-=d*c.tds(S);S.w-=d;S.topup=(S.topup||0)+d;S.bb=Math.max(0,S.bb-dt);if(!S.bb){S.sludge*=.3;ev("Blowdown done. Fresh water goes back in up to the water line.","",1);S.hand=S.topup/.06;S.topup=0}}
   S.w=Math.max(0,S.w);S.sol=Math.max(0,S.sol);const tds=c.tds(S),sg=S.boil&&tds>(S.surge?900:1000);if(sg&&!S.surge)ev("The water line jumps in the glass. Dirty water foams and throws wet steam into the main.","w",0);S.surge=sg;
@@ -2490,8 +2496,8 @@ BLA.defs=()=>`<defs>
  <pattern id="rfKfin" width="4" height="20" patternUnits="userSpaceOnUse"><rect width="1.700" height="20" fill="#e3e8ea"/><rect x="1.700" width=".6" height="20" fill="#6b757b"/></pattern>
  <pattern id="rfKside" width="24" height="9" patternUnits="userSpaceOnUse"><rect width="24" height="9" fill="#c9d3d6"/><path d="M0 8.500H24" stroke="#93a0a5" stroke-width="1"/></pattern>
 </defs>`;
-/* copper pipe along a path, cut open so the water in it shows. A: id and stroke color of the water */
-BLA.cu=(d,A,w=10)=>`<g fill="none" stroke-linejoin="round"><path d="${d}" stroke="#4e2410" stroke-width="${w+1.6}"/><path d="${d}" stroke="#b56f3d" stroke-width="${w}"/><path d="${d}" stroke="#eab88f" stroke-width="1.100" transform="translate(${(-w*.34).toFixed(1)} ${(-w*.34).toFixed(1)})"/><path ${A} d="${d}" stroke-width="${(w*.5).toFixed(1)}"/></g>`;
+/* copper pipe along a path, cut open so the water in it shows. A: id and stroke color of the water. The wide clear path lets a finger find it */
+BLA.cu=(d,A,w=10)=>`<g fill="none" stroke-linejoin="round"><path d="${d}" stroke="transparent" stroke-width="${w+12}"/><path d="${d}" stroke="#4e2410" stroke-width="${w+1.6}"/><path d="${d}" stroke="#b56f3d" stroke-width="${w}"/><path d="${d}" stroke="#eab88f" stroke-width="1.100" transform="translate(${(-w*.34).toFixed(1)} ${(-w*.34).toFixed(1)})"/><path ${A} d="${d}" stroke-width="${(w*.5).toFixed(1)}"/></g>`;
 /* moving water in a pipe */
 BLA.run=(A,d,w=2)=>`<path ${A} class="air" d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-dasharray="6 11" stroke-linecap="round" pointer-events="none"/>`;
 BLA.elb=(x,y,r=7.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#c07d49" stroke="#4e2410" stroke-width=".9"/><circle cx="${x-1.5}" cy="${y-1.8}" r="${(r*.45).toFixed(1)}" fill="#edc39f" opacity=".7"/>`;
@@ -2543,11 +2549,11 @@ BLA.spin=(S,dt)=>{const a=S._a||(S._a={s:0,u:0,d:0,r:0,imp:0,now:0});dt=Math.min
  if(S.r){a.s+=dt*(S.m*2.6+S.P*4);a.d+=dt*(S.hm>.05?S.flame?15:7:0);a.u+=dt*(S.vent?26:0)}else if(z){a.u+=dt*(S.purge===2?S.out*60:z[1].gpm)*9;a.d+=dt*(S.purge===1?S.out*60:z[0].gpm)*9;a.s+=dt*S.Q*4.6;if(S.run)a.imp=(a.imp+dt*620)%360}return a};
 BLA.look.hw=(S,F,V,o={})=>{const h=HA,f1=h.f1,a=S._a||{s:0,u:0,d:0,imp:0,now:0},z=S.z,tc=BLA.tc,ho=h.onoff,L=BLA.look.house({out:V.out,T0:z[0].T,T1:z[1].T,s0:V.t1,s1:V.t2,c0:z[0].call,c1:z[1].call,labels:S.labels}),now=a.now,on=S.flame,away=S.side!=="toward",fl=(q,v)=>({opacity:q>.05&&o.flow!==false?.8:0,"stroke-dashoffset":f1(-v)});
  const vf=h.cl(S.vw/BLM.hw.VT,0,1),air=S.p,ps=BLM.hw.at(S,V,S.pt),th=BLM.hw.temp(S,S.th),nm=(l,id)=>l.find(x=>x[0]===id)[1].toUpperCase(),lamp=(c,x)=>({fill:x?c:"#4b555b"});
- const NO="#e6ecee",dry=i=>S.deficit>.3&&z[i].air>=.99,wt=(i,T)=>({stroke:dry(i)?NO:tc(T)}),mv=i=>z[i].gpm>.05,gq=i=>S.purge?S.purge===i+1?S.out*60:0:z[i].gpm;
- Object.assign(L,{wSup:{stroke:S.L<.97?NO:tc(S.Tb)},wUp:wt(1,mv(1)?S.Tb:z[1].loop),wDn:wt(0,mv(0)?S.Tb:z[0].loop),wB1:wt(1,mv(1)?(S.Tb+z[1].tr)/2:z[1].loop),wB0:wt(0,mv(0)?(S.Tb+z[0].tr)/2:z[0].loop),wRu:wt(1,z[1].tr),wRd:wt(0,z[0].tr),wRet:{stroke:tc(S.Tr)},wTank:{stroke:tc(h.cl(S.Tb-50,70,140))},wCity:{stroke:tc(52)},
+ const NO="#e6ecee",lv=o.full?1:S.L,dry=i=>!o.full&&S.deficit>.3&&z[i].air>=.99,wt=(i,T)=>({stroke:dry(i)?NO:tc(T)}),mv=i=>z[i].gpm>.05,gq=i=>S.purge?S.purge===i+1?S.out*60:0:z[i].gpm;
+ Object.assign(L,{wSup:{stroke:lv<BLM.hw.LW?NO:tc(S.Tb)},wUp:wt(1,mv(1)?S.Tb:z[1].loop),wDn:wt(0,mv(0)?S.Tb:z[0].loop),wB1:wt(1,mv(1)?(S.Tb+z[1].tr)/2:z[1].loop),wB0:wt(0,mv(0)?(S.Tb+z[0].tr)/2:z[0].loop),wRu:wt(1,z[1].tr),wRd:wt(0,z[0].tr),wRet:{stroke:tc(S.Tr)},wTank:{stroke:tc(h.cl(S.Tb-50,70,140))},wCity:{stroke:tc(52)},
   fSup:fl(S.purge?0:S.Q,a.s),fUp:fl(gq(1),a.u),fDn:fl(gq(0),a.d),fB1:fl(gq(1),a.u),fB0:fl(gq(0),a.d),fRu:fl(S.purge===2?0:z[1].gpm,a.u),fRd:fl(S.purge===1?0:z[0].gpm,a.d),fRet:fl(S.purge?0:S.Q,a.s),fCity:{opacity:S.add>.002&&o.flow!==false?.9:0,"stroke-dashoffset":f1(now*-S.add*420)},
   heat0:{opacity:f1(h.cl(z[0].out*3600/18000,0,1))},heat1:{opacity:f1(h.cl(z[1].out*3600/18000,0,1))},
-  steam:{opacity:S.steam?(Math.sin(now*17)>0?1:.45):0},lvlTxt:{$:S.L<.99?`WATER ${Math.round(S.L*100)}%`:"",display:ho(S.L<.99)},
+  steam:{opacity:S.steam?(Math.sin(now*17)>0?1:.45):0},lvlTxt:{$:lv<.99?`WATER ${Math.round(S.L*100)}%`:"",display:ho(lv<.99)},
   aqL:{fill:S.opOpen?"#ffb52e":"#3fae5a"},mrL:{fill:S.mrTrip?"#e0402e":"#3fae5a"},lwL:{fill:S.lwTrip?"#e0402e":"#3fae5a"},aqTxt:{$:String(V.hi)},
   zc0:lamp("#ffb52e",z[0].call),zc1:lamp("#ffb52e",z[1].call),zo0:lamp("#3fae5a",z[0].end),zo1:lamp("#3fae5a",z[1].end),ttL:lamp("#3fae5a",S.tt),svcH:{transform:S.svc?"":"rotate(180 612 364)"},
   ...Object.fromEntries([0,1].flatMap(i=>[["zl"+i,{transform:`rotate(${z[i].lever||S.purge===i+1?-48:Math.round(-34*z[i].zv)} 486 ${i?250:292})`}],["zg"+i,{transform:`translate(0 ${f1(-6*z[i].zv)})`}]])),
@@ -2562,7 +2568,7 @@ BLA.look.hw=(S,F,V,o={})=>{const h=HA,f1=h.f1,a=S._a||{s:0,u:0,d:0,imp:0,now:0},
   leak:{opacity:F.leak?(Math.sin(now*6)>-.3?1:.5):0},stain:{opacity:F.leak?1:0},
   needP:{transform:`rotate(${f1(-80+160*h.cl(S.p,0,60)/60)} 170 70)`},needT:{transform:`rotate(${f1(-160*(h.cl(S.Tb,80,320)-80)/240)} 170 70)`},smP:{transform:`rotate(${f1(-80+160*h.cl(S.p,0,60)/60)} 165 353)`},
   gTxt:{$:`${S.p.toFixed(1)} psi`,fill:S.p>=V.rv-3?"#b3261a":"#101c0e"},gT:{$:`${Math.round(S.Tb)}\u00b0F`},ptN:{$:nm(BLM.hw.SPOTS,S.pt)},ptV:{$:`${ps<-.05?"-":""}${Math.abs(ps).toFixed(1)} psi`,fill:ps<0?"#b3261a":"#101c0e"},thN:{$:nm(BLM.hw.TEMPS,S.th)},thV:{$:`${Math.round(th)}\u00b0F`},htTxt:{$:`HIGHEST PIPE: ${V.ht} FT ABOVE THIS GAUGE`},wetF:{opacity:S.cond>300?h.cl((S.cond-300)/600,0,1).toFixed(2):0}});
- const fi=BLA.look.fire(S,o,BLA.HWB);fi.water.fill=tc(S.Tb);Object.assign(L,fi);
+ const fi=BLA.look.fire(S,o,BLA.HWB);fi.water.fill=tc(S.Tb);if(o.full)Object.assign(fi.water,{y:BLA.HWB.y0,height:BLA.HWB.y1-BLA.HWB.y0});Object.assign(L,fi);
  for(const [id] of BLM.hw.SPOTS)L["on_pt_"+id]={opacity:S.pt===id?.75:0};for(const [id] of BLM.hw.TEMPS)L["on_th_"+id]={opacity:S.th===id?.75:0};
  return L};
 BLA.hw=(p,L,o={})=>{const k=HA.pen(p,L),P=BLA.HW,DK="#2a3136";let s=BLA.defs()+BLA.house(k,o);
@@ -2629,8 +2635,8 @@ BLA.hwTags=k=>{const l=(x,y,t,o={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e6",...o}),sl={h
 BLA.STB={T:306,y0:312,y1:390,jack:"rfKsjack",side:"#4c211c",edge:"#3a1612",top:"#c98576",line:"#6a2f28",boils:true};
 BLA.SC={st:"#e2503f",air:"#c9d2d6",wa:"#3f8fe0",dirt:"#8a6a3a"};
 BLA.sy=L=>390-78*L;
-/* black iron pipe cut open; A: id and color of what is inside */
-BLA.fe=(d,A,w=10)=>`<g fill="none" stroke-linejoin="round"><path d="${d}" stroke="#121618" stroke-width="${w+1.6}"/><path d="${d}" stroke="#59646a" stroke-width="${w}"/><path d="${d}" stroke="#aab5ba" stroke-width="1.100" transform="translate(${(-w*.36).toFixed(1)} ${(-w*.36).toFixed(1)})"/><path ${A} d="${d}" stroke-width="${(w*.58).toFixed(1)}"/></g>`;
+/* black iron pipe cut open; A: id and color of what is inside. The wide clear path lets a finger find it */
+BLA.fe=(d,A,w=10)=>`<g fill="none" stroke-linejoin="round"><path d="${d}" stroke="transparent" stroke-width="${w+12}"/><path d="${d}" stroke="#121618" stroke-width="${w+1.6}"/><path d="${d}" stroke="#59646a" stroke-width="${w}"/><path d="${d}" stroke="#aab5ba" stroke-width="1.100" transform="translate(${(-w*.36).toFixed(1)} ${(-w*.36).toFixed(1)})"/><path ${A} d="${d}" stroke-width="${(w*.58).toFixed(1)}"/></g>`;
 BLA.ell=(x,y,r=7.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#59646a" stroke="#121618" stroke-width=".9"/><circle cx="${x-1.7}" cy="${y-2}" r="${(r*.42).toFixed(1)}" fill="#c3ccd0" opacity=".7"/>`;
 /* the steam main: where its center line is at x, with its pitch and its sag */
 BLA.mY=(S,x,sag)=>{const c=!S.two&&S.cnt;return (c?256:240)+(c?-11:12)*(x-256)/526+(sag&&x>610&&x<730?14*Math.sin(Math.PI*(x-610)/120)**2:0)};
@@ -2650,13 +2656,13 @@ BLA.look.steam=(S,F,V,o={})=>{const h=HA,f1=h.f1,ho=h.onoff,a=S._a||{s:0,u:0,d:0
  Object.assign(fi.water,{y:f1(yB),height:f1(390-yB),fill:wa});if(S.Tm<300)fi.inBg.fill=live?"#e8796b":C.air;Object.assign(L,fi);
  L.bubs={opacity:S.boil?1:0};for(let i=0;i<5;i++)for(let j=0;j<3;j++){const q=(now*(.55+.13*j)+i*.37+j*.41)%1;L["bub"+i+j]={cy:f1(386-q*Math.max(0,384-yB))}}
  /* water in the glass, in the float chamber, in the legs */
- const gl=h.cl((F.glassShut?S.gF:S.L+foam*1.6),0,1),gy=h.cl(Y(gl),Y(.85),Y(.25)),lvC=S.bd>0?.3:Lv,fl=F.lwco1Fail?.6:lvC,yLeg=h.cl(Y(S.L)-1.02*S.stk,293,430);
+ const gl=h.cl((F.glassShut?S.gF:S.L+foam*1.6),0,1),gy=h.cl(Y(gl),Y(.85),Y(.25)),lvC=h.cl(S.ch+(S.bd>0?0:Lv-S.L),0,1),fl=S.fl>S.ch+.004?S.fl:lvC,yLeg=h.cl(Y(S.L)-1.02*S.stk,293,430);
  const eqW=Math.min(Y(S.L)+(S.stk>40&&two?0:0),430),broke=F.returnLeak,empty="#dfe6ea",wet={stroke:broke&&S.L<=M.HART+.02?empty:C.wa};
  Object.assign(L,{lvlTxt:{$:S.L>.93?"OVERFULL":S.L<.02?"EMPTY":S.L<M.CROWN?"BARE IRON":S.L<.44?"LOW WATER":"",display:ho(S.L<.44||S.L>.93)},
   glW:{y:f1(gy),height:f1(Y(.25)-gy),fill:wa},chW:{y:f1(h.cl(Y(lvC),324,382)),height:f1(382-h.cl(Y(lvC),324,382)),fill:wa},flt:{transform:`translate(0 ${f1(h.cl(Y(fl),331,375)-343)})`},
   lw1:{fill:S.low1?"#e0402e":"#3fae5a"},lw2:{fill:S.lw2Trip?"#e0402e":"#3fae5a"},ptL:{fill:S.ptOpen?"#ffb52e":"#3fae5a"},hlL:{fill:S.hlTrip?"#e0402e":"#3fae5a"},ptTxt:{$:(V.cutin+V.diff).toFixed(1)},hlTxt:{$:String(V.hl)},
   hdr:st(live),eqS:st(live),eqW:{d:`M300 ${f1(eqW)}V404H186`,stroke:S.L<.03?empty:C.wa},
-  hart:{display:ho(S.hart)},noHart:{display:ho(!S.hart)},risW:wet,risB:wet,wl:{transform:`translate(0 ${f1(Y(S.L))})`,display:ho(S.labels!==false&&S.L>.05)},wlT:{transform:S.L<.49?"translate(83 0)":"",display:ho(S.L<.8)},
+  hart:{display:ho(S.hart)},haC:{display:ho(S.hart)},lbHa:{display:ho(S.hart)},noHart:{display:ho(!S.hart)},risW:wet,risB:wet,wl:{transform:`translate(0 ${f1(Y(S.L))})`,display:ho(S.labels!==false&&S.L>.05)},wlT:{transform:S.L<.49?"translate(83 0)":"",display:ho(S.L<.8)},
   gTw:{display:ho(two)},gTw2:{display:ho(two)},gOn:{display:ho(!two)},gDrip:{display:ho(!two&&!S.cnt)},lbWet:{display:ho(two||!S.cnt)},lbMain:{transform:!two&&S.cnt?"translate(0 -35)":""},gTrT:{display:ho(two)},gMv:{display:ho(!two)},lbTwo:{display:ho(two)},lbOne:{display:ho(!two)},gVnT:{display:ho(!two)},gLeg:{display:ho(two)},
   legW:{d:`M452 ${f1(yLeg)}V432H336`,stroke:wet.stroke},dripW:{d:`M782 ${f1(h.cl(Y(S.L)-1.02*S.stk,262,430))}V432H336`,stroke:wet.stroke},stkT:{$:S.stk>52?"50+ IN.":S.stk>6?`${Math.round(S.stk)} IN.`:"",y:f1(h.cl(yLeg+4,320,336)),fill:S.stk>42?"#b3261a":"#1b5fa8"}});
  /* steam main, its fill and what runs in it */
@@ -2665,7 +2671,7 @@ BLA.look.steam=(S,F,V,o={})=>{const h=HA,f1=h.f1,ho=h.onoff,a=S._a||{s:0,u:0,d:0
   mSt:{d:"M256 276V"+f1(BLA.mY(S,256))+BLA.mD(S,0,Math.max(fm,.004),sag).replace(/^M/,"L"),opacity:live&&fm>.01?1:0},mFl:{d:BLA.mD(S,0,Math.max(fm,.004),sag),opacity:live&&fm>.03&&S.m>0&&flow?.85:0,"stroke-dashoffset":f1(-a.s)},
   mAr:{d:BLA.mD(S,Math.min(fm,.985),1,sag),opacity:S.vm&&fm<.99&&flow?.9:0,"stroke-dashoffset":f1(-a.u)},cnd:{d:BLA.mD(S,0,Math.max(fm,.004),sag,3.1),opacity:cndOn?1:0,"stroke-width":S.flood?4.2:2.2},cndF:{d:BLA.mD(S,0,Math.max(fm,.004),sag,3.1),opacity:cndOn?.9:0,"stroke-dashoffset":f1(drop?-a.d:a.d)},
   pool:{opacity:sag&&S.pool>.03?1:0,"stroke-width":f1(2+18*Math.min(S.pool,.25))},hang:{display:ho(!sag)},hangB:{display:ho(sag)},bareH:{opacity:F.bare&&S.hm>.3?1:0},mEndI:{d:"M782 252V266",stroke:fm>.99?C.st:C.air},
-  mE1:{transform:`translate(0 ${f1(BLA.mY(S,782)-252)})`},u0:{...st(live&&fm>M.AT[0]),d:`M590 ${f1(BLA.mY(S,590)-4)}V208H599`},u1:{...st(live&&fm>M.AT[1]),d:`M754 ${f1(BLA.mY(S,754)-4)}V112H718`},uo0:{d:`M590 ${f1(BLA.mY(S,590)-4)}V208H599`},uo1:{d:`M754 ${f1(BLA.mY(S,754)-4)}V112H718`},uo0b:{d:`M590 ${f1(BLA.mY(S,590)-4)}V208H599`},uo1b:{d:`M754 ${f1(BLA.mY(S,754)-4)}V112H718`},ue0:{cy:f1(BLA.mY(S,590))},ue1:{cy:f1(BLA.mY(S,754))}});
+  mE1:{transform:`translate(0 ${f1(BLA.mY(S,782)-252)})`},u0:{...st(live&&fm>M.AT[0]),d:`M590 ${f1(BLA.mY(S,590)-4)}V208H599`},u1:{...st(live&&fm>M.AT[1]),d:`M754 ${f1(BLA.mY(S,754)-4)}V112H718`},uo0:{d:`M590 ${f1(BLA.mY(S,590)-4)}V208H599`},uo1:{d:`M754 ${f1(BLA.mY(S,754)-4)}V112H718`},uo0h:{d:`M590 ${f1(BLA.mY(S,590)-4)}V208H599`},uo1h:{d:`M754 ${f1(BLA.mY(S,754)-4)}V112H718`},uo0b:{d:`M590 ${f1(BLA.mY(S,590)-4)}V208H599`},uo1b:{d:`M754 ${f1(BLA.mY(S,754)-4)}V112H718`},ue0:{cy:f1(BLA.mY(S,590))},ue1:{cy:f1(BLA.mY(S,754))}});
  /* radiators: the sections heat one after another, starting where the pipe comes in */
  R.forEach((r,i)=>{for(let j=0;j<10;j++){const q=h.cl(r.h*10-(i?9-j:j),0,1);L["rs"+i+j]={fill:h.mix("#d3cbb9","#e4572f",q)}}L["heat"+i]={opacity:f1(h.cl(r.h*1.1-.05,0,1))}});
  const wt=F.trapShut&&two?R[1].wat:0;L.rw={y:f1(113-34*wt),height:f1(34*wt)};
@@ -2677,7 +2683,7 @@ BLA.look.steam=(S,F,V,o={})=>{const h=HA,f1=h.f1,ho=h.onoff,a=S._a||{s:0,u:0,d:0
   rp0:{opacity:!two&&S.rv[0]&&!F.radVent?(blink(7)?.9:.35):0},rp1:{opacity:!two&&S.rv[1]&&!F.radVent?(blink(7,.2)?.9:.35):0},leak:{opacity:broke?(S.drain?(blink(6,-.3)?1:.6):.35):0},pudd:{opacity:broke?.8:0},
   feedW:{stroke:S.feedValve?BLA.tc(52):"#dfe6ea"},feedF:{opacity:S.add>.002&&flow?.95:0,"stroke-dashoffset":f1(-now*60)},feedL:lamp("#3a8fe0",S.feeding),fvH:{transform:S.feedValve?"":"rotate(90 394 412)"},
   svL:{transform:S.relief||S.svTest>0?"rotate(-22 166 283)":""},svJ:{opacity:S.relief||S.svTest>0&&!F.svStuck&&S.P>.3?(blink(31,-.4)?1:.6):0},svP:{opacity:S.relief?.85:S.svTest>0&&!F.svStuck&&S.P>.3?.5:0},
-  bdH:{transform:S.bd>0?"":"rotate(90 250 419.500)"},bdJ:{opacity:S.bd>0?(blink(23,-.3)?1:.6):0},bbH:{transform:S.bb>0?"":"rotate(90 300 421)"},bbJ:{opacity:S.bb>0?(blink(23,-.3)?1:.6):0,stroke:S.sludge>.5||tds>1000?C.dirt:C.wa},
+  bdH:{transform:S.bd>0?"":"rotate(90 250 419.500)"},bdJ:{opacity:S.bd>0?(blink(23,-.3)?1:.6):0},bbH:{transform:S.bb>0?"":S.dn>0?"rotate(52 300 421)":"rotate(90 300 421)"},bbJ:{opacity:S.bb>0?(blink(23,-.3)?1:.6):S.dn>0?.7:0,"stroke-width":S.bb>0?4.5:2.2,stroke:S.sludge>.5||tds>1000?C.dirt:C.wa},
   ...Object.fromEntries(M.COCKS.map(([n,l],i)=>{const on=S.tcT>0&&S.tc===n,w=S.L>l;return ["tc"+i,{opacity:on?(blink(19,-.4)?1:.65):0,stroke:w?C.wa:live?"#fff":"#9fb0b8","stroke-width":w?3:5}]})),...Object.fromEntries(M.COCKS.map(([n],i)=>["tk"+i,{transform:S.tcT>0&&S.tc===n?`rotate(80 172 ${f1(Y(M.COCKS[i][1]))})`:""}])),
   svcH:{transform:S.svc?"":"rotate(180 404 317)"}});
  /* bang: where the water gets thrown */
@@ -2698,16 +2704,16 @@ BLA.steam=(p,L,o={})=>{const k=HA.pen(p,L),br=BLA.BR,ir=`stroke="#121618" stroke
  /* ---- returns, behind everything ---- */
  const d0="M724 208H734V"+BLA.dY(734).toFixed(1),d1="M579 112H572V"+BLA.dY(572).toFixed(1),dr=`M764 284L452 292`;
  s+=g("gTw",part("ret",BLA.fe(d1,k.a("d1"),8)+BLA.fe(d0,k.a("d0"),8)+BLA.fe(dr,k.a("dry"),10)+`<path ${k.a("dryW")} stroke="${C.wa}" stroke-width="5.800" fill="none"/>`+BLA.fe("M452 292V432H336",k.a("leg"),10)+`<path ${k.a("legW")} stroke-width="5.800" fill="none" stroke-linejoin="round"/>`)+dash(k.a("dc1"),d1,C.wa,2)+dash(k.a("dc0"),d0,C.wa,2)+dash(k.a("dcR"),"M760 286.500L456 294.300",C.wa,2.2)+BLA.ell(452,292,7)+BLA.ell(452,432,7));
- s+=`<g ${k.a("gOn")}>`+g("gDrip",part("ret",`<g fill="none" stroke-linejoin="round"><path d="M782 252V432H336" stroke="#121618" stroke-width="11.600"/><path d="M782 252V432H336" stroke="#59646a" stroke-width="10"/><path d="M782 252V432H336" stroke="#aab5ba" stroke-width="1.100" transform="translate(-3.600 -3.600)"/><path d="M782 252V432H336" stroke="${C.air}" stroke-width="5.800"/><path ${k.a("dripW")} stroke-width="5.800"/></g>`)+BLA.ell(782,432,7))+`</g>`;
+ s+=`<g ${k.a("gOn")}>`+g("gDrip",part("ret",`<g fill="none" stroke-linejoin="round"><path d="M782 252V432H336" stroke="transparent" stroke-width="22"/><path d="M782 252V432H336" stroke="#121618" stroke-width="11.600"/><path d="M782 252V432H336" stroke="#59646a" stroke-width="10"/><path d="M782 252V432H336" stroke="#aab5ba" stroke-width="1.100" transform="translate(-3.600 -3.600)"/><path d="M782 252V432H336" stroke="${C.air}" stroke-width="5.800"/><path ${k.a("dripW")} stroke-width="5.800"/></g>`)+BLA.ell(782,432,7))+`</g>`;
  s+=`<ellipse ${k.a("pudd")} cx="398" cy="447" rx="42" ry="4" fill="#6db1ea"/>`;
  /* return riser into the Hartford loop, or straight into the bottom */
  s+=part("hartford",g("noHart",BLA.fe("M336 432V404H300",k.a("risB"),10)+BLA.ell(336,404,7))+g("hart",BLA.fe(`M336 432V${Y(.33).toFixed(1)}H300`,k.a("risW"),10)+BLA.ell(336,Y(.33).toFixed(1),7)))+BLA.ell(336,432,7);
  /* header and equalizer */
- s+=part("eq",BLA.fe("M300 276V404H186",k.a("eqS"),12)+`<path ${k.a("eqW")} stroke-width="7" fill="none" stroke-linejoin="round"/>`)+part("header",BLA.fe("M112 306V276H300",k.a("hdr"),15)+BLA.ell(112,276,9)+BLA.ell(300,276,8.500))+`<circle cx="300" cy="${Y(.33).toFixed(1)}" r="8" fill="none" stroke="#121618" stroke-width="1"/>`+BLA.ell(300,404,7.500);
+ s+=part("eq",BLA.fe("M300 276V404H186",k.a("eqS"),12)+`<path ${k.a("eqW")} stroke-width="7" fill="none" stroke-linejoin="round"/>`)+part("header",BLA.fe("M112 306V276H300",k.a("hdr"),15)+BLA.ell(112,276,9)+BLA.ell(300,276,8.500))+`<circle ${k.a("haC")} cx="300" cy="${Y(.33).toFixed(1)}" r="8" fill="none" stroke="#121618" stroke-width="1"/>`+BLA.ell(300,404,7.500);
  s+=dash(k.a("wtF"),"M452 340V432H336","#fff",1.7);
  s+=`<g ${k.a("leak")} fill="#4f9fe0"><path d="M392 437q4 5 0 7.500q-4 -2.500 0 -7.500ZM404 437q3 4 0 6.500q-3 -2.500 0 -6.500Z"/><path d="M388 428l5 4l-3 4l6 1M402 428l-3 5l5 3" stroke="#e0402e" stroke-width="1.800" fill="none"/></g>`;
  /* ---- risers to the radiators ---- */
- const rise=(i)=>part("riser",`<g fill="none" stroke-linejoin="round"><path ${k.a("uo"+i)} stroke="#121618" stroke-width="11.600"/><path ${k.a("uo"+i+"b")} stroke="#59646a" stroke-width="10"/><path ${k.a("u"+i)} stroke-width="5.800"/></g>`);
+ const rise=(i)=>part("riser",`<g fill="none" stroke-linejoin="round"><path ${k.a("uo"+i+"h")} stroke="transparent" stroke-width="22"/><path ${k.a("uo"+i)} stroke="#121618" stroke-width="11.600"/><path ${k.a("uo"+i+"b")} stroke="#59646a" stroke-width="10"/><path ${k.a("u"+i)} stroke-width="5.800"/></g>`);
  s+=rise(1)+rise(0);
  /* ---- steam main ---- */
  s+=`<g fill="none"><path ${k.a("hang")} d="M670 224V240" stroke="#59646a" stroke-width="2.400"/><path ${k.a("hangB")} d="M670 224v8l-4 5" stroke="#b3261a" stroke-width="2.400"/><path d="M340 224V231M500 224V235" stroke="#59646a" stroke-width="2.400"/></g>`;
@@ -2741,7 +2747,7 @@ BLA.steam=(p,L,o={})=>{const k=HA.pen(p,L),br=BLA.BR,ir=`stroke="#121618" stroke
  s+=part("lwco",`<path d="M190 325H234M190 380H234" stroke="#121618" stroke-width="8.600"/><path d="M190 325H234M190 380H234" stroke="#59646a" stroke-width="7"/><path d="M190 322.600H234M190 377.600H234" stroke="#aab5ba" stroke-width="1"/><rect class="hl" x="229" y="317" width="42" height="72" rx="9" fill="url(#rfHiron)" ${ir}/><rect x="235" y="323" width="30" height="60" rx="5" fill="#e8edef" stroke="#121618" stroke-width=".7"/><clipPath id="${p}clF"><rect x="235.500" y="323.500" width="29" height="59" rx="4.500"/></clipPath><g clip-path="url(#${p}clF)"><rect x="235" width="30" ${k.a("chW")}/></g><g ${k.a("flt")}><path d="M250 343V312" stroke="#59646a" stroke-width="1.800"/><ellipse cx="250" cy="342" rx="11" ry="7" fill="url(#rfKvent)" stroke="#39434a" stroke-width=".8"/></g><rect x="229" y="299" width="42" height="19" rx="2.500" fill="url(#zPlasticDk)" stroke="#0b0d0e"/><circle ${k.a("lw1")} cx="239" cy="308.500" r="3.200"/>`)
   +part("lwco",`<path d="M250 389V424" stroke="#121618" stroke-width="8.600"/><path d="M250 389V424" stroke="#59646a" stroke-width="7"/><rect x="243" y="413" width="14" height="13" rx="2.500" fill="url(#zBrass)" ${br}/><g ${k.a("bdH")}><rect class="hl" x="247.700" y="408" width="4.600" height="23" rx="2" fill="#e8b21e" stroke="#6b4b05" stroke-width=".7"/></g>`);
  s+=part("bblow",`<path d="M300 404V428" stroke="#121618" stroke-width="9.600"/><path d="M300 404V428" stroke="#59646a" stroke-width="8"/><rect x="292.500" y="414" width="15" height="14" rx="2.500" fill="url(#zBrass)" ${br}/><g ${k.a("bbH")}><rect class="hl" x="297.700" y="408" width="4.600" height="26" rx="2" fill="#e8b21e" stroke="#6b4b05" stroke-width=".7"/></g>`);
- const bucket=(x,A)=>`<path d="M${x-13} 431h26l-3 15h-20Z" fill="url(#rfKbuck)" stroke="#4d565c"/><path ${A} d="M${x} 424V441" stroke-width="4.500" stroke-dasharray="6 2"/>`;s+=bucket(250,k.a("bdJ")+` stroke="${C.wa}"`)+bucket(300,k.a("bbJ"));
+ const bucket=(x,A)=>`<path d="M${x-13} 431h26l-3 15h-20Z" fill="url(#rfKbuck)" stroke="#4d565c"/><path ${A} d="M${x} 424V441" stroke-dasharray="6 2"/>`;s+=bucket(250,k.a("bdJ")+` stroke="${C.wa}" stroke-width="4.500"`)+bucket(300,k.a("bbJ"));
  /* water feeder on the return */
  s+=part("feeder",BLA.cu("M414 412H341",k.a("feedW"),7)+dash(k.a("feedF"),"M412 412H342","#fff",1.6)+`<rect x="412" y="402" width="5" height="20" rx="1" fill="#8c959a" stroke="#39434a" stroke-width=".7"/><rect x="386" y="406" width="16" height="12" rx="2" fill="url(#zBrassH)" ${br}/><g ${k.a("fvH")}><rect x="385" y="409.500" width="18" height="5" rx="2.500" fill="#c23a2c" stroke="#5a1410" stroke-width=".7"/></g><rect class="hl" x="349" y="401" width="28" height="22" rx="3" fill="url(#zAlu)" stroke="#39434a"/><rect x="353" y="405" width="14" height="8" rx="1" fill="#39434a"/><circle ${k.a("feedL")} cx="371" cy="417" r="2.800"/>`);
  s+=`<g ${k.a("wl")} pointer-events="none"><path d="M274 0H292M308 0H444" stroke="#1b5fa8" stroke-width="1.200" stroke-dasharray="4 3"/><g ${k.a("wlT")}>${HA.l(312,-4,"WATER LINE",{s:11,c:"#1b5fa8",h:"#e3e7e6"})}</g></g>`;
@@ -2761,7 +2767,7 @@ BLA.steam=(p,L,o={})=>{const k=HA.pen(p,L),br=BLA.BR,ir=`stroke="#121618" stroke
  s+=row(158,"glass","#3f8fe0",nt(158,"","GAUGE GLASS"),HA.v(238,171,k.a("wlV"),k.t("wlV"),{a:"end",s:13,c:"#101c0e"}))+row(186,"thermo","#ff9d4d",nt(186,k.a("thN"),k.t("thN")),HA.v(238,199,k.a("thV"),k.t("thV"),{a:"end",s:13,c:"#101c0e"}));
  s+=HA.l(12,20,"OUTDOORS",{s:12,c:"#3b474e"})+`<text x="12" y="41" ${k.a("outTxt")} style="font:700 20px var(--display),sans-serif;fill:${HA.DK}">${k.t("outTxt")}</text>`;
  return s+BLA.stTags(k)};
-BLA.stTags=k=>{const l=(x,y,t,o={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e6",...o}),sl={a:"middle",h:"#a8a398"};return `<g ${k.a("labels")} pointer-events="none">`+l(83,461,"BOILER",sl)+l(183,461,"SAFETY VALVE PIPE",sl)+l(290,461,"BLOWDOWNS",sl)+`<g ${k.a("lbWet")}>${l(395,461,"WET RETURN",sl)}</g>`+l(45,243,"VENT",{a:"end",s:10})+l(45,255,"DAMPER",{a:"end",s:10})+l(97,235,"PRESSURETROL",{s:10.5})+l(250,235,"HIGH LIMIT",{a:"end",s:10.5})+l(264,266,"HEADER",{s:11})+`<g ${k.a("lbMain")}>${l(324,268,"STEAM MAIN")}</g>`+l(291,296,"FLOAT CUTOFF",{s:10,a:"end"})+l(312,318,"EQUALIZER",{s:11})+l(346,362,"HARTFORD")+l(346,374,"LOOP")+l(349,396,"FEEDER")+l(396,291,"SERVICE SWITCH",{a:"middle",s:11})
+BLA.stTags=k=>{const l=(x,y,t,o={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e6",...o}),sl={a:"middle",h:"#a8a398"};return `<g ${k.a("labels")} pointer-events="none">`+l(83,461,"BOILER",sl)+l(183,461,"SAFETY VALVE PIPE",sl)+l(290,461,"BLOWDOWNS",sl)+`<g ${k.a("lbWet")}>${l(395,461,"WET RETURN",sl)}</g>`+l(45,243,"VENT",{a:"end",s:10})+l(45,255,"DAMPER",{a:"end",s:10})+l(97,235,"PRESSURETROL",{s:10.5})+l(250,235,"HIGH LIMIT",{a:"end",s:10.5})+l(264,266,"HEADER",{s:11})+`<g ${k.a("lbMain")}>${l(324,268,"STEAM MAIN")}</g>`+l(291,296,"FLOAT CUTOFF",{s:10,a:"end"})+l(312,318,"EQUALIZER",{s:11})+`<g ${k.a("lbHa")}>${l(346,362,"HARTFORD")+l(346,374,"LOOP")}</g>`+l(349,396,"FEEDER")+l(396,291,"SERVICE SWITCH",{a:"middle",s:11})
  +`<g ${k.a("lbTwo")}>`+l(494,275,"RETURN VENT",{s:10.500})+l(478,307,"DRY RETURN",{s:10.500})+l(796,304,"F&amp;T TRAP",{a:"end",s:10.500})+l(545,86,"TRAP",{s:11,h:"#f0e8d6"})+`</g><g ${k.a("lbOne")}>`+l(566,78,"AIR VENT",{a:"middle",s:11,h:"#f0e8d6"})+l(700,276,"MAIN VENT",{s:11})+`</g></g>`};
 
 /* ---------------- the trap (or the vent) up close, cut open, following the thermometer ----------------
@@ -2774,19 +2780,25 @@ BLA.look.inset=(S,F,o,now,T)=>{const h=HA,f1=h.f1,ho=h.onoff,M=BLM.steam,C=BLA.S
  L.inTr={display:ho(!cv&&kind==="tr")};L.inFt={display:ho(!cv&&kind==="ft")};L.inVn={display:ho(!cv&&kind==="vn")};L.cvT={display:ho(cv&&kind==="tr")};L.cvF={display:ho(cv&&kind==="ft")};L.cvV={display:ho(cv&&kind==="vn"),transform:big?"translate(-8 -1) scale(1.12)":"translate(0 7)"};L.inS={$:cv?"COVER ON":bad>0?"STUCK OPEN":bad<0?"STUCK SHUT":steam?"SHUT ON STEAM":push?two?"OPEN: AIR, WATER OUT":"OPEN: AIR OUT":"OPEN",fill:!cv&&bad?"#b3261a":h.MU};
  const inC=steam&&push?C.st:C.air,out=bad>0&&steam?C.st:C.air,dx=(on,sp=-now*26)=>({opacity:on?.95:0,"stroke-dashoffset":f1(sp)});
  /* thermostatic trap: bellows with a cone under it */
- const yb=78-12*q;Object.assign(L,{tI:{fill:inC},tO:{fill:out},tB:{d:`M53 41${[0,1,2,3].map(n=>`L49 ${f1(41+(yb-41)*(n+.5)/4)}L53 ${f1(41+(yb-41)*(n+1)/4)}`).join("")}H71${[3,2,1,0].map(n=>`L75 ${f1(41+(yb-41)*(n+.5)/4)}L71 ${f1(41+(yb-41)*n/4)}`).join("")}Z`},tC:{transform:`translate(0 ${f1(yb-78)})`},tX:{display:ho(!cv&&bad>0&&kind==="tr")},tW:{height:f1(go||S.out>.05?5:0),y:f1(go||S.out>.05?84:89)},tF:dx(go&&kind==="tr"),tFc:{stroke:bad>0&&steam?"#ffd9d2":C.wa}});
+ Object.assign(L,BLA.look.trap(q,{ci:inC,co:out,wet:go||S.out>.05}),{tX:{display:ho(!cv&&bad>0&&kind==="tr")},tF:dx(go&&kind==="tr"),tFc:{stroke:bad>0&&steam?"#ffd9d2":C.wa}});
  /* float and thermostatic trap */
  const lv=bad<0?46:S.out>.05?70-4*Math.sin(now*1.1):80;Object.assign(L,{fI:{fill:inC},fW:{y:f1(lv),height:f1(92-lv)},fB:{transform:`rotate(${f1(-(78-lv)*1.5+(bad<0?22:0))} 86 85)`},fV:{transform:`translate(${f1(bad<0?0:Math.max(0,(80-lv)*.45))} 0)`},fT:{transform:`translate(0 ${f1(steam||bad<0?0:-5)})`},fF:dx(kind==="ft"&&bad===0&&S.out>.05&&o.flow!==false),fA:dx(kind==="ft"&&bad===0&&!steam&&push&&o.flow!==false)});
  /* air vent: the float and its strip push a pin into the hole when steam comes */
  const up=bad<0?0:steam?0:7;Object.assign(L,{vI:{fill:inC},vF:{transform:`translate(0 ${up})`},vA:dx(kind==="vn"&&bad===0&&!steam&&push&&o.flow!==false),vX:{display:ho(!cv&&bad<0&&kind==="vn")},vS:{transform:big?"translate(-8 -1) scale(1.12)":"translate(0 7)"}});return L};
-BLA.inset=(k,part)=>{const br=BLA.BR,ir='stroke="#121618" stroke-width=".9"',C=BLA.SC,dash=(A,d,c,w=2)=>`<path ${A} class="air" d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="4 7" stroke-linecap="round"/>`;
- const cap=(x,y,w)=>`<path d="M${x} ${y+10}V${y+3}L${x+3} ${y}H${x+w-3}L${x+w} ${y+3}V${y+10}Z" fill="url(#zBrassH)" ${br}/><path d="M${x+w*.3} ${y}v10M${x+w*.7} ${y}v10" stroke="#6b4b05" stroke-width=".8"/>`;
+/* a radiator trap and an air vent, cut open. The small close-up on the wall and the lessons draw the same ones. Trap: the pipe comes in at (0,74.5), the water leaves at (62,103). Vent: its pipe comes in at (0,82), the hole is at (65,26) */
+BLA.dash=(A,d,c,w=2)=>`<path ${A} class="air" d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="4 7" stroke-linecap="round"/>`;
+BLA.cap=(x,y,w)=>`<path d="M${x} ${y+10}V${y+3}L${x+3} ${y}H${x+w-3}L${x+w} ${y+3}V${y+10}Z" fill="url(#zBrassH)" ${BLA.BR}/><path d="M${x+w*.3} ${y}v10M${x+w*.7} ${y}v10" stroke="#6b4b05" stroke-width=".8"/>`;
+BLA.cutTrap=k=>{const br=BLA.BR,ir='stroke="#121618" stroke-width=".9"',C=BLA.SC,{dash,cap}=BLA;return `<rect x="-5" y="66" width="8" height="17" fill="#59646a"/><rect x="1" y="66" width="38" height="17" fill="#59646a" ${ir}/><rect x="1" y="70" width="42" height="9" ${k.a("tI")}/><path d="M36 38H88V95H75V103H49V95H36Z" fill="url(#zBrass)" ${br}/><rect x="42" y="40" width="40" height="49" rx="2" fill="${C.air}"/><rect x="42" y="66" width="8" height="17" fill="${C.air}"/><rect x="42" width="40" ${k.a("tW")} fill="${C.wa}"/><rect x="54" y="93" width="16" height="10" ${k.a("tO")}/><path d="M42 89H57V93H42ZM67 89H82V93H67Z" fill="#8a6420" ${br}/>${cap(38,28,48)}
+  <path ${k.a("tB")} fill="url(#rfKvent)" stroke="#39434a" stroke-width=".9"/><g ${k.a("tC")}><rect x="59" y="78" width="6" height="4" fill="#59636a"/><path d="M55 82H69L64 92H60Z" fill="#59636a" stroke="#1f2528" stroke-width=".7"/></g><path ${k.a("tX")} d="M50 48l6 5l-5 4l7 5l-6 5" stroke="#e0402e" stroke-width="2" fill="none"/><g ${k.a("tF")}>${dash("","M4 74.500H50L62 90V102",C.wa,2.4)}</g>`};
+BLA.cutVent=k=>{const br=BLA.BR,C=BLA.SC,{dash}=BLA;return `<rect x="1" y="76" width="40" height="13" fill="url(#zBrassH)" ${br}/><rect x="1" y="79.500" width="46" height="6" ${k.a("vI")}/><path d="M40 98V46Q40 28 65 26Q90 28 90 46V98Z" fill="url(#rfKvent)" stroke="#39434a"/><path d="M46 93V48Q46 35 65 33Q84 35 84 48V93Z" fill="${C.air}" stroke="#59636a" stroke-width=".7"/><rect x="46" y="79.500" width="38" height="13.500" fill="${C.air}"/><g ${k.a("vF")}><rect x="53" y="50" width="24" height="32" rx="4" fill="url(#zSteel)" stroke="#39434a" stroke-width=".9"/><path d="M63.500 50V34L65 30L66.500 34V50Z" fill="#39434a"/><path d="M54 84Q65 90 76 84" stroke="#c0562c" stroke-width="2.600" fill="none"/></g><path d="M61 26h3v6h-3ZM66 26h3v6h-3Z" fill="#8a6420"/><path ${k.a("vX")} d="M59 25q6 -5 12 0l-2 5h-8Z" fill="#c0281c"/><g ${k.a("vA")}>${dash("","M4 82H48V40L64 34V18","#7f8d94",2.2)}</g>`};
+/* the trap's bellows: q 0 shut to 1 open. ci, co: what stands before and behind it; wet: water on its floor */
+BLA.look.trap=(q,{ci,co,wet})=>{const f1=HA.f1,yb=78-12*q;return {tI:{fill:ci},tO:{fill:co},tB:{d:`M53 41${[0,1,2,3].map(n=>`L49 ${f1(41+(yb-41)*(n+.5)/4)}L53 ${f1(41+(yb-41)*(n+1)/4)}`).join("")}H71${[3,2,1,0].map(n=>`L75 ${f1(41+(yb-41)*(n+.5)/4)}L71 ${f1(41+(yb-41)*n/4)}`).join("")}Z`},tC:{transform:`translate(0 ${f1(yb-78)})`},tW:{height:f1(wet?5:0),y:f1(wet?84:89)}}};
+BLA.inset=(k,part)=>{const br=BLA.BR,ir='stroke="#121618" stroke-width=".9"',C=BLA.SC,{dash,cap}=BLA;
  return `<g class="part" data-p="inset" tabindex="0"><g transform="translate(0 4)"><rect x="638" y="311" width="130" height="113" rx="5" fill="#000" opacity=".16"/><rect class="hl" x="636" y="308" width="130" height="113" rx="5" fill="#f3f5f4" stroke="#8c959a"/><g transform="translate(636 308)"><text x="65" y="13" ${k.a("inT")} style="font:600 10.800px var(--display),sans-serif;letter-spacing:.04em;text-anchor:middle;fill:${HA.DK}">${k.t("inT")}</text>
- <g transform="translate(6.500 -4) scale(.9)"><g ${k.a("inTr")}><rect x="-5" y="66" width="8" height="17" fill="#59646a"/><rect x="1" y="66" width="38" height="17" fill="#59646a" ${ir}/><rect x="1" y="70" width="42" height="9" ${k.a("tI")}/><path d="M36 38H88V95H75V103H49V95H36Z" fill="url(#zBrass)" ${br}/><rect x="42" y="40" width="40" height="49" rx="2" fill="${C.air}"/><rect x="42" y="66" width="8" height="17" fill="${C.air}"/><rect x="42" width="40" ${k.a("tW")} fill="${C.wa}"/><rect x="54" y="93" width="16" height="10" ${k.a("tO")}/><path d="M42 89H57V93H42ZM67 89H82V93H67Z" fill="#8a6420" ${br}/>${cap(38,28,48)}
-  <path ${k.a("tB")} fill="url(#rfKvent)" stroke="#39434a" stroke-width=".9"/><g ${k.a("tC")}><rect x="59" y="78" width="6" height="4" fill="#59636a"/><path d="M55 82H69L64 92H60Z" fill="#59636a" stroke="#1f2528" stroke-width=".7"/></g><path ${k.a("tX")} d="M50 48l6 5l-5 4l7 5l-6 5" stroke="#e0402e" stroke-width="2" fill="none"/><g ${k.a("tF")}>${dash("","M4 74.500H50L62 90V102",C.wa,2.4)}</g></g>
+ <g transform="translate(6.500 -4) scale(.9)"><g ${k.a("inTr")}>${BLA.cutTrap(k)}</g>
  <g ${k.a("inFt")}><path d="M2 40H34" stroke="#121618" stroke-width="15.600"/><path d="M2 40H34" stroke="#59646a" stroke-width="14"/><rect x="28" y="30" width="72" height="70" rx="5" fill="url(#rfHiron)" ${ir}/><rect x="34" y="36" width="60" height="58" rx="2" ${k.a("fI")}/><rect x="1" y="36" width="34" height="8" ${k.a("fI2")} fill="${C.air}"/><rect x="34" width="60" ${k.a("fW")} fill="${C.wa}"/><path d="M96 85H129" stroke="#121618" stroke-width="13.600"/><path d="M96 85H129" stroke="#59646a" stroke-width="12"/><path d="M98 85H129" stroke="${C.air}" stroke-width="6"/><rect x="88" y="78" width="6" height="14" fill="#8a6420" ${br}/><path d="M100 80V47H94" stroke="${C.air}" stroke-width="4" fill="none"/>
   <g ${k.a("fB")}><path d="M86 85L58 78" stroke="#39434a" stroke-width="2.200"/><circle cx="54" cy="76" r="10" fill="url(#rfKvent)" stroke="#39434a"/></g><g ${k.a("fV")}><path d="M90 81.500l-6 3.500l6 3.500Z" fill="#1f2528"/></g><g ${k.a("fT")}><rect x="78" y="37" width="12" height="11" rx="2" fill="url(#rfKvent)" stroke="#39434a" stroke-width=".8"/><path d="M80 48h8l-4 5Z" fill="#59636a"/></g><path d="M77 54h5M86 54h5" stroke="#8a6420" stroke-width="3"/><g ${k.a("fF")}>${dash("","M70 86H128",C.wa,2.4)}</g><g ${k.a("fA")}>${dash("","M36 40H72L84 56V62H100V80","#7f8d94",2.2)}</g></g>
- <g ${k.a("inVn")}><g ${k.a("vS")}><rect x="1" y="76" width="40" height="13" fill="url(#zBrassH)" ${br}/><rect x="1" y="79.500" width="46" height="6" ${k.a("vI")}/><path d="M40 98V46Q40 28 65 26Q90 28 90 46V98Z" fill="url(#rfKvent)" stroke="#39434a"/><path d="M46 93V48Q46 35 65 33Q84 35 84 48V93Z" fill="${C.air}" stroke="#59636a" stroke-width=".7"/><rect x="46" y="79.500" width="38" height="13.500" fill="${C.air}"/><g ${k.a("vF")}><rect x="53" y="50" width="24" height="32" rx="4" fill="url(#zSteel)" stroke="#39434a" stroke-width=".9"/><path d="M63.500 50V34L65 30L66.500 34V50Z" fill="#39434a"/><path d="M54 84Q65 90 76 84" stroke="#c0562c" stroke-width="2.600" fill="none"/></g><path d="M61 26h3v6h-3ZM66 26h3v6h-3Z" fill="#8a6420"/><path ${k.a("vX")} d="M59 25q6 -5 12 0l-2 5h-8Z" fill="#c0281c"/><g ${k.a("vA")}>${dash("","M4 82H48V40L64 34V18","#7f8d94",2.2)}</g></g></g>
+ <g ${k.a("inVn")}><g ${k.a("vS")}>${BLA.cutVent(k)}</g></g>
  <g ${k.a("cvV")}><rect x="1" y="76" width="40" height="13" fill="url(#zBrassH)" ${br}/><path d="M40 98V46Q40 28 65 26Q90 28 90 46V98Z" fill="url(#rfKvent)" stroke="#39434a"/><path d="M46 92V50" stroke="#fff" stroke-width="3" opacity=".5"/><path d="M40 60H90M40 64H90" stroke="#6d777d" stroke-width=".9"/><rect x="59" y="21" width="12" height="7" rx="1.500" fill="url(#zBrassH)" ${br}/></g>
  <g ${k.a("cvF")}><path d="M2 40H34M96 85H129" stroke="#121618" stroke-width="15.600"/><path d="M2 40H34M96 85H129" stroke="#59646a" stroke-width="13.400"/><rect x="28" y="30" width="72" height="70" rx="5" fill="url(#rfHiron)" ${ir}/><rect x="36" y="38" width="56" height="54" rx="4" fill="none" stroke="#7d8990" stroke-width="1.200"/>${[[34,36],[94,36],[34,94],[94,94],[64,34],[64,96]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.200" fill="#aab3b8" ${ir}/>`).join("")}<rect x="48" y="56" width="32" height="18" rx="2" fill="url(#zBrass)" ${br}/></g>
  <g ${k.a("cvT")}><g><rect x="1" y="66" width="38" height="17" fill="#59646a" ${ir}/><path d="M36 38H88V95H75V103H49V95H36Z" fill="url(#zBrass)" ${br}/><path d="M42 42V88" stroke="#f3dc9b" stroke-width="2.400" opacity=".8"/><path d="M36 62H88" stroke="#6b4b05" stroke-width=".8" opacity=".6"/>${cap(38,28,48)}</g></g></g>
@@ -2878,16 +2890,15 @@ TA.T.ib={name:"Inverted bucket",fam:"Mechanical",
   const Ey=by-26,Ly=120+(Ey-120)*.5,tip=Ly-12;return {by,pk,air,Ey,Ly,tip,open:TA.cl((tip-106)/15)}},
  stat(){let s=TA.floor(400,150,462);
   s+=TA.stubH(14,40,410,20)+TA.thread(18,402,36)+TA.pipeH(40,362,410,20)+TA.stubH(760,786,58,20)+TA.thread(762,50,36)+TA.pipeH(520,760,58,20);
-  s+=TA.backV(300,500,96,372,22)+TA.backV(288,512,380,398,14)+TA.backV(402,520,54,88,10);
-  /* inlet boss and bottom cap */
-  s+=TA.cut(`M362 400H438V448H362Z`)+TA.cut(`M288 372H512V398H288Z`)+TA.cav(`M362 410H410V372H390V410Z`)+TA.cav(TA.R(362,410,48,20))+TA.cav(TA.R(390,372,20,40));
-  /* body walls and top with the outlet boss */
-  s+=TA.cut(`M300 104H314V372H300Z`)+TA.cut(`M486 104H500V372H486Z`)+TA.cut(`M300 88H500V104H300Z`)+TA.cut(`M300 104Q300 88 316 88`,"none");
+  s+=TA.backV(300,500,96,372,22)+TA.backV(402,520,54,88,10);
+  /* inlet boss and bottom, one casting with the walls */
+  s+=TA.cut(`M362 396H438V448H362Z`)+TA.cut(`M300 372H500V384Q500 398 486 398H314Q300 398 300 384Z`)+TA.cav(`M362 410H410V372H390V410Z`)+TA.cav(TA.R(362,410,48,20))+TA.cav(TA.R(390,372,20,40));
+  /* body walls with their flange, and the cap with the outlet and the valve in it */
+  s+=TA.cut(`M284 104H314V372H300V120H284Z`)+TA.cut(`M486 104H516V120H500V372H486Z`)+TA.cut(`M284 86H516V104H284Z`);
   s+=TA.cut(`M402 50H520V88H402Z`)+TA.cav(TA.R(424,58,96,20))+TA.cav(TA.R(424,58,12,48));
   s+=TA.cav(TA.R(314,104,172,268));
-  /* flange bolts at the cap joint, hex bosses */
-  s+=`<path d="M288 372H512" stroke="#262b2f" stroke-width="2"/>`+TA.bolt(294,366,12,10)+TA.bolt(506,366,12,10)+TA.bolt(294,404,12,10)+TA.bolt(506,404,12,10);
-  s+=`<rect x="290" y="361" width="8" height="48" fill="url(#taSteel)" stroke="#262b2f"/><rect x="502" y="361" width="8" height="48" fill="url(#taSteel)" stroke="#262b2f"/>`;
+  /* bolts through the cap's flange */
+  s+=[291,509].map(x=>`<rect x="${x-4}" y="84" width="8" height="40" fill="url(#taSteel)" stroke="#262b2f"/>`+TA.bolt(x,81,14,9)+TA.bolt(x,125,14,9)).join("");
   /* seat ring (stainless) */
   s+=TA.cut(TA.R(416,96,8,12),"url(#taCutS)")+TA.cut(TA.R(436,96,8,12),"url(#taCutS)");
   /* lever hanger from the top */
@@ -2917,7 +2928,7 @@ TA.T.ib={name:"Inverted bucket",fam:"Mechanical",
   s+=`<path d="M398 ${TA.n(g.Ey)}L462 120" stroke="#2a3034" stroke-width="7" stroke-linecap="round"/><path d="M398 ${TA.n(g.Ey)}L462 120" stroke="url(#taSteelH)" stroke-width="4.4" stroke-linecap="round"/><circle cx="462" cy="120" r="4" fill="url(#taBall)" stroke="#262b2f"/>`;
   s+=`<path d="M430 ${TA.n(g.Ly)}V${TA.n(g.tip+6)}" stroke="#4b5459" stroke-width="3"/><path d="M420 ${TA.n(g.tip+10)}Q430 ${TA.n(g.tip-6)} 440 ${TA.n(g.tip+10)}Z" fill="url(#taBall)" stroke="#262b2f"/>`;
   return s},
- labels(st){const g=this.geo(st);return TA.lab(486,250,560,250,"BODY (CAST IRON)")+TA.lab(470,g.by+90,560,200,"INVERTED BUCKET")+TA.lab(372,g.by+2,250,150,"VENT HOLE","end")+TA.lab(420,g.Ly-4,250,112,"LEVER","end")+TA.lab(444,102,560,110,"VALVE AND SEAT")+TA.lab(500,385,570,400,"CAP AND BOLTS")+TA.lab(476,330,560,300,"WATER SEAL")}};
+ labels(st){const g=this.geo(st);return TA.lab(486,250,560,250,"BODY (CAST IRON)")+TA.lab(470,g.by+90,560,200,"INVERTED BUCKET")+TA.lab(372,g.by+2,250,150,"VENT HOLE","end")+TA.lab(420,g.Ly-4,250,112,"LEVER","end")+TA.lab(444,102,560,110,"VALVE AND SEAT")+TA.lab(512,95,560,140,"CAP AND BOLTS")+TA.lab(476,330,560,300,"WATER SEAL")}};
 /* ===== Float and thermostatic (horizontal body; inlet high on the left, seat low in the right wall, air vent high on the right) ===== */
 TA.rot=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
 TA.ftGeo=(f,P=[522,312],L=128,r=34)=>{const yb=372-(44+f*150)+r*.35;const dy=yb-P[1];const dx=-Math.sqrt(Math.max(1,L*L-dy*dy));
@@ -2938,8 +2949,7 @@ TA.T.ft={name:"Float and thermostatic (F&T)",fam:"Mechanical",
   s+=TA.cut(`M256 140H272V170H256Z`)+TA.cut(`M256 194H272V392H256Z`)+TA.cut(`M256 372H560V392H256Z`)+TA.cut(`M256 132H560V150H256Z`);
   s+=TA.cut(`M540 150H596V176H540Z`)+TA.cut(`M540 188H556V338H540Z`)+TA.cut(`M572 188H596V338H572Z`)+TA.cut(`M540 362H596V372H540Z`)+TA.cut(`M540 338H548V344H540Z`)+TA.cut(`M540 356H548V362H540Z`);
   s+=TA.cav(TA.R(268,170,8,24),1)+TA.cav(TA.R(272,150,268,222))+TA.cav(TA.R(540,176,56,12),1)+TA.cav(TA.R(556,188,16,150))+TA.cav(TA.R(540,338,56,24),1);
-  /* bolted cover flange on the left, seat ring, float pivot bracket, vent mount */
-  s+=`<rect x="244" y="128" width="14" height="268" rx="3" fill="url(#taIron)" stroke="#262b2f"/>`+[150,210,270,330,380].map(y=>TA.bolt(250,y,16,9)).join("");
+  /* seat ring, float pivot bracket, vent mount. The bolted cover is on the near side, which is cut away */
   s+=TA.cut(TA.R(536,336,10,8),"url(#taCutS)")+TA.cut(TA.R(536,356,10,8),"url(#taCutS)");
   s+=`<path d="M522 312L530 300V290H540" fill="none" stroke="#5b656b" stroke-width="5"/><rect x="510" y="196" width="30" height="8" fill="url(#taSteelH)" stroke="#262b2f"/>`;
   s+=TA.big(140,158,"FROM THE EQUIPMENT",TA.W)+TA.big(680,326,"TO THE RETURN",TA.W);
@@ -2962,7 +2972,7 @@ TA.T.ft={name:"Float and thermostatic (F&T)",fam:"Mechanical",
   if(flowing)s+=TA.flow(`M480 360Q520 352 ${TA.n(g.pad[0])} 350H786`,"w",t,1.2+g.open)+TA.bore(596,786,338,24,"w",t,1.4)+TA.puffs(786,338,t,g.stm);
   else s+=TA.bore(540,548,344,12,"wS",t);
   return s},
- labels(st){const g=this.geo(st);return TA.lab(TA.n(g.bx),TA.n(g.by-20),330,110,"BALL FLOAT","end")+TA.lab(g.P[0],g.P[1],620,270,"LEVER PIVOT")+TA.lab(544,350,620,420,"VALVE AND SEAT")+TA.lab(505,182,560,100,"THERMOSTATIC AIR VENT")+TA.lab(250,300,170,320,"COVER","end")+TA.lab(470,365,560,430,"WATER SEAL","end")}};
+ labels(st){const g=this.geo(st);return TA.lab(TA.n(g.bx),TA.n(g.by-20),330,110,"BALL FLOAT","end")+TA.lab(g.P[0],g.P[1],620,270,"LEVER PIVOT")+TA.lab(544,350,620,420,"VALVE AND SEAT")+TA.lab(505,182,560,100,"THERMOSTATIC AIR VENT")+TA.lab(470,365,560,430,"WATER SEAL","end")}};
 /* ===== Thermodynamic disc ===== */
 TA.T.td={name:"Thermodynamic (disc)",fam:"Thermodynamic",
  stages:[{l:"Start-up: pressure lifts the disc",d:4},{l:"Hot condensate flashes: the disc snaps shut",d:3.5},{l:"Closed: flash steam in the cap holds it down",d:5},{l:"Cap cools, the disc lifts and discharges",d:3}],
@@ -3076,7 +3086,6 @@ TA.ftStatBody=()=>{let s=TA.floor(410,190,440);
   s+=TA.stubH(14,40,170,24)+TA.thread(18,162,40)+TA.pipeH(40,268,170,24)+TA.stubH(760,786,338,24)+TA.thread(762,330,40)+TA.pipeH(548,760,338,24);
   s+=TA.backH(256,548,140,392,22);
   s+=TA.cut(`M256 132H548V392H256Z`)+TA.cav(TA.R(256,170,16,24),1)+TA.cav(TA.R(272,150,268,222))+TA.cav(TA.R(540,344,8,12),1);
-  s+=`<rect x="244" y="128" width="14" height="268" rx="3" fill="url(#taIron)" stroke="#262b2f"/>`+[150,210,270,330,380].map(y=>TA.bolt(250,y,16,9)).join("");
   s+=TA.cut(TA.R(536,336,10,8),"url(#taCutS)")+TA.cut(TA.R(536,356,10,8),"url(#taCutS)");return s};
 /* ===== Bimetallic ===== */
 TA.T.bm={name:"Bimetallic",fam:"Thermostatic",stages:TA.thermoStages(),
@@ -3190,7 +3199,7 @@ TA.T.ob={name:"Open bucket (old design)",fam:"Mechanical",
  stat(){let s=TA.floor(400,150,436);
   s+=TA.stubH(14,40,120,24)+TA.thread(18,112,40)+TA.pipeH(40,300,120,24)+TA.pipeH(500,760,70,24)+TA.stubH(760,786,70,24)+TA.thread(762,62,40);
   s+=TA.backV(300,500,96,420,18);
-  s+=TA.cut(`M300 96H500V420H300Z`)+TA.cav(TA.R(300,120,14,24),1)+TA.cav(TA.R(314,110,172,296))+TA.cav(TA.R(394,70,12,40))+TA.cav(TA.R(394,70,106,24),1);
+  s+=TA.cut(`M300 96H500V420H300Z`)+TA.cav(TA.R(300,120,14,24),1)+TA.cav(TA.R(314,110,172,296))+TA.cut(`M378 60H512V96H378Z`)+TA.cav(TA.R(394,70,12,40))+TA.cav(TA.R(394,70,118,24),1);
   s+=TA.cut(TA.R(386,98,8,10),"url(#taCutS)")+TA.cut(TA.R(406,98,8,10),"url(#taCutS)");
   s+=TA.big(170,110,"FROM THE EQUIPMENT",TA.W)+TA.big(640,60,"TO THE RETURN",TA.W);return s},
  dyn(st){const g=this.geo(st),t=st.t;let s="";const by=TA.n(170+g.down*40);
@@ -3278,7 +3287,7 @@ const HYD={legend:[["#d4281a","Hot supply"],["#8d7fcb","Cooler return"],["#2f86e
   blNames],
  actions:[{id:"addWater",l:"Turn the make-up water back on",cls:"blue",show:S=>S.dry&&!S.dead,act(sim){log(sim,"Make-up water back on, onto dry, hot iron.","w");sim.S.fillOpen=true;setFault(sim,"fillFail",false)}}],
  resets(S){const r=[];if(S.mrTrip)r.push(["Reset the high limit",()=>{if(S.Tb<this.V.mr-10){S.mrTrip=false;log(this,"High limit reset. Find out why the aquastat let it get that hot.","w")}else log(this,`It won't stay in: the water is still ${Math.round(S.Tb)}°F.`,"w")}]);
-  if(S.lwTrip)r.push(["Reset the low water cutoff",()=>{if(S.L>=.95){S.lwTrip=false;log(this,"Low water cutoff reset. Find out where the water went.","w")}else log(this,"It won't stay in: its probe is still out of the water.","w")}]);return r},
+  if(S.lwTrip)r.push(["Reset the low water cutoff",()=>{if(S.L>=BLM.hw.LW){S.lwTrip=false;log(this,"Low water cutoff reset. Find out where the water went.","w")}else log(this,"It won't stay in: its probe is still out of the water.","w")}]);return r},
  reads(S){const V=this.V,m=!!this.mystery,z=S.z;return [["Boiler water",`${Math.round(S.Tb)}°F`],["Boiler gauge",blP(S.p)],["Supply − return",S.run&&S.Q>.6?`${Math.round(S.Tb-S.Tr)}°F`:"—"],["Water moving",m?"—":`${S.Q<.05?"0":S.Q.toFixed(1)} gpm`],["Downstairs",`${z[0].T.toFixed(1)}°F`],["Upstairs",`${z[1].T.toFixed(1)}°F`],["Top of the house",m&&S.pt!=="top"?"—":blP(BLM.hw.at(S,V,"top"))],["In the bucket",`${S.lost<.005?"0":S.lost.toFixed(2)} gal`]]},
  stText(S){return `${S.st}${S.opOpen?", aquastat open":""}${S.mrTrip?", high limit tripped":""}${S.lwTrip?", low water tripped":""}, gauge ${S.pt}, pump ${S.side}`},
  status(S){if(!this.mystery)return BLM.hw.say(S,this.F,this.V);const c=S.z.map(r=>r.call),n=c[0]&&c[1]?"Both thermostats call":c[0]?"Downstairs calls":c[1]?"Upstairs calls":"No thermostat calls";
@@ -3333,6 +3342,12 @@ const HYD={legend:[["#d4281a","Hot supply"],["#8d7fcb","Cooler return"],["#2f86e
     <li class="f"><b>Failed</b>No make-up water while the leak ran. It came back on after the iron was red hot.</li></ul>
     <p>Never put water into a boiler that has run dry. Shut the gas off, let it cool for hours, and have it inspected.</p>
     <small>Simplified: this happens here when water reaches iron above 600°F.</small>`,wreck:1};
+  if(kind==="shock")return{t:"Boiler destroyed: cold water on hot iron",b:`<p>The iron was bare and at ${Math.round(S.Tm)}\u00b0F when cold water reached it. The wetted side shrank, the rest didn't, and a section cracked.</p><ul>
+    ${li(F.leak,"A leak drained the system.","No leak.")}
+    ${li(F.lwcoFail,"Low water cutoff stuck closed: the burner kept firing without water.","Low water cutoff.")}
+    <li class="f"><b>Failed</b>Water went back in before the iron was cool.</li></ul>
+    <p>Shut the gas off and leave a dry boiler alone for hours. Then fill it slowly and look for leaks.</p>
+    <small>Simplified: here the iron cracks when water reaches it above 350\u00b0F. That number is this simulator's own.</small>`,wreck:0};
   return{t:"Boiler destroyed: cracked sections",b:`<p>The boiler fired dry until the bare cast iron reached ${Math.round(S.Tm)}°F and cracked. It is scrap, and flue gas can now leak into the house.</p><ul>
     ${li(F.lwcoFail,"Low water cutoff stuck closed: the burner kept firing without water.","Low water cutoff.")}
     ${li(F.fillFail||!S.fillOpen,"No make-up water.","Make-up water.")}
@@ -3426,14 +3441,15 @@ const STEAM={legend:[["#e2503f","Steam"],["#aebabf","Air"],["#3f8fe0","Water"],[
   {g:"Water",q:1,l:S=>`Feeder supply: ${S.feedValve?"open":"shut"}`,on:S=>S.feedValve,act(sim){const S=sim.S;S.feedValve=!S.feedValve;log(sim,S.feedValve?"City water open to the feeder.":"City water to the feeder shut. Nothing adds water now.")}},
   {g:"Water",q:1,l:S=>S.bd>0?"Float chamber: draining":"Blow down float cutoff",on:S=>S.bd>0,act(sim){const S=sim.S,f=S.flame;S.bd=10;S.bdF=f;log(sim,!f?"The burner wasn't lit, so this only rinses the chamber. Do it while it fires to test the cutoff.":sim.F.lwco1Fail?"Chamber drained, and the burner keeps firing. This cutoff doesn't work. Shut the boiler down.":"Chamber drained: the float dropped and the burner stopped. The cutoff works.",f&&sim.F.lwco1Fail?"b":"")}},
   {g:"Water",q:1,l:S=>S.bb>0?"Bottom valve: open":"Bottom blowdown",on:S=>S.bb>0,act(sim){const S=sim.S;if(S.bb>0){S.bb=.01;return}const t=Math.round(BLM.steam.tds(S));S.bb=10;log(sim,`Bottom valve open for ten seconds: ${S.sludge>.5?"thick brown sludge":t>1000?"dirty brown water":"slightly cloudy water"} runs into the bucket. Watch the glass the whole time.`,S.sludge>.5||t>1000?"w":"")}},
+  {g:"Water",q:1,l:S=>S.dn>0?"Slow drain: open":"Slow drain test",on:S=>S.dn>0,act(sim){const S=sim.S;S.dn=S.dn>0?0:.0133;log(sim,S.dn?`Bottom valve cracked open: the water sinks about an inch a minute.${S.feedValve?" The feeder will fill it up again unless you shut its valve first.":""} The float cutoff has to stop the burner while there is still water in the glass.`:"Bottom valve shut again. Fill the boiler back up to the normal line.")}},
   ...BLM.steam.COCKS.map(([n,l])=>({g:"Water",q:1,l:S=>`Try cock: ${n}`,on:S=>S.tcT>0&&S.tc===n,act(sim){const S=sim.S,w=S.L>l,h=S.Tw>=210;S.tc=n;S.tcT=5;const off=sim.F.glassShut&&Math.abs(S.gF-S.L)>.05;log(sim,`${n[0].toUpperCase()+n.slice(1)} try cock: ${w?h?"water, flashing as it leaves":"water":h?"steam":"air. It isn't steaming yet"}.${off?" That doesn't match the glass.":""}`,off?"w":"")}})),
   {g:"Test the safeties",q:1,l:S=>S.svTest>0?"Safety valve lever: up":"Safety valve lever",on:S=>S.svTest>0,act(sim){const S=sim.S;S.svTest=4;log(sim,S.P<.3?"Lever lifted. There is no steam pressure to push anything out.":sim.F.svStuck?"Lever lifted: nothing comes out. The valve is stuck shut. Shut the boiler down and replace it.":"Lever lifted: steam roars out of the pipe, and it stops when the lever drops.",sim.F.svStuck&&S.P>=.3?"b":"")}},
   {g:"Piping and names",label:"System",opts:[["2","two-pipe with traps"],["1","one-pipe with air vents"]],get:S=>S.two?"2":"1",set(sim,v){sim.pipe(v==="2")}},
   {g:"Piping and names",l:S=>`One-pipe main: ${S.cnt?"counterflow":"parallel flow"}`,on:S=>!!S.cnt,act(sim){const S=sim.S;if(S.two){log(sim,"Parallel flow and counterflow are ways to lay a one-pipe main. Switch the system to one-pipe first.");return}S.cnt=!S.cnt;if(!sim.spots().some(t=>t[0]===S.th))S.th="r1i";log(sim,S.cnt?"Counterflow: the main rises away from the boiler, and the water runs back against the steam. It needs twice the pitch and a bigger pipe.":"Parallel flow: the main falls away from the boiler. Steam and water run the same way, and the water drops into the wet return at the end.")}},
   {g:"Piping and names",l:S=>`Hartford loop: ${S.hart?"in":"out"}`,on:S=>S.hart,act(sim){const S=sim.S;S.hart=!S.hart;log(sim,S.hart?"Hartford loop in: the return joins the equalizer just under the lowest water line.":"Hartford loop out: the return runs straight into the bottom of the boiler. A leak in it can now empty the boiler.",S.hart?"":"w")}},
   blNames],
- actions:[{id:"hand",l:"Add water by hand",q:1,show:S=>!S.dead&&S.L<.62&&!(S.dry&&S.Tm>400),act(sim){const S=sim.S;S.hand=(S.hand||0)+Math.max(8,(.6-S.L)*16/.06);log(sim,"Water added by hand, up to the normal line.")}},
-  {id:"addWater",l:"Turn the feed water back on",cls:"blue",show:S=>S.dry&&S.Tm>400&&!S.dead,act(sim){log(sim,"Feed water back on, onto dry, hot iron.","w");sim.S.feedValve=true;setFault(sim,"feedFail",false);setFault(sim,"lwco1Fail",false)}}],
+ actions:[{id:"hand",l:"Add water by hand",q:1,show:S=>!S.dead&&S.L<.62&&!(S.dry&&S.Tm>350),act(sim){const S=sim.S;S.hand=(S.hand||0)+Math.max(8,(.6-S.L)*16/.06);log(sim,"Water added by hand, up to the normal line.")}},
+  {id:"addWater",l:"Turn the feed water back on",cls:"blue",show:S=>S.dry&&S.Tm>350&&!S.dead,act(sim){log(sim,"Feed water back on, onto dry, hot iron.","w");sim.S.feedValve=true;setFault(sim,"feedFail",false);setFault(sim,"lwco1Fail",false)}}],
  resets(S){const r=[];if(S.hlTrip)r.push(["Reset the high limit",()=>{if((this.F.pigtail?S.pF:S.P)<this.V.hl-1){S.hlTrip=false;log(this,"High limit reset. Find out why the pressuretrol let it get that far.","w")}else log(this,`It won't stay in: there are still ${S.P.toFixed(1)} psi on it.`,"w")}]);
   if(S.lw2Trip)r.push(["Reset the 2nd low water cutoff",()=>{if(S.L>=BLM.steam.LW2){S.lw2Trip=false;log(this,"Second cutoff reset. Find out where the water went.","w")}else log(this,"It won't stay in: its probe is still out of the water.","w")}]);return r},
  reads(S){const m=!!this.mystery,z=S.z,gl=stUp(this.F.glassShut?S.gF:S.L);return [["Boiler gauge",`${S.pF.toFixed(1)} psi`],["Gauge glass",gl==="empty"||gl==="full"?gl:gl+" up"],["Downstairs",`${z[0].T.toFixed(1)}\u00b0F`],["Upstairs",`${z[1].T.toFixed(1)}\u00b0F`],["Steam in the main",m&&S.th!=="me"?"\u2014":stPct(S.fm)],["Radiator, down",`${stPct(S.r[0].h)} hot`],["Radiator, up",`${stPct(S.r[1].h)} hot`],["Water in return",S.two?`${S.stk>99?"over 99":Math.round(S.stk)} in. up`:"\u2014"]]},
@@ -3464,7 +3480,7 @@ const STEAM={legend:[["#e2503f","Steam"],["#aebabf","Air"],["#3f8fe0","Water"],[
   ["gv","Meter on the gas valve's coil",S=>S.runaway?"0 V, and the burners are burning. The valve is stuck open.":S.main?"24 V, and the burners are lit.":"0 V, and no flame."]],
  prove:{mainVent:["mv"],radVent:["rvt"],trapOpen:["trd","crd"],trapShut:["cru"],ftFail:["ft"],sag:["lvl"],bare:["ins"],pigtail:["g2"],ptStuck:["mp","pt"],feedStuck:["hold"],returnLeak:["floor"],dirtyWater:["tds"],flameRod:["ua"],gasStuck:["gv","off"]},
  /* start conditions: rooms [down, up], full = the whole system hot at so many psi, rads = how hot the radiators are, lvl = water in the boiler */
- prep(){const S=this.S,M=BLM.steam;if(S.rooms){S.z.forEach((r,i)=>r.T=S.rooms[i]);delete S.rooms}if(S.full!=null){S.P=S.full;if(!this.F.pigtail)S.pF=S.P;S.Tw=S.Tm=BLM.tsat(S.P);S.fm=S.hm=1;S.r.forEach(r=>r.f=r.h=1);S.stk=S.two?30*S.P:0;delete S.full}if(S.rads){S.r.forEach((r,i)=>r.f=r.h=S.rads[i]);delete S.rads}if(S.lvl!=null){const t=M.tds(S);S.w=S.lvl*M.VB;S.L=S.gF=S.lvl;S.sol=t*S.w;delete S.lvl}if(S.cool){S.Tw=S.Tm=S.cool;S.hm=.05;delete S.cool}if(!this.spots().some(t=>t[0]===S.th))S.th="r1i"},
+ prep(){const S=this.S,M=BLM.steam;if(S.rooms){S.z.forEach((r,i)=>r.T=S.rooms[i]);delete S.rooms}if(S.full!=null){S.P=S.full;if(!this.F.pigtail)S.pF=S.P;S.Tw=S.Tm=BLM.tsat(S.P);S.fm=S.hm=1;S.r.forEach(r=>r.f=r.h=1);S.stk=S.two?30*S.P:0;delete S.full}if(S.rads){S.r.forEach((r,i)=>r.f=r.h=S.rads[i]);delete S.rads}if(S.lvl!=null){const t=M.tds(S);S.w=S.lvl*M.VB;S.L=S.gF=S.ch=S.fl=S.lvl;S.sol=t*S.w;delete S.lvl}if(S.cool){S.Tw=S.Tm=S.cool;S.hm=.05;delete S.cool}if(!this.spots().some(t=>t[0]===S.th))S.th="r1i"},
  onFault(k,on){const S=this.S;this.prep();if(k==="dirtyWater"){S.sol=(on?1600:300)*S.w;S.sludge=on?1:.15}if(k==="pigtail"&&on&&this.call)S.pF=0},
  step(dt){const S=this.S,F=this.F,V=this.V,M=BLM.steam;if(S.rooms||S.full!=null||S.rads||S.lvl!=null||S.cool)this.prep();
   const b0=S.boil,f0=S.fm;M.step(S,F,V,dt,blEv(this));if(S.svTest>0){S.svTest=Math.max(0,S.svTest-dt);if(!F.svStuck&&S.P>.1){const d=Math.min(S.P,.08*dt);S.P-=d;S.w-=d/M.KP/8.33}}if(S.ham>0)S.bangs=S.hamAt;
@@ -3495,6 +3511,13 @@ const STEAM={legend:[["#e2503f","Steam"],["#aebabf","Air"],["#3f8fe0","Water"],[
     <li class="f"><b>Failed</b>No feed water while the level fell. It came back on after the iron was red hot.</li></ul>
     <p>Never put water into a boiler that has run dry. Shut the gas off, let it cool for hours, and have it inspected.</p>
     <small>Simplified: this happens here when water reaches iron above 600\u00b0F.</small>`,wreck:1};
+  if(kind==="shock")return{t:"Boiler destroyed: cold water on hot iron",b:`<p>The iron was bare and at ${Math.round(S.Tm)}\u00b0F when cold water reached it. The wetted side shrank, the rest didn't, and a section cracked.</p><ul>
+    ${li(F.returnLeak,"Wet return leaked the water away.","Wet return.")}
+    ${li(F.lwco1Fail,"Float cutoff stuck.","Float cutoff.")}
+    ${li(F.lwco2Fail,"Second low water cutoff stuck closed.","Second low water cutoff.")}
+    <li class="f"><b>Failed</b>Water went back in before the iron was cool.</li></ul>
+    <p>Shut the gas off and leave a dry boiler alone for hours. Then fill it slowly and look for leaks.</p>
+    <small>Simplified: here the iron cracks when water reaches it above 350\u00b0F. That number is this simulator's own.</small>`,wreck:0};
   return{t:"Boiler destroyed: cracked sections",b:`<p>The boiler fired dry until the bare cast iron reached ${Math.round(S.Tm)}\u00b0F and cracked. It is scrap, and flue gas can now leak into the house.</p><ul>
     ${li(F.lwco1Fail,"Float cutoff stuck: the burner kept firing without water.","Float cutoff.")}
     ${li(F.lwco2Fail,"Second low water cutoff stuck closed.","Second low water cutoff.")}
@@ -3530,7 +3553,7 @@ STEAM.parts={
  gauge:{n:"Boiler gauge",s:"0 to 30 psi. You use the first two.",w:"The big dial is the small gauge on the pigtail, up close. The display under it shows the same pressure with a decimal.",y:"A house needs less than 2 psi. While the pipes still fill, the needle sits on zero. That is good, because steam moves on almost no pressure.",f:"It never moves: the pigtail is plugged. Compare it with a second gauge on another tapping.",src:["sgs","sbc"],faults:["pigtail"]},
  ptrol:{n:"Pressuretrol",s:"Rests the burner when the system is full.",w:"A pressure switch with two settings. The cut-in is where the burner comes back on. The differential is added to it: 0.5 + 1 = off at 1.5 psi. The number on the box is that sum.",y:"It works only on cold days, when the call lasts longer than the radiators need to fill.",f:"Contacts stuck closed: the gauge climbs past the setting and the burner stays on until the high limit trips. Set too high: the water can't get back, and the return floods.",src:["spt","sbc"],faults:["ptStuck","pigtail"]},
  hl:{n:"High limit",s:"A second pressure switch that waits for a person.",w:"Set above the pressuretrol and below the 15 psi safety valve. When it opens, somebody has to press the red button.",y:"It matters only when the pressuretrol has failed.",f:"If it has tripped, find out why before you press it. It hangs on the same pigtail, so a plugged pigtail blinds it too.",src:["bcsd","boep"],faults:["hlFail","ptStuck"]},
- lwco:{n:"Float low water cutoff",s:"Stops the burner when the water gets low, and runs the feeder.",w:"A float in its own chamber, cut open here. The water in the chamber stands as high as in the boiler. When the float sinks, its switch opens.",y:"Mud settles in the chamber and can hold the float up. So blow it down every week while the burner fires. The burner has to stop.",f:"It keeps firing during the blowdown: shut the boiler off and fix it. Nothing is more dangerous on a steam boiler.",src:["smm","bcsd"],faults:["lwco1Fail"]},
+ lwco:{n:"Float low water cutoff",s:"Stops the burner when the water gets low, and runs the feeder.",w:"A float in its own chamber, cut open here. The water in the chamber stands as high as in the boiler. When the float sinks, its switch opens.",y:"Mud settles in the chamber and can hold the float up. So blow it down every week while the burner fires. The burner has to stop. Every few months do the slow test, too: feeder shut, bottom valve open a crack. The burner has to stop while you still see water in the glass.",f:"It keeps firing during the blowdown: shut the boiler off and fix it. Nothing is more dangerous on a steam boiler.",src:["smm","bcsd"],faults:["lwco1Fail"]},
  lwco2:{n:"Second low water cutoff",s:"A backup, set a little lower.",w:"A probe in the boiler. While water touches it, a tiny current flows. When the water drops away, it locks the burner off.",y:"A person has to reset it. It should never trip, because the float cutoff sits higher.",f:"It has tripped: the float cutoff didn't do its job. Test that one.",src:["bcsd","boep"],faults:["lwco2Fail"]},
  feeder:{n:"Water feeder",s:"Adds water when the float asks for it.",w:"A valve on the city water pipe. It feeds into the return, so cold water never hits hot iron directly.",y:"Steam comes back as water, so a tight system hardly ever needs a drop. Every gallon you add brings minerals and oxygen that eat the iron.",f:"It runs often: water is getting out somewhere, usually from a wet return. It leaks through: the boiler fills up on its own and the pipes bang.",src:["smm","seg"],faults:["feedStuck","feedFail"]},
  sv:{n:"Safety valve",s:"Opens at 15 psi, whatever the controls do.",w:"A spring holds a disc on its seat. At 15 psi it pops wide open and blows steam until the pressure has dropped.",y:"Its pipe is as big as the valve, runs down and ends above the floor, with no valve and no plug anywhere.",f:"It has blown: something upstream failed. Never put a bigger number in its place.",src:["seg","boep"],faults:["svStuck"]},
@@ -3797,7 +3820,7 @@ STA.look.prv=(S,F,V,o={})=>{const h=HA,f1=h.f1,ho=h.onoff,a=S._a||{now:0,hp:0,lp
  const T=S.tr||[],x0=520,x1=780,yy=p=>431-h.cl(p,0,32)*2.6,n=T.length;L.trc={d:n>1?T.map((p,i)=>`${i?"L":"M"}${f1(x1-(n-1-i)*(x1-x0)/150)} ${f1(yy(p))}`).join(""):"M780 392h.1"};L.pen={transform:`translate(0 ${f1(yy(n?T[n-1]:S.P2))})`};L.rset={transform:`translate(0 ${f1(yy(V.set))})`};L.rrv={transform:`translate(0 ${f1(yy(M.rvAt(V,F)))})`,display:ho(!(cov&&F.rvLow))};
  L.load={$:S.load>0?`${Math.round(S.load)}% LOAD`:"NO LOAD"};L.tmp={$:`${Math.round(S.T2)}\u00b0F`};
  L.labels={display:ho(S.labels!==false)};L.tbd={display:ho(near)};return L};
-STA.prv=(p,L,o={})=>{const k=HA.pen(p,L),P=STA.PR,ir='stroke="#12161a" stroke-width=".9"',br=BLA.BR,part=(n,s,c="")=>o.only&&!o.only.includes(n)?"":`<g class="part" data-p="${n}" tabindex="0"${c}>${s}</g>`,l=(x,y,t,q={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e3",...q}),hat="url(#rfThat)",hats="url(#rfThats)";let s=STA.defs();
+STA.prv=(p,L,o={})=>{const k=HA.pen(p,L),P=STA.PR,ir='stroke="#12161a" stroke-width=".9"',br=BLA.BR,part=(n,s,c="")=>o.only&&!o.only.includes(n)||o.drop&&o.drop.includes(n)?"":`<g class="part" data-p="${n}" tabindex="0"${c}>${s}</g>`,l=(x,y,t,q={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e3",...q}),hat="url(#rfThat)",hats="url(#rfThats)";let s=STA.defs();
  /* room, floor and roof */
  s+=`<rect width="800" height="470" fill="url(#rfTwall)"/><path d="M0 446H800V470H0Z" fill="url(#rfTfloor)"/><path d="M0 446H800" stroke="#6e6a5f" stroke-width="1.500"/><rect x="712" y="0" width="88" height="66" fill="#bfe0f5"/><rect x="706" y="66" width="94" height="13" fill="#7a7f82" stroke="#4b5256"/><path d="M706 69H800" stroke="#c9ced0" stroke-width="1.500"/><path d="M706 0V79" stroke="#9aa3a6" stroke-width="2"/>`;
  /* bypass and its globe valve */
@@ -3934,7 +3957,7 @@ STA.tin=(S,F)=>{const a=S._a||{now:0,op:1,cp:0},t=a.now||0,cl=HA.cl,fed=S.vin&&!
   if(F.shut){st.s=2}else if(blow){const q=(t*3.4)%1;lift=q<.55?1:.12;cap=.3;st.s=1;flash=1;x=TA.steam(TA.R(438,316,322,24),.4)+TA.flow("M447 328H786","s",t,2.6)}
   else if(low){st.s=2}else if(!run&&!a.wet){st.s=2;cap=.7}else if(a.op){lift=a.wet?1:a.cp<.8?1:1-TA.ease((a.cp-.8)/.2);st.s=1;flash=a.wet?0:a.cp;cap=a.wet?0:a.cp*.5}else{st.s=2;cap=1-a.cp*.5}
   g={lift,cap,flash,click}}
- if(S.labels!==false){const fs={ft:15,ib:24,td:16.2}[S.type],nm=(x1,y1,x2,y2,w,e)=>`<path d="M${HA.f1(x1)} ${HA.f1(y1)}L${x2} ${HA.f1(y2)}" stroke="#20282c" stroke-width="${fs*.09}"/><circle cx="${HA.f1(x1)}" cy="${HA.f1(y1)}" r="${fs*.18}" fill="#20282c"/>`+HA.l(x2+(e?-fs*.3:fs*.3),HA.f1(y2+fs*.36),w,{a:e?"end":"start",s:fs,h:"#eef0ec"}).replace("<text","<text data-n");
+ if(S.labels!==false){const fs={ft:18,ib:24,td:16.2}[S.type],nm=(x1,y1,x2,y2,w,e)=>`<path d="M${HA.f1(x1)} ${HA.f1(y1)}L${x2} ${HA.f1(y2)}" stroke="#20282c" stroke-width="${fs*.09}"/><circle cx="${HA.f1(x1)}" cy="${HA.f1(y1)}" r="${fs*.18}" fill="#20282c"/>`+HA.l(x2+(e?-fs*.3:fs*.3),HA.f1(y2+fs*.36),w,{a:e?"end":"start",s:fs,h:"#eef0ec"}).replace("<text","<text data-n");
   if(S.type==="ft")x+=nm(g.bx,g.by,330,cl(g.by-46,196,320),"FLOAT",1)+(g.by<232?nm(511,182,443,262,"AIR VENT",1):nm(511,182,474,212,"AIR VENT",1))+nm(g.pad[0],g.pad[1],466,cl(g.lvl+18,300,356),"VALVE",1);
   else if(S.type==="ib")x+=nm(430,HA.f1(g.tip+4),280,86,"VALVE",1)+nm(372,g.by+2,280,150,"VENT HOLE",1)+nm(463,g.by+88,540,250,"BUCKET")+nm(480,350,540,330,blow&&F.prime&&!S.held?"NO WATER SEAL":"WATER SEAL");
   else x+=nm(456,249-g.lift*20,520,236,"DISC")+nm(442,196,520,196,"CHAMBER")+nm(400,300,286,276,"INLET",1)+nm(447,300,520,284,"OUTLET")}
@@ -3988,7 +4011,7 @@ STA.look.trap=(S,F,V,o={})=>{const h=HA,f1=h.f1,ho=h.onoff,cl=h.cl,a=S._a||{now:
  L.ptv={display:ho(S.tv)};L.pt={$:S.tv?"AT THE OPEN TEST VALVE":cov?"THE TRAP, CLOSED UP":{ft:"INSIDE THE TRAP: FLOAT AND THERMOSTATIC",ib:"INSIDE THE TRAP: INVERTED BUCKET",td:"INSIDE THE TRAP: THERMODYNAMIC DISC"}[ty]};
  L.tn={$:{ft:"FLOAT TRAP",ib:"BUCKET TRAP",td:"DISC TRAP"}[ty],y:ty==="ib"?64:ty==="ft"?56:30};
  L.labels={display:ho(S.labels!==false)};L.lbs={...L.stn,display:L.labels.display};L.lbc={display:ho(S.labels!==false&&coil)};L.lbm={display:ho(S.labels!==false&&!coil)};return L};
-STA.trap=(p,L,o={})=>{const k=HA.pen(p,L),ir='stroke="#12161a" stroke-width=".9"',br=BLA.BR,W=BLA.SC.wa,part=(n,s)=>o.only&&!o.only.includes(n)?"":`<g class="part" data-p="${n}" tabindex="0">${s}</g>`,l=(x,y,t,q={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e3",...q}),puffs=(id,n=4)=>[...Array(n)].map((_,i)=>`<circle ${k.a(id+i)} fill="#fff" stroke="#c9d6dc" stroke-width=".6"/>`).join("");let s=STA.defs()+TA.defs();
+STA.trap=(p,L,o={})=>{const k=HA.pen(p,L),ir='stroke="#12161a" stroke-width=".9"',br=BLA.BR,W=BLA.SC.wa,part=(n,s)=>o.only&&!o.only.includes(n)||o.drop&&o.drop.includes(n)?"":`<g class="part" data-p="${n}" tabindex="0">${s}</g>`,l=(x,y,t,q={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e3",...q}),puffs=(id,n=4)=>[...Array(n)].map((_,i)=>`<circle ${k.a(id+i)} fill="#fff" stroke="#c9d6dc" stroke-width=".6"/>`).join("");let s=STA.defs()+TA.defs();
  s+=`<rect width="800" height="470" fill="url(#rfTwall)"/><path d="M0 446H800V470H0Z" fill="url(#rfTfloor)"/><path d="M0 446H800" stroke="#6e6a5f" stroke-width="1.500"/>`;
  /* ---- the heating coil, seen from behind: the air comes toward you ---- */
  let c="";
@@ -4046,7 +4069,7 @@ STA.trap2=(p,L,o,q)=>{const {k,ir,br,W,part,l,puffs}=q;let s="";
   +lb("ptv",`<svg x="20" y="248" width="338" height="184" viewBox="0 0 338 184"><rect width="338" height="184" fill="#5f6d75"/><rect width="338" height="184" fill="url(#rfTbox)" opacity=".55"/><g id="${p}djet"></g><path d="M0 78H92V106H0Z" fill="url(#rfTcast)" stroke="#12161a"/><path d="M92 74h9v36h-9z" fill="url(#zBrass)" ${br}/><path d="M6 82H88" stroke="#aab5ba" stroke-width="2" opacity=".7"/><ellipse cx="101" cy="92" rx="3.500" ry="12" fill="#1d2327"/></svg>`));
  return s};
 /* what part of each cutaway the panel shows, and the names on it */
-STA.TV={ft:"196 130 449 244.4",ib:"36 44 728 396",td:"158 150 484 263"};
+STA.TV={ft:"156 108 540 294",ib:"36 44 728 396",td:"158 150 484 263"};
 /* the trap station as piping drawings: under a coil, and on a steam main */
 STA.isoLine=(K,d,z,x0,drop)=>{const w=(k,c,q)=>K.part(k,q,K.P(...c)),X=[x0+44,x0+92,x0+128,x0+164,x0+200,x0+232,x0+278,x0+324],end=x0+366,u=(x)=>K.part("union",K.union([x,0,z],d));
  let s=K.l([x0,0,z],[end,0,z])+K.part("tvalve",K.l([X[5],0,z],[X[5],0,z-54],2.4)+K.valve([X[5],0,z-30],K.dir([0,0,0],[0,0,-1]),"gate",7))+K.part("return",K.l([end,0,z],[end,0,z-drop])+K.l([end,-60,z-drop],[end,96,z-drop],5))+K.arrow([end,30,z-drop],[end,96,z-drop])+K.arrow([end,0,z-drop+40],[end,0,z-drop+6]);
