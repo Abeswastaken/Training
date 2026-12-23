@@ -435,7 +435,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 /* one column: a drawing with controls stays in view while you use them. Grid items only stick inside their own row, so the grid becomes a plain block here */
 @media (max-width:899px){
  .lsLearn,.lsSee{display:block}.lsLearn>*+*,.lsSee>*+*{margin-top:12px}.lsView svg{max-height:42vh}
- .lsStrip{position:static;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 10px;padding:7px 10px;border:0;box-shadow:none;background:var(--plate)}.lsStrip span{font-size:10.5px;letter-spacing:.03em}.lsStrip b{font-size:14.5px;line-height:1.15}
+ .lsStrip{position:static;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 10px;padding:7px 10px;border:0;box-shadow:none;background:var(--plate)}.lsStrip:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}.lsStrip span{font-size:10.5px;letter-spacing:.03em}.lsStrip b{font-size:14.5px;line-height:1.15}
 }
 @media (max-width:899px) and (min-height:540px){:root:not(.lsZoom) .lsLearn.ctl>.drawing{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.18)}}
 @media (max-width:899px) and (min-height:640px){:root:not(.lsZoom) .lsSee>.lsView{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.25)}}

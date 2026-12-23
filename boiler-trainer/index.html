@@ -3823,7 +3823,7 @@ STA.look.prv=(S,F,V,o={})=>{const h=HA,f1=h.f1,ho=h.onoff,a=S._a||{now:0,hp:0,lp
  const T=S.tr||[],x0=520,x1=780,yy=p=>431-h.cl(p,0,32)*2.6,n=T.length;L.trc={d:n>1?T.map((p,i)=>`${i?"L":"M"}${f1(x1-(n-1-i)*(x1-x0)/150)} ${f1(yy(p))}`).join(""):"M780 392h.1"};L.pen={transform:`translate(0 ${f1(yy(n?T[n-1]:S.P2))})`};L.rset={transform:`translate(0 ${f1(yy(V.set))})`};L.rrv={transform:`translate(0 ${f1(yy(M.rvAt(V,F)))})`,display:ho(!(cov&&F.rvLow))};
  L.load={$:S.load>0?`${Math.round(S.load)}% LOAD`:"NO LOAD"};L.tmp={$:`${Math.round(S.T2)}\u00b0F`};
  L.labels={display:ho(S.labels!==false)};L.tbd={display:ho(near)};return L};
-STA.prv=(p,L,o={})=>{const k=HA.pen(p,L),P=STA.PR,ir='stroke="#12161a" stroke-width=".9"',br=BLA.BR,part=(n,s,c="")=>o.only&&!o.only.includes(n)?"":`<g class="part" data-p="${n}" tabindex="0"${c}>${s}</g>`,l=(x,y,t,q={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e3",...q}),hat="url(#rfThat)",hats="url(#rfThats)";let s=STA.defs();
+STA.prv=(p,L,o={})=>{const k=HA.pen(p,L),P=STA.PR,ir='stroke="#12161a" stroke-width=".9"',br=BLA.BR,part=(n,s,c="")=>o.only&&!o.only.includes(n)||o.drop&&o.drop.includes(n)?"":`<g class="part" data-p="${n}" tabindex="0"${c}>${s}</g>`,l=(x,y,t,q={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e3",...q}),hat="url(#rfThat)",hats="url(#rfThats)";let s=STA.defs();
  /* room, floor and roof */
  s+=`<rect width="800" height="470" fill="url(#rfTwall)"/><path d="M0 446H800V470H0Z" fill="url(#rfTfloor)"/><path d="M0 446H800" stroke="#6e6a5f" stroke-width="1.500"/><rect x="712" y="0" width="88" height="66" fill="#bfe0f5"/><rect x="706" y="66" width="94" height="13" fill="#7a7f82" stroke="#4b5256"/><path d="M706 69H800" stroke="#c9ced0" stroke-width="1.500"/><path d="M706 0V79" stroke="#9aa3a6" stroke-width="2"/>`;
  /* bypass and its globe valve */
@@ -4014,7 +4014,7 @@ STA.look.trap=(S,F,V,o={})=>{const h=HA,f1=h.f1,ho=h.onoff,cl=h.cl,a=S._a||{now:
  L.ptv={display:ho(S.tv)};L.pt={$:S.tv?"AT THE OPEN TEST VALVE":cov?"THE TRAP, CLOSED UP":{ft:"INSIDE THE TRAP: FLOAT AND THERMOSTATIC",ib:"INSIDE THE TRAP: INVERTED BUCKET",td:"INSIDE THE TRAP: THERMODYNAMIC DISC"}[ty]};
  L.tn={$:{ft:"FLOAT TRAP",ib:"BUCKET TRAP",td:"DISC TRAP"}[ty],y:ty==="ib"?64:ty==="ft"?56:30};
  L.labels={display:ho(S.labels!==false)};L.lbs={...L.stn,display:L.labels.display};L.lbc={display:ho(S.labels!==false&&coil)};L.lbm={display:ho(S.labels!==false&&!coil)};return L};
-STA.trap=(p,L,o={})=>{const k=HA.pen(p,L),ir='stroke="#12161a" stroke-width=".9"',br=BLA.BR,W=BLA.SC.wa,part=(n,s)=>o.only&&!o.only.includes(n)?"":`<g class="part" data-p="${n}" tabindex="0">${s}</g>`,l=(x,y,t,q={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e3",...q}),puffs=(id,n=4)=>[...Array(n)].map((_,i)=>`<circle ${k.a(id+i)} fill="#fff" stroke="#c9d6dc" stroke-width=".6"/>`).join("");let s=STA.defs()+TA.defs();
+STA.trap=(p,L,o={})=>{const k=HA.pen(p,L),ir='stroke="#12161a" stroke-width=".9"',br=BLA.BR,W=BLA.SC.wa,part=(n,s)=>o.only&&!o.only.includes(n)||o.drop&&o.drop.includes(n)?"":`<g class="part" data-p="${n}" tabindex="0">${s}</g>`,l=(x,y,t,q={})=>HA.l(x,y,t,{s:11.5,h:"#e3e7e3",...q}),puffs=(id,n=4)=>[...Array(n)].map((_,i)=>`<circle ${k.a(id+i)} fill="#fff" stroke="#c9d6dc" stroke-width=".6"/>`).join("");let s=STA.defs()+TA.defs();
  s+=`<rect width="800" height="470" fill="url(#rfTwall)"/><path d="M0 446H800V470H0Z" fill="url(#rfTfloor)"/><path d="M0 446H800" stroke="#6e6a5f" stroke-width="1.500"/>`;
  /* ---- the heating coil, seen from behind: the air comes toward you ---- */
  let c="";
