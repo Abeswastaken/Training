@@ -57,6 +57,9 @@ const fwClk=s=>{s=Math.max(0,Math.ceil(s));return `${Math.floor(s/60)}:${String(
 function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;const r=k[2](sim.S,sim.F,sim.V,sim);delete sim.chk[id];sim.chk[id]=[k[1],r];
   if(sim.call&&!sim.call.done)sim.call.did[id]=1;log(sim,`${k[1]}: ${r}`);syncFaults();const b=document.querySelector(`[data-chk="${id}"]`);if(b)b.focus({preventScroll:true})}
 function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse();
-  return `<div class="btns chkB">${sim.checks.map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
+  const own=sim.checks.filter(c=>c[3]===2),did=sim.call&&!sim.call.done?sim.call.did:sim.did||{};
+  return `<div class="btns chkB">${sim.checks.filter(c=>c[3]!==2).map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${own.length?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${own.map(([k,l])=>`<li class="${did[k]?"ok":""}">${l}${did[k]?`<b> ${did[k]===1?"done":did[k]}</b>`:""}</li>`).join("")}</ul>`:""}${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
+/* a test the learner did on the drawing itself (moved the gauge, timed the dial): note it with what it showed. It counts as proof in a service call */
+function fwDid(sim,id,note){const c=sim.call&&!sim.call.done?sim.call:null,d=c?c.did:sim.did||(sim.did={}),v=note||1;if(d[id]===v)return;const had=!!d[id];d[id]=v;if(!had&&sim===cur){syncFaults()}}
 /* "Learn it" links on a part's card. window.LNAV.parts = {system: {part: [[title, path], ...]}} is written by build_site.py from part_lessons.py. */
 function fwLearn(sim,k){const l=((window.LNAV&&LNAV.parts||{})[sim.id]||{})[k];return l?`<h4>Learn it</h4><ul>${l.map(([t,p])=>`<li><a href="${p}">Lesson: ${t}</a></li>`).join("")}</ul>`:""}

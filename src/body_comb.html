@@ -3,7 +3,7 @@
   <h1>Combustion and Gas Trainer <small style="font-size:12px;color:var(--muted);letter-spacing:.08em">FB-Enable</small></h1>
   <div class="seg" role="group" aria-label="Simulator">
     <button data-sim="gas" aria-pressed="true">Gas piping and meter</button>
-    <button data-sim="burn" aria-pressed="false">Burner and combustion</button>
+    <button data-sim="burn" aria-pressed="false">Burner, chimney and house</button>
   </div>
   <div class="tools">
     <button class="btn" id="run" aria-pressed="false">Pause</button>
@@ -19,12 +19,8 @@
   <div class="stage">
     <div class="drawing" id="drawing">
       <div class="scroller"><svg id="svg" viewBox="0 0 800 470" role="img" aria-label="Gas system drawing"></svg></div>
-      <div class="legend" aria-label="Color key">
-        <span><i style="background:#8a9196"></i>Gas pipe (black iron)</span>
-        <span><i style="background:#ff8a3d"></i>Flue gas</span>
-        <span><i style="background:#ffd34d"></i>Test port</span>
-      </div>
-      <div class="hint" id="hint">Tap any part to see what it does.<span class="swp"> Swipe the drawing sideways to see the rest.</span></div>
+      <div class="legend" aria-label="Color key"></div>
+      <div class="hint" id="hint">Tap any part to see what it does. Tap a yellow port to move the manometer or the analyzer probe there.<span class="swp"> Swipe the drawing sideways to see the rest.</span></div>
       <div class="boom" id="boom" hidden><div class="boomCard" role="alertdialog" aria-labelledby="boomT"><h2 id="boomT"></h2><div id="boomB"></div><button class="btn" id="boomReset">Reset the simulator</button></div></div>
     </div>
     <div class="strip">
@@ -50,12 +46,12 @@
 
 <div class="modal" id="disc" hidden><div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="discT">
   <h2 id="discT">Training aid only</h2>
-  <p>Combustion and Gas Trainer is a simplified simulation for learning how gas piping, regulators, orifices, combustion air and venting work together, and how to read a combustion analyzer. It is not a substitute for gas-fitter licensing, the fuel gas code (IFGC/NFPA 54), or the appliance manufacturer's instructions.</p>
+  <p>A simplified simulation of house gas piping and of a natural-draft furnace and water heater on one chimney. It is not a substitute for a gas license, the fuel gas code (IFGC or NFPA 54) or the manufacturer's instructions.</p>
   <ul>
-    <li>Pipe sizing uses the IFGC low-pressure formula for schedule 40 steel; always size from the code tables your jurisdiction adopts.</li>
-    <li>Real gas work needs a licensed fitter, a leak check with an approved solution or detector, and a calibrated analyzer. Never use a flame to find a leak.</li>
-    <li>Carbon monoxide kills. If a CO alarm sounds, get everyone out, then call the gas utility or 911 from outside.</li>
-    <li>The failure scenarios are sped up to show how combustion and venting problems stack.</li>
+    <li>Pipe losses come from the fuel gas code's low-pressure formula for Schedule 40 steel. Always size pipe from the tables your area has adopted.</li>
+    <li>Do gas work only with the license your area requires. Find leaks with a detector and soap solution, never with a flame.</li>
+    <li>Carbon monoxide kills. When a CO alarm sounds, get everyone out first, then call the gas company or 911 from outside.</li>
+    <li>House, chimney and CO numbers are typical, and the failure scenarios are sped up.</li>
   </ul>
   <p class="note">Spot something wrong? Use Feedback (top bar) to report it.</p>
   <div class="modalRow"><button class="btn" id="discOk">I understand</button></div>

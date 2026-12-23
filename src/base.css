@@ -183,6 +183,12 @@ details .group{gap:10px}
 .btn.sm[aria-pressed="true"]{background:transparent;color:var(--muted);border-color:var(--line);border-style:dashed}
 .chkR{list-style:none;margin:8px 0 4px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
 .chkR li{border-left:3px solid var(--brass);padding-left:9px}
+.chkO{margin:10px 0 4px;font-size:14px}
+.chkD{list-style:none;margin:0 0 6px;padding:0;font-size:14px;line-height:1.45}
+.chkD li{padding-left:22px;position:relative}
+.chkD li::before{content:"";position:absolute;left:2px;top:.35em;width:11px;height:11px;border:1.5px solid var(--muted);border-radius:3px}
+.chkD li.ok::before{background:var(--ok);border-color:var(--ok)}
+.chkD li b{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--ok-t);margin-left:3px}
 .chkR b{font-family:var(--display);letter-spacing:.04em;text-transform:uppercase;font-size:13px;margin-right:3px}
 .ticket h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 5px}
 .ticket>p{font-size:14px;color:var(--ink)}.ticket .svcmeta{color:var(--muted);font-size:12.5px}
