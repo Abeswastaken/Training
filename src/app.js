@@ -2647,12 +2647,16 @@ function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e
 function fwParts(){fwLegend();const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;g.setAttribute("role","button");g.setAttribute("aria-label",p.n);
   if(!g.querySelector(":scope>title")){const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=p.n;g.prepend(t)}})}
 const fwClk=s=>{s=Math.max(0,Math.ceil(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
-/* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find,1 if always worth doing]], sim.prove={fault:[ids that prove it]} */
-function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;const r=k[2](sim.S,sim.F,sim.V,sim);delete sim.chk[id];sim.chk[id]=[k[1],r];
-  if(sim.call&&!sim.call.done)sim.call.did[id]=1;log(sim,`${k[1]}: ${r}`);syncFaults();const b=document.querySelector(`[data-chk="${id}"]`);if(b)b.focus({preventScroll:true})}
+/* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find ([text,0] when it can't tell you anything in this state),1 if always worth doing]], sim.prove={fault:[ids that prove it]} */
+function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;let r=k[2](sim.S,sim.F,sim.V,sim),tells=true;if(Array.isArray(r)){r=r[0];tells=false}delete sim.chk[id];sim.chk[id]=[k[1],r];
+  if(tells&&sim.call&&!sim.call.done)sim.call.did[id]=1;log(sim,`${k[1]}: ${r}`);syncFaults();const b=document.querySelector(`[data-chk="${id}"]`);if(b)b.focus({preventScroll:true})}
+/* the switches as buttons and pick lists. Those with g:"heading" are sorted under small headings */
+function fwSwitches(list,sm){const g=[];list.forEach(([w,i])=>{let e=g.find(x=>x[0]===(w.g||""));if(!e)g.push(e=[w.g||"",[]]);
+  e[1].push(w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${w.opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn${sm?" sm":""}" data-sw="${i}"></button>`)});
+  return g.map(([n,b])=>`${n?`<h4 class="swG">${n}</h4>`:""}<div class="btns${sm?" chkB":""}">${b.join("")}</div>`).join("")}
 /* switches and buttons marked q sit in the ticket too, so nobody has to leave the call to work the equipment */
-function fwQuick(sim){const s=sim.switches.map((w,i)=>[w,i]).filter(([w])=>w.q);if(!s.length)return "";
-  return `<h4>Switches</h4><div class="btns chkB">${s.map(([w,i])=>w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${w.opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn sm" data-sw="${i}"></button>`).join("")}${sim.actions.filter(a=>a.q).map(a=>`<button class="btn sm" data-act="${a.id}"${a.show(sim.S)?"":" hidden"}>${a.l}</button>`).join("")}</div>`}
+function fwQuick(sim){const s=sim.switches.map((w,i)=>[w,i]).filter(([w])=>w.q);if(!s.length)return "";const acts=sim.actions.filter(a=>a.q);
+  return `<h4>Switches</h4>${fwSwitches(s,1)}${acts.length?`<div class="btns chkB">${acts.map(a=>`<button class="btn sm" data-act="${a.id}"${a.show(sim.S)?"":" hidden"}>${a.l}</button>`).join("")}</div>`:""}`}
 function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse(),here=c=>!(sim.noChk&&sim.noChk(c[0]));
   const own=sim.checks.filter(c=>c[3]===2&&here(c)),did=sim.call&&!sim.call.done?sim.call.did:sim.did||{};
   return `<div class="btns chkB">${sim.checks.filter(c=>c[3]!==2&&here(c)).map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${own.length?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${own.map(([k,l])=>`<li class="${did[k]?"ok":""}">${l}${did[k]?`<b> ${did[k]===1?"done":did[k]}</b>`:""}</li>`).join("")}</ul>`:""}${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
@@ -2679,7 +2683,7 @@ function outside(sim,s){const V=sim.V;if(s.bad)return s.bad(V);return s.n?V[s.k]
 function renderControls(){const sim=cur;
   const main=sim.sliders.filter(s=>!s.more),more=sim.sliders.filter(s=>s.more);
   $("p-controls").innerHTML=`
-   <div class="group"><h3>Switches</h3><div class="btns" id="switches">${sim.switches.map((w,i)=>w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${w.opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn" data-sw="${i}"></button>`).join("")}</div>
+   <div class="group"><h3>Switches</h3><div id="switches">${fwSwitches(sim.switches.map((w,i)=>[w,i]))}</div>
    <div class="btns" id="actions">${sim.actions.map(a=>`<button class="btn ${a.cls||""}" data-act="${a.id}" hidden>${a.l}</button>`).join("")}</div><div id="actRes" class="actRes" role="status" aria-live="polite" hidden></div></div>
    <div class="group"><h3>Settings</h3><p>Sliders go well past normal so you can see what a wrong setting or wrong charge does. They turn red outside the normal range.</p>${main.map(s=>sliderRow(sim,s)).join("")}<div class="btns"><button class="btn" id="normal">Back to normal settings</button></div></div>
    <details id="more"><summary>More settings</summary><div class="group">${more.map(s=>sliderRow(sim,s)).join("")}</div></details>`;
@@ -3034,15 +3038,32 @@ const COMPLAINTS={
   blowdown:["Customer: \"The water treatment rep says our tower water is way too concentrated, and there's white crust on the tower.\"",{s:{cnd:2300}}],
   chwPump:["Customer: \"The chiller tripped on low chilled water flow. The pump motor is running.\""]},
  hyd:{
-  pumpFail:["Customer: \"The boiler keeps firing and shutting off, but the radiators are cold.\""],
-  waterlog:["Customer: \"The relief valve drips every time the boiler heats up, and the gauge swings a lot.\""],
-  air:["Customer: \"I hear gurgling in the pipes and the upstairs radiators stay cold.\""],
-  fillStuck:["Customer: \"The pressure gauge keeps climbing and the relief valve dribbles water.\""],
-  leak:["Customer: \"There's a wet spot on the ceiling under a pipe and the boiler gauge keeps dropping.\""],
-  aqStuck:["Customer: \"Whenever the heat is on, the pipes get scalding hot and the gauge climbs.\""],
-  gasStuck:["Customer: \"The boiler is roaring, the gauge is way up and the thermostat is turned down.\""],
-  flameRod:["Customer: \"The burner lights for a few seconds, goes out and tries again.\""],
-  weep:["Customer: \"There's a puddle under the pipe coming off the side of the boiler.\""]},
+  pumpFail:["Customer: \"No heat on either floor. I hear the boiler light, run a few minutes and stop, over and over.\"",{s:{Tb:170},v:{out:20},fx:{s:{rooms:[61,60.5]}}},
+   "The burner reaches the aquastat's setting within minutes, because the heat can't leave the boiler. Both returns stay cold. The gauge reads the same on both sides of the circulator, with 115 V on its motor: it has power and doesn't pump."],
+  waterlog:["Customer: \"I empty the bucket by the boiler every evening. When I look at the gauge in the morning it's fine.\"",{s:{cool:95},fx:{s:{lost:.9}}},
+   "Cold, the gauge looks normal. As the water heats it climbs to 30 and the relief valve opens, because there is no air left to squeeze. The fill valve puts back what was lost, and it starts over. Water at the tank's air valve proves it."],
+  air:["Customer: \"It gurgles in the walls and upstairs won't warm up. I bled it last week.\"",{fx:{s:{rooms:[67.6,60.5],airs:[.1,.85]}}},
+   "The upstairs return stays cold while the supply is hot: no water moves through that loop. There is plenty of pressure up there, so the air isn't being sucked in. It just never gets out. Press the pin in the air vent, and out comes the air its float should have let go."],
+  lowFill:["Customer: \"Every couple of weeks upstairs goes cold and I have to let air out of the pipe up there. Then it's good for a while.\"",{v:{out:45},s:{cool:95},cmp:{s:{cool:95}},fx:{s:{rooms:[67.6,64],airs:[0,.6]}}},
+   "The gauge shows 5 psi cold. It takes 18 × 0.433 = 7.8 psi just to lift the water to the upstairs pipe. So with the circulator off the pressure up there is below zero, and air gets in. Bleeding alone never cures that. Set the fill valve and the tank's air for 12 psi."],
+  fillStuck:["Customer: \"Water runs out of that copper pipe by the boiler, even in the afternoon when the heat isn't on.\"",{v:{out:55,t1:60,t2:60},fx:{s:{rooms:[66,66],vw:1.45,lost:.7}},cmp:{v:{out:55,t1:60,t2:60},note:"With no call for heat."}},
+   "The burner is off, and the gauge climbs anyway until the relief valve opens. Shut the valve before the fill valve and the climb stops: city water leaks through the fill valve's seat. A tank without air is different. There the pressure rises only while the water heats."],
+  leak:["Customer: \"The water bill went up. The pipe that feeds the boiler is always cold and wet, and it hisses.\"",{},
+   "The gauge looks almost normal, because the fill valve keeps up. Shut the valve before it and the pressure falls within a minute: water is leaving the system. The relief pipe is dry, so walk the pipes. A joint in the return drips straight into the floor drain. Until it is fixed, the low water cutoff is what protects this boiler."],
+  weep:["Customer: \"There's a bucket by the boiler and I have to empty it every other day.\"",{fx:{s:{lost:.8}}},
+   "The gauge stays far below 30 psi through a whole cycle, so nothing pushes the valve open. It drips anyway, because dirt keeps its disc off the seat. Replace it. Never plug its pipe."],
+  zvShut:["Customer: \"Upstairs is freezing. Downstairs is fine.\"",{fx:{s:{rooms:[67.7,59.5]}}},
+   "Upstairs calls, there are 24 V across the valve's motor, and its lever never moves. Hold it open by hand while downstairs runs, and the upstairs return warms up: the loop is fine, the motor isn't. With a bad end switch the valve would open."],
+  zvOpen:["Customer: \"It's way too warm downstairs. I turned it down to 62 and it does nothing.\"",{v:{t1:62},fx:{s:{rooms:[72,66.5]}},cmp:{v:{t1:62}}},
+   "Downstairs doesn't call and its valve has no voltage, yet its return gets hot whenever upstairs runs. The valve stands open without power: its spring is broken or something holds the ball."],
+  endSw:["Customer: \"Upstairs only warms up when the heat is on downstairs too.\"",{v:{t1:60},fx:{s:{rooms:[66,61.5]}},cmp:{v:{t1:60}}},
+   "Upstairs calls, its valve opens all the way, and nothing starts. When downstairs calls as well, both floors get heat. So the valve and the loop work, and the message never gets out: 24 V across the end switch with the valve open."],
+  flameRod:["Customer: \"No heat since last night. Something ticks down there every few minutes, then it's quiet again.\"",{s:{cool:85},cmp:{s:{cool:85}},fx:{s:{rooms:[60,59.5]}}},
+   "Call, zone valve, circulator and damper all work, and the pilot lights. After 15 seconds the gas goes off again: the control reads 0.4 microamp and wants 1.0. Clean the sensor and check its ground before you blame the control."],
+  aqStuck:["Customer: \"The pipes along the wall burn my hand, and they tick and crack all evening.\"",{v:{out:0,t1:70,t2:70},s:{Tb:165},fx:{s:{rooms:[66,65.5]}},cmp:{v:{out:0,t1:70,t2:70}}},
+   "The aquastat is set for 180°F and the burner still fires at 190. Its contacts don't open, so only the manual-reset limit is left to stop it. That one is the backup. Don't leave a boiler running on its backup."],
+  gasStuck:["Customer: \"Steam is roaring out of the pipe by the boiler, and I've turned both thermostats all the way down!\"",{v:{t1:55,t2:55},fx:{s:{Tb:272,flame:true,mrTrip:true,lost:.6,rooms:[67,67]}},cmp:{v:{t1:55,t2:55},t:900,note:"With both thermostats turned down."}},
+   "No thermostat calls, there are 0 V on the gas valve, and the burners burn anyway. Shut the gas off by hand first, then talk. Until you do, the relief valve is the only thing that protects the house."]},
  steam:{
   feedStuck:["Customer: \"The radiators spit water and the pipes bang. The water glass is almost full.\""],
   returnLeak:["Customer: \"There's water on the basement floor and the auto feeder runs a lot.\""],

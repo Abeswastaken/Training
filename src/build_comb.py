@@ -17,6 +17,7 @@ fw=rep(fw,"function fbContext(){return `Refrigeration trainer (${cur.name}, ${cu
 fw=rep(fw,'"[Refrigeration] "+text','"[Combustion] "+text')
 fw=rep(fw,'setSpeed(60);running=true','setSpeed(sc.speed||60);running=true')
 fw=fw.replace('Runs at 60x.','Runs sped up.')
+fw=rep(fw,'so you can see what a wrong setting or wrong charge does.','so you can see what a wrong setting does.')
 fw=rep(fw,'Each one stacks failures that a single working safety would have caught.','Each one stacks gas and venting problems that often show up together.')
 js=head+glob+fur+"\n"+fw
 css=open('base.css').read()+open('extra.css').read()
