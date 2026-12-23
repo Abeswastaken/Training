@@ -154,7 +154,7 @@ BLM.hw={
  30 inches of water for each psi to push condensate back into the boiler (BC plumbing textbook). Vent and trap speeds, delays and leak sizes are this model's own. */
 BLM.steam={
  VB:16,UA:.0833,CR:1250,UAR:.046,HR:11165,HM:2400,KP:1.5,RUPTURE:45,B:50,BACK:120,
- NORM:.6,FEED:.5,LW1:.45,LW2:.38,HART:.33,CROWN:.25,FULL:.95,COCKS:[["top",.75],["middle",.6],["bottom",.45]],
+ NORM:.6,FEED:.5,LW1:.45,LW2:.38,HART:.33,CROWN:.25,FULL:.95,COCKS:[["top",.74],["middle",.54],["bottom",.41]],
  V0:{t1:68,out:25,cutin:.5,diff:1,hl:5,sv:15,v0:3,v1:3},
  AT:[.635,.947],                                // where along the main each radiator's pipe leaves it: downstairs, upstairs
  TEMPS:{two:[["r0i","downstairs trap, before it","TRAP DOWN, IN"],["r0o","downstairs trap, after it","TRAP DOWN, OUT"],["r1i","upstairs trap, before it","TRAP UP, IN"],["r1o","upstairs trap, after it","TRAP UP, OUT"],["me","end of the main","END OF MAIN"],["dr","dry return, at its vent","DRY RETURN"]],one:[["r0i","downstairs radiator, at its vent","RADIATOR DOWN"],["r1i","upstairs radiator, at its vent","RADIATOR UP"],["me","end of the main","END OF MAIN"],["dr","wet return","WET RETURN"]]},
@@ -239,6 +239,10 @@ BLM.steam={
   if(!S.call)return `${n}. The radiators ${R[0].h+R[1].h>.5?"give off what they stored":"rest"}.`;
   if(S.st==="damper")return `${n}. The vent damper opens before the burner may light.`;if(S.st==="pilot")return `${n}. The spark lights the pilot; the main burners wait until the control proves it.`;if(S.st==="wait")return `${n}. The pilot wasn't proven, so the gas is off. Next try in ${Math.ceil(S.waitT/60)} min.`;
   if(S.ptOpen)return `The system is up to pressure: the pressuretrol rests the burner until ${V.cutin} psi.`;
-  if(!S.boil)return `${n}. The burner heats the water up to boiling.`;if(S.fm<.98)return `Steam pushes the air down the main: ${Math.round(S.fm*100)}% there.`;
+  if(!S.boil)return `${n}. The burner heats the water up to boiling.`;if(S.flood)return "The boiler is overfull. Steam throws water up into the main.";
+  if(S.dr>.6)return `${S.P.toFixed(1)} psi holds the water ${S.stk>99?"far":Math.round(S.stk)+" inches"} up. The dry return is flooded, and the air can't get out.`;if(S.trapB)return "Steam blows through the downstairs trap into the return. The air upstairs can't get out against it.";
+  if(S.surge)return "The dirty water foams. The line jumps in the glass, and wet steam goes up into the main.";if(S.two&&F.ftFail&&S.fm<.98)return `The trap at the end of the main doesn't open. The last of the air creeps out: steam is ${Math.round(S.fm*100)}% down the main.`;if(F.mainVent&&S.fm<.98)return `The big vent is stuck shut, so the air has no quick way out. Steam is ${Math.round(S.fm*100)}% down the main.`;
+  if(S.fm>=.98&&!S.two&&F.radVent)return "The main is full of steam. The radiators' vents are plugged, so the air stays inside them.";if(S.fm>=.98&&S.two&&F.trapShut&&R[0].f>.9)return "The upstairs trap doesn't open. Air and water stay in that radiator.";
+  if(S.fm<.98)return `Steam pushes the air down the main: ${Math.round(S.fm*100)}% there.`;
   if(R[0].f<.98||R[1].f<.98)return `The main is hot. The radiators fill as their air leaves: ${Math.round(R[0].h*100)}% hot downstairs, ${Math.round(R[1].h*100)}% upstairs.`;return "Everything is full of steam. The pressure starts to build."}
 };
