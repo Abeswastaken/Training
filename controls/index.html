@@ -1030,7 +1030,7 @@ disconnect:{only:["split","hp"],s:(()=>`${rSh(170,232,90,6)}${rBox(100,30,140,19
 
 /* ---------- wall thermostat ---------- */
 tstat:{only:["split","hp","furnace","oil","ahu","air"],s:(()=>`${rSh(170,214,90,6)}<rect x="0" y="0" width="340" height="250" fill="#ebe7df"/>
- ${rBox(100,40,140,150,12,"white",{r:20})}<rect x="122" y="62" width="96" height="70" rx="8" fill="#14181b"/><text x="170" y="112" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="36" font-weight="300" fill="#e9eef0">72°</text><text x="170" y="126" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="8" fill="#7fb0ff">SET 72  AUTO</text><rect x="122" y="62" width="96" height="70" rx="8" fill="url(#rGlass)" opacity=".5"/>
+ ${rBox(100,40,140,150,12,"white",{r:20})}<rect x="122" y="62" width="96" height="70" rx="8" fill="#14181b"/><text x="173" y="104" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="35" font-weight="300" fill="#e9eef0">72°</text><text x="170" y="124" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#7fb0ff">SET 72  AUTO</text><rect x="122" y="62" width="96" height="70" rx="8" fill="url(#rGlass)" opacity=".5"/>
  ${[140,170,200].map(x=>`<circle cx="${x}" cy="160" r="9" fill="url(#r_whiteV)" stroke="#bbb"/>`).join("")}
  ${rL(170,96,60,40,6,36,"Senses room temperature")}${rL(200,160,280,200,336,212,"R power, Y cool, G fan, W heat, C common","end")}`)()},
 
