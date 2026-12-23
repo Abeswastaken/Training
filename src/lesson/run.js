@@ -44,7 +44,7 @@ HL.on=o=>{let k=null,v=null;const m=st=>{const q=JSON.stringify(st);if(q!==k){k=
 /* a Learn step that moves along a recorded run. o adds: tape, from, to, step, label, start, cam and the rest of HL.draw's settings */
 HL.scrub=(t,body,o)=>{const p="hl_",at=st=>(typeof o.tape==="function"?o.tape(st):o.tape).at(st.t),R=o.rec===false?false:{t0:o.from,t1:o.to,...o.rec},q=st=>({...o,...(o.by?o.by(st):{}),rec:R});
  return {t,body,math:o.math,vb:st=>HL.vb(q(st)),init:{t:o.start??o.from,...o.init},ctl:K.ctl(...(o.ctl||[]),["t",o.label||"Seconds since the call",o.from,o.to,o.step||1,o.fmt||(v=>`${v} s`)]),play:["t",o.by1||o.step||1,o.ms||200],
-  draw(st){const m=at(st),c=q(st);clearTimeout(HL.tmr);const s=HL.draw(p,m,c);queueMicrotask(()=>HL.set(p,m,c));return s},frame(st,svg,dt){if(document.getElementById(p+"rL")||document.getElementById(p+"led"))HL.frame(p,at(st),dt,q(st))}}};
+  draw(st){const m=at(st),c=q(st);clearTimeout(HL.tmr);const s=HL.draw(p,m,c);queueMicrotask(()=>{HL.set(p,m,c);if(o.after)o.after(st,m)});return s},frame(st,svg,dt){if(o.scene||document.getElementById(p+"rL")||document.getElementById(p+"led"))HL.frame(p,at(st),dt,q(st))}}};
 /* ---------- running panels (K.run) ----------
  o: kind, p (id prefix), the drawing settings of HL.draw, note(m), reads(m), groups(m), act(key,m), tap(key,m), taps [the only parts that react], key(m) (the drawing is built again when it changes; m.view does the same). A section with a record (HL.OUT, HL.recSet) gets it moved out of the drawing to the top of the controls on one-column screens. */
 HL.SPD=[["Pause",0],["Real time",1],["5x",5],["20x",20]];

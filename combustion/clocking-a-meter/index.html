@@ -2384,7 +2384,7 @@ HL.on=o=>{let k=null,v=null;const m=st=>{const q=JSON.stringify(st);if(q!==k){k=
 /* a Learn step that moves along a recorded run. o adds: tape, from, to, step, label, start, cam and the rest of HL.draw's settings */
 HL.scrub=(t,body,o)=>{const p="hl_",at=st=>(typeof o.tape==="function"?o.tape(st):o.tape).at(st.t),R=o.rec===false?false:{t0:o.from,t1:o.to,...o.rec},q=st=>({...o,...(o.by?o.by(st):{}),rec:R});
  return {t,body,math:o.math,vb:st=>HL.vb(q(st)),init:{t:o.start??o.from,...o.init},ctl:K.ctl(...(o.ctl||[]),["t",o.label||"Seconds since the call",o.from,o.to,o.step||1,o.fmt||(v=>`${v} s`)]),play:["t",o.by1||o.step||1,o.ms||200],
-  draw(st){const m=at(st),c=q(st);clearTimeout(HL.tmr);const s=HL.draw(p,m,c);queueMicrotask(()=>HL.set(p,m,c));return s},frame(st,svg,dt){if(document.getElementById(p+"rL")||document.getElementById(p+"led"))HL.frame(p,at(st),dt,q(st))}}};
+  draw(st){const m=at(st),c=q(st);clearTimeout(HL.tmr);const s=HL.draw(p,m,c);queueMicrotask(()=>{HL.set(p,m,c);if(o.after)o.after(st,m)});return s},frame(st,svg,dt){if(o.scene||document.getElementById(p+"rL")||document.getElementById(p+"led"))HL.frame(p,at(st),dt,q(st))}}};
 /* ---------- running panels (K.run) ----------
  o: kind, p (id prefix), the drawing settings of HL.draw, note(m), reads(m), groups(m), act(key,m), tap(key,m), taps [the only parts that react], key(m) (the drawing is built again when it changes; m.view does the same). A section with a record (HL.OUT, HL.recSet) gets it moved out of the drawing to the top of the controls on one-column screens. */
 HL.SPD=[["Pause",0],["Real time",1],["5x",5],["20x",20]];
@@ -2443,6 +2443,11 @@ CL.tester=(k,x,y,title,rows)=>{const w=196,h=288,rh=Math.min(20,(h-86)/rows.leng
 CL.wand=(x,y,up)=>`<g transform="translate(${x} ${y})${up?" scale(1 -1)":""}"><path d="M0 0L16 -26" stroke="#12161a" stroke-width="4.600" stroke-linecap="round"/><path d="M0 0L16 -26" stroke="#e9ecee" stroke-width="2.400" stroke-linecap="round"/><path d="M14 -23L25 -41" stroke="#12161a" stroke-width="11" stroke-linecap="round"/><path d="M14 -23L25 -41" stroke="#e8743a" stroke-width="8" stroke-linecap="round"/></g>`;
 /* a scene showing one of the two houses. cam: the part shown on a one-column screen (a key of CL.CAM or [x,y,w,h]); camW: the same for wide screens; over(p,m,L,narrow) => svg on top; set(p,m,narrow) keeps it up to date */
 CL.house=(kind,o={})=>{const C=c=>Array.isArray(c)?c:CL.CAM[kind][c]||CL.CAM[kind].all;return {vb:(n,q={})=>C(n?q.cam||o.cam:q.camW||o.camW).join(" "),draw:(p,m,L,n,q)=>CBA[kind](p,L)+(o.over?o.over(p,m,L,n,q):""),set:(p,m,n,q)=>{if(o.set)o.set(p,m,n,q)},frame:(p,m,n,q)=>{if(o.frame)o.frame(p,m,n,q)}}};
+/* the basement drawing without the trainer's test ports */
+CL.burn=(p,L)=>CBA.burn(p,L).replace(/<g class="part" data-p="analyzer" data-go="[^"]*"[^>]*>.*?<\/g>/gs,"");
+/* dots that travel along paths nobody sees. list: [[path, how many, color, turns a second, radius], ...]. CL.flow moves them, from a scene's frame(p,m) */
+CL.dots=(p,list)=>list.map(([d,n,c,,r],i)=>`<path id="${p}w${i}" d="${d}" fill="none"/>`+[...Array(n)].map((_,j)=>`<circle id="${p}w${i}_${j}" r="${r||3.6}" fill="${c}" stroke="#12161a" stroke-width=".6"/>`).join("")).join("");
+CL.flow=(p,list,m)=>{const t=performance.now(),dt=m.ft?Math.min(.1,(t-m.ft)/1000):0;m.ft=t;m.fp=(m.fp||0)+(HL.calm?0:dt);list.forEach(([,n,,v,,wide=5],i)=>{const e=document.getElementById(p+"w"+i);if(!e)return;const len=e.getTotalLength();for(let j=0;j<n;j++){const c=document.getElementById(`${p}w${i}_${j}`);if(!c)break;const f=(m.fp*v+(j+((j*.5698)%1-.5)*.7)/n+.13*i+1)%1,q=e.getPointAtLength(f*len);c.setAttribute("cx",(q.x+((j*.7549+.2)%1-.5)*2*wide).toFixed(1));c.setAttribute("cy",(q.y+((j*.4371+.6)%1-.5)*wide).toFixed(1));c.setAttribute("opacity",Math.min(1,f*9,(1-f)*9).toFixed(2))}})};
 
 /* ============ Lesson: Clocking a meter ============ */
 (()=>{
