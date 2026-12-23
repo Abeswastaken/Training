@@ -2618,8 +2618,8 @@ BLA.defs=()=>`<defs>
  <pattern id="rfKfin" width="4" height="20" patternUnits="userSpaceOnUse"><rect width="1.700" height="20" fill="#e3e8ea"/><rect x="1.700" width=".6" height="20" fill="#6b757b"/></pattern>
  <pattern id="rfKside" width="24" height="9" patternUnits="userSpaceOnUse"><rect width="24" height="9" fill="#c9d3d6"/><path d="M0 8.500H24" stroke="#93a0a5" stroke-width="1"/></pattern>
 </defs>`;
-/* copper pipe along a path, cut open so the water in it shows. A: id and stroke color of the water */
-BLA.cu=(d,A,w=10)=>`<g fill="none" stroke-linejoin="round"><path d="${d}" stroke="#4e2410" stroke-width="${w+1.6}"/><path d="${d}" stroke="#b56f3d" stroke-width="${w}"/><path d="${d}" stroke="#eab88f" stroke-width="1.100" transform="translate(${(-w*.34).toFixed(1)} ${(-w*.34).toFixed(1)})"/><path ${A} d="${d}" stroke-width="${(w*.5).toFixed(1)}"/></g>`;
+/* copper pipe along a path, cut open so the water in it shows. A: id and stroke color of the water. The wide clear path lets a finger find it */
+BLA.cu=(d,A,w=10)=>`<g fill="none" stroke-linejoin="round"><path d="${d}" stroke="transparent" stroke-width="${w+12}"/><path d="${d}" stroke="#4e2410" stroke-width="${w+1.6}"/><path d="${d}" stroke="#b56f3d" stroke-width="${w}"/><path d="${d}" stroke="#eab88f" stroke-width="1.100" transform="translate(${(-w*.34).toFixed(1)} ${(-w*.34).toFixed(1)})"/><path ${A} d="${d}" stroke-width="${(w*.5).toFixed(1)}"/></g>`;
 /* moving water in a pipe */
 BLA.run=(A,d,w=2)=>`<path ${A} class="air" d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-dasharray="6 11" stroke-linecap="round" pointer-events="none"/>`;
 BLA.elb=(x,y,r=7.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#c07d49" stroke="#4e2410" stroke-width=".9"/><circle cx="${x-1.5}" cy="${y-1.8}" r="${(r*.45).toFixed(1)}" fill="#edc39f" opacity=".7"/>`;
