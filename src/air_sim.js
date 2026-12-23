@@ -174,9 +174,9 @@ AFM.house={
   return ""},
  /* the air side as it is set now. A reading that was taken at another setting is out of date */
  mkey(S,F,V){if(S.blow)S.sk=this.speed(S,F,V)||String(Math.round(this.target(S,F,V)));return [S.sk,S.motor,S.deep,S.door.join(""),V.d0,V.d1,V.d2,V.d3,V.ret,V.merv,Math.round(S.ice*6),Object.keys(F).filter(k=>F[k]).sort().join()].join("|")},
- /* S.m = {D: between two ports, P: port against the room, H: hood, A: probes} fills itself with whatever the tools read, once they have been in place for a moment and the blower is up to speed.
+ /* S.m = {D: between two ports, P: port against the room, H: hood, A: probes} fills itself with whatever the tools read, once they have been in place for a moment and the air has settled.
   did(test, text) is told about every test that is complete at the present settings */
- measure(S,F,V,did=()=>{}){const m=S.m||(S.m={});if(S.t-(S.mvT||0)<2||!S.blow||S.runT<20)return;const k=this.mkey(S,F,V),pt=x=>/^p\d$/.test(x),r=S.red,b=S.blue,v=this.mano(S),D=m.D||(m.D={}),P=m.P||(m.P={}),W=m.H||(m.H={}),A=m.A||(m.A={});
+ measure(S,F,V,did=()=>{}){const m=S.m||(S.m={});if(S.t-(S.mvT||0)<2||!S.blow||S.runT<20||S.sol&&Math.abs(S.q-S.sol.q)>.008*S.sol.q)return;const k=this.mkey(S,F,V),pt=x=>/^p\d$/.test(x),r=S.red,b=S.blue,v=this.mano(S),D=m.D||(m.D={}),P=m.P||(m.P={}),W=m.H||(m.H={}),A=m.A||(m.A={});
   if(pt(r)&&pt(b)&&r!==b)D[r+b]={v,k};else if(b==="open"&&r!=="open")P[r]={v,k};else if(r==="open"&&b!=="open")P[b]={v:-v,k};
   if(S.hood)W[S.hood]={v:this.hood(S),k};
   /* a probe's reading counts while the equipment runs steadily: c cooling, h heating, f only the fan */
@@ -184,11 +184,11 @@ AFM.house={
   const t=this.tests(S,F,V);for(const id in t)did(id,this.TEST[id][1](t[id]))},
  /* the tests a tech does with the tools: name, and the result in words */
  TEST:(()=>{const wc=x=>`${Math.abs(x).toFixed(2)} in. w.c.`;return {tesp:["P2 to P3, external static",wc],fd:["P1 to P2, across the filter",wc],cd:["P3 to P4, across the coil",wc],rd:["P1, return duct against the room",wc],sd:["P4, supply ducts against the room",wc],dr:["Under the shut door, against the hall",x=>`${Math.abs(x*AFM.PA).toFixed(1)} Pa`],
-  hood:["Flow hood, all four registers",x=>`${Math.round(x).toLocaleString("en-US")} CFM together`],grt:["Return air, from the grille to the furnace",x=>`${Math.abs(x).toFixed(1)}\u00b0F apart`],split:["Temperature split, return to supply",x=>`${Math.abs(x).toFixed(1)}\u00b0F`]}})(),
+  hood:["Flow hood, all four registers",x=>`${Math.round(x).toLocaleString("en-US")} CFM together`],hr:["Flow hood on the return grille",x=>`${Math.round(x).toLocaleString("en-US")} CFM`],grt:["Return air, from the grille to the furnace",x=>`${Math.abs(x).toFixed(1)}\u00b0F apart`],split:["Temperature split, return to supply",x=>`${Math.abs(x).toFixed(1)}\u00b0F`]}})(),
  /* what has been measured at the present settings: {test: number} */
  tests(S,F,V){const m=S.m||{},k=this.mkey(S,F,V),{D={},P={},H={},A={}}=m,ok=x=>x&&x.k===k,r={},set=(i,x)=>{if(x!=null)r[i]=x},g=(x,y)=>ok(D[x+y])?D[x+y].v:ok(D[y+x])?-D[y+x].v:ok(P[x])&&ok(P[y])?P[x].v-P[y].v:null,o=x=>ok(P[x])?P[x].v:null;
   set("tesp",g("p3","p2"));set("fd",g("p1","p2"));set("cd",g("p3","p4"));set("rd",o("p1"));set("sd",o("p4"));[0,1].forEach(i=>{if(!S.door[i])set("dr",o("d"+(i+1)))});
-  const h=[0,1,2,3].map(i=>H["r"+i]);if(h.every(ok))set("hood",h.reduce((a,x)=>a+x.v,0));
+  const h=[0,1,2,3].map(i=>H["r"+i]);if(h.every(ok))set("hood",h.reduce((a,x)=>a+x.v,0));if(ok(H.ret))set("hr",H.ret.v);
   const kt=k+S.mode,both=(x,y)=>A[x]&&A[y]&&A[x].k===kt&&A[y].k===kt?A[y].t-A[x].t:null;set("grt",both("grl","ret"));if(A.sup&&A.sup.on!=="f")set("split",both("ret","sup"));return r},
  /* pressure at a hose end, in. w.c. against the air where the manometer lies */
  p(S,k){return k==="p1"?S.P[0]:k==="p2"?S.P[1]:k==="p3"?S.P[2]:k==="p4"?S.P[3]:k==="d1"?S.dz[0]/AFM.PA:k==="d2"?S.dz[1]/AFM.PA:k==="out"?-S.ph/AFM.PA:0},
