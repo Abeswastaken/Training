@@ -30,13 +30,14 @@ PC.back=(M,o={})=>{const {x0,x1,y0,y1,a,b,g,X,Y}=M,n=PC.t;let s=`<rect x="${M.x+
  if(!o.bare)s+=n((x0+x1)/2,y1+31,"air temperature, \u00b0F")+n(M.x+M.w-6,M.y+15,"water in the air, grains per pound",{a:"end"});
  if(o.title)s+=n(x0,M.y+15,o.title,{a:"start",c:"var(--ink)",w:600});
  return s+`<g id="${o.id||"pcO"}" pointer-events="none"></g>`+(o.drag?`<rect data-pc="${o.drag}" data-m="${[x0,x1,y0,y1,a,b,g].join()}" x="${x0}" y="${y0-6}" width="${x1-x0}" height="${y1-y0+12}" fill="transparent" style="cursor:crosshair;touch-action:none"/>`:"")};
-/* everything that moves. p: a condition of air (PA.st) with its lines: show = any of "db gr dp wb h rh"; marks: [{T,W,n|t,c,a,dx,dy}] numbered or named points; segs: [{a,b,c,w,d,arrow}] in T,W; goal: [T,T,grains,grains] an area to land in; surf: [T, words] a surface temperature; note: words beside the point */
+/* everything that moves. p: a condition of air (PA.st) with its lines: show = any of "db gr dp wb h rh"; marks: [{T,W,n|t,c,a,dx,dy}] numbered or named points; segs: [{a,b,c,w,d,arrow}] in T,W; goal: [T,T,grains,grains] an area to land in; surf: [T, words, color] a surface temperature; key: [["dot" or "line", color, words]] a legend in the empty corner on the upper left */
 PC.over=(M,o={})=>{const {x0,x1,y0,y1,X,Y}=M,cx=v=>Math.max(x0,Math.min(x1,v)),cy=v=>Math.max(y0,Math.min(y1,v)),f=v=>v.toFixed(1).replace(/\.0$/,"");let s="";
  if(o.goal){const [t0,t1,g0,g1]=o.goal;s+=`<rect x="${cx(X(t0)).toFixed(1)}" y="${cy(Y(g1/7000)).toFixed(1)}" width="${(cx(X(t1))-cx(X(t0))).toFixed(1)}" height="${(cy(Y(g0/7000))-cy(Y(g1/7000))).toFixed(1)}" rx="3" fill="var(--ok)" fill-opacity=".22" stroke="var(--ok)" stroke-width="1.600" stroke-dasharray="5 3"/>`}
- if(o.surf){const [T,w]=o.surf,x=cx(X(T)),yt=Y(Math.min(M.g/7000,PA.Ws(T)));s+=PC.ln([[x,y1],[x,yt]],"var(--cold)",3)+(w?PC.t(x-6,y1-8,w,{a:"end",c:"var(--ink)",w:600,h:1}):"")}
+ if(o.surf){const [T,w,c]=o.surf,x=cx(X(T)),yt=Y(Math.min(M.g/7000,PA.Ws(T)));s+=PC.ln([[x,y1],[x,yt]],c||"var(--cold)",3)+(w?PC.t(x-6,y1-8,w,{a:"end",c:"var(--ink)",w:600,h:1}):"")}
  (o.segs||[]).forEach(q=>{const A=[cx(X(q.a[0])),cy(Y(q.a[1]))],B=[cx(X(q.b[0])),cy(Y(q.b[1]))],L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<2)return;const u=[(B[0]-A[0])/L,(B[1]-A[1])/L],e=q.arrow?[B[0]-u[0]*(q.gap??9),B[1]-u[1]*(q.gap??9)]:B;s+=PC.ln([A,e],q.c,q.w||2.6,q.d);
   if(q.arrow&&L>14)s+=`<path d="M0 0L-11 -5.500V5.500Z" fill="${q.c}" transform="translate(${e[0].toFixed(1)} ${e[1].toFixed(1)}) rotate(${(Math.atan2(u[1],u[0])*180/Math.PI).toFixed(1)})"/>`});
  if(o.p&&/ v /.test(` ${o.show} `))s+=PC.ln(PC.vol(M,o.p.v),PC.C.v,2,"6 4");
+ (o.key||[]).forEach(([k,c,t],i)=>{const y=y0+12+i*19;s+=(k==="dot"?`<circle cx="${x0+9}" cy="${y-4}" r="5" fill="${c}" stroke="var(--paper)" stroke-width="1.500"/>`:`<path d="M${x0+9} ${y-12}v15" stroke="${c}" stroke-width="3"/>`)+PC.t(x0+21,y,t,{a:"start",c:"var(--ink)",w:600,s:12.5})});
  const p=o.p,sh=" "+(o.show||"")+" ",on=k=>sh.includes(" "+k+" ");
  if(p){const x=X(p.T),y=Y(p.W),xd=cx(X(p.dp)),D="6 4";let a="",b="";
   if(on("db")){a+=PC.ln([[x,y],[x,y1]],PC.C.db,2,D);b+=PC.pill(Math.min(x,x1-14),y1+11,f(p.T)+"\u00b0","db")}

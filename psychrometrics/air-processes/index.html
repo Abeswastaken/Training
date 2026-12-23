@@ -2705,13 +2705,14 @@ PC.back=(M,o={})=>{const {x0,x1,y0,y1,a,b,g,X,Y}=M,n=PC.t;let s=`<rect x="${M.x+
  if(!o.bare)s+=n((x0+x1)/2,y1+31,"air temperature, \u00b0F")+n(M.x+M.w-6,M.y+15,"water in the air, grains per pound",{a:"end"});
  if(o.title)s+=n(x0,M.y+15,o.title,{a:"start",c:"var(--ink)",w:600});
  return s+`<g id="${o.id||"pcO"}" pointer-events="none"></g>`+(o.drag?`<rect data-pc="${o.drag}" data-m="${[x0,x1,y0,y1,a,b,g].join()}" x="${x0}" y="${y0-6}" width="${x1-x0}" height="${y1-y0+12}" fill="transparent" style="cursor:crosshair;touch-action:none"/>`:"")};
-/* everything that moves. p: a condition of air (PA.st) with its lines: show = any of "db gr dp wb h rh"; marks: [{T,W,n|t,c,a,dx,dy}] numbered or named points; segs: [{a,b,c,w,d,arrow}] in T,W; goal: [T,T,grains,grains] an area to land in; surf: [T, words] a surface temperature; note: words beside the point */
+/* everything that moves. p: a condition of air (PA.st) with its lines: show = any of "db gr dp wb h rh"; marks: [{T,W,n|t,c,a,dx,dy}] numbered or named points; segs: [{a,b,c,w,d,arrow}] in T,W; goal: [T,T,grains,grains] an area to land in; surf: [T, words, color] a surface temperature; key: [["dot" or "line", color, words]] a legend in the empty corner on the upper left */
 PC.over=(M,o={})=>{const {x0,x1,y0,y1,X,Y}=M,cx=v=>Math.max(x0,Math.min(x1,v)),cy=v=>Math.max(y0,Math.min(y1,v)),f=v=>v.toFixed(1).replace(/\.0$/,"");let s="";
  if(o.goal){const [t0,t1,g0,g1]=o.goal;s+=`<rect x="${cx(X(t0)).toFixed(1)}" y="${cy(Y(g1/7000)).toFixed(1)}" width="${(cx(X(t1))-cx(X(t0))).toFixed(1)}" height="${(cy(Y(g0/7000))-cy(Y(g1/7000))).toFixed(1)}" rx="3" fill="var(--ok)" fill-opacity=".22" stroke="var(--ok)" stroke-width="1.600" stroke-dasharray="5 3"/>`}
- if(o.surf){const [T,w]=o.surf,x=cx(X(T)),yt=Y(Math.min(M.g/7000,PA.Ws(T)));s+=PC.ln([[x,y1],[x,yt]],"var(--cold)",3)+(w?PC.t(x-6,y1-8,w,{a:"end",c:"var(--ink)",w:600,h:1}):"")}
+ if(o.surf){const [T,w,c]=o.surf,x=cx(X(T)),yt=Y(Math.min(M.g/7000,PA.Ws(T)));s+=PC.ln([[x,y1],[x,yt]],c||"var(--cold)",3)+(w?PC.t(x-6,y1-8,w,{a:"end",c:"var(--ink)",w:600,h:1}):"")}
  (o.segs||[]).forEach(q=>{const A=[cx(X(q.a[0])),cy(Y(q.a[1]))],B=[cx(X(q.b[0])),cy(Y(q.b[1]))],L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<2)return;const u=[(B[0]-A[0])/L,(B[1]-A[1])/L],e=q.arrow?[B[0]-u[0]*(q.gap??9),B[1]-u[1]*(q.gap??9)]:B;s+=PC.ln([A,e],q.c,q.w||2.6,q.d);
   if(q.arrow&&L>14)s+=`<path d="M0 0L-11 -5.500V5.500Z" fill="${q.c}" transform="translate(${e[0].toFixed(1)} ${e[1].toFixed(1)}) rotate(${(Math.atan2(u[1],u[0])*180/Math.PI).toFixed(1)})"/>`});
  if(o.p&&/ v /.test(` ${o.show} `))s+=PC.ln(PC.vol(M,o.p.v),PC.C.v,2,"6 4");
+ (o.key||[]).forEach(([k,c,t],i)=>{const y=y0+12+i*19;s+=(k==="dot"?`<circle cx="${x0+9}" cy="${y-4}" r="5" fill="${c}" stroke="var(--paper)" stroke-width="1.500"/>`:`<path d="M${x0+9} ${y-12}v15" stroke="${c}" stroke-width="3"/>`)+PC.t(x0+21,y,t,{a:"start",c:"var(--ink)",w:600,s:12.5})});
  const p=o.p,sh=" "+(o.show||"")+" ",on=k=>sh.includes(" "+k+" ");
  if(p){const x=X(p.T),y=Y(p.W),xd=cx(X(p.dp)),D="6 4";let a="",b="";
   if(on("db")){a+=PC.ln([[x,y],[x,y1]],PC.C.db,2,D);b+=PC.pill(Math.min(x,x1-14),y1+11,f(p.T)+"\u00b0","db")}
@@ -2973,6 +2974,12 @@ const SY={KEY:["o","r","m","p","k","y","u"],n:v=>Math.round(v).toLocaleString("e
  /* what each machine does, as a card */
  card:(m,b)=>{const r=m.r,q=[["Heat, Btu/h",SY.h2(r.heat+r.re),"var(--hot)"],["Cooling, Btu/h",SY.h2(r.cool),"var(--cold)"],["Drain, gal/h",SY.f1(r.gal),"#5aa3e6"],["Steam, lb/h",SY.f1(r.lb),"#7b8790"]];return PV.card(b,"What it does",q)},
  box:q=>q?{s:452/656,A:[0,0,452,135],M:PC.map({y:139,h:300,T:[0,110],g:140})}:{s:1,A:[0,0,656,196],B:[0,202,196,254],M:PC.map({x:204,y:202,h:254,T:[0,110],g:140})},
+ /* a wide picture (656 x 196) over the chart, and a card beside the chart on wide screens. o.pic {draw(p,m), set(p,m), frame(p,m,dt)}, top(s,m,dx) numbers and names at scale s, dx units from the left edge, map, back, card(m,box), over(m).
+    zoom [x, width]: on a phone only this part of the picture, large, and no chart: for service calls, where parts have to be tapped */
+ lay:(q,map)=>{const t=map||{T:[0,110],g:140};return q?{s:452/656,A:[0,0,452,135],M:PC.map({y:139,h:300,...t})}:{s:1,A:[0,0,656,196],B:[0,202,196,254],M:PC.map({x:204,y:202,h:254,...t})}},
+ wide:o=>{const z=o.zoom,B=q=>q&&z?{s:452/z[1],x:z[0],A:[0,0,452,Math.round(196*452/z[1])]}:SY.lay(q,o.map);return {vb:q=>{const b=B(q);return q?`0 0 452 ${z?b.A[3]:439}`:"0 0 656 456"},
+  draw:(p,m,_,q)=>{const b=B(q);return `<svg x="0" y="0" width="${b.A[2]}" height="${b.A[3]}" viewBox="${b.x?`${b.x} 0 ${z[1]} 196`:"0 0 656 196"}">${o.pic.draw(p,m)}</svg><g id="${p}N"></g>${b.B?`<g id="${p}B"></g>`:""}${b.M?PC.back(b.M,{rh:[.2,.4,.6,.8],...(typeof o.back==="function"?o.back(m):o.back||{}),id:p+"pc"}):""}`},
+  set:(p,m,q)=>{const b=B(q);o.pic.set(p,m);if(o.top)HL.fill(p+"N",o.top(b.s,m,b.x||0));if(b.B)HL.fill(p+"B",o.card(m,b.B));if(b.M)HL.fill(p+"pc",PC.over(b.M,o.over(m)))},frame:(p,m,q,_,dt)=>o.pic.frame(p,m,dt)}},
  /* o: back(m) and card(m,box), tap: the stations can be pressed, on(m): which ones have been measured, goal(m): where the supply air has to land */
  scene:(o={})=>({vb:q=>q?"0 0 452 439":"0 0 656 456",
   draw:(p,m,L,q)=>{const b=SY.box(q);return `<svg x="0" y="0" width="${b.A[2]}" height="${b.A[3]}" viewBox="0 0 656 196">${PV.ahu(p,SY.lanes())}</svg><g id="${p}N"></g>${b.B?`<g id="${p}B"></g>`:""}${PC.back(b.M,{rh:[.2,.4,.6,.8],...(o.back||{}),id:p+"pc"})}`},
@@ -2981,7 +2988,9 @@ const SY={KEY:["o","r","m","p","k","y","u"],n:v=>Math.round(v).toLocaleString("e
  SL:[["v0","Heating valve",0,100,1,v=>v+"%"],["v1","Cooling valve",0,100,1,v=>v+"%"],["v2","Reheat valve",0,100,1,v=>v+"%"],["v3","Steam valve",0,100,1,v=>v+"%"],["f","Outdoor air",0,100,1,v=>v+"%"]],
  /* the card of a service call: what has been measured so far */
  seen:(m,b)=>{const r=m.r,l=SY.KEY.filter(k=>m.on[k]);if(l.length)return PV.card(b,"Measured",l.map(k=>[`${PV.ST[k][2]} ${SY.AT[k][0]}`,`${SY.n(r[k].T)}\u00b0 ${SY.n(r[k].gr)}gr`,PV.SC[k]]));
-  const [x,y,w,h]=b;return PV.card(b,"Measured",[]).replace(/$/,["Nothing yet.","Tap a number in the","drawing to measure","the air there."].map((t,i)=>PC.t(x+10,y+48+i*18+(i?6:0),t,{a:"start",s:13})).join(""))},
+  return SY.none(b)},
+ /* the same card before anything has been measured */
+ none:(b,how=["Tap a number in the","drawing to measure","the air there."])=>PV.card(b,"Measured",[])+["Nothing yet.",...how].map((t,i)=>PC.t(b[0]+10,b[1]+48+i*18+(i?6:0),t,{a:"start",s:13})).join(""),
  /* one sentence about what is going on */
  note:m=>{const r=SY.run(m),w=[];if(m.pick)return `<b>${SY.AT[m.pick][1]}.</b> ${SY.say(m,m.pick)}`;if(r.m.T<32&&m.v0<5)return `<b class="bad">The mixed air is at ${SY.n(r.m.T)}\u00b0F.</b> With no heat in front of it, it would freeze the water in the cooling coil. A real unit shuts down here: its freezestat trips.`;
   if(r.rain>.5)return `<b class="bad">Too much steam.</b> The air is full at ${SY.n(r.u.T)}\u00b0F, and the rest rains out in the duct.`;
