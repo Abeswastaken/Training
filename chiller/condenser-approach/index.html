@@ -1120,7 +1120,7 @@ ps:{s:(()=>`${rSh(170,214,90,6)}${rBox(110,60,120,120,20,"black",{r:60})}<circle
 igniter:{only:["furnace"],s:(()=>`${rSh(170,214,120,6)}${rBox(70,110,70,40,14,"white",{r:4})}
  <path d="M140 118 H290 Q300 118 300 128 V132 Q300 142 290 142 H140 Z" fill="#7a7e80"/><path d="M180 122 H290 V138 H180 Z" fill="#ff8a3a"/><path d="M180 122 H290 V126 H180 Z" fill="#ffd0a0"/>
  ${rWire("M70 124 C40 124 30 160 0 170","#f2f2ee")}${rWire("M70 136 C44 136 36 180 0 190","#f2f2ee")}
- ${rL(240,130,240,70,336,64,"Silicon nitride: glows at about 2,500°F","end")}${rL(100,130,60,80,6,76,"Ceramic base")}${RT(6,236,"Never touch the element: skin oil cracks it")}`)()},
+ ${rL(240,130,240,70,336,64,"Silicon nitride: 40 to 70 Ω cold","end")}${rL(100,130,60,80,6,76,"Ceramic base")}${RT(6,236,"Hold it by the ceramic: the element snaps easily")}`)()},
 fsensor:{s:(()=>`${rSh(170,214,120,6)}${rBox(60,110,60,40,10,"white",{r:4})}<path d="M120 126 H230 Q260 126 270 96" fill="none" stroke="#7d868c" stroke-width="5"/><path d="M120 126 H230 Q260 126 270 96" fill="none" stroke="url(#r_chromeH)" stroke-width="3.6"/>
  ${rFlameC(276,120,70,18)}${rWire("M60 130 C30 130 20 170 0 180","#2f6fd6")}
  ${rL(250,118,200,70,6,66,"Rod sits in the flame")}${rL(276,90,300,40,336,36,"Flame conducts a µA signal","end")}${RT(6,236,"Dirty rod: clean with fine abrasive pad")}`)()},
@@ -1264,10 +1264,10 @@ Object.assign(RILL,{
  ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(170,170,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 GPM here","end")}`)()},
 fdelay:{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,150,14,"cu")}${rBox(130,120,70,44,8,"black",{r:4})}<path d="M126 164 Q170 180 214 164" stroke="url(#r_chromeH)" stroke-width="3" fill="none"/>
  ${rWire("M200 130 C240 110 260 80 320 70","#e8c33a")}${rWire("M200 140 C240 120 270 100 330 96","#e8c33a")}
- ${rL(160,140,100,60,6,56,"Strapped to the coil supply")}${rL(310,74,300,40,336,36,"To the control","end")}${RT(6,236,"Blower on about 110°F, off about 10°F lower")}`)()},
-readout:{s:(()=>`${rSh(170,232,150,6)}${rCylH(0,340,120,10,"cu")}${rCylH(0,340,210,10,"cu")}${rTherm(80,110,"180°")}${rTherm(80,200,"160°")}${rBox(220,96,70,48,8,"white",{r:4})}${rLcd(230,106,50,26,["4.0","GPM"],12)}
+ ${rL(160,140,100,60,6,56,"Strapped to the coil supply")}${rL(310,74,300,40,336,36,"To the control","end")}${RT(6,236,"Blower on at 130°F water, off 10°F lower")}`)()},
+readout:{s:(()=>`${rSh(170,232,150,6)}${rCylH(0,340,120,10,"cu")}${rCylH(0,340,210,10,"cu")}${rTherm(80,110,"171°")}${rTherm(80,200,"138°")}${rBox(220,96,70,48,8,"white",{r:4})}${rLcd(230,106,50,26,["4.0","GPM"],12)}
  ${rArr("M140 120 H200","#d0312d")}${rArr("M200 210 H140","#3d7de0")}
- ${rL(102,76,140,40,150,36,"EWT: entering water")}${rL(102,166,140,170,150,170,"LWT: leaving water")}${RT(336,186,"Btu/h = 500 × GPM × ΔT","end")}`)()}
+ ${rL(102,76,140,40,150,36,"Water in")}${rL(102,166,140,170,150,170,"Water out: 33°F cooler")}${RT(336,186,"500 × 4 × 33 = 66,000 BTU/h","end")}`)()}
 });
 /* ---------- controls (pneumatic "pneu", DDC "ddc") ---------- */
 RILL.filter.only=["split","hp","furnace","oil","ahu","air"];RILL.afilter=RILL.filter;

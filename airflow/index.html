@@ -237,6 +237,7 @@ details .group{gap:10px}
 }
 /* Refrigeration additions */
 :root{--r-dis:#d23a26;--r-liq:#e8892b;--r-mix:#2f6fd6;--r-suc:#6fb3e8;--air-warm:#e0662a;--air-cool:#3d8fe0;--ice:#eef6fb}
+.swp{display:none}@media(max-width:700px){.swp{display:inline}}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 10px 2px;font-size:12px;color:var(--muted)}
 .legend span{display:flex;align-items:center;gap:5px}
 .legend i{width:18px;height:6px;border-radius:3px;flex:none}
@@ -284,7 +285,7 @@ details .group{gap:10px}
         <span><i class="ar" style="border-color:var(--air-warm)"></i>Warm air</span>
         <span><i style="background:#ffd34d"></i>Test port</span>
       </div>
-      <div class="hint" id="hint">Tap any part to see what it does. On a phone, swipe the drawing sideways.</div>
+      <div class="hint" id="hint">Tap any part to see what it does.<span class="swp"> Swipe the drawing sideways to see the rest.</span></div>
       <div class="boom" id="boom" hidden><div class="boomCard" role="alertdialog" aria-labelledby="boomT"><h2 id="boomT"></h2><div id="boomB"></div><button class="btn" id="boomReset">Reset the simulator</button></div></div>
     </div>
     <div class="strip">
@@ -1058,7 +1059,7 @@ ps:{s:(()=>`${rSh(170,214,90,6)}${rBox(110,60,120,120,20,"black",{r:60})}<circle
 igniter:{only:["furnace"],s:(()=>`${rSh(170,214,120,6)}${rBox(70,110,70,40,14,"white",{r:4})}
  <path d="M140 118 H290 Q300 118 300 128 V132 Q300 142 290 142 H140 Z" fill="#7a7e80"/><path d="M180 122 H290 V138 H180 Z" fill="#ff8a3a"/><path d="M180 122 H290 V126 H180 Z" fill="#ffd0a0"/>
  ${rWire("M70 124 C40 124 30 160 0 170","#f2f2ee")}${rWire("M70 136 C44 136 36 180 0 190","#f2f2ee")}
- ${rL(240,130,240,70,336,64,"Silicon nitride: glows at about 2,500°F","end")}${rL(100,130,60,80,6,76,"Ceramic base")}${RT(6,236,"Never touch the element: skin oil cracks it")}`)()},
+ ${rL(240,130,240,70,336,64,"Silicon nitride: 40 to 70 Ω cold","end")}${rL(100,130,60,80,6,76,"Ceramic base")}${RT(6,236,"Hold it by the ceramic: the element snaps easily")}`)()},
 fsensor:{s:(()=>`${rSh(170,214,120,6)}${rBox(60,110,60,40,10,"white",{r:4})}<path d="M120 126 H230 Q260 126 270 96" fill="none" stroke="#7d868c" stroke-width="5"/><path d="M120 126 H230 Q260 126 270 96" fill="none" stroke="url(#r_chromeH)" stroke-width="3.6"/>
  ${rFlameC(276,120,70,18)}${rWire("M60 130 C30 130 20 170 0 180","#2f6fd6")}
  ${rL(250,118,200,70,6,66,"Rod sits in the flame")}${rL(276,90,300,40,336,36,"Flame conducts a µA signal","end")}${RT(6,236,"Dirty rod: clean with fine abrasive pad")}`)()},
@@ -1202,10 +1203,10 @@ Object.assign(RILL,{
  ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(170,170,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 GPM here","end")}`)()},
 fdelay:{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,150,14,"cu")}${rBox(130,120,70,44,8,"black",{r:4})}<path d="M126 164 Q170 180 214 164" stroke="url(#r_chromeH)" stroke-width="3" fill="none"/>
  ${rWire("M200 130 C240 110 260 80 320 70","#e8c33a")}${rWire("M200 140 C240 120 270 100 330 96","#e8c33a")}
- ${rL(160,140,100,60,6,56,"Strapped to the coil supply")}${rL(310,74,300,40,336,36,"To the control","end")}${RT(6,236,"Blower on about 110°F, off about 10°F lower")}`)()},
-readout:{s:(()=>`${rSh(170,232,150,6)}${rCylH(0,340,120,10,"cu")}${rCylH(0,340,210,10,"cu")}${rTherm(80,110,"180°")}${rTherm(80,200,"160°")}${rBox(220,96,70,48,8,"white",{r:4})}${rLcd(230,106,50,26,["4.0","GPM"],12)}
+ ${rL(160,140,100,60,6,56,"Strapped to the coil supply")}${rL(310,74,300,40,336,36,"To the control","end")}${RT(6,236,"Blower on at 130°F water, off 10°F lower")}`)()},
+readout:{s:(()=>`${rSh(170,232,150,6)}${rCylH(0,340,120,10,"cu")}${rCylH(0,340,210,10,"cu")}${rTherm(80,110,"171°")}${rTherm(80,200,"138°")}${rBox(220,96,70,48,8,"white",{r:4})}${rLcd(230,106,50,26,["4.0","GPM"],12)}
  ${rArr("M140 120 H200","#d0312d")}${rArr("M200 210 H140","#3d7de0")}
- ${rL(102,76,140,40,150,36,"EWT: entering water")}${rL(102,166,140,170,150,170,"LWT: leaving water")}${RT(336,186,"Btu/h = 500 × GPM × ΔT","end")}`)()}
+ ${rL(102,76,140,40,150,36,"Water in")}${rL(102,166,140,170,150,170,"Water out: 33°F cooler")}${RT(336,186,"500 × 4 × 33 = 66,000 BTU/h","end")}`)()}
 });
 /* ---------- controls (pneumatic "pneu", DDC "ddc") ---------- */
 RILL.filter.only=["split","hp","furnace","oil","ahu","air"];RILL.afilter=RILL.filter;
@@ -1857,7 +1858,7 @@ function reset(sim,quiet){sim.F={};sim.faults.forEach(f=>sim.F[f[0]]=false);sim.
 /* ---- framework extras, shared by every trainer (inline.py puts this in app.js, boiler/patch.py in the boiler page) ----
    status line: sim.status(S) says in one line what the equipment is doing and why.
    compare box: the same sim run twice at the same weather, once healthy and once as it is set now, side by side.
-     sim.cmp={t:seconds to run, pick:S=>true while the reading is worth taking, keep:[S keys that are a choice, not a condition], start(twin,sim):extra start state}
+     sim.cmp={t:seconds to run, pick:S=>true while the reading is worth taking (or a number under 1: second best, the highest wins), keep:[S keys that are a choice, not a condition], start(twin,sim):extra start state}
      A complaint's set may carry cmp:{s,v,note}: conditions used only for the comparison (a welded contactor shows with the thermostat off). */
 function fwTwin(sim,faults,v,s,secs){
   const t=Object.create(sim),c=sim.cmp||{};t.V=Object.assign({},v);t.F={};sim.faults.forEach(f=>t.F[f[0]]=false);
@@ -1866,10 +1867,12 @@ function fwTwin(sim,faults,v,s,secs){
   if(c.start)Object.assign(t.S,c.start(t,sim));
   Object.assign(t.S,JSON.parse(JSON.stringify(s||{})));
   faults.forEach(k=>{t.F[k]=true;if(t.onFault)t.onFault(k,true)});
-  const dt=secs>7200?2:.5,pick=c.pick||(()=>true);let best=null;
-  for(let x=0;x<secs&&!t.S.dead;x+=dt){t.step(dt);if(x%5<dt&&pick(t.S)){best=t.reads(t.S);if(sim.status)t.sayT=sim.status.call(t,t.S)}}
+  const dt=secs>7200?2:.5,pick=c.pick||(()=>true);let best=null,bq=0;
+  for(let x=0;x<secs&&!t.S.dead;x+=dt){t.step(dt);const q=x%5<dt?+pick(t.S):0;if(q&&q>=bq){bq=q;best=t.reads(t.S);t.sayT=sim.status&&q>=1?sim.status.call(t,t.S):null}}
   t.seen=best||t.reads(t.S);return t}
 const fwPlain=h=>String(h).replace(/<small>/g," (").replace(/<\/small>/g,")").replace(/<[^>]+>/g,"");
+// how far apart two readings must be to count as different: finer for readings shown with more decimals (drafts, microamps)
+const fwTol=(h,x)=>{const m=String(h).replace(/<small>[\s\S]*/,"").match(/\d\.(\d+)/),n=m?m[1].length:0;return n<1||n===1&&Math.abs(x)>=20?1:n===1?.3:n===2?.03:.004};
 const fwNum=h=>{const m=String(h).replace(/<small>[\s\S]*/,"").replace(/,/g,"").match(/-?\d+(\.\d+)?/);return m?+m[0]:NaN};
 // what each active failure does on top of being switched on (a leak shown part way down, a coil that already has ice on it)
 const fwCase=(sim,k)=>((((COMPLAINTS[sim.id]||{})[k]||[])[1])||{});
@@ -1880,7 +1883,7 @@ function fwCompare(sim,faults,base){
     Object.keys(fx.v||{}).forEach(x=>{const d=sim.sliders.find(s=>s.k===x);hv[x]=d?d.v:hv[x];fv[x]=fx.v[x]});Object.assign(fs,fx.s||{});const z=q.cmp;if(z){Object.assign(cs,z.s||{});Object.assign(hv,z.v||{});Object.assign(fv,z.v||{});note=z.note||note}if(z&&z.t)secs=z.t});
   const h=fwTwin(sim,[],hv,cs,secs),f=fwTwin(sim,faults,fv,Object.assign({},cs,fs),secs);
   const rows=h.seen.map(([l,a],i)=>{const b=(f.seen[i]||[l,"—"])[1],x=fwNum(a),y=fwNum(b),pa=fwPlain(a),pb=fwPlain(b);
-    const num=!isNaN(x)&&!isNaN(y),d=y-x,big=num&&Math.abs(d)>Math.max(1,Math.abs(x)*.03);
+    const num=!isNaN(x)&&!isNaN(y),d=y-x,big=num&&Math.abs(d)>Math.max(fwTol(a,x),Math.abs(x)*.03);
     return {l,a,b,m:big?(d>0?"up":"dn"):!num&&pa!==pb?"ne":"eq"}});
   if(sim.status){const nd=x=>x.split(/[.:](\s|$)/)[0].replace(/[\d:.]+/g,""),a=h.sayT||sim.status.call(h,h.S),b=f.S.dead?"The equipment failed.":f.sayT||sim.status.call(f,f.S);if(nd(a)!==nd(b))rows.unshift({l:"Status",a,b,m:"ne",t:1})}
   const ev=[],take=c0=>f.logs.slice().reverse().forEach(([t,m,k])=>{const key=x=>x.replace(/[\d.]+/g,"");if(k===c0&&!ev.some(e=>key(e)===key(m))&&!h.logs.some(l=>key(l[1])===key(m))&&!/^(Fault|Refrigerant leaking)/.test(m))ev.push(m)});take("b");if(!ev.length)take("w");
@@ -1902,7 +1905,9 @@ function fwSetup(){const rd=$("reads");if(!rd||$("stLine"))return;
 function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"The equipment failed. Press Reset to start over.":cur.status?cur.status(S):"";if(el.textContent!==t)el.textContent=t;$("stLine").hidden=!t&&!$("stF").textContent;
   const busy=cur.call&&!cur.call.done,on=busy?[]:cur.faults.filter(f=>cur.F[f[0]]).map(f=>f[1]),n=busy?"Service call open: one hidden fault":on.length?`${on.length>1?on.length+" failures on":"Failure on"}: ${on.join(", ")}`:"";if($("stF").textContent!==n)$("stF").textContent=n}
 /* every part on the drawing is a button with a name: for the keyboard, for screen readers, and as a tooltip with a mouse */
-function fwParts(){const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;g.setAttribute("role","button");g.setAttribute("aria-label",p.n);
+/* the color key under the drawing, when a system has its own: [color, text] is a band, [color, text, 1] a dashed arrow */
+function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e.innerHTML=cur.legend.map(([c,t,d])=>`<span><i ${d?`class="ar" style="border-color:${c}"`:`style="background:${c}"`}></i>${t}</span>`).join("")}
+function fwParts(){fwLegend();const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;g.setAttribute("role","button");g.setAttribute("aria-label",p.n);
   if(!g.querySelector(":scope>title")){const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=p.n;g.prepend(t)}})}
 const fwClk=s=>{s=Math.max(0,Math.ceil(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
 /* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find,1 if always worth doing]], sim.prove={fault:[ids that prove it]} */
@@ -2065,52 +2070,108 @@ const COMPLAINTS={
   contactor:["Manager: \"The condensing unit never shuts off, even when the freezer is cold. It's too hot to touch.\"",{fx:{s:{Tbox:-11.6}},cmp:{s:{Tbox:-11.6},t:1500,note:"Both start with the box already satisfied."}},
    "The box is satisfied, the solenoid is shut and the low pressure control is open, but the compressor still runs and pulls a vacuum. Only welded contacts keep it going. With no cool gas coming back, the motor overheats."]},
  furnace:{
-  filter:["Customer: \"The furnace runs a while, shuts off and comes back. Airflow is weak.\""],
-  blower:["Customer: \"I hear the burners light, then everything shuts down. No air comes out.\""],
-  bcap:["Customer: \"Air from the vents seems weak and the furnace cuts out sometimes.\""],
-  ign:["Customer: \"The furnace hums, clicks a few times and then gives up. No heat.\""],
-  fsDirty:["Customer: \"The burners light for a few seconds, go out, and it tries again.\""],
-  ground:["Customer: \"It lights then drops out. The furnace was just reinstalled.\""],
-  gv:["Customer: \"I can see the igniter glow, but the burners never light.\""],
-  gasLow:["Customer: \"Heat is weak, and the gas company was digging out front.\""],
-  inducer:["Customer: \"The furnace never lights. I don't even hear the little fan on top start up.\""],
-  psStuck:["Customer: \"Nothing at all happens when it calls for heat. The furnace just sits there.\""],
-  psHose:["Customer: \"The small fan runs, but the furnace never tries to light.\""],
-  vent:["Customer: \"Sometimes it works, sometimes the burners shut off early. Snow drifted over the pipes.\""],
-  ventFull:["Customer: \"A bird was on the roof pipe last week. Now the furnace won't light.\""],
-  trap:["Customer: \"Water on the floor by the furnace and now it won't light.\"",{s:{type:96}}],
-  hxBlock:["Customer: \"Furnace runs hot and shuts off on its own. It hasn't been serviced in 10 years.\""],
-  crack:["Customer: \"My CO alarm went off twice this week when the furnace runs.\""]},
- oil:{
-  empty:["Customer: \"No heat this morning. I forgot to call for an oil delivery.\""],
-  ofilter:["Customer: \"Burner starts, sputters and goes out. The filter canister looks old.\""],
-  leak:["Customer: \"It lights, runs rough and sometimes locks out. The oil line runs under the floor.\""],
-  nozzle:["Customer: \"House is slow to heat and there's a bit of smoke out the chimney.\""],
-  drip:["Customer: \"Every time the burner shuts off I hear a rumble and smell oil.\""],
-  coupling:["Customer: \"The burner motor whirs but there's no flame, then it locks out.\""],
-  motorOL:["Customer: \"Burner is totally silent. The reset button didn't do anything.\""],
-  igniter:["Customer: \"The burner runs about 15 seconds and locks out. I smell oil.\""],
-  gap:["Customer: \"The burner is slow to light and sometimes thumps on start-up.\""],
-  cad:["Customer: \"Burner runs a short time and locks out, but I can see a flame through the peephole.\""],
-  cadLight:["Customer: \"Burner motor won't even start. The control just sits there.\""],
-  water:["Customer: \"The tank is outside and it's been sputtering since the rain.\""],
-  chimney:["Customer: \"There's smoke in the basement and the CO alarm chirped.\""],
-  baro:["Customer: \"The flue damper on the pipe flaps open all the time and the furnace is slow to heat.\""],
-  soot:["Customer: \"Furnace hasn't been cleaned in years. Heat is weak and the stack gets really hot.\""],
-  blower:["Customer: \"The burner runs then shuts off. No air ever comes out of the registers.\""],
-  afilter:["Customer: \"Very weak airflow from the vents, and the burner shuts off on its own.\""]},
+  filter:["Customer: \"It heats for a few minutes, then the fire goes out while the fan keeps blowing. Then it starts over.\"",{v:{out:15}},
+   "The air gains far more than the 65°F the plate allows, and the high limit opens on heat that should have left with the air. Manifold pressure is right, so it isn't overfired. Too much rise with the right gas pressure means too little air, and the filter is the first thing to pull."],
+  blower:["Customer: \"I hear it light, then a couple of minutes later it quits. Nothing ever comes out of the vents.\"",{v:{out:20}},
+   "The burners light, prove and run, but no air ever moves and the high limit opens. 120 volts at the motor, a good capacitor and no rotation leave the motor itself."],
+  bcap:["Customer: \"It's heating, sort of. The air barely moves and it smells hot down by the furnace.\"",{v:{out:20}},
+   "High rise and limit trips, just like a dirty filter, but the filter is clean and the blower turns slowly. The capacitor reads 3.1 µF where its label says 7.5. Measure the capacitor before you condemn the motor."],
+  fuse:["Customer: \"The thermostat screen is blank and there's no heat.\"",{},
+   "The light flashes 2 short, 4 long: the board has power but its 24 V fuse is open. There are 26 volts at the transformer and none at R and C. Fuses don't blow on their own: find the shorted thermostat wire first, or the new fuse goes too."],
+  ign:["Customer: \"It makes all its starting noises, stops, does it again a few times, and then nothing for hours.\"",{},
+   "The inducer, the pressure switch and the gas valve all do their jobs, and the manifold shows 3.5 in. w.c. on every try, but nothing lights. No glow. The unplugged igniter reads OL: the element is broken."],
+  fsDirty:["Customer: \"The flames come on for a few seconds and go right back out, over and over. Then it quits altogether.\"",{},
+   "The burners light every time, so ignition and gas are fine. The board shuts them off because it reads about 0.3 µA and needs 0.5. There is a white crust on the rod. After cleaning, the reading goes back over 4."],
+  ground:["Customer: \"The flames light and die, light and die. The last guy already put in a new flame sensor.\"",{},
+   "It looks just like a dirty sensor: the burners light, the reading is about 0.2 µA. But the rod is clean. The flame current has to come back to the board through the burner and its ground wire, and that path is broken. Clean the metal and tighten the screw."],
+  gv:["Customer: \"I looked in the little window. Something glows orange, then goes dark. Never any flames.\"",{},
+   "The igniter glows, 7 in. w.c. waits at the inlet and 24 volts reach the valve, but the manifold stays at 0. The valve's coil reads OL. No volts at the valve would have pointed at the board instead."],
+  gasLow:["Customer: \"The heat is weak, and it gets worse when the water heater is running.\"",{},
+   "Inlet pressure sags to 2.4 in. w.c. as soon as gas flows; it should stay at 5 or more. The manifold can't reach 3.5, so the flame is weak and the rise is low. The furnace is fine: the supply can't keep up. Look at the meter regulator, the pipe size and half-shut valves."],
+  inducer:["Customer: \"The thermostat says it's heating, but the furnace doesn't make a sound.\"",{},
+   "Code 31 and no draft at all. 120 volts arrive at the inducer and the wheel stands still, so the motor is dead. With a bad switch or hose, the inducer would run and the gauge would show a draft."],
+  psStuck:["Customer: \"It worked yesterday. Today the thermostat clicks and the furnace does nothing.\"",{},
+   "Code 23: the pressure switch is closed with the inducer off. The board checks that first, because a stuck switch would let it light with no draft. The switch reads 0 ohms at rest. Replace it, never jumper it."],
+  psHose:["Customer: \"A little fan runs and runs, but it never lights.\"",{},
+   "Code 31, yet the gauge at the inducer shows 1.00 in. w.c. of draft and the switch only needs 0.65. The draft is there and the switch doesn't feel it. The hose between them is split."],
+  vent:["Customer: \"It lights fine, but the fire cuts out after a few minutes and comes back a little later. All night long.\"",{v:{out:10}},
+   "The pressure switch closes on a cold furnace, then opens again once the flue gas is hot: code 31 in the middle of a run. The draft slides from about 0.7 to under 0.55 in. w.c. Something is narrowing the vent, and hot gas needs more room than cold gas."],
+  ventFull:["Customer: \"It was fine all spring. First cold night of the fall, and it won't light.\"",{},
+   "Code 31 with the inducer running and a sound hose, and the gauge shows only 0.20 in. w.c. The switch is telling the truth: nothing flows. Go outside and look at the vent before you touch the switch."],
+  trap:["Customer: \"It quit in the middle of the night, and there's a puddle next to it.\"",{s:{type:96},fx:{s:{trapLvl:.7}},cmp:{note:"Both are 96% furnaces."}},
+   "It ran until the draft fell away and code 31 showed. There is water in the pressure switch hose, so the collector box is flooded. The trap is packed and the water has nowhere to go. Clean the trap and the drain, not the switch."],
+  hxBlock:["Customer: \"It runs less than a minute and shuts off. I can smell it. Nobody has looked at it in ten years.\"",{},
+   "The rollout switch is open: flame came back out of the burner box. The flame is yellow and flue CO is several hundred ppm. The borescope shows tubes choked with soot. Pressing the button without cleaning them only trips it again."],
+  crack:["Customer: \"The number on my CO alarm isn't zero when the furnace runs. It says 40.\"",{fx:{s:{coHouse:40}}},
+   "The flame is steady until the blower starts, then it wavers and the CO in the flue jumps from about 30 to 270 ppm. The blower is pushing house air into the flame through a crack, and the borescope shows it. Shut the furnace off, red-tag it and tell the customer why."]},
+  oil:{
+   empty:["Customer: \"No heat this morning. It starts, runs half a minute and quits, and a light blinks at me.\"",{},
+    "The motor runs, but the pump gauge stays at 0 psi and there is hardly any vacuum: the pump is moving air. The stick comes out dry. After a delivery, bleed the pump before you press reset."],
+   ofilter:["Customer: \"It lights, the fire surges, and then it goes out. A minute later it tries again.\"",{},
+    "The vacuum gauge shows 12 in. Hg and a one-pipe system shouldn't pass 6: the pump is pulling against something. The pressure sags until the flame drops out. The filter cartridge is full of sludge."],
+   leak:["Customer: \"The fire sounds rough, like it's coughing, and some days it just quits.\"",{},
+    "The pressure needle shakes and the flame flutters, but the vacuum is almost nothing, so nothing is blocked. The bleeder never stops foaming: air gets in on the suction side. Find the loose fitting and make a new flare."],
+   water:["Customer: \"It hisses and sputters, goes out, and comes back on a minute later.\"",{},
+    "Pressure and vacuum are both normal, yet the flame dies at random. The paste on the stick changes color: water at the bottom of the tank, and slugs of it reach the nozzle. Pump the water out, then change the filter and the nozzle."],
+   coupling:["Customer: \"I hear it start up, then it quits. No heat.\"",{},
+    "The motor runs and the spark is on, but the pump shows 0 psi and 0 vacuum. A pump that turns pulls at least a little, even on air, so it isn't turning. The coupling between the motor and the pump is stripped."],
+   ovalve:["Customer: \"It starts, hums for half a minute and gives up. No smoke, no smell.\"",{},
+    "140 psi at the pump and a good spark, but no oil comes out of the nozzle. 120 volts reach the oil valve on time and its coil reads OL. No volts there would have pointed at the primary."],
+   drip:["Customer: \"Every time it shuts off there's a smell of oil, and it's getting sooty down there.\"",{},
+    "It runs clean: smoke 0 and normal drafts. The trouble comes at shutdown, when oil keeps dribbling from the nozzle. The oil valve doesn't close tight. Don't blame the nozzle for that."],
+   nozzle:["Customer: \"The house takes forever to warm up, and there's a little smoke at the chimney.\"",{},
+    "140 psi at the pump, but a low rise, CO2 down near 7% and still some smoke. Too little oil comes out and it sprays badly. Smoke from a lack of air would come with high CO2. Replace the nozzle, don't clean it."],
+   motorOL:["Customer: \"No heat. I pressed the red button and all I heard was a faint buzz.\"",{},
+    "The buzz is the spark. The motor has its 120 volts and doesn't turn, so there is no fan and no pump: 0 psi. The overload button on the motor has popped out. Reset it once, then read the amps and turn the pump by hand to see why it tripped."],
+   igniter:["Customer: \"It runs for half a minute and quits. Now it smells like oil around the furnace.\"",{},
+    "140 psi, the oil valve opens and oil sprays into the chamber, but nothing lights it. 120 volts go into the igniter and no spark comes out. There is oil in the chamber now: clean it out before you light the burner."],
+   gap:["Customer: \"When it comes on there's a rumble that shakes the pipe. After that it runs fine.\"",{},
+    "Pressure, vacuum and drafts are normal, but the oil sprays for more than 6 seconds before it lights. The spark is there; it misses the spray. The gauge shows the electrodes far out of place."],
+   cad:["Customer: \"I can see a good fire through the little window, and then it shuts itself off.\"",{},
+    "The fire is fine. The primary doesn't see it: the cad cell reads over 3000 Ω and needs less than 1600. Its face is covered with soot. Clean it, then find out where the soot comes from."],
+   cadLight:["Customer: \"The thermostat is calling for heat and the burner doesn't even try.\"",{},
+    "The primary's light is on with no fire: the cad cell reads 700 Ω. The safe start check wants to see dark, so it never starts. The cell itself is good. Room light gets into the housing where the gasket is missing."],
+   chimney:["Customer: \"It smells like exhaust in the basement and our eyes burn.\"",{v:{out:20},fx:{s:{coHouse:35}}},
+    "The breech draft is positive when it should be about -0.04 in. w.c. Flue gas comes out at the regulator, the flame smokes and the CO in the house is climbing. No daylight at the cleanout: the chimney is blocked. Shut it off and get everyone out."],
+   baro:["Customer: \"There's a smoky smell when it runs, and soot on the wall above that round flap.\"",{},
+    "The breech draft is stuck at -0.010 in. w.c. and the pressure over the fire is positive, but the chimney is clear. The regulator is jammed open, so the chimney pulls in room air instead of flue gas."],
+   soot:["Customer: \"The heat has been getting weaker since last winter, and the oil bill went up.\"",{},
+    "Net stack is around 550°F, about 200 over a clean unit, and the draft over the fire is gone although the breech is normal. The heat isn't getting into the air and the gas can't get through: the passages are full of soot."],
+   blower:["Customer: \"The burner runs a while and shuts off. No air comes out of the registers.\"",{v:{out:20}},
+    "The plenum climbs past 125°F, the fan switch closes, and nothing moves. At 200°F the limit stops the burner. 120 volts at the motor, a good capacitor and no rotation: the motor is dead."],
+   bcap:["Customer: \"The air is so weak I can barely feel it, and the burner keeps cutting out.\"",{v:{out:5}},
+    "High rise and the limit opens, just like a dirty filter, but the filter is clean. The blower turns slowly and runs hot. The capacitor reads 3.1 µF where its label says 7.5."],
+   afilter:["Customer: \"It heats for ten minutes, then the burner stops while the fan keeps going. Then it does it again.\"",{v:{out:5}},
+    "The fire is clean but the rise is far over the 85°F on the plate, and the limit opens at 200°F. Too much rise with a normal fire means too little air. Pull the filter first: it costs nothing."]},
  ahu:{
-  zvMotor:["Customer: \"The air handler fan never comes on and the house is cold.\""],
-  endSw:["Customer: \"The thermostat calls, I hear the valve move, but the boiler never fires.\""],
-  circ:["Customer: \"Boiler fires and gets hot, but no heat in the house. The pump is warm and silent.\""],
-  air:["Customer: \"A plumber drained the system to fix a leak. Now I hear gurgling and get no heat.\""],
-  lowP:["Customer: \"The boiler gauge is reading near zero and the pipes keep gurgling.\""],
-  strainer:["Customer: \"Heat has been getting weaker every year. The water looks black when we drain it.\""],
-  boiler:["Customer: \"No heat. The boiler has a red light on.\""],
-  coilDirty:["Customer: \"The house is slow to heat. We have two dogs and never clean the coil.\""],
-  afilter:["Customer: \"Weak airflow and the air coming out is really hot.\""],
-  blower:["Customer: \"The pipes get hot but nothing blows out of the vents.\""],
-  fdelay:["Customer: \"The boiler runs and the coil gets hot, but the fan never starts.\""]},
+  zvMotor:["Customer: \"No heat. The thermostat says it's on, and I don't hear a thing.\"",{},
+   "Nothing starts, because everything waits for the zone valve. 25 volts reach its motor and it doesn't move. No volts there would have pointed at the transformer or the thermostat instead."],
+  zvStuck:["Customer: \"The boiler never stops, even with the thermostat turned all the way down.\"",{s:{Troom:73},cmp:{s:{Troom:73},note:"Both houses are warm, so neither thermostat is calling."}},
+   "No call, no volts at the zone valve, and the circulator runs. The spring is broken: the valve stays open and its end switch keeps calling the boiler. Replace the head, and check that the valve itself turns freely."],
+  endSw:["Customer: \"I hear a little motor hum by the pipes. That's all that happens.\"",{},
+   "The valve opens all the way, and still the circulator and the boiler don't start. Jump the two end switch wires and both come on: the call is good and the switch isn't passing it on."],
+  circ:["Customer: \"The boiler is so hot I can't touch the pipe on top of it. The house is freezing.\"",{v:{out:10}},
+   "The boiler heats up and shuts off on its aquastat, and the flow reads 0.0 GPM. The heat can't leave the boiler. 120 volts arrive at the circulator and it only hums."],
+  air:["Customer: \"There's a gurgling noise in the closet and hardly any heat. It started after the plumber was here.\"",{},
+   "The pump runs, the boiler is hot and the pressure is normal, but only about 0.2 GPM gets through. The vent spits air for a long time. The system was drained, and the air collected at the high point. Bleed it with the pump off."],
+  lowP:["Customer: \"Somebody bled it last month and the heat came back. Now the gurgling is back too.\"",{},
+   "Air that comes back has a cause. The gauge reads about 6 psi hot when it should be over 12 cold, so the top of the system has too little pressure. The fill valve is plugged and a small leak has been lowering it for weeks. Bleeding alone won't last."],
+  wlog:["Customer: \"There's a puddle next to the boiler every morning.\"",{fx:{s:{Tb:140,psi:25}},cmp:{s:{Tb:140,psi:14},note:"Look at the pressure."}},
+   "The heat works. But the pressure climbs to 30 psi as the boiler warms up, and the relief valve opens. That valve is doing its job. The tank thuds when you tap it and water comes out of its air valve: no cushion left."],
+  strainer:["Customer: \"It heats, but every winter it takes longer.\"",{},
+   "The water loses more than 60°F in the coil when 35 is normal, and the flow is down to 1.4 GPM with the balancing valve where it belongs and the pump running. No gurgling, so it isn't air. The strainer is full of sludge."],
+  boiler:["Customer: \"It blew warm air for a few minutes, then cool, then it quit.\"",{fx:{s:{Tb:150}}},
+   "The valve, the pump and the blower all did their jobs with the heat that was left in the water. The boiler had its call and never fired. Its panel shows an ignition lockout."],
+  coilDirty:["Customer: \"The air keeps getting weaker. I put in a new filter and it didn't help.\"",{},
+   "The flow and the water temperature are right, but the water comes back too warm: the coil isn't giving up its heat. Little air, a clean filter and a blower at full speed leave the fins. They are matted with lint."],
+  afilter:["Customer: \"Not much air comes out, but what comes out is really hot.\"",{},
+   "The air gains about 65°F instead of 50, yet the house gets a third less heat, because half of the air is missing. Too little air, not too little water. The filter is packed solid."],
+  blower:["Customer: \"The closet with the air handler is like a sauna. Nothing comes out of the vents.\"",{},
+   "Hot water runs through the coil and the control sends 120 volts to the blower. The motor doesn't turn and its capacitor is good, so the motor is dead. 0 volts there would have pointed at the sensor or the control."],
+  bcap:["Customer: \"The fan sounds lazy and there's hardly any air. It's a new filter.\"",{},
+   "Hot air, little of it, a clean filter and clean fins. The blower turns, but slowly. Its capacitor reads 3.1 µF where the label says 7.5."],
+  fdelay:["Customer: \"The fan used to start a minute after the boiler. Now it never does.\"",{},
+   "The coil water is over 170°F and the blower motor has 0 volts: the control was never told that the water is hot. The sensor on the pipe reads 50°F. The Fan switch set to on proves that the blower itself works."]},
  pneu:{
   comp:["Building engineer: \"The tank pressure keeps dropping and the zones are drifting.\""],
   psw:["Building engineer: \"The compressor never stops. The relief valve keeps popping.\""],
@@ -2286,7 +2347,10 @@ function syncFaults(){const sim=cur;document.querySelectorAll("input[data-f]").f
 let boxes={};
 function computeBoxes(){boxes={};const svg=$("svg");
   for(const k of Object.keys(cur.parts)){const gs=svg.querySelectorAll(`.part[data-p="${k}"]`);if(!gs.length)continue;
-    let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;gs.forEach(g=>{const b=g.getBBox();x1=Math.min(x1,b.x);y1=Math.min(y1,b.y);x2=Math.max(x2,b.x+b.width);y2=Math.max(y2,b.y+b.height)});
+    let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;const C=svg.getScreenCTM();
+    gs.forEach(g=>{const b=g.getBBox(),G=g.getScreenCTM();if(!C||!G||!b.width&&!b.height)return;const m=C.inverse().multiply(G);
+      [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].forEach(([x,y])=>{const X=m.a*x+m.c*y+m.e,Y=m.b*x+m.d*y+m.f;x1=Math.min(x1,X);y1=Math.min(y1,Y);x2=Math.max(x2,X);y2=Math.max(y2,Y)})});
+    if(x2<x1)continue;
     let w=x2-x1,h=y2-y1,cx=(x1+x2)/2,cy=(y1+y2)/2;w=Math.max(w+40,h*4/3+40,120);h=w*3/4;boxes[k]=[cx-w/2,cy-h/2,w,h]}}
 const thumb=(k,cls="")=>{const b=boxes[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use href="#draw-${cur.id}"/></svg>`:""};
 function renderParts(){const sim=cur;
