@@ -92,7 +92,7 @@ EXTRA={'refrigeration':['Gauges, PT charts and six refrigerants','Service calls 
  'threephase':['Colored L1/L2/L3 power circuit: 208/240 V or 480 V','Control transformer, X1 fused, X2 grounded, 120 or 24 V','Start/stop, forward/reverse, jog, timed sequence, wye-delta','Swap two leads, single phasing, overloads, meter'],
  'motors':['Ramps, DC bus, bypass and overloads','Drive fault codes and megger tests'],
  'mini-split':['<b>Tabs:</b> Run it, Look inside, Service calls, Error codes','1 to 4 wall heads on a working remote, with frost and defrost in winter','19 faults, 22 service calls, gauges, probes and a meter'],
- 'carlyle-06d':['<b>Tabs:</b> Cutaway, Teardown, Specs','Animated cross-section: pistons, reed valves, gas and oil paths','Valve plate and oil pump teardown with torques','Model and serial number decoder, oil pressure by build date'],
+ 'carlyle-06d':['<b>Tabs:</b> Run it, Look inside, Take it apart, Service calls, Specs','Start-up, pump-down valve test, unloader and oil switch on a running compressor','Valve plate and bearing head jobs with tools, torques and consequences','12 service calls that need proof'],
  'psychrometrics':['<b>Tabs:</b> Chart, Process, Mixed air','Sensible, latent and total heat with constants corrected for elevation','Outside air percentage from three temperatures'],
  'ph-chart':['<b>Tabs:</b> Chart, Calculator, Property table, Practice','R-410A, R-454B, R-32, R-22, R-134a and R-404A','Calculator laid out like the class P/E sheet, with both methods side by side']}
 EXTRA['hydronics']=['Hot water boiler: circulator, expansion tank, air separator, fill valve','Water-level and pressure readings, LWCO and 30 psi relief valve','Failures, service calls and explosion scenarios']

@@ -48,24 +48,28 @@ C6.SUC="#2f6fd6";C6.DIS="#d23a26";
 C6.mix=f=>{f=Math.max(0,Math.min(1,f));const a=[47,111,214],b=[210,58,38];return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(",")})`};
 C6.hex=(x,y,w,h)=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="1.2" fill="#3f474c"/><rect x="${x-w/2+w*0.3}" y="${y-h/2}" width="${w*0.4}" height="${h}" fill="#7d868c"/>`;
 C6.lead=(t,x,y,tx,ty,a)=>`<path d="M${x} ${y} L${tx} ${ty}" stroke="var(--ink)" stroke-width="1"/><circle cx="${x}" cy="${y}" r="2.4" fill="var(--ink)"/>`+K.tag(tx+(a==="end"?-3:a==="start"?3:0),ty+(a==="end"||a==="start"?5:ty<y?-6:17),t,{a:a||"middle"});
+/* a piece of a drawing, enlarged, with a thin frame. box: the part of the drawing to show, "x y w h" */
+C6.zoom=(x,y,w,h,box,inner)=>`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${box}">${inner}</svg><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="var(--panel-edge)" stroke-width="2"/>`;
 /* ---------- the long cutaway: motor end on the left, pump end on the right. 720 x 380 ----------
- o: {th crank angle, CR, gas (color the gas), oil (sight glass fraction 0..1), foam, oilpath, heater, hl (part key), labels:[keys], cut2 (cylinder 2 unloaded), flow (animate dashes)} */
+ One bank of a 4-cylinder machine, cut through the middle of its two cylinders. Simplified, not to scale.
+ o: {th crank angle, CR, gas (color the gas), oil (sight glass fraction 0..1), foam, oilpath, heater, hl (part key), labels:[keys], unl (this head has an unloader: 0 loaded, 1 unloaded), flow (animate dashes)} */
 C6.CYL=[{x:400,ph:0,sx:381,dx:419},{x:510,ph:Math.PI,sx:529,dx:491}];
 C6.PARTS=[
- ["sucv","Suction service valve",122,122,"Gas comes back from the evaporator here, at the motor end. Front-seat it to isolate the compressor. The gauge port reads crankcase (suction) pressure."],
+ ["sucv","Suction service valve",122,122,"Gas comes back from the evaporator here, at the motor end. Front-seat it to cut the compressor off from the low side. Its gauge port reads suction pressure."],
  ["strainer","Suction strainer",122,164,"A screen sock just inside the suction valve. It catches scale and braze flakes before they reach the motor and cylinders."],
  ["tbox","Terminal box and terminal plate",230,120,"Power comes in through sealed pins in the terminal plate. A burned or leaking plate can be changed in the field."],
  ["stator","Motor stator",210,176,"The fixed windings. Cool suction gas flows over them on its way to the cylinders, which is why low gas flow or high superheat cooks the motor."],
  ["rotor","Motor rotor",210,236,"Keyed to the end of the crankshaft, so motor and compressor share one shaft inside the sealed case. No shaft seal to leak."],
  ["main","Main bearing",338,236,"Carries the crankshaft where it passes from the motor compartment into the crankcase. Fed with oil through the drilled shaft."],
  ["crank","Crankshaft and eccentrics",455,236,"Each offset throw moves a connecting rod up and down. The shaft is drilled so the pump can push oil to every bearing."],
- ["rod","Connecting rod",400,186,"Aluminum rod. The big end rides on the crank throw, the small end on the piston pin. A slug of liquid bends or breaks it."],
- ["piston","Piston and rings",400,140,"2 in. bore on every 06D. Compression rings seal the gas, an oil ring scrapes oil back down."],
+ ["rod","Connecting rod",400,186,"The big end rides on the crank throw, the small end on the piston pin. A slug of liquid bends or breaks it."],
+ ["piston","Piston and ring",400,140,"2 in. across on current 06D models. One compression ring seals the gas. Some older ones have an oil ring too."],
  ["sreed","Suction valve (reed)",381,100,"A thin steel reed under the valve plate, located on dowel pins. It opens when cylinder pressure drops below suction pressure."],
  ["dreed","Discharge valve and stop",419,80,"A reed on top of the valve plate with a curved stop over it. It opens when cylinder pressure rises above head pressure."],
- ["plate","Valve plate",455,91,"A steel plate between the cylinders and the head. It carries the ports and the discharge valves. Replaced as an assembly."],
- ["head","Cylinder head",455,50,"Divided inside into a suction side and a discharge side. A blown gasket between the two lets hot gas leak straight back to suction."],
- ["disv","Discharge service valve",470,14,"Hot gas leaves here for the condenser. The gauge port reads head pressure. Never start the compressor with this valve front-seated."],
+ ["plate","Valve plate",491,91,"A steel plate between the cylinders and the head. It carries the ports and the discharge valves. Replaced as an assembly."],
+ ["gask","Gaskets",566,91,"One under the valve plate, one under the head. Where the head gasket crosses between suction and discharge, a burned-through spot lets hot gas straight back to suction."],
+ ["head","Cylinder head",455,38,"Divided inside into a suction side and a discharge side. Eight screws hold it down. Two heads on a 4-cylinder machine, three on a 6-cylinder."],
+ ["disv","Discharge service valve",590,108,"Hot gas leaves here for the condenser. Its gauge port reads head pressure. Never start the compressor with this valve front-seated."],
  ["sump","Oil sump",470,322,"The crankcase holds the oil charge: 3 to 5.5 pints on the two and four cylinder models."],
  ["glass","Oil sight glass",455,304,"Running level should sit between 1/4 and 3/4 of the glass."],
  ["pickup","Oil pickup tube and screen",548,322,"The pump draws oil through this screen. A plugged screen starves the pump."],
@@ -82,11 +86,13 @@ C6.cut=(o={})=>{const th=o.th??0.9,CR=o.CR||4,r=17.5,Lr=96,cy=235,gas=o.gas!==fa
  // suction line + valve
  s+=`<rect x="111" y="56" width="22" height="54" fill="url(#c6cuH)"/><ellipse cx="122" cy="56" rx="11" ry="3.6" fill="${gas?C6.SUC:"#7d4423"}"/><rect x="100" y="106" width="44" height="34" rx="4" fill="url(#c6ironH)"/><rect x="74" y="117" width="28" height="11" rx="2" fill="url(#c6brz)"/><rect x="66" y="114" width="12" height="17" rx="3" fill="#3f474c"/><circle cx="150" cy="122" r="5" fill="url(#c6brz)"/><rect x="112" y="108" width="20" height="44" fill="${sT}"/>`;
  // casting: motor end cover, motor housing, crankcase, cylinder block
- s+=`<path d="M92 138 Q56 140 56 235 Q56 330 92 332 Z" fill="url(#c6h)"/><rect x="88" y="138" width="252" height="194" rx="9" fill="url(#c6h)"/><rect x="338" y="176" width="262" height="172" rx="8" fill="url(#c6h)"/><rect x="340" y="97" width="230" height="86" fill="url(#c6h)"/>`;
+ s+=`<path d="M92 138 Q56 140 56 235 Q56 330 92 332 Z" fill="url(#c6h)"/><rect x="88" y="138" width="252" height="194" rx="9" fill="url(#c6h)"/><rect x="338" y="176" width="262" height="172" rx="8" fill="url(#c6h)"/><rect x="326" y="97" width="250" height="86" fill="url(#c6h)"/><path d="M572 138h36v46h-36z" fill="url(#c6h)"/>`;
  // cavities
  s+=`<path d="M100 150 Q69 152 69 235 Q69 318 100 320 Z" fill="${sT}"/><rect x="98" y="150" width="228" height="170" rx="5" fill="${sT}"/><rect x="112" y="136" width="20" height="18" fill="${sT}"/>`;
  s+=`<rect x="350" y="188" width="238" height="146" rx="4" fill="${cT}"/>`;
- s+=`<rect x="324" y="154" width="38" height="12" fill="${sT}"/><rect x="350" y="97" width="12" height="69" fill="${sT}"/><path d="M548 97h12v44q0 8-6 8t-6-8z" fill="${sT}"/>`;
+ s+=`<rect x="324" y="154" width="38" height="12" fill="${sT}"/><rect x="350" y="97" width="12" height="69" fill="${sT}"/>`;
+ // discharge gas goes back down through the plate, behind cylinder 2, and out the valve on the body
+ s+=`<rect x="581" y="16" width="18" height="76" fill="url(#c6cuH)"/><ellipse cx="590" cy="16" rx="9" ry="3" fill="${gas?C6.DIS:"#7d4423"}"/><rect x="571" y="88" width="38" height="52" rx="4" fill="url(#c6ironH)"/><rect x="607" y="102" width="24" height="11" rx="2" fill="url(#c6brz)"/><rect x="629" y="99" width="12" height="17" rx="3" fill="#3f474c"/><circle cx="566" cy="98" r="4.500" fill="url(#c6brz)"/><path d="M449 97h12v25H584V88h12v46H449z" fill="${dT}"/>`;
  // strainer
  s+=`<path d="M110 152h24v22q0 8-12 8t-12-8z" fill="url(#c6mesh)" opacity=".9" stroke="#6c757b" stroke-width=".8"/>`;
  // end cover joint bolts
@@ -106,14 +112,14 @@ C6.cut=(o={})=>{const th=o.th??0.9,CR=o.CR||4,r=17.5,Lr=96,cy=235,gas=o.gas!==fa
  // main bearing in the partition
  s+=`<rect x="326" y="216" width="24" height="7" fill="url(#c6brz)"/><rect x="326" y="247" width="24" height="7" fill="url(#c6brz)"/>`;
  // cylinders, rods, pistons
- C6.CYL.forEach((c,i)=>{const a=th+c.ph,pinY=cy-r*Math.cos(a),wY=pinY-Math.sqrt(Lr*Lr-Math.pow(r*Math.sin(a),2)),top=wY-22,cut=o.cut2&&i===1;
+ C6.CYL.forEach((c,i)=>{const a=th+c.ph,pinY=cy-r*Math.cos(a),wY=pinY-Math.sqrt(Lr*Lr-Math.pow(r*Math.sin(a),2)),top=wY-22,cut=o.unl===1;
   const P=C6.pv(a,CR),f=cut?0:P.f;
   s+=`<rect x="${c.x-28}" y="97" width="56" height="91" fill="${cT}"/><rect x="${c.x-28}" y="97" width="56" height="${Math.max(0,top-97)}" fill="${gas?C6.mix(f):"#e2e7ea"}" opacity="${gas?0.28+0.5*f:1}"/>`;
   // rod then eccentric
   s+=`<rect x="${c.x-6}" y="${wY}" width="12" height="${pinY-wY-20}" fill="url(#c6rod)"/><rect x="${c.x-14}" y="${pinY-28}" width="28" height="56" rx="6" fill="url(#c6rod)"/><path d="M${c.x-14} ${pinY}h28" stroke="#6f695c" stroke-width="1"/>`+C6.hex(c.x-14,pinY,5,9)+C6.hex(c.x+14,pinY,5,9);
   s+=`<rect x="${c.x-17}" y="${pinY-21}" width="34" height="42" rx="3" fill="url(#c6shaft)"/>`;
   // piston
-  s+=`<rect x="${c.x-27}" y="${top}" width="54" height="42" rx="2.5" fill="url(#c6pis)"/><path d="M${c.x-27} ${top+7}h54M${c.x-27} ${top+13}h54" stroke="#40484d" stroke-width="2"/><path d="M${c.x-27} ${top+20}h54" stroke="#40484d" stroke-width="2.6" stroke-dasharray="3 2"/><circle cx="${c.x}" cy="${wY}" r="6.5" fill="#596268"/><circle cx="${c.x}" cy="${wY}" r="3.5" fill="#c3cacf"/>`;
+  s+=`<rect x="${c.x-27}" y="${top}" width="54" height="42" rx="2.5" fill="url(#c6pis)"/><path d="M${c.x-27} ${top+8}h54" stroke="#40484d" stroke-width="2.600"/><circle cx="${c.x}" cy="${wY}" r="6.5" fill="#596268"/><circle cx="${c.x}" cy="${wY}" r="3.5" fill="#c3cacf"/>`;
   c._P=P;c._cut=cut});
  // crank web between throws
  s+=`<rect x="430" y="219" width="50" height="32" rx="3" fill="url(#c6shaft)"/>`;
@@ -132,22 +138,21 @@ C6.cut=(o={})=>{const th=o.th??0.9,CR=o.CR||4,r=17.5,Lr=96,cy=235,gas=o.gas!==fa
  s+=C6.hex(646,196,9,10)+C6.hex(646,280,9,10);
  s+=`<rect x="630" y="215" width="20" height="40" rx="2" fill="url(#c6brz)"/><path d="M636 215v40M643 215v40" stroke="#7b5c20" stroke-width="1"/><rect x="650" y="208" width="11" height="54" rx="3" fill="url(#c6iron)"/>`+C6.hex(664,216,7,9)+C6.hex(664,254,7,9);
  // valve plate
- s+=`<rect x="340" y="85" width="230" height="12" fill="#596268"/><rect x="340" y="85" width="230" height="3" fill="#aeb6bb" opacity=".6"/><rect x="350" y="85" width="12" height="12" fill="${sT}"/><rect x="548" y="85" width="12" height="12" fill="${sT}"/>`;
+ s+=`<rect x="326" y="85" width="250" height="12" fill="#596268"/><rect x="326" y="86" width="250" height="3" fill="#aeb6bb" opacity=".6"/><rect x="350" y="85" width="12" height="12" fill="${sT}"/><rect x="449" y="85" width="12" height="12" fill="${dT}"/>`;
  // cylinder head
- s+=`<rect x="340" y="28" width="230" height="57" rx="7" fill="url(#c6h2)"/><path d="M346 85V46q0-6 6-6h34q6 0 6 6V85z M518 85V46q0-6 6-6h34q6 0 6 6V85z" fill="${sT}"/><path d="M404 85V46q0-6 6-6h90q6 0 6 6V85z" fill="${dT}"/>`;
- for(let i=0;i<9;i++)s+=`<rect x="${352+i*25}" y="22" width="14" height="7" rx="2" fill="#6a7379"/>`;
- s+=`<path d="M398 30V110M512 30V110" stroke="#40484d" stroke-width="3"/>`+C6.hex(398,25,12,8)+C6.hex(512,25,12,8);
- // discharge valve and line
- s+=`<rect x="447" y="14" width="16" height="30" fill="${dT}"/><rect x="438" y="2" width="34" height="26" rx="4" fill="url(#c6ironH)"/><rect x="470" y="9" width="62" height="13" fill="url(#c6cu)"/><ellipse cx="532" cy="15.5" rx="3.4" ry="6.5" fill="${gas?C6.DIS:"#7d4423"}"/><rect x="418" y="10" width="22" height="10" rx="2" fill="url(#c6brz)"/><rect x="410" y="7" width="11" height="16" rx="3" fill="#3f474c"/>`;
+ s+=`<rect x="326" y="26" width="250" height="59" rx="7" fill="url(#c6h2)"/><path d="M341 85V42q0-6 6-6H556q6 0 6 6V85z" fill="${sT}"/><path d="M397 85V53q0-6 6-6H507q6 0 6 6V85z" fill="url(#c6h2)" stroke="#59636a" stroke-width=".8"/><path d="M404 85V58q0-4 4-4h94q4 0 4 4V85z" fill="${dT}"/>`;
+ for(let i=0;i<8;i++)s+=`<rect x="${356+i*25}" y="20" width="14" height="7" rx="2" fill="#6a7379"/>`;
+ s+=`<path d="M326 84.800H350M362 84.800H375M387 84.800H404M506 84.800H523M535 84.800H576M326 97.200H350M362 97.200H372M428 97.200H449M461 97.200H482M538 97.200H576" stroke="#1d1712" stroke-width="2"/><path d="M333.500 27V116M569 27V116" stroke="#c3cacf" stroke-width="5"/><path d="M333.500 98V116M569 98V116" stroke="#59636a" stroke-width="5" stroke-dasharray="1.500 1.500"/>`+C6.hex(333.5,21,15,10)+C6.hex(569,21,15,10);
+ // suction cut-off unloader on this head: a plug that slides over the riser
+ if(o.unl!=null){const u=o.unl===1;s+=`<rect x="${u?338:326}" y="70" width="${u?28:14}" height="12" rx="2" fill="url(#c6brz)" stroke="#5c4416" stroke-width=".8"/><rect x="306" y="62" width="21" height="26" rx="2" fill="url(#c6brz)"/><rect x="298" y="34" width="26" height="28" rx="3" fill="#20272b"/><rect x="298" y="34" width="26" height="5" rx="2" fill="#6a7379"/><circle cx="311" cy="51" r="4" fill="${u?"#ffb02e":"#4d565c"}"/>`}
  // ports and reeds
  C6.CYL.forEach((c,i)=>{const P=c._P,so=!c._cut&&P.ph==="suction"?1:0,dop=!c._cut&&P.ph==="disch"?1:0,d=i?-1:1;
   s+=`<rect x="${c.sx-6}" y="85" width="12" height="12" fill="${sT}"/><rect x="${c.dx-6}" y="85" width="12" height="12" fill="${dT}"/>`;
   s+=`<path d="M${c.sx-13*d} 98.2 L${c.sx+12*d} ${98.2+so*8}" stroke="#20272b" stroke-width="2.4" stroke-linecap="round"/><circle cx="${c.sx-13*d}" cy="98.2" r="2.2" fill="#20272b"/>`;
   s+=`<path d="M${c.dx+13*d} 74 Q${c.dx} 70 ${c.dx-12*d} 73" stroke="#40484d" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M${c.dx+13*d} 83.8 L${c.dx-12*d} ${83.8-dop*8}" stroke="#20272b" stroke-width="2.4" stroke-linecap="round"/><circle cx="${c.dx+13*d}" cy="83.8" r="2.2" fill="#20272b"/>`;
-  if(c._cut)s+=`<rect x="544" y="60" width="26" height="12" rx="2" fill="#20272b"/><path d="M548 66h18" stroke="#ff9a8a" stroke-width="2"/>`;
   if(gas&&o.flow!==false){if(so)s+=`<path d="M${c.sx} 72V112" stroke="#fff" stroke-width="2.4" stroke-dasharray="5 5" stroke-dashoffset="${off}" opacity=".9"/>`;if(dop)s+=`<path d="M${c.dx} 106V62" stroke="#fff" stroke-width="2.4" stroke-dasharray="5 5" stroke-dashoffset="${off}" opacity=".9"/>`}});
  // gas flow path over the motor
- if(gas&&o.flow!==false){s+=`<path d="M122 62V186Q122 200 150 200H300Q318 200 318 180V160H356V60H372" stroke="#fff" stroke-width="2.6" fill="none" stroke-dasharray="7 7" stroke-dashoffset="${off}" opacity=".85"/><path d="M455 52V16H520" stroke="#fff" stroke-width="2.6" fill="none" stroke-dasharray="7 7" stroke-dashoffset="${off}" opacity=".85"/>`}
+ if(gas&&o.flow!==false){const cut=o.unl===1,w='stroke="#fff" stroke-width="2.600" fill="none" stroke-dasharray="7 7" opacity=".9"';s+=`<path d="M122 62V186Q122 200 150 200H300Q318 200 318 180V160H356V${cut?"92":"68H374"}" ${w} stroke-dashoffset="${off}"/>`+(cut?"":`<path d="M356 66V42H529V70" ${w} stroke-dashoffset="${off}"/><path d="M455 66V128H480" ${w} stroke-dashoffset="${off}"/><path d="M541 128H590V22" ${w} stroke-dashoffset="${off}"/>`)}
  // oil path
  if(o.oilpath){const oo=-(th*10)%10;s+=`<path d="M536 326H570Q578 326 578 318V266H622V235H338M510 235V${cy-r*Math.cos(th+Math.PI)}M400 235V${cy-r*Math.cos(th)}" stroke="#ffd54a" stroke-width="3" fill="none" stroke-dasharray="6 4" stroke-dashoffset="${oo}"/><path d="M400 ${cy-r*Math.cos(th)-24}V${cy-r*Math.cos(th)-70}" stroke="#ffd54a" stroke-width="2" stroke-dasharray="3 4" stroke-dashoffset="${oo}"/>`}
  // highlight + labels
@@ -155,7 +160,7 @@ C6.cut=(o={})=>{const th=o.th??0.9,CR=o.CR||4,r=17.5,Lr=96,cy=235,gas=o.gas!==fa
  (o.labels||[]).forEach(l=>{s+=C6.lead(l[0],l[1],l[2],l[3],l[4],l[5])});
  return C6.uniq(s)};
 /* hot spots for the tool page */
-C6.spots=()=>C6.PARTS.map(p=>`<circle cx="${p[2]}" cy="${p[3]}" r="17" fill="transparent" data-part="${p[0]}" style="cursor:pointer"><title>${p[1]}</title></circle>`).join("");
+C6.spots=(at="part")=>C6.PARTS.map(p=>`<circle cx="${p[2]}" cy="${p[3]}" r="17" fill="transparent" data-${at}="${p[0]}" style="cursor:pointer"><title>${p[1]}</title></circle>`).join("");
 /* ---------- end view: how the banks sit. n = 2, 4 or 6 cylinders ---------- */
 C6.end=(n,cx,cy,k=1,o={})=>{const ang=n===2?[0]:n===4?[-38,38]:[-58,0,58];let s="";
  ang.forEach((a,i)=>{const un=o.unl&&o.unl.includes(i);s+=`<g transform="translate(${cx} ${cy}) rotate(${a}) scale(${k})"><rect x="-26" y="-118" width="52" height="74" fill="url(#c6ironH)"/><rect x="-20" y="-104" width="40" height="${46+(o.t?10*Math.cos(o.t+i*2.1):0)}" fill="#dde4e9"/><rect x="-19" y="${-98+(o.t?10*Math.cos(o.t+i*2.1):0)+10}" width="38" height="26" rx="2" fill="url(#c6pis)"/><path d="M0 ${-80+(o.t?10*Math.cos(o.t+i*2.1):0)+10}L0 -10" stroke="#a59e90" stroke-width="7"/><rect x="-32" y="-128" width="64" height="9" fill="#596268"/><rect x="-34" y="-152" width="68" height="25" rx="5" fill="${un?"#b9c0c5":"url(#c6iron)"}"/>${[-22,0,22].map(x=>`<rect x="${x-5}" y="-157" width="10" height="6" rx="1" fill="#3f474c"/>`).join("")}${un?`<rect x="34" y="-148" width="16" height="16" rx="2" fill="#20272b"/>`:""}</g>`});
@@ -167,81 +172,53 @@ C6.card=(x,y,w,h,CR,th,o={})=>{const X=v=>x+v/(1+C6.CL+0.03)*w,Y=p=>y+h-(p-0.4)/
  for(let i=0;i<=120;i++){const t=i/120*2*Math.PI,P=C6.pv(t,CR);d+=(i?"L":"M")+X(P.V).toFixed(1)+" "+Y(P.p).toFixed(1)}
  let s=`<path d="M${x} ${y-6}V${y+h}H${x+w+4}" stroke="var(--muted)" fill="none"/><path d="M${x} ${Y(1)}H${x+w}" stroke="${C6.SUC}" stroke-dasharray="4 4"/><path d="M${x} ${Y(CR)}H${x+w}" stroke="${C6.DIS}" stroke-dasharray="4 4"/>`;
  s+=`<path d="${d}Z" fill="rgba(210,162,76,.22)" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>`;
- s+=K.txt(x+w,Y(1)+16,"suction pressure",{a:"end",fill:C6.SUC})+K.txt(x+w,Y(CR)-6,"head pressure",{a:"end",fill:C6.DIS})+K.txt(x+w/2,y+h+18,"cylinder volume (piston going down →)")+`<text transform="translate(${x-10} ${y+h/2}) rotate(-90)" class="lsG">pressure</text>`;
- s+=`<path d="M${X(C6.CL)} ${y+h}v6" stroke="var(--muted)"/>`+K.txt(X(C6.CL)+2,y+h+34,"clearance",{a:"middle"});
+ s+=K.txt(x+w+8,Y(1)+4,"suction",{a:"start",fill:"var(--cold-t)"})+K.txt(x+w+8,Y(CR)+4,"head",{a:"start",fill:"var(--hot-t)"})+K.txt(x+w/2,y+h+22,"piston going down →")+`<text transform="translate(${x-12} ${y+h/2}) rotate(-90)" class="lsG" style="text-anchor:middle">pressure</text>`;
  if(th!=null){const P=C6.pv(th,CR);s+=`<circle cx="${X(P.V)}" cy="${Y(P.p)}" r="6" fill="${C6.mix(P.f)}" stroke="var(--paper)" stroke-width="2"/>`}
  return s};
-/* ---------- oblique slab helper for the exploded views ---------- */
-C6.slab=(x,y,w,d,t,top,front,side)=>{const dx=d*0.62,dy=-d*0.36;return `<path d="M${x} ${y}l${dx} ${dy}h${w}l${-dx} ${-dy}z" fill="${top}"/><path d="M${x} ${y}h${w}v${t}h${-w}z" fill="${front}"/><path d="M${x+w} ${y}l${dx} ${dy}v${t}l${-dx} ${-dy}z" fill="${side}"/>`};
-C6.onTop=(x,y,d,u,v)=>[x+u+v*d*0.62,y-v*d*0.36];   // u along the front edge, v 0..1 toward the back
-/* valve plate stack. o: {e: explode 0..1, off: number of layers lifted away (0..6), hl: layer index} layers bottom-up: 0 deck, 1 suction valves, 2 plate gasket, 3 valve plate, 4 head gasket, 5 head, 6 bolts */
-C6.STACK=["Cylinder deck","Suction valves and positioning springs","Valve plate gasket","Valve plate with discharge valves","Cylinder head gasket","Cylinder head","Head bolts"];
-C6.stack=(o={})=>{const e=o.e??1,X=170,W=300,D=170,g=34*e;let s=C6.defs();const hl=o.hl;
- const glow=(i,inner)=>hl===i?`<g style="filter:drop-shadow(0 0 5px #e0a800) drop-shadow(0 0 2px #e0a800)">${inner}</g>`:inner;
- const Y=i=>[300,292,286-g,280-2*g,268-3*g,262-4*g,214-5*g][i];
- const holes=(y,th,fill)=>[[0.06,0.12],[0.5,0.08],[0.94,0.12],[0.06,0.88],[0.5,0.92],[0.94,0.88]].map(([u,v])=>{const [hx,hy]=C6.onTop(X,y,D,u*W,v);return `<ellipse cx="${hx}" cy="${hy}" rx="6" ry="3.2" fill="${fill}"/>`}).join("");
- s+=`<ellipse cx="${X+W/2+50}" cy="358" rx="230" ry="12" fill="#000" opacity=".12"/>`;
- // 0 deck (block)
- let b=C6.slab(X,Y(0),W,D,58,"#a7afb5","url(#c6iron)","#4f585e");
- [[0.27],[0.73]].forEach(([u])=>{const [bx,by]=C6.onTop(X,Y(0),D,u*W,0.5);b+=`<ellipse cx="${bx}" cy="${by}" rx="52" ry="23" fill="#2b3236"/><ellipse cx="${bx}" cy="${by+7}" rx="46" ry="18" fill="url(#c6pis)"/><ellipse cx="${bx}" cy="${by}" rx="52" ry="23" fill="none" stroke="#e3e7e9" stroke-width="1.2"/>`});
- b+=holes(Y(0),0,"#2b3236");
- [[0.05,0.5],[0.95,0.5]].forEach(([u,v])=>{const [px,py]=C6.onTop(X,Y(0),D,u*W,v);b+=`<rect x="${px-2.5}" y="${py-14}" width="5" height="14" fill="url(#c6pis)"/><ellipse cx="${px}" cy="${py-14}" rx="2.5" ry="1.4" fill="#fff"/>`});
- s+=glow(0,b);
- const lay=[];
- // 1 suction reeds
- if((o.off||0)<6){let r="";[[0.27],[0.73]].forEach(([u])=>{const [bx,by]=C6.onTop(X,Y(1)-g*0.5,D,u*W,0.5);r+=`<path d="M${bx-60} ${by+4}q10 -30 62 -30q52 0 60 26q-10 22 -60 24q-50 0 -62 -20z" fill="#c9d0d4" stroke="#5f686d" stroke-width="1"/><ellipse cx="${bx}" cy="${by}" rx="30" ry="12" fill="none" stroke="#8d969c" stroke-width="1"/><path d="M${bx-54} ${by+2}q-6 -12 6 -18" stroke="#b88a1a" stroke-width="2.4" fill="none"/>`});lay.push(glow(1,r))}
- if((o.off||0)<5){let r=C6.slab(X,Y(2),W,D,3,"#3d3a34","#2b2925","#1f1d1a");[[0.27],[0.73]].forEach(([u])=>{const [bx,by]=C6.onTop(X,Y(2),D,u*W,0.5);r+=`<ellipse cx="${bx}" cy="${by}" rx="52" ry="23" fill="var(--paper)" opacity=".85"/>`});lay.push(glow(2,r+holes(Y(2),0,"var(--paper)")))}
- if((o.off||0)<4){let r=C6.slab(X,Y(3),W,D,11,"#aeb6bb","url(#c6iron)","#4f585e");[[0.27,1],[0.73,-1]].forEach(([u,sg])=>{const [bx,by]=C6.onTop(X,Y(3),D,u*W,0.5);
-   r+=`<ellipse cx="${bx-22*sg}" cy="${by+4}" rx="12" ry="5" fill="#2b3236"/><path d="M${bx-6} ${by-2}h44l8 -5h-44z" fill="#e3e7e9" stroke="#5f686d" stroke-width=".8"/><path d="M${bx-8} ${by-7}h48l8 -5h-48z" fill="#596268"/><circle cx="${bx-2}" cy="${by-8}" r="3" fill="#20272b"/><circle cx="${bx+44}" cy="${by-11}" r="3" fill="#20272b"/>`});lay.push(glow(3,r+holes(Y(3),0,"#2b3236")))}
- if((o.off||0)<3){let r=C6.slab(X,Y(4),W,D,3,"#4a463e","#2b2925","#1f1d1a");const [a1,b1]=C6.onTop(X,Y(4),D,0.5*W,0.5);r+=`<path d="M${a1-110} ${b1+16}l40 -24h170l-40 24z" fill="var(--paper)" opacity=".8"/>`;lay.push(glow(4,r+holes(Y(4),0,"var(--paper)")))}
- if((o.off||0)<2){let r=C6.slab(X,Y(5),W,D,42,"#8f989e","url(#c6iron)","#4a5257");for(let i=0;i<7;i++){const [fx,fy]=C6.onTop(X,Y(5),D,26+i*41,0.16);r+=`<path d="M${fx} ${fy}l${D*0.42} ${-D*0.245}" stroke="#6a7379" stroke-width="9" stroke-linecap="round"/><path d="M${fx-1} ${fy-2}l${D*0.42} ${-D*0.245}" stroke="#c3cacf" stroke-width="2" stroke-linecap="round"/>`}
-   r+=`<rect x="${X+96}" y="${Y(5)+12}" width="108" height="18" rx="2" fill="#3b4449"/><text x="${X+150}" y="${Y(5)+25}" text-anchor="middle" font-size="11" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" fill="#dfe5e8" letter-spacing="2">CARLYLE</text>`;lay.push(glow(5,r+holes(Y(5),0,"#2b3236")))}
- if((o.off||0)<1){let r="";[[0.06,0.88],[0.5,0.92],[0.94,0.88],[0.06,0.12],[0.5,0.08],[0.94,0.12]].forEach(([u,v])=>{const [hx,hy]=C6.onTop(X,Y(6)+48,D,u*W,v);r+=`<rect x="${hx-3.5}" y="${hy-6}" width="7" height="${6+30*e}" fill="url(#c6pis)"/><path d="M${hx-9} ${hy-12}h18v8h-18z" fill="#40484d"/><path d="M${hx-9} ${hy-12}l4 -4h10l4 4z" fill="#7d868c"/>`});lay.push(glow(6,r))}
- return C6.uniq(s+lay.join(""))};
-/* ---------- pump end bearing head, exploded along the shaft. o:{e, off (0..5), hl} parts: 0 crankshaft end, 1 bearing head, 2 drive segment, 3 guide vane, 4 vane spring, 5 cover plate + screws ---------- */
-C6.PUMP=["Crankshaft end","Pump end bearing head (bearing and oil pump)","Pump drive segment","Oil feed guide vane","Vane spring","Cover plate and cap screws"];
-C6.pump=(o={})=>{const e=o.e??1,cy=190,hl=o.hl;let s=C6.defs(),parts0="";
- const glow=(i,inner)=>hl===i?`<g style="filter:drop-shadow(0 0 5px #e0a800) drop-shadow(0 0 2px #e0a800)">${inner}</g>`:inner;
- const cyl=(x,len,r,body,face,ex=0.3)=>`<rect x="${x}" y="${cy-r}" width="${len}" height="${2*r}" fill="${body}"/><ellipse cx="${x}" cy="${cy}" rx="${r*ex}" ry="${r}" fill="${body}"/><ellipse cx="${x+len}" cy="${cy}" rx="${r*ex}" ry="${r}" fill="${face}"/>`;
- const xs=[0,150,150+150*e,150+215*e,150+262*e,150+330*e].map(v=>v+40);
- parts0+=`<ellipse cx="330" cy="330" rx="270" ry="9" fill="#000" opacity=".12"/>`;
- // crankcase end + shaft
- let a=`<path d="M40 60h70l32 20v220l-32 20H40z" fill="url(#c6ironH)"/><ellipse cx="142" cy="190" rx="26" ry="88" fill="#3b4449"/>`+cyl(110,60,20,"url(#c6shaft)","#c9d0d4")+`<circle cx="166" cy="183" r="2.6" fill="#20272b"/><circle cx="166" cy="197" r="2.6" fill="#20272b"/>`;
- [[-74],[-40],[40],[74]].forEach(([dy])=>{a+=`<ellipse cx="${138+(Math.abs(dy)>50?-6:2)}" cy="${190+dy}" rx="2.4" ry="4.6" fill="#15191c"/>`});
- parts0+=glow(0,a);
- const parts=[];
- if((o.off||0)<4){let p=cyl(xs[1]+60,34,84,"url(#c6ironH)","#9ea7ad",0.26)+`<ellipse cx="${xs[1]+94}" cy="190" rx="9" ry="30" fill="url(#c6brz)"/><ellipse cx="${xs[1]+94}" cy="190" rx="5.5" ry="19" fill="#2b3236"/>`;
-  for(let i=0;i<8;i++){const t=i/8*2*Math.PI+0.39;p+=`<ellipse cx="${xs[1]+94+Math.cos(t)*18}" cy="${190+Math.sin(t)*70}" rx="2" ry="4.6" fill="#20272b"/>`}
-  p+=`<rect x="${xs[1]+70}" y="96" width="14" height="14" rx="2" fill="url(#c6brz)"/>`;parts.push(glow(1,p))}
- if((o.off||0)<3){parts.push(glow(2,cyl(xs[2]+110,10,17,"#8d969c","#d5dadd",0.3)+`<path d="M${xs[2]+120} ${cy-17}a5.1 17 0 0 1 0 34z" fill="#596268"/>`+C6.hex(xs[2]+128,183,9,6)+C6.hex(xs[2]+128,197,9,6)))}
- if((o.off||0)<2){parts.push(glow(3,cyl(xs[3]+120,10,13,"url(#c6brz)","#e3c173",0.3)+cyl(xs[3]+130,18,7,"url(#c6brz)","#e3c173",0.3)));
-  let sp="";for(let i=0;i<7;i++)sp+=`<ellipse cx="${xs[4]+128+i*5}" cy="${cy}" rx="3" ry="9" fill="none" stroke="#596268" stroke-width="2"/>`;parts.push(glow(4,sp))}
- if((o.off||0)<1){let c=cyl(xs[5]+110,9,36,"url(#c6ironH)","#aab2b7",0.28);[[-22],[22]].forEach(([dy])=>{c+=`<rect x="${xs[5]+119+20*e}" y="${cy+dy-3}" width="${26}" height="6" fill="url(#c6pis)"/><rect x="${xs[5]+143+20*e}" y="${cy+dy-7}" width="9" height="14" rx="1.5" fill="#40484d"/><ellipse cx="${xs[5]+121}" cy="${cy+dy}" rx="1.8" ry="4" fill="#20272b"/>`});
-  [[-10],[10]].forEach(([dy])=>{c+=`<ellipse cx="${xs[5]+121.5}" cy="${cy+dy*0.1}" rx="0" ry="0"/>`});parts.push(glow(5,c))}
- if(e>0.5)parts0+=`<path d="M176 190H${xs[5]+170}" stroke="var(--muted)" stroke-dasharray="3 5"/>`;
- return C6.uniq(s+`<g transform="translate(4 0) scale(1)">`+parts0+parts.join("")+`</g>`)};
-/* ---------- suction cut-off unloader, section. o:{loaded, type:"e"|"p", k} drawn in a 330 x 250 box ---------- */
-C6.unl=(o={})=>{const L=o.loaded!==false,px=L?0:45,el=o.type!=="p";let s=C6.defs();
- const ch=L?"#f3cbc4":"#cfe0f5";
- s+=`<rect x="0" y="40" width="330" height="210" rx="8" fill="url(#c6h)"/>`;
- // suction manifold (bottom) → port → cylinder pocket (top right)
- s+=`<rect x="212" y="150" width="46" height="100" fill="#cfe0f5"/><rect x="212" y="60" width="110" height="50" rx="4" fill="${L?"#cfe0f5":"#e2e7ea"}"/><rect x="212" y="100" width="46" height="60" fill="${L?"#cfe0f5":"#e2e7ea"}"/>`;
- // bore
- s+=`<rect x="30" y="100" width="182" height="60" fill="${ch}"/><rect x="30" y="100" width="${22+px}" height="60" fill="#cfe0f5"/>`;
- // seal wall
- s+=`<rect x="150" y="100" width="14" height="22" fill="url(#c6h2)"/><rect x="150" y="138" width="14" height="22" fill="url(#c6h2)"/>`;
- // spring
- let sp="";const n=7,sw=(22+px)/n;for(let i=0;i<n;i++)sp+=`<path d="M${30+i*sw} 106L${30+(i+0.5)*sw} 154L${30+(i+1)*sw} 106" stroke="#40484d" stroke-width="2.4" fill="none"/>`;s+=sp;
- // piston + stem + plug (valve body)
- s+=`<rect x="${52+px}" y="101" width="30" height="58" rx="3" fill="url(#c6shaft)"/><path d="M${60+px} 101v58M${72+px} 101v58" stroke="#40484d" stroke-width="1.4"/><rect x="${82+px}" y="122" width="96" height="16" fill="url(#c6shaft)"/><rect x="${172+px}" y="104" width="40" height="52" rx="4" fill="url(#c6brz)"/>`;
- // bleed from discharge
- s+=`<path d="M120 250V176Q120 166 126 166" stroke="${C6.DIS}" stroke-width="5" fill="none"/><rect x="113" y="158" width="14" height="6" fill="#20272b"/><rect x="118.5" y="158" width="3" height="6" fill="${C6.DIS}"/>`;
- // pilot passage up to the solenoid / pressure pilot, and vent to suction
- s+=`<path d="M138 100V52" stroke="${ch}" stroke-width="8"/><path d="M138 52H${L?138:200}" stroke="#cfe0f5" stroke-width="8"/><path d="M200 44V60" stroke="#cfe0f5" stroke-width="8"/>`;
- s+=`<path d="M146 48H212V100" stroke="#cfe0f5" stroke-width="7" fill="none" opacity="${L?0.35:1}"/>`;
- if(el){s+=`<rect x="108" y="-4" width="60" height="44" rx="5" fill="#2b3236"/><rect x="116" y="4" width="44" height="28" rx="3" fill="url(#c6cu)"/><rect x="133" y="${L?30:16}" width="10" height="26" fill="url(#c6shaft)"/><path d="M168 10h26M168 26h26" stroke="${L?"#5f686d":"#e0a800"}" stroke-width="3"/>`+K.lbl(250,22,L?"COIL OFF":"COIL ON",{fill:L?"var(--muted)":"#b07d00"})}
- else{s+=`<rect x="112" y="-4" width="52" height="44" rx="5" fill="url(#c6ironH)"/><path d="M120 6l8 26l8 -26l8 26l8 -26" stroke="#40484d" stroke-width="2.4" fill="none"/><rect x="133" y="${L?32:18}" width="10" height="24" fill="url(#c6shaft)"/><rect x="128" y="-12" width="20" height="9" rx="2" fill="url(#c6brz)"/>`+K.lbl(240,14,"SET POINT SCREW",{size:12})}
- // flow arrows
- if(L)s+=K.arrow("M235 240V128Q235 86 300 86",C6.SUC,3);else s+=K.arrow("M235 240V172",C6.SUC,3)+`<path d="M222 166l26 -20M222 146l26 20" stroke="${C6.DIS}" stroke-width="3"/>`;
+/* ---------- suction cut-off unloader bolted to the side of its head, cut open. Drawn in a 470 x 346 box.
+ o: {u: 0 loaded .. 1 unloaded (or loaded:true/false), type: "e" electric | "p" pressure, on: coil powered or pilot open (default follows u), anim: slide in from the other state, lab: names on the parts, sp/df: turns on the two screws} */
+C6.unl=(o={})=>{const u=Math.max(0,Math.min(1,o.u??(o.loaded===false?1:0))),el=o.type!=="p",on=o.on??u>.5,SU="#cfe0f5",DI="#f3cbc4",EM="#e4e8ea",mv=50*u,ch=u>.5?SU:DI,from=o.anim?(u>.5?-50:50):0;
+ const sl=(n,s)=>o.anim?`<g class="c6sl" style="--from:${n}px">${s}</g>`:s,hexH=(x,y,h=20)=>`<rect x="${x-7}" y="${y-h/2}" width="8" height="${h}" rx="1.5" fill="#3f474c"/><rect x="${x-7}" y="${y-h/2+h*.32}" width="8" height="${h*.36}" fill="#8b949a"/>`;
+ let s=C6.defs();
+ // deck, gasket, valve plate
+ s+=`<rect x="196" y="300" width="262" height="40" fill="url(#c6h)"/><rect x="196" y="286" width="262" height="14" fill="#565f65"/><rect x="196" y="283" width="262" height="3" fill="#15191c"/><rect x="196" y="300" width="262" height="3" fill="#15191c"/>`;
+ // head casting with a rounded top and a machined flange for the unloader
+ s+=`<path d="M200 283V74Q200 52 222 52H430Q452 52 452 74V283Z" fill="url(#c6h)" stroke="#565f65" stroke-width="1.5"/><path d="M204 74Q204 56 222 56H430Q448 56 448 74" stroke="#dfe4e7" stroke-width="2.5" fill="none" opacity=".7"/>`;
+ // discharge chamber (top) and suction side: riser, port, suction chamber, way down to the cylinders
+ s+=`<rect x="300" y="72" width="136" height="34" rx="8" fill="${DI}" stroke="#565f65"/>`;
+ s+=`<path d="M212 340V128Q212 120 220 120H262V340Z" fill="${SU}"/><path d="M262 146H280V128Q280 120 288 120H424Q432 120 432 128V232Q432 240 424 240H408V340H364V240H288Q280 240 280 232V214H262Z" fill="${u>.9?EM:SU}"/>`;
+ s+=`<path d="M262 120V146M262 214V340M280 120V146M280 214V240" stroke="#565f65" stroke-width="1.5"/><path d="M262 140h18v7h-18zM262 213h18v7h-18z" fill="url(#c6shaft)" stroke="#59636a" stroke-width=".7"/>`;
+ s+=`<path d="M212 283h50M364 283h44M212 300h50M364 300h44" stroke="#59636a" stroke-width="1"/>`;
+ // unloader body
+ s+=`<rect x="26" y="98" width="174" height="166" rx="7" fill="url(#c6h2)" stroke="#565f65" stroke-width="1.5"/><path d="M30 103h166" stroke="#dfe4e7" stroke-width="2.5" opacity=".6"/><rect x="198" y="92" width="4" height="178" fill="#15191c"/>`;
+ // bore: spring side and the open side are at suction pressure, the chamber between piston and seal is not
+ s+=`<rect x="44" y="142" width="168" height="76" fill="${SU}"/>`+`<rect x="${100+mv}" y="142" width="${74-mv}" height="76" fill="${ch}"/>`;
+ // spring side drains to suction through the bottom of the body
+ s+=`<path d="M56 216V240H214" stroke="${SU}" stroke-width="9" fill="none"/>`;
+ // spring, drawn as turns of wire
+ const n=6,w0=44,w1=66+mv,st=(w1-w0-6)/n;let sp="";for(let i=0;i<n;i++){const x=w0+3+i*st;sp+=`<path d="M${x} 150L${x+st*.5} 210" stroke="#59636a" stroke-width="4" stroke-linecap="round"/>`}
+ for(let i=0;i<n;i++){const x=w0+3+i*st;sp+=`<path d="M${x+st*.5} 210L${x+st} 150" stroke="#2b3338" stroke-width="5.500" stroke-linecap="round"/><path d="M${x+st*.5+.6} 209L${x+st+.6} 151" stroke="#cfd6da" stroke-width="1.600" stroke-linecap="round"/>`}
+ s+=o.anim?`<g class="c6sp" style="--k:${u>.5?.31:3.27}">${sp}</g>`:sp;
+ // piston, stem, plug
+ s+=sl(from,`<rect x="${100+mv}" y="172" width="104" height="16" fill="url(#c6shaft)"/><rect x="${66+mv}" y="143" width="34" height="74" rx="3" fill="url(#c6shaft)" stroke="#3f474c" stroke-width=".8"/><path d="M${75+mv} 143v74M${88+mv} 143v74" stroke="#2b3338" stroke-width="2.500"/><rect x="${196+mv}" y="140" width="10" height="80" rx="2" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".8"/><rect x="${206+mv}" y="143" width="6" height="74" rx="2" fill="#f3f1ea" stroke="#8a8375" stroke-width=".8"/>`);
+ // seal the stem slides through
+ s+=`<rect x="174" y="140" width="20" height="32" fill="url(#c6h2)" stroke="#565f65"/><rect x="174" y="188" width="20" height="32" fill="url(#c6h2)" stroke="#565f65"/><rect x="180" y="168" width="8" height="5" fill="#15191c"/><rect x="180" y="187" width="8" height="5" fill="#15191c"/>`;
+ // bleed from the discharge chamber through a small orifice
+ s+=`<path d="M312 88H168V122" stroke="#15191c" stroke-width="8" fill="none"/><path d="M314 88H168V122" stroke="${C6.DIS}" stroke-width="5" fill="none"/><path d="M168 126V142" stroke="${ch}" stroke-width="8"/><rect x="160" y="119" width="16" height="9" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".7"/><rect x="167" y="119" width="2.200" height="9" fill="${C6.DIS}"/>`;
+ // pilot: up from the chamber to the seat, then over to the spring side
+ s+=`<path d="M152 142V116H112V108" stroke="${ch}" stroke-width="8" fill="none"/><path d="M104 100H56V142" stroke="${SU}" stroke-width="8" fill="none"/><path d="M108 108l-8 -8h24l-8 8z" fill="#3f474c"/>`;
+ if(on)s+=`<path d="M112 106V99H100" stroke="${SU}" stroke-width="6" fill="none"/><path class="lsFlow" d="M152 140V116H112V100H56V134" stroke="#fff" stroke-width="2.200" stroke-dasharray="6 6" fill="none"/>`;
+ const lift=on?12:0;
+ if(el){s+=`<rect x="94" y="84" width="36" height="16" rx="2" fill="url(#c6ironH)" stroke="#3f474c" stroke-width=".8"/><rect x="101" y="8" width="22" height="78" rx="3" fill="url(#c6pis)" stroke="#3f474c" stroke-width=".8"/>`+`<rect x="82" y="18" width="60" height="54" rx="6" fill="#20272b" stroke="#0c0e10"/><rect x="88" y="26" width="13" height="38" fill="url(#c6cuH)"/><rect x="123" y="26" width="13" height="38" fill="url(#c6cuH)"/><rect x="101" y="20" width="22" height="50" fill="${on?"#f7dfa2":"#dfe4e7"}"/><rect x="105" y="${34-lift}" width="14" height="58" fill="url(#c6pis)" stroke="#3f474c" stroke-width=".7"/><path d="M105 ${92-lift}h14l-7 12z" fill="#8a8375" stroke="#3f474c" stroke-width=".7"/><rect x="103" y="0" width="18" height="10" rx="2" fill="url(#c6brz)"/>`
+  +`<path d="M142 36h18q8 0 8 -8v-26M142 52h30q8 0 8 -8v-42" stroke="${on?"#e0a800":"#59636a"}" stroke-width="3.500" fill="none"/>`}
+ else{const ta=(o.sp||0)*360;s+=`<path d="M78 40h68v44q0 8 -8 8h-52q-8 0 -8 -8z" fill="url(#c6ironH)" stroke="#3f474c"/><path d="M90 48h44v38h-44z" fill="#e9edef"/><path d="M96 ${50}l32 6l-32 6l32 6l-32 6" stroke="#2b3338" stroke-width="3" fill="none"/><rect x="92" y="${78-lift*.5}" width="40" height="5" fill="#59636a"/><rect x="107" y="${80-lift*.5}" width="10" height="${18+(on?-4:4)}" fill="url(#c6pis)" stroke="#3f474c" stroke-width=".7"/>`
+  +`<rect x="100" y="14" width="24" height="28" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".8"/><path d="M100 20h24M100 26h24M100 32h24M100 38h24" stroke="#5c4417" stroke-width="1"/><rect x="104" y="4" width="16" height="11" rx="1.500" fill="#3f474c"/><path d="M${112-6*Math.cos(ta*Math.PI/180)} 9h${12*Math.cos(ta*Math.PI/180)}" stroke="#dfe4e7" stroke-width="2.500"/><rect x="60" y="56" width="20" height="16" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".8"/><rect x="52" y="59" width="9" height="10" rx="1.500" fill="#3f474c"/>`}
+ // screws that hold it to the head
+ s+=`<rect x="26" y="112" width="180" height="10" fill="url(#c6shaft)" opacity="0"/>`+hexH(26,122)+hexH(26,244);
+ // gas
+ if(u<.5)s+=`<path class="lsFlow" d="M236 338V190Q236 180 246 180H300Q386 180 386 214V336" stroke="#fff" stroke-width="3.500" stroke-dasharray="10 9" fill="none"/>`+K.arrow("M236 334V262",C6.SUC,3)+K.arrow("M386 262V332",C6.SUC,3);
+ else s+=K.arrow("M230 334V238",C6.SUC,3);
+ if(o.lab){const L=(t,x,y,tx,ty,a)=>C6.lead(t,x,y,tx,ty,a);s+=L("SPRING",56,206,40,292)+L("PISTON",83+mv,212,112,292)+L("PLUG",206+mv,224,o.lab===2?300:304,264,"start")+L("BLEED FROM DISCHARGE",244,88,250,34,"start")+L(el?"COIL":"SET POINT SCREW",el?84:102,el?44:9,el?62:82,el?36:4,"end")+L("PILOT VALVE",104,94,20,72)}
  return C6.uniq(s)};
+if(!document.getElementById("c6uCss")){const st=document.createElement("style");st.id="c6uCss";st.textContent=`@keyframes c6slide{from{transform:translateX(var(--from))}}@keyframes c6spr{from{transform:scaleX(var(--k))}}.c6sl{animation:c6slide .7s ease-in-out}.c6sp{transform-origin:44px 180px;animation:c6spr .7s ease-in-out}@media (prefers-reduced-motion:reduce){.c6sl,.c6sp{animation:none}}`;document.head.appendChild(st)}
 window.C6=C6;
