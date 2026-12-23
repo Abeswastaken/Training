@@ -18,12 +18,14 @@ const SY={KEY:["o","r","m","p","k","y","u"],n:v=>Math.round(v).toLocaleString("e
  /* what each machine does, as a card */
  card:(m,b)=>{const r=m.r,q=[["Heat, Btu/h",SY.h2(r.heat+r.re),"var(--hot)"],["Cooling, Btu/h",SY.h2(r.cool),"var(--cold)"],["Drain, gal/h",SY.f1(r.gal),"#5aa3e6"],["Steam, lb/h",SY.f1(r.lb),"#7b8790"]];return PV.card(b,"What it does",q)},
  box:q=>q?{s:452/656,A:[0,0,452,135],M:PC.map({y:139,h:300,T:[0,110],g:140})}:{s:1,A:[0,0,656,196],B:[0,202,196,254],M:PC.map({x:204,y:202,h:254,T:[0,110],g:140})},
- /* a wide picture (656 x 196) over the chart, and a card beside the chart on wide screens. o.pic {draw(p,m), set(p,m), frame(p,m,dt)}, top(s,m,dx) numbers and names at scale s, dx units from the left edge, map, back, card(m,box), over(m).
+ /* a wide picture (656 x 196) over the chart, and a card beside the chart on wide screens. o.pic {draw(p,m), set(p,m), frame(p,m,dt)}, top(s,m,dx) numbers and names at scale s, dx units from the left edge, map, back, card(m,box), over(m). own(box,m): something else in place of the chart.
     zoom [x, width]: on a phone only this part of the picture, large, and no chart: for service calls, where parts have to be tapped */
  lay:(q,map)=>{const t=map||{T:[0,110],g:140};return q?{s:452/656,A:[0,0,452,135],M:PC.map({y:139,h:300,...t})}:{s:1,A:[0,0,656,196],B:[0,202,196,254],M:PC.map({x:204,y:202,h:254,...t})}},
+ /* a numbered point on such a picture, left out where the phone's cut would go through it */
+ pt:(s,dx,x,y,t,c)=>dx&&(x-dx)*s<10?"":PV.num(+((x-dx)*s).toFixed(1),+(y*s).toFixed(1),t,c,s<.8?8.5:9.5),
  wide:o=>{const z=o.zoom,B=q=>q&&z?{s:452/z[1],x:z[0],A:[0,0,452,Math.round(196*452/z[1])]}:SY.lay(q,o.map);return {vb:q=>{const b=B(q);return q?`0 0 452 ${z?b.A[3]:439}`:"0 0 656 456"},
-  draw:(p,m,_,q)=>{const b=B(q);return `<svg x="0" y="0" width="${b.A[2]}" height="${b.A[3]}" viewBox="${b.x?`${b.x} 0 ${z[1]} 196`:"0 0 656 196"}">${o.pic.draw(p,m)}</svg><g id="${p}N"></g>${b.B?`<g id="${p}B"></g>`:""}${b.M?PC.back(b.M,{rh:[.2,.4,.6,.8],...(typeof o.back==="function"?o.back(m):o.back||{}),id:p+"pc"}):""}`},
-  set:(p,m,q)=>{const b=B(q);o.pic.set(p,m);if(o.top)HL.fill(p+"N",o.top(b.s,m,b.x||0));if(b.B)HL.fill(p+"B",o.card(m,b.B));if(b.M)HL.fill(p+"pc",PC.over(b.M,o.over(m)))},frame:(p,m,q,_,dt)=>o.pic.frame(p,m,dt)}},
+  draw:(p,m,_,q)=>{const b=B(q);return `<svg x="0" y="0" width="${b.A[2]}" height="${b.A[3]}" viewBox="${b.x?`${b.x} 0 ${z[1]} 196`:"0 0 656 196"}">${o.pic.draw(p,m)}</svg><g id="${p}N"></g>${b.B?`<g id="${p}B"></g>`:""}${!b.M?"":o.own?`<g id="${p}pc"></g>`:PC.back(b.M,{rh:[.2,.4,.6,.8],...(typeof o.back==="function"?o.back(m):o.back||{}),id:p+"pc"})}`},
+  set:(p,m,q)=>{const b=B(q);o.pic.set(p,m);if(o.top)HL.fill(p+"N",o.top(b.s,m,b.x||0));if(b.B)HL.fill(p+"B",o.card(m,b.B));if(b.M)HL.fill(p+"pc",o.own?o.own([b.M.x,b.M.y,b.M.w,b.M.h],m):PC.over(b.M,o.over(m)))},frame:(p,m,q,_,dt)=>o.pic.frame(p,m,dt)}},
  /* o: back(m) and card(m,box), tap: the stations can be pressed, on(m): which ones have been measured, goal(m): where the supply air has to land */
  scene:(o={})=>({vb:q=>q?"0 0 452 439":"0 0 656 456",
   draw:(p,m,L,q)=>{const b=SY.box(q);return `<svg x="0" y="0" width="${b.A[2]}" height="${b.A[3]}" viewBox="0 0 656 196">${PV.ahu(p,SY.lanes())}</svg><g id="${p}N"></g>${b.B?`<g id="${p}B"></g>`:""}${PC.back(b.M,{rh:[.2,.4,.6,.8],...(o.back||{}),id:p+"pc"})}`},

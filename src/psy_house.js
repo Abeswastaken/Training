@@ -79,8 +79,6 @@ PV.pad=(p,L)=>{const hx=[...Array(12)].map((_,r)=>{const y=44+r*8.500;return `<p
  ${hose("M279 156V182H214V200",9)}<g id="${p}dw"><path class="lsFall" d="M279 160V182H214V200" fill="none" stroke="#5aa3e6" stroke-width="4" stroke-dasharray="7 9"/></g>
  ${cu("M400 200V176H352V158M352 142V32H318",3.600)}<rect x="341" y="142" width="22" height="16" rx="2" fill="url(#zBrass)" stroke="#5e400e"/><rect x="363" y="137" width="24" height="26" rx="3" fill="#23292d" stroke="#0b0d0e"/><path d="M387 145Q400 143 408 136M387 154Q402 154 412 148" fill="none" stroke="#c0281c" stroke-width="2"/><circle id="${p}vl" cx="375" cy="150" r="3.600" fill="#59646b"/>
  <g id="${p}cg"><path d="M244 44q32 -5 68 0v100q-34 5 -68 0z" fill="#f3efe2" fill-opacity=".86" stroke="#cfc7b0" stroke-width="1.500"/><path d="M256 60l9 12l-6 16l12 10l-4 18M288 52l-7 20l11 14l-6 22l8 12" fill="none" stroke="#cfc0a0" stroke-width="2.200"/></g>${AFA.lanes(p,L)}`};
-/* names and numbers, drawn apart so they stay readable on a phone. s: scale of the drawing, l: [[x, y, words, anchor], ...] */
-PV.names=(s,l)=>l.map(([x,y,t,a="middle",c])=>PC.t(x*s,y*s,t,{a,s:s<.8?11.5:12.5,w:600,c:c||"#1f2528",h:"#eef1f1"})).join("");
 /* m: on hot air, wat water runs, sum the damper is shut, clog */
 PV.padSet=(p,m)=>{const f=v=>v?"inline":"none";HA.set(p,{dm:{transform:`rotate(${m.sum?90:0})`},dk:{transform:`rotate(${m.sum?90:0})`},hw:{display:f(m.wat)},dw:{display:f(m.wat)},tr:{display:f(m.wat)},vl:{fill:m.wat?"#39d353":"#59646b"},cg:{display:f((m.clog??1)<1)},gw:{stroke:HA.mix("#8a959b","#f07f33",(m.Ta-74)/34)}})};
 PV.padGo=(p,m,dt,L)=>{const h=PV.tc(m.Ta),b=PV.tc(m.Tb),v=700,x=m.sum?0:v;AFA.move(p,{u0:[v,h],u1:[v,h],b0:[x,h],b1:[x,h],a0:[x,b],a1:[x,b],d0:[v,PV.tc(70)]},dt,m.la||(m.la={}),L)};

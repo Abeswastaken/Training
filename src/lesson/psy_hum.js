@@ -1,7 +1,7 @@
 /* ============ Lesson: Winter humidity and humidifiers ============
  A house in winter over the psychrometric chart, a bypass humidifier large, and steam in a duct. The models (WH, SD) and the pictures are psy_house.js. Uses psy_air.js, psy_chart.js, psy_art.js, psy_ahu.js, lesson/psy_run.js, lesson/psy_drill.js, lesson/psy_sys.js. */
 (()=>{
-const {n,f1}=PD,say=HL.fill,HOT="var(--hot)",COLD="var(--cold)",WAT="#3f93b5",CO="#c9661a",CR="#6a4fb0",HO=PV.HL(),QP=PV.QL(),ST=PV.TL(),neg=s=>String(s).replace("-","\u2212"),dg=v=>neg(n(v))+"\u00b0",pc=v=>n(v*100)+"%",pt=(s,dx,x,y,t,c)=>PV.num(+((x-dx)*s).toFixed(1),+(y*s).toFixed(1),t,c,s<.8?8.5:9.5);
+const {n,f1}=PD,say=HL.fill,HOT="var(--hot)",COLD="var(--cold)",WAT="#3f93b5",CO="#c9661a",CR="#6a4fb0",HO=PV.HL(),QP=PV.QL(),ST=PV.TL(),neg=s=>String(s).replace("-","\u2212"),dg=v=>neg(n(v))+"\u00b0",pc=v=>n(v*100)+"%",pt=SY.pt;
 const WIN=["s","d","e"],GLASS=m=>WH.WIN[m.win||"d"][0];
 /* ---------- the house over the chart ---------- */
 /* O heated goes straight right, people and humidifier push it up to R, and from R the dashed line runs to the dew point */
