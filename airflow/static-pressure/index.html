@@ -2626,6 +2626,13 @@ AR.wayC=(m,o)=>AFC.way({w:376,h:Math.floor(((o.h||396)-166)/1.2),lay:m.lay,P:Obj
 AR.wayOf=(h,o={})=>({kind:"way",S:{},V:{},F:h.F,P:{p1:h.S.P[0],p2:h.S.P[1],p3:h.S.P[2],p4:h.S.P[3]},q:h.S.q,...o});
 HL.M.way={look:()=>({}),spin:(S,F,dt)=>{S.ang=((S.ang||0)+dt*600)%360}};
 /* a small display with a number on it */
+/* a strip of instruments under a picture: [[name, value, unit, bad, what it should be], ...], W wide */
+AR.CH=70;AR.chips=(l,W,y=0,h=AR.CH)=>{const c=(W-6)/l.length;return `<rect y="${y}" width="${W}" height="${h}" fill="#59646b"/>`+l.map(([a,v,u,bad,w],i)=>`<rect x="${4+i*c}" y="${y+4}" width="${c-2}" height="${h-8}" rx="5" fill="${bad?"#ffd2c8":"url(#rfHlcd)"}" stroke="${bad?"#b3261a":"#39434a"}" stroke-width="${bad?2:1}"/><text class="lsFix" x="${4+i*c+c/2-1}" y="${y+19}" style="font:600 12px var(--display),sans-serif;letter-spacing:.03em;text-anchor:middle;fill:#24331f">${a}</text><text class="lsFix" x="${4+i*c+c/2-1}" y="${y+40}" style="font:600 18px var(--mono),monospace;text-anchor:middle;fill:${bad?"#a3150c":"#14210f"}">${v}<tspan style="font-size:12px"> ${u||""}</tspan></text><text class="lsFix" x="${4+i*c+c/2-1}" y="${y+57}" style="font:500 11.500px var(--body);text-anchor:middle;fill:${bad?"#8c1a10":"#3b4a35"}">${w||""}</text>`).join("")};
+/* the furnace blower as smooth lines through the maker's table, one for each speed: [CFM with nothing in the way, bend, bend, shut-off pressure]. All within 4% of the table. i: 0 low to 3 high */
+AR.SM=[[750,1.8,.47,1.1],[981,2.4,.68,1.14],[1197,1.9,.62,1.18],[1504,.8,.32,1.25]];
+AR.curve=(i,s)=>{const [q,a,b,e]=AR.SM[i];return s>=e?0:q*(1-(Math.max(0,s)/e)**a)**b};
+/* where a blower and a duct system agree. k: in. w.c. at 1,200 CFM, fan(pressure) => CFM */
+AR.meet=(k,fan)=>{let a=1,b=1800;for(let i=0;i<34;i++){const m=(a+b)/2;if(fan(k*(m/1200)**2)>m)a=m;else b=m}const q=(a+b)/2;return {q,s:k*(q/1200)**2}};
 AR.lcd=(x,y,w,h,id,t,o={})=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="url(#rfHlcd)" stroke="${o.e||"#6e5a10"}"/><text ${id?`id="${id}"`:""} class="lsFix" x="${o.u?x+w-8:x+w/2}" y="${y+h*.5+(o.s||24)*.35-(o.u?5:0)}" style="font:600 ${o.s||24}px var(--mono),monospace;text-anchor:${o.u?"end":"middle"};fill:#14210f">${t}</text>${o.u?`<text class="lsFix" x="${x+w-8}" y="${y+h-5}" style="font:500 11.500px var(--mono),monospace;text-anchor:end;fill:#24331f">${o.u}</text>`:""}`;
 
 /* ============ Lesson: Static pressure and TESP ============
