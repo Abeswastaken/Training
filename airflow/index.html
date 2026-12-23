@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="A 3-ton system with attic ducts and four rooms: static pressure, fan curves, balancing, and what the coil does to the air.">
+<meta name="description" content="A house with a furnace, a cooling coil and ducts in the attic. Place a manometer, a flow hood and probes, and find out why a room won&#x27;t cool.">
 <title>Airflow Trainer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -288,7 +288,7 @@ details .group{gap:10px}
 .afU{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.45}.afU li{margin-bottom:5px}
 </style>
 <style>.lesW{padding-top:0!important}.lesW h2{font:700 14px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0}.lesW ol{margin:0;padding:10px 14px 10px 36px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;display:grid;gap:0 30px}.lesW li{font-size:15px;line-height:1.35;padding:6px 0;color:var(--muted)}.lesW a{color:var(--cold-t)}@media (min-width:760px){.lesW ol{grid-template-columns:1fr 1fr}}.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
-<script>window.LNAV={"parts":{"air":{"filt":[["Static pressure and TESP","/airflow/static-pressure/"]],"blow":[["Fan curves and fan laws","/airflow/fan-curves-and-fan-laws/"]],"ecoil":[["What the coil does to the air","/airflow/what-the-coil-does/"]],"trunk":[["Friction rate and duct sizing","/airflow/friction-rate-and-duct-sizing/"]],"damp":[["Balancing with a hood","/airflow/balancing-with-a-hood/"]],"flex":[["Friction rate and duct sizing","/airflow/friction-rate-and-duct-sizing/"]],"reg":[["Balancing with a hood","/airflow/balancing-with-a-hood/"]],"rgrille":[["Static pressure and TESP","/airflow/static-pressure/"]],"rduct":[["Static pressure and TESP","/airflow/static-pressure/"]],"plen":[["Static pressure and TESP","/airflow/static-pressure/"]],"ports":[["Static pressure and TESP","/airflow/static-pressure/"]],"fanchart":[["Fan curves and fan laws","/airflow/fan-curves-and-fan-laws/"]],"psychart":[["Reading a psychrometric chart","/airflow/reading-a-psych-chart/"]]}}}</script>
+<script>window.LNAV={"parts":{"air":{"filt":[["Static pressure and TESP","/airflow/static-pressure/"]],"blow":[["Fan curves and fan laws","/airflow/fan-curves-and-fan-laws/"]],"furn":[["Temperature rise","/heating/temperature-rise/"],["Static pressure and TESP","/airflow/static-pressure/"]],"ecoil":[["What the coil does to the air","/airflow/what-the-coil-does/"],["Static pressure and TESP","/airflow/static-pressure/"]],"trunk":[["Friction rate and duct sizing","/airflow/friction-rate-and-duct-sizing/"]],"damp":[["Balancing with a hood","/airflow/balancing-with-a-hood/"]],"flex":[["Friction rate and duct sizing","/airflow/friction-rate-and-duct-sizing/"]],"reg":[["Balancing with a hood","/airflow/balancing-with-a-hood/"]],"rgrille":[["Static pressure and TESP","/airflow/static-pressure/"],["Friction rate and duct sizing","/airflow/friction-rate-and-duct-sizing/"]],"rduct":[["Static pressure and TESP","/airflow/static-pressure/"]],"plen":[["Static pressure and TESP","/airflow/static-pressure/"]],"mano":[["Static pressure and TESP","/airflow/static-pressure/"]],"hood":[["Balancing with a hood","/airflow/balancing-with-a-hood/"]],"thermo":[["Reading a psychrometric chart","/airflow/reading-a-psych-chart/"],["What the coil does to the air","/airflow/what-the-coil-does/"]],"lines":[["Charging by superheat and by subcooling","/refrigeration/charging/"]],"door":[["Balancing with a hood","/airflow/balancing-with-a-hood/"]],"xfer":[["Balancing with a hood","/airflow/balancing-with-a-hood/"]],"rooms":[["Balancing with a hood","/airflow/balancing-with-a-hood/"]]}}}</script>
 </head>
 <body>
 <nav class="crumb" aria-label="Breadcrumb"><a href="/">← All trainers</a><span aria-hidden="true">/</span><span>Airflow</span></nav>
@@ -1839,8 +1839,8 @@ AFM.house={
    const Q=520*r[2]*(V.out-S.T[i])+sun*r[3]+r[4]+(S.blow?1.08*fi*(S.Treg[i]-S.T[i]):0)+1.08*inf*r[1]/AFM.Q0*(V.out-S.T[i])+(close(i)?420:70)*(hall-S.T[i]);S.T[i]+=Q*dt/3600/(3200*r[2])});
   /* moisture in the house, with the furniture and the walls soaking some of it up */
   S.W+=(sum>5&&S.blow?4.5*sum*(S.Wsup-S.W):0)*dt/3600/2500+(4.5*inf*(Wo-S.W)+V.lat/24)*dt/3600/2500;S.W=AFM.cl(S.W,.0008,.03);
-  /* things a careful tech would write down */
-  S.runT=S.blow?S.runT+dt:0;if(S.runT>40&&q>60){
+  /* things a careful tech would write down, once the airflow has settled */
+  S.runT=S.blow?S.runT+dt:0;if(S.runT>40&&q>60&&Math.abs(x-1)<.01){
    if(S.s>.55&&!said.hs){said.hs=1;ev(`External static pressure ${S.s.toFixed(2)} in. w.c. The furnace is rated for ${AFM.RATED}.`,"w","m")}if(S.s<.5)said.hs=0;
    if(S.comp&&q/3<330&&!said.lq){said.lq=1;ev(`${f0(q)} CFM is only ${f0(q/3)} CFM a ton. Cooling wants about 400.`,"w","m")}if(!S.comp||q/3>355)said.lq=0;
    const rise=S.Tsup-S.Tret;if(S.fire&&S.heatT>120&&rise>AFM.RISE[1]+1&&!said.rise){said.rise=1;ev(`Temperature rise ${f0(rise)}\u00b0F. The plate allows ${AFM.RISE[0]} to ${AFM.RISE[1]}. Too little air.`,"w","m")}if(rise<AFM.RISE[1]-3)said.rise=0}
@@ -2233,7 +2233,12 @@ const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
  live(S,F,h){const heat=S.mode==="heat",t=this.V.set+(heat?-.5:.8);S.T=S.T.map(()=>t);S.W=AFM.air.W(t,heat?.3:.48);S.hall=t;S.call=S.comp=S.fire=S.lim=false;S.ice=0;AFM.house.settle(S,F,this.V,h)},
  /* hours that have passed with the fault in place before you arrive. With nf faults it waits for the last one */
  prep(){const S=this.S,h=S.pre;if(!h||this.faults.filter(f=>this.F[f[0]]).length<(S.nf||1))return;delete S.pre;delete S.nf;this.live(S,this.F,h)},
- onFault(k,on){const S=this.S;if(on&&k==="ecmSet"&&S.motor!=="ecm")this.motor("ecm");if(on&&(k==="capWeak"||k==="wrongTap")&&S.motor!=="psc")this.motor("psc");this.prep()},
+ /* some faults only exist on one kind of blower motor: fit it, and put the old one back when the fault is cleared */
+ onFault(k,on){const S=this.S,need={ecmSet:"ecm",capWeak:"psc",wrongTap:"psc"},m=need[k],main=afMain(this);
+  if(on&&m){if(main)Object.keys(need).forEach(o=>{if(need[o]!==m&&this.F[o])setFault(this,o,false,true)});
+   if(S.motor!==m){const old=S.motor;this.motor(m);S.motor0=old;if(main&&!this.call)log(this,m==="ecm"?"This one only happens to a constant-airflow motor, so the furnace has one now.":"This one only happens to a PSC motor, so the furnace has one now.","w")}}
+  else if(!on&&m&&S.motor0&&!Object.keys(need).some(o=>o!==k&&this.F[o])){this.motor(S.motor0);S.motor0=""}
+  this.prep()},
  motor(m){this.S.motor=m;if(this===cur)renderControls()},
  /* taps on the drawing: tool:x picks a tool, jack:x picks up a hose, m: h: t: say where it goes */
  go(id){const S=this.S,[k,a]=id.split(":"),nm=(l,x)=>l.find(y=>y[0]===x)[1],P=AFM.house;

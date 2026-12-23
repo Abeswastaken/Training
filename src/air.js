@@ -66,7 +66,12 @@ const AIR={id:"air",p:"a_",name:"House air system",txvOnly:[],hidden:[],svcS:{},
  live(S,F,h){const heat=S.mode==="heat",t=this.V.set+(heat?-.5:.8);S.T=S.T.map(()=>t);S.W=AFM.air.W(t,heat?.3:.48);S.hall=t;S.call=S.comp=S.fire=S.lim=false;S.ice=0;AFM.house.settle(S,F,this.V,h)},
  /* hours that have passed with the fault in place before you arrive. With nf faults it waits for the last one */
  prep(){const S=this.S,h=S.pre;if(!h||this.faults.filter(f=>this.F[f[0]]).length<(S.nf||1))return;delete S.pre;delete S.nf;this.live(S,this.F,h)},
- onFault(k,on){const S=this.S;if(on&&k==="ecmSet"&&S.motor!=="ecm")this.motor("ecm");if(on&&(k==="capWeak"||k==="wrongTap")&&S.motor!=="psc")this.motor("psc");this.prep()},
+ /* some faults only exist on one kind of blower motor: fit it, and put the old one back when the fault is cleared */
+ onFault(k,on){const S=this.S,need={ecmSet:"ecm",capWeak:"psc",wrongTap:"psc"},m=need[k],main=afMain(this);
+  if(on&&m){if(main)Object.keys(need).forEach(o=>{if(need[o]!==m&&this.F[o])setFault(this,o,false,true)});
+   if(S.motor!==m){const old=S.motor;this.motor(m);S.motor0=old;if(main&&!this.call)log(this,m==="ecm"?"This one only happens to a constant-airflow motor, so the furnace has one now.":"This one only happens to a PSC motor, so the furnace has one now.","w")}}
+  else if(!on&&m&&S.motor0&&!Object.keys(need).some(o=>o!==k&&this.F[o])){this.motor(S.motor0);S.motor0=""}
+  this.prep()},
  motor(m){this.S.motor=m;if(this===cur)renderControls()},
  /* taps on the drawing: tool:x picks a tool, jack:x picks up a hose, m: h: t: say where it goes */
  go(id){const S=this.S,[k,a]=id.split(":"),nm=(l,x)=>l.find(y=>y[0]===x)[1],P=AFM.house;

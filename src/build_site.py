@@ -82,7 +82,7 @@ assert 'claude.ai' not in h
 EXTRA={'refrigeration':['Gauges, PT charts and six refrigerants','Service calls and hidden faults'],
  'heating':['Cutaways to tap, board flash codes, draft, flame signal, temperature rise','Oil: smoke, CO₂, draft and pump pressure','50 service calls that need proof, plus hidden faults'],
  'boiler-trainer':['<b>Tabs:</b> Hot water, Steam, Reducing station, Trap station','A two-story house with a cut-open boiler you can run','48 service calls: take readings, test, then name the fault','Explosions, dry firing and water hammer in slow motion'],
- 'airflow':['Static pressure, fan curves and balancing','Psychrometrics: what the coil does to the air'],
+ 'airflow':['Manometer, flow hood and thermo-hygrometers you place yourself','Test sheet: static budget, blower curve and psychrometric chart, filled in as you measure','16 service calls that need proof, plus hidden faults','PSC or constant-airflow ECM blower, iced coil, tripped limit'],
  'combustion':['Manometer and stopwatch on the gas piping, natural gas or propane','Furnace and water heater on one chimney: analyzer, draft, smoke test and worst-case CAZ test','23 service calls that need proof, plus hidden faults'],
  'chiller':['Approaches, lift and surge','Tower water treatment and safeties'],
  'hx':['Live temperature graph along the exchanger','Approach, LMTD, effectiveness and the temperature cross','Steam converter, DHW tank coil, coaxial and finned coils','Furnace: primary and condensing secondary, flue gas dew point and condensate','Faults: scale, air binding, gasket leaks, frost, stuck wheel'],

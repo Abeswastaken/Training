@@ -146,8 +146,8 @@ AFM.house={
    const Q=520*r[2]*(V.out-S.T[i])+sun*r[3]+r[4]+(S.blow?1.08*fi*(S.Treg[i]-S.T[i]):0)+1.08*inf*r[1]/AFM.Q0*(V.out-S.T[i])+(close(i)?420:70)*(hall-S.T[i]);S.T[i]+=Q*dt/3600/(3200*r[2])});
   /* moisture in the house, with the furniture and the walls soaking some of it up */
   S.W+=(sum>5&&S.blow?4.5*sum*(S.Wsup-S.W):0)*dt/3600/2500+(4.5*inf*(Wo-S.W)+V.lat/24)*dt/3600/2500;S.W=AFM.cl(S.W,.0008,.03);
-  /* things a careful tech would write down */
-  S.runT=S.blow?S.runT+dt:0;if(S.runT>40&&q>60){
+  /* things a careful tech would write down, once the airflow has settled */
+  S.runT=S.blow?S.runT+dt:0;if(S.runT>40&&q>60&&Math.abs(x-1)<.01){
    if(S.s>.55&&!said.hs){said.hs=1;ev(`External static pressure ${S.s.toFixed(2)} in. w.c. The furnace is rated for ${AFM.RATED}.`,"w","m")}if(S.s<.5)said.hs=0;
    if(S.comp&&q/3<330&&!said.lq){said.lq=1;ev(`${f0(q)} CFM is only ${f0(q/3)} CFM a ton. Cooling wants about 400.`,"w","m")}if(!S.comp||q/3>355)said.lq=0;
    const rise=S.Tsup-S.Tret;if(S.fire&&S.heatT>120&&rise>AFM.RISE[1]+1&&!said.rise){said.rise=1;ev(`Temperature rise ${f0(rise)}\u00b0F. The plate allows ${AFM.RISE[0]} to ${AFM.RISE[1]}. Too little air.`,"w","m")}if(rise<AFM.RISE[1]-3)said.rise=0}
