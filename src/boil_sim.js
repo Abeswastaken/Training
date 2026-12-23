@@ -102,7 +102,7 @@ BLM.hw={
   /* water: swelling, leaks, the fill valve, the purge hose */
   S.Tsys=c.tsys(S);S.vw+=c.VS*(c.ex(S.Tsys)-c.ex(S.last));S.last=S.Tsys;let p=c.pres(S,F,V);
   if(F.leak)S.vw-=.012*dt*cl(p/6,.3,1);if(F.weep){S.vw-=2e-5*dt;S.lost+=2e-5*dt}/* about a drip a second */
-  const ok=S.fillOpen&&!F.fillFail,want=c.set(F,V);let add=0;if(ok){if(p<want-.02)add=.05*cl((want-p)/1.5,0,1);if(F.fillStuck)add+=.002;if(S.ff)add+=.12*Math.sqrt(Math.max(0,c.CITY-p)/48)}
+  const ok=S.fillOpen&&!F.fillFail,want=c.set(F,V);let add=0;if(ok){if(p<want-.02)add=.05*cl((want-p)/1.5,0,1);if(F.fillStuck)add+=.002*Math.sqrt(Math.max(0,c.CITY-p)/48);if(S.ff)add+=.12*Math.sqrt(Math.max(0,c.CITY-p)/48)}
   if(add>0&&S.Tm>600&&S.L<.6){ev("boom","flash");return}
   S.add=add;S.vw+=add*dt;if(add>.03&&S.Tb>150&&S.ff){S.cold+=dt;if(S.cold>20&&!said.cold){said.cold=1;ev("Cold city water is going into a hot boiler. Cast iron can crack from that: shut the burner off and let it cool first.","w",1)}}else if(S.Tb<130)S.cold=said.cold=0;
   S.out=S.purge?.025*Math.sqrt(p)*(z[S.purge-1].zv>.5?1:0):0;S.vw-=S.out*dt;
@@ -214,7 +214,7 @@ BLM.steam={
   if(F.returnLeak){const to=S.hart?c.HART:0;S.drain=S.w/c.VB>to;if(S.drain){S.w-=.008*dt;S.sol-=.008*dt*c.tds(S)}}else S.drain=false;
   /* two-pipe: the return has only its own height to push against the boiler's pressure, 30 inches for each psi */
   S.stk=two?30*S.P:30*(.05+Math.min(.15,m*6.5));const want=two&&S.stk>c.B?Math.min(4,(S.stk-c.B)/9):0;if(Math.abs(want-S.dr)>.001){const d=cl(want-S.dr,-.05*dt,.05*dt);S.dr+=d;S.w-=d}
-  if(S.dr>.6&&!said.dr){said.dr=1;ev(`${S.P.toFixed(1)} psi holds the water back: it stands ${Math.round(S.stk)} inches up and floods the dry return.`,"w",1)}if(S.dr<.1)said.dr=0;
+  if(S.dr>.6&&!said.dr){said.dr=1;ev(S.stk>70?`${S.P.toFixed(1)} psi holds the water back. It can't get into the boiler any more and floods the dry return.`:`${S.P.toFixed(1)} psi holds the water back: it stands ${Math.round(S.stk)} inches up and floods the dry return.`,"w",1)}if(S.dr<.1)said.dr=0;
   /* feeder: its float asks for water */
   let add=0;if(S.feedValve&&!F.feedFail&&(S.L<c.FEED||S.feedOn&&S.L<c.FEED+.03)&&!F.lwco1Fail)add+=.04;S.feedOn=add>0;if(S.feedValve&&F.feedStuck&&S.L<1.04)add+=.005;if(S.hand>0){S.hand=Math.max(0,S.hand-dt);add+=.06}
   if(add>0&&S.Tm>600&&S.dry){ev("boom","flash");return}

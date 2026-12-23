@@ -107,7 +107,7 @@ STM.trap={
    if(S.fl>.03&&S.Tw<32){S.ice+=K*S.fl*(32-OA)*h/3600/144/Math.max(.5,mw);S.Tw=32}else if(S.ice>0)S.ice=Math.max(0,S.ice-h/400);if(S.fl<=.03&&S.Tw<60)S.Tw=60;
    const hot=OA+M.EPS*(Ts-OA)*(1-a),wet=OA+M.EPS*(S.Tw-OA);S.top=S.vp<.01&&S.P<.1?OA+(hot-OA)*.3:hot;S.low=S.fl>.03?wet:S.top;lag("lat",S.top*(1-S.fl)+wet*S.fl,12);
    if(S.fan&&S.on&&S.low<M.FZ&&!F.fz){S.fzT+=h;if(S.fzT>25){S.fan=false;S.fzT=0;S.trip++;ev(`The freezestat tripped: the air behind the bottom of the coil was ${Math.round(S.low)}\u00b0F. The fan stops and the outdoor air damper closes.`,"b")}}else S.fzT=0;
-   if(S.fl>.2&&S.Tw<150&&Wv>40&&S.on&&S.fan){S.hT=(S.hT||0)+h;if(S.hT>7){S.hT=0;S.ham=.8;S.hamN++;if(S.hamN===1||S.hamN%12===0)ev("The coil knocks. Steam bubbles collapse in the cold water that stands in its tubes.","w")}}
+   if(S.fl>.2&&S.Tw<150&&Wv>40&&S.on&&S.fan){S.hT=(S.hT||0)+h;if(S.hT>7){S.hT=0;S.ham=.8;S.hamN++;if(S.hamN===1||S.hamN===12||S.hamN%120===0)ev("The coil knocks. Steam bubbles collapse in the cold water that stands in its tubes.","w")}}
    if(S.ice>.12&&!S.dead){ev("boom","freeze");S.dead=S.dead||"freeze";return}
   }else{
    const mv=V.mv/100,cap=12000*Math.pow(mv,1.4),Ts=BLM.tsat(Math.max(0,S.P)),cold=cl((Ts-S.Tm)/40,0,1);S.Ts=Ts;
@@ -116,7 +116,7 @@ STM.trap={
    S.W=Math.min(cap,D);S.vel=S.W/3600*26.8*Math.pow(A/(S.P+A),.94)/M.AREA;S.Tm=Math.min(Math.max(Ts,S.Tm),S.Tm+warm*900*h/3600/M.IRON);if(cap<1&&S.P<1)S.Tm=Math.max(70,S.Tm-.03*h);
    S.Wc=make=warm+run;S.Tw+=(make*(Ts-S.Tw))*h/3600/Math.max(.6,S.wt);S.Tw=Math.min(S.Tw,Ts);if(make<1)S.Tw=Math.max(75,S.Tw-.04*h);
    /* water on the bottom of the main and steam rushing over it: it piles up into a slug */
-   if(S.wm>1.5&&S.vel>30){S.hT=(S.hT||0)+h;if(S.hT>3.5){S.hT=0;S.ham=.8;S.hamN++;S.hurt+=cl(S.vel/80,.4,1)*cl(S.wm/6,.3,1);if(S.hamN===1||S.hamN%8===0)ev("Bang! Steam picks up the water on the bottom of the main and throws it at the elbow.","w");if(S.hurt>60&&!S.dead){ev("boom","hammer");S.dead=S.dead||"hammer";return}}}else S.hurt=Math.max(0,S.hurt-h/60);
+   if(S.wm>1.5&&S.vel>30){S.hT=(S.hT||0)+h;if(S.hT>3.5){S.hT=0;S.ham=.8;S.hamN++;S.hurt+=cl(S.vel/80,.4,1)*cl(S.wm/6,.3,1);if(S.hamN===1||S.hamN===8||S.hamN%40===0)ev("Bang! Steam picks up the water on the bottom of the main and throws it at the elbow.","w");if(S.hurt>60&&!S.dead){ev("boom","hammer");S.dead=S.dead||"hammer";return}}}else S.hurt=Math.max(0,S.hurt-h/60);
   }
   if(S.ham>0)S.ham-=h;
   /* the return */
