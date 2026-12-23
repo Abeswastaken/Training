@@ -2652,7 +2652,7 @@ function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;let 
   if(tells&&sim.call&&!sim.call.done)sim.call.did[id]=1;log(sim,`${k[1]}: ${r}`);syncFaults();const b=document.querySelector(`[data-chk="${id}"]`);if(b)b.focus({preventScroll:true})}
 /* the switches as buttons and pick lists. Those with g:"heading" are sorted under small headings */
 function fwSwitches(list,sm){const g=[];list.forEach(([w,i])=>{let e=g.find(x=>x[0]===(w.g||""));if(!e)g.push(e=[w.g||"",[]]);
-  e[1].push(w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${w.opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn${sm?" sm":""}" data-sw="${i}"></button>`)});
+  e[1].push(w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${(typeof w.opts==="function"?w.opts():w.opts).map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn${sm?" sm":""}" data-sw="${i}"></button>`)});
   return g.map(([n,b])=>`${n?`<h4 class="swG">${n}</h4>`:""}<div class="btns${sm?" chkB":""}">${b.join("")}</div>`).join("")}
 /* switches and buttons marked q sit in the ticket too, so nobody has to leave the call to work the equipment */
 function fwQuick(sim){const s=sim.switches.map((w,i)=>[w,i]).filter(([w])=>w.q);if(!s.length)return "";const acts=sim.actions.filter(a=>a.q);
@@ -2683,7 +2683,7 @@ function outside(sim,s){const V=sim.V;if(s.bad)return s.bad(V);return s.n?V[s.k]
 function renderControls(){const sim=cur;
   const main=sim.sliders.filter(s=>!s.more),more=sim.sliders.filter(s=>s.more);
   $("p-controls").innerHTML=`
-   <div class="group"><h3>Switches</h3><div id="switches">${fwSwitches(sim.switches.map((w,i)=>[w,i]))}</div>
+   <div class="group"><h3>Switches</h3><div id="switches">${fwSwitches(sim.switches.map((w,i)=>[w,i]),sim.switches.length>9)}</div>
    <div class="btns" id="actions">${sim.actions.map(a=>`<button class="btn ${a.cls||""}" data-act="${a.id}" hidden>${a.l}</button>`).join("")}</div><div id="actRes" class="actRes" role="status" aria-live="polite" hidden></div></div>
    <div class="group"><h3>Settings</h3><p>Sliders go well past normal so you can see what a wrong setting or wrong charge does. They turn red outside the normal range.</p>${main.map(s=>sliderRow(sim,s)).join("")}<div class="btns"><button class="btn" id="normal">Back to normal settings</button></div></div>
    <details id="more"><summary>More settings</summary><div class="group">${more.map(s=>sliderRow(sim,s)).join("")}</div></details>`;
@@ -3065,18 +3065,34 @@ const COMPLAINTS={
   gasStuck:["Customer: \"Steam is roaring out of the pipe by the boiler, and I've turned both thermostats all the way down!\"",{v:{t1:55,t2:55},fx:{s:{Tb:272,flame:true,mrTrip:true,lost:.6,rooms:[67,67]}},cmp:{v:{t1:55,t2:55},t:900,note:"With both thermostats turned down."}},
    "No thermostat calls, there are 0 V on the gas valve, and the burners burn anyway. Shut the gas off by hand first, then talk. Until you do, the relief valve is the only thing that protects the house."]},
  steam:{
-  feedStuck:["Customer: \"The radiators spit water and the pipes bang. The water glass is almost full.\""],
-  returnLeak:["Customer: \"There's water on the basement floor and the auto feeder runs a lot.\""],
-  pigtail:["Customer: \"The steam gauge never moves off zero, but the burner runs long and the pipes knock.\""],
-  ptStuck:["Customer: \"The boiler never cycles off on pressure. Only the high limit stops it.\""],
-  mainVent:["Customer: \"Steam takes forever to reach the radiators and the boiler short-cycles.\"",{s:{two:false}}],
-  radVent:["Customer: \"The radiators are only hot at the inlet end, and they never hiss anymore.\"",{s:{two:false}}],
-  gasStuck:["Customer: \"The boiler won't stop firing and the gauge is climbing fast.\""],
-  flameRod:["Customer: \"The burner lights, drops out and relights over and over.\""],
-  dirtyWater:["Customer: \"The water in the sight glass is rusty brown and bounces a couple of inches when it fires. The radiators hiss and spit water.\""],
-  trapOpen:["Customer: \"The return pipes bang, and the vent on the return pipe spits steam.\"",{s:{two:true}}],
-  trapShut:["Customer: \"One radiator is cold at the bottom and hot only at the top.\"",{s:{two:true}}],
-  ftFail:["Customer: \"Banging in the main, and steam takes a long time to get to the far rooms.\"",{s:{two:true}}]}
+  mainVent:["Customer: \"It takes more than an hour until the radiators get warm. The burner keeps going off and on the whole time.\"",{s:{two:false,cool:110},fx:{s:{rooms:[62.5,62]}}},
+   "The burner goes off at 1.5 psi while the radiators are still cold. The pressuretrol does its job: the steam has nowhere to go, because the air can't leave the main. Unscrew the big vent. Nothing passes through it, and with it off the air rushes out of the pipe. Replace it."],
+  radVent:["Customer: \"The radiators are hot next to the pipe and cold at the other end. Both floors are like that.\"",{s:{two:false},fx:{s:{rooms:[62.5,62]}}},
+   "Steam is at the end of the main within minutes, so the big vent works. Each radiator is warm at the pipe and cold at the far end, and its vent never hisses: the air can't get out. Unscrew the vent. Nothing passes through it, and with it off the radiator fills."],
+  trapOpen:["Customer: \"Upstairs won't get warm. And something in the basement bangs every couple of minutes.\"",{fx:{s:{rooms:[66.5,60]}}},
+   "The downstairs radiator is hot to the end, and the pipe after its trap is as hot as the pipe before it. Live steam blows through. It puts the return under pressure, and then the air upstairs can't get out. So the cold radiator has a good trap, and the hot one has the bad trap. Replace its bellows and its seat."],
+  trapShut:["Customer: \"The radiator upstairs is warm at one end and cold everywhere else. Downstairs is fine.\"",{fx:{s:{rooms:[66.5,58.5]}}},
+   "Downstairs heats normally, so there is steam in the main and the return vent works. Upstairs, steam reaches only the first few sections. Loosen the union before its trap: air whistles out, water follows, and the radiator heats all the way across. The trap never opened."],
+  ftFail:["Customer: \"Upstairs gets warm long after downstairs does. And something hammers at the far end of the basement.\"",{fx:{s:{rooms:[66.5,63.5],endw:.1}}},
+   "It bangs at the far end, again and again, as long as there is steam. So water lies there. The main falls evenly, so it isn't a sag. The pipe under the end-of-main trap is dry and cold: neither the water nor the air gets through. Replace its float valve and its thermostatic element."],
+  sag:["Customer: \"Bang, bang, bang, every time the heat comes on. After a minute or so it's quiet.\"",{s:{cool:150},fx:{s:{pool:.22}}},
+   "It bangs only when the first steam comes through, and always at the same place. Water from the last cycle lies there. A trap that doesn't drain would bang through the whole cycle. The level shows a belly in the main: a hanger has let go. Lift the pipe so it falls evenly again."],
+  bare:["Customer: \"The gas bill is way up this winter. At least the basement is nice and warm.\"",{v:{out:10},cmp:{v:{out:10},t:1200,note:"The readings are close. The difference shows on the gas bill and in the basement."}},
+   "Vents, traps and controls all work. The main is bare iron at 212°F, and every foot of it heats the basement: over five times the loss of insulated pipe. The steam gets wetter on the way, and the main is cold again soon after the burner stops. Insulate it. Leave any old covering that is still there alone, because in an older house it can be asbestos."],
+  pigtail:["Customer: \"Ever since it got really cold, the pipes near the floor bang at night. It sounds like it never takes a break.\"",{v:{out:-5,t1:72},fx:{s:{rooms:[68,67.5],full:1.1}},cmp:{v:{out:-5,t1:72},t:2400}},
+   "The gauge shows zero, but water stands more than 40 inches up in the return, and it takes over a psi to hold it there. A second gauge on another tapping shows the real pressure. The pigtail is plugged with rust. So the pressuretrol and the high limit feel nothing either, and only the safety valve is left. Clean it before you run the boiler again."],
+  ptStuck:["Customer: \"No heat again this morning. Yesterday I pushed a red button down there and it ran for a while.\"",{v:{out:0,t1:72},s:{hlTrip:true},fx:{s:{rooms:[63,62.5],full:1.4}},cmp:{v:{out:0,t1:72},t:1500}},
+   "The high limit is the backup. It trips only when the pressuretrol lets the pressure climb. Reset it, and watch: the gauge passes 1.5 psi and the burner keeps going. There are 0 V across the pressuretrol's contacts, so they are still closed. Replace the pressuretrol. Don't just press the button again."],
+  feedStuck:["Customer: \"Water spits out of the radiators and everything bangs. It started a few days ago.\"",{s:{two:false,cool:120},fx:{s:{lvl:.84}}},
+   "The glass is nearly full. With the burner off it still climbs, and it stops when you shut the valve before the feeder: city water leaks through the feeder's seat. The boiler overfills, and the steam carries water into the main. Repair the feeder, then drain the boiler down to the mark."],
+  returnLeak:["Customer: \"The water bill is way up, and the basement smells damp.\"",{fx:{s:{lvl:.52}}},
+   "The feeder adds water every couple of minutes. In a tight system the same water goes around for months, so it is getting out somewhere. Follow the wet return: the floor over it is wet, because the pipe has rusted through from the outside. Replace it. All that fresh water also brings minerals and oxygen that eat the boiler."],
+  dirtyWater:["Customer: \"The pipes knock while it's heating, all over the basement. We've never had to do anything to that boiler.\"",{},
+   "The line in the glass jumps while it steams, and the water is brown. A sample shows 1,600 ppm. Over 1,000 the water foams, and the steam throws it into the main. One blowdown takes out only part of the dirt. Drain the boiler, rinse it until the water runs clear, and fill it fresh."],
+  flameRod:["Customer: \"The house is freezing. The boiler clicks, I see a small flame, and then it goes out again.\"",{s:{cool:85},cmp:{s:{cool:85}},fx:{s:{rooms:[58,57.5]}}},
+   "Every switch in the burner circuit is closed, the damper opens and the pilot lights. After 15 seconds the gas goes off again: the control reads 0.4 microamp and wants 1.0. Clean the sensor and check its ground before you blame the control."],
+  gasStuck:["Customer: \"Steam is roaring out of a pipe next to the boiler! I turned the thermostat all the way down and it won't stop!\"",{v:{t1:55},fx:{s:{full:14.6,flame:true,hlTrip:true,rooms:[71,70.5]}},cmp:{v:{t1:55},t:900,note:"With the thermostat turned down."}},
+   "The thermostat doesn't call, there are 0 V on the gas valve, and the burners burn anyway. Shut the gas off by hand first, then look for the cause. Until you do, the safety valve is the only thing that protects the house."]}
 };
 function svcPool(sim){return sim.faults.filter(f=>!(sim.hidden||[]).includes(f[0]))}
 function svcOpts(sim){return svcPool(sim).filter(f=>!(sim.na&&sim.na(f[0])))}

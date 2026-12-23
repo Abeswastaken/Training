@@ -30,7 +30,7 @@ BLM.fire=(S,F,dt,want,ev)=>{const off=()=>{S.spark=S.pilot=S.main=false;S.uA=0};
  else if(S.st==="off"){S.st="damper";S.tT=0}
  S.dmp=BLM.cl(S.dmp+(want||S.flame?dt:-dt)/12,0,1);
  if(S.st==="damper"&&S.dmp>=.99){S.st="pilot";S.tT=0;if(!S.said.lit1)ev("Vent damper open. Spark and pilot gas on.","",0)}
- if(S.st==="pilot"){S.tT+=dt;S.spark=true;if(S.tT>=3)S.pilot=S.cock;S.uA=S.pilot?Math.min(F.flameRod?BLM.uaBad:BLM.uaGood,S.uA+dt*1.6):0;
+ if(S.st==="pilot"){S.tT+=dt;S.spark=true;if(S.tT>=3)S.pilot=S.cock;S.uA=S.pilot?Math.min(F.flameRod?BLM.uaBad:BLM.uaGood,S.uA+dt*1.6):0;if(S.pilot){S.uaL=S.uA;S.uaT=S.t}
   if(S.uA>=1&&S.tT>=5){S.st="main";S.spark=false;S.main=true;if(!S.said.lit1&&!S.flame){S.said.lit1=1;ev("Pilot flame proven. Main gas valve open, burners lit.","",0)}}
   else if(S.tT>=15){S.st="wait";S.waitT=300;off();ev(S.cock?"The pilot lit, but the control never proved it. After 15 s it shut the gas and waits 5 minutes before the next try.":"15 seconds of spark and no pilot: the gas is shut off. The control waits 5 minutes before the next try.","w",0)}}
  else if(S.st==="wait"){S.waitT-=dt;if(S.waitT<=0){S.st="pilot";S.tT=0}}
@@ -216,7 +216,7 @@ BLM.steam={
   S.stk=two?30*S.P:30*(.05+Math.min(.15,m*6.5));const want=two&&S.stk>c.B?Math.min(4,(S.stk-c.B)/9):0;if(Math.abs(want-S.dr)>.001){const d=cl(want-S.dr,-.05*dt,.05*dt);S.dr+=d;S.w-=d}
   if(S.dr>.6&&!said.dr){said.dr=1;ev(`${S.P.toFixed(1)} psi holds the water back: it stands ${Math.round(S.stk)} inches up and floods the dry return.`,"w",1)}if(S.dr<.1)said.dr=0;
   /* feeder: its float asks for water */
-  let add=0;if(S.feedValve&&!F.feedFail&&(S.L<c.FEED||S.feedOn&&S.L<c.FEED+.03)&&!F.lwco1Fail)add+=.04;S.feedOn=add>0;if(S.feedValve&&F.feedStuck)add+=.01;if(S.hand>0){S.hand=Math.max(0,S.hand-dt);add+=.06}
+  let add=0;if(S.feedValve&&!F.feedFail&&(S.L<c.FEED||S.feedOn&&S.L<c.FEED+.03)&&!F.lwco1Fail)add+=.04;S.feedOn=add>0;if(S.feedValve&&F.feedStuck&&S.L<1.04)add+=.005;if(S.hand>0){S.hand=Math.max(0,S.hand-dt);add+=.06}
   if(add>0&&S.Tm>600&&S.dry){ev("boom","flash");return}
   if(add>0&&!S.feeding&&!(S.t-said.feedT<90)){said.feedT=S.t;ev("The feeder adds water.","",1)}S.feeding=add>0;S.add=add;S.w+=add*dt;S.sol+=add*dt*150;if(add>0&&S.Tw>120)S.Tw-=add*dt*8.33*(S.Tw-55)/C;
   /* dirt: steam leaves it behind, every gallon of make-up brings more */
@@ -230,7 +230,7 @@ BLM.steam={
   if(F.sag&&S.pool>.05&&S.fm>.74&&S.vent&&push){S.pool=0;bang("sag",45,["Bang! Bang! The main hammers as the steam comes through.","Water was lying in the sag. The steam picks it up and throws it down the pipe."])}
   if(S.endw>.12&&S.fm>.6&&push&&S.ham<=0&&S.t-(said.endT||-99)>70){said.endT=S.t;bang("end",14,["Banging at the far end of the main.","The trap there doesn't open, so the water has nowhere to go."])}
   if(S.trapB&&S.ham<=0&&S.t-(said.retT||-99)>80){said.retT=S.t;bang("ret",10,["Banging in the return pipe.","Steam in the return meets cooler water and collapses."])}
-  if((S.flood||S.dr>.6)&&push&&S.ham<=0&&S.t-(said.flT||-99)>50){said.flT=S.t;bang(S.flood?"main":"ret",12,[S.flood?"The main hammers.":"The flooded return hammers."])}
+  const wetM=S.flood||S.surge&&S.fm>.3;if((wetM||S.dr>.6)&&push&&S.ham<=0&&S.t-(said.flT||-99)>(S.flood||!S.surge?50:110)){said.flT=S.t;bang(wetM?"main":"ret",12,[wetM?"The main hammers.":"The flooded return hammers.",S.surge&&!S.flood?"The foaming water throws water up into it.":""])}
   if(F.trapShut&&two)R[1].wat=cl(R[1].wat+(k*nR[1]>0?dt/500:-dt/4000),0,.6);else R[1].wat=Math.max(0,R[1].wat-dt/60);
   if(S.tcT>0)S.tcT=Math.max(0,S.tcT-dt)},
  /* one line: what is going on and why */

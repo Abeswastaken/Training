@@ -23,6 +23,8 @@ const blEv=sim=>(t,a,c)=>{if(t==="boom"){if(!sim.S.dead)explode(sim,a);return}if
 const blSeen=sim=>{const m=sim.mystery;if(!m)return sim.F;const F=Object.assign({},sim.F),did=sim.call&&sim.call.did||{};if(!((sim.prove||{})[m[0]]||[]).some(k=>did[k]))F[m[0]]=false;return F};
 const blNames={g:"Piping and names",l:S=>`Names: ${S.labels===false?"off":"on"}`,on:S=>S.labels!==false,act(sim){sim.S.labels=sim.S.labels===false}};
 const blMain=sim=>Object.prototype.hasOwnProperty.call(sim,"faults");
+/* the pilot burns for a few seconds only when it isn't proven, so the meter stays on through the try */
+const blUa=S=>S.pilot?`${S.uA.toFixed(1)} \u00b5A with the pilot lit. The control needs at least 1.0.`:S.uaT!=null&&S.t-S.uaT<900?`Left on through the last try, it read ${S.uaL.toFixed(1)} \u00b5A while the pilot burned. The control needs at least 1.0.`:["Nothing to read yet: the pilot isn't lit. Leave the meter on until it tries again.",0];
 const blP=v=>`${v<-.05?"−":""}${Math.abs(v).toFixed(1)} psi`,blD=v=>`${v>=.05?"+":v<=-.05?"−":""}${Math.abs(v).toFixed(1)}`;
 
 /* ---------------- hot water ---------------- */
@@ -84,7 +86,7 @@ const HYD={legend:[["#d4281a","Hot supply"],["#8d7fcb","Cooler return"],["#2f86e
   ["zvu","Meter on the upstairs zone valve's motor",(S,F)=>S.z[1].call&&S.svc?F.zvShut?"24 V across the motor, and the lever still stands at closed. The motor is dead.":"24 V across the motor, and the valve is open.":["No voltage: its thermostat isn't calling, so it should be shut.",0]],
   ["zvd","Meter on the downstairs zone valve's motor",(S,F)=>S.z[0].call&&S.svc?["24 V, and it is open. With a call, that is right.",0]:F.zvOpen?"No voltage, and its lever still stands at open. The spring can't bring it back.":"No voltage, and the lever stands at closed."],
   ["es","Meter across the upstairs end switch",(S,F)=>!(S.z[1].call&&S.svc)?["24 V across it: open. With its valve shut, that is right.",0]:S.z[1].zv<.97?["24 V across it: open. Its valve isn't fully open"+(F.zvShut?", and it isn't moving.":" yet."),0]:F.endSw?"24 V across its two wires with the valve all the way open. The contacts never closed.":"0 V across it with the valve open: closed, as it should be."],
-  ["ua","Microamp meter in the pilot sensor's wire",(S,F)=>S.pilot?`${F.flameRod?"0.4":"3.2"} µA with the pilot lit. The control needs at least 1.0.`:["Nothing to read: the pilot isn't lit.",0]],
+  ["ua","Microamp meter in the pilot sensor's wire",S=>blUa(S)],
   ["gv","Meter on the gas valve's coil",(S)=>S.runaway?"0 V, and the burners are burning. The valve is stuck open.":S.main?"24 V, and the burners are lit.":"0 V, and no flame."],
   ["str","Look at the fill valve's strainer",(S,F)=>F.fillFail?"Packed with rust. City pressure on one side, nothing on the other.":"Clean."],
   ["floor","Walk along the pipes with a flashlight",(S,F)=>F.leak?`${S.p>.3?"Water runs":"It was running"} from a joint in the return, straight into the floor drain.`:"Dry everywhere."],
@@ -180,7 +182,7 @@ SRC.sgs=["Pressure gauges and siphons (boiler operator guide)","https://open-exa
 SRC.stc=["Water column, gauge glass and try cocks (boiler operator guide)","https://open-exam-prep.com/study-guides/ar-boiler-operator/fittings-and-trim/water-column-gauge-glass"];
 
 const stPct=v=>`${Math.round(v*100)}%`,stUp=L=>L<=.25?"empty":L>=.85?"full":`${Math.round((L-.25)/.6*100)}%`,stTm=s=>s<90?`${Math.round(s)} s`:`${Math.round(s/60)} min`;
-const STEAM={legend:[["#e2503f","Steam"],["#aebabf","Air"],["#3f8fe0","Water"],["#e08a4a","Flue gas",1]],id:"steam",p:"s_",name:"Steam",tip:"Tap any part to see what it does. Tap an orange clip to move the thermometer there; the cut-open trap at the bottom right follows it.",svg:"",txvOnly:[],
+const STEAM={legend:[["#e2503f","Steam"],["#aebabf","Air"],["#3f8fe0","Water"],["#e08a4a","Flue gas",1]],id:"steam",p:"s_",name:"Steam",tip:"Tap any part to see what it does. Tap an orange clip to move the thermometer there; the cut-open trap or vent at the bottom right follows it.",svg:"",txvOnly:[],
  lamps:[["call","Thermostat calls","g"],["fire","Burners lit","g"],["pt","Pressuretrol open","a"],["feed","Feeder adds water","a"],["hl","High limit tripped","r"],["lw","Float cutoff open","r"],["l2","2nd cutoff tripped","r"],["sv","Safety valve open","r"]],
  sliders:[
   {k:"t1",l:"Thermostat (downstairs)",u:"\u00b0F",min:50,max:85,step:1,v:68,n:[60,75]},
@@ -205,7 +207,7 @@ const STEAM={legend:[["#e2503f","Steam"],["#aebabf","Air"],["#3f8fe0","Water"],[
  noChk(id){return this.S.two?id==="rvt":["trd","tru","crd","cru","ft","mir"].includes(id)},
  spots(){return this.S.two?BLM.steam.TEMPS.two:BLM.steam.TEMPS.one},
  go(id){const S=this.S,x=id.split(":")[1],q=this.spots().find(t=>t[0]===x);if(!q)return;S.th=x;S.thT=S.t;log(this,`Thermometer on the ${q[1]}.`);syncSwitches()},
- pipe(two){const S=this.S;if(this.call&&!this.call.done){log(this,"Finish the service call before you change the piping.","w");return}S.two=two;S.dr=0;if(!this.spots().some(t=>t[0]===S.th))S.th="r1i";if(this===cur){renderControls();syncFaults()}log(this,two?"Two-pipe: steam comes in one pipe, and air and water leave through a trap into the dry return.":"One-pipe: steam and water share the pipe. Every radiator and the end of the main has an air vent, and there are no traps.")},
+ pipe(two){const S=this.S;if(this.call&&!this.call.done){log(this,"Finish the service call before you change the piping.","w");if(this===cur)renderControls();return}S.two=two;S.dr=0;if(!this.spots().some(t=>t[0]===S.th))S.th="r1i";if(this===cur){renderControls();syncFaults()}log(this,two?"Two-pipe: steam comes in one pipe, and air and water leave through a trap into the dry return.":"One-pipe: steam and water share the pipe. Every radiator and the end of the main has an air vent, and there are no traps.")},
  switches:[
   {g:"Your instruments",q:1,label:"Thermometer",opts:()=>STEAM.spots(),get:S=>S.th,set(sim,v){sim.go("th:"+v)}},
   {g:"Electric and gas",q:1,l:S=>`Service switch: ${S.svc?"on":"off"}`,on:S=>S.svc,act(sim){const S=sim.S;S.svc=!S.svc;S.svT=S.t;log(sim,`Service switch ${S.svc?"on":"off"}.`)}},
@@ -229,6 +231,7 @@ const STEAM={legend:[["#e2503f","Steam"],["#aebabf","Air"],["#3f8fe0","Water"],[
  status(S){if(!this.mystery)return BLM.steam.say(S,this.F,this.V);
   const x=[S.hlTrip?"The high limit has tripped":"",S.low1?"The float cutoff is open":"",S.lw2Trip?"The second low water cutoff has tripped":"",S.relief?"Steam roars out of the safety valve's pipe":"",S.ham>0?"Bang! Bang!":""].filter(Boolean);
   return `${S.svc?S.call?"The thermostat calls":"The thermostat doesn't call":"The service switch is off"}. ${S.flame?S.boil?"The burner is on and the boiler makes steam.":"The burner is on.":S.spark?"The spark ticks at the pilot.":"The burner is off."}${x.length?" "+x.map(t=>/[!.]$/.test(t)?t:t+".").join(" "):""}`},
+ svcS:{two:true,cnt:false,hart:true},
  cmp:{t:1200,keep:["two","cnt","hart"],pick:S=>S.t<600?0:S.call?1:.4},
  checks:[
   ["trd","Thermometer before and after the downstairs trap, with its radiator hot to the end",()=>"",2],["tru","Thermometer before and after the upstairs trap, after 20 minutes of steam",()=>"",2],["fill","Thermometer at the end of the main: time the steam from the first boil",()=>"",2],["pt","Watch what the burner does at the pressuretrol's cut-out",()=>"",2],["hold","Burner off, water back: watch the glass a minute with the feeder's valve open, a minute with it shut",()=>"",2],["bdn","Blow down the float cutoff while the burner fires",()=>"",2],["off","Service switch off: does the burner stop?",()=>"",2],
@@ -246,19 +249,19 @@ const STEAM={legend:[["#e2503f","Steam"],["#aebabf","Air"],["#3f8fe0","Water"],[
   ["mp","Meter across the pressuretrol's contacts",(S,F,V)=>{const co=V.cutin+V.diff,p=S.pF.toFixed(1);return !S.call?["The thermostat isn't calling, so there is nothing to read.",0]:F.ptStuck?S.pF>co?`0 V across them at ${p} psi: still closed, far above the ${co} psi where they should open.`:[`0 V across them at ${p} psi: closed. Under its cut-out that is right.`,0]:S.ptOpen?"24 V across them: open, as they should be at this pressure.":[`0 V across them at ${p} psi: closed. Its gauge line shows less than the cut-out, so that is right.`,0]}],
   ["tds","Test a sample of the boiler water",S=>{const t=Math.round(BLM.steam.tds(S)/10)*10;return `${t.toLocaleString("en-US")} ppm of dissolved solids. ${t>1000?"Over 1,000 the water foams. Drain it, rinse it and fill it fresh.":"Under 1,000 is fine."}`}],
   ["floor","Walk along the return with a flashlight",(S,F)=>F.returnLeak?"The floor is wet where the wet return runs, and water keeps coming up around the pipe. It has rusted through.":"Dry everywhere."],
-  ["ua","Microamp meter in the pilot sensor's wire",(S,F)=>S.pilot?`${F.flameRod?"0.4":"3.2"} \u00b5A with the pilot lit. The control needs at least 1.0.`:["Nothing to read: the pilot isn't lit.",0]],
+  ["ua","Microamp meter in the pilot sensor's wire",S=>blUa(S)],
   ["gv","Meter on the gas valve's coil",S=>S.runaway?"0 V, and the burners are burning. The valve is stuck open.":S.main?"24 V, and the burners are lit.":"0 V, and no flame."]],
  prove:{mainVent:["mv"],radVent:["rvt"],trapOpen:["trd","crd"],trapShut:["cru"],ftFail:["ft"],sag:["lvl"],bare:["ins"],pigtail:["g2"],ptStuck:["mp","pt"],feedStuck:["hold"],returnLeak:["floor"],dirtyWater:["tds"],flameRod:["ua"],gasStuck:["gv","off"]},
  /* start conditions: rooms [down, up], full = the whole system hot at so many psi, rads = how hot the radiators are, lvl = water in the boiler */
- prep(){const S=this.S,M=BLM.steam;if(S.rooms){S.z.forEach((r,i)=>r.T=S.rooms[i]);delete S.rooms}if(S.full!=null){S.P=S.full;if(!this.F.pigtail)S.pF=S.P;S.Tw=S.Tm=BLM.tsat(S.P);S.fm=S.hm=1;S.r.forEach(r=>r.f=r.h=1);delete S.full}if(S.rads){S.r.forEach((r,i)=>r.f=r.h=S.rads[i]);delete S.rads}if(S.lvl!=null){const t=M.tds(S);S.w=S.lvl*M.VB;S.L=S.gF=S.lvl;S.sol=t*S.w;delete S.lvl}if(S.cool){S.Tw=S.Tm=S.cool;S.hm=.05;delete S.cool}if(!this.spots().some(t=>t[0]===S.th))S.th="r1i"},
+ prep(){const S=this.S,M=BLM.steam;if(S.rooms){S.z.forEach((r,i)=>r.T=S.rooms[i]);delete S.rooms}if(S.full!=null){S.P=S.full;if(!this.F.pigtail)S.pF=S.P;S.Tw=S.Tm=BLM.tsat(S.P);S.fm=S.hm=1;S.r.forEach(r=>r.f=r.h=1);S.stk=S.two?30*S.P:0;delete S.full}if(S.rads){S.r.forEach((r,i)=>r.f=r.h=S.rads[i]);delete S.rads}if(S.lvl!=null){const t=M.tds(S);S.w=S.lvl*M.VB;S.L=S.gF=S.lvl;S.sol=t*S.w;delete S.lvl}if(S.cool){S.Tw=S.Tm=S.cool;S.hm=.05;delete S.cool}if(!this.spots().some(t=>t[0]===S.th))S.th="r1i"},
  onFault(k,on){const S=this.S;this.prep();if(k==="dirtyWater"){S.sol=(on?1600:300)*S.w;S.sludge=on?1:.15}if(k==="pigtail"&&on&&this.call)S.pF=0},
  step(dt){const S=this.S,F=this.F,V=this.V,M=BLM.steam;if(S.rooms||S.full!=null||S.rads||S.lvl!=null||S.cool)this.prep();
   const b0=S.boil,f0=S.fm;M.step(S,F,V,dt,blEv(this));if(S.svTest>0){S.svTest=Math.max(0,S.svTest-dt);if(!F.svStuck&&S.P>.1){const d=Math.min(S.P,.08*dt);S.P-=d;S.w-=d/M.KP/8.33}}if(S.ham>0)S.bangs=S.hamAt;
   if(!blMain(this)||S.dead)return;
   /* tests the learner makes with the thermometer, the switches and patience */
   const T=M.temp(S,F,S.th),still=S.t-S.thT>=2,st=S.fm>.96&&(S.m>0||S.P>.02);S.stT=st?(S.stT||0)+dt:0;
-  if(S.two&&still){const hot=st&&S.r[0].h>.93;if(!hot)S.dA=S.dB=null;else{if(S.th==="r0i")S.dA=T;if(S.th==="r0o")S.dB=T;if(S.dA!=null&&S.dB!=null)fwDid(this,"trd",`${Math.round(S.dA)}\u00b0F in, ${Math.round(S.dB)}\u00b0F out`)}
-   const w=st&&(S.stT>1200||S.r[1].h>.93);if(!w)S.uA=S.uB=null;else{if(S.th==="r1i")S.uA=T;if(S.th==="r1o")S.uB=T;if(S.uA!=null&&S.uB!=null)fwDid(this,"tru",`${Math.round(S.uA)}\u00b0F in, ${Math.round(S.uB)}\u00b0F out`)}}
+  if(S.two&&still){const hot=st&&S.r[0].h>.93;if(!hot)S.tdA=S.tdB=null;else{if(S.th==="r0i")S.tdA=T;if(S.th==="r0o")S.tdB=T;if(S.tdA!=null&&S.tdB!=null)fwDid(this,"trd",`${Math.round(S.tdA)}\u00b0F in, ${Math.round(S.tdB)}\u00b0F out`)}
+   const w=st&&(S.stT>1200||S.r[1].h>.93);if(!w)S.tuA=S.tuB=null;else{if(S.th==="r1i")S.tuA=T;if(S.th==="r1o")S.tuB=T;if(S.tuA!=null&&S.tuB!=null)fwDid(this,"tru",`${Math.round(S.tuA)}\u00b0F in, ${Math.round(S.tuB)}\u00b0F out`)}}
   if(S.boil&&!b0&&S.fm<.05)S.boilT=S.t;if(!S.boil&&S.fm<.02)S.boilT=null;if(S.boilT&&f0<1&&S.fm>=1){if(S.th==="me")fwDid(this,"fill",`${stTm(S.t-S.boilT)} to fill the main`);S.boilT=null}
   const co=V.cutin+V.diff;if(S.pF>=co-.15&&S.flame&&!S.runaway)S.ptT=S.t;if(S.ptT&&S.t-S.ptT<300&&S.limits){if(S.ptOpen&&!S.flame)fwDid(this,"pt",`burner off at ${co.toFixed(1)} psi`);else if(S.flame&&!S.runaway&&S.pF>co+.4)fwDid(this,"pt",`still burning at ${S.pF.toFixed(1)} psi`)}
   const H=S.hold;if(!S.flame&&!S.relief&&!(S.bb>0)&&!(S.bd>0)&&!(S.hand>0)&&S.out<.05&&S.dr<.05){const k=S.feedValve?"o":"s";if(H.k!==k){H.k=k;H.t=S.t;H.p=S.L}else if(S.t-H.t>=60&&H[k]==null)H[k]=(S.L-H.p)*6000/.6/(S.t-H.t);if(H.o!=null&&H.s!=null){const f=v=>Math.abs(v)<.6?"steady":`${v>0?"up":"down"} ${Math.abs(v).toFixed(0)}%`;fwDid(this,"hold",`open: ${f(H.o)}, shut: ${f(H.s)}`)}}else H.k="";

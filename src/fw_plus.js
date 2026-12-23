@@ -58,7 +58,7 @@ function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;let 
   if(tells&&sim.call&&!sim.call.done)sim.call.did[id]=1;log(sim,`${k[1]}: ${r}`);syncFaults();const b=document.querySelector(`[data-chk="${id}"]`);if(b)b.focus({preventScroll:true})}
 /* the switches as buttons and pick lists. Those with g:"heading" are sorted under small headings */
 function fwSwitches(list,sm){const g=[];list.forEach(([w,i])=>{let e=g.find(x=>x[0]===(w.g||""));if(!e)g.push(e=[w.g||"",[]]);
-  e[1].push(w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${w.opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn${sm?" sm":""}" data-sw="${i}"></button>`)});
+  e[1].push(w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${(typeof w.opts==="function"?w.opts():w.opts).map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn${sm?" sm":""}" data-sw="${i}"></button>`)});
   return g.map(([n,b])=>`${n?`<h4 class="swG">${n}</h4>`:""}<div class="btns${sm?" chkB":""}">${b.join("")}</div>`).join("")}
 /* switches and buttons marked q sit in the ticket too, so nobody has to leave the call to work the equipment */
 function fwQuick(sim){const s=sim.switches.map((w,i)=>[w,i]).filter(([w])=>w.q);if(!s.length)return "";const acts=sim.actions.filter(a=>a.q);
