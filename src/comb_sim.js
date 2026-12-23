@@ -34,18 +34,19 @@ CBM.gas={
  init(){return {t:0,fuel:"ng",tl:false,on:{furn:true,wh:true,dryer:false,range:false},tap:"fin",creep:0,ang:0,ang2:0,a1:0,sw:null,swLast:null,soap:0,said:{},idle:0}},
  main:(F,V)=>F.small?.75:V.msize,
  apps(S){const a=CBM.APP.map(x=>x.slice());if(S.tl){a[1][1]="Tankless heater";a[1][2]=199000;a[1][3]=.75;a[1][7]=5;a[1][8]=8}return a},
- /* steady flows and pressures with this set of appliances firing */
- solve(S,F,V,on){const ng=S.fuel==="ng",fu=CBM.FUEL[S.fuel],hv=ng?V.hv:fu.hv,apps=this.apps(S),pin={},q={},pm={},any=apps.some(a=>on[a[0]]);
+ /* steady flows and pressures with this set of appliances firing. The orifices are drilled for gas with HO Btu in a cubic foot; V.ori: the furnace's drilled out by this factor (area) */
+ HO:1030,
+ solve(S,F,V,on){const ng=S.fuel==="ng",fu=CBM.FUEL[S.fuel],hv=ng?V.hv:fu.hv,ho=ng?this.HO:fu.hv,ori=V.ori||1,apps=this.apps(S),pin={},q={},pm={},any=apps.some(a=>on[a[0]]);
   const reg=ng?V.sreg:V.sreg+.6;apps.forEach(a=>{pin[a[0]]=reg;q[a[0]]=0});let sup=reg,qt=0,dMain=0;
   for(let it=0;it<14;it++){
-   apps.forEach(a=>{const k=a[0];pm[k]=0;if(!on[k]){q[k]=0;return}const nom=ng?a[5]:a[6],set=k==="furn"?(F.manHigh?(ng?4.7:13):V.mset):nom;let pi=pin[k];if(k==="furn"&&F.screen)pi-=4.4*Math.pow((q[k]||1)/(80000/hv),2);
-    const m=Math.max(0,Math.min(set,pi-.7));pm[k]=m;const nq=a[2]/hv*Math.sqrt(m/nom)*(m<1.2?0:1);q[k]=it?(q[k]+nq)/2:nq});
+   apps.forEach(a=>{const k=a[0];pm[k]=0;if(!on[k]){q[k]=0;return}const nom=ng?a[5]:a[6],set=k==="furn"?(F.manHigh?(ng?4.7:13):V.mset):nom;let pi=pin[k];if(k==="furn"&&F.screen)pi-=4.4*Math.pow((q[k]||1)/(80000/ho),2);
+    const m=Math.max(0,Math.min(set,pi-.7));pm[k]=m;const nq=a[2]/ho*(k==="furn"?ori:1)*Math.sqrt(m/nom)*(m<1.2?0:1);q[k]=it?(q[k]+nq)/2:nq});
    qt=Object.values(q).reduce((s,x)=>s+x,0)+(F.leak?6:0);
    const lock=.4*Math.exp(-qt/15);
    if(ng)sup=V.sreg+lock+(F.lockup?11*S.creep:0)-.25*qt/250-(F.svcDroop?3.6*Math.pow(qt/250,1.3):0)-.5*Math.pow(qt/250,2);
    else sup=reg+lock-.25*qt/100-(F.lpLow?9*Math.pow(qt/90,1.2):0);
    sup=Math.max(0,sup);dMain=CBM.drop(qt,CBM.ID[this.main(F,V)],V.mlen,fu.cr);
-   apps.forEach(a=>{const k=a[0];let id=CBM.ID[a[3]];if(k==="range"&&F.csst)id*=.5;let d=CBM.drop(q[k],id,a[4],fu.cr);if(k==="furn"&&F.cock)d+=4.1*Math.pow(q[k]/(80000/hv),2);pin[k]=Math.max(0,sup-dMain-d)})}
+   apps.forEach(a=>{const k=a[0];let id=CBM.ID[a[3]];if(k==="range"&&F.csst)id*=.5;let d=CBM.drop(q[k],id,a[4],fu.cr);if(k==="furn"&&F.cock)d+=4.1*Math.pow(q[k]/(80000/ho),2);pin[k]=Math.max(0,sup-dMain-d)})}
   const inp={};apps.forEach(a=>inp[a[0]]=q[a[0]]*hv);return {apps,pin,q,pm,qt,sup,dMain,hv,inp,any}},
  /* the same with only some of them on: {furn:1} */
  only(S,F,V,on){return this.solve(S,F,V,{furn:false,wh:false,dryer:false,range:false,...on})},

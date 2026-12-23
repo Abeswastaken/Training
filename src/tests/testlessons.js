@@ -39,7 +39,11 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
   const look=()=>p.evaluate(()=>({svg:document.getElementById('lsSvg').innerHTML,txt:document.getElementById('lsStepB').innerText+document.getElementById('lsCtl').innerText}));
   const r=await look();ok(r.svg.length>200,`${f} step ${i+1} empty`);ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} NaN`);
   for(const c of await p.$$('#lsCtl input[type=range]'))for(const end of ['min','max']){await c.evaluate((e,k)=>{e.value=e[k];e.dispatchEvent(new Event('input',{bubbles:true}))},end);const r=await look();ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} slider at ${end}: NaN`)}
-  for(const c of await p.$$('#lsCtl [data-sev]')){await c.click();const r=await look();ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} choice: NaN`)}}
+  for(const c of await p.$$('#lsCtl [data-sev]')){await c.click();const r=await look();ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} choice: NaN`)}
+  /* parts that say they can be tapped: a real press has to do something */
+  if(await p.evaluate(()=>!!__ls.L.steps[__ls.ST.step].tap)){await p.evaluate(()=>document.getElementById('lsSvg').scrollIntoView({block:'center'}));
+   const at=await p.evaluate(()=>{const o={};for(const e of document.querySelectorAll('#lsSvg [data-p]')){const k=e.dataset.p,r=e.getBoundingClientRect();if(o[k]||!r.width&&!r.height)continue;for(let i=1;i<64&&!o[k];i++){const x=r.x+r.width*((i*7)%16+.5)/16,y=r.y+r.height*((i*5)%8+.5)/8,h=document.elementFromPoint(x,y),q=h&&h.closest('[data-p]');if(q&&q.dataset.p===k)o[k]=[x,y]}}return Object.values(o).slice(0,5)});
+   ok(at.length>0,`${f} step ${i+1}: nothing to tap`);let did=false;for(const [x,y] of at){const a=await look();await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up();const z=await look();did=did||a.svg+a.txt!==z.svg+z.txt}ok(did,`${f} step ${i+1}: tapping does nothing`)}}
  await p.click('[data-ltab="see"]');await p.waitForTimeout(80);
  /* a running panel only reacts as time passes: let half a minute of its own time go by first */
  const txt=()=>p.evaluate(()=>{const s=__ls.L.see,r=s&&s.run;if(r&&r.api){const v=Math.max(...r.speeds.map(x=>x[1]));for(let i=0;i<60;i++)r.step(r.api.S,.05*v);r.api.upd()}return (document.getElementById('seeReads')||document.getElementById('lsSee')).innerText});

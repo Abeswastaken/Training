@@ -1,7 +1,7 @@
 /* ============ Heating lessons: the trainer's own equipment, running inside a lesson ============
  Uses lesson/run.js. The machines are HM's (heat_sim.js) and the pictures HA's (heat_art.js). trk holds, for every row of the recorder, when it was on.
  Drawings have two layouts: 760 wide (equipment left, control board's record right) and, for one-column screens, 452 wide with the record below or beside the controls. */
-HL.M=HM;
+HL.M=HM;HL.MV=["ang","iang","bang","aoff","woff","spin","dash"];
 document.body.insertAdjacentHTML("beforeend",`<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false">${HA.defs()}</svg>`);
 HL.DEF={furn:{set:70,out:30,cfm:1200,man:3.5,inlet:7,lim:165,boff:120},oil:{set:70,out:30,pump:140,air:50,drs:.04,cfm:1250,lim:200},ahu:{set:70,out:25,bset:180,gpm:4,cfm:1200,fdon:130}};
 /* what the board sees (in) and what it switches on (out), in the order of a normal start */

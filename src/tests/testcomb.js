@@ -16,6 +16,9 @@ near(CBM.orQ(.082,3.5,.6),19.0,.5,'#45 orifice, natural gas');near(CBM.orQ(.052,
 {const {r,ev}=gas(1,{s:{on:ON('fwdr')}});chk(r.apps.every(a=>r.pin[a[0]]>=G.least({fuel:'ng'},a)),'everything on: an inlet is under its minimum');chk(!ev.length,'healthy house reports trouble: '+ev.join())}
 {const {r}=gas(1,{s:{on:ON('fwd'),fuel:'lp'}});chk(r.apps.every(a=>a[0]==='range'||r.pin[a[0]]>=11),'propane inlets')}
 {const S=Object.assign(G.init(),{on:ON('f')});G.step(S,{},G.V0,1);S.ang=0;S.sw={t:0,v:0};G.step(S,{},G.V0,120);near(7200/S.swLast*G.V0.hv,80000,900,'clocked input')}
+// the orifices don't change with the gas: richer gas means more heat from the same flow
+{const a=gas(1,{s:{on:ON('f')},v:{hv:1100}}).r,b=gas(1,{s:{on:ON('f')},v:{hv:950}}).r;near(a.qt,b.qt,.1,'flow with rich and lean gas');near(a.inp.furn/b.inp.furn,1100/950,.002,'input follows the heating value')}
+{const a=gas(1,{s:{on:ON('f')},v:{ori:1.3}}).r;near(a.inp.furn,104000,300,'orifices drilled 30% too big')}
 // gas faults
 {const a=gas(1,{f:{svcDroop:1},s:{on:ON('f')}}),b=gas(1,{f:{svcDroop:1},s:{on:ON('fwdr')}});chk(a.r.pin.furn>4.5&&b.r.pin.furn<4.3,'worn regulator: fine alone, starved together')}
 {const a=gas(6,{f:{lockup:1},s:{on:ON()}});chk(a.r.sup>14,'lockup should pass 14 in.');const b=gas(6,{s:{on:ON()}});chk(b.r.sup<7.8,'a good regulator locks up near its setting')}

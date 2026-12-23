@@ -17,8 +17,8 @@ HL.until=(m,fn,max=1200)=>{let n=0;while(!fn(m.S)&&n<max){HL.step(m,.25);n+=.25}
 /* a run recorded once and looked at by the second. ev:[[second,(m)=>change], ...] */
 HL.tape=(kind,o)=>{const m=HL.new(kind,o),snap=[],ev=(o.ev||[]).slice();for(let i=0;i<=o.secs*2;i++){while(ev.length&&m.t>=ev[0][0]-1e-6)ev.shift()[1](m);HL.mark(m);snap.push([structuredClone(m.S),{...m.V},{...m.F}]);HL.step(m,.5)}
  return {kind,secs:o.secs,trk:m.trk,log:m.log,at(t){const i=Math.max(0,Math.min(snap.length-1,Math.round(t*2))),[S,V,F]=snap[i];return {kind,S,V,F,t:i/2,trk:m.trk,log:m.log}}}};
-/* fans and dashes: kept per drawing, so a redraw doesn't throw them back to the start */
-HL.mv={};HL.spin=(p,m,dt)=>{if(!HL.M[m.kind].spin)return;const q=HL.mv[p]||(HL.mv[p]={ang:0,iang:0,bang:0,aoff:0,woff:0,spin:0,dash:0});Object.assign(m.S,q);if(dt&&!HL.calm)HL.M[m.kind].spin(m.S,m.F,dt);for(const k in q)q[k]=m.S[k]??q[k]};
+/* fans and dashes: kept per drawing, so a redraw doesn't throw them back to the start. HL.MV: the names a section uses for them in its machines' states */
+HL.MV=["dash"];HL.mv={};HL.spin=(p,m,dt)=>{if(!HL.M[m.kind].spin)return;const q=HL.mv[p]||(HL.mv[p]=Object.fromEntries(HL.MV.map(k=>[k,0])));Object.assign(m.S,q);if(dt&&!HL.calm)HL.M[m.kind].spin(m.S,m.F,dt);for(const k in q)q[k]=m.S[k]??q[k]};
 /* hide: faults the picture must not give away yet */
 HL.look=(m,ms=performance.now(),o={})=>HL.M[m.kind].look(m.S,o.hide?{...m.F,...o.hide}:m.F,m.V,ms,{lightF:m.F,m});
 /* ---------- text on drawings ---------- */
@@ -32,19 +32,21 @@ HL.tag=(x1,y1,x2,y2,t,o={})=>{const a=o.a||(x2<x1?"end":"start"),ex=a==="end"?x2
 HL.stamp=t=>t<100?`${Math.round(t)} s`:`${Math.floor(t/60)}:${String(Math.round(t%60)).padStart(2,"0")}`;
 /* ---------- drawing a machine ---------- */
 HL.vb=o=>o.scene?o.scene.vb(HL.nar(),o):HL.vb0(o);
-HL.draw=(p,m,o)=>{HL.spin(p,m,0);const L=HL.look(m,performance.now(),{hide:o.hide&&o.hide(m)});let s=o.scene?o.scene.draw(p,m,L,HL.nar(),o):HL.draw0(p,m,L,o);if(!o.tap)s=s.replace(/ tabindex="0"/g,"").replace(/class="part"/g,'class="part" pointer-events="none"');return s};
+HL.draw=(p,m,o)=>{HL.spin(p,m,0);const L=HL.look(m,performance.now(),{hide:o.hide&&o.hide(m)});let s=o.scene?o.scene.draw(p,m,L,HL.nar(),o):HL.draw0(p,m,L,o);return HL.only(s,o.tap?o.taps:[])};
+/* leaves only these parts tappable (all of them without a list) */
+HL.only=(s,keys)=>keys?s.replace(/<[^>]*class="part"[^>]*>/g,t=>{const k=/data-p="([^"]*)"/.exec(t);return k&&keys.includes(k[1])?t:t.replace(/ tabindex="0"/,"").replace('class="part"','class="part" pointer-events="none"')}):s;
 HL.set=(p,m,o)=>{HA.set(p,HL.look(m,performance.now(),{hide:o.hide&&o.hide(m)}));if(o.scene)return o.scene.set&&o.scene.set(p,m,HL.nar(),o);HL.set0(p,m,o)};
 HL.frame=(p,m,dt,o={})=>{const ms=performance.now();HL.spin(p,m,dt);HA.set(p,HL.look(m,ms,{hide:o.hide&&o.hide(m)}));if(HL.led)HL.led(p,m,ms);if(o.scene&&o.scene.frame)o.scene.frame(p,m,HL.nar(),o);if(o.pic&&o.pic.frame)o.pic.frame(p,m,dt,o)};
 /* replaces the inside of a group that nobody taps, only when it has changed */
 HL.fill=(id,h)=>{const e=document.getElementById(id);if(e&&e._h!==h){e._h=h;e.innerHTML=h}};
-/* a Learn step on a lesson's own scene. o: scene, m(st) => machine (kept until the settings change), after(st,m) */
-HL.on=o=>{let k=null,v=null;const m=st=>{const q=JSON.stringify(st);if(q!==k){k=q;v=o.m(st)}return v};return {...o,vb:()=>HL.vb(o),draw(st){const a=m(st);queueMicrotask(()=>{HL.set("hl_",a,o);if(o.after)o.after(st,a)});return HL.draw("hl_",a,o)},frame(st,svg,dt){HL.frame("hl_",m(st),dt,o)}}};
+/* a Learn step on a lesson's own scene. o: scene, m(st) => machine (kept until the settings change), after(st,m). live: the machine keeps running at so many times real speed, with run(m,seconds) in place of HL.step if the lesson has more to do */
+HL.on=o=>{let k=null,v=null;const m=st=>{const q=JSON.stringify(st);if(q!==k){k=q;v=o.m(st)}return v};return {...o,vb:()=>HL.vb(o),draw(st){const a=m(st);queueMicrotask(()=>{HL.set("hl_",a,o);if(o.after)o.after(st,a)});return HL.draw("hl_",a,o)},frame(st,svg,dt){const a=m(st);if(o.live&&dt){(o.run||HL.step)(a,dt*o.live);HL.set("hl_",a,o)}HL.frame("hl_",a,dt,o)}}};
 /* a Learn step that moves along a recorded run. o adds: tape, from, to, step, label, start, cam and the rest of HL.draw's settings */
 HL.scrub=(t,body,o)=>{const p="hl_",at=st=>(typeof o.tape==="function"?o.tape(st):o.tape).at(st.t),R=o.rec===false?false:{t0:o.from,t1:o.to,...o.rec},q=st=>({...o,...(o.by?o.by(st):{}),rec:R});
  return {t,body,math:o.math,vb:st=>HL.vb(q(st)),init:{t:o.start??o.from,...o.init},ctl:K.ctl(...(o.ctl||[]),["t",o.label||"Seconds since the call",o.from,o.to,o.step||1,v=>`${v} s`]),play:["t",o.by1||o.step||1,o.ms||200],
   draw(st){const m=at(st),c=q(st);clearTimeout(HL.tmr);const s=HL.draw(p,m,c);queueMicrotask(()=>HL.set(p,m,c));return s},frame(st,svg,dt){if(document.getElementById(p+"rL")||document.getElementById(p+"led"))HL.frame(p,at(st),dt,q(st))}}};
 /* ---------- running panels (K.run) ----------
- o: kind, p (id prefix), the drawing settings of HL.draw, note(m), reads(m), groups(m), act(key,m), tap(key,m), key(m) (the drawing is built again when it changes; m.view does the same). A section with a record (HL.OUT, HL.recSet) gets it moved out of the drawing to the top of the controls on one-column screens. */
+ o: kind, p (id prefix), the drawing settings of HL.draw, note(m), reads(m), groups(m), act(key,m), tap(key,m), taps [the only parts that react], key(m) (the drawing is built again when it changes; m.view does the same). A section with a record (HL.OUT, HL.recSet) gets it moved out of the drawing to the top of the controls on one-column screens. */
 HL.SPD=[["Pause",0],["Real time",1],["5x",5],["20x",20]];
 HL.panel=o=>{const p=o.p,q=m=>({...(o.at?{...o,...o.at(m)}:o),recOut:HL.OUT&&HL.OUT(),tap:!!o.tap});
  const cfg={pre:o.pre,vb:m=>HL.vb(q(m)),init:o.init,step:o.step||HL.step,key:m=>HL.nar()+"|"+m.S.type+"|"+(m.view||"")+(o.key?"|"+o.key(m):""),draw:m=>HL.draw(p,m,q(m)),
