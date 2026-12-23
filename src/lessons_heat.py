@@ -1,4 +1,4 @@
-HL=['lesson/kit.js','heat_art.js','heat_sim.js','lesson/heat_run.js']
+HL=['lesson/kit.js','heat_art.js','heat_sim.js','lesson/run.js','lesson/heat_run.js']
 L=[('heat-seq','Furnace sequence of operation','heating/sequence-of-operation',HL+['lesson/heat_seq.js'])]
 L+=[('heat-ps','Inducer and pressure switches','heating/pressure-switches',HL+['lesson/heat_ps.js'])]
 L+=[('heat-flame','Flame sensing (microamps)','heating/flame-sensing',HL+['lesson/heat_flame.js'])]

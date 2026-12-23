@@ -191,10 +191,17 @@ details .group{gap:10px}
 .swSel:hover{border-color:var(--brass)}
 .btn.sm{font-size:14px;letter-spacing:.03em;padding:4px 10px;min-height:36px}
 .chkB{gap:5px}
-.btn.sm[aria-pressed="true"]{background:transparent;color:var(--muted);border-color:var(--line);border-style:dashed}
+.btn.sm[data-chk][aria-pressed="true"]{background:transparent;color:var(--muted);border-color:var(--line);border-style:dashed}
 .chkR{list-style:none;margin:8px 0 4px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
 .chkR li{border-left:3px solid var(--brass);padding-left:9px}
+.chkO{margin:10px 0 4px;font-size:14px}
+.chkD{list-style:none;margin:0 0 6px;padding:0;font-size:14px;line-height:1.45}
+.chkD li{padding-left:22px;position:relative}
+.chkD li::before{content:"";position:absolute;left:2px;top:.35em;width:11px;height:11px;border:1.5px solid var(--muted);border-radius:3px}
+.chkD li.ok::before{background:var(--ok);border-color:var(--ok)}
+.chkD li b{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--ok-t);margin-left:3px}
 .chkR b{font-family:var(--display);letter-spacing:.04em;text-transform:uppercase;font-size:13px;margin-right:3px}
+.ticket label.swSel{display:inline-flex;margin-top:0;color:var(--ink);font-size:14px;font-weight:600;letter-spacing:.03em;min-height:36px}.ticket .swSel select{width:auto;margin:0;border:0;background:transparent;font-size:14px;min-height:34px;padding:0 4px}
 .ticket h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 5px}
 .ticket>p{font-size:14px;color:var(--ink)}.ticket .svcmeta{color:var(--muted);font-size:12.5px}
 .ticket>b:first-child{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--brass)}
@@ -433,7 +440,7 @@ const ILL={
  tstat:`${box(36,20,88,80,"#efece4",10)}${box(48,32,64,34,"#2f3337",4)}${label(80,55,"74°",WH,16)}${label(80,82,"COOL  AUTO",K,7)}`,
  room:`<path d="M20 60 L80 16 L140 60 V110 H20 Z" fill="#e9e6dd" stroke="${K}" stroke-width="1.2"/>${box(66,74,28,36,"#8a6a4a",2)}${box(34,70,20,18,"#cfe6f5",1)}${box(106,70,20,18,"#cfe6f5",1)}${label(80,52,"74°F",K,10)}`
 };
-const ZMAP={meter:"txv",motor:"motor3"};/* part keys that mean something else on these tabs: skip the shared drawing */const ZSKIP={gas:["meter"],chill:["evap"]};function ill(simId,k){const v="0 0 340 250";const big=cur&&cur.id===simId&&cur.illL&&cur.illL[k];if(big)return `<svg class="ill" viewBox="${v}" aria-hidden="true">${big}</svg>`;if(typeof RILL!=="undefined"&&RILL[simId+":"+k]){const r=RILL[simId+":"+k].s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}if((ZSKIP[simId]||[]).includes(k)){const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];return own?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`:""}if(typeof RILL!=="undefined"&&(RILL[simId+":"+k]||RILL[k]&&(!RILL[k].only||RILL[k].only.includes(simId)))){const r=(RILL[simId+":"+k]||RILL[k]).s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];if(own)return `<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`;const z=zillSvg(ZMAP[k]||k);if(z)return z;const s=ILL[k];return s?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${s}</svg>`:""}
+const ZMAP={meter:"txv",motor:"motor3"};/* part keys that mean something else on these tabs: skip the shared drawing */const ZSKIP={gas:["meter","house"],burn:["house"],chill:["evap"]};function ill(simId,k){const v="0 0 340 250";const big=cur&&cur.id===simId&&cur.illL&&cur.illL[k];if(big)return `<svg class="ill" viewBox="${v}" aria-hidden="true">${big}</svg>`;if(typeof RILL!=="undefined"&&RILL[simId+":"+k]){const r=RILL[simId+":"+k].s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}if((ZSKIP[simId]||[]).includes(k)){const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];return own?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`:""}if(typeof RILL!=="undefined"&&(RILL[simId+":"+k]||RILL[k]&&(!RILL[k].only||RILL[k].only.includes(simId)))){const r=(RILL[simId+":"+k]||RILL[k]).s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];if(own)return `<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`;const z=zillSvg(ZMAP[k]||k);if(z)return z;const s=ILL[k];return s?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${s}</svg>`:""}
 
 /*RZ-BEGIN*/
 /* ============ REALISTIC PARTS LIBRARY (shared by every trainer) ============ */
@@ -2934,7 +2941,7 @@ COOLER.ill={box:boxIll("WALK-IN COOLER")};
 FREEZER.ill={box:boxIll("WALK-IN FREEZER"),term:`${pipeH(4,156,60,14)}${box(56,30,48,26,"#e8ebe6",4)}<rect x="60" y="56" width="40" height="6" fill="#59626a"/>${label(80,46,"55°F / 25°F",K,7)}<path d="M104 40 C124 40 130 30 150 30" fill="none" stroke="#c0281c" stroke-width="1.6"/><path d="M104 48 C124 48 130 58 150 58" fill="none" stroke="#2f6fd6" stroke-width="1.6"/>${label(80,86,"on the coil: ends defrost warm,",K,6)}${label(80,95,"holds fans off until it's cold",K,6)}${label(80,112,"TERMINATION / FAN DELAY",K,7)}`};}}
 for(const sim of Object.values(SIMS)){sim.V={};sim.sliders.forEach(s=>sim.V[s.k]=s.v);sim.logs=[];reset(sim,true)}
 ["split","hp"].forEach(id=>{try{const r=localStorage.getItem("rt-ref-"+id);if(r&&REF_ORDER.includes(r)&&SIMS[id])refSet(SIMS[id],r)}catch(e){}});
-function reset(sim,quiet){sim.F={};sim.faults.forEach(f=>sim.F[f[0]]=false);sim.mystery=null;sim.call=null;const meter=sim.S?sim.S.meter:null,labels=sim.S?sim.S.labels:true;sim.S=sim.init();if(meter&&sim===SPLIT)sim.S.meter=meter;sim.S.labels=labels;sim.logs=[];sim.chk={};
+function reset(sim,quiet){sim.F={};sim.faults.forEach(f=>sim.F[f[0]]=false);sim.mystery=null;sim.call=null;const meter=sim.S?sim.S.meter:null,labels=sim.S?sim.S.labels:true;sim.S=sim.init();if(meter&&sim===SPLIT)sim.S.meter=meter;sim.S.labels=labels;sim.logs=[];sim.chk={};sim.did={};
   log(sim,sim.startMsg?sim.startMsg():`${sim.name} system started. Room ${sim.S.Troom}°F, outdoors ${sim.V.out}°F, thermostat in ${sim.S.mode}.`);
   if(sim===cur&&!quiet){$("log").innerHTML="";sim.logs.forEach(([t,m,c])=>{const d=document.createElement("div");d.innerHTML=`<time>${t}</time><span class="${c}">${m}</span>`;$("log").append(d)});$("boom").hidden=true;$("drawing").classList.remove("shake");at(sim.p+"burn","opacity",0);renderAll();fwCmpSync()}}
 /*FW-BEGIN*/
@@ -2989,15 +2996,21 @@ function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"Th
   const busy=cur.call&&!cur.call.done,on=busy?[]:cur.faults.filter(f=>cur.F[f[0]]).map(f=>f[1]),n=busy?"Service call open: one hidden fault":on.length?`${on.length>1?on.length+" failures on":"Failure on"}: ${on.join(", ")}`:"";if($("stF").textContent!==n)$("stF").textContent=n}
 /* every part on the drawing is a button with a name: for the keyboard, for screen readers, and as a tooltip with a mouse */
 /* the color key under the drawing, when a system has its own: [color, text] is a band, [color, text, 1] a dashed arrow */
-function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e.innerHTML=cur.legend.map(([c,t,d])=>`<span><i ${d?`class="ar" style="border-color:${c}"`:`style="background:${c}"`}></i>${t}</span>`).join("")}
+function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e.innerHTML=cur.legend.map(([c,t,d])=>`<span><i ${d?`class="ar" style="border-color:${c}"`:`style="background:${c}"`}></i>${t}</span>`).join("");const h=document.getElementById("hint");if(h&&cur.tip)h.firstChild.nodeValue=cur.tip}
 function fwParts(){fwLegend();const svg=$("svg");svg.setAttribute("aria-label",cur.name+" drawing");svg.querySelectorAll(".part").forEach(g=>{const p=cur.parts[g.dataset.p];if(!p)return;g.setAttribute("role","button");g.setAttribute("aria-label",p.n);
   if(!g.querySelector(":scope>title")){const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=p.n;g.prepend(t)}})}
 const fwClk=s=>{s=Math.max(0,Math.ceil(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
 /* checks: tests a tech goes and makes, whose answers don't show on the gauges. sim.checks=[[id,label,(S,F,V,sim)=>what you find,1 if always worth doing]], sim.prove={fault:[ids that prove it]} */
 function fwCheck(sim,id){const k=sim.checks.find(x=>x[0]===id);if(!k)return;const r=k[2](sim.S,sim.F,sim.V,sim);delete sim.chk[id];sim.chk[id]=[k[1],r];
   if(sim.call&&!sim.call.done)sim.call.did[id]=1;log(sim,`${k[1]}: ${r}`);syncFaults();const b=document.querySelector(`[data-chk="${id}"]`);if(b)b.focus({preventScroll:true})}
-function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse();
-  return `<div class="btns chkB">${sim.checks.map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
+/* switches and buttons marked q sit in the ticket too, so nobody has to leave the call to work the equipment */
+function fwQuick(sim){const s=sim.switches.map((w,i)=>[w,i]).filter(([w])=>w.q);if(!s.length)return "";
+  return `<h4>Switches</h4><div class="btns chkB">${s.map(([w,i])=>w.opts?`<label class="swSel"><span>${w.label}</span><select data-sws="${i}">${w.opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`:`<button class="btn sm" data-sw="${i}"></button>`).join("")}${sim.actions.filter(a=>a.q).map(a=>`<button class="btn sm" data-act="${a.id}"${a.show(sim.S)?"":" hidden"}>${a.l}</button>`).join("")}</div>`}
+function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse(),here=c=>!(sim.noChk&&sim.noChk(c[0]));
+  const own=sim.checks.filter(c=>c[3]===2&&here(c)),did=sim.call&&!sim.call.done?sim.call.did:sim.did||{};
+  return `<div class="btns chkB">${sim.checks.filter(c=>c[3]!==2&&here(c)).map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${own.length?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${own.map(([k,l])=>`<li class="${did[k]?"ok":""}">${l}${did[k]?`<b> ${did[k]===1?"done":did[k]}</b>`:""}</li>`).join("")}</ul>`:""}${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
+/* a test the learner did on the drawing itself (moved the gauge, timed the dial): note it with what it showed. It counts as proof in a service call */
+function fwDid(sim,id,note){const c=sim.call&&!sim.call.done?sim.call:null,d=c?c.did:sim.did||(sim.did={}),v=note||1;if(d[id]===v)return;const had=!!d[id];d[id]=v;if(!had&&sim===cur){syncFaults()}}
 /* "Learn it" links on a part's card. window.LNAV.parts = {system: {part: [[title, path], ...]}} is written by build_site.py from part_lessons.py. */
 function fwLearn(sim,k){const l=((window.LNAV&&LNAV.parts||{})[sim.id]||{})[k];return l?`<h4>Learn it</h4><ul>${l.map(([t,p])=>`<li><a href="${p}">Lesson: ${t}</a></li>`).join("")}</ul>`:""}
 
@@ -3012,7 +3025,9 @@ function explode(sim,kind){const S=sim.S;S.dead=kind;S.comp=false;S.hum=false;S.
 
 function renderLamps(){$("lamps").innerHTML=cur.lamps.map(l=>`<div class="lamp ${l[2]}" id="L_${l[0]}"><i></i><span>${l[1]}</span></div>`).join("")}
 
-function sliderRow(sim,s){const v=sim.V[s.k];return `<div class="row" id="row_${s.k}"><label for="sl_${s.k}">${s.l}</label><output id="o_${s.k}">${Math.round(v)}${s.u}</output><input type="range" id="sl_${s.k}" data-k="${s.k}" min="${s.min}" max="${s.max}" step="${s.step}" value="${v}">${s.note?`<small>${s.note}</small>`:""}</div>`}
+/* a slider's value as text: as many decimals as its step has, or its own format (f) */
+const fwVal=(s,v)=>s.f?s.f(v):(s.step<1?(+v).toFixed(s.step%.1>.001&&s.step%.1<.099?2:1):String(Math.round(v)))+s.u;
+function sliderRow(sim,s){const v=sim.V[s.k];return `<div class="row" id="row_${s.k}"><label for="sl_${s.k}">${s.l}</label><output id="o_${s.k}">${fwVal(s,v)}</output><input type="range" id="sl_${s.k}" data-k="${s.k}" min="${s.min}" max="${s.max}" step="${s.step}" value="${v}">${s.note?`<small>${s.note}</small>`:""}</div>`}
 function outside(sim,s){const V=sim.V;if(s.bad)return s.bad(V);return s.n?V[s.k]<s.n[0]||V[s.k]>s.n[1]:false}
 function renderControls(){const sim=cur;
   const main=sim.sliders.filter(s=>!s.more),more=sim.sliders.filter(s=>s.more);
@@ -3311,23 +3326,53 @@ const COMPLAINTS={
   supplyLeak:["Customer: \"The AC runs all afternoon, every room is a bit warm, and it's dusty.\""],
   returnLeak:["Customer: \"It runs and runs and the house feels sticky, even though the air coming out is cool.\"",{v:{dew:68}}]},
  gas:{
-  svcDroop:["Customer: \"Everything runs fine by itself, but when the furnace, water heater, dryer and range all go at once, the burners shrink.\"",{s:{on:{furn:true,wh:true,dryer:true,range:true}}}],
-  lockup:["Customer: \"When the house has been quiet a while, the stove burners roar and flare when we first light them.\"",{s:{on:{furn:false,wh:false,dryer:false,range:false}}}],
-  leak:["Customer: \"Our gas bill went up, and now and then I catch a faint gas smell in the basement.\"",{s:{on:{furn:false,wh:false,dryer:false,range:false}}}],
-  csst:["Customer: \"Ever since we pushed the new range back against the wall, its burners are weak with the oven on.\"",{s:{on:{furn:false,wh:false,dryer:false,range:true}}}],
-  cock:["Customer: \"The furnace lights, but it hasn't heated well since the last tune-up.\"",{s:{on:{furn:true,wh:false,dryer:false,range:false}}}],
-  screen:["Customer: \"The furnace runs weak. The gas company says the pressure at the meter is fine.\"",{s:{on:{furn:true,wh:false,dryer:false,range:false}}}],
-  lpLow:["Customer: \"It's below zero. The furnace flames look small and the dryer takes forever.\"",{s:{fuel:"lp",on:{furn:true,wh:true,dryer:true,range:true}}}]},
+  svcDroop:["Customer: \"Everything works by itself. When the heat, the hot water, the dryer and the stove all run, the flames shrink.\"",{s:{tap:"fin",on:{furn:true,wh:true,dryer:true,range:true}}},
+   "The meter outlet reads over 7 in. w.c. at rest and sags to about 4.1 with everything on. That is before the house piping even starts, so the pipe isn't the problem: the regulator can't keep up. It belongs to the gas company."],
+  lockup:["Customer: \"When nobody has used gas for a while, the stove burners roar when we first light them.\"",{s:{tap:"range",on:{furn:false,wh:false,dryer:false,range:false}},cmp:{t:600,s:{tap:"sup",on:{furn:false,wh:false,dryer:false,range:false}},note:"Both with every appliance off."}},
+   "With nothing burning, the meter outlet climbs from 7 to 18 in. w.c. in a few minutes. A good regulator closes a little above its setting and stays there. Appliance valves are built for about 14 in., so call the gas company before you light anything."],
+  leak:["Customer: \"The gas bill keeps going up, and now and then I catch a faint smell in the back of the house.\"",{s:{tap:"sup",on:{furn:false,wh:false,dryer:false,range:false}},cmp:{t:300,s:{on:{furn:false,wh:false,dryer:false,range:false}},note:"Both with every appliance off."}},
+   "Everything off and the ½ ft³ dial still turns: about 6 cubic feet an hour goes somewhere. A manometer hardly notices a leak that small, the dial does. Soap finds the spot. On an older house, make sure it isn't a pilot light first."],
+  csst:["Customer: \"The new range is slow. The burners are weak whenever the oven is on. Everything else in the house works fine.\"",{s:{tap:"sup",on:{furn:false,wh:false,dryer:false,range:true}},cmp:{s:{tap:"range"}}},
+   "The meter outlet holds and the other appliances are fine, but the range inlet falls to about 3 in. w.c. as soon as it fires. The loss is in the last few feet. Look at the connector."],
+  cock:["Customer: \"The furnace runs and runs, and the house never quite warms up. The hot water is fine.\"",{s:{tap:"sup",on:{furn:true,wh:true,dryer:false,range:false}},cmp:{s:{tap:"fin"}}},
+   "The furnace inlet reads over 7 in. at rest and about 3.5 while it runs, while the meter outlet holds. So the loss is between the main and the gas valve. At rest a half-closed valve reads just fine, which is why you measure with the furnace running."],
+  screen:["Customer: \"The heat has been getting weaker over the last two winters. The gas company checked the meter and says the pressure is good.\"",{s:{tap:"sup",on:{furn:true,wh:true,dryer:false,range:false}},cmp:{s:{tap:"man"}}},
+   "The inlet holds while the furnace runs (about 6.7 in. w.c.), but the manifold makes only about 2.7. What goes into the valve is right and what comes out is not. The screen at its inlet is full of pipe scale."],
+  manHigh:["Customer: \"The furnace heats up fast and roars. On cold nights it shuts itself off for a while and then starts again.\"",{s:{tap:"fin",on:{furn:true,wh:false,dryer:false,range:false}},cmp:{s:{tap:"man"}}},
+   "The manifold reads 4.7 in. w.c. and the plate says 3.5. The dial agrees: about 93,000 Btu/h into an 80,000 furnace. Too much gas overheats the heat exchanger, and the high limit cuts it off. Set the screw to the plate and clock it again."],
+  small:["Customer: \"The new water heater is great, until somebody cooks while the furnace is on. Then the shower turns lukewarm.\"",{v:{msize:1.25},s:{tl:true,tap:"wh",on:{furn:true,wh:true,dryer:true,range:true}}},
+   "The meter outlet holds near 6 in. w.c., but every inlet in the house is low when they all run: the main itself loses more than 1.5 in. The old tank burned 40,000 Btu/h, this heater 199,000. The table asks for 1¼ in. pipe for this load and length."],
+  lpLow:["Customer: \"It's five below. The furnace flames look weak and the dryer takes forever.\"",{s:{fuel:"lp",tap:"fin",on:{furn:true,wh:true,dryer:true,range:false}}},
+   "The supply sags for every appliance, and more the more of them run. The tank gauge says why: 4% left. Cold liquid that barely covers the bottom of the tank can't boil into gas fast enough."]},
  burn:{
-  ventPartial:["Customer: \"On mild days the furnace shuts itself off a few minutes after it lights. Birds were all over the chimney in the spring.\"",{v:{out:60}}],
-  ventBlock:["Customer: \"The furnace shuts off a couple of minutes after it lights, every single time. The chimney is old.\""],
-  connLoose:["Customer: \"The basement smells like exhaust when the furnace runs, but it never shuts off.\""],
-  soot:["Customer: \"The furnace shut off by itself and won't come back on. There's black soot around the burner door.\""],
-  lint:["Customer: \"The flames look yellow and floppy lately. The furnace is right next to the dryer.\""],
-  regHigh:["Customer: \"The furnace roars, the vent pipe is too hot to touch, and the house heats up fast.\""],
-  bigOrif:["Customer: \"One flame is taller than the others and licks the metal. The last guy cleaned the orifices.\""],
-  bvssJump:["Customer: \"A tech said a switch on the furnace kept tripping, so he fixed it. Now it smells like exhaust when the kitchen fan runs.\"",{v:{out:70,tight:1400},s:{fans:{k:true,b:true,d:true}}}],
-  coldChim:["Customer: \"Every time the furnace starts, exhaust puffs out around it for a few minutes, worst in the fall. The chimney is on an outside wall.\"",{v:{out:50}}]},
+  ventPartial:["Customer: \"When the furnace runs, the basement gets stuffy and the window down there sweats.\"",{v:{out:50}},
+   "All fans off, door open, and the hood still spills after 5 minutes. So the house isn't the problem. The draft reads almost nothing although the flue gas is hot: it can't get out. A mirror up the flue shows why."],
+  ventBlock:["Customer: \"The furnace shuts off two or three minutes after it lights. Every time.\"",{},
+   "Draft 0.000 with hot gas in the vent, and all of it comes out of the hood and trips the spill switch. The switch did its job. Find what blocks the chimney before you reset anything."],
+  connLoose:["Customer: \"It smells like exhaust in the basement when the heat is on. The furnace never shuts off by itself.\"",{s:{probe:"vent"}},
+   "Smoke is drawn in at both hoods, so the hoods are fine, yet the test hole reads no draft. The gas gets lost past the hood. Smoke along the pipe shows the open elbow. The spill switch sits at the hood and never feels it."],
+  coldChim:["Customer: \"The top of the water heater is rusty, and the plastic rings on its pipes have melted.\"",{v:{out:45},s:{fire:false,wh:true,probe:"wh"},cmp:{t:420,note:"Both with only the water heater burning."}},
+   "Every fan is off and the water heater alone still spills after 5 minutes. With the furnace on too, the chimney pulls. So the flue is too big and too cold for 40,000 Btu/h by itself. White stains on the brick say it runs wet. It needs a liner sized for what is connected."],
+  tight:["Customer: \"On laundry day the basement windows fog up and it smells like exhaust. It never did that before this year.\"",{s:{fire:false,wh:true,fans:{k:false,b:false,d:true},probe:"wh"}},
+   "The dryer alone pulls the basement about 6 Pa below outdoors, and the chimney runs backward. Turn the dryer off or open the window and the hood draws again. The leakage test says 900 CFM50: the house was sealed and nothing brings air in."],
+  bigHood:["Customer: \"We smell exhaust downstairs when we cook for company. Never on other days.\"",{s:{fire:false,wh:true,fans:{k:true,b:false,d:false},door:"open",probe:"wh"}},
+   "With the kitchen hood off everything drafts. Turn it on and the basement drops well below outdoors and the chimney turns around. Nothing is wrong with the chimney. 900 CFM has to come in somewhere, and there is no make-up air."],
+  ret:["Customer: \"The water heater smells like exhaust in summer, when the air conditioner runs.\"",{v:{out:80},s:{fire:false,wh:true,fan:"on",probe:"wh"}},
+   "The basement drops as soon as the blower starts, while the upstairs goes above outdoors. Open the basement door and it evens out. A fan that moves air around the house shouldn't do that: the return duct is open in the basement."],
+  regHigh:["Customer: \"The house heats up fast and the furnace is loud. It started after the last service.\"",{},
+   "The manifold makes 5.4 in. w.c. and the plate says 3.5. All four cells read about the same, O₂ is down and the CO is up. The input follows the square root of the pressure: about 24% too much gas."],
+  orif:["Customer: \"We just bought the place. The furnace hardly warms the house, and the burners whistle.\"",{},
+   "The manifold pressure is right, but the flames burn back inside the tubes and the flue gas is full of unused air (O₂ around 13%). Right pressure and far too little gas means the holes are too small: propane orifices, stamped 55, on natural gas."],
+  bigOrif:["Customer: \"The last tech cleaned the burners. Since then one flame is taller than the others.\"",{},
+   "Three cells read about 20 ppm and cell 2 well over 1,000. The manifold pressure is right, so that one burner gets too much gas: its orifice was opened up with a drill. An average of all four would have looked half as bad. That is why you probe every cell."],
+  lint:["Customer: \"The flames have been getting yellow and soft since fall. The furnace is in the laundry room.\"",{},
+   "The gas pressure is right and there is plenty of O₂, so the flue is open, but all four flames are yellow and the CO is up. What is missing is the air that mixes in before the flame. The openings are furry with dryer lint."],
+  imp:["Customer: \"The gas company tested the furnace, didn't like the CO and turned it off. It heated fine.\"",{s:{fire:false},cmp:{s:{fire:true}}},
+   "One cell reads high and the others don't, with the right gas pressure and normal O₂. Too much gas would have lowered the O₂ in that cell. The burner sits crooked, its flame leans on cold steel and doesn't burn out."],
+  soot:["Customer: \"The furnace shut itself off and won't come back on.\"",{s:{roll:true}},
+   "The rollout switch tripped. After a reset you have two minutes: O₂ near zero and thousands of ppm of CO in all four cells at the right gas pressure. The burners can't get air because the cells are plugged. Clean it, and find out what made the soot."],
+  crack:["Customer: \"Our low-level CO monitor shows 5 to 10 on cold nights. With the heat off it reads zero.\"",{cmp:{s:{probe:"c3"},note:"Both with the probe in cell 3."}},
+   "Cell 3 reads fine until the blower starts. Then its flame moves, the O₂ jumps and the CO climbs, while the other cells don't change. The blower is pushing house air into that cell. Confirm it with a borescope, shut the furnace down and tag it."]},
  chill:{
   condFoul:["Customer: \"Our energy bills keep creeping up every summer, and the chiller's head pressure is higher than it used to be on hot days.\"",{v:{load:100,wb:78}}],
   evapFoul:["Customer: \"The building is fine, but the operator's log shows the evaporator approach doubled since last year. Nobody has opened the evaporator in ages.\""],
@@ -3407,7 +3452,7 @@ function svcHTML(sim){const c=sim.call;if(!c)return "";
   const t=clock(Math.max(0,(c.done?c.time:sim.S.t-c.t0)));
   if(c.done)return `<div class="ticket"><b>Ticket</b><p>${c.text}</p><p class="${c.done==="won"?"good":"mystery"}">${c.done==="won"?"Solved":"Gave up"}: ${c.f[1]}.</p><p>Score ${c.score} · ${c.wrong} wrong · ${c.hints} hint${c.hints===1?"":"s"} · sim time ${t} · best ${svcBest(sim)}</p>${c.unproven?`<p class="hint">Right, but you named it without the check that proves it (${sim.prove[c.f[0]].map(x=>sim.checks.find(y=>y[0]===x)[1].toLowerCase()).join(" or ")}): −10.</p>`:""}${svcWhy(sim,c)}</div>`;
   return `<div class="ticket"><b>Ticket</b><p>${c.text}</p>${c.hint?`<p class="hint">Hint: ${c.hint}</p>`:""}
-   ${sim.checks?`<h4>Go and check</h4>${chkHTML(sim)}`:""}
+   ${fwQuick(sim)}${sim.checks?`<h4>Go and check</h4>${chkHTML(sim)}`:""}
    <label for="svcPick">Your diagnosis</label><select id="svcPick"><option value="">Choose the fault…</option>${opts.map(f=>`<option value="${f[0]}"${c.guesses.includes(f[0])?" disabled":""}>${f[1]}</option>`).join("")}</select>
    <div class="btns"><button class="btn" id="svcGo">Submit</button>${c.hints<2?'<button class="btn" id="svcHint">Hint (−15)</button>':""}<button class="btn" id="svcQuit">Give up</button></div>
    <p class="svcmeta">Score now ${svcScore(c,sim)} · sim time ${t}</p></div>`}
@@ -3424,7 +3469,7 @@ function renderFailures(){const sim=cur;
      <div class="btns">${sim.scenarios.map((s,i)=>`<button class="btn danger" data-sc="${i}">${s.l}</button>`).join("")}</div></div>`;
   syncFaults()}
 function syncFaults(){const sim=cur;document.querySelectorAll("input[data-f]").forEach(i=>{i.checked=!!sim.F[i.dataset.f]&&!(sim.mystery&&sim.mystery[0]===i.dataset.f);i.disabled=!!sim.mystery});
-  const sb=$("svcBox"),pk=$("svcPick"),pv=pk&&pk.value;if(sb){sb.innerHTML=svcHTML(sim);const n=$("svcPick");if(n&&pv&&!n.querySelector(`[value="${pv}"]`)?.disabled)n.value=pv}
+  const sb=$("svcBox"),pk=$("svcPick"),pv=pk&&pk.value;if(sb){sb.innerHTML=svcHTML(sim);const n=$("svcPick");if(n&&pv&&!n.querySelector(`[value="${pv}"]`)?.disabled)n.value=pv;syncSwitches()}
   const cg=$("chkG");if(cg){cg.hidden=!!(sim.call&&!sim.call.done);$("chkBox").innerHTML=cg.hidden?"":chkHTML(sim)}
   const sn=$("svcNew");if(sn)sn.textContent=sim.call&&!sim.call.done?"New call (abandons this one)":"Start service call"}
 let boxes={};
@@ -3434,7 +3479,7 @@ function computeBoxes(){boxes={};const svg=$("svg");
     gs.forEach(g=>{const b=g.getBBox(),G=g.getScreenCTM();if(!C||!G||!b.width&&!b.height)return;const m=C.inverse().multiply(G);
       [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].forEach(([x,y])=>{const X=m.a*x+m.c*y+m.e,Y=m.b*x+m.d*y+m.f;x1=Math.min(x1,X);y1=Math.min(y1,Y);x2=Math.max(x2,X);y2=Math.max(y2,Y)})});
     if(x2<x1)continue;
-    let w=x2-x1,h=y2-y1,cx=(x1+x2)/2,cy=(y1+y2)/2;w=Math.max(w+40,h*4/3+40,120);h=w*3/4;boxes[k]=[cx-w/2,cy-h/2,w,h]}}
+    let w=x2-x1,h=y2-y1,cx=(x1+x2)/2,cy=(y1+y2)/2;w=Math.max(w+40,h*4/3+40,120);h=w*3/4;const vb=svg.viewBox.baseVal,fit=(c,s,a,l)=>s<l?Math.max(a+s/2,Math.min(a+l-s/2,c)):a+l/2;if(vb&&vb.width){cx=fit(cx,w,vb.x,vb.width);cy=fit(cy,h,vb.y,vb.height)}boxes[k]=[cx-w/2,cy-h/2,w,h]}}
 const thumb=(k,cls="")=>{const b=boxes[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use href="#draw-${cur.id}"/></svg>`:""};
 function renderParts(){const sim=cur;
   $("p-parts").innerHTML=`<p class="photoNote">Tap a part for what it does, where it sits in the system, how it fails, a photo search, and the sources.</p>
@@ -3481,7 +3526,7 @@ function syncStrip(){const S=cur.S;fwStatus();
 
 // events
 document.addEventListener("click",e=>{const t=e.target.closest("button,.part");if(!t)return;
-  if(t.classList.contains("part")){openPart(t.dataset.p);return}
+  if(t.classList.contains("part")){if(t.dataset.go&&cur.go){cur.go(t.dataset.go);return}openPart(t.dataset.p);return}
   if(t.dataset.sw){cur.switches[+t.dataset.sw].act(cur);syncSwitches();fwCmpSync();return}
   if(t.dataset.act){const a=cur.actions.find(x=>x.id===t.dataset.act),n=cur.logs.length,top=cur.logs[0];a.act(cur);showActRes(a,cur.logs[0]!==top||cur.logs.length!==n?cur.logs[0]:null);return}
   if(t.dataset.reset){const r=cur.resets(cur.S)[+t.dataset.reset];r&&r[1]();lastAlerts="x";return}
@@ -3503,10 +3548,10 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,.part");i
     case "sheetX":closeSheet();break;
   }
 });
-document.addEventListener("keydown",e=>{const t=e.target.closest&&e.target.closest(".part");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openPart(t.dataset.p)}if(e.key==="Escape")closeSheet()});
+document.addEventListener("keydown",e=>{const t=e.target.closest&&e.target.closest(".part");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();if(t.dataset.go&&cur.go)cur.go(t.dataset.go);else openPart(t.dataset.p)}if(e.key==="Escape")closeSheet()});
 document.addEventListener("change",e=>{const i=e.target;if(i.id==="speed"){speed=+i.value;return}if(i.dataset&&i.dataset.sws){cur.switches[+i.dataset.sws].set(cur,i.value);syncSwitches();fwCmpSync();return}if(i.dataset&&i.dataset.f){if(cur.mystery){i.checked=!!cur.F[i.dataset.f]&&cur.mystery[0]!==i.dataset.f;return}setFault(cur,i.dataset.f,i.checked)}
-  if(i.dataset&&i.dataset.k){const s=cur.sliders.find(x=>x.k===i.dataset.k);log(cur,`${s.l} set to ${Math.round(cur.V[s.k])}${s.u}${outside(cur,s)?" (outside normal range)":""}.`,outside(cur,s)?"w":"");fwCmpSync()}});
-document.addEventListener("input",e=>{const i=e.target;if(i.dataset&&i.dataset.k){const k=i.dataset.k,s=cur.sliders.find(x=>x.k===k);cur.V[k]=+i.value;$("o_"+k).textContent=i.value+s.u;cur.sliders.forEach(x=>markRow(cur,x));cur.onSlider&&cur.onSlider(k)}});
+  if(i.dataset&&i.dataset.k){const s=cur.sliders.find(x=>x.k===i.dataset.k);log(cur,`${s.l} set to ${fwVal(s,cur.V[s.k])}${outside(cur,s)?" (outside normal range)":""}.`,outside(cur,s)?"w":"");fwCmpSync()}});
+document.addEventListener("input",e=>{const i=e.target;if(i.dataset&&i.dataset.k){const k=i.dataset.k,s=cur.sliders.find(x=>x.k===k);cur.V[k]=+i.value;$("o_"+k).textContent=fwVal(s,+i.value);cur.sliders.forEach(x=>markRow(cur,x));cur.onSlider&&cur.onSlider(k)}});
 
 try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("rt-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
 let startTab="controls";try{startTab=localStorage.getItem("rt-tab")||"controls"}catch(e){}

@@ -31,7 +31,7 @@ const FIND=i=>{const g=__ls.L.tasks[i].goal,cfg=__ls.L.see.cfg,out={t:g.t,set:!!
  return {...out,sol:L.map(e=>diff(e.S)),log:true}};
 async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  /* a real press: down, 100 ms, up. A redraw in between would lose it */
- const press=async(h,x,y)=>{await h.scrollIntoViewIfNeeded();const r=await h.boundingBox();if(!r)return false;await p.mouse.move(x??r.x+r.width/2,y??r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up();return true};
+ const press=async(h,x,y)=>{/* to the middle, or the tab bar that stays at the top may cover it */await h.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));const r=await h.boundingBox();if(!r)return false;await p.mouse.move(x??r.x+r.width/2,y??r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up();return true};
  const isOk=i=>p.evaluate(i=>document.getElementById('lsTk'+i).classList.contains('ok'),i);
  await p.addInitScript(()=>{localStorage.setItem('ls-disc','1')});await p.goto('file://'+process.cwd()+'/'+f);await p.waitForTimeout(250);
  const n=await p.evaluate(()=>__ls.L.steps.length);ok(n>=4&&n<=9,`${f}: ${n} steps`);
@@ -39,7 +39,11 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
   const look=()=>p.evaluate(()=>({svg:document.getElementById('lsSvg').innerHTML,txt:document.getElementById('lsStepB').innerText+document.getElementById('lsCtl').innerText}));
   const r=await look();ok(r.svg.length>200,`${f} step ${i+1} empty`);ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} NaN`);
   for(const c of await p.$$('#lsCtl input[type=range]'))for(const end of ['min','max']){await c.evaluate((e,k)=>{e.value=e[k];e.dispatchEvent(new Event('input',{bubbles:true}))},end);const r=await look();ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} slider at ${end}: NaN`)}
-  for(const c of await p.$$('#lsCtl [data-sev]')){await c.click();const r=await look();ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} choice: NaN`)}}
+  for(const c of await p.$$('#lsCtl [data-sev]')){await c.click();const r=await look();ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} choice: NaN`)}
+  /* parts that say they can be tapped: a real press has to do something */
+  if(await p.evaluate(()=>!!__ls.L.steps[__ls.ST.step].tap)){await p.evaluate(()=>document.getElementById('lsSvg').scrollIntoView({block:'center'}));
+   const at=await p.evaluate(()=>{const o={};for(const e of document.querySelectorAll('#lsSvg [data-p]')){const k=e.dataset.p,r=e.getBoundingClientRect();if(o[k]||!r.width&&!r.height)continue;for(let i=1;i<64&&!o[k];i++){const x=r.x+r.width*((i*7)%16+.5)/16,y=r.y+r.height*((i*5)%8+.5)/8,h=document.elementFromPoint(x,y),q=h&&h.closest('[data-p]');if(q&&q.dataset.p===k)o[k]=[x,y]}}return Object.values(o).slice(0,5)});
+   ok(at.length>0,`${f} step ${i+1}: nothing to tap`);let did=false;for(const [x,y] of at){const a=await look();await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up();const z=await look();did=did||a.svg+a.txt!==z.svg+z.txt}ok(did,`${f} step ${i+1}: tapping does nothing`)}}
  await p.click('[data-ltab="see"]');await p.waitForTimeout(80);
  /* a running panel only reacts as time passes: let half a minute of its own time go by first */
  const txt=()=>p.evaluate(()=>{const s=__ls.L.see,r=s&&s.run;if(r&&r.api){const v=Math.max(...r.speeds.map(x=>x[1]));for(let i=0;i<60;i++)r.step(r.api.S,.05*v);r.api.upd()}return (document.getElementById('seeReads')||document.getElementById('lsSee')).innerText});
@@ -72,7 +76,7 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
    const b=await p.$(`${sel} [data-fx="${fx}"]`);if(b)await press(b);ok(await isOk(t.i),`${nm}: the right repair doesn't finish it`);if(await isOk(t.i))solved++}
   else if(t.hands){const fin=await p.evaluate(HANDS,t.i);ok(fin&&await isOk(t.i),`${nm}: the job doesn't finish`);if(await isOk(t.i))solved++}
   else if(t.drill){const answer=async good=>{const q=await p.evaluate(i=>{const q=__ls.L.tasks[i].now();return {ans:q.ans,opts:!!q.opts,tol:q.tol||0,txt:q.q+q.why+(q.draw||'')}},t.i);ok(!BAD.test(q.txt),`${nm} NaN: ${q.txt.slice(0,80)}`);
-    if(q.opts)await press(await p.$(`${sel} .drO[data-i="${good?q.ans:(q.ans?0:1)}"]`));else{await p.fill(sel+' .drIn input',String(good?Math.round(q.ans*100)/100:q.ans+q.tol*3+50));await press(await p.$(sel+' .drC'))}};
+    if(q.opts)await press(await p.$(`${sel} .drO[data-i="${good?q.ans:(q.ans?0:1)}"]`));else{await p.fill(sel+' .drIn input',String(good?+q.ans.toFixed(q.tol<.01?4:2):q.ans+q.tol*3+50));await press(await p.$(sel+' .drC'))}};
    await answer(false);ok(!(await isOk(t.i)),`${nm}: a wrong answer counts`);await press(await p.$(sel+' .drX'));
    for(let k=0;k<12&&!(await isOk(t.i));k++){await answer(true);if(!(await isOk(t.i)))await press(await p.$(sel+' .drX'))}
    ok(await isOk(t.i),`${nm}: right answers don't finish it`);if(await isOk(t.i))solved++}
@@ -110,7 +114,7 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
    const tapPart=async k=>{const at=await p.evaluate(k=>{const e=document.querySelector(`#seeSvg [data-p="${k}"]`);if(!e)return null;e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]},k);ok(!!at,`${nm}: no part ${k}`);if(at){await p.mouse.move(...at);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up()}};
    const go=async(k,v)=>{if(k.startsWith('tap:'))return tapPart(k.slice(4));if(v!=null){const r=await p.$(`#rn_${k}`);if(r)return r.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);return press(await p.$(`.runS [data-sev="${k}"][data-v="${v}"]`))}const h=await p.$(`[data-run="${k}"]`);ok(!!h,`${nm}: no button ${k}`);if(h)await press(h)};
    const state=()=>p.evaluate(i=>{const g=__ls.L.tasks[i].goal,S=__see(),c=g.check(S,S,[]);return {ok:c===true,w:g.way(S)}},t.i);let q=await state();if(q.ok)ok(false,`${nm}: the goal is met before anything is changed`);
-   const sp=await p.$$('#lsSee [data-spd]');await press(sp[sp.length-1]);const t0=Date.now();while(!q.ok&&Date.now()-t0<30000){if(q.w)await go(...[].concat(q.w));else await p.waitForTimeout(120);q=await state()}
+   const sp=await p.$$('#lsSee [data-spd]');if(sp.length)await press(sp[sp.length-1]);const t0=Date.now();while(!q.ok&&Date.now()-t0<30000){if(q.w)await go(...[].concat(q.w));else await p.waitForTimeout(120);q=await state()}
    await press(await p.$('#lsGoal .kgc'));const msg=await p.evaluate(()=>document.querySelector('#lsGoal .kgr').innerText);ok(!BAD.test(msg),`${nm} answer NaN`);await p.click('[data-ltab="try"]');ok(await isOk(t.i),`${nm}: not reached with the controls: ${msg}`);if(await isOk(t.i))solved++}
   else if(t.goal){goals++;const r=await p.evaluate(FIND,t.i);
    if(r.start)ok(false,`${nm}: the goal is met before anything is changed`);

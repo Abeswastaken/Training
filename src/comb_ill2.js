@@ -174,18 +174,6 @@ mano:(()=>`${rSh(130,236,80,7)}
 });
 
 BURN.illL={
-burners:(()=>{const xs=[90,140,190,240];
- return `${rSh(170,232,130,6)}${rCylH(40,300,214,9,"al",{end:true})}${rCylH(0,40,214,6,"iron")}
- ${xs.map(x=>`${rHexV(x,198,8,5,"brass")}<path d="M${x-14} 196 Q${x} 180 ${x+14} 196 Z" fill="url(#r_alV)"/>${rCylV(x,112,188,10,"al",{ry:3})}<ellipse cx="${x}" cy="112" rx="10" ry="3" fill="#222"/>${[0,1,2].map(k=>`<rect x="${x-8}" y="${122+k*6}" width="16" height="2" fill="#000" opacity=".25"/>`).join("")}${rFlameC(x,112,70,13)}`).join("")}
- ${rArr("M60 184 Q76 184 82 174","#2f6fd6")}
- ${rL(140,78,200,30,204,26,"Inner cone: sharp blue")}${rL(244,52,280,52,336,56,"Outer mantle","end")}
- ${rL(84,174,40,150,6,146,"Venturi pulls in")}<text x="6" y="159" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135">primary air</text>
- ${rL(190,202,250,236,336,244,"Orifice spud on the manifold","end")}`})(),
-orifs:(()=>`${rSh(170,212,140,6)}${rCylH(0,340,170,16,"al",{grain:true})}
- ${[110,230].map(x=>`${rHexV(x,128,16,13,"brass")}${rCylV(x,104,130,7,"brass")}<ellipse cx="${x}" cy="104" rx="2.4" ry="1" fill="#111"/>${rArr(`M${x} 100 V40`,"#e8c33a")}<path d="M${x-26} 40 Q${x} 76 ${x+26} 40" fill="url(#r_alV)" opacity=".85"/>`).join("")}
- ${rL(232,104,280,96,336,92,"Drilled hole: #45 = 0.082 in.","end")}${rL(110,140,60,150,6,146,"Brass spud, threaded")}
- ${rL(20,170,20,206,6,218,"Manifold at 3.5 in. w.c.")}${rL(110,44,60,20,6,16,"Gas jet into the venturi")}
- <text x="336" y="236" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135">Propane uses smaller drills</text>`)(),
 shutter:(()=>`${rSh(170,214,110,6)}${rCylH(120,300,130,30,"al",{grain:true})}
  <ellipse cx="120" cy="130" rx="14" ry="38" fill="url(#r_alV)"/><ellipse cx="120" cy="130" rx="11" ry="32" fill="#1a1c1e"/>
  <path d="M106 102 A14 38 0 0 0 120 168 L120 92 A14 38 0 0 0 106 102 Z" fill="url(#r_paintV)" opacity=".95"/>${[0,1,2].map(k=>`<ellipse cx="${114}" cy="${112+k*18}" rx="3" ry="6" fill="#0d0f10"/>`).join("")}
@@ -198,7 +186,7 @@ hx:(()=>{const xs=[110,150,190,230];
  ${xs.map(x=>`<path d="M${x-17} 210 V96 Q${x-17} 72 ${x} 70 Q${x+17} 72 ${x+17} 96 V210 Z" fill="url(#r_paintV)" filter="url(#rGrain)"/><path d="M${x-6} 200 V100" stroke="#fff" stroke-opacity=".2" stroke-width="3"/>${rFlameC(x,226,26,8)}${rArr(`M${x} 196 V86`,"#e0662a")}`).join("")}
  ${rArr("M40 220 V100","#2f6fd6")}${rArr("M300 220 V100","#2f6fd6")}
  <path d="M206 140 l6 10 l-4 8 l6 12" fill="none" stroke="#d0312d" stroke-width="1.8"/>
- ${rL(150,60,170,26,174,22,"Flue collector to the vent")}${rL(40,160,20,160,6,176,"Room air")}${rL(212,150,280,150,336,146,"Crack: CO into the air","end")}
+ ${rL(150,60,170,26,174,22,"Flue collector to the vent")}${rL(40,160,20,160,6,176,"House air")}${rL(212,150,280,150,336,146,"Crack: house air gets in","end")}
  ${rL(110,140,60,248,6,246,"Flue gas inside each section")}`})(),
 hood:(()=>`${rSh(170,232,110,6)}${rCylV(170,0,64,22,"galv",{top:false})}
  <path d="M112 132 L140 72 H200 L228 132 Z" fill="url(#r_galvV)"/><ellipse cx="170" cy="72" rx="30" ry="6" fill="url(#r_galvT)"/>${rCylV(170,60,74,24,"galv",{ry:5})}
@@ -240,7 +228,7 @@ cazm:(()=>`${rSh(130,236,80,7)}
  ${rCylV(102,28,42,5,"chrome",{ry:1.6})}${rCylV(148,28,42,5,"chrome",{ry:1.6})}
  <rect x="280" y="0" width="60" height="250" fill="url(#r_cabF)"/><path d="M280 0 V250" stroke="#8a9094"/>${rHose("M148 28 C148 4 250 4 300 30 H340","#cfe3ea",3.6)}
  ${rL(104,40,60,20,6,16,"Open port: room (CAZ)")}${rL(300,30,300,70,336,82,"Hose to outdoors","end")}
- ${rL(150,90,220,150,336,160,"Limit −2 to −5 Pa","end")}<text x="336" y="174" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135">by appliance type</text>
+ ${rL(150,90,220,150,336,160,"Below outdoors: minus","end")}
  <text x="6" y="246" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135">Worst case: fans on</text>`)(),
 coal:(()=>`${rSh(170,214,80,6)}${rBox(100,40,140,160,18,"white",{r:24})}
  ${Array.from({length:6},(_,k)=>`<rect x="${122+k*16}" y="56" width="8" height="30" rx="4" fill="#cfd4d6"/>`).join("")}
@@ -252,12 +240,7 @@ fans:(()=>`${rSh(170,214,120,6)}${rCylV(170,0,46,18,"al",{top:false})}${rBox(100
  <path d="M100 92 L62 160 H278 L240 92 Z" fill="url(#r_chromeV)"/><path d="M62 160 H278 V170 H62 Z" fill="url(#r_alH)"/>${Array.from({length:8},(_,k)=>`<rect x="${82+k*22}" y="162" width="18" height="6" fill="#333" opacity=".4"/>`).join("")}
  ${rArr("M170 200 V180","#2f6fd6")}${rArr("M170 40 V6","#9aa3a9")}
  ${rL(170,20,240,20,336,24,"Exhausts up to 350 CFM","end")}${rL(120,165,60,200,6,210,"Grease filters")}
- <text x="336" y="232" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135">Air out = house pressure drops</text>`)(),
-flame:(()=>`<rect x="0" y="0" width="340" height="250" fill="#14171a"/>
- ${rCylV(110,170,250,22,"al",{ry:5})}<ellipse cx="110" cy="170" rx="15" ry="3.4" fill="#0a0b0c"/>${rFlameC(110,168,130,24)}
- ${rCylV(250,170,250,22,"al",{ry:5})}<ellipse cx="250" cy="170" rx="15" ry="3.4" fill="#0a0b0c"/>${rFlameC(250,168,120,24,true)}
- <text x="110" y="16" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="700" fill="#9fd0ff">GOOD</text><text x="250" y="16" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="700" fill="#f2b632">YELLOW TIPS</text>
- ${rL(110,128,40,110,6,106,"Inner cone")}${rL(98,70,40,60,6,56,"Mantle")}${rL(250,40,300,40,336,44,"Short of air","end")}`)()
+ <text x="336" y="232" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135">Air out = house pressure drops</text>`)()
 };
 
 // Combustion chart card (340x250): O2 and CO2 against excess air on a clipboard, with the analyzer printout.

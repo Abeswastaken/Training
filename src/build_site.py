@@ -83,7 +83,7 @@ EXTRA={'refrigeration':['Gauges, PT charts and six refrigerants','Service calls 
  'heating':['Cutaways to tap, board flash codes, draft, flame signal, temperature rise','Oil: smoke, CO₂, draft and pump pressure','50 service calls that need proof, plus hidden faults'],
  'boiler-trainer':['Water-level cutaway, LWCOs, relief valve, Hartford loop','One-pipe (parallel flow or counterflow) and two-pipe steam','Steam stations: PRV, trap and drip, in 2D and isometric','Failures and explosion scenarios'],
  'airflow':['Static pressure, fan curves and balancing','Psychrometrics: what the coil does to the air'],
- 'combustion':['Combustion analyzer, draft and CAZ testing','CO safety'],
+ 'combustion':['Manometer and stopwatch on the gas piping, natural gas or propane','Furnace and water heater on one chimney: analyzer, draft, smoke test and worst-case CAZ test','23 service calls that need proof, plus hidden faults'],
  'chiller':['Approaches, lift and surge','Tower water treatment and safeties'],
  'hx':['Live temperature graph along the exchanger','Approach, LMTD, effectiveness and the temperature cross','Steam converter, DHW tank coil, coaxial and finned coils','Furnace: primary and condensing secondary, flue gas dew point and condensate','Faults: scale, air binding, gasket leaks, frost, stuck wheel'],
  'controls':['Pneumatic thermostat, PRV and spring ranges','DDC sensors, 2-10 V and trends','PID tuning: 5 guided lessons on a zone reheat valve, then free play','Calibration benches: Honeywell TP970/TP971, JCI T-4002, Siemens TH 192, TK-1001/1101','Fail-safe check: DA/RA thermostats with NO/NC valves and dampers'],
