@@ -32,10 +32,10 @@ HM.furn={
   if(S.mode==="heat"&&v24){if(!S.calling&&S.Troom<V.set-.75){S.calling=true;say("Thermostat calls for heat (R to W).")}else if(S.calling&&S.Troom>V.set+.75){S.calling=false;S.limTrips=0;S.recycles=0;say("Thermostat satisfied.")}}else S.calling=false;
   if(S.up>0)S.up=S.calling?S.up-dt:0;
   // draft and pressure switch
-  S.vh+=((S.flame?1:0)-S.vh)*Math.min(1,dt/(S.flame?150:90));let dr=S.ind&&!F.inducer?(c96?1.2:1):0;
+  S.vh+=((S.flame?1:0)-S.vh)*Math.min(1,dt/(S.flame?150:90));let dr=S.ind&&!F.inducer?(c96?1.2:1)*HM.furn.suck(V.block||0,S.vh)*(V.ispd??1)**2:0;
   if(F.vent)dr*=.74-.24*S.vh;if(F.ventFull)dr*=.2;if(c96&&S.trapLvl>1)dr*=.3;
   S.draft+=(dr-S.draft)*Math.min(1,dt/3);
-  S.psC=F.psStuck?true:F.psHose?false:S.psC?S.draft>=.55:S.draft>=.65;
+  S.psC=F.psStuck?true:F.psHose||F.psOpen?false:S.psC?S.draft>=.55:S.draft>=.65;
   // gas
   S.inlet=F.gasLow?(S.flame?2.4:4):Math.max(0,V.inlet-(S.flame?.2:0));
   S.man=S.gvOn&&!F.gv?Math.max(0,Math.min(V.man,S.inlet-1)):0;const gas=S.man>.3;
@@ -48,7 +48,8 @@ HM.furn={
   // sequence
   const go=(st,msg,c)=>{S.st=st;S.tm=0;if(msg)say(msg,c)},gasOff=()=>{S.gvOn=false;S.flame=false},
    retry=why=>{gasOff();S.ign=false;S.trials++;say(why,"b");if(S.trials>=4){S.lock=14;go("lock","Four tries without a proved flame. Ignition lockout, code 14: no more tries for 3 hours.","b")}else go("interpurge",`Purging again before try ${S.trials+1} of 4. Code 34.`,"w")};
-  if(!power){S.ind=S.ign=false;gasOff();S.bOnT=S.bOffT=S.limB=S.up=0;S.lock=S.trials=S.recycles=0;if(S.st!=="idle")go("idle");S.pw=false}
+  if(S.hand)HM.furn.byHand(S,F,dt,gas,ev);
+  else if(!power){S.ind=S.ign=false;gasOff();S.bOnT=S.bOffT=S.limB=S.up=0;S.lock=S.trials=S.recycles=0;if(S.st!=="idle")go("idle");S.pw=false}
   else{
    if(S.pw===false){S.pw=true;if(v24&&S.mode==="heat"&&S.Troom<V.set-.75){S.calling=true;S.up=92;say("Power is back during a call. The board runs the blower for 90 seconds first. Code 12.","w")}}
    if(S.limT>180&&!S.lock||S.limTrips>=10&&!S.lock){gasOff();S.ign=false;S.lock=13;go("lock",S.limTrips>=10?"Ten limit trips in a row. Limit circuit lockout, code 13.":"The limit circuit stayed open for 3 minutes. Lockout, code 13.","b")}
@@ -84,7 +85,7 @@ HM.furn={
   // blower
   if(S.bOnT>0){S.bOnT-=dt;if(S.bOnT<=0&&S.st==="run")say(F.blower?"The board sends power to the blower. Nothing turns.":"Blower on, heating speed.")}
   if(S.bOffT>0)S.bOffT-=dt;
-  const want=power&&(S.fan==="on"&&v24||S.st==="run"&&S.bOnT<=0||S.bOffT>0||S.limB>0||S.limOpen||S.up>0&&S.up<=90);
+  const want=S.hand?S.hand.bl:power&&(S.fan==="on"&&v24||S.st==="run"&&S.bOnT<=0||S.bOffT>0||S.limB>0||S.limOpen||S.up>0&&S.up<=90);
   S.want=want;S.blowerOn=!!want&&!F.blower;
   const cfm=S.cfm=S.blowerOn?V.cfm*(F.filter?.5:1)*(F.bcap?.45:1):0;
   // heat: flame into the metal, metal into the air, air into the house, house to the outdoors
@@ -107,6 +108,12 @@ HM.furn={
   if(S.Thx>=450&&!S.said.hx){S.said.hx=1;say(`Heat exchanger area at ${r(S.Thx)}°F and climbing. The steel is losing strength.`,"b")}if(S.Thx<350)S.said.hx=0;
   if(S.coHouse>=400)ev("boom","co");else if(S.Thx>=650)ev("boom","melt");else if(S.Troll>=480)ev("boom","fire")},
  rise:S=>S.blowerOn?S.Tsup-S.Troom:null,
+ /* lessons only: share of the normal suction left at the inducer inlet with part of the vent opening blocked (0..1). The inlet suction goes with the square of the flow, and hot flue gas needs more room in the vent (vh: 0 cold, 1 hot) */
+ suck(b,vh){const R=v=>1.55/(1.3+.25*(1+2*vh)/(1-v)**2);return b?R(Math.min(.97,b))/R(0):1},
+ /* the four outputs switched by a person instead of the board (S.hand = {ind,ign,gv,bl}). S.pool: seconds' worth of unburned gas in the burner box and heat exchanger; the draft carries it off */
+ byHand(S,F,dt,gas,ev){const h=S.hand;S.ind=h.ind;S.ign=h.ign;if(S.gvOn!==h.gv)S.tm=0;S.gvOn=h.gv&&!S.limOpen&&!S.rollOpen;if(!gas||!S.gvOn)S.flame=false;
+  S.pool=Math.max(0,(S.pool||0)+(gas&&S.gvOn&&!S.flame?dt:0));S.pool*=Math.exp(-dt*(S.draft/4+.01));
+  if(!S.flame&&!F.ign&&S.igGlow>.7&&(gas&&S.gvOn&&S.tm>1||S.pool>1.5)){const q=S.pool;S.pool=0;S.flame=gas&&S.gvOn;ev(q>=9?"boom":"lit",q>=9?"gas":q)}},
  /* one line: what it is doing and why */
  say(S,F,V){const s=n=>`${Math.max(1,Math.ceil(n))} s`,C=c=>` The LED flashes ${HM.flashes(c)}: code ${c}.`;
   if(!S.door)return "The blower door is off, so the door switch has cut the power. Nothing runs.";
