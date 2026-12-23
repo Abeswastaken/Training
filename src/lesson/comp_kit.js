@@ -48,6 +48,8 @@ C6.SUC="#2f6fd6";C6.DIS="#d23a26";
 C6.mix=f=>{f=Math.max(0,Math.min(1,f));const a=[47,111,214],b=[210,58,38];return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(",")})`};
 C6.hex=(x,y,w,h)=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="1.2" fill="#3f474c"/><rect x="${x-w/2+w*0.3}" y="${y-h/2}" width="${w*0.4}" height="${h}" fill="#7d868c"/>`;
 C6.lead=(t,x,y,tx,ty,a)=>`<path d="M${x} ${y} L${tx} ${ty}" stroke="var(--ink)" stroke-width="1"/><circle cx="${x}" cy="${y}" r="2.4" fill="var(--ink)"/>`+K.tag(tx+(a==="end"?-3:a==="start"?3:0),ty+(a==="end"||a==="start"?5:ty<y?-6:17),t,{a:a||"middle"});
+/* a piece of a drawing, enlarged, with a thin frame. box: the part of the drawing to show, "x y w h" */
+C6.zoom=(x,y,w,h,box,inner)=>`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${box}">${inner}</svg><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="var(--panel-edge)" stroke-width="2"/>`;
 /* ---------- the long cutaway: motor end on the left, pump end on the right. 720 x 380 ----------
  One bank of a 4-cylinder machine, cut through the middle of its two cylinders. Simplified, not to scale.
  o: {th crank angle, CR, gas (color the gas), oil (sight glass fraction 0..1), foam, oilpath, heater, hl (part key), labels:[keys], unl (this head has an unloader: 0 loaded, 1 unloaded), flow (animate dashes)} */
@@ -173,28 +175,50 @@ C6.card=(x,y,w,h,CR,th,o={})=>{const X=v=>x+v/(1+C6.CL+0.03)*w,Y=p=>y+h-(p-0.4)/
  s+=K.txt(x+w+8,Y(1)+4,"suction",{a:"start",fill:"var(--cold-t)"})+K.txt(x+w+8,Y(CR)+4,"head",{a:"start",fill:"var(--hot-t)"})+K.txt(x+w/2,y+h+22,"piston going down →")+`<text transform="translate(${x-12} ${y+h/2}) rotate(-90)" class="lsG" style="text-anchor:middle">pressure</text>`;
  if(th!=null){const P=C6.pv(th,CR);s+=`<circle cx="${X(P.V)}" cy="${Y(P.p)}" r="6" fill="${C6.mix(P.f)}" stroke="var(--paper)" stroke-width="2"/>`}
  return s};
-/* ---------- suction cut-off unloader, section. o:{loaded, type:"e"|"p", k} drawn in a 330 x 250 box ---------- */
-C6.unl=(o={})=>{const L=o.loaded!==false,px=L?0:45,el=o.type!=="p";let s=C6.defs();
- const ch=L?"#f3cbc4":"#cfe0f5";
- s+=`<rect x="0" y="40" width="330" height="210" rx="8" fill="url(#c6h)"/>`;
- // suction manifold (bottom) → port → cylinder pocket (top right)
- s+=`<rect x="212" y="150" width="46" height="100" fill="#cfe0f5"/><rect x="212" y="60" width="110" height="50" rx="4" fill="${L?"#cfe0f5":"#e2e7ea"}"/><rect x="212" y="100" width="46" height="60" fill="${L?"#cfe0f5":"#e2e7ea"}"/>`;
- // bore
- s+=`<rect x="30" y="100" width="182" height="60" fill="${ch}"/><rect x="30" y="100" width="${22+px}" height="60" fill="#cfe0f5"/>`;
- // seal wall
- s+=`<rect x="150" y="100" width="14" height="22" fill="url(#c6h2)"/><rect x="150" y="138" width="14" height="22" fill="url(#c6h2)"/>`;
- // spring
- let sp="";const n=7,sw=(22+px)/n;for(let i=0;i<n;i++)sp+=`<path d="M${30+i*sw} 106L${30+(i+0.5)*sw} 154L${30+(i+1)*sw} 106" stroke="#40484d" stroke-width="2.4" fill="none"/>`;s+=sp;
- // piston + stem + plug (valve body)
- s+=`<rect x="${52+px}" y="101" width="30" height="58" rx="3" fill="url(#c6shaft)"/><path d="M${60+px} 101v58M${72+px} 101v58" stroke="#40484d" stroke-width="1.4"/><rect x="${82+px}" y="122" width="96" height="16" fill="url(#c6shaft)"/><rect x="${172+px}" y="104" width="40" height="52" rx="4" fill="url(#c6brz)"/>`;
- // bleed from discharge
- s+=`<path d="M120 250V176Q120 166 126 166" stroke="${C6.DIS}" stroke-width="5" fill="none"/><rect x="113" y="158" width="14" height="6" fill="#20272b"/><rect x="118.5" y="158" width="3" height="6" fill="${C6.DIS}"/>`;
- // pilot passage up to the solenoid / pressure pilot, and vent to suction
- s+=`<path d="M138 100V52" stroke="${ch}" stroke-width="8"/><path d="M138 52H${L?138:200}" stroke="#cfe0f5" stroke-width="8"/><path d="M200 44V60" stroke="#cfe0f5" stroke-width="8"/>`;
- s+=`<path d="M146 48H212V100" stroke="#cfe0f5" stroke-width="7" fill="none" opacity="${L?0.35:1}"/>`;
- if(el){s+=`<rect x="108" y="-4" width="60" height="44" rx="5" fill="#2b3236"/><rect x="116" y="4" width="44" height="28" rx="3" fill="url(#c6cu)"/><rect x="133" y="${L?30:16}" width="10" height="26" fill="url(#c6shaft)"/><path d="M168 10h26M168 26h26" stroke="${L?"#5f686d":"#e0a800"}" stroke-width="3"/>`+K.lbl(250,22,L?"COIL OFF":"COIL ON",{fill:L?"var(--muted)":"#b07d00"})}
- else{s+=`<rect x="112" y="-4" width="52" height="44" rx="5" fill="url(#c6ironH)"/><path d="M120 6l8 26l8 -26l8 26l8 -26" stroke="#40484d" stroke-width="2.4" fill="none"/><rect x="133" y="${L?32:18}" width="10" height="24" fill="url(#c6shaft)"/><rect x="128" y="-12" width="20" height="9" rx="2" fill="url(#c6brz)"/>`+K.lbl(240,14,"SET POINT SCREW",{size:12})}
- // flow arrows
- if(L)s+=K.arrow("M235 240V128Q235 86 300 86",C6.SUC,3);else s+=K.arrow("M235 240V172",C6.SUC,3)+`<path d="M222 166l26 -20M222 146l26 20" stroke="${C6.DIS}" stroke-width="3"/>`;
+/* ---------- suction cut-off unloader bolted to the side of its head, cut open. Drawn in a 470 x 346 box.
+ o: {u: 0 loaded .. 1 unloaded (or loaded:true/false), type: "e" electric | "p" pressure, on: coil powered or pilot open (default follows u), anim: slide in from the other state, lab: names on the parts, sp/df: turns on the two screws} */
+C6.unl=(o={})=>{const u=Math.max(0,Math.min(1,o.u??(o.loaded===false?1:0))),el=o.type!=="p",on=o.on??u>.5,SU="#cfe0f5",DI="#f3cbc4",EM="#e4e8ea",mv=50*u,ch=u>.5?SU:DI,from=o.anim?(u>.5?-50:50):0;
+ const sl=(n,s)=>o.anim?`<g class="c6sl" style="--from:${n}px">${s}</g>`:s,hexH=(x,y,h=20)=>`<rect x="${x-7}" y="${y-h/2}" width="8" height="${h}" rx="1.5" fill="#3f474c"/><rect x="${x-7}" y="${y-h/2+h*.32}" width="8" height="${h*.36}" fill="#8b949a"/>`;
+ let s=C6.defs();
+ // deck, gasket, valve plate
+ s+=`<rect x="196" y="300" width="262" height="40" fill="url(#c6h)"/><rect x="196" y="286" width="262" height="14" fill="#565f65"/><rect x="196" y="283" width="262" height="3" fill="#15191c"/><rect x="196" y="300" width="262" height="3" fill="#15191c"/>`;
+ // head casting with a rounded top and a machined flange for the unloader
+ s+=`<path d="M200 283V74Q200 52 222 52H430Q452 52 452 74V283Z" fill="url(#c6h)" stroke="#565f65" stroke-width="1.5"/><path d="M204 74Q204 56 222 56H430Q448 56 448 74" stroke="#dfe4e7" stroke-width="2.5" fill="none" opacity=".7"/>`;
+ // discharge chamber (top) and suction side: riser, port, suction chamber, way down to the cylinders
+ s+=`<rect x="300" y="72" width="136" height="34" rx="8" fill="${DI}" stroke="#565f65"/>`;
+ s+=`<path d="M212 340V128Q212 120 220 120H262V340Z" fill="${SU}"/><path d="M262 146H280V128Q280 120 288 120H424Q432 120 432 128V232Q432 240 424 240H408V340H364V240H288Q280 240 280 232V214H262Z" fill="${u>.9?EM:SU}"/>`;
+ s+=`<path d="M262 120V146M262 214V340M280 120V146M280 214V240" stroke="#565f65" stroke-width="1.5"/><path d="M262 140h18v7h-18zM262 213h18v7h-18z" fill="url(#c6shaft)" stroke="#59636a" stroke-width=".7"/>`;
+ s+=`<path d="M212 283h50M364 283h44M212 300h50M364 300h44" stroke="#59636a" stroke-width="1"/>`;
+ // unloader body
+ s+=`<rect x="26" y="98" width="174" height="166" rx="7" fill="url(#c6h2)" stroke="#565f65" stroke-width="1.5"/><path d="M30 103h166" stroke="#dfe4e7" stroke-width="2.5" opacity=".6"/><rect x="198" y="92" width="4" height="178" fill="#15191c"/>`;
+ // bore: spring side and the open side are at suction pressure, the chamber between piston and seal is not
+ s+=`<rect x="44" y="142" width="168" height="76" fill="${SU}"/>`+`<rect x="${100+mv}" y="142" width="${74-mv}" height="76" fill="${ch}"/>`;
+ // spring side drains to suction through the bottom of the body
+ s+=`<path d="M56 216V240H214" stroke="${SU}" stroke-width="9" fill="none"/>`;
+ // spring, drawn as turns of wire
+ const n=6,w0=44,w1=66+mv,st=(w1-w0-6)/n;let sp="";for(let i=0;i<n;i++){const x=w0+3+i*st;sp+=`<path d="M${x} 150L${x+st*.5} 210" stroke="#59636a" stroke-width="4" stroke-linecap="round"/>`}
+ for(let i=0;i<n;i++){const x=w0+3+i*st;sp+=`<path d="M${x+st*.5} 210L${x+st} 150" stroke="#2b3338" stroke-width="5.500" stroke-linecap="round"/><path d="M${x+st*.5+.6} 209L${x+st+.6} 151" stroke="#cfd6da" stroke-width="1.600" stroke-linecap="round"/>`}
+ s+=o.anim?`<g class="c6sp" style="--k:${u>.5?.31:3.27}">${sp}</g>`:sp;
+ // piston, stem, plug
+ s+=sl(from,`<rect x="${100+mv}" y="172" width="104" height="16" fill="url(#c6shaft)"/><rect x="${66+mv}" y="143" width="34" height="74" rx="3" fill="url(#c6shaft)" stroke="#3f474c" stroke-width=".8"/><path d="M${75+mv} 143v74M${88+mv} 143v74" stroke="#2b3338" stroke-width="2.500"/><rect x="${196+mv}" y="140" width="10" height="80" rx="2" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".8"/><rect x="${206+mv}" y="143" width="6" height="74" rx="2" fill="#f3f1ea" stroke="#8a8375" stroke-width=".8"/>`);
+ // seal the stem slides through
+ s+=`<rect x="174" y="140" width="20" height="32" fill="url(#c6h2)" stroke="#565f65"/><rect x="174" y="188" width="20" height="32" fill="url(#c6h2)" stroke="#565f65"/><rect x="180" y="168" width="8" height="5" fill="#15191c"/><rect x="180" y="187" width="8" height="5" fill="#15191c"/>`;
+ // bleed from the discharge chamber through a small orifice
+ s+=`<path d="M312 88H168V122" stroke="#15191c" stroke-width="8" fill="none"/><path d="M314 88H168V122" stroke="${C6.DIS}" stroke-width="5" fill="none"/><path d="M168 126V142" stroke="${ch}" stroke-width="8"/><rect x="160" y="119" width="16" height="9" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".7"/><rect x="167" y="119" width="2.200" height="9" fill="${C6.DIS}"/>`;
+ // pilot: up from the chamber to the seat, then over to the spring side
+ s+=`<path d="M152 142V116H112V108" stroke="${ch}" stroke-width="8" fill="none"/><path d="M104 100H56V142" stroke="${SU}" stroke-width="8" fill="none"/><path d="M108 108l-8 -8h24l-8 8z" fill="#3f474c"/>`;
+ if(on)s+=`<path d="M112 106V99H100" stroke="${SU}" stroke-width="6" fill="none"/><path class="lsFlow" d="M152 140V116H112V100H56V134" stroke="#fff" stroke-width="2.200" stroke-dasharray="6 6" fill="none"/>`;
+ const lift=on?12:0;
+ if(el){s+=`<rect x="94" y="84" width="36" height="16" rx="2" fill="url(#c6ironH)" stroke="#3f474c" stroke-width=".8"/><rect x="101" y="8" width="22" height="78" rx="3" fill="url(#c6pis)" stroke="#3f474c" stroke-width=".8"/>`+`<rect x="82" y="18" width="60" height="54" rx="6" fill="#20272b" stroke="#0c0e10"/><rect x="88" y="26" width="13" height="38" fill="url(#c6cuH)"/><rect x="123" y="26" width="13" height="38" fill="url(#c6cuH)"/><rect x="101" y="20" width="22" height="50" fill="${on?"#f7dfa2":"#dfe4e7"}"/><rect x="105" y="${34-lift}" width="14" height="58" fill="url(#c6pis)" stroke="#3f474c" stroke-width=".7"/><path d="M105 ${92-lift}h14l-7 12z" fill="#8a8375" stroke="#3f474c" stroke-width=".7"/><rect x="103" y="0" width="18" height="10" rx="2" fill="url(#c6brz)"/>`
+  +`<path d="M142 36h18q8 0 8 -8v-26M142 52h30q8 0 8 -8v-42" stroke="${on?"#e0a800":"#59636a"}" stroke-width="3.500" fill="none"/>`}
+ else{const ta=(o.sp||0)*360;s+=`<path d="M78 40h68v44q0 8 -8 8h-52q-8 0 -8 -8z" fill="url(#c6ironH)" stroke="#3f474c"/><path d="M90 48h44v38h-44z" fill="#e9edef"/><path d="M96 ${50}l32 6l-32 6l32 6l-32 6" stroke="#2b3338" stroke-width="3" fill="none"/><rect x="92" y="${78-lift*.5}" width="40" height="5" fill="#59636a"/><rect x="107" y="${80-lift*.5}" width="10" height="${18+(on?-4:4)}" fill="url(#c6pis)" stroke="#3f474c" stroke-width=".7"/>`
+  +`<rect x="100" y="14" width="24" height="28" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".8"/><path d="M100 20h24M100 26h24M100 32h24M100 38h24" stroke="#5c4417" stroke-width="1"/><rect x="104" y="4" width="16" height="11" rx="1.500" fill="#3f474c"/><path d="M${112-6*Math.cos(ta*Math.PI/180)} 9h${12*Math.cos(ta*Math.PI/180)}" stroke="#dfe4e7" stroke-width="2.500"/><rect x="60" y="56" width="20" height="16" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".8"/><rect x="52" y="59" width="9" height="10" rx="1.500" fill="#3f474c"/>`}
+ // screws that hold it to the head
+ s+=`<rect x="26" y="112" width="180" height="10" fill="url(#c6shaft)" opacity="0"/>`+hexH(26,122)+hexH(26,244);
+ // gas
+ if(u<.5)s+=`<path class="lsFlow" d="M236 338V190Q236 180 246 180H300Q386 180 386 214V336" stroke="#fff" stroke-width="3.500" stroke-dasharray="10 9" fill="none"/>`+K.arrow("M236 334V262",C6.SUC,3)+K.arrow("M386 262V332",C6.SUC,3);
+ else s+=K.arrow("M230 334V238",C6.SUC,3);
+ if(o.lab){const L=(t,x,y,tx,ty,a)=>C6.lead(t,x,y,tx,ty,a);s+=L("SPRING",56,206,40,292)+L("PISTON",83+mv,212,112,292)+L("PLUG",206+mv,224,o.lab===2?300:304,264,"start")+L("BLEED FROM DISCHARGE",244,88,250,34,"start")+L(el?"COIL":"SET POINT SCREW",el?84:102,el?44:9,el?62:82,el?36:4,"end")+L("PILOT VALVE",104,94,20,72)}
  return C6.uniq(s)};
+if(!document.getElementById("c6uCss")){const st=document.createElement("style");st.id="c6uCss";st.textContent=`@keyframes c6slide{from{transform:translateX(var(--from))}}@keyframes c6spr{from{transform:scaleX(var(--k))}}.c6sl{animation:c6slide .7s ease-in-out}.c6sp{transform-origin:44px 180px;animation:c6spr .7s ease-in-out}@media (prefers-reduced-motion:reduce){.c6sl,.c6sp{animation:none}}`;document.head.appendChild(st)}
 window.C6=C6;

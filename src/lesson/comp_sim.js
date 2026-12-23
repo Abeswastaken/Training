@@ -24,7 +24,7 @@ CS.pc=(S,Pe)=>{if(S.sv>=1)return Pe*.97;const k=.3*S.sv/.12;let a=1,b=Pe;for(let
 /* evaporator temperature where the coil's load matches what the pistons move */
 CS.bal=S=>{let a=RF.Tmin(CS.N)+1,b=S.box;const Tc=CS.T(S.Pd);for(let i=0;i<16;i++){const c=(a+b)/2,cap=CS.m(S,CS.pc(S,CS.P(c)))*60*CS.nre(c,Tc);cap>CS.UA*(S.load??1)*(S.box-c)?b=c:a=c}return (a+b)/2};
 CS.fresh=(o={})=>{const S={t:0,on:1,run:0,spin:0,sv:1,dv:1,coil:0,coilOff:0,box:-5,amb:85,sh:30,td:20,dil:.03,foam:0,lvl:.5,heater:1,htOk:1,wear:0,net:0,tmr:0,below:0,trip:0,hp:0,tRun:0,tOff:0,tShut:0,liq:0,slug:0,low:99,f:"ok",dq:0,ev:{},log:[],pd:null,pdR:null,starts:0,A:0,W:0,CR:1,serial:"3298J",...o};
- S.Te=o.Te??(S.on?-20:S.box-1);S.Pc=o.Pc??CS.P(S.Te);S.Pd=o.Pd??CS.P(S.on?S.amb+S.td:S.amb+3);S.hf=S.hr=S.on?190:S.amb;S.Td=S.on?205:S.amb;S.Ts=S.on?112:S.heater&&S.htOk?100:S.amb;S.Ta=0;
+ const warm=S.on&&!o.cold;S.Te=o.Te??(warm?-20:S.box-1);S.Pc=o.Pc??CS.P(S.Te);S.Pd=o.Pd??CS.P(warm?S.amb+S.td:S.amb+3);S.hf=S.hr=warm?190:S.amb;S.Td=warm?205:S.amb;S.Ts=warm?112:S.heater&&S.htOk?100:S.amb;S.Ta=0;
  if(S.on&&!o.cold){CS.settle(S)}return S};
 /* run it to a steady state without the clock or the oil switch counting */
 CS.settle=S=>{const keep={t:S.t,ev:S.ev,log:S.log};S.quiet=1;for(let i=0;i<260;i++)CS.tick(S,3);S.quiet=0;Object.assign(S,keep,{tmr:0,trip:0,pd:null,pdR:null});if(S.f==="wear"||S.f==="flood"||S.f==="oil"){S.tmr=0}};
@@ -45,7 +45,7 @@ CS.tick=(S,h)=>{S.t+=h;const F=CS.f(S),ease=(a,b,tau)=>a+(b-a)*(1-Math.exp(-h/ta
  else{const d=S.dq*(1-Math.exp(-h/9));S.dq-=d;S.Pd-=d;const q=(F.off?F.off:1.2)*Math.max(0,S.Pd-S.Pc)/235;S.Pd=Math.max(F.off&&!S.sv?S.Pc:CS.P(S.amb+2)*.8,S.Pd-q/60*h)}
  // temperatures and power
  const R=C6.run({Te:CS.T(Math.max(6,S.Pc)),Tc:CS.T(S.Pd),sh:Math.max(2,S.sh),loaded:CS.unl(S)?2:4});S.CR=S.Pd/Math.max(1,S.Pc);
- S.W=run?R.W*(F.fl??1):0;S.A=run?Math.sqrt(49+Math.pow(S.W/398,2)):0;const T2=Math.min(340,R.T2);
+ S.W=run?R.W*(F.fl??1):0;S.A=run?Math.sqrt(49+Math.pow(S.W/398,2)):S.f==="phase"&&S.on&&S.tOff%150<6?85:0;const T2=Math.min(340,R.T2);
  S.Td=ease(S.Td,run?T2-8+(F.dl||0)-(S.sh<5?55:0):S.amb+5,run?40:500);
  const base=T2-26-(S.sh<5?50:0);S.hf=ease(S.hf,run?(CS.unl(S)?104:base+(F.hf||0)):S.amb+5,run?75:900);S.hr=ease(S.hr,run?base+(F.hr||0):S.amb+5,run?75:900);
  S.Ts=ease(S.Ts,run?(S.sh<5?38:112+(T2-215)*.15):S.heater&&S.htOk?100:S.amb-5,run?200:4000);

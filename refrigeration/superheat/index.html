@@ -422,7 +422,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .lsView{display:flex;flex-direction:column;min-width:0}.lsView .drawing{border-radius:8px 8px 0 0}
 .lsStrip{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px 14px;background:var(--panel);border:1px solid var(--panel-edge);border-top:0;border-radius:0 0 8px 8px;padding:10px 12px}
 .lsStrip span{white-space:normal;overflow:visible;line-height:1.15}.lsStrip b{font-size:17px}
-@media (min-width:900px){.lsSee>.lsView{position:sticky;top:60px}}
+@media (min-width:900px){.lsSee>.lsView{position:sticky;top:60px}.lsStrip:has(>:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}.lsStrip:has(>:nth-child(7):last-child),.lsStrip:has(>:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* one column: a drawing with controls stays in view while you use them. Grid items only stick inside their own row, so the grid becomes a plain block here */
 @media (max-width:899px){
  .lsLearn,.lsSee{display:block}.lsLearn>*+*,.lsSee>*+*{margin-top:12px}.lsView svg{max-height:42vh}

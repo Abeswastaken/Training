@@ -62,7 +62,7 @@ C6.callTask=(f,o={})=>{const c=C6.callOf(f);return {t:o.t||"Service call",intro:
  el.innerHTML=`<div class="c6Bn"></div><div class="lsTwo" style="margin-top:12px"><div class="group"><h3>What you've found</h3><div class="c6Fd"><p class="note">Tap parts and gauges on the drawing. What you read lands here.</p></div></div>
   <div class="group"><h3>Your answer</h3><label class="lsPick">What's wrong? <select class="c6Pk"><option value="">Choose...</option>${causes.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select></label><div class="btns"><button type="button" class="btn blue c6Ck">Check</button></div><div class="c6Rs" aria-live="polite"></div></div></div>`;
  const q=s=>el.querySelector(s);
- R=C6.bench({pre,init:()=>{const S=CS.fresh({f,...c.st});S.spd=1;S.seen={};S.looked={};return S},
+ R=C6.bench({pre,init:()=>{const S=CS.fresh({f,...c.st});S.spd=1;S.quiz=1;S.seen={};S.looked={};return S},
   groups:S=>[...C6.G1(S,{pull:1,heater:false}),["Go and look at",Object.entries(C6.LOOK).map(([k,x])=>["L"+k,x[0],{on:!!S.looked[k]}])]],
   act:(k,S)=>{if(k[0]==="L"&&C6.LOOK[k.slice(1)]){const j=k.slice(1);S.looked[j]=1;S.ev[j]=1;S.seen[j]=C6.LOOK[j][1](S);return}C6.act(k,S)},
   after:S=>{const T=Object.entries(S.seen).reverse(),nm=k=>C6.MEAS[k]?C6.MEAS[k].n:C6.LOOK[k][0],pd=S.pdR,h=(pd?`<p class="c6It"><b>Pump-down test.</b> Pulled down to ${CS.psi(pd.low)}. After the stop: ${K.f0(pd.first)} psi lost in the first 30 seconds, ${K.f1(pd.rate)} psi in the next minute.</p>`:"")+T.map(([k,t])=>`<p class="c6It"><b>${nm(k)}.</b> ${t}</p>`).join("");if(h&&h!==got){got=h;q(".c6Fd").innerHTML=h}}});

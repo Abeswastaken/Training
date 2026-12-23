@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Why a burned motor contaminates the whole system, what to check before the replacement runs, terminal box safety, and the Carlyle clean-up routine of driers, oil changes and acid tests.">
-<title>Motor burnout and the terminal plate | HVAC Lessons</title>
+<meta name="description" content="Find what killed the motor, test a winding with a meter, and clean acid out of a system until the oil proves it.">
+<title>Motor burnout and clean-up | HVAC Lessons</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -422,7 +422,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .lsView{display:flex;flex-direction:column;min-width:0}.lsView .drawing{border-radius:8px 8px 0 0}
 .lsStrip{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px 14px;background:var(--panel);border:1px solid var(--panel-edge);border-top:0;border-radius:0 0 8px 8px;padding:10px 12px}
 .lsStrip span{white-space:normal;overflow:visible;line-height:1.15}.lsStrip b{font-size:17px}
-@media (min-width:900px){.lsSee>.lsView{position:sticky;top:60px}}
+@media (min-width:900px){.lsSee>.lsView{position:sticky;top:60px}.lsStrip:has(>:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}.lsStrip:has(>:nth-child(7):last-child),.lsStrip:has(>:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* one column: a drawing with controls stays in view while you use them. Grid items only stick inside their own row, so the grid becomes a plain block here */
 @media (max-width:899px){
  .lsLearn,.lsSee{display:block}.lsLearn>*+*,.lsSee>*+*{margin-top:12px}.lsView svg{max-height:42vh}
@@ -1875,6 +1875,8 @@ C6.SUC="#2f6fd6";C6.DIS="#d23a26";
 C6.mix=f=>{f=Math.max(0,Math.min(1,f));const a=[47,111,214],b=[210,58,38];return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(",")})`};
 C6.hex=(x,y,w,h)=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="1.2" fill="#3f474c"/><rect x="${x-w/2+w*0.3}" y="${y-h/2}" width="${w*0.4}" height="${h}" fill="#7d868c"/>`;
 C6.lead=(t,x,y,tx,ty,a)=>`<path d="M${x} ${y} L${tx} ${ty}" stroke="var(--ink)" stroke-width="1"/><circle cx="${x}" cy="${y}" r="2.4" fill="var(--ink)"/>`+K.tag(tx+(a==="end"?-3:a==="start"?3:0),ty+(a==="end"||a==="start"?5:ty<y?-6:17),t,{a:a||"middle"});
+/* a piece of a drawing, enlarged, with a thin frame. box: the part of the drawing to show, "x y w h" */
+C6.zoom=(x,y,w,h,box,inner)=>`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${box}">${inner}</svg><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="var(--panel-edge)" stroke-width="2"/>`;
 /* ---------- the long cutaway: motor end on the left, pump end on the right. 720 x 380 ----------
  One bank of a 4-cylinder machine, cut through the middle of its two cylinders. Simplified, not to scale.
  o: {th crank angle, CR, gas (color the gas), oil (sight glass fraction 0..1), foam, oilpath, heater, hl (part key), labels:[keys], unl (this head has an unloader: 0 loaded, 1 unloaded), flow (animate dashes)} */
@@ -2000,30 +2002,52 @@ C6.card=(x,y,w,h,CR,th,o={})=>{const X=v=>x+v/(1+C6.CL+0.03)*w,Y=p=>y+h-(p-0.4)/
  s+=K.txt(x+w+8,Y(1)+4,"suction",{a:"start",fill:"var(--cold-t)"})+K.txt(x+w+8,Y(CR)+4,"head",{a:"start",fill:"var(--hot-t)"})+K.txt(x+w/2,y+h+22,"piston going down →")+`<text transform="translate(${x-12} ${y+h/2}) rotate(-90)" class="lsG" style="text-anchor:middle">pressure</text>`;
  if(th!=null){const P=C6.pv(th,CR);s+=`<circle cx="${X(P.V)}" cy="${Y(P.p)}" r="6" fill="${C6.mix(P.f)}" stroke="var(--paper)" stroke-width="2"/>`}
  return s};
-/* ---------- suction cut-off unloader, section. o:{loaded, type:"e"|"p", k} drawn in a 330 x 250 box ---------- */
-C6.unl=(o={})=>{const L=o.loaded!==false,px=L?0:45,el=o.type!=="p";let s=C6.defs();
- const ch=L?"#f3cbc4":"#cfe0f5";
- s+=`<rect x="0" y="40" width="330" height="210" rx="8" fill="url(#c6h)"/>`;
- // suction manifold (bottom) → port → cylinder pocket (top right)
- s+=`<rect x="212" y="150" width="46" height="100" fill="#cfe0f5"/><rect x="212" y="60" width="110" height="50" rx="4" fill="${L?"#cfe0f5":"#e2e7ea"}"/><rect x="212" y="100" width="46" height="60" fill="${L?"#cfe0f5":"#e2e7ea"}"/>`;
- // bore
- s+=`<rect x="30" y="100" width="182" height="60" fill="${ch}"/><rect x="30" y="100" width="${22+px}" height="60" fill="#cfe0f5"/>`;
- // seal wall
- s+=`<rect x="150" y="100" width="14" height="22" fill="url(#c6h2)"/><rect x="150" y="138" width="14" height="22" fill="url(#c6h2)"/>`;
- // spring
- let sp="";const n=7,sw=(22+px)/n;for(let i=0;i<n;i++)sp+=`<path d="M${30+i*sw} 106L${30+(i+0.5)*sw} 154L${30+(i+1)*sw} 106" stroke="#40484d" stroke-width="2.4" fill="none"/>`;s+=sp;
- // piston + stem + plug (valve body)
- s+=`<rect x="${52+px}" y="101" width="30" height="58" rx="3" fill="url(#c6shaft)"/><path d="M${60+px} 101v58M${72+px} 101v58" stroke="#40484d" stroke-width="1.4"/><rect x="${82+px}" y="122" width="96" height="16" fill="url(#c6shaft)"/><rect x="${172+px}" y="104" width="40" height="52" rx="4" fill="url(#c6brz)"/>`;
- // bleed from discharge
- s+=`<path d="M120 250V176Q120 166 126 166" stroke="${C6.DIS}" stroke-width="5" fill="none"/><rect x="113" y="158" width="14" height="6" fill="#20272b"/><rect x="118.5" y="158" width="3" height="6" fill="${C6.DIS}"/>`;
- // pilot passage up to the solenoid / pressure pilot, and vent to suction
- s+=`<path d="M138 100V52" stroke="${ch}" stroke-width="8"/><path d="M138 52H${L?138:200}" stroke="#cfe0f5" stroke-width="8"/><path d="M200 44V60" stroke="#cfe0f5" stroke-width="8"/>`;
- s+=`<path d="M146 48H212V100" stroke="#cfe0f5" stroke-width="7" fill="none" opacity="${L?0.35:1}"/>`;
- if(el){s+=`<rect x="108" y="-4" width="60" height="44" rx="5" fill="#2b3236"/><rect x="116" y="4" width="44" height="28" rx="3" fill="url(#c6cu)"/><rect x="133" y="${L?30:16}" width="10" height="26" fill="url(#c6shaft)"/><path d="M168 10h26M168 26h26" stroke="${L?"#5f686d":"#e0a800"}" stroke-width="3"/>`+K.lbl(250,22,L?"COIL OFF":"COIL ON",{fill:L?"var(--muted)":"#b07d00"})}
- else{s+=`<rect x="112" y="-4" width="52" height="44" rx="5" fill="url(#c6ironH)"/><path d="M120 6l8 26l8 -26l8 26l8 -26" stroke="#40484d" stroke-width="2.4" fill="none"/><rect x="133" y="${L?32:18}" width="10" height="24" fill="url(#c6shaft)"/><rect x="128" y="-12" width="20" height="9" rx="2" fill="url(#c6brz)"/>`+K.lbl(240,14,"SET POINT SCREW",{size:12})}
- // flow arrows
- if(L)s+=K.arrow("M235 240V128Q235 86 300 86",C6.SUC,3);else s+=K.arrow("M235 240V172",C6.SUC,3)+`<path d="M222 166l26 -20M222 146l26 20" stroke="${C6.DIS}" stroke-width="3"/>`;
+/* ---------- suction cut-off unloader bolted to the side of its head, cut open. Drawn in a 470 x 346 box.
+ o: {u: 0 loaded .. 1 unloaded (or loaded:true/false), type: "e" electric | "p" pressure, on: coil powered or pilot open (default follows u), anim: slide in from the other state, lab: names on the parts, sp/df: turns on the two screws} */
+C6.unl=(o={})=>{const u=Math.max(0,Math.min(1,o.u??(o.loaded===false?1:0))),el=o.type!=="p",on=o.on??u>.5,SU="#cfe0f5",DI="#f3cbc4",EM="#e4e8ea",mv=50*u,ch=u>.5?SU:DI,from=o.anim?(u>.5?-50:50):0;
+ const sl=(n,s)=>o.anim?`<g class="c6sl" style="--from:${n}px">${s}</g>`:s,hexH=(x,y,h=20)=>`<rect x="${x-7}" y="${y-h/2}" width="8" height="${h}" rx="1.5" fill="#3f474c"/><rect x="${x-7}" y="${y-h/2+h*.32}" width="8" height="${h*.36}" fill="#8b949a"/>`;
+ let s=C6.defs();
+ // deck, gasket, valve plate
+ s+=`<rect x="196" y="300" width="262" height="40" fill="url(#c6h)"/><rect x="196" y="286" width="262" height="14" fill="#565f65"/><rect x="196" y="283" width="262" height="3" fill="#15191c"/><rect x="196" y="300" width="262" height="3" fill="#15191c"/>`;
+ // head casting with a rounded top and a machined flange for the unloader
+ s+=`<path d="M200 283V74Q200 52 222 52H430Q452 52 452 74V283Z" fill="url(#c6h)" stroke="#565f65" stroke-width="1.5"/><path d="M204 74Q204 56 222 56H430Q448 56 448 74" stroke="#dfe4e7" stroke-width="2.5" fill="none" opacity=".7"/>`;
+ // discharge chamber (top) and suction side: riser, port, suction chamber, way down to the cylinders
+ s+=`<rect x="300" y="72" width="136" height="34" rx="8" fill="${DI}" stroke="#565f65"/>`;
+ s+=`<path d="M212 340V128Q212 120 220 120H262V340Z" fill="${SU}"/><path d="M262 146H280V128Q280 120 288 120H424Q432 120 432 128V232Q432 240 424 240H408V340H364V240H288Q280 240 280 232V214H262Z" fill="${u>.9?EM:SU}"/>`;
+ s+=`<path d="M262 120V146M262 214V340M280 120V146M280 214V240" stroke="#565f65" stroke-width="1.5"/><path d="M262 140h18v7h-18zM262 213h18v7h-18z" fill="url(#c6shaft)" stroke="#59636a" stroke-width=".7"/>`;
+ s+=`<path d="M212 283h50M364 283h44M212 300h50M364 300h44" stroke="#59636a" stroke-width="1"/>`;
+ // unloader body
+ s+=`<rect x="26" y="98" width="174" height="166" rx="7" fill="url(#c6h2)" stroke="#565f65" stroke-width="1.5"/><path d="M30 103h166" stroke="#dfe4e7" stroke-width="2.5" opacity=".6"/><rect x="198" y="92" width="4" height="178" fill="#15191c"/>`;
+ // bore: spring side and the open side are at suction pressure, the chamber between piston and seal is not
+ s+=`<rect x="44" y="142" width="168" height="76" fill="${SU}"/>`+`<rect x="${100+mv}" y="142" width="${74-mv}" height="76" fill="${ch}"/>`;
+ // spring side drains to suction through the bottom of the body
+ s+=`<path d="M56 216V240H214" stroke="${SU}" stroke-width="9" fill="none"/>`;
+ // spring, drawn as turns of wire
+ const n=6,w0=44,w1=66+mv,st=(w1-w0-6)/n;let sp="";for(let i=0;i<n;i++){const x=w0+3+i*st;sp+=`<path d="M${x} 150L${x+st*.5} 210" stroke="#59636a" stroke-width="4" stroke-linecap="round"/>`}
+ for(let i=0;i<n;i++){const x=w0+3+i*st;sp+=`<path d="M${x+st*.5} 210L${x+st} 150" stroke="#2b3338" stroke-width="5.500" stroke-linecap="round"/><path d="M${x+st*.5+.6} 209L${x+st+.6} 151" stroke="#cfd6da" stroke-width="1.600" stroke-linecap="round"/>`}
+ s+=o.anim?`<g class="c6sp" style="--k:${u>.5?.31:3.27}">${sp}</g>`:sp;
+ // piston, stem, plug
+ s+=sl(from,`<rect x="${100+mv}" y="172" width="104" height="16" fill="url(#c6shaft)"/><rect x="${66+mv}" y="143" width="34" height="74" rx="3" fill="url(#c6shaft)" stroke="#3f474c" stroke-width=".8"/><path d="M${75+mv} 143v74M${88+mv} 143v74" stroke="#2b3338" stroke-width="2.500"/><rect x="${196+mv}" y="140" width="10" height="80" rx="2" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".8"/><rect x="${206+mv}" y="143" width="6" height="74" rx="2" fill="#f3f1ea" stroke="#8a8375" stroke-width=".8"/>`);
+ // seal the stem slides through
+ s+=`<rect x="174" y="140" width="20" height="32" fill="url(#c6h2)" stroke="#565f65"/><rect x="174" y="188" width="20" height="32" fill="url(#c6h2)" stroke="#565f65"/><rect x="180" y="168" width="8" height="5" fill="#15191c"/><rect x="180" y="187" width="8" height="5" fill="#15191c"/>`;
+ // bleed from the discharge chamber through a small orifice
+ s+=`<path d="M312 88H168V122" stroke="#15191c" stroke-width="8" fill="none"/><path d="M314 88H168V122" stroke="${C6.DIS}" stroke-width="5" fill="none"/><path d="M168 126V142" stroke="${ch}" stroke-width="8"/><rect x="160" y="119" width="16" height="9" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".7"/><rect x="167" y="119" width="2.200" height="9" fill="${C6.DIS}"/>`;
+ // pilot: up from the chamber to the seat, then over to the spring side
+ s+=`<path d="M152 142V116H112V108" stroke="${ch}" stroke-width="8" fill="none"/><path d="M104 100H56V142" stroke="${SU}" stroke-width="8" fill="none"/><path d="M108 108l-8 -8h24l-8 8z" fill="#3f474c"/>`;
+ if(on)s+=`<path d="M112 106V99H100" stroke="${SU}" stroke-width="6" fill="none"/><path class="lsFlow" d="M152 140V116H112V100H56V134" stroke="#fff" stroke-width="2.200" stroke-dasharray="6 6" fill="none"/>`;
+ const lift=on?12:0;
+ if(el){s+=`<rect x="94" y="84" width="36" height="16" rx="2" fill="url(#c6ironH)" stroke="#3f474c" stroke-width=".8"/><rect x="101" y="8" width="22" height="78" rx="3" fill="url(#c6pis)" stroke="#3f474c" stroke-width=".8"/>`+`<rect x="82" y="18" width="60" height="54" rx="6" fill="#20272b" stroke="#0c0e10"/><rect x="88" y="26" width="13" height="38" fill="url(#c6cuH)"/><rect x="123" y="26" width="13" height="38" fill="url(#c6cuH)"/><rect x="101" y="20" width="22" height="50" fill="${on?"#f7dfa2":"#dfe4e7"}"/><rect x="105" y="${34-lift}" width="14" height="58" fill="url(#c6pis)" stroke="#3f474c" stroke-width=".7"/><path d="M105 ${92-lift}h14l-7 12z" fill="#8a8375" stroke="#3f474c" stroke-width=".7"/><rect x="103" y="0" width="18" height="10" rx="2" fill="url(#c6brz)"/>`
+  +`<path d="M142 36h18q8 0 8 -8v-26M142 52h30q8 0 8 -8v-42" stroke="${on?"#e0a800":"#59636a"}" stroke-width="3.500" fill="none"/>`}
+ else{const ta=(o.sp||0)*360;s+=`<path d="M78 40h68v44q0 8 -8 8h-52q-8 0 -8 -8z" fill="url(#c6ironH)" stroke="#3f474c"/><path d="M90 48h44v38h-44z" fill="#e9edef"/><path d="M96 ${50}l32 6l-32 6l32 6l-32 6" stroke="#2b3338" stroke-width="3" fill="none"/><rect x="92" y="${78-lift*.5}" width="40" height="5" fill="#59636a"/><rect x="107" y="${80-lift*.5}" width="10" height="${18+(on?-4:4)}" fill="url(#c6pis)" stroke="#3f474c" stroke-width=".7"/>`
+  +`<rect x="100" y="14" width="24" height="28" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".8"/><path d="M100 20h24M100 26h24M100 32h24M100 38h24" stroke="#5c4417" stroke-width="1"/><rect x="104" y="4" width="16" height="11" rx="1.500" fill="#3f474c"/><path d="M${112-6*Math.cos(ta*Math.PI/180)} 9h${12*Math.cos(ta*Math.PI/180)}" stroke="#dfe4e7" stroke-width="2.500"/><rect x="60" y="56" width="20" height="16" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".8"/><rect x="52" y="59" width="9" height="10" rx="1.500" fill="#3f474c"/>`}
+ // screws that hold it to the head
+ s+=`<rect x="26" y="112" width="180" height="10" fill="url(#c6shaft)" opacity="0"/>`+hexH(26,122)+hexH(26,244);
+ // gas
+ if(u<.5)s+=`<path class="lsFlow" d="M236 338V190Q236 180 246 180H300Q386 180 386 214V336" stroke="#fff" stroke-width="3.500" stroke-dasharray="10 9" fill="none"/>`+K.arrow("M236 334V262",C6.SUC,3)+K.arrow("M386 262V332",C6.SUC,3);
+ else s+=K.arrow("M230 334V238",C6.SUC,3);
+ if(o.lab){const L=(t,x,y,tx,ty,a)=>C6.lead(t,x,y,tx,ty,a);s+=L("SPRING",56,206,40,292)+L("PISTON",83+mv,212,112,292)+L("PLUG",206+mv,224,o.lab===2?300:304,264,"start")+L("BLEED FROM DISCHARGE",244,88,250,34,"start")+L(el?"COIL":"SET POINT SCREW",el?84:102,el?44:9,el?62:82,el?36:4,"end")+L("PILOT VALVE",104,94,20,72)}
  return C6.uniq(s)};
+if(!document.getElementById("c6uCss")){const st=document.createElement("style");st.id="c6uCss";st.textContent=`@keyframes c6slide{from{transform:translateX(var(--from))}}@keyframes c6spr{from{transform:scaleX(var(--k))}}.c6sl{animation:c6slide .7s ease-in-out}.c6sp{transform-origin:44px 180px;animation:c6spr .7s ease-in-out}@media (prefers-reduced-motion:reduce){.c6sl,.c6sp{animation:none}}`;document.head.appendChild(st)}
 window.C6=C6;
 
 /* ============ Carlyle 06D bench: the model. Nothing here touches the page, so tests can call it ============
@@ -2052,7 +2076,7 @@ CS.pc=(S,Pe)=>{if(S.sv>=1)return Pe*.97;const k=.3*S.sv/.12;let a=1,b=Pe;for(let
 /* evaporator temperature where the coil's load matches what the pistons move */
 CS.bal=S=>{let a=RF.Tmin(CS.N)+1,b=S.box;const Tc=CS.T(S.Pd);for(let i=0;i<16;i++){const c=(a+b)/2,cap=CS.m(S,CS.pc(S,CS.P(c)))*60*CS.nre(c,Tc);cap>CS.UA*(S.load??1)*(S.box-c)?b=c:a=c}return (a+b)/2};
 CS.fresh=(o={})=>{const S={t:0,on:1,run:0,spin:0,sv:1,dv:1,coil:0,coilOff:0,box:-5,amb:85,sh:30,td:20,dil:.03,foam:0,lvl:.5,heater:1,htOk:1,wear:0,net:0,tmr:0,below:0,trip:0,hp:0,tRun:0,tOff:0,tShut:0,liq:0,slug:0,low:99,f:"ok",dq:0,ev:{},log:[],pd:null,pdR:null,starts:0,A:0,W:0,CR:1,serial:"3298J",...o};
- S.Te=o.Te??(S.on?-20:S.box-1);S.Pc=o.Pc??CS.P(S.Te);S.Pd=o.Pd??CS.P(S.on?S.amb+S.td:S.amb+3);S.hf=S.hr=S.on?190:S.amb;S.Td=S.on?205:S.amb;S.Ts=S.on?112:S.heater&&S.htOk?100:S.amb;S.Ta=0;
+ const warm=S.on&&!o.cold;S.Te=o.Te??(warm?-20:S.box-1);S.Pc=o.Pc??CS.P(S.Te);S.Pd=o.Pd??CS.P(warm?S.amb+S.td:S.amb+3);S.hf=S.hr=warm?190:S.amb;S.Td=warm?205:S.amb;S.Ts=warm?112:S.heater&&S.htOk?100:S.amb;S.Ta=0;
  if(S.on&&!o.cold){CS.settle(S)}return S};
 /* run it to a steady state without the clock or the oil switch counting */
 CS.settle=S=>{const keep={t:S.t,ev:S.ev,log:S.log};S.quiet=1;for(let i=0;i<260;i++)CS.tick(S,3);S.quiet=0;Object.assign(S,keep,{tmr:0,trip:0,pd:null,pdR:null});if(S.f==="wear"||S.f==="flood"||S.f==="oil"){S.tmr=0}};
@@ -2073,7 +2097,7 @@ CS.tick=(S,h)=>{S.t+=h;const F=CS.f(S),ease=(a,b,tau)=>a+(b-a)*(1-Math.exp(-h/ta
  else{const d=S.dq*(1-Math.exp(-h/9));S.dq-=d;S.Pd-=d;const q=(F.off?F.off:1.2)*Math.max(0,S.Pd-S.Pc)/235;S.Pd=Math.max(F.off&&!S.sv?S.Pc:CS.P(S.amb+2)*.8,S.Pd-q/60*h)}
  // temperatures and power
  const R=C6.run({Te:CS.T(Math.max(6,S.Pc)),Tc:CS.T(S.Pd),sh:Math.max(2,S.sh),loaded:CS.unl(S)?2:4});S.CR=S.Pd/Math.max(1,S.Pc);
- S.W=run?R.W*(F.fl??1):0;S.A=run?Math.sqrt(49+Math.pow(S.W/398,2)):0;const T2=Math.min(340,R.T2);
+ S.W=run?R.W*(F.fl??1):0;S.A=run?Math.sqrt(49+Math.pow(S.W/398,2)):S.f==="phase"&&S.on&&S.tOff%150<6?85:0;const T2=Math.min(340,R.T2);
  S.Td=ease(S.Td,run?T2-8+(F.dl||0)-(S.sh<5?55:0):S.amb+5,run?40:500);
  const base=T2-26-(S.sh<5?50:0);S.hf=ease(S.hf,run?(CS.unl(S)?104:base+(F.hf||0)):S.amb+5,run?75:900);S.hr=ease(S.hr,run?base+(F.hr||0):S.amb+5,run?75:900);
  S.Ts=ease(S.Ts,run?(S.sh<5?38:112+(T2-215)*.15):S.heater&&S.htOk?100:S.amb-5,run?200:4000);
@@ -2269,7 +2293,7 @@ C6.tdefs=()=>`<defs><linearGradient id="c6xPl" x1="0" y1="0" x2="1" y2="1"><stop
 C6.VM={k:43,ox:112,oy:276,ax:.98,a:.32,b:.6,c:.12};
 /* the exploded picture used in the lessons. o: {e: 0 closed to 1 open, hl: layer 0 to 6, dmg} */
 C6.STACK=["Cylinder deck","Suction valves and positioning springs","Valve plate gasket","Valve plate with discharge valves","Cylinder head gasket","Cylinder head","Head screws (8)"];
-C6.stack=(o={})=>{const e=o.e??1,g=1.22*e,L=C6.L3,gl=(i,s)=>o.hl===i?`<g style="filter:drop-shadow(0 0 6px #e0a800) drop-shadow(0 0 2px #e0a800)">${s}</g>`:s;
+C6.stack=(o={})=>{const e=o.e??1,g=1.22*e,L=C6.L3,gl=(i,s)=>o.hl===i||o.tap?`<g${o.tap?` data-p="${i}"`:""}${o.hl===i?' style="filter:drop-shadow(0 0 6px #e0a800) drop-shadow(0 0 2px #e0a800)"':""}>${s}</g>`:s;
  return C6.uniq(C6.defs()+C6.xdefs()+C6.tdefs()+C6.view({k:o.k||33,ox:o.ox??228,oy:o.oy??(300+20*e),ax:.98,a:.32,b:.42,c:.09},()=>{const y=[0,.02+g*.55,.1+g*1.05,.16+g*1.65,.58+g*2.5,.64+g*3.05,2.14+g*3.9];const [sx,sy]=C6.p3(4.2,-1.95,.3);
   return `<ellipse cx="${sx}" cy="${sy+6}" rx="170" ry="${60}" fill="url(#c6xSh)"/>`+gl(0,L.deck(y[0],o.dmg))+gl(1,L.reeds(y[1],o.dmg))+gl(2,L.pg(y[2]))+gl(3,L.plate(y[3],o.dmg))+gl(4,L.hg(y[4],o.dmg))+gl(5,L.head(y[5]))+gl(6,C6.TP.b.map(([x,z])=>C6.cap4(x,z,y[6],.3+.6*e)).join(""))}))};
 /* ---------- the pump end, pulled apart along the shaft. o: {off: [pieces on the bench], hl, wear, e} ---------- */
@@ -2335,7 +2359,7 @@ C6.MEAS={
  hr:{n:"Far head",tool:"infrared",ev:S=>S.run&&S.tRun>120||S.tOff<240,tag:S=>K.f0(S.hr)+"°F",say:S=>`${K.f0(S.hr)}°F.`},
  glass:{n:"Sight glass",tool:"flashlight",ev:S=>S.run||S.f==="oil",tag:S=>S.foam>.3?"foam":K.f0(Math.min(1,S.lvl+S.dil*.3)*100)+"%",say:S=>c6L(Math.min(1,S.lvl+S.dil*.3))+(S.foam>.6?", and it is all foam.":S.foam>.2?", with foam on top.":S.lvl<.07?".":", clear.")},
  tap:{n:"Oil pump gauge",tool:"gauges",ev:S=>S.run&&S.tRun>8,tag:S=>CS.psi(S.Pc+S.net),say:S=>`Oil pump ${CS.psi(S.Pc+S.net)}, suction ${CS.psi(S.Pc)}.${S.run?"":" It has to be running to mean anything."}`},
- tb:{n:"Terminal box",tool:"meter",ev:()=>1,tag:S=>S.f==="phase"&&S.on?"0 A on T3":S.run?K.f1(S.A)+" A":S.f==="ground"?"0.3 Ω to the shell":"windings OK",say:S=>{const on=S.run||S.f==="phase"&&S.on;S.ev[on?"tbA":"tbO"]=1;return S.f==="phase"&&S.on?"It hums and won't turn. T1 86 A, T2 85 A, T3 0 A, then the overload opens.":S.run?`T1 ${K.f1(S.A*.99)} A, T2 ${K.f1(S.A)} A, T3 ${K.f1(S.A*1.01)} A. Nameplate MCC is 27 A.`:"Locked out, leads off. Terminal to terminal, all three pairs read the same 1.1 Ω. "+(S.f==="ground"?"T1 and T3 to the shell: open. T2 to the shell: 0.3 Ω.":"Every terminal to the shell reads open.")}},
+ tb:{n:"Terminal box",tool:"meter",ev:()=>1,tag:S=>S.f==="phase"&&S.on?"0 A on T3":S.run?K.f1(S.A)+" A":S.f==="ground"?"0.3 Ω to the shell":"windings OK",say:S=>{const on=S.run||S.f==="phase"&&S.on;S.ev[on?"tbA":"tbO"]=1;return S.f==="phase"&&S.on?"It hums and won't turn. T1 86 A, T2 85 A, T3 0 A, then the overload opens.":S.run?`T1 ${K.f1(S.A*.99)} A, T2 ${K.f1(S.A)} A, T3 ${K.f1(S.A*1.01)} A. Nameplate MCC is 27 A.`:"Locked out, leads off. Terminal to terminal, all three pairs read the same 1.1 Ω. "+(S.f==="ground"?"T2 to the shell: 0.3 Ω. T1 and T3 to the shell: 1.4 Ω, through the windings.":"Every terminal to the shell reads open.")}},
  coil:{n:"Unloader coil",tool:"voltmeter",ev:()=>1,tag:S=>S.coil?"120 V":"0 V",say:S=>S.coil?`120 V at the coil${S.coilOff?" lead, with the coil pulled off the valve":""}.`:"0 V at the coil."},
  heat:{n:"Crankcase and heater",tool:"hand and clamp meter",ev:S=>!S.run||S.sh<5,tag:S=>K.f0(S.Ts)+"°F",say:S=>`Crankcase ${K.f0(S.Ts)}°F${S.Ts<60?", cold and sweating":""}. ${S.run?"The heater is off while it runs. Stop the compressor to check it.":S.htOk&&S.heater?"Heater warm and drawing its rated current.":"Heater stone cold, 0 A."}`},
  name:{n:"Nameplate",tool:"",ev:()=>1,tag:()=>"",say:S=>`06DR316, 208/230-3-60, MCC 27 A, serial ${S.serial}.`},
@@ -2343,14 +2367,16 @@ C6.MEAS={
  sv:{n:"Suction service valve",tool:"valve wrench",ev:()=>0,tag:S=>S.sv>=1?"open":S.sv?"1 turn open":"shut",say:S=>S.sv>=1?"Open (back-seated).":S.sv?"One turn open.":"Shut (front-seated)."},
  dv:{n:"Discharge service valve",tool:"valve wrench",ev:()=>0,tag:S=>S.dv?"open":"shut",say:S=>S.dv?"Open (back-seated).":"Shut (front-seated)."}};
 /* the plain-words line under the drawing */
-C6.note=S=>{const net=K.f0(S.net),sum=`Net oil pressure: ${CS.psi(S.Pc+S.net).replace(" psig","")} − ${CS.psi(S.Pc).replace(" psig","")} = <b>${net} psi</b>.`,d=S.pd;
- if(S.hp)return S.hpWhy==="dv"?"<b>The high-pressure switch stopped it at 400 psig.</b> With the discharge valve shut the gas had nowhere to go. Without that switch it breaks reeds or blows a gasket. Open the valve, then reset.":"<b>The high-pressure switch stopped it at 400 psig.</b> The condenser can't get rid of the heat.";
+C6.note=S=>{const q=S.quiz,net=K.f0(S.net),sum=`Net oil pressure: ${CS.psi(S.Pc+S.net).replace(" psig","")} − ${CS.psi(S.Pc).replace(" psig","")} = <b>${net} psi</b>.`,d=S.pd;
+ if(S.hp)return S.hpWhy==="dv"?"<b>The high-pressure switch stopped it at 400 psig.</b> With the discharge valve shut the gas had nowhere to go. Without that switch it breaks reeds or blows a gasket. Open the valve, then reset.":"<b>The high-pressure switch stopped it at 400 psig.</b>"+(q?"":" The condenser can't get rid of the heat.");
  if(S.trip)return "<b>The oil safety switch tripped.</b> Net oil pressure stayed low for 120 seconds. It stays locked out until someone pushes the button. Find out why first.";
  if(S.slug&&S.run)return "<b>Knocking.</b> Liquid that sat in the suction line rushed back with the valve wide open. Stop it and start again with the valve one turn open.";
  if(d&&d.k===1)return `The suction valve is shut and the crankcase is down to ${CS.psi(d.low)}. Now <b>stop it</b> and watch the discharge gauge.`;
  if(d&&d.k===2)return `Stopped ${K.f0(S.tOff)} s ago. The first half minute always drops 10 to 15 psi. Wait for it.`;
  if(d&&d.k===3)return `At 30 seconds the discharge read ${K.f0(d.p30-14.7)} psig. Read it again one minute later (${K.f0(90-S.tOff)} s to go).`;
  if(d&&d.k===4)return `From 30 to 90 seconds the discharge went from ${K.f0(d.p30-14.7)} to ${K.f0(d.p90-14.7)} psig: <b>${K.f1(d.p30-d.p90)} psi a minute</b>. Carlyle's limit is 3. The crankcase went from ${CS.psi(d.c0)} to ${CS.psi(d.c90)}.`;
+ if(q&&S.run&&S.sv>=1)return S.foam>.55?"Running. Look at that sight glass.":"Running. Tap the pipes, heads, gauges, oil glass and boxes to measure.";
+ if(q&&!S.run&&S.tOff>300&&!S.brk&&S.f!=="phase")return `Off for ${C6.clock(S.tOff)}.`;
  if(S.run&&S.foam>.55)return `The oil is foaming: refrigerant that soaked into it is boiling out. A pump can't build pressure on foam. ${sum} The switch is counting.`;
  if(S.run&&!S.sv)return S.tShut>240?"<b>It has been running in a vacuum for minutes.</b> No gas over the motor means no cooling. Stop it or open the valve.":"The suction valve is shut, so it is pulling down its own crankcase.";
  if(S.run&&S.sv<1)return "One turn open: the valve throttles the gas, so any liquid in the line comes back slowly. "+sum;
@@ -2586,7 +2612,7 @@ C6.callTask=(f,o={})=>{const c=C6.callOf(f);return {t:o.t||"Service call",intro:
  el.innerHTML=`<div class="c6Bn"></div><div class="lsTwo" style="margin-top:12px"><div class="group"><h3>What you've found</h3><div class="c6Fd"><p class="note">Tap parts and gauges on the drawing. What you read lands here.</p></div></div>
   <div class="group"><h3>Your answer</h3><label class="lsPick">What's wrong? <select class="c6Pk"><option value="">Choose...</option>${causes.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select></label><div class="btns"><button type="button" class="btn blue c6Ck">Check</button></div><div class="c6Rs" aria-live="polite"></div></div></div>`;
  const q=s=>el.querySelector(s);
- R=C6.bench({pre,init:()=>{const S=CS.fresh({f,...c.st});S.spd=1;S.seen={};S.looked={};return S},
+ R=C6.bench({pre,init:()=>{const S=CS.fresh({f,...c.st});S.spd=1;S.quiz=1;S.seen={};S.looked={};return S},
   groups:S=>[...C6.G1(S,{pull:1,heater:false}),["Go and look at",Object.entries(C6.LOOK).map(([k,x])=>["L"+k,x[0],{on:!!S.looked[k]}])]],
   act:(k,S)=>{if(k[0]==="L"&&C6.LOOK[k.slice(1)]){const j=k.slice(1);S.looked[j]=1;S.ev[j]=1;S.seen[j]=C6.LOOK[j][1](S);return}C6.act(k,S)},
   after:S=>{const T=Object.entries(S.seen).reverse(),nm=k=>C6.MEAS[k]?C6.MEAS[k].n:C6.LOOK[k][0],pd=S.pdR,h=(pd?`<p class="c6It"><b>Pump-down test.</b> Pulled down to ${CS.psi(pd.low)}. After the stop: ${K.f0(pd.first)} psi lost in the first 30 seconds, ${K.f1(pd.rate)} psi in the next minute.</p>`:"")+T.map(([k,t])=>`<p class="c6It"><b>${nm(k)}.</b> ${t}</p>`).join("");if(h&&h!==got){got=h;q(".c6Fd").innerHTML=h}}});
@@ -2599,84 +2625,273 @@ C6.callTask=(f,o={})=>{const c=C6.callOf(f);return {t:o.t||"Service call",intro:
  el.addEventListener("click",e=>{const b=e.target.closest("[data-fx]");if(!b)return;const x=c.fix[+b.dataset.fx];b.setAttribute("aria-pressed","true");q(".c6Fr").innerHTML=`<p class="lsRes ${x[1]?"ok":"no"}">${x[1]?"That's the repair. Then run it and check every reading again.":x[2]}</p>`;if(x[1]&&!solved){solved=1;done(true)}})}}};
 if(!document.getElementById("c6cCss")){const st=document.createElement("style");st.id="c6cCss";st.textContent=`.c6It{margin:0;padding:8px 10px;border-left:3px solid var(--brass);background:var(--paper);border-radius:4px;color:var(--ink)!important;font-size:14px!important;line-height:1.4}.c6Fd{display:grid;gap:6px;max-height:300px;overflow:auto}.c6Fx{display:grid;gap:8px}.c6Fx .btn{text-align:left;text-transform:none;letter-spacing:.01em;white-space:normal;height:auto;min-height:44px;line-height:1.3;padding:9px 12px}.c6Rs{display:grid;gap:8px;margin-top:10px}.c6Rs p,.c6Fr p{margin:0}`;document.head.appendChild(st)}
 
-/* ============ Lesson: Motor burnout, the terminal plate and system clean-up (Carlyle 06D) ============ */
+/* ============ Wiring lesson kit: realistic parts (contactor, meter, clamp, capacitors, compressor), ladder symbols, wires ============
+ Same terms and numbers as the Wiring Board trainer (src/wiring.js): 240 V L1/L2, 24 V R/C from a 40 VA transformer, 5 kW heater 11.5 ohm, dual cap 45/5 uF. */
+const WK={};
+WK.C={blk:"#22272b",red:"#c8322a",wht:"#f1f1ec",grn:"#2f9a46",yel:"#e2b822",blu:"#2f6fd6",org:"#e07a22",brn:"#7a4a25",gry:"#8d979c",pur:"#7a5cd0"};
+WK.HOT="#d23a26";WK.LV="#2f6fd6";
+/* gradients: every drawing calls WK.defs() first */
+/* one shared, always-rendered defs block: a gradient inside a hidden tab's SVG (display:none) would not paint in the visible one */
+WK.DEFS=`<defs>
+<linearGradient id="wkM" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#858e94"/><stop offset=".42" stop-color="#e6eaec"/><stop offset=".6" stop-color="#cfd5d8"/><stop offset="1" stop-color="#737c82"/></linearGradient>
+<linearGradient id="wkMV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe3e6"/><stop offset="1" stop-color="#9aa2a8"/></linearGradient>
+<linearGradient id="wkPl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f6f2"/><stop offset="1" stop-color="#cdd0cc"/></linearGradient>
+<linearGradient id="wkDk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a2f33"/><stop offset=".45" stop-color="#5a6268"/><stop offset="1" stop-color="#22272a"/></linearGradient>
+<linearGradient id="wkDkV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c545a"/><stop offset="1" stop-color="#23282c"/></linearGradient>
+<linearGradient id="wkY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4c838"/><stop offset="1" stop-color="#c38f16"/></linearGradient>
+<linearGradient id="wkCu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a4a1f"/><stop offset=".5" stop-color="#e5a066"/><stop offset="1" stop-color="#8a4a1f"/></linearGradient>
+<linearGradient id="wkBr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d27a"/><stop offset="1" stop-color="#9a7420"/></linearGradient>
+<linearGradient id="wkLcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d3dcc4"/><stop offset="1" stop-color="#b4c0a2"/></linearGradient>
+<radialGradient id="wkDome" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#5c656b"/><stop offset="1" stop-color="#1f2427"/></radialGradient>
+<linearGradient id="wkCer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3efe4"/><stop offset="1" stop-color="#c9c1ad"/></linearGradient>
+</defs>`;
+WK.defs=()=>{try{if(!document.getElementById("wkDefs")){const d=document.createElement("div");d.innerHTML=`<svg id="wkDefs" width="0" height="0" style="position:absolute;left:0;top:0" aria-hidden="true" focusable="false">${WK.DEFS}</svg>`;document.body.appendChild(d.firstChild)}}catch(e){}return ""};
+/* text on a part (fixed dark or light color so it reads in both themes) */
+WK.t=(x,y,s,o={})=>`<text x="${x}" y="${y}" style="font-family:${o.mono?"var(--mono)":"var(--display)"};font-weight:${o.w||600};font-size:${o.size||11}px;fill:${o.fill||"#1d2327"};text-anchor:${o.a||"middle"};letter-spacing:.04em">${s}</text>`;
+/* a wire: colored core with a darker edge so white and black wires both show on paper and in dark mode */
+WK.w=(d,c,w=4)=>{const edge=c===WK.C.blk?"#7d878d":c===WK.C.wht?"#7d868c":"rgba(0,0,0,.35)";return `<path d="${d}" fill="none" stroke="${edge}" stroke-width="${w+2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+/* current flowing: moving dashes on top of a wire */
+WK.flow=(d,on,w=4)=>on?`<path class="lsFlow" d="${d}" fill="none" stroke="#fff" stroke-width="${Math.max(1.2,w*.4)}" stroke-dasharray="4 10" opacity=".85" stroke-linecap="round"/>`:"";
+/* screw terminal */
+WK.screw=(x,y,r=6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#wkBr)" stroke="#6b5212"/><path d="M${x-r*.6} ${y} H${x+r*.6}" stroke="#6b5212" stroke-width="1.4"/>`;
+/* leader line callout: dot on the part, line to the text */
+WK.co=(x1,y1,x2,y2,t,o={})=>`<circle cx="${x1}" cy="${y1}" r="2.6" fill="var(--ink)"/><path d="M${x1} ${y1} L${x2} ${y2}" stroke="var(--ink)" stroke-width="1" opacity=".7"/>`+K.lbl(x2+(o.a==="start"?4:o.a==="end"?-4:0),y2+(o.dy??5),t,{a:o.a||"middle",size:o.size||13,fill:o.fill});
+WK.g=(x,y,s,inner)=>`<g transform="translate(${x} ${y})${s&&s!==1?` scale(${s})`:""}">${inner}</g>`;
+
+/* ---------- contactor (2-pole definite purpose), local box 130 x 170. anchors WK.CT ---------- */
+WK.CT={L1:[38,14],L2:[92,14],T1:[38,156],T2:[92,156],A1:[4,92],A2:[126,92]};
+WK.contactor=(x,y,o={})=>{const s=o.s||1,inn=!!o.in;let g=`<rect x="-8" y="30" width="146" height="110" rx="4" fill="url(#wkMV)" stroke="#6d767c"/><circle cx="2" cy="40" r="4" fill="#5d666c"/><circle cx="128" cy="130" r="4" fill="#5d666c"/>`;
+ g+=`<rect x="12" y="0" width="106" height="170" rx="7" fill="url(#wkPl)" stroke="#8c918f" stroke-width="1.4"/>`;
+ [[38,"L1"],[92,"L2"]].forEach(([cx,l])=>{g+=`<rect x="${cx-16}" y="2" width="32" height="26" rx="3" fill="#3a4146"/>`+WK.screw(cx,14,7)+WK.t(cx,42,l,{size:11})});
+ [[38,"T1"],[92,"T2"]].forEach(([cx,l])=>{g+=`<rect x="${cx-16}" y="142" width="32" height="26" rx="3" fill="#3a4146"/>`+WK.screw(cx,155,7)+WK.t(cx,136,l,{size:11})});
+ const pc=o.pit?"#3b2a1a":"#c9a24a";
+ g+=`<rect x="30" y="52" width="70" height="70" rx="4" fill="#2a2f33"/><rect x="34" y="${inn?84:62}" width="62" height="14" rx="2" fill="#e9e6dc" stroke="#888"/>`+WK.t(65,inn?95:73,inn?"IN":"OUT",{size:9})+`<rect x="40" y="${inn?100:110}" width="10" height="6" fill="${pc}"/><rect x="80" y="${inn?100:110}" width="10" height="6" fill="${pc}"/>`;
+ g+=`<rect x="0" y="86" width="14" height="12" rx="2" fill="url(#wkBr)" stroke="#6b5212"/><rect x="116" y="86" width="14" height="12" rx="2" fill="url(#wkBr)" stroke="#6b5212"/>`;
+ g+=WK.t(65,130,o.lab||"24 V COIL",{size:8,w:500,fill:"#4a5257"});
+ return WK.g(x,y,s,g)};
+WK.cpt=(x,y,s,k)=>[x+WK.CT[k][0]*s,y+WK.CT[k][1]*s];
+
+/* ---------- relay (SPDT, plug-in cube), local 90 x 110. anchors ---------- */
+WK.RT={A1:[18,104],A2:[72,104],COM:[45,104],NO:[45,6],NC:[72,6]};
+WK.relay=(x,y,o={})=>{const s=o.s||1;let g=`<rect x="0" y="12" width="90" height="86" rx="5" fill="#d8dde6" fill-opacity=".92" stroke="#7c8693"/>`;
+ g+=`<rect x="14" y="40" width="30" height="44" rx="3" fill="url(#wkCu)"/>`+WK.t(29,96,"COIL",{size:8});
+ const sw=o.on?`M54 70 L70 48`:`M54 70 L72 32`;
+ g+=`<path d="M54 92 V70" stroke="#555" stroke-width="2"/><path d="${o.on?"M54 70 L54 30":"M54 70 L72 30"}" stroke="#b08a2a" stroke-width="3"/><circle cx="54" cy="26" r="3" fill="#888"/><circle cx="72" cy="26" r="3" fill="#888"/>`;
+ [[18,104,"A1"],[72,104,"A2"],[45,104,"COM"]].forEach(([a,b])=>{g+=`<rect x="${a-4}" y="${b-8}" width="8" height="12" fill="url(#wkBr)"/>`});
+ [[45,6],[72,6]].forEach(([a,b])=>{g+=`<rect x="${a-4}" y="${b-4}" width="8" height="12" fill="url(#wkBr)"/>`});
+ return WK.g(x,y,s,g)};
+
+/* ---------- digital multimeter, local 150 x 250. mode: off,V,O,B (continuity),F (uF),A ---------- */
+WK.MODES={off:-120,V:-60,O:-15,B:20,F:60,A:115};
+WK.meter=(x,y,o={})=>{const s=o.s||1,m=o.mode||"V",ang=WK.MODES[m]??-60;let g=`<rect x="0" y="0" width="150" height="250" rx="20" fill="url(#wkY)" stroke="#8f6a0e"/><rect x="12" y="12" width="126" height="226" rx="12" fill="#2b3034"/>`;
+ g+=`<rect x="22" y="22" width="106" height="50" rx="4" fill="url(#wkLcd)" stroke="#111"/>`+WK.t(122,62,o.txt??"0.0",{mono:1,size:o.tsz||22,a:"end",fill:"#111"})+WK.t(28,34,o.unit||"",{size:9,a:"start",fill:"#111"});
+ if(o.beep)g+=`<path d="M34 50 q6 -8 0 -16 M40 54 q10 -12 0 -24" stroke="#111" stroke-width="1.6" fill="none"/>`;
+ g+=`<circle cx="75" cy="135" r="34" fill="#1b1f22" stroke="#555"/><g transform="rotate(${ang} 75 135)"><rect x="70" y="100" width="10" height="44" rx="5" fill="#e3e6e8"/><path d="M75 104 V116" stroke="#d0312d" stroke-width="3"/></g>`;
+ const lab=[["OFF",-120],["V~",-60],["Ω",-15],["•)))",20],["µF",60],["A",115]];
+ lab.forEach(([l,a])=>{const r=a*Math.PI/180,tx=75+50*Math.sin(r),ty=139-50*Math.cos(r);g+=WK.t(tx.toFixed(1),ty.toFixed(1),l,{size:10,fill:l===({off:"OFF",V:"V~",O:"Ω",B:"•)))",F:"µF",A:"A"})[m]?"#ffd54a":"#e9ecee"})});
+ g+=`<circle cx="40" cy="206" r="8" fill="#111" stroke="#c8322a" stroke-width="2"/><circle cx="75" cy="206" r="8" fill="#111" stroke="#888" stroke-width="2"/><circle cx="110" cy="206" r="8" fill="#111" stroke="#c8322a" stroke-width="2"/>`+WK.t(40,229,"A",{size:9,fill:"#e9ecee"})+WK.t(75,229,"COM",{size:9,fill:"#e9ecee"})+WK.t(110,229,"VΩ",{size:9,fill:"#e9ecee"});
+ if(o.cat)g+=WK.t(75,90,o.cat,{size:8,fill:"#e9ecee",w:500});
+ return WK.g(x,y,s,g)};
+WK.MJ={COM:[75,206],V:[110,206],A:[40,206]};
+/* test lead from a meter jack (absolute jx,jy) to a probe tip at (tx,ty). up: probe points up (tip above body) */
+WK.lead=(jx,jy,tx,ty,col,o={})=>{const up=!!o.up,by=up?ty+14:ty-14,bt=up?ty+50:ty-50;const ey=up?bt+0:bt;
+ const d=`M${jx} ${jy} C${jx} ${jy+(o.sag??80)} ${tx} ${ey+(up?90:-90)*(o.k??1)} ${tx} ${ey}`;
+ return `<path d="${d}" fill="none" stroke="${col==="red"?"#b8221c":"#1b1f22"}" stroke-width="4" stroke-linecap="round"/>`+
+ `<rect x="${tx-6}" y="${Math.min(by,bt)}" width="12" height="${Math.abs(bt-by)}" rx="4" fill="${col==="red"?"#c8322a":"#23282c"}" stroke="#111"/><path d="M${tx} ${by} V${ty}" stroke="#c9ced2" stroke-width="2.6" stroke-linecap="round"/>`};
+/* clamp meter, local 110 x 270, jaws closed around a wire at local (55,40) */
+WK.clamp=(x,y,o={})=>{const s=o.s||1;let g=`<path d="M20 92 C8 60 14 18 55 10 C96 18 102 60 90 92 Z" fill="none" stroke="#c38f16" stroke-width="14" stroke-linejoin="round"/><path d="M20 92 C8 60 14 18 55 10 C96 18 102 60 90 92" fill="none" stroke="#2b3034" stroke-width="5"/>`;
+ g+=`<rect x="6" y="84" width="98" height="186" rx="16" fill="url(#wkY)" stroke="#8f6a0e"/><rect x="16" y="96" width="78" height="164" rx="10" fill="#2b3034"/><rect x="24" y="106" width="62" height="38" rx="3" fill="url(#wkLcd)" stroke="#111"/>`+WK.t(82,134,o.txt??"0.0",{mono:1,size:16,a:"end",fill:"#111"})+WK.t(28,116,"A~",{size:8,a:"start",fill:"#111"});
+ g+=`<circle cx="55" cy="190" r="24" fill="#1b1f22" stroke="#555"/><rect x="51" y="166" width="8" height="30" rx="4" fill="#e3e6e8" transform="rotate(60 55 190)"/>`+WK.t(55,244,"CLAMP",{size:9,fill:"#e9ecee"});
+ return WK.g(x,y,s,g)};
+
+/* ---------- dual run capacitor, local 100 x 160. anchors WK.CP ---------- */
+WK.CP={HERM:[24,14],C:[50,10],FAN:[76,14]};
+WK.cap=(x,y,o={})=>{const s=o.s||1,lab=o.lab||["45 + 5 µF","±6%  440 VAC"];let g=`<rect x="0" y="26" width="100" height="130" rx="4" fill="url(#wkM)" stroke="#5d666c"/><ellipse cx="50" cy="156" rx="50" ry="9" fill="#7d868c"/>`;
+ g+=o.bulge?`<path d="M0 30 Q50 -6 100 30 Q50 44 0 30Z" fill="#cdd3d6" stroke="#5d666c"/>`:`<ellipse cx="50" cy="28" rx="50" ry="11" fill="#d7dcdf" stroke="#5d666c"/>`;
+ const dy=o.bulge?-10:0;
+ [[24,"#c8322a"],[50,"#777"],[76,"#c8322a"]].forEach(([cx],i)=>{g+=`<rect x="${cx-7}" y="${12+dy+(i===1?-4:0)}" width="14" height="14" rx="2" fill="url(#wkBr)" stroke="#6b5212"/>`});
+ g+=`<rect x="8" y="58" width="84" height="66" rx="3" fill="#f2f0e8" stroke="#9a9a90"/>`+WK.t(50,74,"HERM  C  FAN",{size:9,fill:"#333"})+WK.t(50,94,lab[0],{size:13,w:700})+WK.t(50,112,lab[1],{size:9});
+ return WK.g(x,y,s,g)};
+WK.cpp=(x,y,s,k)=>[x+WK.CP[k][0]*s,y+WK.CP[k][1]*s];
+/* start capacitor (black bakelite can), local 70 x 120 */
+WK.startCap=(x,y,o={})=>{const s=o.s||1;let g=`<rect x="0" y="16" width="70" height="104" rx="6" fill="url(#wkDk)" stroke="#111"/><ellipse cx="35" cy="18" rx="35" ry="9" fill="#3a4146" stroke="#111"/><rect x="16" y="4" width="10" height="14" fill="url(#wkBr)"/><rect x="44" y="4" width="10" height="14" fill="url(#wkBr)"/>`;
+ g+=`<rect x="6" y="46" width="58" height="44" rx="2" fill="#e8e3d2"/>`+WK.t(35,62,o.uf||"88-108 µF",{size:10,w:700})+WK.t(35,78,"330 VAC",{size:9});
+ return WK.g(x,y,s,g)};
+/* potential relay, local 90 x 80, terminals 1 2 5 on top */
+WK.PR={"1":[18,6],"2":[45,6],"5":[72,6]};
+WK.potRelay=(x,y,o={})=>{const s=o.s||1;let g=`<rect x="0" y="12" width="90" height="68" rx="5" fill="url(#wkDkV)" stroke="#111"/>`;
+ ["1","2","5"].forEach(k=>{const [a]=WK.PR[k];g+=`<rect x="${a-6}" y="0" width="12" height="16" fill="url(#wkBr)" stroke="#6b5212"/>`+WK.t(a,32,k,{size:12,fill:"#e9ecee"})});
+ g+=WK.t(45,58,"POTENTIAL",{size:9,fill:"#e9ecee"})+WK.t(45,70,"RELAY",{size:9,fill:"#e9ecee"});return WK.g(x,y,s,g)};
+/* hermetic compressor, local 150 x 190, terminal pins C S R at WK.KP */
+WK.KP={C:[54,96],S:[75,76],R:[96,96]};
+WK.comp=(x,y,o={})=>{const s=o.s||1;let g=`<path d="M10 60 Q10 6 75 6 Q140 6 140 60 V160 Q140 186 75 186 Q10 186 10 160 Z" fill="url(#wkDome)" stroke="#111"/><path d="M10 112 H140" stroke="#111" stroke-width="2" opacity=".6"/>`;
+ g+=`<rect x="36" y="58" width="78" height="58" rx="8" fill="#3d454b" stroke="#111"/>`;
+ Object.entries(WK.KP).forEach(([k,[a,b]])=>{g+=`<circle cx="${a}" cy="${b}" r="6" fill="url(#wkBr)" stroke="#6b5212"/>`+WK.t(a,b+(k==="S"?-10:20),k,{size:11,fill:"#e9ecee"})});
+ g+=WK.t(75,150,o.lab||"COMPRESSOR",{size:10,fill:"#c9ced2"});return WK.g(x,y,s,g)};
+WK.kpp=(x,y,s,k)=>[x+WK.KP[k][0]*s,y+WK.KP[k][1]*s];
+/* 24 V transformer, local 110 x 90 */
+WK.xfmr=(x,y,o={})=>{const s=o.s||1;let g=`<rect x="0" y="22" width="110" height="68" rx="3" fill="#5a6066" stroke="#2a2f33"/>`;
+ for(let i=0;i<8;i++)g+=`<path d="M${8+i*13} 22 V90" stroke="#3e4449" stroke-width="1"/>`;
+ g+=`<rect x="22" y="30" width="66" height="52" rx="6" fill="url(#wkCu)" stroke="#6a3a18"/>`+WK.t(55,52,"240 / 24 V",{size:10,fill:"#fff"})+WK.t(55,68,"40 VA",{size:10,fill:"#fff"});
+ return WK.g(x,y,s,g)};
+/* thermostat sub-base with screw terminals; letters in order */
+WK.tstat=(x,y,o={})=>{const s=o.s||1,L=o.terms||["R","C","Y","W","G","O/B"];const w=40+L.length*44;let g=`<rect x="0" y="0" width="${w}" height="120" rx="14" fill="url(#wkPl)" stroke="#9a9d99"/>`+WK.t(w/2,24,o.lab||"THERMOSTAT SUB-BASE",{size:10,fill:"#4a5257"});
+ L.forEach((l,i)=>{const cx=42+i*44;g+=WK.screw(cx,64,9)+WK.t(cx,44,l,{size:13,w:700})});return WK.g(x,y,s,g)};
+WK.tpt=(x,y,s,i)=>[x+(42+i*44)*s,y+64*s];
+/* electric heater element (open coil on ceramic), local 200 x 60, terminals at (10,30) and (190,30) */
+WK.heater=(x,y,o={})=>{const s=o.s||1;let d="M10 30";for(let i=0;i<18;i++)d+=` q5 ${i%2?14:-14} 10 0`;let g=`<rect x="0" y="18" width="20" height="24" rx="4" fill="url(#wkCer)" stroke="#9a907a"/><rect x="180" y="18" width="20" height="24" rx="4" fill="url(#wkCer)" stroke="#9a907a"/>`;
+ g+=`<path d="${d.replace("M10 30","M20 30")}" fill="none" stroke="${o.on?"#ff6a2a":"#9aa1a6"}" stroke-width="3.4"/>`+WK.screw(10,30,5)+WK.screw(190,30,5);
+ if(o.on)g+=`<path d="${d.replace("M10 30","M20 30")}" fill="none" stroke="#ffb347" stroke-width="7" opacity=".35"/>`;
+ return WK.g(x,y,s,g)};
+/* 2-pole breaker or disconnect box, local 120 x 150 */
+WK.panel=(x,y,o={})=>{const s=o.s||1,on=!!o.on;let g=`<rect x="0" y="0" width="120" height="150" rx="5" fill="url(#wkMV)" stroke="#5d666c"/><rect x="30" y="38" width="60" height="70" rx="4" fill="#23282c"/>`;
+ g+=`<rect x="44" y="${on?46:76}" width="32" height="24" rx="3" fill="${on?"#1e9a4a":"#888"}"/>`+WK.t(60,on?62:92,on?"ON":"OFF",{size:10,fill:"#fff"})+WK.t(60,24,o.lab||"240 V BREAKER",{size:10})+WK.t(60,128,"L1     L2",{size:11});
+ return WK.g(x,y,s,g)};
+
+/* ---------- ladder symbols (stroke follows the theme ink) ---------- */
+WK.S={};
+const SK=(c)=>c||"var(--ink)";
+WK.S.line=(d,c,w=2.2)=>`<path d="${d}" fill="none" stroke="${SK(c)}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+/* contacts centered at x,y, 44 wide. closed draws them touching */
+WK.S.no=(x,y,o={})=>{const c=SK(o.c),gap=o.closed?3:9;return WK.S.line(`M${x-22} ${y} H${x-gap} M${x+gap} ${y} H${x+22}`,c)+WK.S.line(`M${x-gap} ${y-12} V${y+12} M${x+gap} ${y-12} V${y+12}`,c,2.6)+(o.lab?K.lbl(x,y-20,o.lab,{size:12,fill:o.lc}):"")};
+WK.S.nc=(x,y,o={})=>WK.S.no(x,y,{...o,closed:false})+(o.open?"":WK.S.line(`M${x-15} ${y+14} L${x+15} ${y-14}`,o.c,2));
+/* single-pole switch (knife), open lifts the blade */
+WK.S.sw=(x,y,o={})=>{const c=SK(o.c);return `<circle cx="${x-18}" cy="${y}" r="3" fill="${c}"/><circle cx="${x+18}" cy="${y}" r="3" fill="none" stroke="${c}" stroke-width="2"/>`+WK.S.line(`M${x-22} ${y} H${x-18} M${x+18} ${y} H${x+22}`,c)+WK.S.line(o.closed?`M${x-18} ${y} L${x+16} ${y-2}`:`M${x-18} ${y} L${x+14} ${y-18}`,c,2.6)+(o.lab?K.lbl(x,y-24,o.lab,{size:12,fill:o.lc}):"")};
+/* pressure switch: NC contacts plus a diaphragm flag */
+WK.S.ps=(x,y,o={})=>{const c=SK(o.c);const blade=o.open?`M${x-18} ${y} L${x+14} ${y-18}`:`M${x-18} ${y} L${x+16} ${y-2}`;return `<circle cx="${x-18}" cy="${y}" r="3" fill="${c}"/><circle cx="${x+18}" cy="${y}" r="3" fill="none" stroke="${c}" stroke-width="2"/>`+WK.S.line(`M${x-22} ${y} H${x-18} M${x+18} ${y} H${x+22}`,c)+WK.S.line(blade,c,2.6)+WK.S.line(`M${x} ${y-(o.open?9:1)} V${y+12}`,c,1.4)+`<path d="M${x-9} ${y+12} H${x+9} A9 9 0 0 1 ${x-9} ${y+12}Z" fill="none" stroke="${c}" stroke-width="1.6"/>`+(o.lab?K.lbl(x,y-24,o.lab,{size:12,fill:o.lc}):"")};
+WK.S.coil=(x,y,o={})=>{const c=SK(o.c);return `<circle cx="${x}" cy="${y}" r="16" fill="${o.on?"color-mix(in srgb,"+WK.HOT+" 18%,var(--paper))":"var(--paper)"}" stroke="${c}" stroke-width="2.2"/>`+K.lbl(x,y+5,o.t||"CC",{size:12,fill:o.c})+WK.S.line(`M${x-26} ${y} H${x-16} M${x+16} ${y} H${x+26}`,c)};
+WK.S.motor=(x,y,o={})=>{const c=SK(o.c);return `<circle cx="${x}" cy="${y}" r="20" fill="var(--paper)" stroke="${c}" stroke-width="2.2"/>`+K.lbl(x,y+5,o.t||"M",{size:13,fill:o.c})+WK.S.line(`M${x-30} ${y} H${x-20} M${x+20} ${y} H${x+30}`,c)};
+WK.S.cap=(x,y,o={})=>{const c=SK(o.c);return WK.S.line(`M${x-22} ${y} H${x-5} M${x+5} ${y} H${x+22} M${x-5} ${y-13} V${y+13}`,c)+`<path d="M${x+9} ${y-13} Q${x+3} ${y} ${x+9} ${y+13}" fill="none" stroke="${c}" stroke-width="2.4"/>`};
+WK.S.res=(x,y,o={})=>{const c=SK(o.c);let d=`M${x-30} ${y} H${x-18}`;for(let i=0;i<6;i++)d+=` L${x-18+i*6+3} ${y+(i%2?8:-8)}`;d+=` L${x+18} ${y} H${x+30}`;return WK.S.line(d,c)};
+WK.S.fuse=(x,y,o={})=>{const c=SK(o.c);return WK.S.line(`M${x-24} ${y} H${x-14} M${x+14} ${y} H${x+24}`,c)+`<rect x="${x-14}" y="${y-6}" width="28" height="12" rx="3" fill="var(--paper)" stroke="${c}" stroke-width="2"/>`+WK.S.line(`M${x-14} ${y} H${x+14}`,c,1.2)};
+WK.S.ol=(x,y,o={})=>{const c=SK(o.c);return WK.S.line(`M${x-22} ${y} H${x-12} M${x+12} ${y} H${x+22}`,c)+`<path d="M${x-12} ${y} a6 6 0 0 1 12 0 a6 6 0 0 0 12 0" fill="none" stroke="${c}" stroke-width="2.2"/>`};
+WK.S.xfmr=(x,y,o={})=>{const c=SK(o.c);let a=`M${x-24} ${y-14}`,b=`M${x-24} ${y+14}`;for(let i=0;i<4;i++){a+=` a6 6 0 0 0 12 0`;b+=` a6 6 0 0 1 12 0`}return `<path d="${a}" fill="none" stroke="${c}" stroke-width="2.2"/><path d="${b}" fill="none" stroke="${c}" stroke-width="2.2"/>`+WK.S.line(`M${x-24} ${y-4} H${x+24} M${x-24} ${y+4} H${x+24}`,c,1.6)};
+WK.S.gnd=(x,y,o={})=>{const c=SK(o.c);return WK.S.line(`M${x} ${y-12} V${y} M${x-12} ${y} H${x+12} M${x-8} ${y+5} H${x+8} M${x-4} ${y+10} H${x+4}`,c)};
+WK.S.dot=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="3.6" fill="${SK(c)}"/>`;
+/* numbered test point */
+WK.pt=(x,y,n,on)=>`<circle cx="${x}" cy="${y}" r="11" fill="${on?"var(--brass)":"var(--paper)"}" stroke="var(--brass)" stroke-width="2"/><text x="${x}" y="${y+4.5}" style="font-family:var(--mono);font-size:12px;font-weight:600;fill:${on?"#fff":"var(--brass)"};text-anchor:middle">${n}</text>`;
+/* small LCD-style readout box on paper (dark screen, green digits) */
+WK.read=(x,y,w,title,val,o={})=>`<rect x="${x}" y="${y}" width="${w}" height="54" rx="6" fill="var(--paper)" stroke="${o.st||"var(--panel-edge)"}"/>`+K.lbl(x+10,y+19,title,{a:"start",size:12,fill:"var(--muted)"})+`<text x="${x+10}" y="${y+44}" style="font-family:var(--mono);font-size:${o.vs||19}px;font-weight:600;fill:${o.vc||"var(--ink)"}">${val}</text>`;
+/* number formats for meter screens */
+WK.fv=v=>v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2);
+WK.defs();
+
+/* ============ Lesson: Motor burnout, testing the winding and system clean-up (Carlyle 06D) ============ */
 (()=>{
-const SRC=[["Carlyle: Service Guide for 06D, 06E and 06CC compressors (section 2.3 safety, section 2.4 motor burnout clean-up, troubleshooting chart)","https://siglers.com/mwdownloads/download/link/id/8873"],["Carlyle: 06D/06E Application Data (574-069) (terminal plates, motor protection)","https://siglers.com/mwdownloads/download/link/id/8881"],["The Engineering Mindset: chiller compressor types (reciprocating)","https://theengineeringmindset.com/chiller-compressor-types/"]];
-const f0=K.f0;
-/* stator end view. burn 0..1 chars a share of the slots */
-const stator=(cx,cy,r,burn=0,id="st")=>{let s=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#zLam)" stroke="#2a2f33" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${r*0.56}" fill="#20272b"/>`;const n=24;
- for(let i=0;i<n;i++){const a=i/n*2*Math.PI,x=cx+Math.cos(a)*r*0.72,y=cy+Math.sin(a)*r*0.72,b=burn>0&&(i/n<burn);s+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${r*0.075}" ry="${r*0.13}" transform="rotate(${(a*180/Math.PI+90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${b?"#17120e":"#c8773a"}" stroke="${b?"#000":"#7a3f18"}"/>`}
- s+=`<circle cx="${cx}" cy="${cy}" r="${r*0.5}" fill="url(#zSteel)" stroke="#2a2f33"/><circle cx="${cx}" cy="${cy}" r="${r*0.14}" fill="#59626a" stroke="#2a2f33"/>`;
- if(burn>0)s+=`<path d="M${cx+r*0.3} ${cy-r*0.1} q${r*0.5} ${-r*0.5} ${r*0.3} ${-r*0.95}" fill="none" stroke="#6b6b6b" stroke-width="5" stroke-linecap="round" opacity=".5"/>`;
- return s};
-/* terminal box, cover off, seen from the front. o.burn: pin index that is burned, o.cover: draw the cover on */
-const tplate=(x,y,o={})=>{let s=`<rect x="${x}" y="${y}" width="240" height="190" rx="8" fill="url(#zCab)" stroke="#2a2f33" stroke-width="2"/><rect x="${x+16}" y="${y+16}" width="208" height="158" rx="5" fill="#2b3135"/>`;
- if(o.cover)return s+`<rect x="${x+6}" y="${y+6}" width="228" height="178" rx="7" fill="url(#zCab)" stroke="#2a2f33" stroke-width="1.5"/>`+[[18,18],[222,18],[18,172],[222,172]].map(([a,b])=>zScrew(x+a,y+b,5)).join("")+`<rect x="${x+50}" y="${y+62}" width="140" height="66" rx="4" fill="#f2c200" stroke="#6b5200"/><text x="${x+120}" y="${y+88}" class="lsL" style="text-anchor:middle;fill:#1d2327;font-size:13px">WARNING</text><text x="${x+120}" y="${y+108}" class="lsG" style="text-anchor:middle;fill:#1d2327;font-size:11.5px">disconnect all power</text><text x="${x+120}" y="${y+122}" class="lsG" style="text-anchor:middle;fill:#1d2327;font-size:11.5px">before removing cover</text>`;
- s+=`<rect x="${x+40}" y="${y+34}" width="160" height="122" rx="6" fill="#8a5a3c" stroke="#3a2416" stroke-width="1.5"/><rect x="${x+46}" y="${y+40}" width="148" height="110" rx="4" fill="#a36a45"/>`;
- [[40,34],[200,34],[40,156],[200,156],[120,34],[120,156]].forEach(([a,b])=>{s+=C6.hex(x+a,y+b,12,9)});
- for(let i=0;i<6;i++){const px=x+76+(i%3)*44,py=y+72+Math.floor(i/3)*46,b=o.burn===i;
-  s+=`<circle cx="${px}" cy="${py}" r="15" fill="${b?"#15100c":"#e9e2d0"}" stroke="${b?"#000":"#8a8676"}"/><circle cx="${px}" cy="${py}" r="9" fill="url(#zBrass)" stroke="#5a4310"/><circle cx="${px}" cy="${py}" r="4" fill="${b?"#3a2a1a":"#d9b13b"}" stroke="#5a4310"/>`;
-  if(b)s+=`<path d="M${px-16} ${py+10} q-10 14 -24 16M${px+10} ${py-16} q10 -12 22 -12" stroke="#15100c" stroke-width="5" fill="none" opacity=".8"/>`}
- if(o.leads!==false)[["#1d2327",0],["#c0392b",1],["#2f6fd6",2]].forEach(([c,i])=>{const px=x+76+i*44,py=y+72;s+=`<path d="M${px} ${py} C${px} ${py-50} ${x+250} ${y+30+i*14} ${x+280} ${y+30+i*14}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/><circle cx="${px}" cy="${py}" r="6.5" fill="none" stroke="#c9d0d4" stroke-width="3"/>`});
- return s};
-/* refrigeration loop with the clean-up items. hl: array of keys to highlight */
-const loop=(hl=[],o={})=>{const H=k=>hl.includes(k),box=(x,y,w,h,t,k,c="#d9dde0")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${c}" stroke="${H(k)?"#d9a520":"#4d555a"}" stroke-width="${H(k)?4:1.5}"/>`+`<text x="${x+w/2}" y="${y+h/2+4}" class="lsL" style="text-anchor:middle;fill:#1d2327;font-size:12px">${t}</text>`;
- let s=`<path d="M170 250 V90 H330" fill="none" stroke="${C6.DIS}" stroke-width="7"/><path d="M450 90 H600 V150" fill="none" stroke="#e0862a" stroke-width="6"/><path d="M600 200 V300 H470" fill="none" stroke="#e0862a" stroke-width="6"/><path d="M350 300 H250" fill="none" stroke="${C6.SUC}" stroke-width="8"/>`;
- s+=`<rect x="110" y="250" width="140" height="80" rx="10" fill="url(#zSteel)" stroke="#2a2f33" stroke-width="2"/><text x="180" y="295" class="lsL" style="text-anchor:middle;fill:#1d2327">06D</text>`+(H("comp")?`<rect x="104" y="244" width="152" height="92" rx="12" fill="none" stroke="#d9a520" stroke-width="4"/>`:"");
- s+=box(330,66,120,48,"CONDENSER","cond")+box(555,150,90,50,"LIQUID DRIER","drier","#c9a36a")+box(350,276,120,48,"EVAPORATOR","evap");
- s+=`<rect x="262" y="286" width="58" height="28" rx="12" fill="#c9a36a" stroke="${H("suc")?"#d9a520":"#4d555a"}" stroke-width="${H("suc")?4:1.5}"/>`+K.txt(291,340,"suction filter-drier");
- s+=`<circle cx="170" cy="230" r="9" fill="url(#zBrass)" stroke="#5a4310"/><circle cx="230" cy="300" r="9" fill="url(#zBrass)" stroke="#5a4310"/>`+K.txt(100,226,"discharge valve",{a:"end"})+K.txt(100,244,"suction valve",{a:"end"});
- if(H("valves"))s+=`<circle cx="170" cy="230" r="15" fill="none" stroke="#d9a520" stroke-width="3.5"/><circle cx="230" cy="300" r="15" fill="none" stroke="#d9a520" stroke-width="3.5"/>`;
- if(H("oil"))s+=`<rect x="124" y="304" width="112" height="18" rx="4" fill="${o.oil||"#d9a520"}" stroke="#2a2f33"/><text x="180" y="317" class="lsG" style="text-anchor:middle;fill:#1d2327;font-size:11.5px">oil</text>`;
- return s+(o.title?K.lbl(360,30,o.title,{size:14}):"")};
+const SRC=[["Carlyle: Service Guide for 06D, 06E and 06CC compressors (section 2.3 safety, section 2.4 motor burnout clean-up, troubleshooting chart)","https://siglers.com/mwdownloads/download/link/id/8873"],["Carlyle: 06D/06E Application Data (574-069) (terminal plates, motor protection)","https://siglers.com/mwdownloads/download/link/id/8881"],["The Engineering Mindset: induction motor basics (windings and stator)","https://theengineeringmindset.com/induction-motor-basics/"],["Megger: how to meg a motor","https://www.megger.com/en/blog/december-2020/how-to-meg-a-motor"]];
+WK.defs();
+const GO="#2f8f3a",NO="#c0392b",hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mx=(a,b,f)=>{const A=hx(a),B=hx(b);f=Math.max(0,Math.min(1,f));return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*f)).join(",")})`},SOOT="#2a1a10";
+/* ---------- drawings ---------- */
+const pipe=(d,col,w=7)=>`<path d="${d}" stroke="#6b3416" stroke-width="${w+7}" fill="none" stroke-linejoin="round"/><path d="${d}" stroke="#d08a56" stroke-width="${w+4}" fill="none" stroke-linejoin="round"/><path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linejoin="round"/>`;
+const fan=(x,y,r,on)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#20272b" stroke="#59636a" stroke-width="2"/><g${on?` class="lsSpin" style="transform-origin:${x}px ${y}px;animation-duration:.8s"`:""}>${[0,1,2,3].map(i=>`<path d="M${x} ${y}q${r*.2} ${-r*.75} ${r*.62} ${-r*.62}q${r*.05} ${r*.45} ${-r*.62} ${r*.62}z" fill="#8b969d" stroke="#4d565c" stroke-width=".7" transform="rotate(${i*90} ${x} ${y})"/>`).join("")}</g><circle cx="${x}" cy="${y}" r="${r*.2}" fill="url(#c6ironH)"/>${[.45,.72,.96].map(k=>`<circle cx="${x}" cy="${y}" r="${r*k}" fill="none" stroke="#c9d0d4" stroke-width="1" opacity=".55"/>`).join("")}`;
+const can=(x,y,w,h,f,t)=>`<ellipse cx="${x+w/2}" cy="${y+h+5}" rx="${w*.5}" ry="4" fill="#000" opacity=".15"/><rect x="${x-12}" y="${y+h/2-9}" width="14" height="18" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".7"/><rect x="${x+w-2}" y="${y+h/2-9}" width="14" height="18" fill="url(#c6brz)" stroke="#5c4417" stroke-width=".7"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h*.42}" fill="url(#c6shaft)" stroke="#4d565c"/><rect x="${x+w*.2}" y="${y+3}" width="${w*.6}" height="${h-6}" rx="3" fill="${mx("#f2efe4",SOOT,f*.85)}" stroke="#8a8676" stroke-width=".7"/><path d="M${x+w*.3} ${y+h/2}h${w*.4}l-6 -5m6 5l-6 5" stroke="${f>.55?"#fff":"#1d2327"}" stroke-width="2" fill="none"/>`+(t?K.lbl(x+w/2,y-9,t,{size:13}):"");
+/* the whole system. o: {d dirt in the refrigerant 0..1, oil 0..1, dl/ds how loaded the driers are, run, hl [keys], out: compressor gone, shut} */
+const plant=(o={})=>{const d=o.d||0,H=k=>(o.hl||[]).includes(k),su=mx("#4b8be6",SOOT,d),di=mx("#e2553f",SOOT,d),li=mx("#e39a3c",SOOT,d),ring=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="none" stroke="#f5b400" stroke-width="4"/>`;let s=C6.defs()+C6.xdefs();
+ s+=pipe("M470 132V52H624",di)+pipe("M118 140V84H277V132",su,9)+pipe("M640 296V402H84V300",li,6);
+ if(o.run)s+=[["M470 130V52H620"],["M118 136V84H277V130"],["M640 300V402H84V304"]].map(([p])=>`<path class="lsFlow${p[1]==="1"&&p[2]==="1"?"":""}" d="${p}" stroke="#fff" stroke-width="2.200" stroke-dasharray="7 9" opacity=".75" fill="none"/>`).join("");
+ // condenser
+ s+=`<rect x="605" y="44" width="142" height="262" rx="8" fill="url(#c6xBox)" stroke="#6b767d" stroke-width="1.500"/><path d="M612 52h128" stroke="#fff" stroke-width="2" opacity=".7"/>${fan(676,112,50,o.run)}${fan(676,234,50,o.run)}`+K.lbl(702,328,"CONDENSER",{size:14});
+ // evaporator
+ s+=`<rect x="14" y="136" width="148" height="168" rx="8" fill="url(#c6xBox)" stroke="#6b767d" stroke-width="1.500"/><path d="M21 144h134" stroke="#fff" stroke-width="2" opacity=".7"/>${fan(88,220,58,o.run)}`+K.lbl(58,126,"EVAPORATOR",{size:14});
+ // driers, strainer sits inside the suction end of the compressor
+ s+=can(160,66,86,36,o.ds||0,"SUCTION CORE")+can(330,384,104,36,o.dl||0)+K.lbl(382,376,"",{size:1})+K.lbl(520,430,"LIQUID LINE DRIER",{size:13})+`<path d="M440 418l22 8" stroke="var(--ink)" stroke-width="1"/>`;
+ // compressor
+ s+=o.out?`<g opacity=".16"><g transform="translate(214 128) scale(.46)">${C6.ext({})}</g></g>`:`<g transform="translate(214 128) scale(.46)">${C6.ext({lvl:.5,sv:o.shut?0:1,dv:o.shut?0:1,heater:0})}</g>`;
+ if(!o.out&&o.oil!=null)s+=`<circle cx="${214+418.6*.46}" cy="${128+469.3*.46}" r="13" fill="#59636a"/><circle cx="${214+418.6*.46}" cy="${128+469.3*.46}" r="10" fill="${mx("#e2b94a","#1c120a",o.oil)}"/>`;
+ if(o.shut)s+=K.tag(250,206,"SHUT",{fill:NO})+K.tag(520,206,"SHUT",{fill:NO});
+ if(H("comp"))s+=ring(236,150,300,232);if(H("dl"))s+=ring(314,370,136,64);if(H("ds"))s+=ring(142,46,122,70);if(H("oil"))s+=`<circle cx="406" cy="344" r="22" fill="none" stroke="#f5b400" stroke-width="4"/>`;if(H("lines"))s+=ring(228,122,96,84)+ring(424,40,96,166);
+ return C6.uniq(s)};
+/* sample jar with a test strip */
+const JC=a=>a>.25?["#24170d","BLACK"]:a>.08?["#6b4717","DARK"]:a>.03?["#b98a2e","TINTED"]:["#e6c75a","CLEAR"];
+const jar=(x,y,j,n)=>{const [c]=JC(j.a),bad=j.a>.03;return `<ellipse cx="${x+34}" cy="${y+94}" rx="34" ry="5" fill="#000" opacity=".16"/><rect x="${x+8}" y="${y}" width="52" height="13" rx="3" fill="url(#c6shaft)" stroke="#4d565c" stroke-width=".7"/><path d="M${x+10} ${y+13}h48v6q8 4 8 12v52q0 9 -9 9h-46q-9 0 -9 -9v-52q0 -8 8 -12z" fill="#eef3f5" stroke="#7a848a" stroke-width="1.500"/><path d="M${x+5} ${y+40}h58v42q0 7 -7 7h-44q-7 0 -7 -7z" fill="${c}"/><path d="M${x+11} ${y+30}v50" stroke="#fff" stroke-width="3" opacity=".5"/><rect x="${x+27}" y="${y+48}" width="14" height="34" rx="2" fill="#fbfbf5" stroke="#8a8676" stroke-width=".7"/><rect x="${x+29}" y="${y+64}" width="10" height="15" fill="${bad?"#d23a26":"#5aa85e"}"/>`+K.txt(x+34,y+114,n)};
+/* control panel: three fuses, a contactor with its cover off, an overload relay */
+const panel=(st={})=>{const P=st.bad||"",C=["#23282b","#b0302a","#2f6fd6"],hl=k=>st.k===k?`stroke="#f5b400" stroke-width="4"`:`stroke="none"`;let s=C6.defs()+C6.xdefs()+`<rect x="20" y="22" width="330" height="336" rx="8" fill="url(#c6xBox)" stroke="#6b767d" stroke-width="2"/><rect x="34" y="36" width="302" height="308" rx="4" fill="#dfe4e6" stroke="#9aa3a9"/>`;
+ [0,1,2].forEach(i=>{const x=108+i*52;s+=`<path d="M${x} 26V52M${x} 126V154M${x} 238V262M${x} 318V356" stroke="${C[i]}" stroke-width="7"/><rect x="${x-15}" y="48" width="30" height="82" rx="4" fill="#3f474c"/><rect x="${x-9}" y="54" width="18" height="70" rx="5" fill="url(#c6pis)" stroke="#6b5212" stroke-width=".7"/><rect x="${x-9}" y="68" width="18" height="42" fill="#e8dfc4" stroke="#8a7a4a" stroke-width=".7"/>`;
+  const b=P==="cont"&&i===2;s+=`<rect x="${x-18}" y="158" width="36" height="78" rx="3" fill="${b?"#0f0c0a":"#23282b"}"/><rect x="${x-10}" y="162" width="20" height="17" rx="2" fill="${b?"#4a2a18":"url(#c6brz)"}"/><rect x="${x-10}" y="215" width="20" height="17" rx="2" fill="${b?"#4a2a18":"url(#c6brz)"}"/><rect x="${x-13}" y="184" width="26" height="26" rx="2" fill="${b?"#2b1a10":"url(#c6shaft)"}"/><circle cx="${x-5}" cy="${b?190:187}" r="3.500" fill="${b?"#0c0805":"#f3f6f7"}"/><circle cx="${x+5}" cy="207" r="3.500" fill="${b?"#0c0805":"#f3f6f7"}"/>`+(b?`<path d="M${x-22} 178q-8 -10 2 -20M${x+20} 214q12 8 6 20M${x-20} 226q-12 4 -8 12" stroke="#1a120d" stroke-width="6" fill="none" opacity=".55" stroke-linecap="round"/>`:"")});
+ s+=`<rect x="78" y="262" width="164" height="56" rx="4" fill="#2b3135" stroke="#15191c"/><circle cx="106" cy="288" r="13" fill="#eef1f3" stroke="#15191c"/><path d="M106 288l6 -8" stroke="#c0281c" stroke-width="3"/><circle cx="206" cy="288" r="8" fill="#2f6fd6" stroke="#0c0e10"/>`;
+ s+=[["fuse","FUSES",92],["cont","CONTACTOR",200],["ol","OVERLOAD",294]].map(([k,t,y])=>K.lbl(258,y,t,{a:"start",size:14,fill:"#1d2327"})).join("");
+ s+=[["fuse",84,42,150,94],["cont",84,152,150,90],["ol",74,258,172,64]].map(([k,x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="transparent" ${hl(k)} data-p="${k}" style="cursor:pointer"/>`).join("");return C6.uniq(s)};
+/* terminal box, seen from the front. o: {cover, burn: pin, sel:[a,b], tap} */
+const PIN={T1:[92,78],T2:[136,78],T3:[180,78]};
+const box=(x,y,o={})=>{let s=C6.defs()+C6.xdefs()+`<rect x="${x+4}" y="${y+7}" width="272" height="214" rx="10" fill="#000" opacity=".18"/><rect x="${x}" y="${y}" width="272" height="214" rx="10" fill="url(#c6xBox)" stroke="#6b767d" stroke-width="1.500"/>`;
+ if(o.cover)return C6.uniq(s+`<path d="M${x+8} ${y+8}h256" stroke="#fff" stroke-width="2.500" opacity=".7"/>`+[[16,16],[256,16],[16,198],[256,198]].map(([a,b])=>C6.hex(x+a,y+b,14,11)).join("")+`<path d="M${x+136} ${y+50}l34 58h-68z" fill="#f5c400" stroke="#1d2327" stroke-width="3" stroke-linejoin="round"/><path d="M${x+139} ${y+64}l-10 20h9l-5 16l15 -22h-9l5 -14z" fill="#1d2327"/>`)+K.lbl(x+136,y+142,"DISCONNECT ALL POWER",{size:14,fill:"#1d2327"})+K.lbl(x+136,y+162,"BEFORE REMOVING COVER",{size:14,fill:"#1d2327"});
+ s+=`<rect x="${x+14}" y="${y+14}" width="244" height="186" rx="6" fill="#20272b"/><rect x="${x+46}" y="${y+36}" width="180" height="128" rx="8" fill="#7d3f24" stroke="#2f160b" stroke-width="1.500"/><rect x="${x+52}" y="${y+42}" width="168" height="116" rx="5" fill="#a3603c"/>`+[[52,42],[220,42],[52,158],[220,158],[136,40],[136,161]].map(([a,b])=>C6.hex(x+a,y+b,13,10)).join("");
+ [[92,78,"T1"],[136,78,"T2"],[180,78,"T3"],[92,126,""],[136,126,""],[180,126,""]].forEach(([a,b,t],i)=>{const bad=o.burn===i;s+=(bad?`<path d="M${x+a-24} ${y+b+20}q-6 -30 10 -42q26 -14 42 6q12 26 -4 40z" fill="#120c08" opacity=".85"/>`:"")+`<circle cx="${x+a}" cy="${y+b}" r="17" fill="${bad?"#1c130d":"#efe8d6"}" stroke="${bad?"#000":"#8a8676"}"/><polygon points="${[0,1,2,3,4,5].map(q=>(x+a+11*Math.cos(q*Math.PI/3)).toFixed(1)+","+(y+b+11*Math.sin(q*Math.PI/3)).toFixed(1)).join(" ")}" fill="${bad?"#4a3016":"url(#c6brz)"}" stroke="#5c4417"/><circle cx="${x+a}" cy="${y+b}" r="5" fill="${bad?"#2a1a0c":"#e9cf86"}" stroke="#5c4417" stroke-width=".8"/>`});
+ if(o.names)s+=[["T1",92],["T2",136],["T3",180]].map(([t,a])=>`<text x="${x+a}" y="${y+54}" style="font:700 14px var(--display),sans-serif;text-anchor:middle;fill:#fff">${t}</text>`).join("");
+ s+=`<circle cx="${x+34}" cy="${y+182}" r="8" fill="#3f9a53" stroke="#14401f"/><path d="M${x+29} ${y+182}h10" stroke="#14401f" stroke-width="2"/>`;return C6.uniq(s)};
+/* ---------- the winding: what a meter reads between two points ---------- */
+const MOT=[["Good",{}],["Open winding",{open:1}],["Grounded",{gnd:1}],["Shorted turns",{sh:1}]];
+const ohm=(m,a,b,R=1.1)=>{const o=MOT[m][1];if(a===b)return 0;if(a==="G"||b==="G"){const t=a==="G"?b:a;return o.gnd?(t==="T2"?.3:.3+R):null}if(o.open&&(a==="T2"||b==="T2"))return null;if(o.sh)return a==="T1"&&b==="T2"||a==="T2"&&b==="T1"?R*.62:R;return R};
+const oT=v=>v==null?"OL":K.f1(v);
+const NM={T1:"T1",T2:"T2",T3:"T3",G:"the shell"};
+const meter=st=>{const v=ohm(st.m,st.a,st.b),X=30,Y=76,at=k=>k==="G"?[X+34,Y+182]:[X+PIN[k][0],Y+PIN[k][1]],[ax,ay]=at(st.a),[bx,by]=at(st.b);let s=box(X,Y,{names:1});
+ s+=WK.meter(540,70,{mode:"O",txt:oT(v),unit:"OHMS"})+`<path d="M650 276C650 372 420 372 ${bx+40} ${by+60}Q${bx+6} ${by+30} ${bx} ${by+4}" stroke="#b8221c" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M615 276C612 340 400 344 ${ax+44} ${ay+48}Q${ax+8} ${ay+26} ${ax} ${ay+4}" stroke="#1b1f22" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="${ax}" cy="${ay}" r="21" fill="none" stroke="#1b1f22" stroke-width="4"/><circle cx="${bx}" cy="${by}" r="21" fill="none" stroke="#c0281c" stroke-width="4"/>`;
+ s+=K.lbl(420,110,`${NM[st.a]} TO ${NM[st.b]}`.toUpperCase(),{size:18})+K.lbl(420,146,v==null?"OPEN":K.f1(v)+" Ω",{size:28})+K.txt(420,176,st.a==="G"||st.b==="G"?v==null?"good: nothing to the case":"bad: the winding touches iron":v==null?"bad: that path is broken":"compare all three pairs");
+ return s+Object.keys(PIN).concat("G").map(k=>{const [x,y]=at(k);return `<circle cx="${x}" cy="${y}" r="24" fill="transparent" data-p="${k}" style="cursor:pointer"/>`}).join("")};
+const LOOK={fuse:["FUSES",["One blown fuse leaves the motor","on two legs. Check each one with a","meter. Don't go by looks."]],cont:["CONTACTOR",["Welded, pitted or burned contacts.","A dead pole does the same as a","blown fuse. This one is burned."]],ol:["OVERLOAD",["Welded contacts or burned heater","elements mean it can't save the","next motor."]],term:["TERMINAL PLATE",["Burned pins, cracked insulation,","loose nuts, a carbon track to the","plate."]]};
+const inspect=st=>panel({k:st.k,bad:"cont"})+`<g transform="translate(388 14) scale(.86)">${box(0,0,{burn:2})}</g><rect x="388" y="14" width="236" height="188" rx="10" fill="transparent" stroke="${st.k==="term"?"#f5b400":"none"}" stroke-width="4" data-p="term" style="cursor:pointer"/>`+(st.k?K.lbl(384,244,LOOK[st.k][0],{a:"start",size:18})+LOOK[st.k][1].map((t,i)=>K.txt(384,270+i*20,t,{a:"start"})).join(""):K.txt(384,250,"Tap a part to see what to look for.",{a:"start"}));
+const cover=st=>{const bad=st.p&&!st.c;return box(40,70,{cover:!!st.c})+K.lbl(176,44,st.c?"COVER ON":"COVER OFF")+(bad?`<path d="M176 150l22 -44l6 40l46 -26l-24 42l50 8l-46 18l30 36l-44 -16l-4 48l-24 -40l-34 32l8 -44l-46 6l36 -32l-36 -30l48 4z" fill="#f5b400" opacity=".9" stroke="#d23a26" stroke-width="3"/>`:"")
+ +`<g transform="translate(420 74)"><rect width="110" height="196" rx="10" fill="url(#zCab)" stroke="#59636a" stroke-width="1.500"/><rect x="12" y="14" width="86" height="168" rx="6" fill="#dfe4e6" stroke="#8a939a"/><rect x="${st.p?70:14}" y="${st.p?30:120}" width="26" height="54" rx="5" fill="${st.p?"#c0281c":"#23282b"}"/>${st.p?"":`<rect x="34" y="112" width="32" height="26" rx="4" fill="#d9a520" stroke="#6b5212"/><path d="M41 112v-8q0 -9 9 -9t9 9v8" stroke="#8a939a" stroke-width="5" fill="none"/>`}</g>`+K.lbl(475,44,st.p?"POWER ON":"LOCKED OUT")
+ +K.lbl(360,326,bad?"NEVER. A PIN CAN BLOW OUT.":st.p?"RIGHT: COVER ON BEFORE POWER":st.c?"RIGHT: LEAK TEST WITH THE COVER ON":"RIGHT, IF IT'S CHECKED DEAD AND AT 0 PSIG",{size:20,fill:bad?"var(--bad-t)":"var(--ok-t)"})+K.txt(360,352,"refrigerant pressure is right behind that plate")};
+const SEV=[["FIND THE CAUSE AND FIX IT",[]],["SHUT BOTH VALVES, RECOVER THE COMPRESSOR",["comp"],{shut:1}],["NEW COMPRESSOR. BAD BURN: CLEAN VALVES AND LINES",["comp","lines"],{shut:1,d:.5}],["NEW LIQUID DRIER, NEW SUCTION CORE",["dl","ds"],{shut:1,d:.5}],["VACUUM, THEN CHECK OIL LEVEL AND TYPE",["comp","oil"],{d:.5,oil:0}],["RUN 2 TO 4 HOURS, TEST THE OIL",["oil"],{run:1,d:.35,oil:.6,dl:.5,ds:.5}],["TEST DAILY UNTIL IT STAYS CLEAN",["oil","dl","ds"],{run:1,d:0,oil:0}]];
 const steps=[
- {t:"What a burnout does",body:`<p>In a semi-hermetic compressor the motor sits in the refrigerant. When a winding overheats or shorts, its insulation breaks down and, in Carlyle's words, forms <b>carbon, water and acid</b>.</p><p>Those don't stay in the compressor. Refrigerant carries them through the whole system. Bolt in a new compressor without cleaning up and the acid attacks the new motor's insulation, and it burns out too.</p><p>So a burnout is two jobs: find out <b>why</b> the motor failed, and get the system <b>clean and acid-free</b>.</p>`,
-  draw:()=>`<g>${stator(190,190,130,0)}${K.lbl(190,350,"HEALTHY STATOR",{size:13})}${stator(530,190,130,0.4)}${K.lbl(530,350,"BURNED WINDINGS",{size:13,fill:"#c0392b"})}</g>`},
- {t:"Find the cause first",body:`<p>Motors rarely just die. The service guide's first clean-up step is to <b>determine the cause and correct it</b>. Its checklist:</p><ul><li><b>Control box:</b> blown fuses, welded starter contacts, welded overload contacts, burned-out heater elements.</li><li><b>Terminal plate:</b> burned or damaged terminals and insulation, shorted or grounded terminals.</li><li><b>Unit wiring:</b> loose power connections.</li><li><b>Power supply:</b> voltage swinging outside design limits. If that's it, the system needs a protector for it.</li><li><b>The failed compressor itself:</b> worn bearings, or contamination in the motor compartment.</li></ul><p>A contactor with one welded or burned pole leaves a three-phase motor running on two legs. That is one of the classic ways to cook a winding.</p>`,
-  draw:()=>tplate(60,90,{burn:1})+K.lbl(180,70,"TERMINAL PLATE: BURNED TERMINAL",{size:13,fill:"#c0392b"})+`<g transform="translate(420 90)"><rect width="240" height="190" rx="8" fill="var(--paper)" stroke="var(--panel-edge)"/>${K.lbl(120,28,"CHECK BEFORE THE NEW ONE RUNS",{size:12})}${["Fuses","Contactor and overload contacts","Heater elements","Terminals and insulation","Loose power connections","Supply voltage"].map((t,i)=>`<rect x="18" y="${44+i*23}" width="13" height="13" rx="2" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`+K.txt(40,56+i*23,t,{a:"start"})).join("")}</g>`},
- {t:"The terminal plate",body:`<p>Power reaches the motor through the <b>terminal plate</b>: insulated pins sealed through a plate that bolts and gaskets to the compressor body. The 06D uses a six-pin plate. Refrigerant pressure is on the other side of it.</p><p>That makes the terminal box a place to be careful:</p><ul><li><b>Never</b> run the compressor or apply power unless the terminal box cover is on and secured.</li><li>Don't take the cover off until <b>every</b> electrical source is disconnected.</li><li>Leak test around the cover and the wire entry points with the cover <b>on</b>. The guide's warning: "terminal pins may blow out, causing injury and fire."</li></ul><p>Burned pins, cracked insulation or a tracked, carboned plate mean the plate or the compressor is replaced, not cleaned up and reused.</p>`,
-  draw:()=>tplate(60,90,{})+K.lbl(180,70,"COVER OFF: SIX PINS, THREE POWER LEADS",{size:13})+tplate(420,90,{cover:true})+K.lbl(540,70,"COVER ON BEFORE POWER OR LEAK TEST",{size:13})},
- {t:"Isolate and swap the compressor",body:`<p>The 06D has service valves, so the charge can stay in the system.</p><ol><li>Close the <b>suction and discharge service valves</b> and recover the refrigerant from the compressor only.</li><li>Remove the damaged compressor and install the replacement.</li><li>If the burnout was <b>severe</b>, check the shut-off valves and the lines next to them for contamination. Clean or replace them.</li></ol><p>Burnout oil is acidic. Wear gloves and eye protection, and keep it off your skin.</p>`,
-  draw:()=>loop(["comp","valves"],{title:"SERVICE VALVES CLOSED, COMPRESSOR OUT"})},
- {t:"New driers, then evacuate",body:`<ol start="4"><li>Install a <b>new liquid line filter-drier</b>. If the system has a suction line filter-drier, replace its core too.</li><li><b>Evacuate and dehydrate</b> the replacement compressor and confirm the oil level. If the oil in the replacement isn't compatible with the system, drain it through the drain connection: a thorough drain is enough, no flush needed.</li></ol><p>The driers are what actually pull acid and moisture out of the refrigerant as it circulates. The clean-up is done with driers and oil changes, not by flushing the whole system.</p>`,
-  draw:()=>loop(["drier","suc"],{title:"NEW LIQUID LINE DRIER, NEW SUCTION CORE"})},
- {t:"Run it, test the oil, repeat",body:`<ol start="6"><li>Run the compressor. After <b>2 to 4 hours</b>, check the oil for discoloration and acidity. If it's contaminated: replace the oil, replace the filter-driers, and clean the suction strainer.</li><li>Check the oil <b>daily</b>. Repeat the oil change, drier change and strainer cleaning until the oil stays <b>clean and acid-free</b>.</li></ol><p>Use an acid test kit that suits the refrigerant and oil. Carlyle notes that Carrier's Total Test Kit reads acid correctly in CFC and HCFC systems, and with POE oil it still shows acid but isn't an accurate moisture indicator.</p><p>For a full clean-up procedure the guide refers to Carlyle literature 020-262.</p>`,
-  draw:()=>loop(["oil","drier","suc"],{title:"OIL, DRIERS AND STRAINER UNTIL THE OIL TESTS CLEAN",oil:"#6b4a1a"})}];
-/* See it: an illustration of acid dropping with each oil and drier change (not Carlyle data) */
-const mdl=S=>{const a0=S.sev/100,acid=a0*Math.pow(0.38,S.chg),clean=acid<0.05;return {a0,acid,clean,need:Math.max(0,Math.ceil(Math.log(0.05/a0)/Math.log(0.38)))}};
-const jar=(x,y,a,lab)=>{const c=a>0.5?"#2a1c10":a>0.2?"#6b4a1a":a>0.05?"#b58a2a":"#e2c04a";return `<rect x="${x}" y="${y}" width="70" height="120" rx="8" fill="#eef1f3" stroke="#7a848a" stroke-width="2"/><rect x="${x+4}" y="${y+34}" width="62" height="82" rx="5" fill="${c}"/><rect x="${x+14}" y="${y-10}" width="42" height="12" rx="3" fill="#59626a"/>`+K.txt(x+35,y+142,lab)};
-const see=K.see({init:{sev:70,chg:1},sliders:[["sev","How bad the burnout was",10,100,5,v=>v<40?"mild":v<75?"moderate":"severe"],["chg","Oil and drier changes done",0,6,1,v=>v]],
- model:mdl,
- draw:(R,S)=>{let s=K.lbl(40,34,"OIL SAMPLE AFTER EACH CHANGE",{a:"start",size:14});for(let i=0;i<=6;i++){const a=R.a0*Math.pow(0.38,i);s+=`<g opacity="${i<=S.chg?1:0.25}">${jar(40+i*95,70,a,i?"change "+i:"start")}</g>`+(i===S.chg?`<rect x="${34+i*95}" y="52" width="82" height="172" rx="10" fill="none" stroke="#d9a520" stroke-width="3"/>`:"")}
-  s+=`<rect x="40" y="262" width="640" height="26" rx="5" fill="var(--panel)" stroke="var(--panel-edge)"/><rect x="40" y="262" width="${Math.max(4,640*R.acid)}" height="26" rx="5" fill="${R.clean?"#2f8f4a":"#c0392b"}"/><path d="M${40+640*0.05} 254 v42" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>`+K.txt(40+640*0.05+8,310,"acid test passes left of this line",{a:"start"})+K.lbl(40,340,R.clean?"OIL TESTS CLEAN: CLEAN-UP DONE":"STILL ACID IN THE OIL: CHANGE OIL AND DRIERS AGAIN",{a:"start",size:13,fill:R.clean?"#2f8f4a":"#c0392b"});return s},
- reads:(R,S)=>[["Acid test",R.clean?"Pass":"Fail",!R.clean],["Oil",R.acid>0.5?"Black, burnt smell":R.acid>0.2?"Dark":R.acid>0.05?"Discolored":"Clean"],["Changes done",S.chg],["Changes this one needs",R.need]],
- note:()=>"An illustration only: real systems vary. The rule from the service guide is to keep changing oil and driers until the oil tests clean and acid-free.",
- log:[["Severity",(R,S)=>S.sev],["Changes",(R,S)=>S.chg],["Acid test",R=>R.clean?"pass":"fail"]]});
+ {t:"What a burnout does",init:{t:0},play:["t",2,60],ctl:K.ctl(["t","After the winding fails",0,100,1,v=>v<5?"just failed":v<100?"spreading":"everywhere"]),body:`<p>In an 06D the motor sits in the refrigerant. When a winding burns, its insulation breaks down into <b>carbon, water and acid</b>, and the refrigerant carries them everywhere.</p><p>Bolt on a new compressor without cleaning up, and the acid starts eating the new motor's insulation.</p><p>So a burnout is two jobs: find out <b>why</b> it burned, and get the system <b>clean and acid-free</b>.</p>`,draw:st=>plant({d:st.t/100,oil:Math.min(1,.3+st.t/60),dl:st.t/100,ds:st.t/100,run:st.t>0&&st.t<100}),vb:"0 0 760 440"},
+ {t:"Find the cause first",init:{k:null},tap:(k,st)=>{st.k=st.k===k?null:k},body:`<p>Motors rarely just die. Carlyle's first clean-up step is to <b>find the cause and correct it</b>, before anything is replaced.</p><p>Tap each part of the control panel and the terminal box. One of these killed this motor.</p><p>Two more to check: loose power connections, and a supply voltage that swings outside the nameplate range.</p>`,draw:inspect},
+ {t:"The terminal box",init:{c:1,p:1},ctl:K.ctl(["c","Cover",0,1,1,v=>v?"On":"Off"],["p","Power",0,1,1,v=>v?"On":"Locked out"]),body:`<p>Power gets to the motor through the <b>terminal plate</b>: insulated pins sealed in a plate, with refrigerant pressure right behind it.</p><ul><li><b>Never</b> run it, or put power on it, with the cover off.</li><li>Don't take the cover off until <b>every</b> source of power is disconnected.</li><li>Leak test around the cover and the wire entry with the cover <b>on</b>.</li></ul><p>Carlyle's warning: the terminal pins "may blow out, causing injury and fire."</p>`,draw:cover},
+ {t:"Test the winding",init:{m:0,a:"T1",b:"T2"},ctl:K.ctl(["m","This motor is",0,3,1,v=>MOT[v][0]]),tap:(k,st)=>{if(k===st.b)return;st.a=st.b;st.b=k},body:`<p>Locked out, leads off, ohmmeter on the pins. Tap two points to move the leads. The green screw is the shell.</p><ul><li><b>Pin to pin:</b> all three pairs should read the same, close to one ohm on a motor this size.</li><li><b>Pin to shell:</b> open. Any reading at all means it's grounded.</li></ul><p>Then use a megohmmeter: an ohmmeter can miss weak insulation. Never use one on a motor that's in a vacuum.</p>`,draw:meter},
+ {t:"The seven steps",init:{n:1},play:["n",1,1600],ctl:K.ctl(["n","Step",1,7,1,v=>v+" of 7"]),body:`<p>Carlyle's burnout clean-up, in order. Step through it.</p><p>The <b>filter-driers</b> do the real cleaning: they pull acid and water out as the refrigerant goes round. The oil picks up what's left, so you change that too.</p><p>If the oil in the replacement compressor isn't right for the system, draining it is enough. No flush needed.</p><p>Burnout oil is acidic: gloves and eye protection.</p>`,draw:st=>{const [t,h,o]=SEV[st.n-1];return plant({d:.6,oil:.9,dl:.9,ds:.9,...o,hl:h,...(st.n===4?{dl:0,ds:0}:{})})+(st.n===1?K.tag(400,214,"WHY DID IT BURN?",{fill:NO}):"")+K.lbl(380,24,st.n+". "+t,{size:17})},vb:"0 0 760 440"}];
+/* ---------- See it: the clean-up, hour by hour. How fast acid moves and how much a drier holds is our own typical model ---------- */
+const WHY={cont:["The contactor","One pole is burned black. The motor was running on two legs.","New contactor in."],term:["The terminals","The nut on T2 is loose and the pin is burned.","New terminal plate and gasket, nuts at the right torque."],volt:["The supply voltage","186, 209 and 208 V under load. One leg of the building supply is weak.","The utility fixed a bad connection. All three legs read 208 V."]};
+const T_=S=>S.run&&!S.dead;
+const step=(S,dt)=>{if(!T_(S))return;for(let left=dt;left>1e-6;left-=.1){const h=Math.min(.1,left);S.t+=h;S.dt+=h;const mv=S.As*(1-Math.exp(-.1*h)),ef=(S.nd?.55:.05)*Math.max(0,1-S.D/.35);S.As-=mv;S.D=Math.min(.35,S.D+mv*ef);const c2=S.Ao*.02*h*Math.max(0,1-S.D/.35)*(S.nd?1:.1);S.D=Math.min(.35,S.D+c2);S.Ao+=mv*(1-ef)-c2;S.str=Math.min(1,S.str+mv*1.1);S.dmg+=S.Ao*h;
+  if(!S.fixed&&S.t>30){S.dead=1;S.msg=`<b>It burned out again after ${K.f0(S.t)} hours.</b> The clean-up was never the problem: ${WHY[S.why][1]} Step 1 is to find the cause.`}else if(S.dmg>14){S.dead=1;S.msg="<b>It burned out again.</b> It ran for days in acid oil. Test after 2 to 4 hours, then daily, and change the oil and driers as long as it fails."}if(S.dead)return}};
+const LS=S=>S.smp[S.smp.length-1];
+const act=(k,S)=>{const say=t=>{S.msg=t};if(k==="again"){const s=S.start,p=S.spd;Object.keys(S).forEach(x=>delete S[x]);Object.assign(S,init(s),{spd:p});return}if(S.dead)return;
+ if(k.slice(0,2)==="w_"){const w=k.slice(2);S.seen[w]=1;return say(w===S.why?`<b>Found it.</b> ${WHY[w][1]}`:`${WHY[w][0]}: ${{cont:"three clean poles, no welding.",term:"tight, clean, no tracking.",volt:"208, 209 and 208 V, steady."}[w]}`)}
+ if(k==="fix"){S.fixed=1;return say(WHY[S.why][2])}
+ if(k==="iso"){S.iso=1;return say("Suction and discharge valves shut. Only the refrigerant in the compressor has to be recovered. The rest of the charge stays put.")}
+ if(k==="swap"){if(!S.iso)return say("Not under pressure. Shut both service valves and recover the compressor first.");S.out=0;S.nw=1;return say("New compressor bolted on, with clean oil in it. The system it's connected to is still full of acid.")}
+ if(k==="dry"){S.D=0;S.nd=1;S.dc++;return say(S.run?"New liquid drier and suction core. The old ones hold acid and water, so they go out with the scrap.":"New liquid drier and new suction core in.")}
+ if(k==="vac"){if(!S.nw)return say("Fit the new compressor first.");S.vac=1;return say("Evacuated and it holds. Oil at half a glass, right type.")}
+ if(k==="go"){if(!S.nw)return say("There's no working compressor in it yet.");if(!S.vac)return say("It's full of air. Pull a vacuum first.");S.run=1;S.iso=0;return say("Running. Give it 2 to 4 hours, then test the oil.")}
+ if(k==="smp"){const early=S.dt<2,j={a:S.Ao,t:S.t,early};S.smp.push(j);if(S.smp.length>40)S.smp.shift();const ok=S.Ao<=.03;if(ok&&!early){const p=S.good;if(p==null){S.good=S.t;S.ok=1}else if(S.t-p>=20){S.ok++;S.good=S.t}}else if(!ok){S.ok=0;S.good=null}
+  return say(early?"Looks fine, but it has only run "+K.f1(S.dt)+" h. The acid is still out in the piping. Carlyle says 2 to 4 hours.":ok?S.ok>=2?"<b>Clean again, a day later. The clean-up is done.</b>":"Clean. One good sample isn't enough: test again tomorrow.":`${JC(S.Ao)[1][0]+JC(S.Ao)[1].slice(1).toLowerCase()} and the strip shows acid. Change the oil and the driers and clean the strainer.`)}
+ if(k==="oil"){S.Ao*=.12;S.oc++;S.dmg*=.6;return say("Old oil drained, new oil in, same type.")}
+ if(k==="str"){const d=S.str;S.str=0;return say(d>.25?"The suction strainer was half plugged with carbon. Clean now.":"The strainer had a little carbon on it. Clean now.")}};
+const init=s=>({t:0,dt:0,As:s.sev??K.pick([.3,.5,.75,.95]),Ao:0,D:.3,nd:0,str:.2,dmg:0,why:K.pick(Object.keys(WHY)),seen:{},fixed:0,iso:0,out:0,nw:0,vac:0,run:0,smp:[],oc:0,dc:0,ok:0,good:null,dead:0,msg:"",spd:1,start:s});
+const see=K.run({vb:"0 0 760 574",every:220,speeds:[["Pause",0],["1 h/s",1],["4 h/s",4]],init,step,act,
+ draw:S=>plant({d:Math.min(1,S.As*1.05+(S.run?S.Ao:.0)),oil:S.nw?Math.min(1,S.Ao*2.6):1,dl:S.nd?S.D/.35:.9,ds:S.nd?S.D/.35:.9,run:T_(S),shut:S.iso&&!S.run})+`<rect x="16" y="446" width="728" height="122" rx="8" fill="var(--panel)" stroke="var(--panel-edge)"/>`+(S.smp.length?C6.wrap(S.smp.slice(-8).map((j,i)=>jar(30+i*90,448,j,K.f0(j.t)+" h")).join("")):K.txt(380,512,"your oil samples line up here"))+(S.dead?K.tag(386,240,"BURNED OUT AGAIN",{fill:NO}):!S.nw?K.tag(386,240,"BURNED OUT",{fill:NO}):""),
+ reads:S=>{const j=LS(S);return [["Run since the swap",K.f0(S.t)+" h"],["Last oil sample",j?j.a>.03?"Acid":"Clean":"None yet",j&&j.a>.03],["Clean samples in a row",S.ok],["Oil changes",S.oc],["Drier changes",S.dc],["Cause",S.fixed?"Fixed":S.seen[S.why]?"Found":"Not found",!S.fixed]]},
+ note:S=>S.msg||"The motor in this 06D just burned out. Work through it: find the cause, swap the compressor, clean the system up.",
+ groups:S=>S.dead?[["Try again",[["again","Start with a new burnout",{blue:1}]]]]:[...(S.fixed?[]:[["Why did it burn out?",[["w_cont","Look at the contactor",{on:!!S.seen.cont}],["w_term","Look at the terminals",{on:!!S.seen.term}],["w_volt","Measure the supply",{on:!!S.seen.volt}],...(S.seen[S.why]?[["fix","Fix it",{blue:1}]]:[])]]]),
+  ...(S.run?[["Work on it",[["smp","Test the oil"],["oil","Change the oil"],["dry","Change both driers"],["str","Clean the strainer"]]]]:[["Swap it",[["iso","Shut the valves, recover it",{on:!!S.iso}],["swap","Fit the new compressor",{on:!!S.nw}],["dry","New driers",{on:!!S.nd}],["vac","Pull a vacuum",{on:!!S.vac}],["go","Start it"]]]]),...(S.ok>=2?[["Done",[["again","Another burnout"]]]]:[])]});
+const way=S=>S.dead?"again":!S.seen[S.why]?"w_"+S.why:!S.fixed?"fix":!S.iso&&!S.nw?"iso":!S.nw?"swap":!S.nd?"dry":!S.vac?"vac":!S.run?"go":S.dt<3?null:(()=>{const j=LS(S);if(!j||S.t-j.t>=(j.a>.03?3:21))return "smp";if(j.a>.03&&S.od!==j.t){S.od=j.t;return "oil"}if(j.a>.03&&S.dd!==j.t){S.dd=j.t;return "dry"}return null})();
+const rd=()=>{const m=Math.floor(Math.random()*4),R=K.pick([.8,.9,1.1,1.3,1.6]),v=(a,b)=>ohm(m,a,b,R);return {m,R,reads:[["T1 to T2",oT(v("T1","T2"))+(v("T1","T2")==null?"":" Ω")],["T2 to T3",oT(v("T2","T3"))+(v("T2","T3")==null?"":" Ω")],["T1 to T3",oT(v("T1","T3"))+" Ω"],...["T1","T2","T3"].map(t=>[t+" to shell",oT(v(t,"G"))+(v(t,"G")==null?"":" Ω")])]}};
 const tasks=[
- K.goal({t:"Clean up a severe burnout",intro:"Set the burnout to <b>severe (90 or more)</b> and keep changing oil and driers until the acid test passes. Don't do more changes than it needs.",
-  check:(S,R)=>S.sev<90?"Set the burnout severity to 90 or more.":!R.clean?"The oil still tests acid. Change the oil and driers again.":S.chg>R.need?"It was clean one change ago. The test tells you when to stop.":true,
-  ok:(S,R)=>`${S.chg} changes. A mild burnout may pass after the first oil check. A severe one takes several rounds, which is why the guide has you test daily instead of giving a fixed number.`}),
- K.goal({t:"A mild one",intro:"Now set a <b>mild</b> burnout (30 or less) and find how many changes it takes to pass.",
-  check:(S,R)=>S.sev>30?"Set the severity to 30 or less.":!R.clean?"Not clean yet.":S.chg>R.need?"One fewer would have passed.":true,
-  ok:(S,R)=>`${S.chg}. You still install new driers and test the oil after 2 to 4 hours: you only know it was mild because the test says so.`}),
- K.caseTask({t:"Service call: the replacement compressor burned out too",intro:"A walk-in freezer rack. An 06D burned out in August and was replaced: new liquid drier, new suction core, oil tested clean after three changes. Ten weeks later the new compressor has burned out. You open the control panel and the terminal box.",
-  state:{},model:()=>({}),
-  draw:()=>tplate(40,90,{burn:2})+K.lbl(160,70,"TERMINAL PLATE: T3 BURNED",{size:13,fill:"#c0392b"})+`<g transform="translate(400 80)"><rect width="270" height="210" rx="8" fill="url(#zCab)" stroke="#2a2f33" stroke-width="2"/><rect x="50" y="40" width="170" height="130" rx="6" fill="#23282b"/>${[0,1,2].map(i=>`<rect x="${70+i*50}" y="60" width="30" height="90" rx="3" fill="${i===2?"#17120e":"#3d4448"}" stroke="#111"/><rect x="${76+i*50}" y="66" width="18" height="16" fill="${i===2?"#6b3a1a":"#c9d0d4"}"/><rect x="${76+i*50}" y="128" width="18" height="16" fill="${i===2?"#6b3a1a":"#c9d0d4"}"/>`).join("")}${K.lbl(135,28,"CONTACTOR",{size:12,fill:"#1d2327"})}<text x="135" y="196" class="lsG" style="text-anchor:middle;fill:#1d2327">L3 pole pitted and burned</text></g>`,
-  reads:()=>[["L1 to L2","208 V"],["Across the L3 contactor pole, closed","11 V drop",true],["Oil after last clean-up","Clean, acid-free"],["Suction superheat","22°F"],["Contactor","Original, not replaced"]],
-  causes:[["acid","Acid left in the system from the first burnout"],["cont","The original cause was never fixed: a burned contactor pole is starving one phase"],["flood","Liquid floodback washing out the bearings"],["oil","Wrong oil in the replacement compressor"]],ans:"cont",
-  why:"The clean-up was done right: the oil tested clean. But step 1 of the procedure is to find and fix the cause, and the contactor was never checked. A burned pole dropping 11 volts leaves the motor running on unbalanced voltage, which overheats the winding on that leg. Replace the contactor, check the overloads and the supply, then clean up again.",hint:"The oil tested clean, so look at what feeds the motor. What is the first step of the clean-up procedure?"})];
-window.LESSON={id:"comp-burn",sec:"Carlyle 06D",secHref:"/carlyle-06d/",title:"Motor burnout and the terminal plate",lead:"Why a burned motor contaminates the whole system, what to check before the replacement runs, terminal box safety, and the Carlyle clean-up routine of driers, oil changes and acid tests.",
- steps,see,tryIntro:"Two clean-ups in See it, then a service call.",tasks,
- job:K.job({read:["<b>Oil sample:</b> color, smell and an acid test, 2 to 4 hours after start-up and then daily.","<b>Voltage at the compressor terminals</b> under load, all three legs, and the drop across each contactor pole.","<b>Amps on each leg</b> against the nameplate."],
-  table:[["Step","What the service guide says"],["1","Determine the cause and correct it"],["2","Close both service valves, recover the compressor only"],["3","Replace the compressor; clean or replace contaminated valves and lines"],["4","New liquid line filter-drier; new suction filter-drier core if fitted"],["5","Evacuate and dehydrate; confirm oil level and type"],["6","After 2 to 4 hours: check oil for color and acid; change oil and driers and clean the strainer if contaminated"],["7","Check daily and repeat until the oil stays clean and acid-free"]],tableT:"Carlyle burnout clean-up",
-  steps:["Lock out and tag every power source: compressor, crankcase heater and controls.","Inspect fuses, contactor, overloads and heaters before condemning anything else.","Open the terminal box only with power off. Look for burned pins, tracking and loose lugs.","Follow the seven clean-up steps.","Record each oil test so the next tech can see the trend."],stepsT:"On a burnout call",
-  safety:["Never apply power or run the compressor with the terminal box cover off.","Never leak test with the cover removed: terminal pins can blow out.","Burnout oil and refrigerant are acidic: gloves, eye protection, ventilation.","Recover refrigerant properly. Don't vent it."],
-  mistakes:["Replacing the compressor without finding why the first one failed.","Reusing the old driers.","Stopping after one clean oil sample taken too soon.","Using an acid test kit that isn't meant for the oil in the system."]}),
+ K.drill({t:"Read the winding",intro:"Leads off, ohmmeter on the pins. OL means no path at all.",make:()=>{const q=rd();return {q:"What kind of motor is this?",opts:MOT.map(x=>x[0]),ans:q.m,reads:q.reads,why:[`Three equal readings of ${K.f1(q.R)} Ω and nothing to the shell. Use a megohmmeter before you call it good.`,"Both readings that go through T2 are open, so the break is in that leg.","There's a path to the shell from every pin, because the windings join inside. The lowest one is closest to the fault.","One pair reads clearly lower than the other two: some of its turns are shorted out."][q.m]}}}),
+ K.goal({t:"Clean up a bad one",intro:"A severe burnout. Find the cause, swap the compressor and clean the system up until you have <b>two clean oil samples, a day apart</b>.",start:{sev:.95},way,
+  check:S=>S.dead?"It burned out again. Read why, then start over.":S.ok>=2?true:!S.run?"Get it running first.":S.ok?"One clean sample. Test again a day later.":"The last sample still shows acid, or you haven't tested yet.",ok:S=>`${S.oc} oil change${S.oc===1?"":"s"}, ${S.dc} sets of driers, ${S.smp.length} samples, ${K.f0(S.t)} hours. Nobody can tell you the number ahead of time. The oil test does.`}),
+ K.order({t:"The seven steps",intro:"Put Carlyle's burnout clean-up in order.",items:["Find what burned the motor and fix it","Shut both service valves and recover the compressor","Fit the new compressor, clean or replace dirty valves and lines","New liquid line drier and suction core","Evacuate, check oil level and type","Run 2 to 4 hours, test the oil, change oil and driers if it fails","Test every day until the oil stays clean"],why:"The cause comes first. Skip it and the new motor goes the same way."}),
+ C6.callTask("ground",{t:"Service call: breaker trips at once"}),
+ C6.callTask("phase",{t:"Service call: it hums and quits"}),
+ K.caseTask({t:"Service call: the replacement burned out too",intro:"This walk-in freezer burned out its 06D in August. The compressor and driers were changed and the last three oil tests were clean. Ten weeks later the new one is dead.",
+  state:{},model:()=>({}),vb:"0 0 640 380",draw:(R,S)=>panel({bad:S.did&&S.did[1]?"cont":""})+`<g transform="translate(384 90) scale(.86)">${box(0,0,{burn:2})}</g>`+K.lbl(500,72,"T3 BURNED",{fill:"var(--bad-t)"}),
+  reads:()=>[["Winding","Grounded at T3",true],["Oil tests in August","Three in a row, clean"],["Superheat","22°F"],["Oil level","1/2 glass"]],
+  actions:[["Test the oil in the dead compressor",()=>"Black and acid, from this burnout."],["Pull the contactor cover",()=>"The third pole is pitted and burned. The date on it is six years old: it was never changed."],["Measure across each contactor pole, pulled in",()=>"0.1 V, 0.1 V and 11 V. The third pole eats 11 volts."],["Check the paperwork from August",()=>"Compressor, driers, oil. Nothing about the control panel."]],prove:[1,2],
+  causes:[["acid","Acid left over from August"],["cont","Burned contactor pole that nobody changed"],["flood","Liquid coming back"],["oil","Wrong oil in the new compressor"]],ans:"cont",
+  why:"The clean-up was done right: the oil tested clean three times. But step 1 was skipped. A pole that drops 11 volts starves one winding, and the unbalance cooks it. Change the contactor, check the overload and the supply, then clean up again.",hint:"The oil tested clean in August, so acid didn't kill it. What feeds the motor?"})];
+window.LESSON={id:"comp-burn",sec:"Carlyle 06D",secHref:"/carlyle-06d/",title:"Motor burnout and clean-up",lead:"Find what killed the motor, test a winding with a meter, and clean acid out of a system until the oil proves it.",
+ steps,see,tryIntro:"Read windings, run a clean-up from start to finish, then three service calls.",tasks,
+ job:K.job({read:["<b>Oil sample:</b> color and an acid test, 2 to 4 hours after start-up and then daily.","<b>Voltage at the compressor terminals</b> under load, all three legs, and the drop across each contactor pole.","<b>Amps on each leg</b> against the nameplate."],
+  table:[["Step","What the service guide says"],["1","Find the cause and correct it"],["2","Shut both service valves, recover the compressor only"],["3","Replace the compressor; clean or replace contaminated valves and lines"],["4","New liquid line filter-drier; new suction filter-drier core if it has one"],["5","Evacuate and dehydrate; confirm oil level and type"],["6","After 2 to 4 hours: check oil for color and acid. If it's bad: new oil, new driers, clean the suction strainer"],["7","Check daily and repeat until the oil stays clean and acid-free"]],tableT:"Carlyle burnout clean-up",
+  steps:["Lock out and tag every power source: compressor, crankcase heater and controls.","Check fuses, contactor, overload and connections before you condemn anything.","Open the terminal box only with the power off. Look for burned pins, tracking and loose nuts.","Test the winding pin to pin and pin to shell.","Follow the seven clean-up steps.","Write down each oil test so the next tech can see the trend."],stepsT:"On a burnout call",
+  safety:["Never apply power or run the compressor with the terminal box cover off.","Never leak test with the cover off: terminal pins can blow out.","Burnout oil and refrigerant are acidic: gloves, eye protection, ventilation.","Recover the refrigerant. Don't vent it."],
+  mistakes:["Replacing the compressor without finding why the first one failed.","Reusing the old driers.","Testing the oil after half an hour and calling it clean.","Stopping after one good sample.","Using an acid test kit that isn't meant for the oil in the system."]}),
  sources:SRC};
 })();
 
 })();
-window.LNAV={"name":"Carlyle 06D","home":["Open the 06D cutaway and teardown","/carlyle-06d/"],"list":[["How the 06D works","/carlyle-06d/how-it-works/","comp-how"],["Oil pressure and the oil safety switch","/carlyle-06d/oil-pressure/","comp-oil"],["Unloaders and capacity control","/carlyle-06d/unloaders/","comp-unl"],["Valve plate service","/carlyle-06d/valve-plate-service/","comp-valves"],["Motor burnout and the terminal plate","/carlyle-06d/motor-burnout/","comp-burn"],["How the 06E differs from the 06D","/carlyle-06d/06e-differences/","comp-06e"]],"i":4};
+window.LNAV={"name":"Carlyle 06D","home":["Open the 06D cutaway and teardown","/carlyle-06d/"],"list":[["How the 06D works","/carlyle-06d/how-it-works/","comp-how"],["Oil pressure and the oil safety switch","/carlyle-06d/oil-pressure/","comp-oil"],["Unloaders and capacity control","/carlyle-06d/unloaders/","comp-unl"],["Valve plate service","/carlyle-06d/valve-plate-service/","comp-valves"],["Motor burnout and clean-up","/carlyle-06d/motor-burnout/","comp-burn"],["How the 06E differs from the 06D","/carlyle-06d/06e-differences/","comp-06e"]],"i":4};
 /* ============ Lesson page engine: Learn / See it / Try it / On the job ============
  A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb? (or vb(st)), init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
 (()=>{

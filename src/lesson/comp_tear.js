@@ -54,7 +54,7 @@ C6.tdefs=()=>`<defs><linearGradient id="c6xPl" x1="0" y1="0" x2="1" y2="1"><stop
 C6.VM={k:43,ox:112,oy:276,ax:.98,a:.32,b:.6,c:.12};
 /* the exploded picture used in the lessons. o: {e: 0 closed to 1 open, hl: layer 0 to 6, dmg} */
 C6.STACK=["Cylinder deck","Suction valves and positioning springs","Valve plate gasket","Valve plate with discharge valves","Cylinder head gasket","Cylinder head","Head screws (8)"];
-C6.stack=(o={})=>{const e=o.e??1,g=1.22*e,L=C6.L3,gl=(i,s)=>o.hl===i?`<g style="filter:drop-shadow(0 0 6px #e0a800) drop-shadow(0 0 2px #e0a800)">${s}</g>`:s;
+C6.stack=(o={})=>{const e=o.e??1,g=1.22*e,L=C6.L3,gl=(i,s)=>o.hl===i||o.tap?`<g${o.tap?` data-p="${i}"`:""}${o.hl===i?' style="filter:drop-shadow(0 0 6px #e0a800) drop-shadow(0 0 2px #e0a800)"':""}>${s}</g>`:s;
  return C6.uniq(C6.defs()+C6.xdefs()+C6.tdefs()+C6.view({k:o.k||33,ox:o.ox??228,oy:o.oy??(300+20*e),ax:.98,a:.32,b:.42,c:.09},()=>{const y=[0,.02+g*.55,.1+g*1.05,.16+g*1.65,.58+g*2.5,.64+g*3.05,2.14+g*3.9];const [sx,sy]=C6.p3(4.2,-1.95,.3);
   return `<ellipse cx="${sx}" cy="${sy+6}" rx="170" ry="${60}" fill="url(#c6xSh)"/>`+gl(0,L.deck(y[0],o.dmg))+gl(1,L.reeds(y[1],o.dmg))+gl(2,L.pg(y[2]))+gl(3,L.plate(y[3],o.dmg))+gl(4,L.hg(y[4],o.dmg))+gl(5,L.head(y[5]))+gl(6,C6.TP.b.map(([x,z])=>C6.cap4(x,z,y[6],.3+.6*e)).join(""))}))};
 /* ---------- the pump end, pulled apart along the shaft. o: {off: [pieces on the bench], hl, wear, e} ---------- */
