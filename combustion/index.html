@@ -2586,7 +2586,7 @@ Object.assign(GAS.illL,{reg:GAS.illL.sreg,gv:GAS.illL.furn});delete GAS.illL.fur
 Object.assign(BURN.illL,{gv:GAS.illL.gv,vent:BURN.illL.conn,analyzer:BURN.illL.anal,mano:BURN.illL.cazm,coalarm:BURN.illL.coal,khood:BURN.illL.fans,wh:GAS.illL.wh,dryer:GAS.illL.dryer});for(const k of ["conn","anal","cazm","coal","fans"])delete BURN.illL[k];
 (()=>{
 const bub=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#f4fbff" fill-opacity=".85" stroke="#5aa8e0" stroke-width="1.2"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.26}" fill="#fff"/>`;
-const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||"start"}" font-family="IBM Plex Sans,sans-serif" font-size="${o.s||11}" font-weight="${o.w||600}" fill="${o.c||"#1d2124"}"${o.h===0?"":' stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round"'}>${t}</text>`;
+const T=(x,y,t,o={})=>`<text${o.h===0?"":' class="cLb"'} x="${x}" y="${y}" text-anchor="${o.a||"start"}" font-family="IBM Plex Sans,sans-serif" font-size="${o.s||11}" font-weight="${o.w||600}" fill="${o.c||"#1d2124"}"${o.h===0?"":' stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round"'}>${t}</text>`;
 const k0={a:id=>id==="ckS"||id==="ck"?'transform="rotate(0)"':"",t:()=>""};
 /* service riser with its lockable valve, open and shut */
 GAS.illL.riser=`${rSh(172,226,120,8)}<path d="M0 214H340V250H0Z" fill="#8fae74"/><path d="M0 214H340" stroke="#5f7d4a" stroke-width="2"/>
