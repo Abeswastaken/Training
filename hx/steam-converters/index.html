@@ -453,6 +453,15 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .lsTap .part.on .hl{stroke:#f5b400;stroke-width:3.4}
 .hlW{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}.hlW select{width:100%;max-width:460px;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:8px;min-height:42px}
 @media (min-width:900px){.hlSee{grid-template-rows:auto 1fr}.hlSee>.lsView{position:static}.hlSee>.lsSide{grid-row:1/span 2;grid-column:2}.hlSee>.hlW{grid-column:1}}
+/* psychrometric chart tool */
+.pyTwo{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;margin-bottom:8px}.pyTwo .phF{justify-content:flex-end}.pyTwo svg{width:100%;height:auto;display:block}
+.pyEx{margin-top:10px}.pyRows{display:grid;gap:4px}
+.pyR{display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:5px 10px;font:500 15px var(--body);color:var(--ink);text-align:left;background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;cursor:pointer}
+.pyR i{width:5px;height:18px;border-radius:2px;flex:none}.pyR b{margin-left:auto;font:600 15.5px var(--mono)}.pyR[aria-pressed=true]{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+.pyH{padding:8px 4px 0}.pyT td:nth-child(3){color:var(--muted);font-size:13px;text-align:right}.pyT td b{white-space:nowrap}
+.pyN{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font:700 13px var(--body);margin-right:4px}
+.pyDev{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:14px;align-items:center;margin-top:10px}.pyDev svg{width:100%;height:auto;display:block;border-radius:6px}.pyDev h4{margin:0 0 4px;font:700 19px var(--display);letter-spacing:.03em}.pyDev p{margin:0 0 6px;font-size:15px;line-height:1.5}
+@media (max-width:560px){.pyDev{grid-template-columns:128px minmax(0,1fr);align-items:start;margin-top:0}}
 </style>
 </head>
 <body>

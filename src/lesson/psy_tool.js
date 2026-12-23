@@ -1,71 +1,94 @@
-/* ============ Psychrometric chart tool: state point, process loads and mixed air, at any elevation ============ */
+/* ============ Psychrometric chart tool ============
+ Tabs: read one air, before and after a machine, mixing, an air handler to run, practice. All of it at any elevation. The first three keep what was typed.
+ Uses psy_air.js, psy_chart.js, psy_art.js, psy_ahu.js, lesson/run.js, lesson/psy_run.js, lesson/psy_drill.js, lesson/psy_sys.js. */
 (()=>{
-const P=AK.PSY,f0=v=>Math.round(v),f1=K.f1,f2=K.f2,n0=PK.n0;
-const $=id=>document.getElementById(id);
-let ST={ft:0,pt:{db:75,k:"wb",v:62.5},pr:{t1:80,rh1:50,t2:58,rh2:90,cfm:1200},mx:{oat:20,orh:60,rat:72,rrh:30,oa:25,mat:59}};
-try{const o=JSON.parse(localStorage.getItem("psy-tool")||"{}");for(const k in o)ST[k]=typeof o[k]==="object"?{...ST[k],...o[k]}:o[k]}catch(e){}
-const save=()=>{try{localStorage.setItem("psy-tool",JSON.stringify(ST))}catch(e){}};
-const pNow=()=>PK.Palt(ST.ft),atP=fn=>PK.at(pNow(),fn);
-const C={x:60,y:30,w:580,h:300,T:[20,110],gr:180};
-const cl=(v,a,b)=>Math.max(a,Math.min(b,isFinite(v)?v:a));
-const ELEV=[[0,"Sea level"],[2500,"2,500 ft"],[5000,"5,000 ft"],[7500,"7,500 ft"],[10000,"10,000 ft"]];
-const elevSel=()=>`<label class="phF"><span>Elevation</span><select data-elev>${ELEV.map(([v,l])=>`<option value="${v}"${v===ST.ft?" selected":""}>${l}</option>`).join("")}${ELEV.some(e=>e[0]===ST.ft)?"":`<option value="${ST.ft}" selected>${n0(ST.ft)} ft</option>`}<option value="x">Other...</option></select></label>`;
-const inp=(g,k,l,u,st="any")=>`<label class="phF"><span>${l}</span><span class="phIn"><input type="number" inputmode="decimal" step="${st}" data-g="${g}" data-k="${k}" value="${ST[g][k]}"><em>${u}</em></span></label>`;
-const pline=()=>`${n0(ST.ft)} ft: ${f2(pNow())} psia, density factor ${f2(PK.DF(ST.ft))}`;
-/* wire the shared bits of a tab: number inputs, selects and the elevation picker */
-const wire=(el,upd)=>{el.addEventListener("input",e=>{const t=e.target;if(t.dataset.g&&t.type==="number"){const v=parseFloat(t.value);if(isFinite(v)){ST[t.dataset.g][t.dataset.k]=v;save();upd()}}});
- el.addEventListener("change",e=>{const t=e.target;if(t.dataset.g&&t.tagName==="SELECT"){ST[t.dataset.g][t.dataset.k]=t.value;save();upd(true)}
-  if(t.hasAttribute("data-elev")){if(t.value==="x"){const v=prompt("Elevation in feet",ST.ft);if(v!==null&&isFinite(+v))ST.ft=cl(Math.round(+v),0,14000)}else ST.ft=+t.value;save();document.querySelectorAll("[data-elev]").forEach(s=>{if(![...s.options].some(o=>+o.value===ST.ft))s.insertAdjacentHTML("afterbegin",`<option value="${ST.ft}">${n0(ST.ft)} ft</option>`);s.value=ST.ft});REFRESH.forEach(f=>f())}})};
-const REFRESH=[];
-const tbl=rows=>`<table class="lsTbl">${rows.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td>${r[2]!==undefined?`<td>${r[2]}</td>`:""}</tr>`).join("")}</table>`;
-/* state from a dry bulb and one other property, at the current pressure */
-const KINDS={wb:["Wet bulb","°F"],rh:["Relative humidity","%"],dp:["Dew point","°F"],gr:["Humidity ratio","gr/lb"]};
-function stateOf(db,k,v){db=cl(db,-20,130);let W,note="";const Ws=P.Ws(db);
- if(k==="wb"){if(v>db){v=db;note="The wet bulb can't be above the dry bulb."}W=P.Wwb(db,v)}
- else if(k==="rh"){v=cl(v,0.5,100);W=P.Wrh(db,v/100)}
- else if(k==="dp"){if(v>db){v=db;note="The dew point can't be above the dry bulb."}W=P.Ws(v)}
- else W=v/7000;
- if(W>Ws){W=Ws;note=note||"That is more moisture than air can hold at this temperature: shown saturated."}
- if(W<0){W=0.00001;note="Those two readings don't go together: the air would have less than no moisture."}
- return {...PK.st(db,W),note}}
-function mountPoint(el){
- el.innerHTML=`<div class="lsSee"><div class="drawing"><div class="scroller"><svg id="ptSvg" viewBox="0 0 720 400" role="img" aria-label="Psychrometric chart with your point"></svg></div><p class="note" id="ptP"></p></div>
- <div class="lsSide"><div class="group"><h3>Your readings</h3>${elevSel()}${inp("pt","db","Dry bulb","°F")}
-  <label class="phF"><span>Second reading</span><select data-g="pt" data-k="k">${Object.entries(KINDS).map(([k,[l]])=>`<option value="${k}"${ST.pt.k===k?" selected":""}>${l}</option>`).join("")}</select></label>
-  <label class="phF"><span id="ptVl"></span><span class="phIn"><input type="number" inputmode="decimal" step="any" data-g="pt" data-k="v" value="${ST.pt.v}"><em id="ptVu"></em></span></label></div>
- <div class="group"><h3>This air</h3><div id="ptOut"></div></div></div></div>`;
- const upd=()=>atP(()=>{const [l,u]=KINDS[ST.pt.k];$("ptVl").textContent=l;$("ptVu").textContent=u;const s=stateOf(ST.pt.db,ST.pt.k,ST.pt.v);
-  const on=s.T>=C.T[0]&&s.T<=C.T[1]&&s.gr<=C.gr;
-  $("ptSvg").innerHTML=AK.psy({...C,rh:[0.2,0.4,0.6,0.8],wb:[40,50,60,70,80],hs:[15,20,25,30,35,40,45,50],title:ST.ft?"CHART FOR "+n0(ST.ft)+" FT":"CHART FOR SEA LEVEL",...(on?{proj:{T:s.T,W:s.W,parts:["db","dp","gr","wb"]},pts:[{T:s.T,W:s.W,c:"#c0392b"}]}:{})});
-  $("ptP").textContent=pline()+(on?"":". This point is off the chart, but the numbers are still right.");
-  $("ptOut").innerHTML=(s.note?`<p class="lsRes no">${s.note}</p>`:"")+tbl([["Dry bulb",f1(s.T)+"°F"],["Wet bulb",f1(s.wb)+"°F"],["Relative humidity",f1(s.rh*100)+"%"],["Dew point",f1(s.dp)+"°F"],["Humidity ratio",f1(s.gr)+" gr/lb"],["Enthalpy",f2(s.h)+" Btu/lb"],["Specific volume",f2(s.v)+" ft³/lb"],["Density",(1/s.v*(1+s.W)).toFixed(4)+" lb/ft³"]])});
- wire(el,upd);REFRESH.push(upd);upd()}
-function mountProc(el){
- el.innerHTML=`<div class="lsSee"><div class="drawing"><div class="scroller"><svg id="prSvg" viewBox="0 0 720 400" role="img" aria-label="Your process on the psychrometric chart"></svg></div><p class="note" id="prP"></p></div>
- <div class="lsSide"><div class="group"><h3>Entering air</h3>${elevSel()}${inp("pr","t1","Dry bulb","°F")}${inp("pr","rh1","Relative humidity","%")}</div>
- <div class="group"><h3>Leaving air</h3>${inp("pr","t2","Dry bulb","°F")}${inp("pr","rh2","Relative humidity","%")}${inp("pr","cfm","Airflow","CFM")}</div>
- <div class="group"><h3>What the equipment did</h3><div id="prOut"></div></div></div></div>`;
- const upd=()=>atP(()=>{const S=ST.pr,df=PK.DF(ST.ft),a=PK.rh(cl(S.t1,-20,130),cl(S.rh1,0.5,100)/100),b=PK.rh(cl(S.t2,-20,130),cl(S.rh2,0.5,100)/100),L=PK.load(a,b,Math.max(0,S.cfm),df);
-  $("prSvg").innerHTML=AK.psy({...C,rh:[0.2,0.4,0.6,0.8],title:PK.name(a,b).toUpperCase(),segs:[{a:[a.T,a.W],b:[b.T,a.W],c:"#c0392b",w:2.4,dash:"5 4"},{a:[b.T,a.W],b:[b.T,b.W],c:"#2f6fd6",w:2.4,dash:"5 4"},{a:[a.T,a.W],b:[b.T,b.W],c:"var(--ink)",w:3.2,arrow:Math.abs(a.T-b.T)+Math.abs(a.gr-b.gr)>3}],pts:[{T:a.T,W:a.W,c:"#c0392b",lbl:"IN",dy:-12,w:40},{T:b.T,W:b.W,c:"#2f6fd6",lbl:"OUT",a:"end",dx:-12,dy:-12,w:48}]});
-  $("prP").textContent=pline()+". Minus means removed from the air.";
-  const sg=v=>(v<0?"−":"")+n0(Math.abs(v));
-  $("prOut").innerHTML=tbl([["Sensible",sg(L.qs)+" Btu/h",f2(1.08*df)+" × CFM × ΔT"],["Latent",sg(L.ql)+" Btu/h","total − sensible"],["Total",sg(L.qt)+" Btu/h",f2(4.5*df)+" × CFM × Δh"],["Tons",f2(Math.abs(L.qt)/12000),""],["Sensible heat ratio",Math.abs(L.qt)>500?f2(L.shr):"n/a",""],["Water",(L.lb<0?"−":"+")+f1(Math.abs(L.lb))+" lb/h",f1(Math.abs(L.lb)/8.34)+" gal/h"],["Entering",f1(a.gr)+" gr, "+f2(a.h)+" Btu/lb","WB "+f1(a.wb)+"°F"],["Leaving",f1(b.gr)+" gr, "+f2(b.h)+" Btu/lb","WB "+f1(b.wb)+"°F"]])});
- wire(el,upd);REFRESH.push(upd);upd()}
-function mountMix(el){
- el.innerHTML=`<div class="lsSee"><div class="drawing"><div class="scroller"><svg id="mxSvg" viewBox="0 0 720 380" role="img" aria-label="Mixing box"></svg></div><p class="note" id="mxP"></p></div>
- <div class="lsSide"><div class="group"><h3>The two airstreams</h3>${elevSel()}${inp("mx","oat","Outside air","°F")}${inp("mx","orh","Outside RH","%")}${inp("mx","rat","Return air","°F")}${inp("mx","rrh","Return RH","%")}</div>
- <div class="group"><h3>Mixed air from the damper position</h3>${inp("mx","oa","Outside air","%")}<div id="mxOut"></div></div>
- <div class="group"><h3>Outside air % from three temperatures</h3>${inp("mx","mat","Measured mixed air","°F")}<div id="mxOut2"></div></div></div></div>`;
- const upd=()=>atP(()=>{const S=ST.mx,oa=PK.rh(cl(S.oat,-30,125),cl(S.orh,0.5,100)/100),ra=PK.rh(cl(S.rat,40,100),cl(S.rrh,0.5,100)/100),f=cl(S.oa,0,100)/100,ma=PK.mix(ra,oa,f);
-  $("mxSvg").innerHTML=PK.mixbox({oa,ra,ma,f});$("mxP").textContent=pline()+". MAT = OAT × %OA + RAT × %RA.";
-  $("mxOut").innerHTML=tbl([["Mixed air",f1(ma.T)+"°F"],["Mixed RH",f0(ma.rh*100)+"%"],["Mixed wet bulb",f1(ma.wb)+"°F"],["Mixed grains",f1(ma.gr)+" gr/lb"],["Mixed enthalpy",f2(ma.h)+" Btu/lb"]]);
-  const d=S.rat-S.oat,p=(S.rat-S.mat)/d*100;
-  $("mxOut2").innerHTML=Math.abs(d)<3?`<p class="lsRes no">Outside and return air are too close together to tell. Try again when they are at least 10°F apart.</p>`:p<-2||p>102?`<p class="lsRes no">The mixed air reading isn't between the outside and return temperatures. Check the three readings.</p>`:tbl([["Outside air",f0(cl(p,0,100))+"%","("+f1(S.rat)+" − "+f1(S.mat)+") ÷ ("+f1(S.rat)+" − "+f1(S.oat)+")"]])+(Math.abs(d)<10?`<p class="note">Only ${f0(Math.abs(d))}°F between outside and return: a 1°F thermometer error moves this answer by ${f0(100/Math.abs(d))}%.</p>`:"")});
- wire(el,upd);REFRESH.push(upd);upd()}
-window.__psy={get ST(){return ST},stateOf:(db,k,v,ft=0)=>PK.at(PK.Palt(ft),()=>stateOf(db,k,v))};
-window.LESSON={id:"psy-tool",sec:"Psychrometrics",secHref:"/",title:"Psychrometric chart",lead:"Plot any air condition, work out what a coil, furnace or humidifier did to the air, and solve mixed air problems, at sea level or at your elevation.",
- tabs:[{id:"point",label:"Chart",mount:mountPoint},{id:"proc",label:"Process",mount:mountProc},{id:"mix",label:"Mixed air",mount:mountMix}],steps:[],tasks:[],sources:[
- ["PsychroLib: open-source psychrometric functions from ASHRAE Handbook Fundamentals ch. 1 (the same equations this tool uses)","https://github.com/psychrometrics/psychrolib"],
+const {n,f1,f2}=PD,$=id=>document.getElementById(id),cl=(v,a,b)=>Math.max(a,Math.min(b,isFinite(v)?v:a)),mi=s=>String(s).replace("-","\u2212");
+let ST={ft:0,oth:0,one:{T:75,k:"wb",v:62.5,s:50},two:{T1:80,k1:"wb",v1:67,T2:58,k2:"wb",v2:57,q:1200},mix:{T1:95,k1:"rh",v1:40,T2:75,k2:"rh",v2:50,f:20,x:79}};
+try{const o=JSON.parse(localStorage.getItem("psy-tool-2")||"{}");for(const k in o)ST[k]=typeof o[k]==="object"&&o[k]?{...ST[k],...o[k]}:o[k]}catch(e){}
+const save=()=>{try{localStorage.setItem("psy-tool-2",JSON.stringify(ST))}catch(e){}};
+const at=f=>PA.at(PA.alt(ST.ft),f),R=v=>Math.round(v*10)/10;
+/* ---------- shared bits: number boxes, the second reading, elevation ---------- */
+const KIND={wb:["Wet bulb","\u00b0F"],rh:["Relative humidity","%"],dp:["Dew point","\u00b0F"],gr:["Water","grains"]};
+const box=(g,k,l,u)=>`<label class="phF"><span>${l}</span><span class="phIn"><input type="number" inputmode="decimal" step="any" data-g="${g}" data-k="${k}" value="${ST[g][k]}"><em>${u}</em></span></label>`;
+const pair=(g,T,k,v,l)=>`<div class="pyTwo">${box(g,T,l||"Dry bulb","\u00b0F")}<div class="phF"><select data-g="${g}" data-k="${k}" aria-label="Second reading">${Object.entries(KIND).map(([q,[t]])=>`<option value="${q}"${ST[g][k]===q?" selected":""}>${t}</option>`).join("")}</select><span class="phIn"><input type="number" inputmode="decimal" step="any" data-g="${g}" data-k="${v}" value="${ST[g][v]}" aria-label="Value of the second reading"><em>${KIND[ST[g][k]][1]}</em></span></div></div>`;
+const EL=[[0,"Sea level"],[2500,"2,500 ft"],[5000,"5,000 ft"],[7500,"7,500 ft"],[10000,"10,000 ft"]];
+const elev=()=>`<div class="group"><h3>Elevation</h3><div class="pyTwo pyEl"><label class="phF"><select data-elev aria-label="Elevation">${EL.map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}<option value="x">Another height</option></select></label><label class="phF" hidden><span class="phIn"><input type="number" inputmode="numeric" step="100" data-ft aria-label="Feet above sea level"><em>ft</em></span></label></div><p class="note pyP"></p></div>`;
+const ALL=[],elevShow=()=>{document.querySelectorAll(".pyEl").forEach(e=>{const s=e.querySelector("select"),i=e.querySelector("[data-ft]"),o=ST.oth||!EL.some(q=>q[0]===ST.ft);s.value=o?"x":String(ST.ft);i.closest("label").hidden=!o;if(document.activeElement!==i)i.value=ST.ft});document.querySelectorAll(".pyP").forEach(e=>{e.innerHTML=ST.ft?`${f2(PA.alt(ST.ft))} psia. Air here weighs ${n(PA.df(ST.ft)*100)}% of what it does at sea level.`:"14.70 psia, standard air."})};
+/* air from two readings, and what's wrong with them */
+const air=(T,k,v)=>{T=cl(T,-20,140);let w="",W;const S=PA.Ws(T);if(k==="wb"||k==="dp"){if(v>T+.01){w=`The ${k==="wb"?"wet bulb":"dew point"} can't be above the dry bulb.`;v=T}W=k==="wb"?PA.Wwb(T,v):PA.Ws(v)}else if(k==="rh"){if(v>100)w="More than 100% isn't possible.";W=PA.W(T,cl(v,.5,100)/100)}else W=v/7000;
+ if(W>S*1.0005){w=w||`At ${n(T)}\u00b0F there's only room for ${n(S*7000)} grains.`;W=S}if(W<=0){w="These two don't go together. Air this dry doesn't exist.";W=1e-5}return {a:PA.st(T,W),w}};
+const val=(a,k)=>R({wb:a.wb,rh:a.rh*100,dp:a.dp,gr:a.gr}[k]);
+/* the chart fits the air: a cold one, the normal one, a hot one */
+const range=l=>{const a=Math.min(...l.map(q=>q.T)),b=Math.max(...l.map(q=>q.T)),g=Math.max(...l.map(q=>q.gr));if(b<=112&&a>=20)return g<=176?{T:[20,110],g:180}:{T:[20,120],g:320};return b<=72?{T:[-20,75],g:120}:a>=48?{T:[45,140],g:g>195?400:200}:{T:[-20,g>176||b>110?140:110],g:g>176?400:180}};
+const LINES={wb:[10,20,30,40,45,50,55,60,65,70,75,80,85],hs:[5,10,15,20,25,30,35,40,45,50],vs:[12,12.5,13,13.5,14,14.5,15,16,17,18,19,20],rh:[.1,.2,.3,.4,.5,.6,.7,.8,.9],rl:[.2,.4,.6,.8],gs:10};
+const chart=(id,l,fn)=>{const s=$(id),q=HL.nar(),r=range(l),M=PC.map({...r,w:q?452:736,h:q?400:520}),k=[ST.ft,q,r.T,r.g].join();if(s._k!==k){s._k=k;s.setAttribute("viewBox",`0 0 ${M.w} ${M.h}`);s.innerHTML=PC.back(M,{...LINES,...(q?{rh:[.2,.4,.6,.8],gs:20,wb:[30,40,50,60,70,80]}:{}),title:ST.ft?`${n(ST.ft)} ft`:"Sea level",drag:"@"+id,id:id+"O"})}s._M=M;return M};
+const over=(id,M,o)=>{$(id+"O").innerHTML=PC.over(M,o)};
+/* typing: only the picture and the results are redone, never the box under the cursor */
+const wire=(el,upd)=>{const g=e=>{const t=e.target;if(t.dataset.g&&t.type==="number"){const v=parseFloat(t.value);if(isFinite(v)){ST[t.dataset.g][t.dataset.k]=v;save();upd()}}else if(t.hasAttribute("data-ft")){const v=parseFloat(t.value);if(isFinite(v)){ST.ft=cl(Math.round(v),0,14000);save();ALL.forEach(f=>f())}}};el.addEventListener("input",g);
+ el.addEventListener("change",e=>{const t=e.target;if(t.tagName!=="SELECT")return;if(t.dataset.g){const o=ST[t.dataset.g],q={k:"v",k1:"v1",k2:"v2"}[t.dataset.k],T={k:"T",k1:"T1",k2:"T2"}[t.dataset.k],a=at(()=>air(o[T],o[t.dataset.k],o[q]).a);o[t.dataset.k]=t.value;o[q]=val(a,t.value);const w=t.closest(".phF");w.querySelector("input").value=o[q];w.querySelector("em").textContent=KIND[t.value][1];save();upd()}
+  else if(t.hasAttribute("data-elev")){if(t.value==="x")ST.oth=1;else{ST.oth=0;ST.ft=+t.value}save();ALL.forEach(f=>f())}});
+ const f=()=>{elevShow();upd()};ALL.push(f);matchMedia("(min-width:900px)").addEventListener("change",f);f()};
+const put=(g,k,v)=>{ST[g][k]=v;const i=document.querySelector(`input[data-g="${g}"][data-k="${k}"]`);if(i&&i!==document.activeElement)i.value=v};
+/* a finger on the chart moves the nearest of the points and writes its two readings into the boxes */
+const drag=(id,g,pts,upd)=>{let w=0;PC.fn[id]=(T,q,first)=>at(()=>{if(first&&pts.length>1){const M=$(id)._M,d=pts.map(([a,k,v])=>{const p=air(ST[g][a],ST[g][k],ST[g][v]).a;return Math.hypot(M.X(p.T)-M.X(T),M.Y(p.W)-M.Y(q/7000))});w=d.indexOf(Math.min(...d))}const [a,k,v]=pts[w];T=Math.round(T*2)/2;const p=PA.fg(T,q);put(g,a,T);put(g,k==="x"?k:v,val(p,ST[g][k]));save();upd()})};
+const tbl=r=>`<table class="lsTbl pyT">${r.map(q=>`<tr><td>${q[0]}</td><td><b>${q[1]}</b></td>${q[2]!=null?`<td>${q[2]}</td>`:""}</tr>`).join("")}</table>`;
+const bad=l=>l.filter(Boolean).map(t=>`<p class="lsRes no">${t}</p>`).join("");
+/* what stands under the chart on a wide screen comes after it on a phone, where only the chart stays in view */
+const dock=(el,s)=>{const e=el.querySelector(s),f=()=>{if(HL.nar())el.querySelector(".lsSide").prepend(e);else el.querySelector(".lsView").append(e)};matchMedia("(min-width:900px)").addEventListener("change",f);f()};
+/* a chart with fine lines on a sheet of its own, for paper */
+const blank=()=>{const w=window.open("","_blank");if(!w)return;const M=PC.map({w:1040,h:760,T:[30,110],g:180}),W=[];for(let q=31;q<=85;q++)W.push(q);const s=at(()=>PC.back(M,{...LINES,wb:W,ts:1,gs:5,hs:[10,15,20,25,30,35,40,45],vs:[12.5,13,13.5,14,14.5,15,15.5,16,16.5,17,17.5,18,18.5,19,19.5,20],title:`Psychrometric chart, ${ST.ft?`${n(ST.ft)} ft`:"sea level"}, ${f2(PA.P)} psia. Green: wet bulb, \u00b0F. Brown: total heat, Btu/lb. Purple: volume, ft\u00b3/lb.`}));
+ w.document.write(`<!doctype html><title>Psychrometric chart</title><style>:root{--paper:#fff;--panel-edge:#8d989e;--muted:#333;--ink:#000;--ok:#1f7a45;--ok-t:#1f7a45;--warn:#9a6510;--warn-t:#9a6510;--body:Arial,sans-serif;--mono:monospace}@page{size:landscape;margin:8mm}body{margin:0}svg{width:100%;height:auto}</style><svg viewBox="0 0 1040 760">${s}</svg>`);w.document.close();w.focus();setTimeout(()=>w.print(),300)};
+/* ---------- one air ---------- */
+const EX=[["House, summer",75,62.5],["Supply air",55,54],["Hot and humid",95,78],["Desert",108,70],["Basement",68,64],["Winter day",25,22]];
+const HOW={db:["Dry bulb",a=>f1(a.T)+"\u00b0F","Straight down to the scale at the bottom."],wb:["Wet bulb",a=>f1(a.wb)+"\u00b0F","Up and left along the green slant to the thick curve. Read the green number there."],rh:["Relative humidity",a=>f1(a.rh*100)+"%","Look which dashed curves run past the point, and estimate between them."],dp:["Dew point",a=>f1(a.dp)+"\u00b0F","Straight left to the thick curve, then straight down to the temperature scale."],
+ gr:["Water",a=>f1(a.gr)+" gr/lb","Straight right to the edge. 7,000 grains make a pound."],h:["Total heat",a=>f2(a.h)+" Btu/lb","Up and left along the slant, past the thick curve, to the brown numbers. Also called enthalpy."],v:["Volume",a=>f2(a.v)+" ft\u00b3/lb","The steep purple lines. It's the space that one pound of air fills."]};
+let see="";
+function one(el){el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller"><svg id="pyA" role="img" aria-label="Psychrometric chart with your point. Drag it"></svg></div></div><p class="note pyH" id="pyAh"></p></div>
+ <div class="lsSide"><div class="group"><h3>Your two readings</h3>${pair("one","T","k","v")}<div id="pyAw"></div><div class="btns pyEx">${EX.map(([t],i)=>`<button type="button" class="btn sm" data-ex="${i}">${t}</button>`).join("")}</div></div>
+ <div class="group"><h3>This air</h3><div class="pyRows" id="pyAr"></div></div>
+ <div class="group"><h3>Will it sweat?</h3><div class="pyTwo">${box("one","s","A cold surface in this air","\u00b0F")}<svg viewBox="0 0 222 116" id="pyG" role="img" aria-label="A cold glass in this air"></svg></div><p class="note" id="pyAs"></p></div>${elev()}<div class="group"><div class="btns"><button type="button" class="btn" id="pyP">Print a blank chart</button></div><p class="note">With fine lines, for the elevation above. Good for homework on paper.</p></div></div></div>`;
+ const upd=()=>at(()=>{const o=ST.one,{a,w}=air(o.T,o.k,o.v),M=chart("pyA",[a]);over("pyA",M,{p:a,show:see||(HL.nar()?"db gr dp wb":"db gr dp wb h"),surf:o.s>=M.a&&o.s<=a.T?[o.s,""]:null});
+  $("pyAw").innerHTML=bad([w]);$("pyAr").innerHTML=Object.entries(HOW).map(([k,[t,f]])=>`<button type="button" class="pyR" data-row="${k}" aria-pressed="${see===k}"><i style="background:${PC.C[k==="dp"?"gr":k]}"></i><span>${t}</span><b>${f(a)}</b></button>`).join("");
+  $("pyAh").innerHTML=see?`<b>${HOW[see][0]}:</b> ${HOW[see][2]}`:"Drag the point, or type what your meter shows. Tap a line of the list to see how to read it on the chart.";
+  const d=o.s-a.dp;$("pyG").innerHTML=PV.glass([0,0,222,116],o.s,a.dp);$("pyAs").innerHTML=d<0?`<b class="bad">Yes.</b> ${n(o.s)}\u00b0F is ${f1(-d)}\u00b0F below the dew point. Pipes, ducts and windows this cold get wet${o.s<32?", or grow frost":""}.`:`<b class="good">No.</b> It stays dry down to ${f1(a.dp)}\u00b0F.`});
+ el.addEventListener("click",e=>{if(e.target.id==="pyP")return blank();const x=e.target.closest("[data-ex]"),q=e.target.closest("[data-row]");if(x){const [,T,b]=EX[x.dataset.ex],a=at(()=>PA.fb(T,b));put("one","T",T);put("one","v",val(a,ST.one.k));save();upd()}else if(q){see=see===q.dataset.row?"":q.dataset.row;upd()}});
+ dock(el,".pyH");drag("pyA","one",[["T","k","v"]],upd);wire(el,upd)}
+/* ---------- before and after ---------- */
+const DL=PV.DL();
+function two(el){el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller"><svg id="pyB" role="img" aria-label="Psychrometric chart with the air before and after. Drag the points"></svg></div></div><div class="pyDev"><svg id="pyBd" viewBox="0 0 240 160" role="img" aria-label="The machine that does this"></svg><div id="pyBn"></div></div></div>
+ <div class="lsSide"><div class="group"><h3><span class="pyN" style="background:#c9661a">1</span> Before</h3>${pair("two","T1","k1","v1")}</div><div class="group"><h3><span class="pyN" style="background:#1f8a55">2</span> After</h3>${pair("two","T2","k2","v2")}${box("two","q","Airflow","CFM")}<div id="pyBw"></div></div>
+ <div class="group"><h3>What it took</h3><div id="pyBo"></div></div>${elev()}</div></div>`;
+ let kind="",A,B,wet=false;const m={};
+ const upd=()=>at(()=>{const o=ST.two,x=air(o.T1,o.k1,o.v1),y=air(o.T2,o.k2,o.v2);A=x.a;B=y.a;const M=chart("pyB",[A,B]),w=PD.what(A,B),[t,s,k]=PD.WHAT[w],q=Math.max(0,o.q),c=PD.k(),L={s:c.s*q*(B.T-A.T),t:c.t*q*(B.h-A.h),lb:c.t*q*(B.W-A.W)},ad=w==="wet"?PD.adp(A,B):null;L.l=L.t-L.s;
+  const far=(a,b)=>Math.hypot(M.X(a.T)-M.X(b.T),M.Y(a.W)-M.Y(b.W)),c1={T:A.T,W:B.W};over("pyB",M,{segs:[...(far(A,c1)>5&&far(c1,B)>5?[{a:[A.T,A.W],b:[A.T,B.W],c:"var(--cold)",w:4},{a:[A.T,B.W],b:[B.T,B.W],c:"var(--hot)",w:4}]:[]),...(ad?[{a:[B.T,B.W],b:[ad.T,ad.W],c:"var(--muted)",w:2,d:"4 4"}]:[]),...(far(A,B)>12?[{a:[A.T,A.W],b:[B.T,B.W],c:"var(--ink)",w:2.6,arrow:1,gap:11}]:[])],marks:[...(ad&&far(ad,B)>12?[{T:ad.T,W:ad.W,c:"var(--cold)"}]:[]),{T:A.T,W:A.W,n:1,c:"#c9661a"},{T:B.T,W:B.W,n:2,c:"#1f8a55"}]});
+  $("pyBw").innerHTML=bad([x.w&&"Before: "+x.w,y.w&&"After: "+y.w]);
+  const dv=$("pyBd");dv.style.display=k==="none"?"none":"";if(k!=="none"&&k!==kind){kind=k;m.la=null;dv.innerHTML=PV.duct("bd_",[0,0,240,160],k,DL)}wet=w==="wet"||w==="over";if(kind)PV.ductSet("bd_",{wet,st:.6,pad:1});
+  $("pyBn").innerHTML=`<h4>${t}</h4><p>${s}</p>${w==="wet"?`<p>${ad?`The line points at <b>${f1(ad.T)}\u00b0F</b> on the thick curve. That's how cold the fins are on average, the apparatus dew point. ${n(ad.by*100)}% of the air slips past them.`:"This line never meets the thick curve, so a coil alone can't do it. Look for reheat, or for warm air that leaks in behind the coil."}</p>`:""}`;
+  const S=v=>`${v<0?"\u2212":v>0?"+":""}${n(Math.abs(v))} Btu/h`,z=Math.abs(L.t)>300;
+  $("pyBo").innerHTML=tbl([["Temperature part (sensible)",S(L.s),`${f2(c.s)} × CFM × ${mi(f1(B.T-A.T))}\u00b0F`],["Water part (latent)",S(L.l),"total \u2212 sensible"],["Total",S(L.t),`${f2(c.t)} × CFM × ${mi(f2(B.h-A.h))}`],["In tons",z?f2(Math.abs(L.t)/12000):"0","÷ 12,000"],...(L.t<-300&&w!=="over"?[["Sensible heat ratio",f2(Math.min(1,L.s/L.t)),"sensible ÷ total"]]:[]),["Water",`${L.lb<0?"\u2212":L.lb>0?"+":""}${f1(Math.abs(L.lb)/8.34)} gal/h`,`${mi(f1(B.gr-A.gr))} grains a pound`]])+`<p class="note">Minus: taken out of the air. Plus: put in.</p>`});
+ K.frames($("pyBd"),dt=>{if(kind&&A)PV.ductGo("bd_",m,dt,kind,A.T,B.T,DL)});dock(el,".pyDev");drag("pyB","two",[["T1","k1","v1"],["T2","k2","v2"]],upd);wire(el,upd)}
+/* ---------- mixing ---------- */
+function mix(el){el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller"><svg id="pyM" role="img" aria-label="Psychrometric chart with outdoor air, return air and their mix. Drag the points"></svg></div></div><div class="pyDev"><svg id="pyMd" viewBox="0 0 190 170" role="img" aria-label="Mixing box with its two dampers"></svg><div id="pyMn"></div></div></div>
+ <div class="lsSide"><div class="group"><h3><span class="pyN" style="background:#c9661a">O</span> Outdoor air</h3>${pair("mix","T1","k1","v1")}</div><div class="group"><h3><span class="pyN" style="background:#6a4fb0">R</span> Return air</h3>${pair("mix","T2","k2","v2")}</div>
+ <div class="group"><h3><span class="pyN" style="background:#1f2528">M</span> The mix</h3>${box("mix","f","Outdoor air","%")}<div id="pyMw"></div><div id="pyMo"></div></div>
+ <div class="group"><h3>How much outdoor air is it?</h3><p class="note">You measured all three temperatures. Type the mixed air here.</p>${box("mix","x","Mixed air, measured","\u00b0F")}<div id="pyMx"></div></div>${elev()}</div></div>`;
+ const L=PV.AL(),mm={};let r;$("pyMd").innerHTML=PV.ahu("md_",L)+PV.ahuN(1).split("</g>").slice(0,2).join("</g>")+"</g>"+`<circle cx="176" cy="68" r="9.500" fill="#1f2528" stroke="#fff" stroke-width="2"/>${PV.ts(176,72.4,"M",{a:"middle",w:700,c:"#fff",s:12})}`;
+ const upd=()=>at(()=>{const o=ST.mix,x=air(o.T1,o.k1,o.v1),y=air(o.T2,o.k2,o.v2),f=cl(o.f,0,100)/100,O=x.a,Q=y.a,raw={T:Q.T+(O.T-Q.T)*f,W:Q.W+(O.W-Q.W)*f},m=PA.mix(Q,O,f),fog=raw.W>PA.Ws(raw.T)*1.002,M=chart("pyM",[O,Q]);r={q:3000,f,o:O,r:Q,m,p:m,k:m,y:m,u:m,gal:0};
+  over("pyM",M,PD.mixed(O,m,Q,f));PV.ahuSet("md_",{f,h:0,c:0,x:0,s:0});$("pyMw").innerHTML=bad([x.w&&"Outdoor air: "+x.w,y.w&&"Return air: "+y.w,fog&&"The mix would hold more water than fits. Expect fog in the box."]);
+  $("pyMo").innerHTML=tbl([["Mixed air",f1(m.T)+"\u00b0F"],["Relative humidity",n(m.rh*100)+"%"],["Wet bulb",f1(m.wb)+"\u00b0F"],["Water",f1(m.gr)+" gr/lb"],["Total heat",f2(m.h)+" Btu/lb"]]);
+  $("pyMn").innerHTML=`<h4>${f1(m.T)}\u00b0F</h4><p>${f2(f)} × ${mi(f1(O.T))} + ${f2(1-f)} × ${mi(f1(Q.T))}</p><p>The mix always lies on the straight line between the two, closer to the air there's more of.${m.T<38?" <b class=\"bad\">Below 38\u00b0F a freezestat would shut the fan off.</b>":""}</p>`;
+  const d=Q.T-O.T,p=(Q.T-o.x)/d*100;$("pyMx").innerHTML=Math.abs(d)<3?`<p class="lsRes no">Outdoor and return air are too close together to tell. Try again when they're at least 10\u00b0F apart.</p>`:p<-1||p>101?`<p class="lsRes no">${mi(f1(o.x))}\u00b0F isn't between ${mi(f1(O.T))} and ${mi(f1(Q.T))}\u00b0F. Check the three readings.</p>`:`<p class="lsRes ok"><b>${n(cl(p,0,100))}% outdoor air.</b> (${mi(f1(Q.T))} \u2212 ${mi(f1(o.x))}) ÷ (${mi(f1(Q.T))} \u2212 ${mi(f1(O.T))})</p>${100/Math.abs(d)>6?`<p class="note">They're only ${f1(Math.abs(d))}\u00b0F apart. If a thermometer is off by 1\u00b0F, the answer is off by ${n(100/Math.abs(d))}%.</p>`:""}`});
+ K.frames($("pyMd"),dt=>{if(r)PV.ahuGo("md_",mm,dt,r,L)});dock(el,".pyDev");drag("pyM","mix",[["T1","k1","v1"],["T2","k2","v2"]],upd);wire(el,upd)}
+/* ---------- the air handler, and practice ---------- */
+function unit(el){SY.panel({pre:"pu_",start:{v1:70},p:"hu_"}).mount(el)}
+function practice(el){const T=[PD.plot({at,key:"pyplot"}),K.drill({t:"Read the chart",intro:"Humidity, dew point, water, heat. New air every time.",make:()=>at(PD.read)}),K.drill({t:"What did it, and how much",intro:"Name the machine, then work out the Btu, the water and the sensible heat ratio.",make:()=>at(K.pick([PD.which,PD.work]))}),K.drill({t:"Mixed air",intro:"Two airs meet in a mixing box.",make:()=>at(PD.mix)})];
+ el.innerHTML=`<div class="group pyPE"><p>All of this is for the elevation you've set: <b class="pyF"></b>. Change it on the first tab.</p></div>`+T.map((t,i)=>`<div class="group lsTask"><h3><span class="lsTk" data-tk="${i}">${i+1}</span> ${t.t}</h3><p>${t.intro}</p><div class="lsTaskBody" data-host="${i}"></div></div>`).join("");
+ T.forEach((t,i)=>t.mount(el.querySelector(`[data-host="${i}"]`),ok=>{if(ok){const k=el.querySelector(`[data-tk="${i}"]`);k.textContent="\u2713";k.classList.add("ok")}}));let ft=null;const f=()=>{el.querySelector(".pyF").textContent=ST.ft?`${n(ST.ft)} ft`:"sea level";if(ft!==null&&ft!==ST.ft){T[0].redo();el.querySelectorAll(".drX").forEach(b=>b.click())}ft=ST.ft};ALL.push(f);f();window.__psy.T=T}
+window.__psy={get ST(){return ST},air:(T,k,v,ft=0)=>PA.at(PA.alt(ft),()=>air(T,k,v)),PA,PD,SY};
+window.LESSON={id:"psy-tool",sec:"Psychrometrics",secHref:"/",title:"Psychrometric chart",lead:"Drag the air around on the chart, see what a machine did to it, mix two airs, run an air handler and practice, at sea level or at your elevation.",
+ tabs:[{id:"point",label:"Read the air",mount:one},{id:"proc",label:"Before and after",mount:two},{id:"mix",label:"Mixed air",mount:mix},{id:"unit",label:"Air handler",mount:unit},{id:"practice",label:"Practice",mount:practice}],steps:[],tasks:[],sources:[
+ ["The Engineering Mindset: Air handling units explained (mixing, heating, cooling and drying, humidifying)","https://theengineeringmindset.com/air-handling-units-explained/"],
+ ["PsychroLib: open-source psychrometric functions from the ASHRAE Handbook (this chart is checked against them)","https://github.com/psychrometrics/psychrolib"],
  ["CaptiveAire Toolbox: Cooling load (1.08 and 0.69 with a density factor for altitude)","https://toolbox.captiveaire.com/cooling/cooling-load"],
  ["ACHR News: Four steps to determine the correct mixed air temperature","https://www.achrnews.com/articles/142192-four-steps-to-determine-the-correct-mixed-air-temperature"]]};
 })();
