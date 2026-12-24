@@ -4,9 +4,9 @@ app=open('app.js').read()
 head=app[:app.index("const SPLIT_LAMPS")]
 glob=app[app.index("let speed=10"):app.index("/* ============ SPLIT AC")]
 fw=app[app.index("const SIMS="):]
-RIGS=['pipe','plate','braz','shell','steam','coax','coil']
+RIGS=['pipe','plate','braz','shell','steam','coax','coil','tank']
 rigs='\n'.join(open(f).read() for f in ['heat_art.js','hx_core.js']+[f'hx_{r}.js' for r in RIGS]+['hx.js'])+'\n'
-ids=['xpipe','xgask','xbraz','xshel','xstm','xcoax','xcoil']
+ids=['xpipe','xgask','xbraz','xshel','xstm','xcoax','xcoil','xtank']
 def rep(s,a,b):
     assert a in s,a
     return s.replace(a,b)
