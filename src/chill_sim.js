@@ -37,6 +37,8 @@ C.condE=(f,foul=0,area=1)=>1-Math.exp(-ntu(1.735,Math.max(.05,f),foul,area));
 C.L0=54.3;
 /* most lift the impeller can hold at this share of the design flow. Above it the gas flows back: surge */
 C.surgeL=(x,n=1)=>n*n*(35+29*cl(x/n,0,1.2));
+/* one surge: for two seconds the gas flows back and the motor has little to do, then the impeller catches it again. ph runs from 0 to 1 in SUR seconds */
+C.SUR=7;C.BACK=.32;C.swing=ph=>ph<C.BACK?1-.28*Math.sin(Math.PI*ph/C.BACK):ph<.5?1+.09*Math.sin(Math.PI*(ph-C.BACK)/(.5-C.BACK)):1;
 /* most cooling with the vanes wide open */
 C.qMax=(lift,n=1)=>C.Q0*n*cl(1.06+.012*(C.L0-lift/(n*n)),.4,1.18);
 C.part=x=>{x=cl(x,.1,1.1);return 1+.25*(1-x)+.118*(1-x)*(1-x)/x};
@@ -56,7 +58,7 @@ C.psi=(S,F)=>{const c=S.gC/C.gC,k=c*c,e=S.gE/C.gE,j=e*e,run=S.cdw&&S.gC>1,s0=16-
  return {s0,s1,p1:run?s1+34-8*k:16,c0:c1+C.dpC(c,F.condFoul||S.scale>.4),c1,q0:20,q1:go?50-8*j:20,e0:e1+C.dpE(e,F.evapFoul),e1}};
 /* ---- start-up: water first, then oil, then the motor ---- */
 C.TRIP={chwf:"LOSS OF CHILLED WATER FLOW",cdwf:"LOSS OF CONDENSER WATER FLOW",oil:"LOW OIL PRESSURE",surge:"SURGE PROTECTION",hp:"HIGH CONDENSER PRESSURE",evt:"LOW EVAPORATOR REFRIGERANT TEMPERATURE",lcw:"LOW CHILLED WATER TEMPERATURE"};
-C.init=V=>{const c=C.clean(V),r=C.R[V.ref||"a"];const E=C.evap(C.gC,c.range),cy=Math.max(1.05,Math.min(V.cset,C.MK*6)/C.MK),b0=E/(cy-1);return {t:0,call:1,chw:1,cdw:1,seq:"run",sq:0,on:1,trip:"",stopT:-999,Tew:c.Tew,Tlw:c.Tlw,Te:c.Te,Tc:c.Tc,Tb:c.Tb,Tlc:c.Tlc,Q:c.Q,Qb:c.Q,Qr:c.Qr,kW:c.kW,vane:c.vane,n:c.n,Pe:c.Pe,Pc:c.Pc,pa:0,lift:c.lift,gE:C.gE,gC:C.gC,fan:c.fan,fn:c.fan,lvE:.62,lvC:.3,sub:1,oilT:142,oilP:22,sac:0,sN:[],sur:0,sph:0,lim:0,
+C.init=V=>{const c=C.clean(V),r=C.R[V.ref||"a"];const E=C.evap(C.gC,c.range),cy=Math.max(1.05,Math.min(V.cset,C.MK*6)/C.MK),b0=E/(cy-1);return {t:0,call:1,chw:1,cdw:1,seq:"run",sq:0,on:1,trip:"",stopT:-999,Tew:c.Tew,Tlw:c.Tlw,Te:c.Te,Tc:c.Tc,Tb:c.Tb,Tlc:c.Tlc,Q:c.Q,Qb:c.Q,Qr:c.Qr,kW:c.kW,vane:c.vane,n:c.n,Pe:c.Pe,Pc:c.Pc,pa:0,lift:c.lift,gE:C.gE,gC:C.gC,fan:c.fan,fn:c.fan,lvE:.62,lvC:.3,sub:1,oilT:142,oilP:22,sN:[],sur:0,sph:0,lim:0,
   lvl:80,cnd:Math.min(V.cset,C.MK*6),bd:0,mk:0,mkA:E+b0+.03,bdA:b0,vcm:c.vane,vz:.7,Tsa:55,idle:0,jmp:0,ice:0,sT:0,hurt:"",E:C.evap(C.gC,c.range),Dr:.03,B:0,of:0,scale:0,Tr:74,pgm:r.lp?3:0,pg:1,wbIn:V.wb,h2:C.hs(c.Tlc-2),fsE:1,fsC:1,rec:0,warned:{}}};
 C.flows=(S,F,V)=>{const cav=cl((S.lvl-8)/16,0,1);S.gE=S.chw&&!F.chwPump?C.gE*(V.ge??100)/100:0;S.gC=S.cdw?C.gC*(F.strainer?.7:1)*(V.gc??100)/100*cav:0;S.fsE=S.gE>C.gE*.5?1:0;S.fsC=S.gC>C.gC*.5&&!F.paddle?1:0};
 C.sens=(S,F)=>S.Tlw+(F.sensor?5:0);
@@ -87,9 +89,10 @@ C.step=(S,F,V,dt,say=()=>{})=>{S.t+=dt;const r=C.R[V.ref||"a"],w=S.warned,once=(
  let Q=S.on?S.vane*C.qMax(lift,S.n):0,x=Q/C.Q0,kW=0;
  if(S.on){kW=Q*C.kwt(lift,x,V.vfd);if(kW>C.kW0){S.lim=1;const k=C.kW0/kW;Q*=k;kW=C.kW0;S.vane=Math.min(S.vane,S.vane*k+.003)}once("lim",S.lim,"The motor is at 100% of its rated amps. The control holds the vanes back.","w")}
  /* surge */
- S.room=C.surgeL(x)-lift;S.sur=0;if(S.on&&S.lt>45&&S.room<0){S.sac+=dt;S.sph=(S.sph+dt/2.6)%1;S.sur=1;once("su",1,`Surge: the gas flows back through the impeller. A deep whoosh, and the amps swing. ${lift.toFixed(0)}\u00b0F of lift is too much at ${(x*100).toFixed(0)}% load.`,"w");if(S.sac>9){S.sac=0;S.sN.push(S.t)}}else{S.sac=Math.max(0,S.sac-dt*2);if(S.room>1.5||!S.on)w.su=0}
+ S.room=C.surgeL(x)-lift;if(!S.on)S.sur=0;else if(!S.sur&&S.lt>45&&S.room<0){S.sur=1;S.sph=0;once("su",1,`Surge: the gas flows back through the impeller. A deep whoosh, and the amps swing. ${lift.toFixed(0)}\u00b0F of lift is too much at ${(x*100).toFixed(0)}% load.`,"w")}
+ if(S.sur){S.sph+=dt/C.SUR;if(S.sph>=1){S.sN.push(S.t);S.sph%=1;if(S.room>=0)S.sur=0}}else if(S.room>1.5||!S.on)w.su=0;
  S.sN=S.sN.filter(t=>S.t-t<480);if(S.sN.length>5){TR(S,"surge",say);S.sN=[]}
- const Qe=S.sur?Q*.78:Q;S.kW=S.sur?kW*(.92+.2*Math.sin(S.sph*6.283)):kW;S.Q=Qe;S.x=x;
+ const Qe=S.sur?Q*.78:Q;S.kW=S.sur?kW*C.swing(S.sph):kW;S.Q=Qe;S.x=x;
  /* evaporator */
  const aE=F.float?.4:F.lowCharge?.42:1,eE=C.evapE(fE,F.evapFoul?1.75:0,aE),Tlw=S.gE>20?S.Tew-Qe*24/S.gE:S.Tew;near(S,"Tlw",Tlw,dt,S.gE>20?18:400);
  near(S,"Te",S.on?(S.gE>20?S.Tew-Qe*24/S.gE/eE:S.Tew-30):S.Tew,dt,S.on?14:90);near(S,"Tew",S.Tlw+(S.gE>20?S.Qb*24/S.gE:0),dt,S.gE>20?170:4000);if(S.gE<=20)S.Tew+=(74-S.Tew)*dt/9000;

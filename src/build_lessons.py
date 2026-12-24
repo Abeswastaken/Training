@@ -6,7 +6,7 @@ LESSONS=[('chill-how','How a centrifugal chiller works','chiller/how-it-works',C
  ('chill-evap','Evaporator approach','chiller/evaporator-approach',CP+['lesson/chill_evap.js']),
  ('chill-cond','Condenser approach','chiller/condenser-approach',CP+['lesson/chill_cond.js']),
  ('chill-lift','Lift','chiller/lift',CP+['lesson/chill_lift.js']),
- ('chill-surge','Surge','chiller/surge',PL+['lesson/chill_surge.js']),
+ ('chill-surge','Surge','chiller/surge',CP+['lesson/chill_surge.js']),
  ('chill-kwt','kW per ton','chiller/kw-per-ton',PL+['lesson/chill_kwt.js']),
  ('chill-tower','Cooling tower range and approach','chiller/cooling-tower',PL+['lesson/chill_tower.js']),
  ('chill-water','Tower water treatment','chiller/water-treatment',PL+['lesson/chill_water.js']),

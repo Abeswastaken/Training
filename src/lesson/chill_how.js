@@ -21,19 +21,10 @@ const at=o=>{const m=HR.m("chill",{V:{load:100,wb:78,tset:85},run:30});Object.as
    L:[{p:[[20,54],[65,54]],c:"--hxc",w:2,dash:"6 5",n:[20.6,56.5,"water comes in, 54\u00b0"]}],pts:[[m.p,m.S.Te,"--chr",`${f0(m.S.Te)}\u00b0`,m.p>52?"end":"start",m.p>52?-9:18]]})}});
 /* ---------- 3: speed turns into pressure ----------
  f along the gas's path: 0 the eye, .45 rim of the wheel, .7 out of the diffuser, 1 outlet. n: speed of the wheel */
-const EYE=.45,DIF=.7,gas=st=>{const n=st.n/100,f=st.f/100,Te=42,L=CH.L0*n*n,P=x=>x<EYE?.5*Math.pow(x/EYE,2):x<DIF?.5+.38*(x-EYE)/(DIF-EYE):.88+.12*(x-DIF)/(1-DIF),v=x=>x<EYE?.16+.84*Math.pow(x/EYE,1.3):x<DIF?1-.58*(x-EYE)/(DIF-EYE):.42-.2*(x-DIF)/(1-DIF),p0=CH.psia(R,Te)-CH.PB,p1=CH.psia(R,Te+L)-CH.PB;return {n,f,Te,L,p:x=>p0+(p1-p0)*P(x),v:x=>n*v(x),p0,p1,Tc:Te+L}},
- C3=[118,108],pol=(r,a)=>[C3[0]+r*Math.cos(a),C3[1]+r*Math.sin(a)],PI=Math.PI,
- /* the gas goes around clockwise and leaves on the right, straight down. ro: outer wall of the volute at angle a */
- TG=.36,ro=a=>80+27*(a-TG)/(2*PI-TG),
- PTH=[...Array(121)].map((_,i)=>{const x=i/120;return x<EYE?pol(13+44*x/EYE,-2.3+2.5*Math.pow(x/EYE,1.3)):x<DIF?pol(57+20*(x-EYE)/(DIF-EYE),.2+1.3*(x-DIF+DIF-EYE)/(DIF-EYE)):x<.93?(a=>pol((77+ro(a))/2+1,a))(1.5+(2*PI-1.5)*(x-DIF)/(.93-DIF)):[C3[0]+93,C3[1]+(x-.93)/.07*150]}),spiral=x=>{const i=cl(x,0,1)*120,j=Math.min(119,Math.floor(i)),u=i-j;return PTH[j].map((v,k)=>v+(PTH[j+1][k]-v)*u)},
- pts=P=>P.map(q=>q.map(v=>v.toFixed(1)).join(" ")).join("L"),
- blade=a=>"M"+pts([...Array(9)].map((_,i)=>{const u=i/8;return pol(15+41*u,a-.9*u*u)})),
- wall=d=>"M"+pts([...Array(49)].map((_,i)=>{const a=TG+(2*PI-TG)*i/48;return pol(ro(a)+d,a)}))+`L${C3[0]+107+d} 262`,
- wheelS={vb:()=>"0 0 452 318",draw:(p,m)=>{const x0=274,gy=(y,t)=>`<rect x="${x0-8}" y="${y-22}" width="180" height="96" rx="6" fill="var(--paper)" stroke="var(--panel-edge)"/>`+T(x0,y-6,t,{s:13,h:0,c:"var(--ink)"}),[tx,ty]=pol(80,TG);
-  return `<rect width="452" height="318" fill="url(#rfXwall)"/>
-  <path d="${wall(9)}H${C3[0]+71}V${ty+6}Z" fill="url(#rfCm)" stroke="#14181b" stroke-width="2" stroke-linejoin="round"/><path d="${wall(0)}H${C3[0]+80}V${(ty+4).toFixed(1)}Z" fill="#22302a" stroke="#0d1210" stroke-width="1.500"/>
-  <circle cx="${C3[0]}" cy="${C3[1]}" r="78" fill="#3b4f46" stroke="#0d1210" stroke-width="1.200"/>${[...Array(14)].map((_,i)=>{const [x,y]=pol(77.500,i*PI/7);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.500" fill="#8fa39a"/>`}).join("")}<path d="M${tx.toFixed(1)} ${ty.toFixed(1)}L${C3[0]+80} ${(ty+30).toFixed(1)}V262" fill="none" stroke="#c9c09a" stroke-width="3.500" stroke-linecap="round"/>
-  <g id="${p}wh"><circle cx="${C3[0]}" cy="${C3[1]}" r="58" fill="url(#rfCal)" stroke="#14181b" stroke-width="1.600"/>${[...Array(12)].map((_,i)=>`<path d="${blade(i*PI/6)}" fill="none" stroke="#2f383d" stroke-width="5"/><path d="${blade(i*PI/6)}" fill="none" stroke="#eef2f4" stroke-width="2"/>`).join("")}<circle cx="${C3[0]}" cy="${C3[1]}" r="16" fill="#1a2227" stroke="#14181b"/><circle cx="${C3[0]}" cy="${C3[1]}" r="8" fill="url(#rfCal)" stroke="#14181b"/><path d="M${C3[0]-4.500} ${C3[1]}h9M${C3[0]} ${C3[1]-4.500}v9" stroke="#39434a" stroke-width="1.500"/></g>
+const {EYE,DIF}=CR.whl,gas=st=>{const n=st.n/100,f=st.f/100,Te=42,L=CH.L0*n*n,P=x=>x<EYE?.5*Math.pow(x/EYE,2):x<DIF?.5+.38*(x-EYE)/(DIF-EYE):.88+.12*(x-DIF)/(1-DIF),v=x=>x<EYE?.16+.84*Math.pow(x/EYE,1.3):x<DIF?1-.58*(x-EYE)/(DIF-EYE):.42-.2*(x-DIF)/(1-DIF),p0=CH.psia(R,Te)-CH.PB,p1=CH.psia(R,Te+L)-CH.PB;return {n,f,Te,L,p:x=>p0+(p1-p0)*P(x),v:x=>n*v(x),p0,p1,Tc:Te+L}},
+ {C:C3,pol,ro,spiral,PTH}=CR.whl,PI=Math.PI,pts=P=>P.map(q=>q.map(v=>v.toFixed(1)).join(" ")).join("L"),
+ wheelS={vb:()=>"0 0 452 318",draw:(p,m)=>{const x0=274,gy=(y,t)=>`<rect x="${x0-8}" y="${y-22}" width="180" height="96" rx="6" fill="var(--paper)" stroke="var(--panel-edge)"/>`+T(x0,y-6,t,{s:13,h:0,c:"var(--ink)"});
+  return `<rect width="452" height="318" fill="url(#rfXwall)"/>${CR.whl.art(p)}
   <path d="M${pts(PTH)}" fill="none" stroke="#d9f07c" stroke-width="2" stroke-dasharray="1.500 6" stroke-linecap="round" opacity=".8"/>${[...Array(20)].map((_,i)=>`<circle id="${p}g${i}" r="3.200" fill="#d9f07c" stroke="#26331a" stroke-width=".6"/>`).join("")}<g id="${p}me"></g>
   ${HL.tag(96,142,12,226,"Impeller",{s:13,a:"start"})}${HL.tag(80,169,32,250,"Diffuser",{s:13,a:"start"})}${HL.tag(139,186,108,226,"Volute",{s:13,a:"start"})}${T(186,246,"To the",{s:12.5,a:"end"})}${T(186,260,"condenser",{s:12.5,a:"end"})}
   ${gy(32,"How fast the gas is")}${gy(148,"Its pressure")}<g id="${p}gr"></g><g id="${p}ch"></g>`},
