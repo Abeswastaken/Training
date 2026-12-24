@@ -143,6 +143,11 @@ const HXG={
  lines(o,n=24){const c2=o.ty==="s2",P=[[],[],[]];for(let i=0;i<=n;i++){const f=i/n,q=HXM.at(o,f);P[0].push([f,q[0]]);P[1].push([f,q[1]]);if(c2)P[2].push([f,q[2]])}
   return c2?[{c:"h",p:P[0],d:1},{c:"c",p:P[1],d:1},{c:"c",p:P[2],d:-1}]:[{c:"h",p:P[0],d:1,fill:1},{c:"c",p:P[1],d:o.ty==="pf"?1:-1,fill:1}]}
 };
+/* a fingertip is wider than a tool dot: a touch that lands beside one counts for it */
+{let touch=false;document.addEventListener("pointerdown",e=>{touch=e.pointerType==="touch"},true);
+ document.addEventListener("click",e=>{const t=e.target;if(!touch||!e.isTrusted||!t.closest)return;let v=t.closest("svg"),g=t.closest("[data-go],[data-p]"),D=":is([data-go],[data-p*=\":\"]) > circle.hl";if(!v||g&&[...g.children].some(c=>c.matches(D)))return;while(v.ownerSVGElement)v=v.ownerSVGElement;
+  let b=null,d=17;v.querySelectorAll(D).forEach(c=>{const r=c.getBoundingClientRect(),q=r.width?Math.hypot(e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2):99;if(q<d){d=q;b=c}});
+  if(b){e.stopImmediatePropagation();e.preventDefault();b.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}))}},true)}
 /* a finger or the mouse moves the marker along the exchanger: any .hxDrag rectangle with its left end and width in drawing units */
 {let on=null;const mv=e=>{if(!on||!cur.S)return;const m=on.ownerSVGElement.getScreenCTM(),d=on.dataset;if(!m)return;const f=HXM.cl(d.y0?((e.clientY-m.f)/m.d-d.y0)/d.h:((e.clientX-m.e)/m.a-d.x0)/d.w,0,1);cur.drag?cur.drag(f):cur.S.px=f};
  document.addEventListener("pointerdown",e=>{const t=e.target.closest&&e.target.closest(".hxDrag");if(t){on=t;mv(e)}});document.addEventListener("pointermove",mv);["pointerup","pointercancel"].forEach(n=>document.addEventListener(n,()=>{on=null}))}

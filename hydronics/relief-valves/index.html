@@ -199,6 +199,7 @@ details .group{gap:10px}
 .chkR{list-style:none;margin:8px 0 4px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
 .chkR li{border-left:3px solid var(--brass);padding-left:9px}
 .chkO{margin:10px 0 4px;font-size:14px}
+.group + .chkO{margin-top:18px}
 .chkD{list-style:none;margin:0 0 6px;padding:0;font-size:14px;line-height:1.45}
 .chkD li{padding-left:22px;position:relative}
 .chkD li::before{content:"";position:absolute;left:2px;top:.35em;width:11px;height:11px;border:1.5px solid var(--muted);border-radius:3px}
@@ -2816,8 +2817,8 @@ HL.call=o=>({t:o.t,intro:o.intro,live:{ans:o.ans,meas:o.meas,prove:o.prove.flat(
  const norec=o.rec===false||!HL.OUT,proved=m=>o.prove.some(k=>Array.isArray(k)?k.every(x=>m.did[x]):m.did[k]),hid=m=>!proved(m)&&o.hide?Object.fromEntries(o.hide.map(k=>[k,false])):null,say=(x,m)=>typeof x==="function"?x(m):x;
  const rec={word:"The board's record",...o.rec,vals:false},pan=HL.panel({...o,p,pre,rec:norec?false:rec,at:m=>({rec:norec?false:{...rec,code:!!m.did.code},...(o.at?o.at(m):{})}),hide:hid,init:()=>{const m=M=HL.new(o.kind,o.m||{});if(o.warm)HL.step(m,o.warm);if(o.ready)o.ready(m);m.did={};m.found=[];m.tell=(k,l,t)=>{const h=`<b>${l}.</b> ${t}`,f=m.found.find(f=>f[0]===k);if(f&&f[1]===h)return;m.did[k]=1;m.found=m.found.filter(f=>f[0]!==k).concat([[k,h]]);notes()};return m},
   reads:m=>o.see(m).concat(o.checks.filter(c=>c.read&&m.did[c.k]).map(c=>[c.read[0],say(c.read[1],m),c.read[2]&&c.read[2](m)])),
-  note:m=>m.last||o.arrive,groups:m=>[["Check something",o.checks.map(c=>["k_"+c.k,c.l,{on:!!m.did[c.k]}])]].concat(o.ctl?o.ctl(m):[["Thermostat",[["t_on",`Call for heat`,{on:m.V.set>=70}],["t_off","Turn it down",{on:m.V.set<70}]]]]),
-  act:(k,m)=>{if(k==="t_on")m.V.set=o.m&&o.m.V&&o.m.V.set||72;else if(k==="t_off")m.V.set=55;else if(k.startsWith("k_")){const c=o.checks.find(c=>c.k===k.slice(2));m.did[c.k]=1;if(c.run)c.run(m);const t=say(c.say,m);m.last=`<b>${c.l}.</b> ${t}`;m.found=m.found.filter(f=>f[0]!==c.k).concat([[c.k,m.last]]);notes()}else if(o.act)o.act(k,m)}});
+  note:m=>o.part&&o.part(m)||m.last||o.arrive,groups:m=>[["Check something",o.checks.map(c=>["k_"+c.k,c.l,{on:!!m.did[c.k]}])]].concat(o.ctl?o.ctl(m):[["Thermostat",[["t_on",`Call for heat`,{on:m.V.set>=70}],["t_off","Turn it down",{on:m.V.set<70}]]]]),
+  act:(k,m)=>{if(k==="t_on")m.V.set=o.m&&o.m.V&&o.m.V.set||72;else if(k==="t_off")m.V.set=55;else if(k.startsWith("k_")){m.pick=null;m.said="";const c=o.checks.find(c=>c.k===k.slice(2));m.did[c.k]=1;if(c.run)c.run(m);const t=say(c.say,m);m.last=`<b>${c.l}.</b> ${t}`;m.found=m.found.filter(f=>f[0]!==c.k).concat([[c.k,m.last]]);notes()}else if(o.act)o.act(k,m)}});
  pan.mount(el);const q=c=>el.querySelector(c);q(".lsSee").classList.add("hlSee");
  q(".lsSee").insertAdjacentHTML("beforeend",`<div class="hlW"><div class="group hlF" hidden><h3>What you've found</h3><ul class="cjL hlFl"></ul></div><div class="group hlP"><h3>What's wrong?</h3><select class="casePick" aria-label="What's wrong?"><option value="">Choose...</option>${o.causes.map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select><div class="btns"><button type="button" class="btn blue caseCheck">Check</button></div><p class="caseRes" aria-live="polite"></p><div class="hlFx" hidden></div></div></div>`);
  const notes=()=>{q(".hlF").hidden=!M.found.length;q(".hlFl").innerHTML=M.found.map(f=>`<li>${f[1]}</li>`).join("")};

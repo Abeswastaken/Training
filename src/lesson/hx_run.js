@@ -46,7 +46,7 @@ HXT.graph=(s,B)=>{const e=document.getElementById(s.p+"gr");if(!e)return;const h
 document.addEventListener("pointerdown",e=>{const t=e.target.closest&&e.target.closest(".hxDrag"),r=t&&t.closest("[data-rig]");if(r)cur=HR.live[r.dataset.rig]||cur},true);
 /* ---------- panels ---------- */
 HR.tap=(k,m)=>{const s=HR.of(m);if(s.parts[k]){m.pick=m.pick===k?null:k;return}m.pick=null;m.said="";s.heard=t=>{m.said=t};s.go(k);s.heard=null};
-HR.part=m=>{const q=HR.of(m).parts[m.pick];return `<b>${q.n}.</b> ${q.w}${q.y?" "+q.y:""}${q.f?`<br><b>When it goes wrong:</b> ${q.f}`:""}`};
+HR.part=(m,call)=>{const q=HR.of(m).parts[m.pick];return `<b>${q.n}.</b> ${q.w}${q.y?" "+q.y:""}${q.f&&!call?`<br><b>When it goes wrong:</b> ${q.f}`:""}`};
 /* See it on a rig. o as for HL.panel, and: rig, start(settings) gives the machine, sliders named after settings of the rig, faults [[key, label]], cams [[key, button, camera], ...] for one-column screens, mute [presses whose report isn't worth a line] */
 HR.see=o=>{const cams=o.cams||[],cam=m=>(cams.find(c=>c[0]===m.vw)||cams[0]||[])[2];
  return HL.panel({kind:o.rig,p:"hs_",speeds:HR.SPD,tap:(k,m)=>{HR.tap(k,m);if((o.mute||[]).includes(k))m.said=""},scene:HR.scene(o),...o,at:m=>({...(cam(m)?{cam:cam(m)}:{}),...(o.at?o.at(m):{})}),key:m=>(m.vw||"")+"|"+(o.key?o.key(m):""),
@@ -61,15 +61,15 @@ HR.MEAS={xpipe:{hb:["dl:hi","dl:ho","dl:ci","dl:co","dl:qh","dl:qc"]},
 /* a service call on a rig. o as for HL.call, and: rig, f (the fault), v (settings), use [ids of the rig's checks to offer], own [ids of tests done on the drawing that are worth a hint], cams as in HR.see. The rig hides what the learner hasn't found out yet */
 HR.call=o=>{const R=HR.R[o.rig],C=Object.fromEntries(R.SIM.checks.map(c=>[c[0],c])),cams=o.cams||[],cam=m=>(cams.find(c=>c[0]===m.vw)||cams[0]||[])[2],prove=o.prove||R.SIM.prove[o.f],say=x=>m=>{const r=x[2](m.S,m.F,m.V,HR.of(m));return Array.isArray(r)?r[0]:r},
   hint=l=>l.split(":")[0];
- return HL.call({kind:o.rig,rec:false,speeds:HR.SPD,tap:HR.tap,scene:HR.scene({graphN:false,...o}),ans:o.f,...o,prove,meas:Object.fromEntries(prove.flat().filter(k=>C[k]&&C[k][3]===2).map(k=>[k,HR.MEAS[o.rig][k].map(x=>"tap:"+x)])),
+ return HL.call({kind:o.rig,rec:false,speeds:HR.SPD,tap:HR.tap,part:m=>m.pick?HR.part(m,true):m.said,scene:HR.scene({graphN:false,...o}),ans:o.f,...o,prove,meas:Object.fromEntries(prove.flat().filter(k=>C[k]&&C[k][3]===2).map(k=>[k,HR.MEAS[o.rig][k].map(x=>"tap:"+x)])),
   at:m=>cam(m)?{cam:cam(m)}:{},key:m=>m.vw||"",m:{V:o.v},see:m=>HR.of(m).reads(m.S),
   checks:o.use.map(k=>({k,l:C[k][1],say:say(C[k])})),
   ready:m=>{const s=HR.of(m);s.call={get did(){return m.did||{}},done:false};s.mystery=[o.f];setFault(s,o.f,true);HR.settle(m,o.run||120);s.tested=(id,t)=>{if(m.tell&&C[id])m.tell(id,hint(C[id][1]),t+".")};if(o.ready)o.ready(m)},
   side:(m,n)=>(n&&cams.length>1?`<div class="group"><h3>Look at</h3><div class="btns">${cams.map(([k,l],i)=>`<button type="button" class="btn" data-run="vw_${k}" aria-pressed="${m.vw?m.vw===k:i===0}">${l}</button>`).join("")}</div></div>`:"")+(o.own?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${o.own.map(k=>`<li class="${m.did[k]?"ok":""}">${C[k][1]}</li>`).join("")}</ul>`:""),
   ctl:m=>o.ctl?o.ctl(m):[],
   act:(k,m)=>{if(k.startsWith("vw_"))m.vw=k.slice(3);else if(o.act)o.act(k,m)}})};
-/* the repair is done: the rig shows everything again, and runs on until it has settled */
-HR.mend=(m,sec=300)=>{const s=HR.of(m),f=(s.mystery||[])[0];s.mystery=null;s.call.done=true;if(f)setFault(s,f,false);HR.settle(m,sec)};
+/* the repair is done: the rig shows everything again, and runs on until it has settled. What was found before it stays as it was found */
+HR.mend=(m,sec=300)=>{const s=HR.of(m),f=(s.mystery||[])[0];s.mystery=null;s.tested=null;s.call.done=true;if(f)setFault(s,f,false);HR.settle(m,sec)};
 /* ---------- small things for the pictures ---------- */
 /* a strip of displays: [[name, value, bad, small print], ...], W wide */
 HR.chips=(l,y,W=452,h=54)=>{const c=(W-4)/l.length;return `<rect y="${y}" width="${W}" height="${h}" fill="#59646b"/>`+l.map(([a,v,bad,w],i)=>`<rect x="${(3+i*c).toFixed(1)}" y="${y+4}" width="${(c-2).toFixed(1)}" height="${h-8}" rx="5" fill="${bad?"#ffd2c8":"#dfe7d2"}" stroke="${bad?"#b3261a":"#39434a"}" stroke-width="${bad?2:1}"/><text class="lsFix" x="${(3+i*c+c/2-1).toFixed(1)}" y="${y+19}" style="font:600 12.500px var(--display),sans-serif;letter-spacing:.03em;text-anchor:middle;fill:#24331f">${a}</text><text class="lsFix" x="${(3+i*c+c/2-1).toFixed(1)}" y="${y+40}" style="font:600 17px var(--mono),monospace;text-anchor:middle;fill:${bad?"#a3150c":"#14210f"}">${v}${w?`<tspan style="font-size:12px"> ${w}</tspan>`:""}</text>`).join("")};
@@ -101,13 +101,13 @@ HR.tubeSet=(p,m,o={})=>{const {S,V}=m,{x:X,w:W,n:N}=HR.PX,L={},r=S.o,cf=S.way===
  L.tA={$:V.Th.toFixed(1)};L.tB={$:S.ho.toFixed(1)};L.tC={$:(cf?S.co:V.Tc).toFixed(1)};L.tD={$:(cf?V.Tc:S.co).toFixed(1)};L.lL={$:cf?"Cold out":"Cold in"};L.lR={$:cf?"Cold in":"Cold out"};L.aL={transform:cf?`rotate(180 ${X+26} 17.500)`:""};L.aR={transform:cf?"":`rotate(180 ${X+W-26} 17.500)`};L.pr={transform:`translate(${(X+f*W).toFixed(1)} 0)`};
  ["tAok","tBok","tCok","tDok"].forEach(k=>L[k]={opacity:0});HA.set(p,L)};
 HR.qa={};HR.tubeGo=(p,m,dt)=>{const q=HR.qa[p]||(HR.qa[p]={h:0,c:0}),t=HL.calm?0:Math.min(.1,dt||0);q.h+=t*(18+m.S.qh*22);q.c+=t*(18+m.S.qc*22);HR.tubeSet(p,m,q.o)};
-/* that exchanger over its temperatures, with a marker that a slider f moves. gh: height of the graph; g(m): more for the graph; chips(m): a strip of displays below */
+/* that exchanger over its temperatures, with a marker that a slider f moves (px: one that a finger moves, as on the bench). gh: height of the graph; g(m): more for the graph; chips(m): a strip of displays below */
 HR.tubeScene=(o={})=>{const B={x:HR.PX.x,y:214,w:HR.PX.w,h:o.gh||116},yc=B.y+B.h+30;
  return {vb:()=>`0 0 452 ${yc+(o.chips?56:0)}`,
-  draw:(p,m)=>HR.tube(p,m,o)+`<rect y="176" width="452" height="${yc-176}" fill="var(--paper)"/>${HL.txt(12,197,o.t||"Temperatures along the pipe",{s:14,h:0,c:"var(--ink)"})}<g id="${p}g" pointer-events="none"></g><g id="${p}ch"></g>${o.mark===false?"":HR.pull("f",B.x,B.w,0,1,60,B.y+B.h-60)}`,
-  set(p,m){(HR.qa[p]||(HR.qa[p]={h:0,c:0})).o=o;HR.tubeSet(p,m,o);const r=m.S.o,f=m.f,z=f==null?null:HXM.at(r,f),L=m.V.L;
+  draw:(p,m,L,n)=>(o.px&&HR.on(p,m,n),`<g data-rig="${p}">`)+HR.tube(p,m,o)+`<rect y="176" width="452" height="${yc-176}" fill="var(--paper)"/>${HL.txt(12,197,o.t||"Temperatures along the pipe",{s:14,h:0,c:"var(--ink)"})}<g id="${p}g" pointer-events="none"></g><g id="${p}ch"></g>${o.mark===false?"":o.px?`<rect class="hxDrag" data-x0="${B.x}" data-w="${B.w}" x="${B.x-14}" y="60" width="${B.w+28}" height="${B.y+B.h-60}" fill="transparent" style="cursor:ew-resize;touch-action:pan-y"/>`:HR.pull("f",B.x,B.w,0,1,60,B.y+B.h-60)}</g>`,
+  set(p,m,n){if(o.px){HR.on(p,m,n);m.f=m.S.px??.5}(HR.qa[p]||(HR.qa[p]={h:0,c:0})).o=o;HR.tubeSet(p,m,o);const r=m.S.o,f=m.f,z=f==null?null:HXM.at(r,f),L=m.V.L;
    HL.fill(p+"g",HXG.draw({L:HXG.lines(r),ends:[[0,m.V.Th,"h"],[1,r.ho,"h"],[0,HXM.at(r,0)[1],"c"],[1,HXM.at(r,1)[1],"c"]],also:o.also||[m.V.Th,m.V.Tc],xl:["0 ft",`${L} ft`],...(z&&o.mark!==false?{f,rd:{p:z,c:["h","c"],t:[]}}:{}),...(o.g?o.g(m):{})},{...B,ax:42}));if(o.chips)HL.fill(p+"ch",HR.chips(o.chips(m),yc))},
-  frame:(p,m,n,q,dt)=>HR.tubeGo(p,m,dt)}};
+  frame(p,m,n,q,dt){const f=m.S.px??.5;if(o.px&&m.f!==f)this.set(p,m,n);HR.tubeGo(p,m,dt)}}};
 /* one picture on a one-column screen, another on a wide one */
 HR.either=(a,b)=>({vb:(n,q)=>(n?a:b).vb(n,q),draw:(p,m,L,n,q)=>(n?a:b).draw(p,m,L,n,q),set:(p,m,n,q)=>(n?a:b).set(p,m,n,q),frame:(p,m,n,q,dt)=>(n?a:b).frame(p,m,n,q,dt)});
 /* a drawing that is only looked at, for a question: built, filled in and read back */
