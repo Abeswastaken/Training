@@ -21,7 +21,7 @@ const pws=t=>{const T=t+459.67;return Math.exp(-10440.397/T-11.29465-.027022355*
 C.hs=t=>{const p=pws(t),w=.62198*p/(C.PB-p);return .24*t+w*(1061+.444*t)};
 C.th=h=>{let a=0,b=140;for(let i=0;i<24;i++){const m=(a+b)/2;C.hs(m)<h?a=m:b=m}return (a+b)/2};
 /* ---- cooling tower, enthalpy effectiveness (Braun). L, G in lb/h ---- */
-C.G0=36e4;C.CT=1.55;
+C.G0=36e4;C.CT=1.28;/* so that a full load at 78°F wet bulb gives 85°F water, the usual rating */
 C.tower=(gpm,air,Tin,wb,k=1)=>{const L=gpm*500,G=Math.max(.02,air)*C.G0,h1=C.hs(wb);if(gpm<20||Tin<=wb+.05)return {T:Math.min(Tin,Math.max(Tin,wb)),h2:h1};
  const N=C.CT*k*Math.pow(L/G,.4);let To=Tin-Math.min(6,(Tin-wb)*.5),Q=0;for(let i=0;i<7;i++){const cs=Math.max(.2,(C.hs(Tin)-C.hs(To))/Math.max(.05,Tin-To)),m=G*cs/L,x=Math.exp(-N*(1-m)),e=Math.abs(1-m)<1e-4?N/(1+N):(1-x)/(1-m*x);Q=e*G*(C.hs(Tin)-h1);To=(To+Math.max(wb+.05,Tin-Q/L))/2}return {T:To,h2:h1+Q/G}};
 /* gallons a minute that go up as vapor: 1% of the water for every 12.5°F it cools (ASHRAE). The dry air takes the rest of the heat */
