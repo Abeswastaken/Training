@@ -3229,7 +3229,8 @@ function showActRes(a,e){const r=$("actRes");if(!r)return;const lbl=typeof a.l==
 function openPart(k){if(!cur.parts[k])return;openKey=k;$("sheet").classList.remove("mini");$("sheetT").textContent=cur.parts[k].n;$("sheetB").innerHTML=partHTML(k);$("sheet").hidden=false;syncFaults()}
 function closeSheet(){$("sheet").hidden=true;$("sheet").classList.remove("mini");openKey=null}
 function renderLog(){$("log").innerHTML=cur.logs.map(([t,m,c])=>`<div><time>${t}</time><span class="${c}">${m}</span></div>`).join("")}
-function renderAll(){renderControls();renderFailures();renderParts();renderLog();lastAlerts=null}
+/* a service call has switch buttons of its own system in its ticket: they have to go before the next system draws and syncs its own */
+function renderAll(){const f=$("p-failures");if(f.__of!==cur.id){f.__of=cur.id;f.innerHTML=""}renderControls();renderFailures();renderParts();renderLog();lastAlerts=null}
 /* A gradient can't paint a perfectly straight horizontal or vertical stroke (its box has no width or height), so those strokes vanished. Swap in a solid metal color. */
 const FLATCOL={zSteel:"#a3abb1",zSteelH:"#a3abb1",zCuH:"#c47a45",zCuV:"#c47a45",zBrass:"#c9a227"};
 function flatStrokes(root){root.querySelectorAll('[stroke^="url(#z"]').forEach(el=>{const g=el.getAttribute("stroke").slice(5,-1),c=FLATCOL[g];if(!c)return;let xs=[],ys=[];

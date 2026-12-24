@@ -1,23 +1,97 @@
-// Controls > More loops: every Try it task can be completed, loops settle, nothing throws.
-const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1280,height:900}});const errs=[],fails=[];p.on('pageerror',e=>errs.push(e.message));
-await p.goto('file://'+process.cwd()+'/fullctl.html');await p.waitForTimeout(500);await p.locator('text=I understand').first().click({timeout:800}).catch(()=>{});
-await p.click('#simLoops');await p.waitForTimeout(200);
-const r=await p.evaluate(()=>{const L=window.__lp,out={};const done=s=>s.tasks.map((t,i)=>!!s.done[i]);
- // hot water
- L.setSys('hw');let s=L.cur;s.V.oat=0;L.run(1800);const hw1=[s.loops[0].sp,s.S.TsS];
- s.V.oat=30;s.V.D=30;L.run(1200);const hw2=[s.S.dpS,s.S.n];
- s.loops[1].auto=false;s.loops[1].hand=100;L.run(300);const hw3=s.S.dpS;s.loops[1].auto=true;
- s.F.oatOpen=true;L.run(1500);out.hw={done:done(s),hw1,hw2,hw3,ts:s.S.TsS};
- // makeup air
- L.setSys('mau');s=L.cur;L.run(400);s.V.oat=-10;L.run(400);const m2=[s.S.gv,s.S.TdS];
- s.loops[0].pb=8;L.run(200);const hunt=(()=>{const H=L.hist.mau[0].slice(-40).map(q=>q[1]);return Math.max(...H)-Math.min(...H)})();s.loops[0].pb=60;L.run(500);
- s.V.oat=-10;s.F.filter=true;s.F.gas=true;L.run(400);out.mau={done:done(s),m2,hunt,st:s.S.st,lock:s.S.lock,out:s.loops[0].out,td:s.S.TdS};
- // relief fan
- L.setSys('rel');s=L.cur;const p0=s.S.P;s.V.oa=100;L.run(1500);const r1=[s.S.on,s.S.n,s.S.Ps];
- s.loops[0].ti=2;L.run(1800);const r3=s.S.Ps;s.loops[0].ti=0;s.V.oa=20;L.run(1500);const off=s.S.on;s.F.tube=true;L.run(1500);out.rel={done:done(s),p0,r1,r3,off,P:s.S.P,on:s.S.on};
- return out});
-console.log(JSON.stringify(r));
-for(const k of Object.keys(r))r[k].done.forEach((d,i)=>{if(!d)fails.push(k+' task '+(i+1))});
-if(r.mau.hunt<3)fails.push('mau did not hunt with a narrow band');
-console.log('FAILS',fails);console.log('ERR',errs);await b.close();process.exit(fails.length||errs.length?1:0)})();
+// Controls, the three loop plants: the models against independent sums, each fault's own signature, then the page:
+// links, cards, odd settings with every fault, a real press on every part while it runs (healthy and in a call), HAND and AUTO, scenarios, and fingertips on a phone.
+// Run from src/dist: node ../tests/testloops.js [model | quick (all but the presses)]
+const fs=require('fs'),path=require('path'),{chromium}=require('playwright'),src=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const core=src('hx_core.js'),i0=core.indexOf('const HXM='),HXM=new Function(core.slice(i0,core.indexOf('\n(A=>{',i0))+';return HXM')(),M=new Function('HXM',src('loop_sim.js')+';return LPM')(HXM),{hw:H,mau:U,rel:R}=M;
+const fails=[],ok=(n,c,x='')=>{if(!c)fails.push(n+' '+x)},near=(n,a,b,t)=>ok(n,Math.abs(a-b)<=t,`${a} should be ${b} ± ${t}`),set=l=>Object.fromEntries([].concat(l||[]).map(k=>[k,true])),sum=a=>a.reduce((x,y)=>x+y,0);
+/* run a plant: V settings, F faults that begin after it has settled, secs with them */
+const D={hw:{oat:30,gain:20,tb:190,dpsp:10,pb1:40,ti1:3,pb2:25,ti2:.5},mau:{oat:20,sp:70,pb:80,ti:.5},rel:{oa:20,sp:.05,pb:.05,ti:0}},WARM={hw:9000,mau:1500,rel:3600},STEP={hw:1,mau:.25,rel:1};
+const run=(id,V={},F=[],secs=0,S0={},see)=>{const m=M[id],v={...D[id],...V},f=set(F),S=m.init(v),log=[],h=STEP[id];for(let t=0;t<WARM[id];t+=h)m.step(S,{},v,h);Object.assign(S,S0);S.t0=S.t;for(let t=0;t<secs;t+=h){m.step(S,f,v,h,x=>log.push([S.t-S.t0,x]));if(see)see(S,S.t-S.t0)}S.log=log;S.V=v;S.F=f;return S};
+/* how far something swings over the last seconds of a run */
+const swing=(id,V,F,secs,last,g)=>{let lo=1e9,hi=-1e9;const S=run(id,V,F,secs,{},(S,t)=>{if(t>secs-last){const x=g(S);lo=Math.min(lo,x);hi=Math.max(hi,x)}});return [hi-lo,S,lo,hi]};
+
+/* ---- hot water: the schedule, the mix, the heat, the pump ---- */
+[[0,180],[65,140],[32.5,160],[-20,180],[80,140]].forEach(([o,w])=>near(`schedule at ${o} F`,H.sched(o),w,1e-9));
+for(const oat of [-5,15,30,50]){const S=run('hw',{oat}),v=S.V;S.T.forEach((T,i)=>near(`floor ${i+1} at ${oat} F`,T,70,1.4));near(`supply water on its schedule at ${oat} F`,S.Ts,H.sched(oat),1);near(`the mix at ${oat} F`,S.Ts,S.Tr+S.v*(S.Tb-S.Tr),.4);near(`10 psi at the last floor at ${oat} F`,S.dp,10,.3);
+ near(`water gives what the floors get at ${oat} F`,500*S.Q*(S.Ts-S.Tr)/sum(S.qz),1,.02);near(`floors keep their books at ${oat} F`,(sum(S.qz)+3*v.gain/100*7e4)/sum(S.T.map(T=>H.LOSS*(T-oat))),1,.04)}
+{const a=H.flow(1,[1,1,1]),b=H.flow(.5,[1,1,1]);near('100 gpm against 60 ft',80-.002*100*100,60,1e-9);near('half the speed, half the water',b.Q/a.Q,.5,.01);near('half the speed, a quarter of the head',b.has/a.has,.25,.01);near('half the first half of a valve is little',H.cv(.5),.1414,.001);const S=run('hw',{oat:-5}),T=run('hw',{oat:50});ok('mild day: less water, slower pump, fewer amps',T.Q<S.Q*.6&&T.n<S.n&&T.amp<S.amp,[S.Q,T.Q,S.n,T.n,S.amp,T.amp].map(x=>x.toFixed(2)).join());
+ const n=run('hw',{},[],7200,{night:1});ok('night setback: valves shut, no water, and the pump only holds its 10 psi',n.x.every(x=>x<.02)&&n.Q<.5&&Math.abs(80*n.n*n.n/2.31-10)<.3,`${n.x} ${n.Q} ${n.n}`)}
+const hb={},HW=(V,F,s,S0)=>run('hw',V,F,s,S0),hbase=(V,s)=>hb[JSON.stringify([V,s])]||=HW(V,[],s);
+[['vStuck',{oat:10},7200,(a,b)=>a.L1.out>99&&a.Ts<130&&a.T[1]<66],['tsOut',{oat:45},5400,(a,b)=>a.Ts>a.s1+30&&a.Ts>180&&a.L1.out>95],['oatOpen',{oat:55},5400,(a,b)=>a.oS<-38&&a.L1.sp===180&&a.Ts>175],['oatVent',{oat:0},9e4,(a,b)=>Math.abs(a.oS-35)<1&&a.Ts<161&&a.T[2]<67],
+ ['dpHigh',{oat:-5},2e4,(a,b)=>a.s2>21&&a.n<.34&&a.dp<5&&a.T[2]<66],['dpLow',{oat:45},5400,(a,b)=>a.s2<.2&&a.n>.98&&a.dp>25&&Math.max(...a.T)>70.8],['vfdHand',{oat:45},5400,(a,b)=>a.n>.98&&a.L2.out<34&&a.dp>25],['strain',{oat:-10},6e4,(a,b)=>H.pt(a,'a')-H.pt(a,'b')>15&&a.n>.98&&a.T[2]<67],
+ ['coupl',{oat:25},5400,(a,b)=>a.Q<.01&&a.n>.98&&a.amp<4&&a.Ts<b.Ts-50],['boilOff',{oat:20},7200,(a,b)=>a.fire===0&&a.Tb<120&&a.L1.out>99],['z3',{oat:20},3e4,(a,b)=>a.q[2]<.01&&a.T[2]<64&&Math.abs(a.T[0]-70)<1.4]]
+ .forEach(([f,V,s,t])=>{const a=HW(V,[f],s),b=hbase(V,s);ok(`hot water ${f}: its own signature`,t(a,b),JSON.stringify([a,b].map(x=>[...x.T,x.Ts,x.s1,x.Tb,x.v,x.n,x.dp,x.s2,x.Q,x.amp,x.L1.out,x.L2.out].map(q=>+(+q).toFixed(2)))))});
+{const [d]=swing('hw',{oat:30},['tune'],5400,900,S=>S.dp),[e]=swing('hw',{oat:30},[],5400,900,S=>S.dp);ok('hot water tune: the pressure swings, healthy it stands still',d>4&&e<.2,`${d} ${e}`);let g=0;{const S=run('hw',{oat:30},['tune'],3000);S.hd.p=50;let lo=1e9,hi=-1e9;for(let t=0;t<600;t++){H.step(S,S.F,S.V,1);if(t>300){lo=Math.min(lo,S.dp);hi=Math.max(hi,S.dp)}}g=hi-lo};ok('in HAND it stands still',g<.6,g)}
+
+/* ---- makeup air: the heat, the order of the start, the lockouts ---- */
+near('high fire: 400,000 Btu/h into 4,000 CFM',4e5/(1.08*4000),U.RISE,.05);
+for(const oat of [0,20,45]){const S=run('mau',{oat});near(`70 F into the kitchen at ${oat} F`,S.Td,70,.6);near(`fire at ${oat} F`,S.fire*U.RISE,70-oat,1)}
+{const S=run('mau',{oat:-40});ok('40 below: high fire is not enough',S.fire===1&&Math.abs(S.Td-(-40+U.RISE))<1,`${S.fire} ${S.Td}`);near('kitchen a little under outdoors',run('mau').P,-.008,.002);
+ const st=[];let was='',t0=0;const v={...D.mau},q=U.init(v);for(let t=0;t<200;t+=.25){U.step(q,{},v,.25);if(q.st!==was){st.push([was,t-t0]);was=q.st;t0=t}}const T=Object.fromEntries(st);ok('order of the start',st.map(x=>x[0]).join(' ')===' off prove purge ign low',st.map(x=>x.join(':')).join());ok('air proved within 30 s',T.prove<30,T.prove);near('30 s of purge',T.purge,30,.6);ok('flame within 10 s',T.ign<10,T.ign);near('15 s of low fire',T.low,15,.6)}
+const off={st:'off',ts:0,fan:0,air:0,lit:0,gv:0,fire:0,Td:20,sd:20};
+[['aps',{},120,off,S=>S.lock==='No proof of air'&&S.bp>.6&&S.ex<.01],['belt',{},120,off,S=>S.lock==='No proof of air'&&S.air<5&&S.bp<.01],['belt',{},60,{},S=>/^Air lost/.test(S.lock)],['spark',{},180,off,S=>/^Ignition failed/.test(S.lock)&&S.sig===0&&!S.lit],['flame',{},180,off,S=>/^Ignition failed/.test(S.lock)&&!S.lit],
+ ['flame',{},30,{},S=>/^Flame signal lost/.test(S.lock)&&!S.lit],['spark',{},60,{},S=>S.st==='mod'&&!S.lock],['filter',{oat:25},1200,{},S=>S.bp<.3&&S.P<-.08&&Math.abs(S.Td-70)<1.5],['gas',{oat:5},900,{},S=>S.cmd>.99&&S.Td<50&&U.gas(S,S.F)<5],['modStuck',{oat:43},900,{},S=>S.cmd>.99&&S.fire<=U.LOW&&S.Td<50],
+ ['sens',{oat:20},1500,{},S=>Math.abs(S.sd-70)<1.5&&S.Td>80],['oatLock',{oat:50},300,{},S=>S.st==='idle'&&S.Td<52&&!S.lock],['oatLock',{oat:30},300,{},S=>S.st==='mod'],['exh',{oat:40},900,{},S=>S.P>.2&&!S.exh&&S.air>3900]]
+ .forEach(([f,V,s,S0,t])=>{const S=run('mau',V,[f],s,{...S0,...(S0===off?{Td:V.oat??20,sd:V.oat??20}:{})});ok(`makeup air ${f} (${s} s): its own signature`,t(S),JSON.stringify({st:S.st,lock:S.lock,Td:+S.Td.toFixed(1),sd:+S.sd.toFixed(1),cmd:+(S.cmd||0).toFixed(2),fire:S.fire,bp:+S.bp.toFixed(2),P:+S.P.toFixed(3),air:Math.round(S.air),sig:S.sig}))});
+{const [d]=swing('mau',{},['tune'],900,200,S=>S.sd),[e]=swing('mau',{},[],900,200,S=>S.sd);ok('makeup air tune: it swings, healthy it stands still',d>15&&e<.6,`${d} ${e}`);const z=run('mau',{oat:10},['modStuck'],700);ok('freezestat after 10 minutes under 40 F',z.fz===1&&z.air<100,`${z.fz} ${z.air}`);
+ /* time may start again at 0 (a new call): the air on its way to the sensor has to follow */
+ const S=run('mau'),v=S.V;S.q.forEach(r=>r[0]-=S.t);S.t=0;v.oat=0;S.hd.g=50;for(let i=0;i<400;i++)U.step(S,{},v,.25);near('sensor follows after the clock was set back',S.sd,S.Td,1)}
+
+/* ---- relief fan: the rules of the guideline, the balance, the offset ---- */
+{let t25=null,tOn=null,t10=null,tOff=null;const v={...D.rel,oa:100},S=R.init(v),V0={...D.rel};for(let t=0;t<3600;t++)R.step(S,{},V0,1);for(let t=0;t<2400;t++){R.step(S,{},v,1);if(S.L.out>25&&t25==null)t25=t;if(S.on&&tOn==null)tOn=t}near('fan starts 7 minutes after the output passed 25%',tOn-t25,420,2);
+ near('P only: one band above the setpoint is 100%',S.a,v.sp+v.pb*S.L.out/100,.001);near('in and out agree',S.qo-S.qt-S.qr,S.net,30);ok('a small offset stays',S.P>.06&&S.P<.1,S.P);
+ for(let t=0;t<2400;t++){R.step(S,{},V0,1);if(S.L.out<10&&t10==null)t10=t;if(!S.on&&tOff==null)tOff=t}near('and stops 5 minutes after it fell under 10%',tOff-t10,300,2);const I=run('rel',{oa:100,ti:4},[],7200);near('with reset it goes to the setpoint',I.a,.05,.004);near('minimum outdoor air: a little above outdoors',run('rel').P,.035,.004)}
+[['damper',{oa:100},S=>S.dm<.05&&S.n>.95&&S.qr<200&&S.P>.1],['belt',{oa:100},S=>S.dm>.95&&S.n>.95&&S.qr===0&&S.amp<3.5],['vfd',{oa:100},S=>S.n===0&&S.on&&S.P>.1],['vHand',{oa:20},S=>S.n>.95&&!S.on&&S.P<-.15],['ref',{oa:40},S=>S.a>.12&&S.P<-.1&&S.n>.95],['pick',{oa:75},S=>S.P-S.a>.07&&S.P>.12],['oaStuck',{oa:20},S=>S.qo>19500&&S.on],['toilet',{oa:20},S=>S.qt===0&&S.P>.045&&S.P<.07]]
+ .forEach(([f,V,t])=>{const S=run('rel',V,[f],5400);ok(`relief fan ${f}: its own signature`,t(S),JSON.stringify([S.P,S.a,S.n,S.dm,S.qo,S.qr,S.qt,S.amp,S.on].map(q=>+(+q).toFixed(3))))});
+for(const oa of [60,75,90]){const [d]=swing('rel',{oa},['tune'],5400,1200,S=>S.P),[e]=swing('rel',{oa},[],5400,1200,S=>S.P);ok(`relief fan tune at ${oa}%: the doors breathe, healthy they stand still`,d>.08&&e<.01,`${d} ${e}`)}
+if(process.argv[2]==='model'){console.log(fails.length?'FAIL\n'+fails.join('\n'):'testloops: the models are right');process.exit(fails.length?1:0)}
+
+/* ================================================================ the page ================================================================ */
+(async()=>{const b=await chromium.launch(),errs=[],url='file://'+process.cwd()+'/fullctl.html',IDS=['hw','mau','rel'];
+const open=async(h='',o={})=>{const p=await (await b.newContext({viewport:{width:1280,height:900},...o})).newPage();p.on('pageerror',e=>errs.push(String(e.stack).split('\n').slice(0,4).join(' ')));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|net::/.test(m.text()))errs.push(m.text())});await p.goto(url+h);await p.waitForTimeout(200);
+ await p.evaluate(()=>{const d=document.getElementById('discOk');if(d)d.click();window.set=id=>{document.getElementById('simLoops').click();document.querySelector(`#hxNav [data-sim="${id}"]`).click();window.X=__rt.cur()};
+  window.go=(V={},F=[],secs=0)=>{X.sliders.forEach(q=>X.V[q.k]=q.v);Object.assign(X.V,V);__rt.reset(X);F.forEach(f=>{X.F[f]=true;X.onFault(f,true)});if(secs)__rt.step(Math.round(secs/2),2);return X.S};
+  window.sig=()=>JSON.stringify([X.logs.length,X.S.gp,X.S.tp,X.S.ap,X.S.vp,X.S.mp,X.S.hd,X.S.on,X.S.lock,X.did,X.call&&X.call.did])});return p};
+const p=await open();
+for(const [h,id] of [['hw','hw'],['hotwater','hw'],['makeup','mau'],['mau','mau'],['relief','rel'],['rel','rel'],['loops','hw']]){const q=await open(['hw','mau','rel'].includes(h)?'':'#'+h);if(['hw','mau','rel'].includes(h))await q.evaluate(h=>set(h),h);const r=await q.evaluate(()=>[__rt.cur().id,document.querySelectorAll('#hxNav [aria-pressed="true"]').length,document.getElementById('simLoops').getAttribute('aria-pressed'),document.getElementById('svg').getAttribute('viewBox')]);ok('link #'+h,r[0]===id&&r[1]===1&&r[2]==='true',r.join());await q.context().close()}
+/* cards: words, sources that exist, a fault on every card that belongs to it; ids: own prefix, none twice; nothing on the drawing without a card; the whole drawing is on the screen */
+const ids=await p.evaluate(IDS=>{const o=[];for(const id of IDS){set(id);const s=document.getElementById('svg'),D=s.id==='svg'?s:s.querySelector('svg'),x=[...s.querySelectorAll('[id]')].map(e=>e.id),c={};x.forEach(i=>c[i]=(c[i]||0)+1);const two=Object.keys(c).filter(i=>c[i]>1);if(two.length)o.push(id+' twice: '+two);
+ const no=Object.keys(X.look()).filter(k=>!c[X.p+k]&&!/^(gN|gv|b_|vmD|on_)/.test(k));if(no.length)o.push(id+' look without an element: '+no);
+ for(const [k,d] of Object.entries(X.parts))if(!d.n||!d.s||!d.w)o.push(id+' '+k+' lacks words');for(const [f] of X.faults)if(!Object.values(X.parts).some(d=>(d.faults||[]).includes(f)&&d.f))o.push(`${id} ${f}: no card tells about it`);
+ document.querySelectorAll('#svg [data-p]').forEach(e=>{if(!X.parts[e.dataset.p]&&e.dataset.p!=='view'&&!e.dataset.p.startsWith('_'))o.push(id+' no card for '+e.dataset.p)});const vb=(s.getAttribute('viewBox')||'').split(' ');if(+vb[3]!==X.H)o.push(id+' height '+vb)}
+ return [...new Set(o)]},IDS);ok('ids and cards',!ids.length,ids.join('; '));
+/* odd settings with every fault: numbers stay numbers in the readings, the sheet, the checks and the drawing, and the state stays finite */
+const bad=await p.evaluate(IDS=>{const o=[];for(const id of IDS){set(id);for(const f of [null,...X.faults.map(x=>x[0])])for(const n of [0,1,2,3]){const V={};X.sliders.forEach((q,i)=>V[q.k]=n===0?q.min:n===1?q.max:(i+n)%2?q.min:q.max);
+ try{const S=go(V,f?[f]:[],900);X.spots.forEach(s=>X.go(s[0]));__rt.step(20,.5);X.draw(.1);const t=X.reads(S).join('|')+X.status(S)+document.getElementById('svg').innerHTML+X.sheetRows(i=>{const v=X.val(i);return v==null?null:{v,old:0}})+X.checks.map(c=>c[2](S,X.F,X.V)).join('|')+X.startMsg();const m=t.match(/.{50}(NaN|undefined|Infinity|\[object).{20}/);if(m)o.push(`${id} ${f} ${n}: ${m[0]}`);
+  for(const [k,v] of Object.entries(S))if(typeof v==='number'&&!isFinite(v))o.push(`${id} ${f} ${n}: ${k} = ${v}`)}catch(e){o.push(`${id} ${f} ${n}: ${e.message}`)}}}return o},IDS);ok('odd settings',!bad.length,bad.slice(0,8).join('\n   '));
+/* a healthy plant has nothing to say about a fault: the checks and the trend are quiet at every weather */
+const calm=await p.evaluate(IDS=>{const o=[],word=/OL|loose|broken|stuck|jammed|wasp|nest|dark\.|crust|seized|comes off|lies in|falls down|A saw|wild saw|by itself|HAND/;for(const [id,k,vs] of [['hw','oat',[-10,10,30,50]],['mau','oat',[0,20,45]],['rel','oa',[20,40,70,100]]]){set(id);for(const v of vs){const S=go({[k]:v},[],3600);X.checks.filter(c=>c[3]!==2).forEach(c=>{let r=c[2](S,X.F,X.V);if(Array.isArray(r))r=r[0];if(word.test(r))o.push(`${id} ${v} ${c[0]}: ${r}`)})}}return o},IDS);ok('healthy checks',!calm.length,calm.join('\n   '));
+/* scenarios end where their name says */
+for(const [id,i,secs,t] of [['hw',0,3600,'S.Ts>170'],['hw',1,3600,'S.n>.98'],['hw',2,40000,'S.T[2]<67'],['hw',3,3600,'S.Ts>180&&S.n>.98'],['mau',0,60,'!!S.lock'],['mau',1,900,'S.Td<40||S.fz'],['mau',2,600,'S.P>.2'],['mau',3,120,'!!S.lock'],['rel',0,1800,'S.on===1'],['rel',1,1800,'S.P>.1'],['rel',2,1800,'S.P<-.1'],['rel',3,1800,'S.P<-.2']]){const r=await p.evaluate(([id,i,secs,t])=>{set(id);const s=X.scenarios[i],S=go(s.v,s.f,secs);return eval(t)||s.l+' '+JSON.stringify([S.Ts,S.T,S.n,S.Td,S.P,S.lock,S.on])},[id,i,secs,t]);ok(`scenario ${id} ${i}`,r===true,r)}
+
+/* press every part the way a finger does, while the plant runs: a card opens or something happens */
+let presses=0;const press=async(id,call)=>{await p.evaluate(([id,call])=>{if(window.X&&X.call)__rt.svc.quit(X);set(id);go();if(call)__rt.svc.start(X,call);scrollTo(0,0)},[id,call]);await p.waitForTimeout(200);
+ const spots=await p.evaluate(()=>{const o={};document.querySelectorAll('#svg .part[data-p]').forEach(g=>{const k=g.dataset.p+(g.dataset.go?':'+g.dataset.go:'');if(o[k]||g.dataset.p.startsWith('_')||g.closest('[display="none"]'))return;const r=g.getBoundingClientRect();if(!r.width||getComputedStyle(g).pointerEvents==='none')return;for(const u of [.5,.3,.7,.15,.85,.05,.95])for(const w of [.5,.3,.7,.15,.85,.05,.95]){const x=r.left+r.width*u,y=r.top+r.height*w,e=document.elementFromPoint(x,y),q=e&&e.closest('.part');if(q&&q.dataset.p===g.dataset.p&&(q.dataset.go||'')===(g.dataset.go||'')&&y<innerHeight-4){o[k]=[x,y,g.dataset.go||''];return}}o[k]=0});return o});
+ const n=Object.values(spots).filter(Boolean).length;ok(`parts to press in ${id} ${call||''}`,n>=(call?12:18),n);const gone=Object.keys(spots).filter(k=>!spots[k]);if(gone.length&&!call)fails.push(`${id}: covered by others: ${gone.join(', ')}`);
+ for(const [k,q] of Object.entries(spots)){if(!q)continue;const there=await p.evaluate(q=>{document.getElementById('sheet').hidden=true;if(X.S.lock&&!X.call)go();window.__b=sig();const e=document.elementFromPoint(q[0],q[1]);const g=e&&e.closest('.part');return !!g},q);if(!there)continue;await p.mouse.move(q[0],q[1]);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up();presses++;await p.waitForTimeout(q[2]?110:30);
+  const r=await p.evaluate(()=>[!document.getElementById('sheet').hidden,window.__b!==sig()]);ok(`press ${id} ${call||''} ${k}`,r[0]||q[2]&&r[1],r.join())}};
+if(process.argv[2]!=='quick'){for(const id of IDS)await press(id);for(const [id,f] of [['hw','z3'],['mau','spark'],['rel','oaStuck']])await press(id,f)}
+/* the OPEN buttons of a call show what is inside and count as the check */
+for(const [id,f,l] of [['hw','strain',['bo','bd','co']],['mau','spark',['fi','sp','bl','ex']],['rel','belt',['rf','od','tf']]]){for(const k of l){await p.evaluate(([id,f])=>{if(X.call)__rt.svc.quit(X);set(id);__rt.svc.start(X,f);scrollTo(0,0)},[id,f]);await p.waitForTimeout(120);const e=await p.$(`#svg [data-go="chk:${k}"]`),q=e&&await e.boundingBox();if(!q){fails.push(`${id}: no OPEN button for ${k}`);continue}
+ await p.mouse.move(q.x+q.width/2,q.y+q.height/2);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up();await p.waitForTimeout(150);const r=await p.evaluate(k=>[!!X.call.did[k],getComputedStyle(document.querySelector(`#svg [data-go="chk:${k}"]`).parentNode).display],k);ok(`${id}: OPEN ${k}`,r[0]&&r[1]==='none',r.join())}await p.evaluate(()=>__rt.svc.quit(X))}
+/* HAND and AUTO on the drawing: the output stays where you put it, and AUTO goes on from there without a jump */
+for(const [id,q,o] of [['hw','v','X.S.L1.out'],['hw','p','X.S.L2.out'],['mau','g','X.S.L.out'],['rel','r','X.S.L.out']]){const r=await p.evaluate(([id,q,o])=>{set(id);go(id==='rel'?{oa:100}:{},[],id==='rel'?2400:0);const get=()=>eval(o);X.go('hand:'+q);X.go(`man:${q}:+`);X.go(`man:${q}:+`);const h=X.S.hd[q];__rt.step(20,.5);const a=get();X.go('hand:'+q);__rt.step(1,.25);const c=get();return [h,a,c,X.S.hd[q]]},[id,q,o]);/* the relief fan has no reset, so nothing remembers where the hand was */ok(`HAND ${id} ${q}`,Math.abs(r[0]-r[1])<.01&&(id==='rel'?Math.abs(r[2]-r[1])>6:Math.abs(r[2]-r[1])<6)&&r[3]==null,r.map(x=>x&&x.toFixed?x.toFixed(2):x).join())}
+/* the flame goes out and RESET brings it back, on the drawing */
+{const r=await p.evaluate(()=>{set('mau');go();X.F.flame=true;__rt.step(20,.5);const a=X.S.lock;X.F.flame=false;X.go('reset');const c=X.S.lock;__rt.step(200,.5);return [a,c,X.S.st]});ok('RESET',/Flame signal lost/.test(r[0])&&!r[1]&&r[2]==='mod',r.join())}
+/* a speed for every plant, and it comes back */
+{const r=await p.evaluate(()=>{const v=()=>document.getElementById('speed').value;set('hw');__rt.svc.start(X,'z3');const k=v();__rt.svc.quit(X);go();const a=v();set('mau');go();const c=v();const e=document.getElementById('speed');e.value='1';e.dispatchEvent(new Event('change',{bubbles:true}));set('rel');go();const d=v();set('mau');return [k,a,c,d,v()]});ok('speeds: slower in a call, and back after it',r.join()==='10,60,10,60,1',r.join())}
+await p.context().close();
+
+/* ---- a phone: no sideways page, and a fingertip 11 px beside each tool dot still finds it ---- */
+const m=await open('',{viewport:{width:390,height:844},hasTouch:true,isMobile:true});let taps=0;
+for(const id of IDS){await m.evaluate(id=>{set(id);go()},id);await m.waitForTimeout(250);ok(`no phone overflow ${id}`,await m.evaluate(()=>document.documentElement.scrollWidth<=392));
+ for(const k of await m.evaluate(()=>[...new Set([...document.querySelectorAll('#svg [data-go] > circle.hl')].map(c=>c.parentNode.dataset.go))].filter(k=>/^(th|pt|vm|am|ma):/.test(k)))){
+ const q=await m.evaluate(k=>{document.getElementById('sheet').hidden=true;const c=document.querySelector(`#svg [data-go="${k}"] > circle.hl`);c.scrollIntoView({block:'center',inline:'center',behavior:'instant'});const r=c.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]},k);await m.touchscreen.tap(Math.min(385,q[0]+(q[0]>370?-11:11)),q[1]);await m.waitForTimeout(80);taps++;
+ ok(`tap beside ${id} ${k}`,await m.evaluate(k=>{const [a,b]=k.split(':');return X.S[{th:'tp',pt:'gp',vm:'vp',am:'ap',ma:'mp'}[a]]===b},k),await m.evaluate(()=>JSON.stringify([X.S.tp,X.S.gp,X.S.vp,X.S.ap,X.S.mp])))}
+ const w=await m.evaluate(()=>{X.spots.forEach(s=>X.go(s[0]));__rt.step(10,.5);[...document.querySelectorAll('[data-tab]')].find(x=>x.dataset.tab==='sheet').click();return new Promise(r=>setTimeout(()=>r([...document.querySelectorAll('table')].filter(t=>t.offsetParent).map(t=>t.scrollWidth-t.parentElement.clientWidth)),300))});ok(`sheet of ${id} fits on a phone`,w.length&&w.every(x=>x<=2),w.join())}
+await b.close();ok('page errors',!errs.length,errs.slice(0,4).join(' | '));console.log(fails.length?'FAIL\n'+fails.join('\n'):`testloops: all checks passed (${presses} presses, ${taps} taps)`);process.exit(fails.length?1:0)})();

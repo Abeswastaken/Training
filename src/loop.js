@@ -30,16 +30,16 @@ const LPX={view:"p",txvOnly:[],hidden:[],svcS:{},vsw:{},sheet:HXS,sheetName:"Loo
  zero(S){const t=S.t;S.t=0;S.tr.forEach(r=>r[0]-=t);S.trT=(S.trT||0)-t;if(Array.isArray((S.q||[])[0]))S.q.forEach(r=>r[0]-=t)/* the air on its way to the sensor */},
  /* dt seconds in small steps, with a point on the trend now and then */
  run(S,F,V,dt,h,lg){const M=LPM[this.id];for(let r=dt;r>1e-9;){const q=Math.min(h,r);r-=q;M.step(S,F,V,q,lg);if(S.t>=(S.trT??-1)){S.tr.push(this.pt(S,V));S.trT=S.t+this.every;if(S.tr.length>420)S.tr.splice(0,60)}this.after&&this.after(S,q)}},
- init(){const o=hxMain(this)&&this.S||{},V=this.V,S=LPM[this.id].init(V);S.tr=[];S.trT=-1;this.run(S,{},V,this.warm,this.big);this.zero(S);return Object.assign(S,{labels:o.labels,rd:{},_a:o._a})},
+ init(){const o=hxMain(this)&&this.S||{},V=this.V,S=LPM[this.id].init(V);S.tr=[];S.trT=-1;this.run(S,{},V,this.warm,this.big);this.zero(S);if(this.spC&&hxMain(this)&&this===cur&&(!this.call||this.call.done)){/* the call is over: back to the speed from before */if(speed===10)setSpeed(this.spC);this.spC=0}return Object.assign(S,{labels:o.labels,rd:{},_a:o._a})},
  /* a service call: S.pre seconds have gone by before you arrive, and from here on time runs slower */
- onFault(k,on){const S=this.S;if(!on||!S.pre)return;const t=S.pre;S.pre=0;this.run(S,this.F,this.V,t,this.big);this.zero(S);if(hxMain(this)&&this===cur)setSpeed(10)},
+ onFault(k,on){const S=this.S;if(!on||!S.pre)return;const t=S.pre;S.pre=0;this.run(S,this.F,this.V,t,this.big);this.zero(S);if(hxMain(this)&&this===cur&&speed!==10){this.spC=speed;setSpeed(10)}},
  step(dt){const S=this.S,main=hxMain(this);this.run(S,this.F,this.V,dt,dt>=2?this.big:this.fine,main?(t,c)=>log(this,t,c):0);if(main)HXT.read(this)},
  mkey:S=>JSON.stringify(S.hd)+(S.night||0)+(S.door||0)+(S.on??1),
  /* AUTO or HAND: the learner takes the output of a loop */
  hand(q,z){const S=this.S,L=this.loops[q],now=()=>Math.round((S[L.s].out||0)/5)*5;S.hT=S.hT||{};
   if(L.can){const no=L.can(S);if(no){log(this,no,"w");return}}
   if(z){if(S.hd[q]==null){S.hd[q]=now();S.hT[q]=0;S.h0=Object.assign({},S.h0,{[q]:this.mark(S,q)})}S.hd[q]=HXM.cl(S.hd[q]+(z==="+"?10:-10),0,100);S.hT[q]=0;log(this,`${L.n} by hand: ${S.hd[q]}%.`)}
-  else if(S.hd[q]!=null){S.hd[q]=null;log(this,`${L.n} is back on AUTO: the loop goes on from where you left it.`)}
+  else if(S.hd[q]!=null){S.hd[q]=null;log(this,this.V[L.ti]>0?`${L.n} is back on AUTO: the loop goes on from where you left it.`:`${L.n} is back on AUTO. Without a reset the loop has no memory: it goes straight to what the reading asks for.`)}
   else{S.hd[q]=now();S.hT[q]=0;S.h0=Object.assign({},S.h0,{[q]:this.mark(S,q)});log(this,`${L.n} is in HAND at ${S.hd[q]}%. The loop can't move it any more.`,"w")}syncSwitches()},
  after(S,h){if(S.hT)for(const q in S.hT)if(S.hd[q]!=null)S.hT[q]+=h},
  /* how far a reading has swung over the last s seconds. c: its column on the trend */
@@ -60,8 +60,9 @@ const lpSim=o=>Object.defineProperties(Object.defineProperties({},Object.getOwnP
 const HWL=lpSim({id:"hw",speed:60,p:"lh_",name:"Hot water loop",warm:7200,big:1,fine:.5,every:10,get parts(){return LPPARTS.hw},allParts:null,
  legend:[[CTA.grad,"Water, 45 to 180\u00b0F"],[LPA.lc[0],"Loop 1: water temperature"],[LPA.lc[1],"Loop 2: pressure"],["#ffd34d","Gauge"],["#ff9d4d","Thermometer"],["#ff8a5c","Amp clamp"]],
  tip:"Tap a part to read about it, a colored dot to put a tool there, AUTO on the controller to take an output over yourself.",
- lamps:[["pump","Pump runs","g"],["fire","Boiler fires","a"],["low","A floor is under 67\u00b0F","r"],["high","A floor is over 75\u00b0F","r"],["hand","Something is in HAND","a"]],
- loops:{v:{s:"L1",n:"The mixing valve"},p:{s:"L2",n:"The pump speed"}},mark:(S,q)=>q==="v"?{x:S.hd.v,T:S.Ts,v:S.v}:{x:S.hd.p},
+ /* the lamps show what the panel knows: what is told to run. If it does is for the learner to find out */
+ lamps:[["pump","Pump motor runs","g"],["fire","Boiler told to fire","a"],["low","A floor is under 67\u00b0F","r"],["high","A floor is over 75\u00b0F","r"],["hand","Something is in HAND","a"]],
+ loops:{v:{s:"L1",ti:"ti1",n:"The mixing valve"},p:{s:"L2",ti:"ti2",n:"The pump speed"}},mark:(S,q)=>q==="v"?{x:S.hd.v,T:S.Ts,v:S.v}:{x:S.hd.p},
  sliders:[
   {k:"oat",l:"Outdoor temperature",u:"\u00b0F",min:-10,max:70,step:5,v:30,n:[-10,70]},
   {k:"gain",l:"People, lights and sun",u:"%",min:0,max:100,step:10,v:20,n:[0,100],note:"100% is 70,000 Btu/h on each floor."},
@@ -89,7 +90,7 @@ const HWL=lpSim({id:"hw",speed:60,p:"lh_",name:"Hot water loop",warm:7200,big:1,
   if(S.Q<.5)return `No water moves. ${rooms}.`;if(a<sp-3)return `${b-a>4?"One floor is":"All floors are"} too cold. ${rooms}. Supply water ${ct0(S.Ts)}\u00b0F, pump ${ct0(60*S.n)} Hz.`;if(b>sp+5)return `The floors are too warm. ${rooms}. Supply water ${ct0(S.Ts)}\u00b0F, pump ${ct0(60*S.n)} Hz.`;
   if(Math.abs(S.oS-V.oat)>8)return `The controller believes it is ${ct0(S.oS)}\u00b0F outside. It is ${ct0(V.oat)}. So it makes ${ct0(S.Ts)}\u00b0F water. ${rooms}.`;if(Math.abs(S.Ts-S.L1.sp)>10)return `The schedule asks for ${ct0(S.L1.sp)}\u00b0F water, and ${ct0(S.Ts)}\u00b0F water goes up to the floors. ${rooms}.`;
   return `It is ${ct0(V.oat)}\u00b0F outside, so the schedule asks for ${ct0(S.L1.sp)}\u00b0F water. The floors take ${ct0(S.Q)} gpm, and ${ct0(60*S.n)} Hz are enough for that. ${rooms}.`},
- lampOn(S){return {pump:S.n>.02,fire:S.fire>.02,low:Math.min(...S.T)<(S.night?57:67),high:Math.max(...S.T)>75,hand:!this.mystery&&(S.hd.v!=null||S.hd.p!=null||this.F.vfdHand)}},
+ lampOn(S){return {pump:S.n>.02,fire:S.fire>.02||S.Tb<this.V.tb-3,low:Math.min(...S.T)<(S.night?57:67),high:Math.max(...S.T)>75,hand:S.hd.v!=null||S.hd.p!=null||!this.mystery&&!!this.F.vfdHand}},
  cmp:{t:9000,keep:["night"]},
  tests:[["ts",(g,S)=>{const t=g("th:ts");return t==null?"":`pipe ${ct1(t)}\u00b0F, screen ${ct1(S.s1)}\u00b0F`}],["ot",(g,S)=>{const t=g("th:oa");return t==null?"":`thermometer ${ct1(t)}\u00b0F, screen ${ct1(S.oS)}\u00b0F`}],["bt",g=>{const t=g("th:tb");return t==null?"":`${ct0(t)}\u00b0F`}],
   ["mx",(g,S)=>{const b=g("th:tb"),s=g("th:ts"),r=g("th:tr");if(b==null||s==null||r==null)return "";if(b-r<12)return "";return `${ct0(HXM.cl((s-r)/(b-r),0,1)*100)}% of the water comes from the boiler, the controller asks for ${ct0(S.L1.out)}%`}],
@@ -118,8 +119,8 @@ const HWL=lpSim({id:"hw",speed:60,p:"lh_",name:"Hot water loop",warm:7200,big:1,
 const MAU=lpSim({id:"mau",speed:10,p:"lm_",name:"Makeup air unit",warm:1500,big:.5,fine:.25,every:5,get parts(){return LPPARTS.mau},allParts:null,
  legend:[["#4a63d0","Cold air"],["#8b9a9b","Air at 70\u00b0F"],["#ee6f24","Hot air"],["#e6c14a","Gas"],[LPA.lc[0],"The loop: sensor, controller, gas valve"],["#ff9d4d","Thermometer"],["#7db7ff","Manometer"],["#ff6f8e","Multimeter"]],
  tip:"Tap a part to read about it, a colored dot to put a tool there. Switch the unit off and on to watch the burner start.",
- lamps:[["fan","Air proved","g"],["flame","Flame proved","g"],["heat","Gas valve above low fire","a"],["exh","Exhaust fan runs","g"],["lock","Locked out","r"],["hand","Gas valve in HAND","a"]],
- loops:{g:{s:"L",n:"The gas valve",can:S=>S.st==="mod"||S.hd.g!=null?"":"The gas valve belongs to the flame safeguard until low fire is over. Then you can take it."}},mark:(S,q)=>({x:S.hd.g,T:S.Td}),
+ lamps:[["fan","Air proved","g"],["flame","Flame proved","g"],["heat","More than low fire asked for","a"],["exh","Exhaust fan told to run","g"],["lock","Locked out","r"],["hand","Gas valve in HAND","a"]],
+ loops:{g:{s:"L",ti:"ti",n:"The gas valve",can:S=>S.st==="mod"||S.hd.g!=null?"":"The gas valve belongs to the flame safeguard until low fire is over. Then you can take it."}},mark:(S,q)=>({x:S.hd.g,T:S.Td}),
  sliders:[
   {k:"oat",l:"Outdoor temperature",u:"\u00b0F",min:-10,max:90,step:5,v:20,n:[-10,90]},
   {k:"sp",l:"Discharge air setpoint",u:"\u00b0F",min:50,max:90,step:1,v:70,n:[60,80]},
@@ -147,7 +148,7 @@ const MAU=lpSim({id:"mau",speed:10,p:"lm_",name:"Makeup air unit",warm:1500,big:
   if(S.lock)return `Locked out: ${S.lock.replace(/, reset it by hand/,"").toLowerCase()}. ${S.air>800?`The fan blows ${ct0(S.Td)}\u00b0F air into the kitchen.`:"No air comes."}${S.exh?"":" The hood's fan is off."}`;if(S.fz)return "The freezestat has stopped the unit.";if(!S.on)return "Switched off.";
   if(S.st!=="mod")return `${N[S.st]}${S.st==="purge"?`: ${Math.ceil(30-S.ts)} s to go`:S.st==="low"?`: ${Math.ceil(15-S.ts)} s to go`:""}. Discharge air ${ct0(S.Td)}\u00b0F.`;
   const e=S.sd-V.sp;return `The burner runs at ${ctP(S.fire)} and warms the air from ${ct0(V.oat)} to ${ct0(S.Td)}\u00b0F.${Math.abs(e)>6?` The controller ${e<0?"wants more and can't get it":"still sees too much heat"}.`:""}${S.P<-.05?" The kitchen pulls air in through every gap.":S.P>.12?" The kitchen pushes air out through the doors.":""}`},
- lampOn(S){const lk=!!(S.lock||S.fz);return {fan:!!S.proof,flame:S.sig>1,heat:!!(S.lit&&S.gv>.08),exh:!!S.exh,lock:lk,hand:S.hd.g!=null}},
+ lampOn(S){const lk=!!(S.lock||S.fz);return {fan:!!S.proof,flame:S.sig>1,heat:!!(S.lit&&S.cmd>.08),exh:!!S.exh,lock:lk,hand:S.hd.g!=null}},
  cmp:{t:600,keep:["on"]},
  tests:[["da",(g,S)=>{const t=g("th:da");return t==null?"":`thermometer ${ct0(t)}\u00b0F, screen ${ct0(S.sd)}\u00b0F`}],["bp",(g,S)=>{const x=g("ma:bp");return x==null||S.fan<.95?"":`${lp2(x)} in. with the fan switched on`}],["gi",(g,S)=>{const x=g("ma:gi");return x==null?"":`${ct1(x)} in.${S.lit?" while it burns":", valves shut"}`}],["gm",(g,S)=>{const x=g("ma:gm");return x==null||S.st!=="mod"?"":`${ct1(x)} in. while the controller asks for ${ctP(S.cmd)}`}],
   ["fl",(g,S)=>S.vp==="fl"&&S.lit&&S.ts>1.5?`${ct1(S.sig)} V while it burns`:""],["kp",(g,S)=>{const x=g("ma:kp");return x==null?"":`${lp3(x)} in.${S.exh?" with the hood on":", and the hood doesn't pull"}`}],["dt",(g,S)=>{const a=g("th:oa"),b=g("th:da");return a==null||b==null?"":`${ct0(b-a)}\u00b0F warmer than outside`}],
@@ -174,8 +175,8 @@ const MAU=lpSim({id:"mau",speed:10,p:"lm_",name:"Makeup air unit",warm:1500,big:
 const REL=lpSim({id:"rel",speed:60,p:"lr_",name:"Relief fan",warm:3600,big:1,fine:.5,every:10,get parts(){return LPPARTS.rel},allParts:null,
  legend:[["#3b8fe6","Outdoor air"],["#8b9a9b","Air of the building"],[LPA.lc[1],"The loop: sensor, controller, drive"],["#7db7ff","Micromanometer"],["#ff8a5c","Amp clamp"]],
  tip:"Tap a part to read about it, a colored dot to put a tool there. Then let more outdoor air in and wait: the fan has its rules.",
- lamps:[["damp","Relief damper open","g"],["fan","Relief fan runs","g"],["hi","Over 0.12 in.: doors stand open","r"],["lo","Under 0: outdoor air leaks in","r"],["hand","Relief fan in HAND","a"]],
- loops:{r:{s:"L",n:"The relief fan"}},mark:(S,q)=>({x:S.hd.r,P:S.P}),
+ lamps:[["damp","Relief damper told to open","g"],["fan","Relief fan told to run","g"],["hi","Over 0.12 in.: doors stand open","r"],["lo","Under 0: outdoor air leaks in","r"],["hand","Relief fan in HAND","a"]],
+ loops:{r:{s:"L",ti:"ti",n:"The relief fan"}},mark:(S,q)=>({x:S.hd.r,P:S.P}),
  sliders:[
   {k:"oa",l:"Outdoor air the air handler asks for",u:"%",min:10,max:100,step:5,v:20,n:[10,100],note:"20% is for the people. On a cool day it goes up to 100% and cools for free."},
   {k:"sp",l:"Pressure setpoint",u:" in.",min:.01,max:.1,step:.01,v:.05,n:[.03,.07]},
@@ -196,7 +197,7 @@ const REL=lpSim({id:"rel",speed:60,p:"lr_",name:"Relief fan",warm:3600,big:1,fin
  status(S){const V=this.V,F=this.F,P=lp3(S.P);if(this.mystery)return `The air handler asks for ${ct0(V.oa)}% outdoor air. The entrance doors ${this.doors(S)}.`;
   const how=S.blow?"The doors stand open by themselves":S.P<-.06?"Doors are hard to pull open, and air leaks in at every gap":S.P<0?"A little air leaks in":S.P>.1?"Doors hardly close":"A little air leaks out, as it should";
   return `${P} in. ${how}. ${S.n>.02?F.belt?`The motor of the relief fan turns at ${ct0(60*S.n)} Hz, and the wheel stands still.`:`The relief fan runs at ${ct0(60*S.n)} Hz${S.dm<.05?" against a shut damper":""}.`:F.vfd&&S.on?"The relief fan should run, but its drive is on a fault.":S.tH>0?`The output has been above 25% for ${Math.floor(S.tH/60)} min ${Math.floor(S.tH%60)} s; the fan starts after 7 minutes.`:S.dm>.5?"The relief damper is open, the fan rests.":"The relief fan rests."}`},
- lampOn(S){return {damp:S.dm>.05,fan:S.n>.02,hi:S.P>.12||!!S.blow,lo:S.P<-.005,hand:S.hd.r!=null||!this.mystery&&!!this.F.vHand}},
+ lampOn(S){return {damp:S.dc>0,fan:!!S.on,hi:S.P>.12||!!S.blow,lo:S.P<-.005,hand:S.hd.r!=null||!this.mystery&&!!this.F.vHand}},
  cmp:{t:5400,keep:["door"]},
  tests:[["dr",(g,S)=>{const x=g("ma:dr");return x==null?"":`your meter ${lp3(x)}, screen ${lp3(S.a)} in.`}],["tx",(g,S)=>{const x=g("ma:tx"),d=g("ma:dr");return x==null?"":`${lp3(x)} in. arrive there${d==null?"":`, ${lp3(d)} at the door`}`}],["am",(g,S)=>{const x=g("am:r");return x==null||S.n<.05?"":`${ct1(x)} A at ${ct0(60*S.n)} Hz`}],
   ["hr",(g,S)=>{if(S.hd.r==null||S.hT.r<420)return "";const w=REL.swing(S,4,240);return w<.02?`it stands still at ${lp3(S.a)} in.`:`it still moves by ${lp3(w)} in.`}]],
