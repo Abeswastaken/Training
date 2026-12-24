@@ -5,5 +5,5 @@ L=[('ctl-pneu','Pneumatic basics: main air, thermostat, branch air','controls/pn
 L+=[('ctl-spring','Normally open, normally closed and spring ranges','controls/spring-ranges',CTP+['lesson/ctl_spring.js'])]
 L+=[('ctl-seq','Sequencing heating and cooling on one signal','controls/sequencing',CTP+['lesson/ctl_seq.js'])]
 L+=[('ctl-ddc','DDC points: AI, DI, AO and DO','controls/ddc-points',CTP+['lesson/ctl_ddc.js'])]
-L+=[('ctl-sig','Sensors and signals: thermistors, RTDs, volts and 4-20 mA','controls/sensors-and-signals',CK+['lesson/ctl_sig.js'])]
+L+=[('ctl-sig','Sensors and signals: thermistors, RTDs, volts and 4-20 mA','controls/sensors-and-signals',CTP+['lesson/sig_sim.js','lesson/sig_art.js','lesson/ctl_sig.js'])]
 L+=[('ctl-pid','PID control loops','controls/pid',['lesson/kit.js','lesson/pidm.js','lesson/ctl_pid_learn.js'])]
