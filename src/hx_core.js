@@ -30,6 +30,8 @@ M.prof2=o=>{if(o.p2)return o.p2;const {Ch,Cc,UA}=o,a=UA/2/Ch,b=UA/2/Cc,n=40,sub=
  for(let i=0;i<n;i++){for(let j=0;j<sub;j++){const k1=d(y),k2=d(y.map((v,q)=>v+dx/2*k1[q])),k3=d(y.map((v,q)=>v+dx/2*k2[q])),k4=d(y.map((v,q)=>v+dx*k3[q]));y=y.map((v,q)=>v+dx/6*(k1[q]+2*k2[q]+2*k3[q]+k4[q]))}p.push(y.slice())}
  /* the two passes meet at the far end: take out the rounding error so the lines close */
  const e=(p[n][1]-p[n][2])/2;p.forEach((q,i)=>{const w=(i/n)**3;q[1]-=e*w;q[2]+=e*w});return o.p2=p};
+/* correction for one shell pass and two tube passes, from the four temperatures */
+M.F2=(h1,h2,c1,c2)=>{const P=(c2-c1)/(h1-c1),R=(h1-h2)/(c2-c1);if(!(P>0&&P<1&&R>0))return 1;const s=Math.sqrt(R*R+1),L=Math.abs(R-1)<.005?s*P/(1-P):s/(R-1)*Math.log((1-P)/(1-P*R)),g=(2/P-1-R+s)/(2/P-1-R-s);return g>1&&isFinite(L)?cl(L/Math.log(g),.3,1):.5};
 M.lmtd=(a,b)=>a<=0||b<=0?0:Math.abs(a-b)<.005*a?(a+b)/2:(a-b)/Math.log(a/b);
 /* what the surface does at another flow: each water film gets thinner with speed. R = dirt, as a share of the clean resistance */
 M.ua=(d,qh,qc,R=0,m=.75)=>{if(qh<=0||qc<=0)return 0;const a=d.fh??.46,b=d.fc??.46,w=1-a-b;return d.UA/(a*Math.pow(d.qh/qh,m)+b*Math.pow(d.qc/qc,m)+w+R)};
@@ -126,11 +128,11 @@ const HXG={
   if(g.f!=null&&g.rd){const x=+X(g.f),ys=g.rd.p.map(Yn);s+=`<path d="M${f1(x)} ${B.y-2}V${B.y+B.h}" stroke="var(--ink)" stroke-width="1.200" stroke-dasharray="4 4" opacity=".8"/>`;
    g.rd.p.forEach((T,i)=>s+=`<circle cx="${f1(x)}" cy="${f1(ys[i])}" r="5" fill="${col[g.rd.c[i]]}" stroke="var(--paper)" stroke-width="2"/>`);
    /* what the marker reads stands beside the plot, where it covers nothing */
-   const H=g.rd.t.length*17+22,top=B.y+(B.h-H)/2;s+=`<rect x="${B.rx}" y="${f1(top)}" width="${788-B.rx-4}" height="${H}" rx="5" style="fill:none;stroke:var(--panel-edge)"/><text x="${B.rx+9}" y="${f1(top+15)}" style="font:600 12px var(--display),sans-serif;letter-spacing:.05em;text-transform:uppercase;fill:var(--muted)">${g.rd.h||"At the marker"}</text>`+g.rd.t.map((t,i)=>`<text x="${B.rx+9}" y="${f1(top+32+i*17)}" style="font:500 13px var(--mono),monospace;fill:var(--ink)">${t}</text>`).join("")}
+   const H=g.rd.t.length*17+22,top=B.y+(B.h-H)/2;s+=`<rect x="${B.rx}" y="${f1(top)}" width="${B.rw||788-B.rx-4}" height="${H}" rx="5" style="fill:none;stroke:var(--panel-edge)"/><text x="${B.rx+9}" y="${f1(top+15)}" style="font:600 12px var(--display),sans-serif;letter-spacing:.05em;text-transform:uppercase;fill:var(--muted)">${g.rd.h||"At the marker"}</text>`+g.rd.t.map((t,i)=>`<text x="${B.rx+9}" y="${f1(top+32+i*17)}" style="font:500 13px var(--mono),monospace;fill:var(--ink)">${t}</text>`).join("")}
   if(g.xl)s+=tx(B.x,B.y+B.h+19,g.xl[0],{a:"start",s:12.5,c:"--muted",k:0})+tx(B.x+B.w,B.y+B.h+19,g.xl[1],{a:"end",s:12.5,c:"--muted",k:0});if(g.note)s+=tx(B.x+B.w/2,B.y+B.h+19,g.note,{s:12.5,c:"--muted",k:0});return s},
  /* the usual two lines of a solved exchanger */
  /* during a service call the graph knows only what has been read. at: {hi:[place, side], ...}, tie: which two points belong to one pipe */
- known(sim,at,xl){const E=[],P={};Object.entries(at).forEach(([id,[f,c]])=>{const x=HXT.get(sim,"dl:"+id);if(x){E.push([f,x.v,c]);P[id]=[f,x.v]}});const L=[["hi","ho","h"],["co","ci","c"]].filter(([a,b])=>P[a]&&P[b]).map(([a,b,c])=>({c,p:[P[a],P[b]].sort((x,y)=>x[0]-y[0]),dash:"3 6"}));return {L,ends:E,pts:E.map(e=>[e[0],e[1]]),dec:1,xl,note:E.length?"Only what you have read":"Tap the thermometers: the graph shows what you have read"}},
+ known(sim,at,xl){const E=[],P={};Object.entries(at).forEach(([id,[f,c]])=>{const x=HXT.get(sim,"dl:"+id)||HXT.get(sim,"th:"+id);if(x){E.push([f,x.v,c]);P[id]=[f,x.v]}});const L=[["hi","ho","h"],["co","ci","c"]].filter(([a,b])=>P[a]&&P[b]).map(([a,b,c])=>({c,p:[P[a],P[b]].sort((x,y)=>x[0]-y[0]),dash:"3 6"}));return {L,ends:E,pts:E.map(e=>[e[0],e[1]]),dec:1,xl,note:E.length?"Only what you have read":"Tap the thermometers: the graph shows what you have read"}},
  lines(o,n=24){const c2=o.ty==="s2",P=[[],[],[]];for(let i=0;i<=n;i++){const f=i/n,q=HXM.at(o,f);P[0].push([f,q[0]]);P[1].push([f,q[1]]);if(c2)P[2].push([f,q[2]])}
   return c2?[{c:"h",p:P[0],d:1},{c:"c",p:P[1],d:1},{c:"c",p:P[2],d:-1}]:[{c:"h",p:P[0],d:1,fill:1},{c:"c",p:P[1],d:o.ty==="pf"?1:-1,fill:1}]}
 };
