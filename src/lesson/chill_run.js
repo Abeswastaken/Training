@@ -8,23 +8,24 @@ HR.add(CHILL,(p,L,v)=>CHA[CHV[v][1]](p,L),null,null,{H:424,GH:176,views:1});
 const CR={GB:{x:44,y:34,w:392,h:132,nar:1},
  SPD:[["Pause",0],["Real time",1],["10x",10],["60x",60]],
  W:[["p","Whole plant",null,"p"],["c","Chiller",null,"c"],["t","Tower",null,"t"]],
- N:{pl:["Tower, pump",[0,0,452,424],"p"],pr:["Air handler",[348,0,452,424],"p"],cl:["Both shells",[0,0,452,424],"c"],cr:["Motor, panel",[348,0,452,424],"c"],tl:["Tower",[52,0,452,424],"t"],tr:["Bleed, fan",[348,0,452,424],"t"]},
+ /* on one-column screens a drawing may be about as high as it is wide. More would only make it smaller. So the graph comes with a small piece of the picture */
+ N:{pl:["Tower, pump",[0,0,452,424],"p"],pr:["Air handler",[348,0,452,424],"p"],pg:["Temperatures",[180,262,452,162],"p",{graphN:true}],cl:["Both shells",[0,0,452,424],"c"],cr:["Motor, panel",[348,0,452,424],"c"],ce:["Evaporator",[0,130,452,152],"c",{graphN:true}],cc:["Condenser",[0,279,452,145],"c",{graphN:true}],tl:["Tower",[52,0,452,424],"t"],tr:["Bleed, fan",[348,0,452,424],"t"]},
  /* what a lesson shows of the plant: "pl cl cr" names the parts for one-column screens. Wide ones get the drawings they belong to */
- cams(l){const c=l.split(" ").map(k=>[k,CR.N[k][0],CR.N[k][1],CR.N[k][2]]),v=[...new Set(c.map(q=>q[3]))];return {cams:c,camsW:v.map(k=>CR.W.find(w=>w[0]===k))}},
+ cams(l){const c=l.split(" ").map(k=>[k,...CR.N[k]]),v=[...new Set(c.map(q=>q[3]))];return {cams:c,camsW:v.map(k=>CR.W.find(w=>w[0]===k))}},
  /* buttons for the plant. which: c chiller, e chilled water pump, t tower water pump, p purge */
  plant:(m,which="cet",title="Plant")=>HR.as(HR.of(m),()=>{const s=cur,S=m.S,l=s.switches.map((w,i)=>[w,i]).filter(([w])=>w.g==="Plant"&&w.act).filter((_,j)=>which.includes("cetp"[j]||"-")).filter(([w])=>!w.show||w.show(S));
   return [title,l.map(([w,i])=>["sw_"+i,w.l(S),{on:!!w.on(S)}]).concat(s.resets(S).map(([t],i)=>["rs_"+i,t]))]}),
  /* time that has to pass */
- wait:(l=[["w40","Wait 40 minutes",2400]])=>["Time",l.map(([k,t])=>[k,t])],
+ wait:(l=[["w40","Wait 40 minutes",2400]])=>["Skip ahead",l.map(([k,t])=>[k,t])],
  pass:(k,m,l=[["w40","Wait 40 minutes",2400]])=>{const w=l.find(q=>q[0]===k);if(!w)return false;HR.settle(m,w[2]);m.said=`${w[1].replace("Wait","You wait")}.`;return true},
  /* the plant after a weekend: everything off, water and refrigerant as warm as the machine room */
  off:{call:0,chw:0,cdw:0,seq:"off",on:0,stopT:-9e4,Tew:74,Tlw:74,Te:73,Tc:75,Tb:72,Tlc:72,Q:0,Qb:0,Qr:0,kW:0,vane:0,vcm:0,oilP:0,oilT:148,fan:.1,fn:0,Tr:83,lift:9},
  /* See it on the plant. o as for HR.see, and: look, the parts for one-column screens; plant, its buttons (false: none) */
  see:o=>HR.see(CR.cfg(o)),
- cfg:o=>({rig:"chill",speeds:CR.SPD,...CR.cams(o.look||"pl pr cl cr tl tr"),note:m=>HR.of(m).status(m.S),...o,look:o.follow,groups:m=>[...(o.plant===false?[]:[CR.plant(m,o.plant)]),...(o.groups?o.groups(m):[])]}),
+ cfg:o=>({rig:"chill",graphN:false,speeds:CR.SPD,...CR.cams(o.look||"pl pr cl cr tl tr"),note:m=>HR.of(m).status(m.S),...o,look:o.follow,groups:m=>[...(o.plant===false?[]:[CR.plant(m,o.plant)]),...(o.groups?o.groups(m):[])]}),
  task:o=>HR.task(CR.cfg(o)),
  /* a service call on the plant. wait:true adds the button that lets 40 minutes pass, for the air test */
- call:o=>HR.call({rig:"chill",graphN:true,speeds:CR.SPD,...CR.cams(o.look||"pl pr cl cr tl tr"),run:60,...o,plant:1,ctl:m=>[CR.plant(m,o.plant),...(o.wait?[CR.wait()]:[]),...(o.ctl?o.ctl(m):[])],act:(k,m)=>CR.pass(k,m)||o.act&&o.act(k,m)}),
+ call:o=>HR.call({rig:"chill",graphN:false,speeds:CR.SPD,...CR.cams(o.look||"pl pr cl cr tl tr"),run:60,...o,plant:1,ctl:m=>[CR.plant(m,o.plant),...(o.wait?[CR.wait()]:[]),...(o.ctl?o.ctl(m):[])],act:(k,m)=>CR.pass(k,m)||o.act&&o.act(k,m)}),
  /* a point on a line of points [[x,y,...], ...], f from 0 to 1, by length in x and y. All columns are carried along */
  on(P,f){const d=P.slice(1).map((q,i)=>Math.hypot(q[0]-P[i][0],q[1]-P[i][1])||1e-6),n=d.reduce((a,b)=>a+b,0);let s=HA.cl(f,0,1)*n,i=0;while(i<d.length-1&&s>d[i])s-=d[i++];const u=Math.min(1,s/d[i]);return P[i].map((v,k)=>typeof v==="number"?v+(P[i+1][k]-v)*u:u<.5?v:P[i+1][k])},
  /* text in a graph */
@@ -34,6 +35,19 @@ const CR={GB:{x:44,y:34,w:392,h:132,nar:1},
   for(let v=o.X[0];v<=o.X[1]+1e-6;v+=o.xt)if(!o.xn||X(v)<B.x+B.w-o.xn.length*7-14)s+=G(X(v),B.y+B.h+17,(o.xf||String)(v),{a:v===o.X[0]&&B.x<30?"start":"middle",m:1,s:12,c:"--muted",k:0});if(o.xn)s+=G(B.x+B.w,B.y+B.h+17,o.xn,{a:"end",s:12.5,c:"--muted",k:0});if(o.under)s+=o.under(X,Y);
   (o.L||[]).forEach(l=>{s+=`<path d="M${l.p.map(q=>X(q[0]).toFixed(1)+" "+Y(q[1]).toFixed(1)).join("L")}" fill="none" stroke="var(${l.c})" stroke-width="${l.w||2.6}" stroke-linejoin="round" stroke-linecap="round"${l.dash?` stroke-dasharray="${l.dash}"`:""}/>`});(o.L||[]).forEach(l=>{if(l.n)s+=G(X(l.n[0]),Y(l.n[1]),l.n[2],{a:l.n[3],w:600})});
   (o.pts||[]).forEach(([x,y,c,t,a="start",dy=-9])=>{s+=`<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="6" fill="var(${c})" stroke="var(--paper)" stroke-width="2.500"/>`+(t?G(X(x)+(a==="end"?-10:a==="middle"?0:10),Y(y)+dy,t,{a,w:600}):"")});return s+(o.add?o.add(X,Y):"")},
+ /* degrees that add up, one bar for each case. o: rows [[name, start, [[degrees, color], ...]], ...], key [[color, text], ...]. The numbers over a bar are the temperatures in between */
+ stack(B,n,o){const G=CR.gt,one=v=>Math.abs(v-Math.round(v))<.05?CR.f0(v):CR.f1(v),all=o.rows.flatMap(([,a,l])=>[a,l.reduce((s,q)=>s+q[0],a)]),lo=o.X?o.X[0]:10*Math.floor((Math.min(...all)-4)/10),hi=o.X?o.X[1]:Math.max(lo+30,10*Math.ceil((Math.max(...all)+(n?4:2))/10)),X0=B.x+(n?32:86),w=B.w-(n?50:140),X=t=>X0+(t-lo)/(hi-lo)*w,h=n?30:26,y0=B.y+(n?12:4),dy=n?56:49,y9=y0+dy*(o.rows.length>1?1:.5)+h+5;let s="";
+  for(let t=lo;t<=hi;t+=10)s+=`<path d="M${X(t).toFixed(1)} ${y0-4}V${y9}" stroke="var(--line)" opacity=".5"/>`+G(X(t),y9+15,t+"\u00b0",{a:"middle",m:1,s:12,c:"--muted",k:0});
+  o.rows.forEach(([name,a,l],i)=>{const y=y0+dy*i,m=y+h/2;let t=a;s+=G(X0-12,m+5,name,{a:"end",w:600,s:13.5})+`<path d="M${X0} ${m}H${(X(a)-3).toFixed(1)}" stroke="var(--muted)" stroke-width="1.500" stroke-dasharray="3 4"/>`+(q=>G(X(a)+(q?4:-5),y-4,one(a)+"\u00b0",{a:q?"end":"middle",s:12.5,w:600}))(X(a+l[0][0])-X(a)<44);
+   l.forEach(([d,c],j)=>{const x=X(t)+(j?1:0),x1=X(t+=d);s+=`<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(2.5,x1-x-1).toFixed(1)}" height="${h}" rx="4" fill="var(${c})"/>`;if(j<l.length-1)s+=G(x1,y-4,CR.f1(t)+"\u00b0",{a:X(t+l[j+1][0])-x1<34?"end":x1-x<44?"start":"middle",s:12.5})});s+=G(X(t)+7,m+5,CR.f1(t)+"\u00b0",{w:600,s:14})});
+  let x=B.x+B.w;return s+(o.key||[]).slice().reverse().map(([c,t])=>{x-=t.length*6.6+24;return `<rect x="${x.toFixed(1)}" y="${B.y-22}" width="11" height="11" rx="2.500" fill="var(${c})"/>`+G(x+16,B.y-12,t,{s:12.5,k:0})}).join("")},
+ /* a shell's temperatures taken apart. s "c": tower water in + what it warms up by + approach = refrigerant. s "e": refrigerant + approach + what the water cools by = water in. l: [[name, {in, range, app} or for "e" {Tr, app, range}], ...] */
+ bars:(B,n,s,l)=>CR.stack(B,n,s==="c"?{rows:l.map(([t,k])=>[t,k.in,[[k.range,"--hxh"],[k.app,"--chr"]]]),key:[["--hxh",n?"warms up":"the water warms up"],["--chr","approach"]]}:{rows:l.map(([t,k])=>[t,k.Tr,[[k.app,"--chr"],[k.range,"--hxc"]]]),key:[["--chr","approach"],["--hxc",n?"cools down":"the water cools down"]]}),
+ /* the same for the running plant (gr of a scene), and for a service call: only what has been read, next to a clean machine with the same load and setpoints */
+ live:s=>({t:s==="c"?"How hot it gets":"How cold it gets",f:(m,B,n)=>{const S=m.S,c=CH.clean(m.V,s==="c"?{Tb:Math.min(m.V.tset,S.Tb)}:{}),p=v=>Math.max(0,v);return CR.bars(B,n,s,s==="c"?[["healthy",{in:c.Tb,range:c.range,app:c.appC}],["now",{in:S.Tb,range:p(S.Tlc-S.Tb),app:p(S.Tcs-S.Tlc)}]]:[["healthy",{Tr:c.Te,app:c.appE,range:c.Tew-c.Tlw}],["now",{Tr:S.Te,app:p(S.Tlw-S.Te),range:p(S.Tew-S.Tlw)}]])}}),
+ known:s=>({t:"What you have read",f:(m,B,n)=>{const g=id=>HXT.get(HR.of(m),"dl:"+id),[a,b,r]=s==="c"?[g("c0"),g("c1"),g("pTc")]:[g("e1"),g("e0"),g("pTe")],c=CH.clean(m.V),p=v=>Math.max(0,v),all=a&&b&&r,note=t=>t.map((q,i)=>CR.gt(B.x+B.w/2,B.y+B.h/2-4+i*18,q,{a:"middle",s:13.5,c:"--muted",k:0})).join("");
+  if(!all)return note(s==="c"?["Read both thermometers of the tower water,","and the refrigerant on the panel."]:["Read both thermometers of the chilled water,","and the refrigerant on the panel."]);if(a.old||b.old||r.old)return note(["Something has changed since you read them.","Read all three again."]);
+  return CR.bars(B,n,s,s==="c"?[["clean",{in:c.Tb,range:c.range,app:c.appC}],["now",{in:a.v,range:p(b.v-a.v),app:p(r.v-b.v)}]]:[["clean",{Tr:c.Te,app:c.appE,range:c.Tew-c.Tlw}],["now",{Tr:r.v,app:p(a.v-r.v),range:p(b.v-a.v)}]])}}),
  /* bars over time, one lane for each signal. l: [[name, [[from,to]...], color], ...] */
  lanes(B,T,l,now,o={}){const X=t=>B.x+(t-T[0])/(T[1]-T[0])*B.w,h=B.h/l.length,G=CR.gt;let s="";for(let t=T[0];t<=T[1];t+=o.xt||30)s+=`<path d="M${X(t).toFixed(1)} ${B.y}V${B.y+B.h}" stroke="var(--line)" stroke-width="1" opacity=".38"/>`+G(X(t),B.y+B.h+17,(o.xf||(v=>v+" s"))(t),{a:"middle",m:1,s:12,c:"--muted",k:0});
   l.forEach(([n,on,c],i)=>{const y=B.y+h*i;s+=`<rect x="${B.x}" y="${(y+h*.2).toFixed(1)}" width="${B.w}" height="${(h*.6).toFixed(1)}" rx="3" fill="var(--line)" opacity=".28"/>`+on.map(([a,b])=>{const x0=X(Math.max(T[0],a)),x1=X(Math.min(T[1],b??now,now));return x1>x0+.5?`<rect x="${x0.toFixed(1)}" y="${(y+h*.2).toFixed(1)}" width="${(x1-x0).toFixed(1)}" height="${(h*.6).toFixed(1)}" rx="3" fill="${c}"/>`:""}).join("")+G(B.x-8,y+h*.5+4.5,n,{a:"end",s:12.5,k:0})});
@@ -53,13 +67,13 @@ CR.tape=(m,ev,secs,every=1)=>{const snap=[];ev=ev.slice();for(let t=0;t<=secs;t+
 /* the plant as a picture that is only looked at: for a tap task or a question */
 CR.still=(m,{view="c",cam=[0,0,800,424],labels}={})=>{const s=HR.of(m),p="st"+K.uid("")+"_",was=m.S.labels;s.p=p;s.nar=false;s.view=view;m.S.labels=labels;const h=HL.only(HR.still(HR.pic(p,s,HR.R.chill,true)[0],()=>HA.set(p,s.look())),[]);m.S.labels=was;return `<svg x="0" y="0" width="${cam[2]}" height="${cam[3]}" viewBox="${cam.join(" ")}">${cam[2]<800?HL.crop(h,cam):h}</svg>`};
 /* ---------- the two shells ---------- */
-/* the plant with one shell in a state of its own, worked out by hand and not by the clock. s: "e" evaporator or "c" condenser. load (share of 300 tons), foul (added resistance), area (share of the tubes that work), flow (share of the full flow), air (degrees the pressure is too high), V.
- m.k: {T: water along the tubes, Tr: refrigerant, app, range, E} */
-CR.shell=(s,o={})=>{const {load=1,foul=0,area=1,flow=1,air=0}=o,m=HR.m("chill",{V:{load:Math.round(load*100),wb:78,tset:85,...o.V},run:20}),V=m.V,S=m.S,c=CH.clean(V),Q=CH.Q0*load,g=flow*CH.gE,x=load;let Te=c.Te,Tc=c.Tc,Tb=c.Tb,k;
- if(s==="e"){const r=Q*24/g,E=CH.evapE(flow,foul,area);Te=V.sp+r-r/E;k={in:V.sp+r,out:V.sp,Tr:Te,app:r/E-r,range:r,E}}
- const pw=t=>Q*CH.kwt(t-Te,x,V.vfd);if(s==="c"){Tb=o.Tb??c.Tb;const G=flow*CH.gC,E=CH.condE(flow,foul,area);Tc=Tb+10;let r=8;for(let i=0;i<30;i++){r=(Q+pw(Tc)*3412/12e3)*24/G;Tc=Tb+r/E+air}k={in:Tb,out:Tb+r,Tr:Tc,app:Tc-Tb-r,range:r,E}}
- const kW=pw(Tc),Qr=Q+kW*3412/12e3,rC=s==="c"?k.range:Qr*24/CH.gC;Object.assign(S,{Tew:s==="e"?k.in:V.sp+Q*24/CH.gE,Tlw:V.sp,Te,Tc,Tcs:Tc,Tb,Tlc:Tb+rC,Pe:CH.psia(CH.R[V.ref],Te),Pc:CH.psia(CH.R[V.ref],Tc),lift:Tc-Te,Q,x,Qb:Q,Qr,kW,rg:rC,gE:s==="e"?g:CH.gE,gC:s==="c"?flow*CH.gC:CH.gC,vane:Math.min(1,Q/CH.qMax(Tc-Te)),vcm:Math.min(1,Q/CH.qMax(Tc-Te)),sur:0,trip:""});S.room=CH.surgeL(x)-S.lift;
- const N=Math.log((k.in-k.Tr)/((k.out-k.Tr)||1e-6));k.T=f=>k.Tr+(k.in-k.Tr)*Math.exp(-N*f);m.k=k;m.kW0=c.kW;m.c=c;return m};
+/* the plant with one shell in a state of its own, worked out by hand and not by the clock. s: "e" evaporator or "c" condenser. load (share of 300 tons), foul (added resistance), area (share of the tubes that work), flow (share of the full flow), pa (psi of air in the condenser), Tb (tower water that comes in), E (effectiveness, if it isn't to be worked out), V.
+ m.k: {T: water along the tubes, Tr: refrigerant as the panel shows it, T0: as it really is, app, range, E} */
+CR.shell=(s,o={})=>{const {load=1,foul=0,area=1,flow=1,pa=0}=o,m=HR.m("chill",{V:{load:Math.round(load*100),wb:78,tset:85,...o.V},run:20}),V=m.V,S=m.S,c=CH.clean(V),Q=CH.Q0*load,g=flow*CH.gE,x=load,rf=CH.R[V.ref||"a"];let Te=c.Te,Tc=c.Tc,T0=Tc,Tb=c.Tb,k;
+ if(s==="e"){const r=Q*24/g,E=CH.evapE(flow,foul,area);Te=V.sp+r-r/E;k={in:V.sp+r,out:V.sp,Tr:Te,T0:Te,app:r/E-r,range:r,E}}
+ const pw=t=>Q*CH.kwt(t-Te,x,V.vfd);if(s==="c"){Tb=o.Tb??c.Tb;const G=flow*CH.gC,E=o.E||CH.condE(flow,foul,area*(1-.22*HA.cl(pa/rf.nc,0,1.2)));Tc=Tb+10;let r=8;for(let i=0;i<40;i++){r=(Q+pw(Tc)*3412/12e3)*24/G;T0=Tb+r/E;Tc=pa?CH.tsat(rf,CH.psia(rf,T0)+pa):T0}k={in:Tb,out:Tb+r,Tr:Tc,T0,app:Tc-Tb-r,range:r,E}}
+ const kW=pw(Tc),Qr=Q+kW*3412/12e3,rC=s==="c"?k.range:Qr*24/CH.gC;Object.assign(S,{Tew:s==="e"?k.in:V.sp+Q*24/CH.gE,Tlw:V.sp,Te,Tc:T0,Tcs:Tc,pa,Tb,Tlc:Tb+rC,Pe:CH.psia(rf,Te),Pc:CH.psia(rf,Tc),lift:Tc-Te,Q,x,Qb:Q,Qr,kW,rg:rC,gE:s==="e"?g:CH.gE,gC:s==="c"?flow*CH.gC:CH.gC,vane:Math.min(1,Q/CH.qMax(Tc-Te)),vcm:Math.min(1,Q/CH.qMax(Tc-Te)),sur:0,trip:""});S.room=CH.surgeL(x)-S.lift;
+ const N=Math.log((k.in-k.T0)/((k.out-k.T0)||1e-6));k.T=f=>k.T0+(k.in-k.T0)*Math.exp(-N*f);m.k=k;m.kW0=c.kW;m.c=c;return m};
 /* the way of the water through both passes: f from 0 to 1 */
 CR.way={e:[[150,225],[582,225],[600,218],[600,205],[582,198],[150,198]],c:[[150,354],[582,354],[600,347],[600,336],[582,329],[150,329]]};
 /* the temperatures along the tubes, with a dot at f. names: [water, refrigerant] */

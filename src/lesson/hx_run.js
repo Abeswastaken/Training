@@ -53,9 +53,9 @@ document.addEventListener("pointerdown",e=>{const t=e.target.closest&&e.target.c
 /* ---------- panels ---------- */
 HR.tap=(k,m)=>{const s=HR.of(m);if(s.parts[k]&&!HR.R[m.kind].goes.has(k)){m.pick=m.pick===k?null:k;return}m.pick=null;m.said="";s.heard=t=>{m.said=t};HR.as(s,()=>s.go(k));s.heard=null};
 HR.part=(m,call)=>{const q=HR.of(m).parts[m.pick];if(!q)return "";return `<b>${q.n}.</b> ${q.w}${q.y?" "+q.y:""}${q.f&&!call?`<br><b>When it goes wrong:</b> ${q.f}`:""}`};
-/* cams: [[key, button, camera, drawing], ...]. On wide screens the whole drawing fits. camsW is for a rig with several drawings: the ones to choose from there */
+/* cams: [[key, button, camera, drawing, more drawing settings], ...]. On wide screens the whole drawing fits. camsW is for a rig with several drawings: the ones to choose from there */
 HR.cams=o=>HL.nar()?o.cams||[]:o.camsW||[];HR.eye=(o,m)=>{const l=HR.cams(o);return l.find(c=>c[0]===m.vw)||l.find(c=>c[3]&&c[3]===m.vw)||l[0]||[]};
-HR.cam=(o,m)=>{const [,,cam,view]=HR.eye(o,m);return {...(cam?{cam}:{}),...(view?{view}:{})}};
+HR.cam=(o,m)=>{const [,,cam,view,more]=HR.eye(o,m);return {...(cam?{cam}:{}),...(view?{view}:{}),...more}};
 /* See it on a rig. o as for HL.panel, and: rig, start(settings) gives the machine, sliders named after settings of the rig, faults [[key, label]], cams [[key, button, camera], ...] for one-column screens, look(key, m) => the camera that shows what a button just did, mute [presses whose report isn't worth a line] */
 HR.see=o=>HL.panel(HR.cfg(o));
 HR.cfg=o=>{

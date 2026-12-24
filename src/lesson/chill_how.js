@@ -96,7 +96,7 @@ const steps=[
   after:(st,m)=>{const S=m.S,k=+st.k;say("cG",S.trip?S.trip==="oil"?"<b>Stopped: low oil pressure.</b> The oil heater was dead all weekend. Refrigerant crept into the cold oil, and now it foams. The pump can't build up pressure.":"<b>Stopped: no tower water.</b> It waited a minute for the flow switch, then gave up. The motor never turned. That's how it should be.":S.on?S.vane<.12?"The motor turns. The vanes are still almost shut.":"It runs. The vanes open slowly, and the water gets colder.":S.seq==="oil"?`Both waters run. Now the oil pump: ${f0(S.oilP)} psi. It wants to see 15.`:S.seq==="flow"?S.fsC?"Both flow switches are closed.":"It waits. The flow switch in the chilled water is closed, the one in the tower water isn't.":S.chw&&S.cdw?"Both pumps run. Start hasn't been pressed yet.":S.chw?"The chilled water pump runs.":"Everything stands still.")}})];
 /* ---------- See it ---------- */
 const FA=[["chwPump","Pump coupling breaks"],["strainer","Strainer plugs"],["towerFan","Tower fan dies"],["vanes","Guide vanes stick"],["condFoul","Scale in the condenser"]],
- see=CR.see({look:"pl pr cl cr tl",sliders:HR.sl("chill",["load","wb","sp","tset"],{load:["Cooling the building needs",10,110,5]}),faults:FA,plant:"cet",note:m=>HR.of(m).status(m.S)});
+ see=CR.see({look:"pg pl pr cl cr tl",sliders:HR.sl("chill",["load","wb","sp","tset"],{load:["Cooling the building needs",10,110,5]}),faults:FA,plant:"cet",note:m=>HR.of(m).status(m.S)});
 /* ---------- Try it ---------- */
 const PJ=CHILL.switches.findIndex(w=>w.g==="Plant"),SW=k=>"sw_"+(PJ+"cet".indexOf(k));
 let last=-1;
