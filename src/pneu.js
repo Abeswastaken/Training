@@ -21,7 +21,10 @@ const boardH=()=>{if(isBig())return innerHeight-$("bar").offsetHeight-$("hint").
 const Z=BK.zoomer(wrap,svg,{min:.3,max:2.4,maxH:boardH,pinch:()=>letGo()});
 const ownBox=()=>{let x=1100,y=720;S.own.B.parts.forEach(p=>{const t=T[p.type];x=Math.max(x,p.x+t.w+240);y=Math.max(y,p.y+t.h+200)});return {x:0,y:0,w:Math.min(1600,x),h:Math.min(1000,y)}};
 /* shows the board: all of it on a wide screen, a readable piece of it on a phone (spot: a box in board units) */
-function frame(spot){const b=S.mode==="own"?ownBox():V.box(18);wrap.style.height="";Z.setBox(b);const f=Z.fitScale(),H=boardH();
+/* a board that is still to be piped keeps the room its last pipe will need */
+const roomFor=(B,finish)=>{const C=B.clone();finish(C);V.use(C);return V.box(18)};
+const around=(a,b)=>{if(!b)return a;const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);return {x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y}};
+function frame(spot){const b=S.mode==="own"?ownBox():around(V.box(18),M().room);wrap.style.height="";Z.setBox(b);const f=Z.fitScale(),H=boardH();
  if(f>=.6||wide()){wrap.style.height=Math.round(Math.min(H,b.h*f))+"px";Z.toFit()}
  else{const s=spot?Math.min(1.05,Math.max(.62,wrap.clientWidth/spot[2])):.7,all=b.h*s;
   /* a board that is only a little too high shows whole, so a finger on it scrolls the page */
@@ -105,7 +108,7 @@ const SLV=(k,v)=>{const s=SL[k];return (s[4]<1?v.toFixed(1):nfmt(v))+(s[1]==="°
 const sliders=l=>!l||!l.length?"":`<div class="group"><h3>Weather and room</h3>${l.map(k=>{const s=SL[k],v=s[5](BD());return `<div class="row"><label for="sl-${k}">${s[0]}</label><output id="so-${k}">${SLV(k,v)}</output><input type="range" id="sl-${k}" data-sl="${k}" min="${s[2]}" max="${s[3]}" step="${s[4]}" value="${v}"></div>`}).join("")}</div>`;
 
 /* ---------- build jobs ---------- */
-function jobOpen(i){const J=JOBS[i],B=mkBoard();jobLoad(B,J);Object.assign(S.build,{i,B,hint:0,out:null,shown:false,undo:[],kinds:new Set(J.sol.map(s=>{const [[a,x]]=lineOf(B,s),k=B.kind(a,x);return k==="eo"||k==="ei"?"elec":k}))});nav();show({spot:null});hash()}
+function jobOpen(i){const J=JOBS[i],B=mkBoard();jobLoad(B,J);Object.assign(S.build,{i,B,room:roomFor(B,C=>jobSolve(C,J)),hint:0,out:null,shown:false,undo:[],kinds:new Set(J.sol.map(s=>{const [[a,x]]=lineOf(B,s),k=B.kind(a,x);return k==="eo"||k==="ei"?"elec":k}))});nav();show({spot:null});hash()}
 const settable=p=>{const J=S.build.i>=0&&JOBS[S.build.i];return S.mode==="build"?(J.set&&J.set[p.k])||[]:S.mode==="drill"?[]:S.mode==="calls"?(calling()?{ts:["sp"],rc:[],fa:["hoa"]}[p.k]||[]:[]):null};
 /* what is asked for. A phone shows it above the board, a wide screen in the panel */
 const ASK={build:()=>{const J=JOBS[S.build.i];return `<h2 class="pnH">${S.build.i+1}. ${J.h}</h2><p class="pnP">${J.ask}</p>`},
@@ -115,7 +118,7 @@ function panBuild(){const J=JOBS[S.build.i],B=BD(),o=S.build.out,set=J.set?Objec
  <div class="btns"><button class="btn go" data-a="test">Test it</button><button class="btn" data-a="hint"${S.build.hint>=J.hints.length?" disabled":""}>Hint</button><button class="btn" data-a="showme">Show me</button><button class="btn" data-a="again">Start over</button></div>
  ${S.build.hint?`<ol class="hints">${J.hints.slice(0,S.build.hint).map(h=>`<li>${h}</li>`).join("")}</ol>`:""}<div id="out">${o||""}</div>${sliders(J.sl)}`}
 /* runs the tests one after the other on copies of the board, so the picture stays as it is */
-let testing=0;async function runTests(list,good){const me=++testing,box=$("out"),base=BD().clone();closeCard();V.marks=[];V.from=null;const btn=$("pan").querySelector('[data-a="test"]');if(btn)btn.disabled=true;
+let testing=0;async function runTests(list,good){const me=++testing,box=$("out"),base=BD().clone();closeCard();BK.hush();V.marks=[];V.from=null;const btn=$("pan").querySelector('[data-a="test"]');if(btn)btn.disabled=true;
  box.innerHTML=`<ul class="tst">${list.map(t=>`<li class="wait"><b>${t.t}</b><span></span></li>`).join("")}</ul>`;box.scrollIntoView({block:"nearest",behavior:"smooth"});let all=true;const li=[...box.querySelectorAll("li")];
  for(let i=0;i<list.length;i++){li[i].className="run";li[i].lastChild.textContent="Testing…";await new Promise(r=>setTimeout(r,140));if(me!==testing)return;let r;try{r=list[i].run(base.clone())}catch(e){r=[false,"This can't be tested the way it is piped."]}li[i].className=r[0]?"ok":"bad";li[i].lastChild.textContent=r[1];all=all&&r[0]}
  if(btn)btn.disabled=false;const res=good(all);box.insertAdjacentHTML("beforeend",res);M().out=box.innerHTML;box.lastElementChild.scrollIntoView({block:"nearest",behavior:"smooth"})}
@@ -126,7 +129,7 @@ async function showMe(solve,after){const st=M(),B=BD();st.shown=true;closeCard()
 
 /* ---------- the 3-way valve drill ---------- */
 const figLost=f=>{const h=heatingEq(f.eq);return failsafeOf(f)==="Bypass"?`the water has to go around the ${/coil/.test(f.eq)?"coil":"plant"}: ${h?"no heat":"no cooling"}`:`the room has to get full ${h?"heat":"cooling"}`};
-function drillOpen(i){const f=FIGS[i],B=mkBoard(),r=figBuild(B,f,false);B.links.forEach(l=>{l.lock=true});B.run(200);Object.assign(S.drill,{i,B,f,sol:r.sol,act:null,hint:0,out:null,shown:false,undo:[]});nav();show();hash()}
+function drillOpen(i){const f=FIGS[i],B=mkBoard(),r=figBuild(B,f,false);B.links.forEach(l=>{l.lock=true});B.run(200);const clean=mkBoard();figBuild(clean,f,true);Object.assign(S.drill,{i,B,f,sol:r.sol,lay:clean.key("v").st.lay,room:roomFor(B,C=>r.sol.forEach(s=>{const [[a,x],[b,y]]=lineOf(C,s);C.join(a,x,b,y)})),act:null,hint:0,out:null,shown:false,undo:[]});nav();show();hash()}
 const drillHints=f=>{const h=heatingEq(f.eq),load=failsafeOf(f)!=="Bypass",co=/coil/.test(f.eq),to=co?"the coil":f.eq==="chiller"?"the chiller":f.eq==="conv"?"the converter":"the boiler";
  return [`COM is the port the water always goes through. In a ${f.valve} valve the two streams ${f.valve==="mixing"?"meet there and leave together":"split up there"}.`,`Without air the spring holds port NO open and NC shut. When the air is lost, the water has to go ${load?`through ${to}`:"around"}. So NO goes ${load?`to ${to}`:"to the bypass"}, and NC to the other one.`,
   `Air opens the way ${load?"around":`through ${to}`}. When does the room need that: when it's warm or when it's cold? ${(h?load:!load)?"When it's warm. So a warmer room has to give more pressure: direct acting (DA).":"When it's cold. So a colder room has to give more pressure: reverse acting (RA)."}`]};
@@ -141,7 +144,7 @@ function panDrill(){const D=S.drill,f=D.f,h=heatingEq(f.eq),pair=FIGS.map((g,i)=
  <p class="pnS">After the class textbook (Ch. 2), Figures 2-11 and 2-12. ${DRILLED.size} of 20 done.</p></details>`}
 function drillTest(){const D=S.drill,i=D.i;if(!D.act){say("Pick the thermostat first: direct or reverse acting.","bad");return}
  runTests(drillTests(D.f),all=>{if(!all)return `<p class="resB">Not yet. The lines that failed say what happened.</p>`;const first=!D.shown;if(first){DRILLED.add(i);keep.set("pn-drill",[...DRILLED]);nav()}const o=[...FIGS.keys()].map(j=>(i+j+1)%20).find(j=>!DRILLED.has(j));
-  return `<div class="resG"><b>${first?"Right.":"Right. Now start over and do it without looking."}</b><p>${drillHints(D.f)[1]} The thermostat is ${D.f.act==="DA"?"direct":"reverse"} acting.</p><div class="btns">${o!=null?`<button class="btn go" data-a="pick" data-i="${o}">Next one</button>`:"<b>All 20 done.</b>"}</div></div>`})}
+  return `<div class="resG"><b>${first?"Right.":"Right. Now start over and do it without looking."}</b><p>${drillHints(D.f)[1]} The thermostat is ${D.f.act==="DA"?"direct":"reverse"} acting.</p>${BD().key("v").st.lay!==D.lay?`<p>Pipes cross here because of how this valve sits.</p><div class="btns"><button class="btn sm" data-a="tidy">Show it with the ports the other way round</button></div>`:""}<div class="btns">${o!=null?`<button class="btn go" data-a="pick" data-i="${o}">Next one</button>`:"<b>All 20 done.</b>"}</div></div>`})}
 const drillSolve=B=>{const D=S.drill;for(const s of D.sol){if(isMade(B,s))continue;const [[a,x],[b,y]]=lineOf(B,s);[[a,x],[b,y]].forEach(([p,t])=>B.linkAt(p,t).filter(l=>!l.lock).forEach(B.cut));return B.join(a,x,b,y)}
  const ts=B.key("ts");if(ts.st.ask||ts.st.act!==D.f.act){ts.st.act=D.act=D.f.act;ts.st.ask=false;return ts}return null};
 
@@ -342,6 +345,7 @@ const ACT={
  mode(d){setMode(d.m)},try(d){runTry(+d.i)},back(){runLoad(S.run.k)},job(d){setMode("build",+d.i+1)},async take(){const k=S.run.k;if(!S.own.open){S.own.open=true;const o=keep.get("pn-board",null),C=o&&boardRead(o);if(C)S.own.B=C}if(S.own.B.parts.length&&!await BK.ask({t:"Take this system to my board?",p:"What is on your board now goes away. Undo brings it back.",yes:"Take it there",no:"Keep my board"}))return;const C=S.run.B.clone();ownFrom(C);say("This is your own copy. Change whatever you like.","ok")},
  test(){S.mode==="build"?jobTest():drillTest()},hint(){M().hint=Math.min(3+(S.mode==="build"?1:0),(M().hint||0)+1);if(S.mode==="build")M().hint=Math.min(M().hint,JOBS[S.build.i].hints.length);panel();const l=$("pan").querySelector(".hints li:last-child");if(l)l.scrollIntoView({block:"nearest",behavior:"smooth"})},
  showme(){if(S.mode==="build"){const J=JOBS[S.build.i];undoPut();showMe(B=>{const miss=J.sol.some(s=>!isMade(B,s));if(miss&&!S.build.clean){S.build.clean=true;B.links.filter(l=>!l.lock).forEach(B.cut)}return jobSolve(B,J,true)},"That's one way to do it. Press <b>Start over</b> and do it yourself.").then(()=>{S.build.clean=false})}else{undoPut();S.drill.clean=false;showMe(B=>{if(!S.drill.clean){S.drill.clean=true;if(S.drill.sol.some(s=>!isMade(B,s)))B.links.filter(l=>!l.lock).forEach(B.cut)}return drillSolve(B)},"That's how it goes. Press <b>Start over</b> and do it yourself.")}},
+ tidy(d,b){const v=BD().key("v");v.st.lay=S.drill.lay;BD().changed();V.sync(true);grow();V.paint(true);b.parentNode.previousElementSibling.textContent="The same piping with a valve whose NO and NC have changed places. No pipes cross, as in the class textbook.";b.parentNode.remove();S.drill.out=$("out").innerHTML},
  again(){S.mode==="build"?jobOpen(S.build.i):drillOpen(S.drill.i)},act(d){undoPut();S.drill.act=d.v;Object.assign(BD().key("ts").st,{act:d.v,ask:false});stale();V.paint(true);panel()},
  call(){const l=callPool();callOpen(l[Math.floor(Math.random()*l.length)])},ans(d){callAnswer(d.v)},giveup(){callDone(false)},mend(){const C=S.calls;callMend(C.B,C.c);C.fixed=true;speedTo(60,true);pause(false);V.sync(false);panel();if(!wide())$("drawing").scrollIntoView({block:"start",behavior:"smooth"})},
  tab(d){S.own.tab=d.v;if(d.v!=="check"&&V.marks.length){V.marks=[];V.paint()}panel()},cat(d){S.own.cat=+d.i;panel()},add(d,b){if(skipAdd===b)return;ownAdd(d.v)},lint,mark(d){const p=BD().byId(d.p);if(p){V.marks=[{p:p.id,c:""}];openCard({p});if(!Z.isFit)Z.show({x:p.x-120,y:p.y-100,w:T[p.type].w+240,h:T[p.type].h+200},Z.s)}},
