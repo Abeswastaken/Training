@@ -5,7 +5,7 @@ CP=['lesson/kit.js','heat_art.js','lesson/hx_pre.js','hx_core.js','chill_sim.js'
 LESSONS=[('chill-how','How a centrifugal chiller works','chiller/how-it-works',CP+['lesson/chill_how.js']),
  ('chill-evap','Evaporator approach','chiller/evaporator-approach',CP+['lesson/chill_evap.js']),
  ('chill-cond','Condenser approach','chiller/condenser-approach',CP+['lesson/chill_cond.js']),
- ('chill-lift','Lift','chiller/lift',PL+['lesson/chill_lift.js']),
+ ('chill-lift','Lift','chiller/lift',CP+['lesson/chill_lift.js']),
  ('chill-surge','Surge','chiller/surge',PL+['lesson/chill_surge.js']),
  ('chill-kwt','kW per ton','chiller/kw-per-ton',PL+['lesson/chill_kwt.js']),
  ('chill-tower','Cooling tower range and approach','chiller/cooling-tower',PL+['lesson/chill_tower.js']),
