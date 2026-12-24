@@ -60,7 +60,7 @@ HR.cam=(o,m)=>{const [,,cam,view,more]=HR.eye(o,m);return {...(cam?{cam}:{}),...
 HR.see=o=>HL.panel(HR.cfg(o));
 HR.cfg=o=>{
  return {kind:o.rig,p:"hs_",speeds:HR.SPD,tap:(k,m)=>{HR.tap(k,m);if((o.mute||[]).includes(k))m.said=""},scene:HR.scene(o),...o,at:m=>({...HR.cam(o,m),...(o.at?o.at(m):{})}),key:m=>(m.vw||"")+"|"+(o.key?o.key(m):""),
-  init:st=>{const m=o.start?o.start(st):HR.m(o.rig,{...o.m,...st,V:{...(o.m||{}).V,...st.V},s:{...(o.m||{}).s,...st.s}});if(m.spd==null)m.spd=1;(o.sliders||[]).forEach(([k])=>{if(m[k]==null)m[k]=m.V[k]});HR.of(m).burst=r=>{m.burst=r};if(o.ready)o.ready(m,st);return m},
+  init:st=>{const m=o.start?o.start(st):HR.m(o.rig,{...o.m,...st,V:{...(o.m||{}).V,...st.V},s:{...(o.m||{}).s,...st.s}});(o.sliders||[]).forEach(([k])=>{if(m[k]==null)m[k]=m.V[k]});HR.of(m).burst=r=>{m.burst=r};if(o.ready)o.ready(m,st);return m},
   set:(k,m)=>{m.V[k]=+m[k];if(o.set)o.set(k,m)},reads:o.reads||(m=>HR.of(m).reads(m.S)),
   note:m=>HR.dead(m)||(m.pick?HR.part(m):m.said?`${m.said} ${o.note(m)}`:o.note(m)),
   groups:m=>[...(HR.cams(o).length>1?[["Look at",HR.cams(o).map(([k,l])=>["vw_"+k,l,{on:HR.eye(o,m)[0]===k}])]]:[]),...(o.groups?o.groups(m):[]),...(o.faults?[["Break something",o.faults.map(([k,l])=>["f_"+k,l,{on:!!m.F[k]}])]]:[])],

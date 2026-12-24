@@ -11,7 +11,7 @@ LESSONS=[('chill-how','How a centrifugal chiller works','chiller/how-it-works',C
  ('chill-tower','Cooling tower range and approach','chiller/cooling-tower',CP+['psy_air.js','lesson/chill_tower.js']),
  ('chill-water','Tower water treatment','chiller/water-treatment',CP+['lesson/chill_water.js']),
  ('chill-safe','Chiller safeties','chiller/safeties',CP+['lesson/chill_safe.js']),
- ('chill-purge','Purge unit and non-condensables','chiller/purge',PL+['lesson/chill_purge.js']),
+ ('chill-purge','Purge unit and non-condensables','chiller/purge',CP+['lesson/chill_purge.js']),
  ('ctl-pid','PID control loops','controls/pid',['lesson/kit.js','lesson/pidm.js','lesson/ctl_pid_learn.js'])]
 RF=['lesson/kit.js','lesson/refdata.js','lesson/phdata.js','lesson/ref.js','lesson/ph_kit.js']
 # tool pages use the lesson shell with their own tabs (not counted as lessons)

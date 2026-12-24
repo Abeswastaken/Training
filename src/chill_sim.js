@@ -77,7 +77,7 @@ C.step=(S,F,V,dt,say=()=>{})=>{S.t+=dt;const r=C.R[V.ref||"a"],w=S.warned,once=(
  near(S,"oilT",S.on?142:F.oilheat?76:150,dt,S.on?600:F.oilheat?14000:2400);if(S.on){S.lt=(S.lt||0)+dt;if(S.oilP<15&&S.lt>8)TR(S,"oil",say);once("oa",S.oilP<18&&S.lt>8&&S.oilP>=15,`Oil pressure ${S.oilP.toFixed(0)} psi and falling. It should be 18 to 30.`,"w")}
  if(S.on&&!S.fsE&&(S.ff=(S.ff||0)+dt)>3)TR(S,"chwf",say);else if(S.on&&!S.fsC&&(S.ff=(S.ff||0)+dt)>3)TR(S,"cdwf",say);else if(S.fsE&&S.fsC)S.ff=0;
  /* the building and the chilled water loop */
- const Qd=V.load/100*C.Q0,fE=S.gE/C.gE,fC=S.gC/C.gC;S.Qb=S.gE>20?Qd*cl((78-S.Tlw)/30,0,1)*cl(fE*1.6,0,1):0;near(S,"Tr",74+22*(1-(Qd>0?S.Qb/Qd:1)),dt,3600);once("rm",S.Tr>78,`It is ${S.Tr.toFixed(0)}\u00b0F in the building now.`,"w");
+ const Qd=V.load/100*C.Q0,fE=S.gE/C.gE,fC=S.gC/C.gC;S.Qb=S.gE>20?Qd*cl((78-S.Tlw)/30,0,1)*cl(fE*1.6,0,1):0;near(S,"Tr",74+12*(1-Math.exp(-3*(Qd>0?1-S.Qb/Qd:0))),dt,3600);once("rm",S.Tr>78,`It is ${S.Tr.toFixed(0)}\u00b0F in the building now.`,"w");
  /* vanes: hold the leaving water that the control reads */
  const lift=S.lift,q1=C.qMax(lift,1),err=seen-V.sp;S.lim=0;
  if(S.on){const need=S.gE*(S.Tew-(V.sp-(F.sensor?5:0)))/24;if(V.vfd){const N=C.speed(lift,cl(need,.1*C.Q0,C.Q0*1.15));near(S,"n",N,dt,25)}else S.n=1;const qm=C.qMax(lift,S.n);let tg=cl(need/qm+err*.02,.1,1);S.vcm=tg;S.vane+=cl((tg-S.vane)*.05,-.012,.012)*dt;S.vane=cl(S.vane,.05,1);if(F.vanes)S.vane=.4;
