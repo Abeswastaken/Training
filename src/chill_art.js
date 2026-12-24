@@ -24,7 +24,7 @@ A.defs=()=>X.defs()+`<defs>
 </defs>`;
 const nm=(x,y,t,o={})=>h.l(x,y,t,{s:12.5,h:"#e6e9e8",...o}),mono=(x,y,A1,t,o={})=>`<text x="${x}" y="${y}" ${A1} style="font:${o.w||600} ${o.s||12.5}px var(--mono),monospace;text-anchor:${o.a||"start"}${o.c?`;fill:${o.c}`:""}">${t}</text>`;
 /* the frame of a graph, for the two that aren't dragged */
-const gfr=(k,B,t)=>`<g pointer-events="none"><rect x="8" y="${B.y-30}" width="784" height="${B.h+60}" rx="8" style="fill:var(--paper);stroke:var(--panel-edge)"/><text x="20" y="${B.y-12}" style="font:600 14.5px var(--display),sans-serif;letter-spacing:.04em;text-transform:uppercase;fill:var(--ink)">${t}</text></g><g ${k.a("gr")} pointer-events="none"></g>`;
+const gfr=(k,B,t)=>HXG.frame(k,B,{t,still:1});
 /* ---------------- the chiller cut open ---------------- */
 const EV={y0:164,y1:246,rows:[190,198.8,207.6,216.4,225.2,234]},CO={y0:304,y1:386,rows:[320,328.6,337.2,345.8,354.4,363]};
 const lvE=v=>240-92*v,lvC=v=>372-45*(v-.3);
@@ -274,18 +274,20 @@ A.tower=(p,L)=>{const k=h.pen(p,L),dash=(id,d,c,w=2.4,da="8 12")=>`<path ${k.a(i
  return s+HXG.frame(k,A.towerB,{t:"Water and air on their way through the fill"})};
 /* ---------------- two graphs of their own ---------------- */
 const gx=(x,y,t,o={})=>`<text x="${f1(x)}" y="${f1(y)}" style="font:${o.w||500} ${o.s||12.5}px var(${o.m?"--mono":"--body"}),${o.m?"monospace":"sans-serif"};text-anchor:${o.a||"start"};fill:var(${o.c||"--ink"})${o.k===0?"":";paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round"}">${t}</text>`;
-/* the staircase: how the heat climbs from the rooms to the outdoor air. d: temperatures, null where nobody has read them yet */
+/* the staircase: how the heat climbs from the rooms to the outdoor air. d: temperatures, null where nobody has read them yet. dot: [share of the width, temperature], the heat a lesson follows */
 A.stair=(d,B)=>{const Z=[["cooling coil",0,.195],["evaporator",.215,.41],["compressor",.43,.545],["condenser",.565,.765],["cooling tower",.785,1]],all=Object.entries(d).filter(([k,v])=>/^[Tw]/.test(k)&&v!=null).map(q=>q[1]);
  if(!all.length)return gx(B.x+B.w/2,B.y+B.h/2+4,d.note||"Read the thermometers and the panel. What you read shows up here.",{a:"middle",c:"--muted",s:14});
  const a=HXG.ax(Math.min(40,...all)-2,Math.max(90,...all)+2),Y=T=>B.y+B.h-(T-a.lo)/(a.hi-a.lo)*B.h,Xz=(z,u)=>B.x+(Z[z][1]+(Z[z][2]-Z[z][1])*u)*B.w,ok=(...v)=>v.every(x=>x!=null);let s="";
  for(let T=a.lo;T<=a.hi+.01;T+=a.s)s+=`<path d="M${B.x} ${f1(Y(T))}H${B.x+B.w}" stroke="var(--line)" stroke-width="1" opacity="${T===a.lo?.9:.35}"/>`+gx(B.x-7,Y(T)+4,`${T}\u00b0`,{a:"end",m:1,s:12,c:"--muted",k:0});
- Z.forEach(([n],z)=>s+=gx(Xz(z,.5),B.y+B.h+19,n,{a:"middle",s:12.5,w:600,k:0})+(z?`<path d="M${f1((Xz(z,0)+Xz(z-1,1))/2)} ${B.y}V${B.y+B.h+5}" stroke="var(--line)" stroke-width="1" opacity=".5"/>`:""));
+ Z.forEach(([n],z)=>s+=gx(Xz(z,.5),B.y+B.h+19,B.nar?["coil","evaporator","","condenser","tower"][z]:n,{a:"middle",s:12.5,w:600,k:0})+(z?`<path d="M${f1((Xz(z,0)+Xz(z-1,1))/2)} ${B.y}V${B.y+B.h+5}" stroke="var(--line)" stroke-width="1" opacity=".5"/>`:""));
  const ln=(z,t0,t1,c,o={})=>{if(!ok(t0)&&!ok(t1))return "";const p=ok(t0)?t0:t1,q=ok(t1)?t1:t0,both=ok(t0,t1),x0=Xz(z,0),x1=Xz(z,1);return (both?`<path d="M${f1(x0)} ${f1(Y(p))}L${f1(x1)} ${f1(Y(q)+.01)}" stroke="var(${c})" stroke-width="2.600" stroke-linecap="round" fill="none"/>`:"")+(ok(t0)?`<circle cx="${f1(x0)}" cy="${f1(Y(t0))}" r="4" fill="var(${c})" stroke="var(--paper)" stroke-width="2"/>`:"")+(ok(t1)?`<circle cx="${f1(x1)}" cy="${f1(Y(t1))}" r="4" fill="var(${c})" stroke="var(--paper)" stroke-width="2"/>`:"")},
-  gap=(z,hi,lo,up,t="approach")=>{if(!ok(hi,lo))return "";const x=Xz(z,1),y0=Y(hi),y1=Y(lo);return `<path d="M${f1(x)} ${f1(y0)}V${f1(y1)}" stroke="var(--ink)" stroke-width="1.600"/>`+gx(x,up?Math.min(y0,y1)-8:Math.max(y0,y1)+15,`${t} ${Math.abs(hi-lo).toFixed(Math.abs(hi-lo)<9.95?1:0)}\u00b0`,{a:"end",w:600})};
+  gap=(z,hi,lo,up,t="approach")=>{if(!ok(hi,lo))return "";const x=Xz(z,1),y0=Y(hi),y1=Y(lo);return `<path d="M${f1(x)} ${f1(y0)}V${f1(y1)}" stroke="var(--ink)" stroke-width="1.600"/>`+gx(B.nar&&z===1?x+5:x,up?Math.min(y0,y1)-8:Math.max(y0,y1)+15,`${B.nar?"":t+" "}${Math.abs(hi-lo).toFixed(Math.abs(hi-lo)<9.95?1:0)}\u00b0`,{a:B.nar&&z===1?"start":"end",w:600})};
  s+=ln(0,d.Tr,d.Tsa,"--ink")+ln(0,d.Tew,d.Tlw,"--hxc")+ln(1,d.Tew,d.Tlw,"--hxc")+ln(1,d.Te,d.Te,"--chr")+ln(3,d.Tcs,d.Tcs,"--chr")+ln(3,d.Tb,d.Tlc,"--hxh")+ln(4,d.Tlc,d.Tb,"--hxh")+ln(4,d.wb,d.wb,"--muted");
  if(d.on&&ok(d.Te,d.Tcs)&&d.Tcs>d.Te+1){const x0=Xz(2,0),x1=Xz(2,1),y0=Y(d.Te),y1=Y(d.Tcs),m=(x0+x1)/2;s+=`<path d="M${f1(x0)} ${f1(y0)}C${f1(m)} ${f1(y0)} ${f1(m)} ${f1(y1)} ${f1(x1-7)} ${f1(y1)}" stroke="var(--chr)" stroke-width="2.600" fill="none" stroke-dasharray="5 5"/><path d="M${f1(x1-9)} ${f1(y1-5)}L${f1(x1)} ${f1(y1)}L${f1(x1-9)} ${f1(y1+5)}Z" fill="var(--chr)"/>`+gx(m,(y0+y1)/2-3,"lift",{a:"middle",w:600})+gx(m,(y0+y1)/2+13,`${(d.Tcs-d.Te).toFixed(0)}\u00b0`,{a:"middle",w:600})}
- if(ok(d.Tr))s+=gx(Xz(0,0)+8,Y(d.Tr)-6,"air");if(ok(d.Tew))s+=gx(Xz(1,0)+8,Y(d.Tew)-6,"chilled water");if(ok(d.Te))s+=d.on?gx((Xz(2,0)+Xz(2,1))/2+4,Y(d.Te)+15,"refrigerant",{a:"middle"}):gx(Xz(1,0)+2,Y(d.Te)+15,"refrigerant");else if(ok(d.Tcs))s+=gx(Xz(3,0)+2,Y(d.Tcs)-7,"refrigerant");if(ok(d.Tb))s+=gx(Xz(3,0)+8,Y(d.Tb)+16,"tower water");if(ok(d.wb))s+=gx(Xz(4,0)+2,Y(d.wb)+15,"wet bulb");
- return s+(d.on?gap(1,d.Tlw,d.Te,0)+gap(3,d.Tcs,d.Tlc,1):"")+gap(4,d.Tb,d.wb,0)};
+ if(ok(d.Tr))s+=gx(Xz(0,0)+8,Y(d.Tr)-6,"air");if(ok(d.Tew))s+=gx(Xz(1,0)+8,Y(d.Tew)-6,"chilled water");if(ok(d.Te))s+=d.on&&!B.nar?gx((Xz(2,0)+Xz(2,1))/2+4,Y(d.Te)+15,"refrigerant",{a:"middle"}):gx(Xz(1,0)+2,Y(d.Te)+15,"refrigerant");else if(ok(d.Tcs))s+=gx(Xz(3,0)+2,Y(d.Tcs)-7,"refrigerant");if(ok(d.Tb))s+=gx(Xz(3,0)+8,Y(d.Tb)+16,"tower water");if(ok(d.wb))s+=gx(Xz(4,0)+2,Y(d.wb)+15,"wet bulb");
+ return s+(d.on?gap(1,d.Tlw,d.Te,0)+gap(3,d.Tcs,d.Tlc,1):"")+gap(4,d.Tb,d.wb,0)+(d.dot?A.heat(B.x+d.dot[0]*B.w,Y(d.dot[1]),8):"")};
+/* a piece of heat on its way */
+A.heat=(x,y,r=11)=>`<circle cx="${f1(x)}" cy="${f1(y)}" r="${r*1.8}" fill="#ffb03a" opacity=".35"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="#ff7a1f" stroke="#fff" stroke-width="2.500"/><circle cx="${f1(x-r*.28)}" cy="${f1(y-r*.3)}" r="${f1(r*.3)}" fill="#ffe08a"/>`;
 /* the surge map: how much lift the impeller can hold at each load */
 A.surge=(d,B)=>{const hi=80,Xx=x=>B.x+cl(x,0,1.2)/1.2*B.w,Y=l=>B.y+B.h-cl(l,0,hi)/hi*B.h,P=(n,up)=>[...Array(25)].map((_,i)=>{const x=i/24*1.2;return `${f1(Xx(x))} ${f1(Y(CH.surgeL(x,n)))}`}),n=d.vfd&&d.on?d.n:1;let s="";
  const l=P(n);s+=`<path d="M${B.x} ${B.y}L${l.join("L")}L${B.x+B.w} ${B.y}Z" fill="var(--warn)" opacity=".17"/>`;
@@ -296,7 +298,7 @@ A.surge=(d,B)=>{const hi=80,Xx=x=>B.x+cl(x,0,1.2)/1.2*B.w,Y=l=>B.y+B.h-cl(l,0,hi
  if(d.x!=null&&d.lift!=null){const x=Xx(d.x),y=Y(d.lift),t=(d.trail||[]).filter((_,i)=>i%2===0);if(t.length>2)s+=`<path d="M${t.map(q=>f1(Xx(q[0]))+" "+f1(Y(q[1]))).join("L")}" stroke="var(--chr)" stroke-width="2" opacity=".45" fill="none" stroke-linejoin="round"/>`;
   s+=`<path d="M${f1(x)} ${f1(y)}V${B.y+B.h}M${B.x} ${f1(y)}H${f1(x)}" stroke="var(--chr)" stroke-width="1.200" stroke-dasharray="3 5"/><circle cx="${f1(x)}" cy="${f1(y)}" r="7" fill="var(--chr)" stroke="var(--paper)" stroke-width="2.500"/>`+gx(x+(d.x>.85?-12:12),y+(d.lift<16?-8:18),"your chiller",{w:600,a:d.x>.85?"end":"start"})}
  else s+=gx(B.x+B.w*.62,B.y+B.h-14,d.note||"The chiller is off.",{a:"middle",c:"--muted",s:14});
- const r=d.rd||[];if(r.length){const H=r.length*17+22,top=B.y+(B.h-H)/2;s+=`<rect x="${B.rx}" y="${f1(top)}" width="${B.rw}" height="${H}" rx="5" style="fill:none;stroke:var(--panel-edge)"/>`+gx(B.rx+9,top+15,d.h||"NOW",{s:12,w:600,c:"--muted",k:0})+r.map(([a,b],i)=>gx(B.rx+9,top+32+i*17,a,{k:0,s:12.5})+gx(B.rx+B.rw-9,top+32+i*17,b,{k:0,a:"end",m:1,s:12.5,w:600})).join("")}
+ const r=d.rd||[];if(r.length&&B.rx){const H=r.length*17+22,top=B.y+(B.h-H)/2;s+=`<rect x="${B.rx}" y="${f1(top)}" width="${B.rw}" height="${H}" rx="5" style="fill:none;stroke:var(--panel-edge)"/>`+gx(B.rx+9,top+15,d.h||"NOW",{s:12,w:600,c:"--muted",k:0})+r.map(([a,b],i)=>gx(B.rx+9,top+32+i*17,a,{k:0,s:12.5})+gx(B.rx+B.rw-9,top+32+i*17,b,{k:0,a:"end",m:1,s:12.5,w:600})).join("")}
  return s};
 /* the tower's graph: what the water and the air do between the top of the fill and its bottom. f: where the yellow ring is */
 A.fillG=(S,V,o={})=>{const pr=CH.prof(S),f=S.px??.5,run=S.gC>20;const at=(x,j)=>{let i=1;while(i<pr.length-1&&pr[i][0]<x)i++;const p=pr[i-1],q=pr[i];return p[j]+(q[j]-p[j])*(x-p[0])/Math.max(1e-6,q[0]-p[0])},Tw=at(f,1),Ta=at(f,2);

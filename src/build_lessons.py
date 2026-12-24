@@ -1,6 +1,8 @@
 # Lesson pages: one HTML per lesson, sharing lesson.css/lesson.js and the rz drawing defs.
 PL=['lesson/kit.js','lesson/plant.js']
-LESSONS=[('chill-how','How a centrifugal chiller works','chiller/how-it-works',PL+['lesson/chill_how.js']),
+# the trainer's running plant inside a lesson: model, drawings and tools of /chiller/, with lesson/hx_pre.js in front and lesson/chill_run.js behind
+CP=['lesson/kit.js','heat_art.js','lesson/hx_pre.js','hx_core.js','chill_sim.js','chill_art.js','chill.js','lesson/run.js','lesson/hx_run.js','lesson/chill_run.js']
+LESSONS=[('chill-how','How a centrifugal chiller works','chiller/how-it-works',CP+['lesson/chill_how.js']),
  ('chill-evap','Evaporator approach','chiller/evaporator-approach',['lesson/evap.js','lesson/chill_evap.js']),
  ('chill-cond','Condenser approach','chiller/condenser-approach',PL+['lesson/chill_cond.js']),
  ('chill-lift','Lift','chiller/lift',PL+['lesson/chill_lift.js']),
@@ -55,7 +57,7 @@ if __name__=='__main__':
   eng=open('lesson/lesson.js').read()
   css0=css
   for slug,title,path,files in LESSONS+TOOLS:
-    css=css0+(open('air_sheet.css').read()+open('hx.css').read() if 'hx_core.js' in files else '')
+    css=css0+(open('air_sheet.css').read()+open('hx.css').read() if 'hx_core.js' in files else '')+(open('chill.css').read() if 'chill.js' in files else '')
     js='(()=>{\n'+rz+'\nrzEnsureDefs();\n'+''.join(open(f).read()+'\n' for f in files)+'})();\n'+nav(slug,path)+eng
     hd=f'''<title>{title} FB-Enable</title>
   <meta name="claude:viewport-fit-sides" content="cover">

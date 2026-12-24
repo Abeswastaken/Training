@@ -3,6 +3,7 @@
 const SRC={},PHOTOS={},gimg=()=>null,syncSwitches=()=>{},fwCmpSync=()=>{},renderControls=()=>{},renderAll=()=>{},hxNav=()=>{};
 /* the rig a finger is dragging on */
 let cur={};
-const log=(sim,t,c)=>{if(sim.heard)sim.heard(t,c)},fwDid=(sim,id,note)=>{if(sim.tested)sim.tested(id,note)},
+/* heard: the report on what was just pressed. diary: everything that happens by itself */
+const log=(sim,t,c)=>{if(sim.heard)sim.heard(t,c);else if(sim.diary)sim.diary(t,c)},fwDid=(sim,id,note)=>{if(sim.tested)sim.tested(id,note)},
  setFault=(sim,k,on)=>{if(!!sim.F[k]===!!on)return;sim.F[k]=on;if(sim.onFault)sim.onFault(k,on)},
  explode=(sim,kind)=>{const r=sim.boom(kind);sim.S.dead=kind;if(sim.burst)sim.burst(r)};
