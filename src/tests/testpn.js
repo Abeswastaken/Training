@@ -1,51 +1,62 @@
-/* Pneumatic Builder: simulation and logic checks. Run from src/dist: node ../tests/testpn.js  (exits 1 on any failure) */
-const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch();const pg=await b.newPage({viewport:{width:1400,height:1000}});const errs=[];
-pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
-await pg.addInitScript(()=>localStorage.setItem("pn-disc","1"));
-await pg.goto('file://'+process.cwd()+'/fullpneu.html');await pg.waitForTimeout(800);
-const r=await pg.evaluate(()=>{const P=window.__pn;const fails=[];const ok=(c,m)=>{if(!c)fails.push(m)};
- const by=t=>P.parts.find(x=>x.type===t);const pr=(p,port)=>+(P.portP.get(p.id+":"+port)||0);
- const run=(n,dt)=>{for(let i=0;i<n;i++)P.tick(dt)};
- /* every example settles without errors and the rooms stay in a sane band */
- for(const k of Object.keys(P.EX)){try{P.loadEx(k);run(60,5);const rooms=P.parts.filter(p=>p.type==="room").map(p=>p.st.T);ok(rooms.every(t=>isFinite(t)&&t>55&&t<85),`${k}: room temperature out of range ${rooms.map(t=>t.toFixed(1))}`);
-   const prv=by("prv")||by("prv2");if(prv)ok(pr(prv,"OUT")>10&&pr(prv,"OUT")<21,`${k}: main air ${pr(prv,"OUT").toFixed(1)}`)}catch(e){fails.push(`${k}: ${e.message}`)}}
- /* the 20 drill figures fail the way the rule says */
- P.FIGS.forEach((f,i)=>{P.figLoad(i,true);const v=by("v3");const fa=P.failAnalysis(v);const want=P.failsafeOf(f);const got=fa?(fa.toLoad?"L":"B"):"none";ok((want==="Bypass"?"B":"L")===got,`fig ${f.eq}/${f.valve}/${f.act} want ${want} got ${got}`)});
- /* seq example: chilled water leaves the chiller SUPPLY into the pump and comes back to RETURN; coil IN is the cold side */
- P.loadEx("seq");run(80,5);{const ch=by("chiller"),pc=P.parts.find(p=>p.label==="CHW pump");const L=P.links.filter(l=>l.k==="water");const has=(a,ap,b2,bp)=>L.some(l=>l.a.p===a.id&&l.a.t===ap&&l.b.p===b2.id&&l.b.t===bp||l.b.p===a.id&&l.b.t===ap&&l.a.p===b2.id&&l.a.t===bp);
-  ok(has(ch,"S",pc,"IN"),"seq: chiller SUPPLY is not piped to the pump inlet");
-  const tS=P.portT.get(ch.id+":S"),tR=P.portT.get(ch.id+":R");ok(tS<tR,`seq: chiller supply ${tS&&tS.toFixed(1)} not colder than return ${tR&&tR.toFixed(1)}`);
-  const vh=P.parts.find(p=>p.label==="Heating valve"),vc=P.parts.find(p=>p.label==="Cooling valve");ok(vh.st.pos&&vc.st.pos,"seq: valves should have positioners (UFC sequencing)");}
- /* 60x: one frame is up to 15 s; the AHU must settle the same as at 1x */
- const ahu=dt=>{P.loadEx("ahu");const n=Math.round(6000/dt);let lo=1e9,hi=-1e9;for(let i=0;i<n;i++){P.tick(dt);if(i>n/2){const t=by("room").st.T;lo=Math.min(lo,t);hi=Math.max(hi,t)}}return {T:by("room").st.T,lo,hi}};
- const a1=ahu(1),a15=ahu(15);ok(Math.abs(a15.T-a1.T)<1&&a15.hi-a15.lo<1.5,`ahu at 15 s steps: ${a15.T.toFixed(1)} (${a15.lo.toFixed(1)}-${a15.hi.toFixed(1)}) vs ${a1.T.toFixed(1)} at 1 s`);
- /* PE switch call: warm day, the pump keeps running only with the fault */
- const pe=fault=>{P.loadEx("reset");P.setTout(70);const p=by("pe");if(fault)p.st.fault="peSet";run(200,5);return by("pump").st.run};
- ok(pe(false)===false,"reset at 70°F: pump should stop (warm weather shutdown)");ok(pe(true)===true,"reset at 70°F with the PE set 8 psi high: pump should keep running");
- /* service call: the broken part gives no visual or card cue */
- document.getElementById("tsSys").value="heat";P.tsStart("prvLow");P.render();ok(!document.querySelector("#gParts .faulty"),"service call: faulted part is outlined");
- P.tsStart("leak");P.render();ok(!document.querySelector('#gTubes circle[fill="#d23a26"]'),"service call: leak marker shown");
- /* fault symptoms can be seen */
- P.loadEx("heat");run(360,10);const brN=pr(by("tstat"),"B"),rmN=by("room").st.T;document.getElementById("tsSys").value="heat";P.tsStart("leak");run(360,10);const brL=pr(by("tstat"),"B"),rmL=by("room").st.T;ok(rmL>rmN+1.5,`leak: room ${rmL.toFixed(1)} vs ${rmN.toFixed(1)} normal (branch ${brL.toFixed(1)} vs ${brN.toFixed(1)})`);
- P.tsStart("diaphragm");run(60,10);{const v=by("v2");ok(v.st.x===0&&v.st.open===1,`diaphragm: NO valve at stroke ${v.st.x} open ${v.st.open}`)}
- document.getElementById("tsSys").value="ahu";P.loadEx("ahu");run(720,10);const rn=by("comp");const rN=rn.st.on/rn.st.hrs;P.tsStart("weak");run(360,10);const rw=by("comp");const rW=rw.st.on/rw.st.hrs;ok(rW>0.6&&rW>rN*3,`weak compressor run time ${(rW*100).toFixed(0)}% vs ${(rN*100).toFixed(0)}% normal`);
- /* drill: Check still works after Undo, and a stale drill is not graded */
- document.getElementById("drEquip").value="boiler";document.getElementById("drValve").value="mixing";document.getElementById("drGiven").value="load";
- P.drillLoad(true);P.drillCheck();const c1=[...document.querySelectorAll("#checkOut li.bad")].length;P.addPart("gauge",100,900);document.getElementById("undo").click();P.drillCheck();const c2=[...document.querySelectorAll("#checkOut li.bad")].map(l=>l.textContent);
- ok(c1===0&&c2.length===0,`drill after undo: ${c2.join(" | ")}`);P.loadEx("heat");P.drillCheck();ok(!document.querySelector("#checkOut li.bad"),"drill check graded a stale drill after Load example");
- /* positioner needs main air; an open needle valve bleeds */
- P.reset();{const g=P.addPart("gauge",0,0),v=P.addPart("v2",200,0,"",{pos:true});const prv=P.addPart("prv",400,0);P.portP.set(prv.id+":IN",80);
-  const c=P.addPart("comp",600,0);c.st.P=80;P.L(c,"OUT",prv,"IN");P.L(prv,"OUT",v,"A");run(40,3);ok(v.st.x<0.05,`positioner with no main air strokes to ${v.st.x}`);}
- P.reset();{const c=P.addPart("comp",0,0);c.st.P=80;const prv=P.addPart("prv",300,0);const rs=P.addPart("restrictor",500,0);const g=P.addPart("gauge",600,0);const nd=P.addPart("needle",700,0,"",{open:1});
-  P.L(c,"OUT",prv,"IN");P.L(prv,"OUT",rs,"A");P.L(rs,"B",g,"P");P.L(g,"P",nd,"A");run(60,3);ok(pr(g,"P")<3,`needle valve wide open: gauge still ${pr(g,"P").toFixed(1)} psi`)}
- /* number fields stay inside min and max */
- P.loadEx("heat");{const ts=by("tstat");P.setVal(ts,"sp","500");ok(ts.st.sp===85,`setpoint 500 stored as ${ts.st.sp}`);const before=ts.st.sp;P.setVal(ts,"sp","");ok(ts.st.sp===before,"empty setpoint changed the value")}
- /* corrupted saves are refused */
- ok(P.validSave({parts:[{id:"p1",type:"gauge",x:0,y:0,st:{}}],links:null,nid:2})===null,"save with links:null accepted");
- {const v=P.validSave({parts:[{id:"p1",type:"gauge",x:0,y:0,st:{}}],links:[{id:"l2",k:"air",a:{p:"p1",t:"P"},b:{p:"p9",t:"P"}}],nid:3});ok(v&&v.links.length===0,"link to a missing part kept")}
- ok(P.validSave({parts:[{id:"<x>",type:"gauge",x:0,y:0,st:{}}],links:[],nid:3})===null,"bad part id accepted");
- return fails});
-const all=r.concat(errs.map(e=>"page error: "+e));
-if(all.length){console.log("FAIL\n"+all.join("\n"));process.exitCode=1}else console.log("testpn: all checks passed");
-await b.close()})();
+/* Pneumatic Builder, content: every ready system and everything to try on it, every build job as given and solved, all 20 layouts
+   of the 3-way valve drill with right and wrong answers, every service call, the part cards, saved boards.
+   Run from src/dist: node ../tests/testpn.js   (exits 1 on any failure) */
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
+(async()=>{
+const b=await chromium.launch(),pg=await b.newPage({viewport:{width:1400,height:900}}),errs=[];
+pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push(m.text())});
+await pg.addInitScript(()=>localStorage.setItem('pn-disc','1'));
+const url='file://'+process.cwd()+'/fullpneu.html';await pg.goto(url);await pg.waitForTimeout(500);
+await pg.evaluate(()=>{__pn.S.paused=true;const strip=s=>String(s).replace(/<[^>]+>/g,'');
+ window.F=[];window.ok=(c,m)=>{if(!c)F.push(m)};window.strip=strip;
+ window.clean=(s,m)=>ok(!/NaN|undefined|null|\[object|Infinity/.test(s),m+': '+strip(s).slice(0,140))});
+const run=async(name,f,arg)=>{const t=Date.now(),r=await pg.evaluate(f,arg);console.log(name.padEnd(34),((Date.now()-t)/1000).toFixed(1)+' s',r||'')};
+
+await run('systems and what to try',()=>{const P=__pn;Object.keys(P.SYS).forEach(k=>{const Y=P.SYS[k],B=P.mkBoard(),rooms=C=>C.ofType('room').map(r=>r.st.T),say=(C,m)=>{clean(Y.tell(C),m);Y.reads(C).forEach(r=>clean(r.join(' '),m));rooms(C).forEach(t=>ok(t>35&&t<100,m+': room '+t))};
+  P.loadSys(B,Y);B.run(1800);say(B,k);rooms(B).forEach(t=>ok(t>58&&t<80,`${k}: the room settles at ${t.toFixed(1)}`));
+  ok(!P.boardCheck(B).some(x=>x[0]==='bad'),`${k}: its own check finds ${P.boardCheck(B).filter(x=>x[0]==='bad').map(x=>strip(x[1])).join(' | ')}`);
+  ok(Y.tries.length>=3,k+': fewer than three things to try');const before=Y.tell(B);
+  Y.tries.forEach(([n,w,f])=>{const C=B.clone();f(C);C.run(5400);say(C,`${k} > ${n}`);clean(w,`${k} > ${n}`);ok(Y.tell(C)!==before,`${k} > ${n}: nothing changed`)})})});
+
+await run('build jobs',()=>{const P=__pn;P.JOBS.forEach((J,i)=>{const m=`job ${i+1} ${J.n}`,B=P.mkBoard();clean(J.ask,m);J.hints.forEach(h=>clean(h,m));ok(J.hints.length>=2,m+': fewer than two hints');
+  const all=()=>J.tests.map(t=>{const r=t.run(B.clone());clean(r[1],`${m}, ${t.t}`);return r});
+  P.jobLoad(B,J);ok(all().some(r=>!r[0]),m+': passes as given');
+  P.jobSolve(B,J);B.run(300);all().forEach((r,j)=>ok(r[0],`${m}: solved, but "${J.tests[j].t}" fails: ${strip(r[1])}`))})});
+
+await run('3-way valve drill',()=>{const P=__pn;P.FIGS.forEach((f,i)=>{const other=f.act==='DA'?'RA':'DA',m=`layout ${i} ${f.valve} ${f.eq} ${f.act}`;
+  const go=(swap,act)=>{const B=P.mkBoard(),r=P.figBuild(B,f,false),t=q=>swap&&(q==='NO'||q==='NC')?(q==='NO'?'NC':'NO'):q;
+   r.sol.forEach(s=>{const [x,y]=s.split(' ').map(q=>q.split('.'));B.join(B.key(x[0]),x[0]==='v'?t(x[1]):x[1],B.key(y[0]),y[0]==='v'?t(y[1]):y[1])});B.key('ts').st.act=act;B.run(300);
+   return P.drillTests(f).map(t=>{const r=t.run(B.clone());clean(r[1],m);return r[0]})};
+  ok(go(false,f.act).every(Boolean),m+': the right answer fails');
+  [[false,other,'the other thermostat'],[true,f.act,'ports swapped'],[true,other,'both wrong']].forEach(([s,a,n])=>ok(go(s,a).some(x=>!x),`${m}: passes with ${n}`))})});
+
+await run('service calls',()=>{const P=__pn;P.CALLS.forEach((c,i)=>{const m=`call ${i} ${c.s}/${c.a}`,W=P.WHY[c.s],B=P.mkBoard();
+  ok(c.opts.includes(c.a)&&c.opts.length>=4&&new Set(c.opts).size===c.opts.length,m+': its list of causes');
+  P.callLoad(B,c);const there=id=>{let q;if(q=id.match(/^(look|room):(.*)/)){const p=B.key(q[2]);if(p&&q[1]==='look')clean(P.T[p.type].look(p),m);return !!p}const [k,t]=id.replace(/^hiss:/,'').split('.'),p=B.key(k);return !!p&&!!B.def(p,t)};
+  c.opts.forEach(o=>{ok(W[o],`${m}: no cause called ${o}`);if(W[o]){W[o].see.forEach(id=>ok(there(id),`${m}: ${o} asks for ${id}`));clean(W[o].sign,m)}});
+  c.need.forEach(s=>s.forEach(id=>ok(there(id),`${m}: proof ${id}`)));
+  ok(!P.callProved(B,c,[]),m+': proved without a check');c.need.forEach(s=>ok(P.callProved(B,c,s),m+': its own proof does not count'));
+  /* the customer has something to complain about, and the repair cures it */
+  const fine=P.mkBoard();P.loadSys(fine,P.SYS[c.s]);fine.Tout=B.Tout;fine.run(1800);P.callMend(B,c);[B,fine].map(C=>C.key('ck')).filter(Boolean).forEach(k=>{k.st.occ=false});B.run(10800);fine.run(10800);
+  B.ofType('room').forEach(r=>{const g=fine.named(r.label);if(g)ok(Math.abs(g.st.T-r.st.T)<3,`${m}: ${r.label} is ${r.st.T.toFixed(1)} three hours after the repair, a healthy one ${g.st.T.toFixed(1)}`)})});
+ return P.CALLS.length+' calls'});
+
+await run('part cards',()=>{const P=__pn;Object.keys(P.T).forEach(t=>{const C=P.CARD[t];ok(C&&C.s,t+': no card');if(!C)return;
+  (C.src||[]).forEach(k=>ok(P.PSRC[k],`${t}: no source called ${k}`));
+  const code=Object.values(P.T[t]).filter(f=>typeof f==='function').join('\n')+P.simText;(C.faults||[]).forEach(([k])=>ok(code.includes(`"${k}"`),`${t}: the model does not know the fault ${k}`));
+  const B=P.mkBoard(),p=B.add(t,100,100);[null,...(C.faults||[]).map(f=>f[0])].forEach(f=>{p.st.fault=f;B.run(60);clean(P.T[t].draw(p,P.V),`${t} drawn with ${f}`);if(P.T[t].look)clean(P.T[t].look(p),`${t} looked at with ${f}`)});
+  (P.T[t].settings||[]).forEach(s=>{if(s[2]==='sel')s[3].forEach(o=>{const was=p.st[s[0]];p.st[s[0]]=o[0];B.changed();B.run(30);clean(P.T[t].draw(p,P.V),`${t} ${s[0]} ${o[0]}`);p.st[s[0]]=was})})});return Object.keys(P.T).length+' parts'});
+
+await run('saved boards',old=>{const P=__pn,same=(d,m)=>{const n=d.parts.length,l=d.links.length,C=P.boardRead(d);ok(C&&C.parts.length===n&&C.links.length===l,`${m}: ${C?C.parts.length+' of '+n+' parts, '+C.links.length+' of '+l+' lines':'not read'}`);return C};
+  Object.keys(P.SYS).forEach(k=>{const B=P.mkBoard();P.loadSys(B,P.SYS[k]);B.run(600);const C=same(JSON.parse(B.dump()),k);C.run(1200);B.run(1200);const a=B.ofType('room')[0].st.T,b=C.ofType('room')[0].st.T;ok(Math.abs(a-b)<1.5,`${k}: the saved board settles at ${b.toFixed(1)}, the real one at ${a.toFixed(1)}`)});
+  /* boards that were saved with the page as it was before December 2026 */
+  Object.keys(old).forEach(k=>{const C=same(old[k],'old '+k);C.run(1800);ok(!P.boardCheck(C).some(x=>x[0]==='bad'),`old ${k}: the check finds something wrong`)});
+  [null,{},[],{parts:1,links:2},{parts:[{type:'nothing',id:'p1'}],links:[{a:{p:'p1',t:'x'},b:{p:'p2',t:'y'}}]}].forEach((d,i)=>{try{const C=P.boardRead(d);ok(!C||!C.parts.length,'rubbish '+i+' was read')}catch(e){ok(false,'rubbish '+i+': '+e.message)}});
+  const C=P.boardRead({parts:[{type:'room',id:'p1',x:0,y:0,label:'<img src=x onerror=1>',st:{T:70}},{type:'tstat',id:'p2',x:1e9,y:-50,label:'a',st:{act:'<b>',sp:NaN}}],links:[]});ok(!/[<>]/.test(C.parts.map(p=>p.label+Object.values(p.st).join('')).join('')),'markup in a saved board gets through');ok(C.parts[1].x<=1600&&C.parts[1].y>=0&&C.parts[1].st.act==='DA'&&isFinite(C.parts[1].st.sp),'a damaged part is not put right')},
+ JSON.parse(fs.readFileSync(path.join(__dirname,'pn_old_saves.json'),'utf8')));
+
+/* every address of the page opens without an error and draws numbers */
+const pages=await pg.evaluate(()=>[...Object.keys(__pn.SYS).map(k=>'run/'+k),...__pn.JOBS.map((_,i)=>'build/'+(i+1)),...[0,5,10,15].map(i=>'drill/'+i),'calls','own']);
+for(const h of pages){await pg.evaluate(h=>{location.hash=h},h);await pg.waitForTimeout(90);await pg.evaluate(h=>{const s=document.getElementById('board').innerHTML;ok(!/NaN|undefined/.test(s),h+': NaN in the drawing');ok(document.getElementById('pan').innerText.length>40,h+': empty panel');clean(document.querySelector('.layout').innerText,h)},h)}
+const F=await pg.evaluate(()=>F);F.forEach(f=>console.log('FAIL',f));errs.forEach(e=>console.log('PAGE ERROR',e));
+console.log(F.length||errs.length?`${F.length} failures, ${errs.length} page errors`:`all good, ${pages.length} addresses`);await b.close();process.exit(F.length||errs.length?1:0)})();

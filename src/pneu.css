@@ -101,7 +101,7 @@
 .bWrap svg{margin:0 auto;cursor:default}
 #board.edit{cursor:crosshair}
 .bWrap.pan,.bWrap.pan #board{cursor:grabbing}
-@media (max-width:640px){.bBar{gap:6px}.bSp{order:3;width:calc(100% + 16px);margin-inline:-8px;padding-inline:8px;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bSp::-webkit-scrollbar{display:none}.bSp .btn{flex:none}.bR{flex-wrap:nowrap}}
+@media (max-width:640px),(max-height:520px) and (max-width:999px){.bBar{gap:6px}.bSp{order:3;width:calc(100% + 16px);margin-inline:-8px;padding-inline:8px;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bSp::-webkit-scrollbar{display:none}.bSp .btn{flex:none}.bR{flex-wrap:nowrap}}
 .pnw .hint{padding:6px 10px 7px;font-size:13px;line-height:1.35;border-top:1px solid var(--panel-edge)}
 /* the board over the whole window */
 body.big{overflow:hidden}
@@ -110,6 +110,9 @@ body.big .drawing{position:fixed;inset:0;z-index:30;border:0;border-radius:0;dis
 body.big .bBox{flex:1;min-height:0}body.big .bWrap{height:100%!important}
 body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 @media (min-width:1000px){body.big:has(#sheet:not([hidden])) .bBox{margin-right:410px}body.big .sheet.dock{top:62px;right:12px;bottom:auto;left:auto;width:390px;max-height:calc(100vh - 90px)}}
+/* a card over it takes its room from the board, so the part stays in sight */
+@media (max-width:699px){body.big:has(#sheet:not([hidden])) .bBox{margin-bottom:calc(var(--sh,50vh) - 24px)}}
+@media (min-width:700px) and (max-width:999px){body.big:has(#sheet:not([hidden])) .bBox{margin-right:432px}body.big .sheet.dock{max-height:calc(100vh - 124px)}}
 /* a short message at the bottom of the board */
 .bkSay{position:absolute;left:10px;right:10px;bottom:10px;margin:auto;width:fit-content;max-width:min(640px,calc(100% - 20px));box-sizing:border-box;display:flex;align-items:center;gap:10px;background:var(--plate);color:var(--plate-ink);border-radius:8px;border-left:5px solid var(--brass);padding:8px 8px 8px 12px;font-size:14.5px;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:3}
 .bkSay.bad{border-left-color:var(--bad)}.bkSay.ok{border-left-color:var(--ok)}
@@ -120,6 +123,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .pnw .stLine{display:block;font-size:15px;line-height:1.4;min-height:2.8em}
 .pnw .stLine b{font-weight:600;color:#ffd98a}
 .pnw .reads b{font-size:18px}
+@media (min-width:1000px) and (max-width:1279px){.pnw .reads{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.bBar:has(#spots .btn:nth-child(4)) .bSp{order:3;width:100%}}
 @media (max-width:999px){.pnw .stLine{min-height:0;margin-top:8px}.pnw .reads{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:0 0 8px 8px;padding-bottom:8px}}
 @media (max-width:640px){.pnw .reads span{white-space:normal;overflow:visible;font-size:11px}.pnw .reads b{font-size:15px}.pnw .stLine{font-size:14.5px}}
 /* ---------- the panel ---------- */
@@ -163,8 +167,11 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 #pan .resB{margin:0;font-size:14.5px;font-weight:600;color:var(--bad-t)}#pan .resO{margin:0;font-size:14.5px;font-weight:600;color:var(--ok-t)}
 .opt2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.opt2 .btn{text-transform:none;letter-spacing:.01em;font-size:15px}
 .tblW{overflow-x:auto}
-/* service calls. On a phone the board and the complaint show together, on a wide screen it stands in the panel */
-@media (min-width:1000px){.custT{display:none}}@media (max-width:999px){#pan .cust{display:none}}
+/* the task, and on a service call the complaint: on a phone they stand with the board, on a wide screen in the panel */
+#ask{display:none;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:10px 12px;margin-bottom:10px}#ask .pnP{font-size:15px;line-height:1.42;margin:5px 0 0}
+@media (min-width:1000px){.custT{display:none}}
+@media (max-width:999px){#ask:not([hidden]){display:block}#pan .ask,#pan .cust{display:none}}
+@media (orientation:landscape) and (max-height:520px) and (min-width:600px) and (max-width:999px){#ask:not([hidden]){display:none}#pan .ask,#pan .cust{display:block}}
 .cust{margin:0;padding:8px 12px;border-left:4px solid var(--brass);background:var(--paper);border-radius:0 7px 7px 0;font-size:15px;line-height:1.45}
 .nb{list-style:none;margin:0;padding:0;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;max-height:260px;overflow:auto}
 .nb li{display:flex;flex-wrap:wrap;gap:0 10px;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--panel-edge);font-size:14px;line-height:1.4}.nb li:last-child{border-bottom:0}

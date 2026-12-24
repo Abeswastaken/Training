@@ -105,8 +105,11 @@ const sliders=l=>!l||!l.length?"":`<div class="group"><h3>Weather and room</h3>$
 /* ---------- build jobs ---------- */
 function jobOpen(i){const J=JOBS[i],B=mkBoard();jobLoad(B,J);Object.assign(S.build,{i,B,hint:0,out:null,shown:false,undo:[],kinds:new Set(J.sol.map(s=>{const [[a,x]]=lineOf(B,s),k=B.kind(a,x);return k==="eo"||k==="ei"?"elec":k}))});nav();show({spot:null});hash()}
 const settable=p=>{const J=S.build.i>=0&&JOBS[S.build.i];return S.mode==="build"?(J.set&&J.set[p.k])||[]:S.mode==="drill"?[]:S.mode==="calls"?(calling()?{ts:["sp"],rc:[],fa:["hoa"]}[p.k]||[]:[]):null};
+/* what is asked for. A phone shows it above the board, a wide screen in the panel */
+const ASK={build:()=>{const J=JOBS[S.build.i];return `<h2 class="pnH">${S.build.i+1}. ${J.h}</h2><p class="pnP">${J.ask}</p>`},
+ drill:()=>{const f=S.drill.f;return `<h2 class="pnH">${EQN[f.eq]}, ${f.valve} valve</h2><p class="pnP">Pipe the three ports of the valve, then pick the thermostat. When the air is lost, <b>${figLost(f)}</b>.</p>`}};
 function panBuild(){const J=JOBS[S.build.i],B=BD(),o=S.build.out,set=J.set?Object.keys(J.set).map(k=>{const p=B.key(k);return `<div class="setP"><b>${esc(p.label)}</b>${T[p.type].settings.filter(s=>J.set[k].includes(s[0])).map(s=>setRow(p,s)).join("")}</div>`}).join(""):"";
- return `<div class="group"><h2 class="pnH">${S.build.i+1}. ${J.h}</h2><p class="pnP">${J.ask}</p></div>${set?`<div class="group"><h3>Settings</h3>${set}</div>`:""}
+ return `<div class="group ask">${ASK.build()}</div>${set?`<div class="group"><h3>Settings</h3>${set}</div>`:""}
  <div class="btns"><button class="btn go" data-a="test">Test it</button><button class="btn" data-a="hint"${S.build.hint>=J.hints.length?" disabled":""}>Hint</button><button class="btn" data-a="showme">Show me</button><button class="btn" data-a="again">Start over</button></div>
  ${S.build.hint?`<ol class="hints">${J.hints.slice(0,S.build.hint).map(h=>`<li>${h}</li>`).join("")}</ol>`:""}<div id="out">${o||""}</div>${sliders(J.sl)}`}
 /* runs the tests one after the other on copies of the board, so the picture stays as it is */
@@ -126,7 +129,7 @@ const drillHints=f=>{const h=heatingEq(f.eq),load=failsafeOf(f)!=="Bypass",co=/c
  return [`COM is the port the water always goes through. In a ${f.valve} valve the two streams ${f.valve==="mixing"?"meet there and leave together":"split up there"}.`,`Without air the spring holds port NO open and NC shut. When the air is lost, the water has to go ${load?`through ${to}`:"around"}. So NO goes ${load?`to ${to}`:"to the bypass"}, and NC to the other one.`,
   `Air opens the way ${load?"around":`through ${to}`}. When does the room need that: when it's warm or when it's cold? ${(h?load:!load)?"When it's warm. So a warmer room has to give more pressure: direct acting (DA).":"When it's cold. So a colder room has to give more pressure: reverse acting (RA)."}`]};
 function panDrill(){const D=S.drill,f=D.f,h=heatingEq(f.eq),pair=FIGS.map((g,i)=>[g,i]).filter(([g])=>g.eq===f.eq&&g.valve===f.valve),H=drillHints(f);
- return `<div class="group"><h2 class="pnH">${EQN[f.eq]}, ${f.valve} valve</h2><p class="pnP">Pipe the three ports of the valve, then pick the thermostat. When the air is lost, <b>${figLost(f)}</b>.</p></div>
+ return `<div class="group ask">${ASK.drill()}</div>
  <div class="group"><h3>When the air is lost</h3><div class="opt2">${pair.sort((a,b)=>(failsafeOf(a[0])==="Bypass")-(failsafeOf(b[0])==="Bypass")).map(([g,i])=>`<button class="btn sm" data-a="pick" data-i="${i}" aria-pressed="${i===D.i}">${failsafeOf(g)==="Bypass"?`${h?"No heat":"No cooling"} (bypass)`:`Full ${h?"heat":"cooling"}`}${DRILLED.has(i)?'<i class="ck" aria-label="done">✓</i>':""}</button>`).join("")}</div></div>
  <div class="group"><h3>Thermostat</h3><div class="opt2">${[["DA","Direct acting (DA)"],["RA","Reverse acting (RA)"]].map(([a,s])=>`<button class="btn sm" data-a="act" data-v="${a}" aria-pressed="${D.act===a}">${s}</button>`).join("")}</div></div>
  <div class="btns"><button class="btn go" data-a="test">Test it</button><button class="btn" data-a="hint"${D.hint>=3?" disabled":""}>Hint</button><button class="btn" data-a="showme">Show me</button><button class="btn" data-a="again">Start over</button></div>
@@ -201,7 +204,7 @@ async function copyLink(){const u=location.origin+location.pathname+"#own="+awai
 /* ---------- the panel on the right ---------- */
 const PAN={run:panRun,build:panBuild,drill:panDrill,calls:panCalls,own:panOwn};
 function panel(){const f=document.activeElement,id=f&&f.id&&$("pan").contains(f)?f.id:null,ds=f&&$("pan").contains(f)&&f.dataset.a?`[data-a="${f.dataset.a}"]${f.dataset.i!=null?`[data-i="${f.dataset.i}"]`:""}${f.dataset.v!=null?`[data-v="${f.dataset.v}"]`:""}`:null;
- $("pan").innerHTML=PAN[S.mode]();$("pan").dataset.m=S.mode;const b=id?$(id):ds?$("pan").querySelector(ds):null;if(b)b.focus({preventScroll:true});if(S.mode==="run")trendDraw()}
+ $("pan").innerHTML=PAN[S.mode]();$("pan").dataset.m=S.mode;const ak=ASK[S.mode];$("ask").hidden=!ak;$("ask").innerHTML=ak?ak():"";const b=id?$(id):ds?$("pan").querySelector(ds):null;if(b)b.focus({preventScroll:true});if(S.mode==="run")trendDraw()}
 
 /* ---------- the line under the board ---------- */
 /* the first room of a board nobody described: what its thermostat does, and what listens to it */
@@ -243,15 +246,17 @@ const portShort=(p,id)=>{const q=portsOf(p).find(r=>r[0]===id),l=LETTER(p,q);ret
 const LINEN={air:"Air tube",water:"Water pipe",duct:"Duct",elec:"Wire"};
 
 /* ---------- cards ---------- */
-function openCard(t){V.from=V.ghost=null;S.card=t;V.sel=(t.p||t.l).id;V.paint();card();const el=$("sheet");el.hidden=false;if(wide()){const r=el.getBoundingClientRect();if(r.top<0||r.top>innerHeight-220)scrollBy({top:r.top-10,behavior:"smooth"})}else{el.scrollTop=0;const b=t.p?{x:t.p.x,y:t.p.y,w:T[t.p.type].w,h:T[t.p.type].h}:null;if(b)peek(b)}}
+function openCard(t){V.from=V.ghost=null;S.card=t;V.sel=(t.p||t.l).id;V.paint();const el=$("sheet");el.hidden=false;card();if(wide()){const r=el.getBoundingClientRect();if(r.top<0||r.top>innerHeight-220)scrollBy({top:r.top-10,behavior:"smooth"})}else{el.scrollTop=0;document.body.style.setProperty("--sh",el.offsetHeight+"px");const b=t.p?{x:t.p.x,y:t.p.y,w:T[t.p.type].w,h:T[t.p.type].h}:null;if(b)peek(b)}}
 /* on a phone the card covers the lower half: the board moves so that the part stays in sight */
-function peek(b){const r=svg.getBoundingClientRect(),y=r.top+(b.y+b.h/2-Z.box.y)*Z.s,x=r.left+(b.x+b.w/2-Z.box.x)*Z.s,w=wrap.getBoundingClientRect();if(x<w.left+20||x>w.right-20)wrap.scrollLeft+=x-(w.left+w.right)/2;const top=innerHeight-$("sheet").offsetHeight;if(y+b.h/2*Z.s>top-10||y<40)window.scrollBy({top:y-Math.max(90,top*.45),behavior:"smooth"})}
+function peek(b){const r=svg.getBoundingClientRect(),y=r.top+(b.y+b.h/2-Z.box.y)*Z.s,x=r.left+(b.x+b.w/2-Z.box.x)*Z.s,w=wrap.getBoundingClientRect();if(x<w.left+20||x>w.right-20)wrap.scrollLeft+=x-(w.left+w.right)/2;if(isBig()){if(y<w.top+40||y>w.bottom-40)wrap.scrollTop+=y-(w.top+w.bottom)/2;return}const top=innerHeight-$("sheet").offsetHeight;if(y+b.h/2*Z.s>top-10||y<40)window.scrollBy({top:y-Math.max(90,top*.45),behavior:"smooth"})}
 function closeCard(){if(S.card){S.card=null;V.sel=null;V.paint()}$("sheet").hidden=true}
 const seg=(name,opts,cur,data)=>`<div class="opts" role="group" aria-label="${name}">${opts.map(([v,s],i)=>`<button class="btn sm" ${data} data-i="${i}" aria-pressed="${cur===v}">${s}</button>`).join("")}</div>`;
+/* a number with its unit, as a setting shows it: the unit stands in brackets behind the setting's name */
+const setTxt=([,l,,,,st],v)=>{const m=l.match(/\(([^)]+)\)$/),u=m?m[1]:"";return u==="0 to 1"?pct(v):(st<1?v.toFixed(1):nfmt(v))+(u?(u==="°F"?"":" ")+u:"")};
 /* one setting: a few choices are buttons, many a drop-down, a number a slider with a button at either end */
 function setRow(p,[k,l,kind,a,b,st]){const v=p.st[k],id=`se-${p.id}-${k}`,m=l.match(/^(.*) \(([^)]+)\)$/),u=kind==="num"&&m?m[2]:"",n=u?m[1]:l,d=`data-set="${k}" data-p="${p.id}"`;
  if(kind==="sel"){const opts=a;return opts.length<=2||opts.every(o=>o[1].length<14)&&opts.length<=4?`<div class="setR"><span>${n}</span>${seg(n,opts,v,d)}</div>`:`<div class="setR"><label for="${id}">${n}</label><select id="${id}" ${d}>${opts.map((o,i)=>`<option value="${i}"${o[0]===v?" selected":""}>${o[1]}</option>`).join("")}</select></div>`}
- const x=(st<1?(+v||0).toFixed(1):nfmt(+v||0));return `<div class="setR num"><label for="${id}">${n}</label><output>${x}${u&&u!=="0 to 1"?(u==="°F"?"":" ")+u:""}</output><span class="stp"><button class="btn sm" ${d} data-by="-1" aria-label="${n}, less">−</button><input type="range" id="${id}" ${d} min="${a}" max="${b}" step="${st}" value="${v}"><button class="btn sm" ${d} data-by="1" aria-label="${n}, more">+</button></span></div>`}
+ return `<div class="setR num"><label for="${id}">${n}</label><output>${setTxt([k,l,kind,a,b,st],+v||0)}</output><span class="stp"><button class="btn sm" ${d} data-by="-1" aria-label="${n}, less">−</button><input type="range" id="${id}" ${d} min="${a}" max="${b}" step="${st}" value="${v}"><button class="btn sm" ${d} data-by="1" aria-label="${n}, more">+</button></span></div>`}
 const SHAPED=["lay","flip","up","down","vert","pos","posL","pipes","body"];
 /* a setting was changed, on a card or in the panel */
 function setTo(p,k,v,done){const B=BD();if(p.st[k]===v)return;if(done&&(joins()))undoPut();p.st[k]=v;if(k==="cutIn"&&p.st.cutOut<v+5)p.st.cutOut=v+5;if(k==="cutOut"&&p.st.cutIn>v-5)p.st.cutIn=v-5;
@@ -353,7 +358,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&
 /* after a setting: the card and the panel show it, and the button that was pressed keeps the focus */
 function redo(from){const q=from&&from.dataset?`[data-set="${from.dataset.set}"][data-p="${from.dataset.p}"]${from.dataset.by?`[data-by="${from.dataset.by}"]`:from.dataset.i!=null?`[data-i="${from.dataset.i}"]`:""}`:null,inCard=from&&$("sheet").contains(from);if(S.card)card();if(S.mode==="build")panel();const b=q&&(inCard?$("sheet"):$("pan")).querySelector(q);if(b)b.focus({preventScroll:true})}
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset.sl){const k=t.dataset.sl,v=+t.value;SL[k][6](BD(),v);const o=$("so-"+k);if(o)o.textContent=SLV(k,v);if(S.mode==="own")ownSave();V.paint(true);return}
- if(t.type==="range"&&t.dataset.set){const p=BD().byId(t.dataset.p),d=p&&T[p.type].settings.find(q=>q[0]===t.dataset.set);if(!d)return;if(!t._u){t._u=1;if(joins())undoPut()}setTo(p,t.dataset.set,+t.value);const o=t.closest(".setR").querySelector("output"),m=d[1].match(/\(([^)]+)\)$/),u=m?m[1]:"";o.textContent=(d[5]<1?(+t.value).toFixed(1):nfmt(+t.value))+(u&&u!=="0 to 1"?(u==="°F"?"":" ")+u:"");return}
+ if(t.type==="range"&&t.dataset.set){const p=BD().byId(t.dataset.p),d=p&&T[p.type].settings.find(q=>q[0]===t.dataset.set);if(!d)return;if(!t._u){t._u=1;if(joins())undoPut()}setTo(p,t.dataset.set,+t.value);t.closest(".setR").querySelector("output").textContent=setTxt(d,+t.value);return}
  if(t.id==="cName"&&S.card){S.card.p.label=t.value.replace(/[<>&"]/g,"");$("sheetT").textContent=S.card.p.label||T[S.card.p.type].name;redraw()}});
 document.addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.set){const p=BD().byId(t.dataset.p),d=T[p.type].settings.find(q=>q[0]===t.dataset.set);setTo(p,t.dataset.set,d[3][+t.value][0],true);redo(t)}else if(t.type==="range"&&t.dataset.set){t._u=0;if(S.card)card()}else if(t.id==="speed"){S.speed=+t.value;t.blur()}else if(t.id==="file"&&t.files[0]){fileIn(t.files[0]);t.value=""}});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const b=e.target.closest&&e.target.closest('li[data-a]');if(b){e.preventDefault();ACT[b.dataset.a](b.dataset,b)}}
@@ -374,7 +379,7 @@ try{const t=localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme")
 fromHash();requestAnimationFrame(loop);
 /* the real fonts change how high the header is */
 document.fonts&&document.fonts.ready.then(()=>{if(Z.isFit||wide())frame();V.paint(true)});
-window.__pn={S,V,Z,T,SYS,JOBS,CALLS,FIGS,WHY,BK,mkBoard,press,setMode,jobSolve,drillSolve,callOpen,callAnswer,callMend,boardRead,boardCheck,ownAdd,setTo,get B(){return BD()}};
+window.__pn={S,V,Z,T,SYS,JOBS,CALLS,FIGS,WHY,CARD,PSRC,BK,simText:[mkBoard,xmtrAir,relay].join("\n"),mkBoard,loadSys,jobLoad,figBuild,drillTests,callLoad,callProved,press,setMode,jobSolve,drillSolve,callOpen,callAnswer,callMend,boardRead,boardCheck,ownAdd,setTo,get B(){return BD()}};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};

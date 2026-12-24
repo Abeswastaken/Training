@@ -141,8 +141,8 @@ function mkBoard(){
   {const n=W.N.n,par=Array.from({length:n},(_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));W.el.forEach(e=>{if(e.a>0&&e.b>0)par[f(e.a)]=f(e.b)});const kd=new Map();
    W.el.forEach(e=>{const t=e.part.type,r=f(e.a||e.b);if(t==="boiler"||t==="conv")kd.set(r,"hw");else if(t==="chiller"&&!kd.has(r))kd.set(r,"chw")});B.circ=new Map();W.N.net.forEach((i,k)=>{const c=kd.get(f(i));if(c)B.circ.set(k,c)})}
   B.parts.forEach(p=>{if(p.type!=="room")return;let Q=(p.st.Qair||0)+p.st.gain-p.st.loss*(p.st.T-B.Tout);B.parts.forEach(q=>{if((q.type==="fcoil"||q.type==="baseboard")&&B.roomOf(q)===p)Q+=q.st.Q||0});
-   /* over 83°F somebody opens the window, if it is cooler outside */
-   p.st.win=B.Tout<p.st.T-5?clampv((p.st.T-83)/4,0,1):0;Q-=p.st.win*450*(p.st.T-B.Tout);p.st.Qnet=Q;
+   /* over 83°F somebody opens the window, if it is cooler outside. Over 87°F the second and the third one follow */
+   p.st.win=B.Tout<p.st.T-5?clampv((p.st.T-83)/4,0,3):0;Q-=p.st.win*450*(p.st.T-B.Tout);p.st.Qnet=Q;
    /* a test can hold a room at one temperature */
    if(p.st.hold!=null)p.st.T=p.st.hold;else p.st.T=clampv(p.st.T+Q/400*dt/3600,-20,130)});
   const ctx=p=>({P:port=>B.p(p,port),E:port=>B.el(p,port),Tw:port=>B.t(p,port),Ta:port=>B.t(p,port),Qsrc:pp=>Qsrc.get(pp.id)||0,flow:pp=>flows.get(pp.id)||0});
