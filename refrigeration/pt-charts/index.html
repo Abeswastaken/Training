@@ -456,7 +456,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .lsTap .part.on .hl{stroke:#f5b400;stroke-width:3.4}
 .hlW{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}.hlW select{width:100%;max-width:460px;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:8px;min-height:42px}
 @media (min-width:900px){.hlSee{grid-template-rows:auto 1fr}.hlSee>.lsView{position:static}.hlSee>.lsSide{grid-row:1/span 2;grid-column:2}.hlSee>.hlW{grid-column:1}}
-.btnS{flex-basis:100%;margin:0 0 4px;font-size:15px;line-height:1.45;border-left:3px solid var(--brass);padding:1px 0 1px 10px}
+.btnS{flex-basis:100%;margin:0 0 4px;color:var(--ink);font-size:15px;line-height:1.45;border-left:3px solid var(--brass);padding:1px 0 1px 10px}
 .hlU{display:block;columns:2;column-gap:32px}.hlU .group{break-inside:avoid;margin:0 0 14px}.hlU[hidden]{display:none}
 /* psychrometric chart tool */
 .pyTwo{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;margin-bottom:8px}.pyTwo .phF{justify-content:flex-end}.pyTwo svg{width:100%;height:auto;display:block}
@@ -2200,7 +2200,7 @@ window.LESSON={id:"ref-pt",sec:"Refrigeration",secHref:"/refrigeration/",title:"
 })();
 window.LNAV={"name":"refrigeration","home":["Practice on the refrigeration trainer","/refrigeration/"],"list":[["The 4-part refrigeration cycle","/refrigeration/the-cycle/","ref-cycle"],["Pressure and temperature: PT charts","/refrigeration/pt-charts/","ref-pt"],["Superheat","/refrigeration/superheat/","ref-sh"],["Subcooling","/refrigeration/subcooling/","ref-sc"],["Charging by superheat and by subcooling","/refrigeration/charging/","ref-charge"],["Metering devices: piston, TXV and EEV","/refrigeration/metering-devices/","ref-meter"],["Heat pump reversing valve and defrost","/refrigeration/reversing-valve-and-defrost/","ref-hp"],["Walk-in pump-down and defrost","/refrigeration/walk-in-pump-down/","ref-walkin"]],"i":1};
 /* ============ Lesson page engine: Learn / See it / Try it / On the job ============
- A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb? (or vb(st)), init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button, frame?(st,svg,seconds) runs before every repaint}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
+ A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math? (with mathT for another heading than "The math"), draw(st), vb? (or vb(st)), init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button, frame?(st,svg,seconds) runs before every repaint}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
 (()=>{
 const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
@@ -2241,7 +2241,7 @@ function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=document.quer
 function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",(typeof s.vb==="function"?s.vb(stepState):s.vb)||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
 function showStep(i){playStop();ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
  $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
- $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").open=false}
+ $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").firstElementChild.textContent=s.mathT||"The math";$("lsMath").open=false}
  $("lsCtl").innerHTML=s.ctl?s.ctl.html+(s.play?`<div class="btns"><button type="button" class="btn blue" id="lcPlay">▶ Run</button></div>`:""):"";$("lsCtl").hidden=!s.ctl;$("lsCtl").closest(".lsLearn").classList.toggle("ctl",!!(s.ctl||s.tap));ctlSync();
  $("lsBack").disabled=ST.step===0;$("lsNext").textContent=ST.step===L.steps.length-1?"Try it →":"Next →";
  $("lsDots").innerHTML=L.steps.map((_,k)=>`<button class="lsDot${k===ST.step?" on":""}${k<ST.step?" seen":""}" data-ldot="${k}" aria-label="Step ${k+1}"></button>`).join("");

@@ -456,7 +456,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .lsTap .part.on .hl{stroke:#f5b400;stroke-width:3.4}
 .hlW{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}.hlW select{width:100%;max-width:460px;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:8px;min-height:42px}
 @media (min-width:900px){.hlSee{grid-template-rows:auto 1fr}.hlSee>.lsView{position:static}.hlSee>.lsSide{grid-row:1/span 2;grid-column:2}.hlSee>.hlW{grid-column:1}}
-.btnS{flex-basis:100%;margin:0 0 4px;font-size:15px;line-height:1.45;border-left:3px solid var(--brass);padding:1px 0 1px 10px}
+.btnS{flex-basis:100%;margin:0 0 4px;color:var(--ink);font-size:15px;line-height:1.45;border-left:3px solid var(--brass);padding:1px 0 1px 10px}
 .hlU{display:block;columns:2;column-gap:32px}.hlU .group{break-inside:avoid;margin:0 0 14px}.hlU[hidden]{display:none}
 /* psychrometric chart tool */
 .pyTwo{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;margin-bottom:8px}.pyTwo .phF{justify-content:flex-end}.pyTwo svg{width:100%;height:auto;display:block}
@@ -2824,8 +2824,8 @@ HR.on=(p,m,n)=>{const s=HR.of(m),old=HR.live[p];s.p=p;s.nar=n;if(old&&old!==s&&o
 HR.scene=(o={})=>{const g=(k,q)=>q&&q[k]!==undefined?q[k]:o[k],W=n=>n?452:800,cam=(n,q)=>g(n?"cam":"camW",q)||[0,0,800,HR.PH],H=(n,q)=>{const c=cam(n,q);return Math.round(W(n)*c[3]/c[2])},gr=(n,q)=>g("graph",q)!==false&&!(n&&g("graphN",q)===false);
  return {vb:(n,q)=>`0 0 ${W(n)} ${H(n,q)+(gr(n,q)?n?200:188:0)}`,
   draw(p,m,L,n,q){const s=HR.on(p,m,n),R=HR.R[m.kind],c=cam(n,q),y=H(n,q),f=HXG.frame;const bd=HXA.board,pt=HXA.port;let a,t;HXG.frame=(k,B,x)=>{t=x;return ""};if(o.bare)HXA.board=HXA.port=()=>"";try{a=R.svg(p,R.look(s.S,s.F,s.V,{seen:s.seen(),sim:s}))}finally{HXG.frame=f;HXA.board=bd;HXA.port=pt}a=HR.keys(a);
-   return `<g data-rig="${p}"><svg x="0" y="0" width="${W(n)}" height="${y}" viewBox="${c.join(" ")}">${c[2]<800?HL.crop(a,c):a}</svg>${gr(n,q)?`<g transform="translate(0 ${y})">${n?HR.gframe(p,(t||{}).t):`<g transform="translate(0 ${38-R.B.y})">${HXG.frame(HA.pen(p,{}),R.B,t||{})}</g>`}</g>`:""}</g>`},
-  set(p,m,n){HR.on(p,m,n).draw(0);document.querySelectorAll(`[data-rig="${p}"] [data-go]`).forEach(e=>{if(e.dataset.p!==e.dataset.go)e.dataset.p=e.dataset.go})},
+   return `<g data-rig="${p}"><svg x="0" y="0" width="${W(n)}" height="${y}" viewBox="${c.join(" ")}">${c[2]<800?HL.crop(a,c):a}</svg>${gr(n,q)?`<g transform="translate(0 ${y})">${n?HR.gframe(p,(t||{}).t):`<g transform="translate(0 ${38-R.B.y})">${HXG.frame(HA.pen(p,{}),R.B,t||{})}</g>`}</g>`:""}<g id="${p}boom" pointer-events="none"></g></g>`},
+  set(p,m,n,q){HR.on(p,m,n).draw(0);const W0=W(n),H0=H(n,q),b=m.burst;HL.fill(p+"boom",b?`<rect width="${W0}" height="${H0}" fill="#b3261a" opacity=".22"/><rect x="${W0/2-150}" y="${H0/2-26}" width="300" height="52" rx="8" fill="#b3261a" stroke="#fff" stroke-width="2.500"/>${HL.txt(W0/2,H0/2+7,b.t,{a:"middle",s:19,c:"#fff",h:0})}`:"");document.querySelectorAll(`[data-rig="${p}"] [data-go]`).forEach(e=>{if(e.dataset.p!==e.dataset.go)e.dataset.p=e.dataset.go})},
   frame(p,m,n,q,dt){HR.on(p,m,n).draw(HL.calm?0:dt)}}};
 /* a part that does something when it is pressed goes by what it does */
 HR.keys=a=>a.replace(/data-p="\w+" data-go="([^"]+)"/g,'data-p="$1"');
@@ -2841,14 +2841,24 @@ document.addEventListener("pointerdown",e=>{const t=e.target.closest&&e.target.c
 /* ---------- panels ---------- */
 HR.tap=(k,m)=>{const s=HR.of(m);if(s.parts[k]){m.pick=m.pick===k?null:k;return}m.pick=null;m.said="";s.heard=t=>{m.said=t};s.go(k);s.heard=null};
 HR.part=(m,call)=>{const q=HR.of(m).parts[m.pick];return `<b>${q.n}.</b> ${q.w}${q.y?" "+q.y:""}${q.f&&!call?`<br><b>When it goes wrong:</b> ${q.f}`:""}`};
-/* See it on a rig. o as for HL.panel, and: rig, start(settings) gives the machine, sliders named after settings of the rig, faults [[key, label]], cams [[key, button, camera], ...] for one-column screens, mute [presses whose report isn't worth a line] */
-HR.see=o=>{const cams=o.cams||[],cam=m=>(cams.find(c=>c[0]===m.vw)||cams[0]||[])[2];
- return HL.panel({kind:o.rig,p:"hs_",speeds:HR.SPD,tap:(k,m)=>{HR.tap(k,m);if((o.mute||[]).includes(k))m.said=""},scene:HR.scene(o),...o,at:m=>({...(cam(m)?{cam:cam(m)}:{}),...(o.at?o.at(m):{})}),key:m=>(m.vw||"")+"|"+(o.key?o.key(m):""),
-  init:st=>{const m=o.start?o.start(st):HR.m(o.rig,{...o.m,...st,V:{...(o.m||{}).V,...st.V},s:{...(o.m||{}).s,...st.s}});if(m.spd==null)m.spd=1;(o.sliders||[]).forEach(([k])=>{if(m[k]==null)m[k]=m.V[k]});if(o.ready)o.ready(m,st);return m},
+/* See it on a rig. o as for HL.panel, and: rig, start(settings) gives the machine, sliders named after settings of the rig, faults [[key, label]], cams [[key, button, camera], ...] for one-column screens, look(key, m) => the camera that shows what a button just did, mute [presses whose report isn't worth a line] */
+HR.see=o=>HL.panel(HR.cfg(o));
+HR.cfg=o=>{const cams=o.cams||[],cam=m=>(cams.find(c=>c[0]===m.vw)||cams[0]||[])[2];
+ return {kind:o.rig,p:"hs_",speeds:HR.SPD,tap:(k,m)=>{HR.tap(k,m);if((o.mute||[]).includes(k))m.said=""},scene:HR.scene(o),...o,at:m=>({...(cam(m)?{cam:cam(m)}:{}),...(o.at?o.at(m):{})}),key:m=>(m.vw||"")+"|"+(o.key?o.key(m):""),
+  init:st=>{const m=o.start?o.start(st):HR.m(o.rig,{...o.m,...st,V:{...(o.m||{}).V,...st.V},s:{...(o.m||{}).s,...st.s}});if(m.spd==null)m.spd=1;(o.sliders||[]).forEach(([k])=>{if(m[k]==null)m[k]=m.V[k]});HR.of(m).burst=r=>{m.burst=r};if(o.ready)o.ready(m,st);return m},
   set:(k,m)=>{m.V[k]=+m[k];if(o.set)o.set(k,m)},reads:o.reads||(m=>HR.of(m).reads(m.S)),
-  note:m=>m.pick?HR.part(m):m.said?`${m.said} ${o.note(m)}`:o.note(m),
+  note:m=>HR.dead(m)||(m.pick?HR.part(m):m.said?`${m.said} ${o.note(m)}`:o.note(m)),
   groups:m=>[...(HL.nar()&&cams.length>1?[["Look at",cams.map(([k,l],i)=>["vw_"+k,l,{on:m.vw?m.vw===k:i===0}])]]:[]),...(o.groups?o.groups(m):[]),...(o.faults?[["Break something",o.faults.map(([k,l])=>["f_"+k,l,{on:!!m.F[k]}])]]:[])],
-  act:(k,m)=>{m.pick=null;m.said="";if(k.startsWith("f_")){const f=k.slice(2);setFault(HR.of(m),f,!m.F[f])}else if(k.startsWith("vw_"))m.vw=k.slice(3);else if(k.startsWith("go_"))HR.tap(k.slice(3),m);else if(o.act)o.act(k,m)}})};
+  act:(k,m)=>{m.pick=null;m.said="";if(k.startsWith("f_")){const f=k.slice(2);setFault(HR.of(m),f,!m.F[f])}else if(k.startsWith("vw_"))m.vw=k.slice(3);else if(k.startsWith("go_"))HR.tap(k.slice(3),m);else if(!HR.job(k,m)&&o.act)o.act(k,m);if(o.look&&!k.startsWith("vw_"))m.vw=o.look(k,m)||m.vw}}};
+/* a job on a rig in Try it, on a drawing of its own. o as for HR.see (m: how the rig stands at the start), and: t, intro, check(m) => true or what's still missing, ok(m), way(m) => the next button, "tap:part" or null to wait, for the site's own test */
+HR.task=o=>({t:o.t,intro:o.intro,own:1,mount(el,done){const pre=K.uid("hj")+"_",c=HR.cfg(o);let M=null;this.at=()=>M;this.next=()=>({ok:o.check(M)===true,w:o.way(M)});
+ HL.panel({...c,pre,p:pre+"d_",init:()=>M=c.init({})}).mount(el);el.insertAdjacentHTML("beforeend",'<div class="btns"><button type="button" class="btn blue kgo">Check</button></div><p class="kgr" aria-live="polite"></p>');
+ el.querySelector(".kgo").addEventListener("click",()=>{const r=M.burst?"That went wrong. Press Start over and try again.":o.check(M),p=el.querySelector(".kgr");p.className="kgr lsRes "+(r===true?"ok":"no");p.innerHTML=r===true?"Yes. "+o.ok(M):r;done(r===true)})}});
+/* the buttons for work on the exchanger itself: the rig's valve switches, and its jobs that can be done right now. HR.job(key, machine) does one. extra: more buttons for the first group */
+HR.jobs=(m,{valves="Valves",work="The job",extra=[]}={})=>{const s=HR.of(m),S=m.S;return [[valves,s.switches.map((w,i)=>[w,i]).filter(([w])=>w.g==="Valves"&&w.act).map(([w,i])=>["sw_"+i,w.l(S),{on:!!w.on(S)}]).concat(extra)],[work,s.actions.filter(a=>a.show(S)).map(a=>["jb_"+a.id,a.l])]].filter(g=>g[1].length)};
+HR.job=(k,m)=>{const s=HR.of(m),a=k.startsWith("sw_")?s.switches[+k.slice(3)]:k.startsWith("jb_")?s.actions.find(a=>a.id===k.slice(3)):null;if(!a||m.S.dead)return false;const said=[];s.heard=t=>said.push(t);a.act(s);s.heard=null;m.said=said.join(" ");return true};
+/* what it says when somebody has wrecked the rig. HR.see and HR.task show it */
+HR.dead=m=>m.burst?`<b class="hrBad">${m.burst.t}.</b> ${m.burst.b.replace(/<\/p>\s*<p>/g," ").replace(/<\/?p>/g,"")} Press Start over.`:"";
 /* the trainer's test sheet for this rig, with what has been read so far */
 HR.sheet=m=>{const s=HR.of(m);return s.sheetRows(id=>HXT.get(s,id))};
 /* go around with all the tools: thermometers and the given places */
@@ -2858,6 +2868,7 @@ HR.wipe=m=>{const S=m.S;S.m={};S.rd={};S.gp=S.tp=S.fp="";HXT.read(HR.of(m))};
 HR.MEAS={xpipe:{hb:["dl:hi","dl:ho","dl:ci","dl:co","dl:qh","dl:qc"]},
  xgask:{hb:["dl:hi","dl:ho","dl:ci","dl:co","fl:h","fl:c"],ap:["dl:ho","dl:ci"],cl:["dl:ho","th:ho"],dxc:["pt:c2","pt:c3"],dxh:["pt:h2","pt:h3"],dsc:["pt:c1","pt:c2"],dsh:["pt:h1","pt:h2"],puc:["pt:c0","pt:c1"],puh:["pt:h0","pt:h1"],vt:["vt:0"]}};
 /* the shell and tube has the same places, only the clip-on thermometer is needed on another pipe */
+HR.MEAS.xbraz={dt:["th:hi","th:ho"],px:["pt:c","pt:h"],hb:["th:ci","th:co","fl:c"],cl:["th:co","dl:disp"],tp:["th:co","th:tap"],hr:["th:htg"],xo:["iv:c"],pr:["iv:c"],fv:["iv:f"]};
 HR.MEAS.xshel={...HR.MEAS.xgask,ap:["dl:ho","dl:co"],cl:["dl:co","th:co"],vt:["vt"]};
 /* a service call on a rig. o as for HL.call, and: rig, f (the fault), v (settings), use [ids of the rig's checks to offer], own [ids of tests done on the drawing that are worth a hint], cams as in HR.see. The rig hides what the learner hasn't found out yet */
 HR.call=o=>{const R=HR.R[o.rig],C=Object.fromEntries(R.SIM.checks.map(c=>[c[0],c])),cams=o.cams||[],cam=m=>(cams.find(c=>c[0]===m.vw)||cams[0]||[])[2],prove=o.prove||R.SIM.prove[o.f],say=x=>m=>{const r=x[2](m.S,m.F,m.V,HR.of(m));return Array.isArray(r)?r[0]:r},
@@ -2874,6 +2885,9 @@ HR.mend=(m,sec=300)=>{const s=HR.of(m),f=(s.mystery||[])[0];s.mystery=null;s.tes
 /* ---------- small things for the pictures ---------- */
 /* a strip of displays: [[name, value, bad, small print], ...], W wide */
 HR.chips=(l,y,W=452,h=54)=>{const c=(W-4)/l.length;return `<rect y="${y}" width="${W}" height="${h}" fill="#59646b"/>`+l.map(([a,v,bad,w],i)=>`<rect x="${(3+i*c).toFixed(1)}" y="${y+4}" width="${(c-2).toFixed(1)}" height="${h-8}" rx="5" fill="${bad?"#ffd2c8":"#dfe7d2"}" stroke="${bad?"#b3261a":"#39434a"}" stroke-width="${bad?2:1}"/><text class="lsFix" x="${(3+i*c+c/2-1).toFixed(1)}" y="${y+19}" style="font:600 12.500px var(--display),sans-serif;letter-spacing:.03em;text-anchor:middle;fill:#24331f">${a}</text><text class="lsFix" x="${(3+i*c+c/2-1).toFixed(1)}" y="${y+40}" style="font:600 17px var(--mono),monospace;text-anchor:middle;fill:${bad?"#a3150c":"#14210f"}">${v}${w?`<tspan style="font-size:12px"> ${w}</tspan>`:""}</text>`).join("")};
+/* a pressure gauge on a stem down to the pipe, with its reading in a box above. HR.needle turns it: L is filled for HA.set */
+HR.gauge=(p,id,x,y,r=21,stem=26)=>`<rect x="${x-3.500}" y="${y+r}" width="7" height="${stem}" fill="#8a6420" stroke="#4e2410" stroke-width=".7"/><circle cx="${x}" cy="${y}" r="${r+3}" fill="url(#zSteel)" stroke="#39434a"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fdfdf9" stroke="#8a8f93" stroke-width=".7"/><path d="${Array.from({length:11},(_,i)=>{const a=(-135+27*i)*Math.PI/180,s=Math.sin(a),c=-Math.cos(a),q=r-(i%5?4.5:7);return `M${(x+s*(r-1.500)).toFixed(1)} ${(y+c*(r-1.500)).toFixed(1)}L${(x+s*q).toFixed(1)} ${(y+c*q).toFixed(1)}`}).join("")}" stroke="#2a2d30" stroke-width="1.200"/><path id="${p}${id}n" d="M${x} ${y+5}V${y-r+4}" stroke="#c0261a" stroke-width="2.200" stroke-linecap="round" transform="rotate(-135 ${x} ${y})"/><circle cx="${x}" cy="${y}" r="3" fill="#2a2d30"/><rect x="${x-36}" y="${y-r-27}" width="72" height="20" rx="4" fill="#dfe7d2" stroke="#5f6a55" stroke-width=".8"/><text id="${p}${id}" class="lsFix" x="${x}" y="${y-r-12}" style="font:600 13.500px var(--mono),monospace;text-anchor:middle;fill:#1c2a18"></text>`;
+HR.needle=(L,id,x,y,v,max,unit="psi")=>{L[id+"n"]={transform:`rotate(${(-135+270*Math.max(-.03,Math.min(1.03,v/max))).toFixed(1)} ${x} ${y})`};L[id]={$:`${v.toFixed(1)} ${unit}`}};
 /* a slider that follows a finger on the drawing: a rectangle with class hrPull, data-k (the slider's key), data-x0, data-w (drawing units), data-a, data-b (its values at both ends) */
 {let on=null;const mv=e=>{if(!on)return;const m=on.svg.getScreenCTM(),i=document.getElementById("lc_"+on.k);if(!m||!i)return;const f=Math.max(0,Math.min(1,((e.clientX-m.e)/m.a-on.x0)/on.w));i.value=on.a+(on.b-on.a)*f;i.dispatchEvent(new Event("input",{bubbles:true}))};
  document.addEventListener("pointerdown",e=>{const t=e.target.closest&&e.target.closest(".hrPull");if(!t)return;const d=t.dataset;on={svg:t.closest("#lsSvg")||t.ownerSVGElement,k:d.k,x0:+d.x0,w:+d.w,a:+d.a,b:+d.b};mv(e)});document.addEventListener("pointermove",mv);["pointerup","pointercancel"].forEach(n=>document.addEventListener(n,()=>{on=null}))}
@@ -3058,7 +3072,7 @@ window.LESSON={id:"hx-flow",sec:"Heat exchangers",secHref:"/hx/",title:"Counterf
 })();
 window.LNAV={"name":"heat exchanger","home":["Practice on the heat exchanger trainer","/hx/"],"list":[["Counterflow vs parallel flow","/hx/counterflow-vs-parallel/","hx-flow"],["Approach, LMTD and effectiveness","/hx/approach-lmtd-effectiveness/","hx-lmtd"],["Plate heat exchangers","/hx/plate-heat-exchangers/","hx-plate"],["Steam converters","/hx/steam-converters/","hx-steam"],["HRV and ERV","/hx/hrv-and-erv/","hx-erv"]],"i":0};
 /* ============ Lesson page engine: Learn / See it / Try it / On the job ============
- A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math?, draw(st), vb? (or vb(st)), init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button, frame?(st,svg,seconds) runs before every repaint}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
+ A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math? (with mathT for another heading than "The math"), draw(st), vb? (or vb(st)), init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button, frame?(st,svg,seconds) runs before every repaint}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
 (()=>{
 const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
@@ -3099,7 +3113,7 @@ function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=document.quer
 function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",(typeof s.vb==="function"?s.vb(stepState):s.vb)||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
 function showStep(i){playStop();ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
  $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
- $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").open=false}
+ $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").firstElementChild.textContent=s.mathT||"The math";$("lsMath").open=false}
  $("lsCtl").innerHTML=s.ctl?s.ctl.html+(s.play?`<div class="btns"><button type="button" class="btn blue" id="lcPlay">▶ Run</button></div>`:""):"";$("lsCtl").hidden=!s.ctl;$("lsCtl").closest(".lsLearn").classList.toggle("ctl",!!(s.ctl||s.tap));ctlSync();
  $("lsBack").disabled=ST.step===0;$("lsNext").textContent=ST.step===L.steps.length-1?"Try it →":"Next →";
  $("lsDots").innerHTML=L.steps.map((_,k)=>`<button class="lsDot${k===ST.step?" on":""}${k<ST.step?" seen":""}" data-ldot="${k}" aria-label="Step ${k+1}"></button>`).join("");
