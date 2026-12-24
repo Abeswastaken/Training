@@ -67,6 +67,9 @@ A.defs=()=>h.defs()+`<defs>
  <linearGradient id="rfXgreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb893"/><stop offset=".35" stop-color="#3f8158"/><stop offset="1" stop-color="#1b4530"/></linearGradient>
  <linearGradient id="rfXwood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b380"/><stop offset="1" stop-color="#a87b46"/></linearGradient>
  <pattern id="rfXhat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#b4bdc2"/><rect width="1.400" height="6" fill="#7d898f"/></pattern>
+ <pattern id="rfXcutb" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#d3a848"/><rect width="1.600" height="7" fill="#8a6420"/></pattern>
+ <pattern id="rfXfin" width="4" height="8" patternUnits="userSpaceOnUse"><rect width="4" height="8" fill="#e6ecef"/><rect width="1.300" height="8" fill="#9aa8b0"/></pattern>
+ <linearGradient id="rfXlayer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8402b"/><stop offset=".55" stop-color="#9a6cc0"/><stop offset="1" stop-color="#2f7fd6"/></linearGradient>
  <pattern id="rfXmesh" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="4" height="4" fill="#dfe4e6"/><circle cx="2" cy="2" r="1.050" fill="#59656b"/></pattern>
  <pattern id="rfXdirt" width="13" height="9" patternUnits="userSpaceOnUse"><rect width="13" height="9" fill="#8a7450"/><circle cx="3" cy="3" r="2.200" fill="#6d5a3a"/><circle cx="9" cy="6" r="2.600" fill="#a48b60"/><circle cx="11" cy="1.500" r="1.300" fill="#5b4a2e"/></pattern>
 </defs>`;

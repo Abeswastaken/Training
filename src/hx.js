@@ -7,3 +7,7 @@ const hxNav=()=>{const n=$("hxNav");if(!n)return;if(!n.firstChild)n.innerHTML=HX
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#hxNav [data-dev]"),s=b&&SIMS[b.dataset.sim];if(!s)return;if(hxCall(s)&&s.V.dev!==+b.dataset.dev)log(s,"Finish the service call first, or give it up.","w");else s.dev(+b.dataset.dev);hxNav()});
 /* a link to /hx/#plate opens that rig */
 const HXHASH={pipe:["xpipe"],coax:["xcoax"],plate:["xgask"],brazed:["xbraz"],shell:["xshel"],steam:["xstm"],coil:["xcoil"],tank:["xtank"],hrv:["xhrv"],wheel:["xahr",0],heatpipe:["xahr",1],loop:["xahr",2]};
+/* part cards: only pictures drawn for these rigs */
+[XPIPE,XGASK,XBRAZ,XSHEL,XSTM,XCOAX,XCOIL,XTANK,XHRV,XAHR].forEach(s=>s.ownIll=1);
+/* the rig with three devices lists only the parts of the one that is in */
+XAHR.hide=k=>{const d={wheel:0,wmot:0,seals:0,hpipe:1,byp:1,coilo:2,coile:2,loop:2,lpump:2,v3:2,ltank:2,lvent:2,gauge:2}[k];return d!=null&&d!==XAHR.V.dev};
