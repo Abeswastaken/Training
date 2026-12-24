@@ -506,12 +506,12 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 @media (max-width:999px){.hxNav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:none;margin-inline:-12px;padding-inline:12px}.hxNav::-webkit-scrollbar{display:none}}
 /* test sheet */
 .hxT th:first-child{width:44%}.hxT td.no{color:var(--muted)}.hxT td.old{color:var(--muted);opacity:.75}.hxT td.hi{color:var(--warn-t);font-weight:600}
-.hxT tr.sum td{font-weight:600}.hxN{margin:8px 0 0;font-size:13.5px}.hxW{color:var(--warn-t)}
+.hxT{margin-bottom:12px}.hxT tr.sum td{font-weight:600}.hxN{margin:8px 0 0;font-size:13.5px}.hxW{color:var(--warn-t)}
 .hxDrop{animation:hxDrop 1.1s ease-in infinite}
 @keyframes hxDrop{0%{transform:translateY(0);opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translateY(30px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.hxDrop{animation:none}}
 /* a small unit right behind a number */
-.reads b small{margin-left:.25em}
+@media (min-width:641px){#reads.reads b small{display:inline;margin-left:.35em}}
 /* six readings with longer names: three to a row on a phone, so no name is cut off */
 @media (max-width:640px){.reads{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (orientation:landscape) and (max-height:520px) and (min-width:600px) and (max-width:999px){.reads{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -2109,6 +2109,7 @@ A.board=(k,x,y,tools=["g","t","f"])=>{const W=tools.length*78+10;let s=`<rect x=
  tools.forEach((t,i)=>{const cx=x+44+i*78;s+=t==="g"?A.part("gauge",`<rect x="${cx-36}" y="${y+4}" width="72" height="78" fill="transparent"/><circle class="hl" cx="${cx}" cy="${y+31}" r="25" fill="url(#zBrass)" stroke="#5e400e"/><circle cx="${cx}" cy="${y+31}" r="21.500" fill="#fdfdf9" stroke="#8a8f93" stroke-width=".7"/>${[...Array(11)].map((_,j)=>`<path d="M${cx} ${y+11}v${j%5?3.500:5.500}" stroke="#2a2d30" stroke-width="${j%5?.8:1.500}" transform="rotate(${-135+27*j} ${cx} ${y+31})"/>`).join("")}<text x="${cx}" y="${y+46}" text-anchor="middle" style="font:600 9px var(--display),sans-serif" fill="#4b555b">PSI</text><path ${k.a("gN")} d="M${cx} ${y+35}V${y+13}" stroke="#c0261a" stroke-width="2" stroke-linecap="round"/><circle cx="${cx}" cy="${y+31}" r="2.800" fill="#2a2d30"/>`)
   :t==="t"?A.part("clip",`<rect x="${cx-36}" y="${y+4}" width="72" height="78" fill="transparent"/><path d="M${cx-8} ${y+8}q-10 -2 -14 6t2 14" stroke="#14171a" stroke-width="2.400" fill="none"/><path d="M${cx-24} ${y+25}l9 4l-3 8l-9 -4z" fill="#ff9d4d" stroke="#7a3706" stroke-width=".8"/><rect class="hl" x="${cx-11}" y="${y+5}" width="36" height="52" rx="6" fill="#e8b21e" stroke="#6b4b05"/><rect x="${cx-6}" y="${y+10}" width="26" height="15" rx="2" fill="#dfe7d2" stroke="#5f6a55" stroke-width=".8"/><circle cx="${cx-1}" cy="${y+34}" r="3" fill="#2a2f33"/><circle cx="${cx+7}" cy="${y+34}" r="3" fill="#2a2f33"/><circle cx="${cx+15}" cy="${y+34}" r="3" fill="#2a2f33"/><rect x="${cx-3}" y="${y+42}" width="20" height="8" rx="2" fill="#2a2f33"/>`)
   :t==="m"?A.part("mano",`<rect x="${cx-36}" y="${y+4}" width="72" height="78" fill="transparent"/><path d="M${cx-9} ${y+50}q-3 8 -14 6t-9 -14M${cx+9} ${y+50}q3 8 14 6t9 -14" stroke="#d14336" stroke-width="2.400" fill="none"/><rect class="hl" x="${cx-19}" y="${y+5}" width="38" height="47" rx="5" fill="#2867c4" stroke="#0f2c54"/><rect x="${cx-14}" y="${y+10}" width="28" height="15" rx="2" fill="#dfe7d2" stroke="#5f6a55" stroke-width=".8"/><circle cx="${cx-8}" cy="${y+34}" r="2.600" fill="#dfe8f7"/><circle cx="${cx}" cy="${y+34}" r="2.600" fill="#dfe8f7"/><circle cx="${cx+8}" cy="${y+34}" r="2.600" fill="#dfe8f7"/><path d="M${cx-9} ${y+44}v7M${cx+9} ${y+44}v7" stroke="#c9d1d5" stroke-width="4"/>`)
+  :A.more&&A.more[t]?A.more[t](k,cx,y)
   :A.part("flowm",`<rect x="${cx-36}" y="${y+4}" width="72" height="78" fill="transparent"/><rect class="hl" x="${cx-24}" y="${y+6}" width="48" height="32" rx="4" fill="#2f6b45" stroke="#12301f"/><rect x="${cx-19}" y="${y+10}" width="38" height="15" rx="2" fill="#dfe7d2" stroke="#5f6a55" stroke-width=".8"/><circle cx="${cx-13}" cy="${y+31}" r="2.400" fill="#d9e6dd"/><circle cx="${cx-4}" cy="${y+31}" r="2.400" fill="#d9e6dd"/><circle cx="${cx+5}" cy="${y+31}" r="2.400" fill="#d9e6dd"/><path d="M${cx-14} ${y+38}v7M${cx+14} ${y+38}v7" stroke="#14171a" stroke-width="2.200"/><rect x="${cx-22}" y="${y+45}" width="16" height="9" rx="2" fill="#63cf8f" stroke="#0d4a28" stroke-width=".8"/><rect x="${cx+6}" y="${y+45}" width="16" height="9" rx="2" fill="#63cf8f" stroke="#0d4a28" stroke-width=".8"/>`);
   s+=`<rect x="${cx-36}" y="${y+61}" width="72" height="19" rx="3" fill="#11171a" pointer-events="none"/><text ${k.a("b_"+t)} x="${cx}" y="${y+75}" style="font:600 12.5px var(--mono),monospace;text-anchor:middle;fill:#a7f0c0" pointer-events="none">${k.t("b_"+t)}</text>`});
  return s};
@@ -2155,13 +2156,14 @@ const HXG={
  lines(o,n=24){const c2=o.ty==="s2",P=[[],[],[]];for(let i=0;i<=n;i++){const f=i/n,q=HXM.at(o,f);P[0].push([f,q[0]]);P[1].push([f,q[1]]);if(c2)P[2].push([f,q[2]])}
   return c2?[{c:"h",p:P[0],d:1},{c:"c",p:P[1],d:1},{c:"c",p:P[2],d:-1}]:[{c:"h",p:P[0],d:1,fill:1},{c:"c",p:P[1],d:o.ty==="pf"?1:-1,fill:1}]}
 };
-/* which part a press means. A fingertip is wider than a tool dot, so a touch beside one counts for it. And the strip that moves the marker lets a short press through to the part behind it */
-HXA.hit=(e,touch)=>{const t=e.target;if(!t.closest)return null;const D=":is([data-go],[data-p*=\":\"]) > circle.hl";let v=t.closest("svg"),g=t.closest("[data-go],[data-p]");
- if(v&&touch&&!(g&&[...g.children].some(c=>c.matches(D)))){while(v.ownerSVGElement)v=v.ownerSVGElement;let b=null,d=17;v.querySelectorAll(D).forEach(c=>{const r=c.getBoundingClientRect(),q=r.width?Math.hypot(e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2):99;if(q<d){d=q;b=c}});if(b)return b.parentNode}
+/* which part a press means. A fingertip is wider than a tool dot, so a touch beside one counts for it, unless the finger is on something else that can be read. at: where the finger went down (the browser moves the click to whatever it finds nearby).
+   And the strip that moves the marker lets a short press through to the part behind it */
+HXA.hit=(e,at)=>{const t=e.target;if(!t.closest)return null;const Q="[data-go],[data-p*=\":\"]",u=at&&document.elementFromPoint(at[0],at[1]),own=u&&u.closest(Q);let v=(u||t).closest("svg")||t.closest("svg"),g=t.closest("[data-go],[data-p]");if(own)return own;
+ if(v&&at){while(v.ownerSVGElement)v=v.ownerSVGElement;let b=null,d=17;v.querySelectorAll(`:is(${Q}) > circle.hl`).forEach(c=>{const r=c.getBoundingClientRect(),q=r.width?Math.hypot(at[0]-r.x-r.width/2,at[1]-r.y-r.height/2):99;if(q<d){d=q;b=c}});if(b)return b.parentNode}
  if(!g&&t.closest(".hxDrag")){const u=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x!==t&&x.closest("[data-p]"));if(u)g=u.closest("[data-p]")}
  return g};
 {let d=null;document.addEventListener("pointerdown",e=>{d=[e.clientX,e.clientY,e.pointerType==="touch"]},true);
- document.addEventListener("click",e=>{if(!d||!e.isTrusted||!e.target.closest||Math.hypot(e.clientX-d[0],e.clientY-d[1])>6)return;const b=HXA.hit(e,d[2]);if(b&&b!==e.target.closest("[data-go],[data-p]")){e.stopImmediatePropagation();e.preventDefault();b.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}))}},true)}
+ document.addEventListener("click",e=>{if(!d||!e.isTrusted||!e.target.closest||!d[2]&&Math.hypot(e.clientX-d[0],e.clientY-d[1])>6)return;const b=HXA.hit(e,d[2]&&d);if(b&&b!==e.target.closest("[data-go],[data-p]")){e.stopImmediatePropagation();e.preventDefault();b.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}))}},true)}
 /* a finger or the mouse moves the marker along the exchanger: any .hxDrag rectangle with its left end and width in drawing units */
 {let on=null;const mv=e=>{if(!on||!cur.S)return;const m=on.ownerSVGElement.getScreenCTM(),d=on.dataset;if(!m)return;const f=HXM.cl(d.y0?((e.clientY-m.f)/m.d-d.y0)/d.h:((e.clientX-m.e)/m.a-d.x0)/d.w,0,1);cur.drag?cur.drag(f):cur.S.px=f};
  document.addEventListener("pointerdown",e=>{const t=e.target.closest&&e.target.closest(".hxDrag");if(t){on=t;mv(e)}});document.addEventListener("pointermove",mv);["pointerup","pointercancel"].forEach(n=>document.addEventListener(n,()=>{on=null}))}
@@ -2173,7 +2175,7 @@ const hxMain=sim=>Object.prototype.hasOwnProperty.call(sim,"faults");
 /* a service call is running, and its repair is not done yet */
 const hxCall=s=>!!(s.call&&!s.call.done);
 const HXT={
- slot:{pt:"gp",th:"tp",fl:"fp",ma:"mp"},
+ slot:{pt:"gp",th:"tp",fl:"fp",ma:"mp",am:"ap",cd:"cp",wb:"wp"},
  say:{pt:"Gauge on",th:"Clip-on thermometer on",fl:"Flow meter on",ma:"Manometer on"},
  key:sim=>JSON.stringify(sim.V)+Object.keys(sim.F).filter(k=>sim.F[k]).join()+(sim.mkey?sim.mkey(sim.S):""),
  go(sim,id){const S=sim.S,[k,a]=id.split(":"),s=this.slot[k];
@@ -2181,15 +2183,15 @@ const HXT={
   else if(s){S[s]=S[s]===a?"":a;const w=(sim.say||this.say)[k];log(sim,S[s]?`${w} ${sim.spot(id)}: ${this.show(sim,id)}.`:`${w.replace(/ on$/,"")} put away.`)}
   else return false;
   this.read(sim);syncSwitches();return true},
- show(sim,id){const v=sim.val(id),k=id.slice(0,2);if(v==null)return k==="fl"?"nothing runs":"nothing to read";return k==="pt"?`${v.toFixed(1)} psi`:k==="fl"?/^a/.test(id.slice(3))?`${HXM.f0(v<1000?Math.round(v):Math.round(v/10)*10)} CFM`:`${v<10?v.toFixed(1):Math.round(v)} gpm`:k==="ma"?`${v.toFixed(2)}\u2033`:`${v.toFixed(1)}\u00b0F`},
+ show(sim,id){const v=sim.val(id),k=id.slice(0,2);if(v==null)return k==="fl"?"nothing runs":"nothing to read";if(sim.fmt)return sim.fmt(id,v);return k==="pt"?`${v.toFixed(1)} psi`:k==="fl"?/^a/.test(id.slice(3))?`${HXM.f0(v<1000?Math.round(v):Math.round(v/10)*10)} CFM`:`${v<10?v.toFixed(1):Math.round(v)} gpm`:k==="ma"?`${v.toFixed(2)}\u2033`:`${v.toFixed(1)}\u00b0F`},
  read(sim){const S=sim.S,k=this.key(sim),put=id=>{const v=sim.val(id);if(v!=null&&isFinite(v))S.m[id]={v,k}};S.m=S.m||{};
-  Object.keys(S.rd||{}).forEach(a=>put("dl:"+a));["pt","th","fl","ma"].forEach(q=>{const a=S[this.slot[q]];if(a)put(q+":"+a)});
+  Object.keys(S.rd||{}).forEach(a=>put("dl:"+a));Object.keys(this.slot).forEach(q=>{const a=S[this.slot[q]];if(a)put(q+":"+a)});
   if(!sim.tests)return;const g=id=>{const x=this.get(sim,id);return x&&!x.old?x.v:null};sim.tests.forEach(([id,f])=>{const n=f(g,S,sim.V);if(n)fwDid(sim,id,n)})},
  /* a reading, and whether something has changed since it was taken */
- get(sim,id){const m=(sim.S.m||{})[id];if(!m)return null;const v=sim.val(id),tol=id.startsWith("pt")?.6:id.startsWith("fl")?Math.max(.15,Math.abs(v)*.03):id.startsWith("ma")?.05:.9;return {v:m.v,old:Math.abs(v-m.v)>tol}},
+ get(sim,id){const m=(sim.S.m||{})[id];if(!m)return null;const v=sim.val(id),tol=sim.tol?sim.tol(id,v):id.startsWith("pt")?.6:id.startsWith("fl")?Math.max(.15,Math.abs(v)*.03):id.startsWith("ma")?.05:.9;return {v:m.v,old:Math.abs(v-m.v)>tol}},
  opts:(sim,k,none)=>[["",none]].concat(sim.spots.filter(q=>q[0].startsWith(k+":")).map(([id,n])=>[id.slice(3),n])),
  /* pick lists for the same tools, for the keyboard and for small screens */
- switches:(kinds=["pt","th","fl"],thn="Clip-on thermometer")=>kinds.map(k=>({g:"Tools",q:1,label:{pt:"Pressure gauge",th:thn,fl:"Flow meter",ma:"Manometer"}[k],opts:()=>HXT.opts(cur,k,"put away"),get:S=>S[HXT.slot[k]]||"",set(sim,v){const S=sim.S,s=HXT.slot[k];S[s]="";if(v)HXT.go(sim,k+":"+v);else syncSwitches()}})),
+ switches:(kinds=["pt","th","fl"],thn="Clip-on thermometer")=>kinds.map(k=>({g:"Tools",q:1,label:{pt:"Pressure gauge",th:thn,fl:"Flow meter",ma:"Manometer",am:"Amp clamp",cd:"Conductivity meter",wb:"Psychrometer"}[k],opts:()=>HXT.opts(cur,k,"put away"),get:S=>S[HXT.slot[k]]||"",set(sim,v){const S=sim.S,s=HXT.slot[k];S[s]="";if(v)HXT.go(sim,k+":"+v);else syncSwitches()}})),
  /* tests every water-to-water rig has. sd: names of the two sides */
  water:o=>{const q=o.q||["fl:h","fl:c"],bt=HXM.btu,d1=x=>x.toFixed(1);return [
   ["hb",g=>{const a=["dl:hi","dl:ho","dl:ci","dl:co",...q].map(g);if(a.some(x=>x==null))return "";const h=500*a[4]*(a[0]-a[1]),c=500*a[5]*(a[3]-a[2]);return `${bt(h)} and ${bt(c)} Btu/h`}],
@@ -2203,7 +2205,7 @@ const HXT={
 
 /* ---------------------------------------------------------------- the test sheet ---------------------------------------------------------------- */
 const HXS={
- html:sim=>`<div class="group"><h3>Test sheet</h3><p>${sim.sheetTip||"Tap the thermometers, and put the gauge and the flow meter on the colored dots. What you read is written down here. Gray means it has changed since."}</p></div><div id="hxSh"></div>${sim.sheetHow?`<details class="afDt"><summary>How to read this sheet</summary><ul class="afU">${sim.sheetHow.map(x=>`<li>${x}</li>`).join("")}</ul></details>`:""}`,
+ html:sim=>`<div class="group"><h3>${sim.sheetName||"Test sheet"}</h3><p>${sim.sheetTip||"Tap the thermometers, and put the gauge and the flow meter on the colored dots. What you read is written down here. Gray means it has changed since."}</p></div><div id="hxSh"></div>${sim.sheetHow?`<details class="afDt"><summary>How to read this sheet</summary><ul class="afU">${sim.sheetHow.map(x=>`<li>${x}</li>`).join("")}</ul></details>`:""}`,
  draw(sim,el){const h=sim.sheetRows(id=>HXT.get(sim,id)),e=$("hxSh");if(e&&e.__h!==h){e.__h=h;e.innerHTML=h}},
  c:(x,d=1,u="")=>x?`<td class="${x.old?"old":""}">${x.v<0&&x.v>-.05?"0.0":x.v.toFixed(d)}${u}</td>`:"<td class=\"no\">\u2014</td>",
  row:(n,h,cells,cls="")=>`<tr class="${cls}"><td>${n}${h?`<small>${h}</small>`:""}</td>${cells.join("")}</tr>`,

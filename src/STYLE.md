@@ -21,8 +21,8 @@ Keep every trainer looking like one set. The Engineering Mindset diagrams are th
 | Refrigerant low-pressure liquid + flash gas | blue |
 | Refrigerant cool suction vapor | light blue |
 | Hot water supply / return (hydronic) | red / darker red (controls), pink-purple striped in the boiler cutaway |
-| Chilled water supply / return | `#2f6fd6` blue / `#7a5cd0` purple |
-| Condenser water to chiller / to tower | `#5a9bd4` light blue / `#d9824a` orange |
+| Water of a chiller plant | the color of its temperature (`CA.w(t)` in `chill_art.js`): blue at 44°F, light blue at 54, amber at 85, orange-red at 95 |
+| Chilled / condenser water in the pneumatic builder and older drawings | `#2f6fd6` blue supply, `#7a5cd0` purple return / `#5a9bd4` to the chiller, `#d9824a` to the tower |
 | Gas piping | black iron gray (`zSteel`) |
 | Flue gas | `#e0662a` dashed |
 | Air | dashed arrows, `--air-cool` / `--air-warm` |
