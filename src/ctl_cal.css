@@ -7,7 +7,7 @@
 .calNext{margin:0;padding:0 2px;font:400 16px/1.4 var(--body);color:var(--ink);min-height:45px}.calNext.warn{color:var(--warn-t);font-weight:500}[data-t="pair"] .calNext{display:none}
 .calTools{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}
 .calAct{display:flex;gap:8px;flex-wrap:wrap}.calAct .btn{flex:1 1 auto}
-.calTools .nx{box-shadow:0 0 0 3px #c62f25}
+.calTools .nx{box-shadow:0 0 0 3px #c62f25}.calChips .nx{box-shadow:inset 0 0 0 3px #c62f25}
 .calCtl{min-height:74px;display:flex;flex-direction:column;justify-content:center}.calCtl .btns .btn{flex:1 1 auto}
 .calSl{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:2px 10px;align-items:center}.calSl label{grid-column:1/3;font-weight:600;font-size:15px}.calSl output{font:500 15px var(--mono);text-align:right;margin-left:-120px;white-space:nowrap}.calSl input{width:100%;min-width:0;accent-color:var(--brass);height:36px;margin:0}.calSl .btn{padding:0;font-size:22px;line-height:1;min-height:40px}
 .calScr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.calScr span{grid-column:1/-1;font-weight:600;font-size:15px}.calScr .btn{padding-inline:4px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -20,6 +20,6 @@
 .calTb{width:100%;border-collapse:collapse;font-size:14px;line-height:1.4;margin:4px 0 8px}.calTb th{text-align:left;font:600 12.5px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 8px 4px 0}.calTb td{vertical-align:top;border-top:1px solid var(--line);padding:7px 8px 7px 0}.calTb td:first-child{width:38%}.calTb small{color:var(--muted);display:block}
 .calMore{display:flex;flex-direction:column;gap:6px}.calMore>p{font-size:14px;line-height:1.45;margin:0}
 @media (min-width:1000px){.calGrid{grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr)}.calL{position:sticky;top:10px}}
-@media (max-width:640px){.calGrid{display:flex;flex-direction:column;align-items:stretch;gap:10px}.calL,.calR{display:contents}.calJob,.calDo,.calMore{padding-inline:2px}
- .calJob{order:1}.calPic{order:2;margin-inline:-6px}.calNext{order:3}.calTools{order:4}#calRes{order:5}#calSteps{order:6}.calMore{order:7}[data-t="pair"] #calSteps{order:5}[data-t="pair"] #calRes{order:6}
- .calTools{padding:10px 8px;margin-inline:-6px}.calChips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px}.calChips::-webkit-scrollbar{display:none}.calChips button{flex:none}.calAct .btn{padding-inline:8px}.calScr .btn{font-size:14px}}
+@media (max-width:999px){.calGrid{display:flex;flex-direction:column;align-items:stretch;gap:10px}.calL,.calR{display:contents}.calJob,.calDo,.calMore{padding-inline:2px}
+ .calJob{order:1}.calPic{order:2}.calNext{order:3}.calTools{order:4}#calRes{order:5}#calSteps{order:6}.calMore{order:7}}
+@media (max-width:640px){.calPic,.calTools{margin-inline:-6px}.calTools{padding:10px 8px}.calChips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px}.calChips::-webkit-scrollbar{display:none}.calChips button{flex:none}.calAct .btn{padding-inline:8px}.calScr .btn{font-size:14px}}
