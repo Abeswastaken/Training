@@ -165,7 +165,7 @@ const hxMain=sim=>Object.prototype.hasOwnProperty.call(sim,"faults");
 /* a service call is running, and its repair is not done yet */
 const hxCall=s=>!!(s.call&&!s.call.done);
 const HXT={
- slot:{pt:"gp",th:"tp",fl:"fp",ma:"mp"},
+ slot:{pt:"gp",th:"tp",fl:"fp",ma:"mp",am:"ap",cd:"cp",wb:"wp"},
  say:{pt:"Gauge on",th:"Clip-on thermometer on",fl:"Flow meter on",ma:"Manometer on"},
  key:sim=>JSON.stringify(sim.V)+Object.keys(sim.F).filter(k=>sim.F[k]).join()+(sim.mkey?sim.mkey(sim.S):""),
  go(sim,id){const S=sim.S,[k,a]=id.split(":"),s=this.slot[k];
@@ -173,15 +173,15 @@ const HXT={
   else if(s){S[s]=S[s]===a?"":a;const w=(sim.say||this.say)[k];log(sim,S[s]?`${w} ${sim.spot(id)}: ${this.show(sim,id)}.`:`${w.replace(/ on$/,"")} put away.`)}
   else return false;
   this.read(sim);syncSwitches();return true},
- show(sim,id){const v=sim.val(id),k=id.slice(0,2);if(v==null)return k==="fl"?"nothing runs":"nothing to read";return k==="pt"?`${v.toFixed(1)} psi`:k==="fl"?/^a/.test(id.slice(3))?`${HXM.f0(v<1000?Math.round(v):Math.round(v/10)*10)} CFM`:`${v<10?v.toFixed(1):Math.round(v)} gpm`:k==="ma"?`${v.toFixed(2)}\u2033`:`${v.toFixed(1)}\u00b0F`},
+ show(sim,id){const v=sim.val(id),k=id.slice(0,2);if(v==null)return k==="fl"?"nothing runs":"nothing to read";if(sim.fmt)return sim.fmt(id,v);return k==="pt"?`${v.toFixed(1)} psi`:k==="fl"?/^a/.test(id.slice(3))?`${HXM.f0(v<1000?Math.round(v):Math.round(v/10)*10)} CFM`:`${v<10?v.toFixed(1):Math.round(v)} gpm`:k==="ma"?`${v.toFixed(2)}\u2033`:`${v.toFixed(1)}\u00b0F`},
  read(sim){const S=sim.S,k=this.key(sim),put=id=>{const v=sim.val(id);if(v!=null&&isFinite(v))S.m[id]={v,k}};S.m=S.m||{};
-  Object.keys(S.rd||{}).forEach(a=>put("dl:"+a));["pt","th","fl","ma"].forEach(q=>{const a=S[this.slot[q]];if(a)put(q+":"+a)});
+  Object.keys(S.rd||{}).forEach(a=>put("dl:"+a));Object.keys(this.slot).forEach(q=>{const a=S[this.slot[q]];if(a)put(q+":"+a)});
   if(!sim.tests)return;const g=id=>{const x=this.get(sim,id);return x&&!x.old?x.v:null};sim.tests.forEach(([id,f])=>{const n=f(g,S,sim.V);if(n)fwDid(sim,id,n)})},
  /* a reading, and whether something has changed since it was taken */
- get(sim,id){const m=(sim.S.m||{})[id];if(!m)return null;const v=sim.val(id),tol=id.startsWith("pt")?.6:id.startsWith("fl")?Math.max(.15,Math.abs(v)*.03):id.startsWith("ma")?.05:.9;return {v:m.v,old:Math.abs(v-m.v)>tol}},
+ get(sim,id){const m=(sim.S.m||{})[id];if(!m)return null;const v=sim.val(id),tol=sim.tol?sim.tol(id,v):id.startsWith("pt")?.6:id.startsWith("fl")?Math.max(.15,Math.abs(v)*.03):id.startsWith("ma")?.05:.9;return {v:m.v,old:Math.abs(v-m.v)>tol}},
  opts:(sim,k,none)=>[["",none]].concat(sim.spots.filter(q=>q[0].startsWith(k+":")).map(([id,n])=>[id.slice(3),n])),
  /* pick lists for the same tools, for the keyboard and for small screens */
- switches:(kinds=["pt","th","fl"],thn="Clip-on thermometer")=>kinds.map(k=>({g:"Tools",q:1,label:{pt:"Pressure gauge",th:thn,fl:"Flow meter",ma:"Manometer"}[k],opts:()=>HXT.opts(cur,k,"put away"),get:S=>S[HXT.slot[k]]||"",set(sim,v){const S=sim.S,s=HXT.slot[k];S[s]="";if(v)HXT.go(sim,k+":"+v);else syncSwitches()}})),
+ switches:(kinds=["pt","th","fl"],thn="Clip-on thermometer")=>kinds.map(k=>({g:"Tools",q:1,label:{pt:"Pressure gauge",th:thn,fl:"Flow meter",ma:"Manometer",am:"Amp clamp",cd:"Conductivity meter",wb:"Psychrometer"}[k],opts:()=>HXT.opts(cur,k,"put away"),get:S=>S[HXT.slot[k]]||"",set(sim,v){const S=sim.S,s=HXT.slot[k];S[s]="";if(v)HXT.go(sim,k+":"+v);else syncSwitches()}})),
  /* tests every water-to-water rig has. sd: names of the two sides */
  water:o=>{const q=o.q||["fl:h","fl:c"],bt=HXM.btu,d1=x=>x.toFixed(1);return [
   ["hb",g=>{const a=["dl:hi","dl:ho","dl:ci","dl:co",...q].map(g);if(a.some(x=>x==null))return "";const h=500*a[4]*(a[0]-a[1]),c=500*a[5]*(a[3]-a[2]);return `${bt(h)} and ${bt(c)} Btu/h`}],
@@ -195,7 +195,7 @@ const HXT={
 
 /* ---------------------------------------------------------------- the test sheet ---------------------------------------------------------------- */
 const HXS={
- html:sim=>`<div class="group"><h3>Test sheet</h3><p>${sim.sheetTip||"Tap the thermometers, and put the gauge and the flow meter on the colored dots. What you read is written down here. Gray means it has changed since."}</p></div><div id="hxSh"></div>${sim.sheetHow?`<details class="afDt"><summary>How to read this sheet</summary><ul class="afU">${sim.sheetHow.map(x=>`<li>${x}</li>`).join("")}</ul></details>`:""}`,
+ html:sim=>`<div class="group"><h3>${sim.sheetName||"Test sheet"}</h3><p>${sim.sheetTip||"Tap the thermometers, and put the gauge and the flow meter on the colored dots. What you read is written down here. Gray means it has changed since."}</p></div><div id="hxSh"></div>${sim.sheetHow?`<details class="afDt"><summary>How to read this sheet</summary><ul class="afU">${sim.sheetHow.map(x=>`<li>${x}</li>`).join("")}</ul></details>`:""}`,
  draw(sim,el){const h=sim.sheetRows(id=>HXT.get(sim,id)),e=$("hxSh");if(e&&e.__h!==h){e.__h=h;e.innerHTML=h}},
  c:(x,d=1,u="")=>x?`<td class="${x.old?"old":""}">${x.v<0&&x.v>-.05?"0.0":x.v.toFixed(d)}${u}</td>`:"<td class=\"no\">\u2014</td>",
  row:(n,h,cells,cls="")=>`<tr class="${cls}"><td>${n}${h?`<small>${h}</small>`:""}</td>${cells.join("")}</tr>`,

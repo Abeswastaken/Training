@@ -54,30 +54,30 @@ C.psi=(S,F)=>{const c=S.gC/C.gC,k=c*c,e=S.gE/C.gE,j=e*e,run=S.cdw&&S.gC>1,s0=16-
  return {s0,s1,p1:run?s1+34-8*k:16,c0:c1+C.dpC(c,F.condFoul||S.scale>.4),c1,q0:20,q1:go?50-8*j:20,e0:e1+C.dpE(e,F.evapFoul),e1}};
 /* ---- start-up: water first, then oil, then the motor ---- */
 C.TRIP={chwf:"LOSS OF CHILLED WATER FLOW",cdwf:"LOSS OF CONDENSER WATER FLOW",oil:"LOW OIL PRESSURE",surge:"SURGE PROTECTION",hp:"HIGH CONDENSER PRESSURE",evt:"LOW EVAPORATOR REFRIGERANT TEMPERATURE",lcw:"LOW CHILLED WATER TEMPERATURE"};
-C.init=V=>{const c=C.clean(V),r=C.R[V.ref||"a"];return {t:0,call:1,chw:1,cdw:1,seq:"run",sq:0,on:1,trip:"",stopT:-999,Tew:c.Tew,Tlw:c.Tlw,Te:c.Te,Tc:c.Tc,Tb:c.Tb,Tlc:c.Tlc,Q:c.Q,Qb:c.Q,Qr:c.Qr,kW:c.kW,vane:c.vane,n:c.n,Pe:c.Pe,Pc:c.Pc,pa:0,lift:c.lift,gE:C.gE,gC:C.gC,fan:c.fan,fn:c.fan,lvE:.62,lvC:.3,sub:1,oilT:142,oilP:22,sac:0,sN:[],sur:0,sph:0,lim:0,
-  lvl:80,cnd:Math.min(V.cset,C.MK*6),bd:0,mk:0,E:c.range*C.gC/1000,Dr:.03,B:0,of:0,scale:0,Tr:74,pgm:r.lp?3:0,pg:1,wbIn:V.wb,h2:C.hs(c.Tlc-2),fsE:1,fsC:1,rec:0,warned:{}}};
+C.init=V=>{const c=C.clean(V),r=C.R[V.ref||"a"];const E=c.range*C.gC/1000,cy=Math.max(1.05,Math.min(V.cset,C.MK*6)/C.MK),b0=E/(cy-1);return {t:0,call:1,chw:1,cdw:1,seq:"run",sq:0,on:1,trip:"",stopT:-999,Tew:c.Tew,Tlw:c.Tlw,Te:c.Te,Tc:c.Tc,Tb:c.Tb,Tlc:c.Tlc,Q:c.Q,Qb:c.Q,Qr:c.Qr,kW:c.kW,vane:c.vane,n:c.n,Pe:c.Pe,Pc:c.Pc,pa:0,lift:c.lift,gE:C.gE,gC:C.gC,fan:c.fan,fn:c.fan,lvE:.62,lvC:.3,sub:1,oilT:142,oilP:22,sac:0,sN:[],sur:0,sph:0,lim:0,
+  lvl:80,cnd:Math.min(V.cset,C.MK*6),bd:0,mk:0,mkA:E+b0+.03,bdA:b0,vcm:c.vane,vz:.7,Tsa:55,idle:0,jmp:0,ice:0,sT:0,hurt:"",E:c.range*C.gC/1000,Dr:.03,B:0,of:0,scale:0,Tr:74,pgm:r.lp?3:0,pg:1,wbIn:V.wb,h2:C.hs(c.Tlc-2),fsE:1,fsC:1,rec:0,warned:{}}};
 C.flows=(S,F,V)=>{const cav=cl((S.lvl-8)/16,0,1);S.gE=S.chw&&!F.chwPump?C.gE*(V.ge??100)/100:0;S.gC=S.cdw?C.gC*(F.strainer?.7:1)*(V.gc??100)/100*cav:0;S.fsE=S.gE>C.gE*.5?1:0;S.fsC=S.gC>C.gC*.5&&!F.paddle?1:0};
 C.sens=(S,F)=>S.Tlw+(F.sensor?5:0);
-const TR=(S,k,say)=>{if(S.trip)return;S.trip=k;S.on=0;S.seq="off";S.stopT=S.t;S.vane=0;S.sur=0;say(`Chiller tripped: ${C.TRIP[k].toLowerCase()}.`,"b")};
+const TR=(S,k,say)=>{if(S.trip)return;if(S.jmp){if(!S.warned["j"+k]){S.warned["j"+k]=1;say(`${C.TRIP[k][0]+C.TRIP[k].slice(1).toLowerCase()}. The safeties are jumpered, so nothing stops the chiller.`,"b")}return}S.trip=k;S.on=0;S.seq="off";S.stopT=S.t;S.vane=0;S.sur=0;say(`Chiller tripped: ${C.TRIP[k].toLowerCase()}.`,"b")};
 C.step=(S,F,V,dt,say=()=>{})=>{S.t+=dt;const r=C.R[V.ref||"a"],w=S.warned,once=(k,on,t,c)=>{if(on&&!w[k]){w[k]=1;say(t,c)}if(!on)w[k]=0};C.flows(S,F,V);
  /* the sequence */
  const seen=C.sens(S,F);S.sq+=dt;
  if(!S.call&&S.seq!=="off"){if(S.on)say("Chiller stopped. The vanes close, the motor coasts down, the oil pump runs on for a minute.");S.seq="off";S.on=0;S.stopT=S.t;S.vane=0;S.sur=0}
  if(S.call&&!S.trip&&S.seq==="off"&&!S.rec&&S.t-S.stopT>60){S.seq="flow";S.sq=0;say("Start: first both water flows have to prove themselves.")}
- if(S.seq==="flow"){if(S.fsE&&S.fsC&&S.sq>5){S.seq="oil";S.sq=0;say("Both flow switches are closed. The oil pump starts.")}else if(S.sq>60)TR(S,S.fsE?"cdwf":"chwf",say)}
- if(S.seq==="oil"){if(S.sq>20){if(S.oilP>=15){S.seq="run";S.on=1;S.vane=.05;S.lt=0;say(`Oil pressure ${S.oilP.toFixed(0)} psi over the sump. The motor starts, the vanes open slowly.`)}else TR(S,"oil",say)}}
+ if(S.seq==="flow"){if((S.fsE&&S.fsC||S.jmp)&&S.sq>5){S.seq="oil";S.sq=0;say("Both flow switches are closed. The oil pump starts.")}else if(S.sq>60)TR(S,S.fsE?"cdwf":"chwf",say)}
+ if(S.seq==="oil"){if(S.sq>20){if(S.oilP>=15||S.jmp){S.seq="run";S.on=1;S.vane=.05;S.lt=0;say(`Oil pressure ${S.oilP.toFixed(0)} psi over the sump. The motor starts, the vanes open slowly.`)}else TR(S,"oil",say)}}
  /* oil */
  const pump=S.seq==="oil"||S.on||S.t-S.stopT<60&&S.stopT>0,foam=cl((118-S.oilT)/38,0,1),oP=pump?(S.on&&S.lt>40||S.seq==="oil"?22:22)*(1-.62*foam)*(F.oilfilt?.64+.2*Math.exp(-(S.of1||0)/900):1):0;if(F.oilfilt&&S.on)S.of1=(S.of1||0)+dt;if(!F.oilfilt)S.of1=0;near(S,"oilP",oP,dt,4);
  near(S,"oilT",S.on?142:F.oilheat?76:150,dt,S.on?600:F.oilheat?14000:2400);if(S.on){S.lt=(S.lt||0)+dt;if(S.oilP<15&&S.lt>8)TR(S,"oil",say);once("oa",S.oilP<18&&S.lt>8&&S.oilP>=15,`Oil pressure ${S.oilP.toFixed(0)} psi and falling. It should be 18 to 30.`,"w")}
  if(S.on&&!S.fsE&&(S.ff=(S.ff||0)+dt)>3)TR(S,"chwf",say);else if(S.on&&!S.fsC&&(S.ff=(S.ff||0)+dt)>3)TR(S,"cdwf",say);else if(S.fsE&&S.fsC)S.ff=0;
  /* the building and the chilled water loop */
- const Qd=V.load/100*C.Q0,fE=S.gE/C.gE,fC=S.gC/C.gC;S.Qb=S.gE>20?Qd*cl((78-S.Tlw)/30,0,1)*cl(fE*1.6,0,1):0;near(S,"Tr",74+22*(1-(Qd>0?S.Qb/Qd:1)),dt,1100);once("rm",S.Tr>78,`It is ${S.Tr.toFixed(0)}\u00b0F in the building now.`,"w");
+ const Qd=V.load/100*C.Q0,fE=S.gE/C.gE,fC=S.gC/C.gC;S.Qb=S.gE>20?Qd*cl((78-S.Tlw)/30,0,1)*cl(fE*1.6,0,1):0;near(S,"Tr",74+22*(1-(Qd>0?S.Qb/Qd:1)),dt,3600);once("rm",S.Tr>78,`It is ${S.Tr.toFixed(0)}\u00b0F in the building now.`,"w");
  /* vanes: hold the leaving water that the control reads */
  const lift=S.lift,q1=C.qMax(lift,1),err=seen-V.sp;S.lim=0;
- if(S.on){const need=S.gE*(S.Tew-(V.sp-(F.sensor?5:0)))/24;if(V.vfd){const N=C.speed(lift,cl(need,.1*C.Q0,C.Q0*1.15));near(S,"n",N,dt,25)}else S.n=1;const qm=C.qMax(lift,S.n);let tg=cl(need/qm+err*.02,.1,1);S.vane+=cl((tg-S.vane)*.05,-.012,.012)*dt;S.vane=cl(S.vane,.05,1);if(F.vanes)S.vane=.4;
+ if(S.on){const need=S.gE*(S.Tew-(V.sp-(F.sensor?5:0)))/24;if(V.vfd){const N=C.speed(lift,cl(need,.1*C.Q0,C.Q0*1.15));near(S,"n",N,dt,25)}else S.n=1;const qm=C.qMax(lift,S.n);let tg=cl(need/qm+err*.02,.1,1);S.vcm=tg;S.vane+=cl((tg-S.vane)*.05,-.012,.012)*dt;S.vane=cl(S.vane,.05,1);if(F.vanes)S.vane=.4;
   /* the building needs less than the machine can give: it stops and waits for warmer water */
   if(seen<V.sp-5&&S.lt>120){S.rec=1;S.seq="off";S.on=0;S.stopT=S.t;say("The water is 5\u00b0F under its setpoint and there is nothing left to cool. The chiller stops and waits.")}}
- else S.n=V.vfd?0:1;
+ else{S.n=V.vfd?0:1;S.vcm=0}
  if(S.rec&&S.Tew+(F.sensor?5:0)>V.sp+5){S.rec=0;S.stopT=S.t-60}
  /* cooling and power */
  let Q=S.on?S.vane*C.qMax(lift,S.n):0,x=Q/C.Q0,kW=0;
@@ -103,11 +103,16 @@ C.step=(S,F,V,dt,say=()=>{})=>{S.t+=dt;const r=C.R[V.ref||"a"],w=S.warned,once=(
  const tw=C.tower(S.gC,S.air,S.Tlc,S.wbIn,F.fill?.55:F.nozzle?.62:1);S.Tto=tw.T;S.h2=tw.h2;if(S.gC>20)near(S,"Tb",tw.T,dt,C.BAS*.6/S.gC*60);else S.Tb+=(V.wb+6-S.Tb)*dt/9000;
  S.fA=F.towerFan||!cmd?0:21*(.28+.72*Math.pow(cmd,3)*(F.belt?.42:1));once("tf",F.towerFan&&S.Tb>V.tset+3,"The tower water gets warmer and warmer.","w");
  /* tower water: what evaporates leaves its minerals behind */
- S.rg=S.Tlc-S.Tb;S.E=Math.max(0,S.gC*S.rg/1000);S.Dr=S.gC*3e-5;if(S.cnd>V.cset+40)S.bd=1;else if(S.cnd<V.cset-40)S.bd=0;S.B=S.bd&&!F.blowdown?9:0;
- S.mk=F.makeup?0:F.overflow?Math.max(13,cl((97-S.lvl)/4,0,1)*30):cl((82-S.lvl)/5,0,1)*30;const vol=S.lvl/100*C.BAS;let nv=vol+(S.mk-S.E-S.Dr-S.B)*dt/60;S.of=0;if(nv>C.BAS*.97){S.of=(nv-C.BAS*.97)/(dt/60);nv=C.BAS*.97}S.lvl=cl(nv/C.BAS*100,0,100);
+ S.rg=S.Tlc-S.Tb;S.E=Math.max(0,S.gC*S.rg/1000);S.Dr=S.gC*3e-5;if(S.cnd>V.cset+15)S.bd=1;else if(S.cnd<V.cset-15)S.bd=0;S.B=S.bd&&!F.blowdown?9:0;
+ S.mk=F.makeup?0:F.overflow?Math.max(13,cl((97-S.lvl)/4,0,1)*30):cl((82-S.lvl)/5,0,1)*30;const vol=S.lvl/100*C.BAS;let nv=vol+(S.mk-S.E-S.Dr-S.B)*dt/60;S.of=0;if(nv>C.BAS*.97){S.of=(nv-C.BAS*.97)/(dt/60);nv=C.BAS*.97}S.lvl=cl(nv/C.BAS*100,0,100);near(S,"mkA",S.mk,dt,14400);near(S,"bdA",S.B,dt,14400);
  S.cnd=Math.max(C.MK,S.cnd+(S.mk*(C.MK-S.cnd)+S.E*S.cnd)/Math.max(200,vol)*dt/60);S.cyc=S.cnd/C.MK;if(S.cyc>7)S.scale=Math.min(1,S.scale+dt/36e3);
- once("lv",S.lvl<30,`The tower basin is at ${S.lvl.toFixed(0)}%. Soon the pump draws air.`,"w");once("cy",S.cyc>6.6,`The tower water is ${S.cyc.toFixed(1)} times as concentrated as the city water. Scale starts to form.`,"w")};
+ once("lv",S.lvl<30,`The tower basin is at ${S.lvl.toFixed(0)}%. Soon the pump draws air.`,"w");once("cy",S.cyc>6.6,`The tower water is ${S.cyc.toFixed(1)} times as concentrated as the city water. Scale starts to form.`,"w");
+ S.Tsa=C.supply(S,V);S.vz=S.gE>20?cl(V.load/100*.85*34/Math.max(8,78-S.Tlw),.08,1):1;S.idle=!S.on&&S.gC>20?S.idle+dt:0;
+ /* with the safeties bridged nothing stops the damage */
+ S.ice=S.on&&S.gE<C.gE*.15&&S.Te<31?S.ice+dt/75:Math.max(0,S.ice-dt/300);S.sT=S.jmp&&S.sur?S.sT+dt:0;if(!S.hurt)S.hurt=S.ice>=1?"freeze":S.sT>600?"surge":""};
 C.run=(S,F,V,sec,say,h=1)=>{for(let t=0;t<sec-1e-9;t+=h)C.step(S,F,V,Math.min(h,sec-t),say);return S};
+/* air behind the cooling coil: as cold as the water allows. With less load the valve lets less water through, and the air stays near 55°F */
+C.supply=(S,V)=>S.gE>20?Math.min(S.Tr,Math.max(55,S.Tlw+3+8*S.Qb/C.Q0)):S.Tr;
 C.amps=S=>S.kW/C.kW0*C.RLA;
 /* pumps: 20 hp for the tower water, 15 hp for the chilled water. A motor that turns nothing still draws a third */
 C.pA=(S,F)=>({t:S.cdw?S.gC>1?14+11*S.gC/C.gC:13:0,e:S.chw?F.chwPump?6.5:8+11*S.gE/C.gE:0});

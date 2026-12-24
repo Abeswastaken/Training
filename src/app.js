@@ -2634,7 +2634,7 @@ function fwQuick(sim){const s=fwShown(sim).filter(([w])=>w.q);if(!s.length)retur
   return `<h4>Switches</h4>${fwSwitches(s,1)}${acts.length?`<div class="btns chkB">${acts.map(a=>`<button class="btn sm" data-act="${a.id}"${a.show(sim.S)?"":" hidden"}>${a.l}</button>`).join("")}</div>`:""}`}
 function chkHTML(sim){const r=sim.chk||{},ks=Object.keys(r).reverse(),here=c=>!(sim.noChk&&sim.noChk(c[0]));
   const own=sim.checks.filter(c=>c[3]===2&&here(c)),did=sim.call&&!sim.call.done?sim.call.did:sim.did||{};
-  return `<div class="btns chkB">${sim.checks.filter(c=>c[3]!==2&&here(c)).map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${own.length?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${own.map(([k,l])=>`<li class="${did[k]?"ok":""}">${l}${did[k]?`<b> ${did[k]===1?"done":did[k]}</b>`:""}</li>`).join("")}</ul>${sim.sheet?`<div class="btns chkB"><button class="btn sm" data-totab="sheet">Open the test sheet</button></div>`:""}`:""}${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
+  return `<div class="btns chkB">${sim.checks.filter(c=>c[3]!==2&&here(c)).map(([k,l])=>`<button class="btn sm" data-chk="${k}" aria-pressed="${!!r[k]}">${l}</button>`).join("")}</div>${own.length?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${own.map(([k,l])=>`<li class="${did[k]?"ok":""}">${l}${did[k]?`<b> ${did[k]===1?"done":did[k]}</b>`:""}</li>`).join("")}</ul>${sim.sheet?`<div class="btns chkB"><button class="btn sm" data-totab="sheet">Open the ${(sim.sheetName||"Test sheet").toLowerCase()}</button></div>`:""}`:""}${ks.length?`<ul class="chkR" aria-live="polite">${ks.map(k=>`<li><b>${r[k][0]}</b> ${r[k][1]}</li>`).join("")}</ul>`:""}`}
 /* a test the learner did on the drawing itself (moved the gauge, timed the dial): note it with what it showed. It counts as proof in a service call */
 function fwDid(sim,id,note){const c=sim.call&&!sim.call.done?sim.call:null,d=c?c.did:sim.did||(sim.did={}),v=note||1;if(d[id]===v)return;const had=!!d[id];d[id]=v;if(!had&&sim===cur){syncFaults()}}
 /* "Learn it" links on a part's card. window.LNAV.parts = {system: {part: [[title, path], ...]}} is written by build_site.py from part_lessons.py. */
@@ -3155,7 +3155,7 @@ function svcAgain(sim){const c=sim.call;svcStart(sim,c.f[0]);Object.assign(sim.c
 function svcClose(sim){const c=sim.call;if(sim.cmp)try{c.cmp=fwTable(fwCompare(sim,[c.f[0]]))}catch(e){console.error("compare",e.message)}
   const fx=fwCase(sim,c.f[0]).fx||{};Object.keys(fx.v||{}).forEach(k=>{const d=sim.sliders.find(s=>s.k===k);if(d)sim.V[k]=d.v})}
 function svcHint(sim){const c=sim.call;if(!c||c.done)return;
-  const parts=Object.values(sim.parts).filter(p=>(p.faults||[]).includes(c.f[0]));
+  const parts=Object.values(sim.allParts||sim.parts).filter(p=>(p.faults||[]).includes(c.f[0]));/* allParts: a system with several drawings */
   if(c.hints>=2)return;c.hints++;const p=parts[0];
   const h=!p?"Check every reading against its normal range.":c.hints===1?`Look at the ${p.n.toLowerCase()}.`:p.f;
   c.hint=h;log(sim,"Hint: "+h,"w");syncFaults()}
@@ -3171,7 +3171,7 @@ function svcGuess(sim,k){const c=sim.call;if(!c||c.done||!k)return;
   syncFaults()}
 function svcGiveUp(sim){const c=sim.call;if(!c||c.done)return;svcClose(sim);c.done="lost";c.score=0;c.time=sim.S.t-c.t0;sim.mystery=null;sim.revealed=c.f[1];setFault(sim,c.f[0],false,true);log(sim,`The fault was: ${c.f[1]}. Repaired.`,"w");if(sim===cur)renderControls();syncFaults()}
 // after the call: how you prove that fault, and the readings beside a healthy system's
-function svcWhy(sim,c){const w=((COMPLAINTS[sim.id]||{})[c.f[0]]||[])[2],p=Object.values(sim.parts).find(p=>(p.faults||[]).includes(c.f[0]));
+function svcWhy(sim,c){const w=((COMPLAINTS[sim.id]||{})[c.f[0]]||[])[2],p=Object.values(sim.allParts||sim.parts).find(p=>(p.faults||[]).includes(c.f[0]));
   return `${w||p&&p.f?`<h4>How you prove it</h4><p>${w||p.f}</p>`:""}${c.cmp?`<h4>What the readings said</h4>${c.cmp}`:""}<p class="svcmeta">It's repaired now. Watch the readings settle back to normal.</p>`}
 function svcHTML(sim){const c=sim.call;if(!c)return "";
   const opts=svcOpts(sim).slice().sort((a,b)=>a[1].localeCompare(b[1]));
