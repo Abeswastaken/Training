@@ -103,8 +103,9 @@ C.prog=(S,F,V,dt,ev)=>{const D=C.D,rs=C.sees(S,F,V,"AI1"),sa=C.sees(S,F,V,"AI2")
  S.al={fz,fan:!!S.flt,filt:C.sees(S,F,V,"DI3"),rs:rs<=-39||rs>=211,room:Math.abs(e)>4&&S.occ&&S.t>1200};
  S.fcm=c.f;S.ao=[c.h,c.c,c.d].map(x=>2+8*x);S.sp=sp;
  /* what the building computer shows. Without the network it keeps the last values */
- const b={AI1:rs,AI2:sa,AI3:oa,AI4:cl(((S.lift.AI4?2:2+8*S.ah)-2)/8,0,1),DI1:C.sees(S,F,V,"DI1"),DI2:!fz,DI3:S.al.filt,h:c.h,c:c.c,d:c.d,f:c.f,sp,out:S.out,al:Object.assign({},S.al),t:S.t};
+ const b={AI1:rs,AI2:sa,AI3:oa,AI4:cl(((S.lift.AI4||!C.pw(S,F)?0:2+8*S.ah)-2)/8,0,1),DI1:C.sees(S,F,V,"DI1"),DI2:!fz,DI3:S.al.filt,h:c.h,c:c.c,d:c.d,f:c.f,sp,out:S.out,al:Object.assign({},S.al),t:S.t};
  if(F.comm){if(!S.hold)S.hold=S.bas.sp?S.bas:b}else S.hold=null;S.bas=S.hold||b};
+C.pw=(S,F)=>!F.pwr24&&!S.cut;/* 24 V at the actuators */
 C.dStep=(S,F,V,dt,ev=()=>{})=>{const D=C.D;S.t+=dt;near(S,"Tw",S.Tr,dt,90);/* the sensor on the wall lags the air */
  S.sc-=dt;if(S.sc<=0){const h=Math.max(5,dt);S.sc=5;C.prog(S,F,V,h,ev)}
  /* freezestat: a long tube behind the heating coil. It has to be reset by hand */
@@ -112,7 +113,7 @@ C.dStep=(S,F,V,dt,ev=()=>{})=>{const D=C.D;S.t+=dt;near(S,"Tw",S.Tr,dt,90);/* th
  /* fan and its motor */
  const on=S.fcm&&(!S.fz||F.fJump),turn=on&&!F.belt;near(S,"air",turn?F.filter?.72:1:0,dt,4);S.amp=on?F.belt?1.5:D.RUN-(F.filter?.35:0):0;S.dp=S.air*S.air*(F.filter?2.3:.35);
  /* 24 V moves an actuator through its stroke in 95 seconds. Without 24 V its spring takes over: hot water opens, chilled water and outdoor air shut */
- const pw=!F.pwr24,ho=F.aoSwap?S.ao[1]:S.ao[0],co=F.aoSwap?S.ao[0]:S.ao[1],mv=(x,v,home)=>{const t=pw?cl(F.sig&&x==="ah"?v/10:(v-2)/8,0,1):home,r=dt/(pw?D.STROKE:D.SPRING),d=t-S[x];return pw&&Math.abs(d)<.012?S[x]:S[x]+cl(d,-r,r)};
+ const pw=C.pw(S,F),ho=F.aoSwap?S.ao[1]:S.ao[0],co=F.aoSwap?S.ao[0]:S.ao[1],mv=(x,v,home)=>{const t=pw?cl(F.sig&&x==="ah"?v/10:(v-2)/8,0,1):home,r=dt/(pw?D.STROKE:D.SPRING),d=t-S[x];return pw&&Math.abs(d)<.012?S[x]:S[x]+cl(d,-r,r)};
  S.ah=F.hStuck?.06:mv("ah",ho,1);S.ac=mv("ac",co,0);S.dm=F.oaStuck?1:mv("dm",S.ao[2],0);S.vh=F.hClamp?.05:S.ah;S.vc=S.ac;
  C.air(S,dt,V,F,{af:S.air,oa:S.dm,fh:C.eq(S.vh),fc:C.eq(S.vc),door:S.door});
  /* water that stands still in cold air freezes */
@@ -124,9 +125,9 @@ C.dRun=(S,F,V,secs,ev,h=1)=>{let r="";for(let x=0;x<secs&&!r;x+=h)r=C.dStep(S,F,
 C.volt=(S,F,V,k,f)=>{const cut=S.lift[k];
  if(/^AI[123]$|^DI/.test(k)){const r=C.rIn(S,F,V,k),d=k[0]==="D",vr=d?17:C.VR,rp=d?1e5:C.RP;if(f==="ac")return 0;if(f==="dc")return cut?vr:r===Infinity?vr:vr*r/(r+rp);return cut?r:r===Infinity?rp:r*rp/(r+rp)}
  const u=2+8*S.ah;
- if(k==="AI4"||k==="U")return f==="dc"?F.pwr24?0:u:f==="ac"?0:null;
+ if(k==="AI4"||k==="U")return f==="dc"?C.pw(S,F)?u:0:f==="ac"?0:null;
  if(/^AO/.test(k)){const v=S.ao[+k[2]-1];return f==="dc"?v:f==="ac"?0:null}
  if(k==="Y")return f==="dc"?F.aoSwap?S.ao[1]:S.ao[0]:f==="ac"?0:null;
- if(k==="PWR")return f==="ac"?24.8:f==="dc"?0:null;if(k==="ACT"||k==="V24")return f==="ac"?F.pwr24?0:25.1:f==="dc"?0:null;
+ if(k==="PWR")return f==="ac"?24.8:f==="dc"?0:null;if(k==="ACT"||k==="V24")return f==="ac"?C.pw(S,F)?25.1:0:f==="dc"?0:null;
  if(k==="DO1")return f==="ac"?S.fcm&&!S.fz?.2:24.6:f==="dc"?0:null;return null};
 })(CT);
