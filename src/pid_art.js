@@ -56,7 +56,7 @@ A.sum=(r,c,o={})=>{const [t,m,sp,u,,,p,i,d]=r,W=340,x0=74,x1=236,Xx=v=>x0+(x1-x0
  return s+T(14,249,raw>100.5?"The sum is over 100%: the valve can\u2019t open further.":raw<-.5?"The sum is under 0%: the valve can\u2019t shut further.":"",{s:12.5,c:"var(--bad-t)"})};
 A.sumDefs=`<defs><pattern id="pidHa" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V6" stroke="var(--muted)" stroke-width="1.200" opacity=".5"/></pattern></defs>`;
 /* ---------------- the trend ----------------
- H: lines of PIDM.row. o: w, h, n narrow, t0, t1 minutes shown, lo, hi degrees, ghost: another H behind it, band: [[from,to,degrees]], stem: show the stem too, marks: two peaks, clock: minute 0 is this many minutes after midnight, cmd: name of the lower curve, gname: name of the ghost */
+ H: lines of PIDM.row. o: zone: [[from, to, text]] a shaded time, w, h, n narrow, t0, t1 minutes shown, lo, hi degrees, ghost: another H behind it, band: [[from,to,degrees]], stem: show the stem too, marks: two peaks, clock: minute 0 is this many minutes after midnight, cmd: name of the lower curve, gname: name of the ghost */
 A.geo=o=>{const n=o.n,w=o.w||(n?452:800),H=o.h||(n?232:272),l=n?41:46,r=w-(n?12:16),b=H-24,mid=Math.round(34+(b-34)*.62);return {w,H,l,r,a0:26,a1:mid-14,b0:mid+12,b1:b,t0:o.t0||0,t1:o.t1||70,X(t){return this.l+(t-this.t0)/(this.t1-this.t0)*(this.r-this.l)},T(x){return this.t0+(x-this.l)/(this.r-this.l)*(this.t1-this.t0)}}};
 A.lim=(H,G,lo=64,hi=78)=>{for(const r of [...H,...(G||[])]){while(r[1]<lo)lo-=4;while(r[1]>hi)hi+=4}return [lo,hi]};
 const hm=m=>`${Math.floor(m/60)%24}:${String(Math.round(m)%60).padStart(2,"0")}`;
@@ -67,6 +67,7 @@ A.graph=(H,o={})=>{const g=A.geo(o),[lo,hi]=o.lim||A.lim(H,o.ghost,o.lo,o.hi),Ya
  let d=null;const dr=(a,b)=>`<rect x="${f1(X(a))}" y="${g.a0}" width="${f1(Math.max(2,X(b)-X(a)))}" height="${g.b1-g.a0}" fill="var(--cold)" opacity=".13"/>`+(o.noDoor?"":T((X(a)+X(b))/2,g.a0+13,g.n?"door":"door open",{a:"middle",s:12,c:"var(--cold-t)"}));
  vis.forEach((r,i)=>{if(r[4]&&d===null)d=r[0];if(d!==null&&(!r[4]||i===vis.length-1)){s+=dr(d,r[0]);d=null}});
  if(o.manAt!=null)s+=`<rect x="${f1(X(o.manAt))}" y="${g.a0}" width="${f1(g.r-X(o.manAt))}" height="${g.b1-g.a0}" fill="var(--brass)" opacity=".14"/>`+T(X(o.manAt)+5,g.a0+13,"in manual",{s:12,c:"var(--ink)"});
+ (o.zone||[]).forEach(([a,b,t])=>{const x0=X(Math.max(a,g.t0)),x1=X(Math.min(b,g.t1));if(x1>x0+1)s+=`<rect x="${f1(x0)}" y="${g.a0}" width="${f1(x1-x0)}" height="${g.b1-g.a0}" fill="var(--brass)" opacity=".16"/>`+(x1-x0>t.length*6?T((x0+x1)/2,g.a0+13,t,{a:"middle",s:12,c:"var(--ink)"}):"")});
  (o.band||[]).forEach(([a,b,w])=>{s+=`<rect x="${f1(X(a))}" y="${f1(Ya(72+w))}" width="${f1(X(b)-X(a))}" height="${f1(Ya(72-w)-Ya(72+w))}" fill="var(--ok)" opacity=".17"/>`});
  const st=hi-lo>30?8:hi-lo>18?4:hi-lo>10&&g.n?4:2;for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)s+=`<path d="M${g.l} ${f1(Ya(v))}H${g.r}" stroke="var(--panel-edge)" stroke-width="1"/>`+(v%4===0||st>2?T(g.l-6,Ya(v)+4,v+"\u00b0",{a:"end",s:12}):"");
  for(const v of [0,50,100])s+=`<path d="M${g.l} ${f1(Yb(v))}H${g.r}" stroke="var(--panel-edge)" stroke-width="1"/>`+T(g.l-6,Yb(v)+4,v+"%",{a:"end",s:12});

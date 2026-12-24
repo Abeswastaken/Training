@@ -31,7 +31,7 @@ fw=rep(fw,'try{localStorage.setItem("ct-sim",id)}catch(e){}','try{localStorage.s
 js=head+glob+sim+"\n"+fw
 # the other parts of the page live inside the same function, so they can use the drawings and CTSEC (ctl_page.js)
 js=js.rstrip();assert js.endswith('})();');js=js[:-5]+'\n'.join(open(f).read() for f in ['ctl_pid.js','ctl_cal.js'])+'})();\n'
-css=''.join(open(f).read() for f in ['base.css','extra.css','air_sheet.css','hx.css','ctl.css','ctl_pid.css','ctl_cal.css'])
+css=''.join(open(f).read() for f in ['base.css','extra.css','air_sheet.css','hx.css','ctl.css','pid.css','ctl_pid.css','ctl_cal.css'])
 body=open('body_ctl.html').read()
 _lay='\n</div>\n</div>\n\n<div class="modal" id="disc"'
 body=rep(body,_lay,'\n</div>\n'+open('ctl_pid.html').read()+open('ctl_cal.html').read()+'</div>\n\n<div class="modal" id="disc"')

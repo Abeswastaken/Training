@@ -6,4 +6,4 @@ L+=[('ctl-spring','Normally open, normally closed and spring ranges','controls/s
 L+=[('ctl-seq','Sequencing heating and cooling on one signal','controls/sequencing',CTP+['lesson/ctl_seq.js'])]
 L+=[('ctl-ddc','DDC points: AI, DI, AO and DO','controls/ddc-points',CTP+['lesson/ctl_ddc.js'])]
 L+=[('ctl-sig','Sensors and signals: thermistors, RTDs, volts and 4-20 mA','controls/sensors-and-signals',CTP+['lesson/sig_sim.js','lesson/sig_art.js','lesson/ctl_sig.js'])]
-L+=[('ctl-pid','PID control loops','controls/pid',['lesson/kit.js','lesson/pidm.js','lesson/ctl_pid_learn.js'])]
+L+=[('ctl-pid','PID control loops','controls/pid',CTP+['pid_sim.js','pid_art.js','loop_sim.js','loop_art.js','lesson/pid_room.js','lesson/ctl_pid.js'])]

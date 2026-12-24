@@ -1,0 +1,4 @@
+/* colors of P, I, D and the start value, for the PID tab and its lesson */
+:root{--pidP:#257de0;--pidI:#00b894;--pidD:#6a4ce2;--pidB:#8d979c}
+:root[data-theme="dark"]{--pidP:#338ced;--pidI:#00a888;--pidD:#9887ef;--pidB:#6d787e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pidP:#338ced;--pidI:#00a888;--pidD:#9887ef;--pidB:#6d787e}}
