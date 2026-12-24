@@ -84,7 +84,7 @@ const ALL=["fl:h","fl:c","pt:h2","pt:h3","pt:c2","pt:c3"],CAM=[["a","Pipes and t
 const see=HR.see({rig:"xgask",cams:CAM,graphN:false,speeds:HR.SLOW,ready:m=>{m.spd=2},sliders:HR.sl("xgask",["tons","tw","ph","pc"]),faults:[["mud","Dirt on the tower side"],["strC","Plug the tower strainer"],["valH","Half shut a building valve"],["dial","Wrong thermometer"]],
  mute:Object.keys(XGN).filter(k=>!/^(iv|dr|vt)/.test(k)),
  groups:m=>[["The sheet",[["all","Read everything"],["wipe","Blank sheet"]]]],act:(k,m)=>{if(k==="all")HR.readAll(m,ALL);if(k==="wipe")HR.wipe(m)},
- under:m=>HR.sheet(m),note:m=>{const s=HR.of(m),g=id=>HXT.get(s,id),got=["hi","ho","ci","co"].filter(k=>g("dl:"+k)).length,fl=["h","c"].filter(k=>g("fl:"+k)).length;return `${s.status(m.S)} ${got<4?"Tap the four thermometers: what you read lands on the sheet.":fl<2?"Now put the flow meter on the green dot of each side.":"Gray numbers are old: something has changed since you read them."}`}});
+ below:m=>HR.sheet(m),note:m=>{const s=HR.of(m),g=id=>HXT.get(s,id),got=["hi","ho","ci","co"].filter(k=>g("dl:"+k)).length,fl=["h","c"].filter(k=>g("fl:"+k)).length;return `${s.status(m.S)} ${got<4?"Tap the four thermometers: what you read lands on the sheet.":fl<2?"Now put the flow meter on the green dot of each side.":"Gray numbers are old: something has changed since you read them."}`}});
 /* ---------- Try it ---------- */
 const dirty=m=>m.F.mud,ap=m=>m.S.ho-m.V.tw;
 const still=(r,o={})=>HR.still(HR.front("qz_",{fm:true,np:false,names:NM,y1:58,y2:158,top:14,bot:202,bolts:[34,108,182]}),()=>{HR.frontSet("qz_",r,{sc:SC,...o})});
