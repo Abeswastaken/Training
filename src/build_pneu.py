@@ -1,9 +1,9 @@
+"""The Pneumatic Builder page. pneu.js holds the page; the files named in PARTS go in at its marker, in this order."""
 css=open('base.css').read()+open('pneu.css').read()
 body=open('pneu-body.html').read();js=open('pneu.js').read()
-rz=open('rz.js').read()+open('txv_art.js').read()+open('rz_cards.js').read()
-assert '/*@PARTS@*/' in js and '/*@CARDS@*/' in js and js.startswith('(()=>{'), 'pneu.js markers missing'
-js=js.replace('/*@PARTS@*/',open('pneu_parts.js').read(),1).replace('/*@CARDS@*/',open('pneu_cards.js').read(),1)
-js=js.replace('(()=>{','(()=>{\n'+rz+'\nrzEnsureDefs();\n',1)
+PARTS=['rz.js','txv_art.js','rz_cards.js','board_kit.js','pneu_parts.js','pneu_sim.js','pneu_draw.js','pneu_sys.js','pneu_jobs.js','pneu_calls.js','pneu_cards.js','pneu_check.js']
+assert js.count('/*@PARTS@*/')==1 and js.startswith('(()=>{'), 'pneu.js marker missing'
+js=js.replace('/*@PARTS@*/','\n'.join(open(f).read() for f in PARTS)+'\nrzEnsureDefs();\n',1)
 hd='''<title>Pneumatic Builder FB-Enable</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -98,14 +98,14 @@ EXTRA={'refrigeration':['Gauges, PT charts and six refrigerants','Service calls 
 EXTRA['hydronics']=['Hot water boiler with circulator, zone valves, expansion tank and air separator','Move a pressure gauge and a thermometer around the pipes','13 service calls, 17 faults, boiler explosion and dry firing']
 EXTRA['steam']=['<b>Tabs:</b> Steam, Reducing station, Trap station','Two-pipe or one-pipe, with or without the Hartford loop','100 to 15 psi reducing station and a steam trap station, cut open','35 service calls: gauge glass, test valve, blow-off, thermometer']
 EXTRA['steam-traps']=['<b>Tabs:</b> Cut open, Which one?, Test round, Size and cost','13 traps to run and to break, each also from outside','A test round past 8 traps, with new faults every time','Sizes from a maker\'s table, and what a bad trap costs']
-EXTRA['pneumatics']=['Air supply to end device: compressor, dryer, PRV, thermostats, transmitters, receiver-controllers, relays, PE/EP switches','2-way and 3-way valves and dampers on water and duct, with Air off to show failsafe','Valve piping drill from the class textbook (Ch. 2) figures, 8 examples, service calls, build checker, printable Diagram view']
+EXTRA['pneumatics']=['Nine systems to run and to break, with a chart of the last hour','11 build jobs and 20 ways to pipe a 3-way valve, tested on the spot','35 service calls that need proof','Your own board: 49 parts for air, water, duct and wires, a build check, a diagram to print, a link to share']
 EXTRA['ecm']=['<b>Tabs:</b> Run it, Inside the motor, Plugs and meter, Service calls, Bench test and field card']
 def tabs_of(d):
     if d in ONLY:return []
     f={'boiler-trainer':'boiler'}.get(d,d)
     try:s=open(f'dist/{f}-trainer.html').read()
     except FileNotFoundError:return []
-    row=re.search(r'<div class="seg" role="group" aria-label="(?:Simulator|Part of this page)">(.*?)</div>',s,re.S)
+    row=re.search(r'<div class="seg"[^>]*aria-label="(?:Simulator|Part of this page)"[^>]*>(.*?)</div>',s,re.S)
     return re.findall(r'<button[^>]*>([^<]+)<',row.group(1)) if row else []
 for d in EXTRA:
     t=tabs_of(d)
