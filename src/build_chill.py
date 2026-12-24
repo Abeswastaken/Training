@@ -4,7 +4,7 @@ app=open('app.js').read()
 head=app[:app.index("const SPLIT_LAMPS")]
 glob=app[app.index("let speed=10"):app.index("/* ============ SPLIT AC")]
 fw=app[app.index("const SIMS="):]
-sim='\n'.join(open(f).read() for f in ['heat_art.js','hx_core.js','chill_sim.js','chill_art.js','chill.js'])+'\n'
+sim='\n'.join(open(f).read() for f in ['heat_art.js','hx_core.js','chill_sim.js','chill_art.js','chill.js','card_kit.js','chill_cards.js'])+'\n'
 def rep(s,a,b):
     assert a in s,a
     return s.replace(a,b)

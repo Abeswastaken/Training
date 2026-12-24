@@ -147,13 +147,14 @@ const HXG={
  lines(o,n=24){const c2=o.ty==="s2",P=[[],[],[]];for(let i=0;i<=n;i++){const f=i/n,q=HXM.at(o,f);P[0].push([f,q[0]]);P[1].push([f,q[1]]);if(c2)P[2].push([f,q[2]])}
   return c2?[{c:"h",p:P[0],d:1},{c:"c",p:P[1],d:1},{c:"c",p:P[2],d:-1}]:[{c:"h",p:P[0],d:1,fill:1},{c:"c",p:P[1],d:o.ty==="pf"?1:-1,fill:1}]}
 };
-/* which part a press means. A fingertip is wider than a tool dot, so a touch beside one counts for it. And the strip that moves the marker lets a short press through to the part behind it */
-HXA.hit=(e,touch)=>{const t=e.target;if(!t.closest)return null;const D=":is([data-go],[data-p*=\":\"]) > circle.hl";let v=t.closest("svg"),g=t.closest("[data-go],[data-p]");
- if(v&&touch&&!(g&&[...g.children].some(c=>c.matches(D)))){while(v.ownerSVGElement)v=v.ownerSVGElement;let b=null,d=17;v.querySelectorAll(D).forEach(c=>{const r=c.getBoundingClientRect(),q=r.width?Math.hypot(e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2):99;if(q<d){d=q;b=c}});if(b)return b.parentNode}
+/* which part a press means. A fingertip is wider than a tool dot, so a touch beside one counts for it, unless the finger is on something else that can be read. at: where the finger went down (the browser moves the click to whatever it finds nearby).
+   And the strip that moves the marker lets a short press through to the part behind it */
+HXA.hit=(e,at)=>{const t=e.target;if(!t.closest)return null;const Q="[data-go],[data-p*=\":\"]",u=at&&document.elementFromPoint(at[0],at[1]),own=u&&u.closest(Q);let v=(u||t).closest("svg")||t.closest("svg"),g=t.closest("[data-go],[data-p]");if(own)return own;
+ if(v&&at){while(v.ownerSVGElement)v=v.ownerSVGElement;let b=null,d=17;v.querySelectorAll(`:is(${Q}) > circle.hl`).forEach(c=>{const r=c.getBoundingClientRect(),q=r.width?Math.hypot(at[0]-r.x-r.width/2,at[1]-r.y-r.height/2):99;if(q<d){d=q;b=c}});if(b)return b.parentNode}
  if(!g&&t.closest(".hxDrag")){const u=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x!==t&&x.closest("[data-p]"));if(u)g=u.closest("[data-p]")}
  return g};
 {let d=null;document.addEventListener("pointerdown",e=>{d=[e.clientX,e.clientY,e.pointerType==="touch"]},true);
- document.addEventListener("click",e=>{if(!d||!e.isTrusted||!e.target.closest||Math.hypot(e.clientX-d[0],e.clientY-d[1])>6)return;const b=HXA.hit(e,d[2]);if(b&&b!==e.target.closest("[data-go],[data-p]")){e.stopImmediatePropagation();e.preventDefault();b.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}))}},true)}
+ document.addEventListener("click",e=>{if(!d||!e.isTrusted||!e.target.closest||!d[2]&&Math.hypot(e.clientX-d[0],e.clientY-d[1])>6)return;const b=HXA.hit(e,d[2]&&d);if(b&&b!==e.target.closest("[data-go],[data-p]")){e.stopImmediatePropagation();e.preventDefault();b.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}))}},true)}
 /* a finger or the mouse moves the marker along the exchanger: any .hxDrag rectangle with its left end and width in drawing units */
 {let on=null;const mv=e=>{if(!on||!cur.S)return;const m=on.ownerSVGElement.getScreenCTM(),d=on.dataset;if(!m)return;const f=HXM.cl(d.y0?((e.clientY-m.f)/m.d-d.y0)/d.h:((e.clientX-m.e)/m.a-d.x0)/d.w,0,1);cur.drag?cur.drag(f):cur.S.px=f};
  document.addEventListener("pointerdown",e=>{const t=e.target.closest&&e.target.closest(".hxDrag");if(t){on=t;mv(e)}});document.addEventListener("pointermove",mv);["pointerup","pointercancel"].forEach(n=>document.addEventListener(n,()=>{on=null}))}
