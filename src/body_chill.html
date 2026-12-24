@@ -1,9 +1,6 @@
 <div class="wrap">
 <header>
-  <h1>Chiller and Cooling Tower Trainer <small style="font-size:12px;color:var(--muted);letter-spacing:.08em">FB-Enable</small></h1>
-  <div class="seg" role="group" aria-label="Simulator">
-    <button data-sim="chill" aria-pressed="true">Chiller plant</button>
-  </div>
+  <h1>Chiller Plant <small style="font-size:12px;color:var(--muted);letter-spacing:.08em">FB-Enable</small></h1>
   <div class="tools">
     <button class="btn" id="run" aria-pressed="false">Pause</button>
     <select class="btn" id="speed" aria-label="Simulation speed"><option value="1">1x</option><option value="10" selected>10x</option><option value="60">60x</option><option value="100">100x</option><option value="500">500x</option><option value="1000">1000x</option></select>
@@ -13,16 +10,13 @@
     <button class="btn" id="feedback">Feedback</button>
   </div>
 </header>
+<nav class="hxNav" id="hxNav" aria-label="Views of the plant"><div class="hxGr"><button data-view="p">Whole plant</button></div><div class="hxGr"><button data-view="c">Chiller cut open</button></div><div class="hxGr"><button data-view="t">Tower cut open</button></div></nav>
 
 <div class="layout">
   <div class="stage">
     <div class="drawing" id="drawing">
-      <div class="scroller"><svg id="svg" viewBox="0 0 800 470" role="img" aria-label="Chiller plant drawing"></svg></div>
+      <div class="scroller"><svg id="svg" viewBox="0 0 800 600" role="img" aria-label="Chiller plant drawing"></svg></div>
       <div class="legend" aria-label="Color key">
-        <span><i style="background:#2f6fd6"></i>Chilled water supply</span>
-        <span><i style="background:#7a5cd0"></i>Chilled water return</span>
-        <span><i style="background:#5a9bd4"></i>Tower water to chiller</span>
-        <span><i style="background:#d9824a"></i>Warm water to tower</span>
       </div>
       <div class="hint" id="hint">Tap any part to see what it does.<span class="swp"> Swipe the drawing sideways to see the rest.</span></div>
       <div class="boom" id="boom" hidden><div class="boomCard" role="alertdialog" aria-labelledby="boomT"><h2 id="boomT"></h2><div id="boomB"></div><button class="btn" id="boomReset">Reset the simulator</button></div></div>
@@ -37,11 +31,13 @@
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="controls" aria-selected="true">Controls</button>
       <button role="tab" data-tab="failures" aria-selected="false">Failures</button>
+      <button role="tab" data-tab="sheet" aria-selected="false">Log sheet</button>
       <button role="tab" data-tab="parts" aria-selected="false">Parts</button>
       <button role="tab" data-tab="log" aria-selected="false">Log</button>
     </div>
     <div class="tabpanel" id="p-controls" role="tabpanel"></div>
     <div class="tabpanel" id="p-failures" role="tabpanel" hidden></div>
+    <div class="tabpanel" id="p-sheet" role="tabpanel" hidden></div>
     <div class="tabpanel" id="p-parts" role="tabpanel" hidden></div>
     <div class="tabpanel" id="p-log" role="tabpanel" hidden><div class="log" id="log" aria-live="polite"></div></div>
   </div>
@@ -50,11 +46,11 @@
 
 <div class="modal" id="disc" hidden><div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="discT">
   <h2 id="discT">Training aid only</h2>
-  <p>Chiller and Cooling Tower Trainer is a simplified simulation of a 300-ton centrifugal chiller plant: chilled water loop, refrigerant circuit, condenser water and an open cooling tower. It teaches how approaches, lift, surge and tower water treatment fit together. It is not a substitute for the chiller manufacturer's operation and maintenance manual or for refrigerant certification.</p>
+  <p>Chiller Plant is a simplified simulation of one 300-ton centrifugal chiller with its two pumps, its cooling tower and a building. It is for learning how such a plant works, how to read it and what goes wrong with it. It is not a substitute for training, the maker's manual, or refrigerant certification.</p>
   <ul>
-    <li>Numbers follow AHRI 550/590 rating conditions (44/54°F chilled water, 85/95°F condenser water) and typical R-134a pressures; your machine's log sheet and design values are what count.</li>
-    <li>Lock out the chiller, pumps and tower fan before opening water boxes, strainers or the fan deck. Tower water can carry Legionella: wear a respirator when working in the spray.</li>
-    <li>The failure scenarios are sped up to show how plant problems stack.</li>
+    <li>Flows, temperatures and pressures belong to a made-up example plant: 54 to 44°F chilled water, 85 to 94°F tower water at full load. Where a number comes from a maker's manual or a handbook, the part's card says which one. On a real job your machine's own log and manual count.</li>
+    <li>Lock out the chiller, the pumps and the tower fan before you open a water box, a strainer or the fan deck. Tower water can carry Legionella: keep out of the spray, and wear the respirator your site asks for.</li>
+    <li>Scale, leaks and dirt are sped up.</li>
   </ul>
   <p class="note">Spot something wrong? Use Feedback (top bar) to report it.</p>
   <div class="modalRow"><button class="btn" id="discOk">I understand</button></div>

@@ -1,42 +1,67 @@
-const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:900}});
-const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
-const fails=[];const ok=(c,m)=>{if(!c)fails.push(m)};const res={};
-await p.goto('file://'+process.cwd()+'/fullchill.html');await p.waitForTimeout(400);
-await p.evaluate(()=>{document.getElementById('discOk')?.click()});
-const ev=(f,a)=>p.evaluate(f,a);
-const run=sec=>ev(n=>{const s=window.__rt.SIMS.chill;for(let i=0;i<n;i++)s.step(0.5)},Math.round(sec/0.5));
-const fresh=(o={})=>ev(o=>{const s=window.__rt.SIMS.chill;s.sliders.forEach(x=>s.V[x.k]=x.v);document.getElementById('restart').click();Object.assign(s.V,o.V||{});Object.assign(s.S,o.S||{});(o.F||[]).forEach(k=>s.F[k]=true)},o);
-const logs=(n=3)=>ev(n=>window.__rt.SIMS.chill.logs.slice(0,n).map(l=>l[1]).join(' | '),n);
-const R=()=>ev(()=>{const s=window.__rt.SIMS.chill,S=s.S;return {st:s.stText(S),Q:Math.round(S.Qch),kwt:S.Qch>5?+(S.kW/S.Qch).toFixed(2):0,sup:+S.Tsup.toFixed(1),ret:+S.Tret.toFixed(1),ecw:+S.Tb.toFixed(1),lcw:+S.Tlc.toFixed(1),Pe:+S.Pe.toFixed(1),Pc:Math.round(S.Pc),eA:+(S.Tsup-s.ptT(S.Pe)).toFixed(1),cA:+(s.ptT(S.Pc)-S.Tlc).toFixed(1),lift:+S.lift.toFixed(1),lm:+S.liftMax.toFixed(1),fan:Math.round(S.fan*100),lv:Math.round(S.level),coc:+(S.cnd/300).toFixed(1),room:+S.Troom.toFixed(1),sc:+S.scale.toFixed(2)}});
-for(const [n,o,sec] of [["base",{},1200],["load100 wb78",{V:{load:100,wb:78}},1500],["load50",{V:{load:50}},1500],["load30 tset85",{V:{load:30,tset:85,wb:72}},1500],["load15",{V:{load:15}},1500],
- ["condFoul",{F:["condFoul"],V:{load:100,wb:78}},1200],["evapFoul",{F:["evapFoul"]},900],["lowCharge",{F:["lowCharge"]},900],["noncond",{F:["noncond"]},900],["vanes",{F:["vanes"],V:{load:90}},1800],["sensor",{F:["sensor"],V:{load:30}},1800],
- ["towerFan",{F:["towerFan"]},1500],["towerFan30",{F:["towerFan"],V:{load:30,wb:68}},1500],["fill",{F:["fill"],V:{load:100,wb:78}},1500],["strainer",{F:["strainer"]},900],["makeup",{F:["makeup"]},7200],["blowdown",{F:["blowdown"]},40000],["chwPump",{F:["chwPump"]},300],
- ["sc1",{F:["condFoul","fill"],V:{load:100,wb:78}},1500]]){
- await fresh(o);await run(sec);const r=await R();res[n]=r;console.log(n.padEnd(13),JSON.stringify(r));console.log('    ',(await logs(3)).slice(0,330))}
-// the model must behave: design point, each fault moves the right reading, trips happen
-const X=res,in_=(v,a,b)=>v>=a&&v<=b,J=JSON.stringify;
-ok(X.base.st==='running'&&in_(X.base.sup,43.5,44.5)&&in_(X.base.Q,215,235),'base 75% load '+J(X.base));
-const d=X['load100 wb78'];ok(in_(d.Q,295,305)&&in_(d.kwt,0.5,0.58)&&in_(d.Pc,110,122)&&in_(d.eA,1,3)&&in_(d.cA,1,3)&&in_(d.ecw,84,86),'design point 300 t, 0.50-0.58 kW/ton, 110-122 psig, approaches 1-3°F '+J(d));
-ok(X.load50.kwt<d.kwt&&X.load50.Pc<d.Pc,'part load lowers head pressure and kW/ton '+J(X.load50));
-ok(X['load30 tset85'].st.includes('surge'),'light load with warm tower water surges '+J(X['load30 tset85']));
-ok(X.condFoul.cA>=d.cA+3&&X.condFoul.Pc>d.Pc,'scaled condenser: wide condenser approach, higher head '+J(X.condFoul));
-ok(X.evapFoul.eA>=X.base.eA+1.5,'fouled evaporator widens evap approach '+J(X.evapFoul));
-ok(X.lowCharge.eA>=5&&X.lowCharge.Pe<X.base.Pe-3,'low charge: big evap approach, low suction '+J(X.lowCharge));
-ok(X.noncond.cA>=6&&X.noncond.Pc>X.base.Pc+8,'air in the condenser raises head and condenser approach '+J(X.noncond));
-ok(X.vanes.sup>50||X.vanes.room>78,'stuck vanes: building warms '+J(X.vanes));
-ok(X.sensor.st==='running'&&in_(X.sensor.sup,38,40),'sensor 5°F high: real water held 5°F colder '+J(X.sensor));
-ok(X.towerFan.st.includes('surge'),'tower fan trip leads to surge trip '+J(X.towerFan));
-ok(X.fill.ecw>X['load100 wb78'].ecw+3,'clogged fill: warmer tower water '+J(X.fill));
-ok(X.strainer.lcw>X.base.lcw+4,'clogged strainer: low condenser flow, wide range '+J(X.strainer));
-ok(X.makeup.st.includes('condenser water flow')&&X.makeup.lv<30,'makeup stuck: basin empties, condenser flow trips '+J(X.makeup));
-ok(X.blowdown.coc>6&&X.blowdown.sc>0.5,'blowdown stuck: cycles climb and scale builds '+J(X.blowdown));
-ok(X.chwPump.st.includes('chilled water flow'),'chilled water pump coupling: flow trip '+J(X.chwPump));
-// low leaving water trip reads the panel's own sensor: the same real water temperature trips a good sensor but not one reading 5°F high
-const lw=await ev(()=>{const s=window.__rt.SIMS.chill,o={};for(const sen of [false,true]){s.sliders.forEach(x=>s.V[x.k]=x.v);document.getElementById('restart').click();s.F.sensor=sen;for(let i=0;i<600;i++)s.step(0.5);
-  const snap=JSON.stringify(s.S);let hit=null;for(let tr=44;tr>=36&&!hit;tr-=0.1){Object.assign(s.S,JSON.parse(snap));s.S.Tret=tr;s.sub(0.05);if(s.S.trip)hit={tr:+tr.toFixed(1),sup:+s.S.Tsup.toFixed(1),trip:s.S.trip}}o[sen?'sensor':'good']=hit}s.F.sensor=false;return o});
-ok(lw.good&&lw.good.trip==='low leaving chilled water'&&lw.sensor&&lw.sensor.trip!=='low leaving chilled water','low leaving water trip uses the sensed temperature '+J(lw));
-await fresh();await run(900);await p.screenshot({path:'chill.png'});
-await p.setViewportSize({width:390,height:800});await p.waitForTimeout(200);console.log('mobile sw',await ev(()=>document.documentElement.scrollWidth));
-ok(await ev(()=>document.documentElement.scrollWidth)<=392,'phone overflow');
-console.log('FAILS',fails);console.log('ERR',errs);await b.close();if(fails.length||errs.length)process.exit(1)})();
+// Chiller plant: the model against independent sums, each fault's own signature, the trips, both wrecks, and a real press on every part in all three views.
+const fs=require('fs'),path=require('path'),{chromium}=require('playwright');const CH=new Function(fs.readFileSync(path.join(__dirname,'..','chill_sim.js'),'utf8')+';return CH')();
+const fails=[],ok=(n,c,x='')=>{if(!c)fails.push(n+' '+x)},near=(n,a,b,t)=>ok(n,Math.abs(a-b)<=t,`${a} should be ${b} ± ${t}`),V0={load:80,wb:72,sp:44,tset:78,cset:1500,gc:100,ge:100,ref:'a',vfd:0};
+/* ---- refrigerants: points between the lines of the tables (R-134a psig, R-123 inches of vacuum or psig) ---- */
+[[42,37.1],[88,100.5],[97,117.9]].forEach(([t,p])=>near(`R-134a at ${t} F`,CH.psia(CH.R.a,t)-CH.PB,p,.5));near('R-123 at 42 F',CH.gauge(CH.R.l,CH.psia(CH.R.l,42))[0],17.5,.2);near('R-123 boils at 82 F at sea level',CH.tsat(CH.R.l,CH.PB),82.1,.2);
+for(const r of Object.values(CH.R))for(let t=5;t<125;t+=7)near(`${r.n} there and back`,CH.tsat(r,CH.psia(r,t)),t,.01);
+/* ---- moist air: enthalpy of saturated air from the tables ---- */
+[[60,26.46],[78,41.58],[95,63.32]].forEach(([t,h])=>near(`saturated air at ${t} F`,CH.hs(t),h,.35));
+/* ---- the tower, stepped through the fill from the bottom: guess the cooled water until the water at the top fits ---- */
+const march=(gpm,air,Tin,wb,k=1,n=800)=>{const Lw=gpm*500,G=air*CH.G0,N=CH.CT*k*Math.pow(Lw/G,.4);let a=wb,b=Tin;for(let i=0;i<40;i++){const m=(a+b)/2;let T=m,h=CH.hs(wb);for(let j=0;j<n;j++){const d=N/n*(CH.hs(T)-h);h+=d;T+=d*G/Lw}T>Tin?b=m:a=m}return (a+b)/2};
+[[900,1,94,78],[900,1,88,72],[900,.5,92,74],[630,1,95,72],[900,.2,85,60]].forEach(([g,a,t,w])=>{const m=CH.tower(g,a,t,w).T;near(`tower ${g} gpm, fan ${a}, ${t} F in, wet bulb ${w}`,m,march(g,a,t,w),.7);ok('never below the wet bulb',m>=w,m);const q=g*500*(t-m),h=CH.tower(g,a,t,w).h2-CH.hs(w);near('the air takes what the water gives',h*a*CH.G0,q,q*.03)});
+/* ---- the machine at its rating: 300 tons, 54 to 44, 85 to 95, about 0.56 kW a ton ---- */
+{const c=CH.clean({...V0,load:100},{Q:300,Tb:85});near('full load: kW a ton',c.kwt,.56,.02);near('full load: water back at 54',c.Tew,54,.1);near('full load: tower water leaves at',c.Tlc,94.3,.5);ok('approaches of a clean machine',c.appE>1&&c.appE<3&&c.appC>1&&c.appC<3,`${c.appE} ${c.appC}`);near('heat out is cooling and motor',(c.Tlc-c.Tb)*900/24,300+c.kW*3412/12000,.5);const t=CH.clean({...V0,load:100,wb:78});near('tower at its rating: 78 wet bulb gives 85',t.Tb,85,.8)}
+const run=(V={},F={},sec=1800,S0={},log=[])=>{const v={...V0,...V},S=Object.assign(CH.init(v),S0),f=Object.fromEntries([].concat(F).filter(x=>typeof x==='string').map(k=>[k,true]));CH.run(S,f,v,sec,(t,c)=>log.push([Math.round(S.t),t,c||'']),sec>9e3?2:1);return S};
+/* ---- left alone it stays where it is, and the books balance ---- */
+{const S=run({},[],7200);near('holds 44',S.Tlw,44,.1);near('240 tons',S.Q,240,2);ok('runs',S.on&&!S.trip);near('evaporation: 1% for 12.5 F',S.E,S.gC*(S.Tlc-S.Tb)/1250,.02);const L=run({},[],10*3600);near('tower water held at 1500',L.cnd,1500,40);near('water in is water out',L.mkA,L.E+L.Dr+L.bdA,.5);near('cycles by the meters',L.mkA/L.bdA,5,.8)}
+/* ---- less tower water temperature, less power; and the drive saves most with cool water and a small load ---- */
+{const k=(V)=>{const S=run(V,[],3600);return S.kW/S.Q},a=k({tset:85,wb:60}),b=k({tset:70,wb:60}),c=k({load:40,tset:65,wb:55}),d=k({load:40,tset:65,wb:55,vfd:1});ok('cooler tower water saves power',b<a*.88,`${b} ${a}`);ok('a drive saves at part load',d<c*.8,`${d} ${c}`)}
+/* ---- start and stop ---- */
+{const log=[],S=run({},[],200,{on:0,call:0,seq:'off',stopT:-900},log);S.call=1;let t=0,on=0;for(;t<200&&!on;t++){CH.step(S,{},V0,1);on=S.on}ok('water, then oil, then the motor',on&&t>20&&t<45,t);S.gE=0;S.chw=0;let u=0;for(;u<30&&!S.trip;u++)CH.step(S,{},V0,1);ok('no chilled water: off within seconds',S.trip==='chwf'&&u<=5,S.trip+u)}
+/* ---- trips, each by its own cause ---- */
+[['chwPump',{},'chwf',60],['paddle',{},'cdwf',60],['makeup',{wb:74},'cdwf',8000],['oilfilt',{load:65},'oil',4000],['towerFan',{load:70},'surge',4000],['evapFoul',{sp:42,load:95},'evt',3600]].forEach(([f,V,t,s])=>{const S=run(V,[f],s);ok(`${f} ends in ${t}`,S.trip===t,S.trip)});
+{const S=run({load:25,wb:60,tset:86},[],600);ok('light load and warm tower water surge, with nothing broken',S.trip==='surge',S.trip);const c=run({load:50,wb:62},['oilheat'],200,{on:0,call:1,seq:'off',stopT:-2e5,oilT:77,oilP:0});ok('cold oil: it does not start',c.trip==='oil',c.trip);const h=run({},['chwPump'],400,{jmp:1});ok('safeties bridged and no water: it freezes',h.hurt==='freeze',h.hurt);const q=run({load:70},['towerFan'],4000,{jmp:1});ok('safeties bridged and surge: it breaks',q.hurt==='surge',q.hurt)}
+/* ---- every fault moves its own readings and leaves the others alone ---- */
+const G=(V,F,sec,ref)=>{const S=run({...V,...(ref?{ref}:{})},F,sec,ref?{pa:0,pgm:3}:{}),f=Object.fromEntries(F.map(k=>[k,true])),p=CH.psi(S,f);return {S,aE:S.Tlw-S.Te,aC:S.Tcs-S.Tlc,aT:S.Tb-(V.wb||72),rg:S.Tlc-S.Tb,p,dS:p.s0-p.s1,dC:p.c0-p.c1,amp:CH.amps(S)}},C0={};
+const base=(V,sec,ref)=>C0[JSON.stringify([V,sec,ref])]||=G(V,[],sec,ref);
+[['condFoul',{load:95,wb:75},3600,(a,b)=>a.aC>b.aC+5&&Math.abs(a.aE-b.aE)<.4&&a.S.kW>b.S.kW*1.05],['evapFoul',{load:70,sp:42},3600,(a,b)=>a.aE>b.aE+4&&Math.abs(a.aC-b.aC)<.5&&a.S.lvE>.5],
+ ['lowCharge',{load:85},3600,(a,b)=>a.aE>b.aE+4&&a.S.lvE<.4&&a.S.lvC<.2],['float',{load:85},3600,(a,b)=>a.aE>b.aE+4&&a.S.lvE<.4&&a.S.lvC>.8],['noncond',{wb:74},2400,(a,b)=>a.aC>b.aC+5&&a.S.Tc<a.S.Tcs-4],
+ ['vanes',{load:90},5400,(a,b)=>a.S.Tlw>55&&a.S.vcm>.95&&a.amp<b.amp*.6&&a.S.Tr>78],['sensor',{load:60,wb:68},3600,(a,b)=>Math.abs(a.S.Tlw-39)<.5&&a.S.kW>b.S.kW*1.04],['belt',{load:85,wb:74},5400,(a,b)=>a.aT>b.aT+5&&Math.abs(a.aC-b.aC)<.4&&a.S.fA<b.S.fA*.7],
+ ['fill',{load:85,wb:74},5400,(a,b)=>a.aT>b.aT+5&&a.S.fA>b.S.fA*.95],['nozzle',{load:85,wb:74},5400,(a,b)=>a.aT>b.aT+2&&a.S.fA>b.S.fA*.95],['recirc',{load:85,wb:74},5400,(a,b)=>a.S.wbIn>78&&a.aT>b.aT+3],
+ ['strainer',{load:85},3600,(a,b)=>a.dS>10&&b.dS<2&&a.rg>b.rg+2.5&&a.dC<b.dC*.6],['overflow',{load:70,wb:68},36e3,(a,b)=>a.S.mkA>b.S.mkA*1.7&&a.S.bdA<.3&&a.S.cnd<900],['blowdown',{},46800,(a,b)=>a.S.cnd>2300&&a.S.scale>0&&a.S.bdA<.1]]
+.forEach(([f,V,s,t])=>{const a=G(V,[f],s),b=base(V,s);ok(`${f}: its own signature`,t(a,b),JSON.stringify([a,b].map(x=>[x.aE,x.aC,x.aT,x.rg,x.amp,x.S.kW,x.S.cnd,x.S.mkA,x.S.bdA].map(q=>+q.toFixed(2)))))});
+{const a=G({load:75},['airleak'],10800,'l');ok('leaky R-123 machine: the purge pumps far longer',a.S.pgm>30,a.S.pgm);near('R-123 evaporator in a vacuum',CH.gauge(CH.R.l,a.S.Pe)[0],16.6,2)}
+/* the air test: stopped, with the tower water running, only air keeps the pressure up */
+for(const [f,lo,hi] of [['noncond',6,12],['condFoul',-.5,1]]){const S=run({wb:74},[f],2400),v={...V0,wb:74};S.call=0;CH.run(S,{[f]:true},v,2200);ok(`air test with ${f}`,S.Tcs-S.Tb>lo&&S.Tcs-S.Tb<hi,S.Tcs-S.Tb)}
+
+/* ---- the page ---- */
+(async()=>{const b=await chromium.launch(),errs=[],url='file://'+process.cwd()+'/fullchill.html',open=async(h='',o={})=>{const p=await b.newPage({viewport:{width:1280,height:900},...o});p.on('pageerror',e=>errs.push(String(e.stack).split('\n').slice(0,4).join(' ')));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|net::/.test(m.text()))errs.push(m.text())});await p.goto(url+h);await p.waitForTimeout(200);await p.evaluate(()=>{const d=document.getElementById('disc');if(d)d.hidden=true});return p};
+const p=await open();
+await p.evaluate(()=>{const X=window.X=__rt.SIMS.chill;window.go=(V={},F=[],secs=0,S={})=>{X.sliders.forEach(q=>X.V[q.k]=q.v);Object.assign(X.V,X.vsw,V);__rt.reset(X);F.forEach(f=>{X.F[f]=true;X.onFault(f,true)});Object.assign(X.S,S);if(secs)__rt.step(secs*2,.5);return X.S};window.view=v=>document.querySelector(`[data-view="${v}"]`).click()});
+for(const [v,h] of [['p','plant'],['c','chiller'],['t','tower']]){const q=await open('#'+h),r=await q.evaluate(()=>[__rt.cur().view,document.querySelectorAll('#hxNav [aria-pressed="true"]').length]);ok('link #'+h,r[0]===v&&r[1]===1,r.join());await q.close()}
+/* ids: each drawing's own prefix; cards: every part has its words and at least a picture or a place */
+const ids=await p.evaluate(()=>{const o=[];for(const v of ['p','c','t']){view(v);const x=[...document.querySelectorAll('#draw-chill [id]')].map(e=>e.id).filter(i=>!i.startsWith(X.p)&&!/^(rf[A-Z]|z[A-Z])/.test(i));if(x.length)o.push(v+': '+x.slice(0,4));
+ for(const [k,d] of Object.entries(X.parts)){if(!d.n||!d.s||!d.w)o.push(v+' '+k+' lacks words');if(k!=='view'&&!document.querySelector(`#draw-chill [data-p="${k}"]`)&&!X.illL[k])o.push(v+' '+k+' is nowhere');if(d.src.some(s=>!/^https:/.test(s)&&typeof s==='string'&&s.length<2))o.push(k+' source')}
+ document.querySelectorAll('#draw-chill [data-p]').forEach(e=>{if(!X.parts[e.dataset.p])o.push(v+' no card for '+e.dataset.p)})}return [...new Set(o)]});ok('ids and cards',!ids.length,ids.join('; '));
+/* odd settings with every fault: numbers stay numbers in the readings, the sheet and the drawing */
+const bad=await p.evaluate(()=>{const o=[];let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;for(const f of [null,...X.faults.map(x=>x[0])])for(let n=0;n<3;n++){const V={ref:n===2?'l':'a',vfd:n===1?1:0};X.sliders.forEach(q=>V[q.k]=n?q.min+Math.round((q.max-q.min)*rnd()/q.step)*q.step:q.v);if(f==='airleak')V.ref='l';view('pct'[n]);
+ try{const S=go(V,f?[f]:[],400);['e0','e1','c0','c1','wb','mk','bd'].forEach(k=>X.go('dl:'+k));X.go('panel');X.draw(.1);const t=X.reads(S).join('|')+X.status(S)+document.getElementById('draw-chill').innerHTML+X.sheetRows(id=>({v:X.val(id),old:0}));const m=t.match(/.{50}(NaN|undefined|Infinity).{20}/);if(m)o.push(`${f} ${n}: ${m[0]}`);if(S.Tlw<20||S.Tb<V.wb-6||S.Tc>200)o.push(`${f} ${n}: ${S.Tlw} ${S.Tb} ${S.Tc}`)}catch(e){o.push(`${f} ${n}: ${e.message}`)}}return o});ok('faults at odd settings',!bad.length,bad.slice(0,5).join('\n   '));
+/* the log sheet: what has been read, and a heat balance that agrees on a clean machine */
+await p.evaluate(()=>{go({},[],600);view('c');['dl:e0','dl:e1','dl:c0','dl:c1','panel','pt:e0','pt:e1','pt:c0','pt:c1'].forEach(k=>{X.go(k);__rt.step(4,.5)});document.querySelector('[data-tab="sheet"]').click()});await p.waitForTimeout(500);
+const sheet=await p.evaluate(()=>{const t=document.getElementById('p-sheet').textContent;document.querySelector('[data-tab="controls"]').click();return t});ok('log sheet balances',/agrees within [1-5]%/.test(sheet),sheet.slice(0,400));
+/* scenarios, and the two wrecks */
+for(const [i,want] of [[0,'trip'],[1,'scale'],[2,'boom'],[3,'purge']]){const r=await p.evaluate(([i])=>{const s=X.scenarios[i];go(s.v,s.f,i===1?5400:i===3?10800:900,s.s||{});return {trip:X.S.trip,Tb:X.S.Tb,aC:X.S.Tcs-X.S.Tlc,hurt:X.S.hurt||'',pa:X.S.pa,txt:!document.getElementById('boom').hidden&&/froze and split/.test(document.getElementById('boomT').textContent)}},[i]);
+ ok('scenario '+(i+1),want==='trip'?r.trip==='surge':want==='scale'?r.trip==='surge'||r.aC>4:want==='boom'?r.txt:r.pa>1,JSON.stringify(r));await p.evaluate(()=>{document.getElementById('boom').hidden=true;go()})}
+/* press every part the way a finger does, while the plant runs */
+let presses=0;for(const v of ['p','c','t']){await p.evaluate(v=>{view(v);go({ref:v==='c'?'l':'a'});scrollTo(0,0)},v);await p.waitForTimeout(150);
+ const spots=await p.evaluate(()=>{const o={};document.querySelectorAll('#draw-chill .part[data-p]').forEach(g=>{const k=g.dataset.p+(g.dataset.go?':'+g.dataset.go:'');if(o[k]||g.dataset.p.startsWith('_')||g.closest('[visibility="hidden"],[display="none"]'))return;const r=g.getBoundingClientRect();if(!r.width)return;for(const u of [.5,.3,.7,.15,.85,.05,.95])for(const w of [.5,.3,.7,.15,.85,.05,.95]){const x=r.left+r.width*u,y=r.top+r.height*w,e=document.elementFromPoint(x,y);if(e&&e.closest('.part')===g){o[k]=[x,y,g.dataset.go||''];return}}o[k]=null});return o});
+ ok('parts to press in '+v,Object.values(spots).filter(Boolean).length>=20,Object.values(spots).filter(Boolean).length);
+ for(const [k,q] of Object.entries(spots)){if(!q)continue;await p.evaluate(()=>{document.getElementById('sheet').hidden=true;window.__b=JSON.stringify([X.logs.length,X.view,X.S.gp,X.S.ap,X.S.cp,X.S.wp,X.S.rd,X.did])});await p.mouse.move(q[0],q[1]);await p.mouse.down();await p.waitForTimeout(60);await p.mouse.up();presses++;if(q[2])await p.waitForTimeout(100);
+  const r=await p.evaluate(()=>[!document.getElementById('sheet').hidden,window.__b!==JSON.stringify([X.logs.length,X.view,X.S.gp,X.S.ap,X.S.cp,X.S.wp,X.S.rd,X.did])]);ok(`press ${v} ${k}`,r[0]||q[2]&&r[1],r.join());if(q[2].startsWith('view:'))await p.evaluate(v=>view(v),v)}}
+ok('presses made',presses>75,presses);
+/* a fingertip 11 px beside each tool dot of a phone */
+const m=await open('',{viewport:{width:390,height:844},hasTouch:true,isMobile:true});let taps=0;ok('no phone overflow',await m.evaluate(()=>document.documentElement.scrollWidth<=392));
+for(const v of ['p','c','t']){await m.evaluate(v=>document.querySelector(`[data-view="${v}"]`).click(),v);await m.waitForTimeout(250);for(const k of await m.evaluate(()=>[...document.querySelectorAll('#draw-chill [data-go*=":"] > circle.hl')].map(c=>c.parentNode.dataset.go))){
+ const q=await m.evaluate(k=>{document.getElementById('sheet').hidden=true;const c=document.querySelector(`#draw-chill [data-go="${k}"] > circle.hl`);c.scrollIntoView({block:'center',inline:'center',behavior:'instant'});const r=c.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]},k);await m.touchscreen.tap(q[0]+11,q[1]);await m.waitForTimeout(80);taps++;
+ ok('tap beside '+k,await m.evaluate(k=>{const e=document.querySelector(`#draw-chill [data-go="${k}"] circle[id*="on_"]`);return !!e&&+e.getAttribute('opacity')>0},k))}}
+await b.close();ok('page errors',!errs.length,errs.slice(0,4).join(' | '));console.log(fails.length?'FAIL\n'+fails.join('\n'):`testchill: all checks passed (${presses} presses, ${taps} taps)`);process.exit(fails.length?1:0)})();

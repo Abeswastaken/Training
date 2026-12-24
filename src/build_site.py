@@ -31,7 +31,7 @@ def lesson_row(d):
     if d=='pneumatics':ls=[l for l in ls if l[2] in ('controls/pneumatic-basics','controls/spring-ranges','controls/sequencing')]
     if not ls:return ''
     return '<nav class="wrap lesW" aria-labelledby="lesH"><h2 id="lesH">Lessons that go with this trainer</h2><ol>'+''.join(f'<li><a href="/{p}/">{t}</a></li>' for sl,t,p,fs in ls)+'</ol></nav>\n'
-SIM_IDS={'refrigeration':['split','hp','cooler','freezer'],'heating':['furnace','oil','ahu'],'controls':['pneu','ddc'],'airflow':['air'],'combustion':['gas','burn'],'chiller':['chill'],'hx':['xpipe','xgask','xbraz','xshel','xstm','xcoax','xcoil','xtank','xhrv','xahr'],'motors':['vfd'],'boiler-trainer':['hyd','steam','prv','trp'],'hydronics':['hyd'],'steam':['steam','prv','trp']}
+SIM_IDS={'refrigeration':['split','hp','cooler','freezer'],'heating':['furnace','oil','ahu'],'controls':['pneu','ddc'],'airflow':['air'],'combustion':['gas','burn'],'chiller':['chill'],'hx':['xpipe','xgask','xbraz','xshel','xstm','xcoax','xcoil','xtank','xhrv','xahr','xfurn'],'motors':['vfd'],'boiler-trainer':['hyd','steam','prv','trp'],'hydronics':['hyd'],'steam':['steam','prv','trp']}
 def lnav(d):
     ids=SIM_IDS.get(d,[])
     return '<script>window.LNAV='+json.dumps({'parts':{i:{k:[[_LT[p],f'/{p}/'] for p in l] for k,l in PART_LESSONS[i].items()} for i in ids}},ensure_ascii=False,separators=(',',':'))+'</script>\n' if ids else ''
@@ -84,7 +84,7 @@ EXTRA={'refrigeration':['Gauges, PT charts and six refrigerants','Service calls 
  'boiler-trainer':['<b>Tabs:</b> Hot water, Steam, Reducing station, Trap station','A two-story house with a cut-open boiler you can run','48 service calls: take readings, test, then name the fault','Explosions, dry firing and water hammer in slow motion'],
  'airflow':['Manometer, flow hood and thermo-hygrometers you place yourself','Test sheet: static budget, blower curve and psychrometric chart, filled in as you measure','16 service calls that need proof, plus hidden faults','PSC or constant-airflow ECM blower, iced coil, tripped limit'],
  'combustion':['Manometer and stopwatch on the gas piping, natural gas or propane','Furnace and water heater on one chimney: analyzer, draft, smoke test and worst-case CAZ test','23 service calls that need proof, plus hidden faults'],
- 'chiller':['Approaches, lift and surge','Tower water treatment and safeties'],
+ 'chiller':['Chiller, tower and pumps with your own tools on them','Log sheet: approaches, lift, kW per ton, heat balance','21 service calls that need proof, plus hidden faults'],
  'hx':['11 exchangers cut open and running, each with a temperature graph to drag along','Thermometers, gauges, manometer and flow meter you place yourself, and a test sheet that works out the rest','91 service calls that need proof, plus hidden faults','Backflush a plate, thaw a core, see where water drops out of flue gas'],
  'controls':['Pneumatic thermostat, PRV and spring ranges','DDC sensors, 2-10 V and trends','PID tuning: 5 guided lessons on a zone reheat valve, then free play','Calibration benches: Honeywell TP970/TP971, JCI T-4002, Siemens TH 192, TK-1001/1101','Fail-safe check: DA/RA thermostats with NO/NC valves and dampers'],
  'wiring':['Drag-and-wire board with a live multimeter','Examples: condensing unit, furnace, heat pump, walk-in'],

@@ -1,0 +1,4 @@
+/* Chiller plant: the color of the refrigerant in the graphs */
+:root{--chr:#1c7f5a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--chr:#6fe0b6}}
+:root[data-theme="dark"]{--chr:#6fe0b6}
