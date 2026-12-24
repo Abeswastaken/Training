@@ -491,7 +491,7 @@ A.otrend=(g,B)=>{const r=g.tr.filter(q=>q[0]>=g.now-3600),X=t=>B.x+B.w*cl(1-(g.n
  if(r.length>1)[[5,"--ok"],[3,"--hxh"],[4,"--hxc"]].forEach(([i,c])=>s+=`<path d="M${r.map(q=>`${f1(X(q[0]))} ${f1(Y(q[i]))}`).join("L")}" fill="none" stroke="var(${c})" stroke-width="2" stroke-linejoin="round"/>`);return s};
 /* ---------------- graphs ---------------- */
 const gx=(x,y,t,o={})=>`<text x="${f1(x)}" y="${f1(y)}" style="font:${o.w||500} ${o.s||12.5}px var(${o.m?"--mono":"--body"}),${o.m?"monospace":"sans-serif"};text-anchor:${o.a||"middle"};fill:var(${o.c||"--ink"});paint-order:stroke;stroke:var(--paper);stroke-width:${o.k??4}px;stroke-linejoin:round">${t}</text>`;
-A.gx=gx;
+A.gx=gx;Object.assign(A,{fan,v3,vlet,eact,wire,lead,nm,mono});
 /* branch pressure against room temperature. g: {sp, tr, dir, off, T, P, sprH, sprC, line 1 = draw the thermostat's line, bars [[name, share or null, color]], note} */
 A.op=(g,B)=>{const w=Math.max(5,g.tr*.95),x0=g.sp-w,X=T=>B.x+cl((T-x0)/(2*w),0,1)*B.w,Y=P=>B.y+B.h-cl(P,0,20)/20*B.h;let s="",names="";
  [[g.sprH||[3,7],"--hxh","heating valve moves"],[g.sprC||[9,13],"--hxc","cooling valve moves"]].forEach(([[a,b],c,t])=>{s+=`<rect x="${B.x}" y="${f1(Y(b))}" width="${B.w}" height="${f1(Y(a)-Y(b))}" fill="var(${c})" opacity=".15"/>`;names+=gx(c==="--hxc"&&b<=13&&!g.flip?B.x+6:B.x+B.w-6,(Y(a)+Y(b))/2+4,`${t}, ${a} to ${b} psi`,{a:c==="--hxc"&&b<=13&&!g.flip?"start":"end",s:12.5})});
