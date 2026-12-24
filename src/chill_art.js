@@ -276,7 +276,7 @@ A.tower=(p,L)=>{const k=h.pen(p,L),dash=(id,d,c,w=2.4,da="8 12")=>`<path ${k.a(i
 const gx=(x,y,t,o={})=>`<text x="${f1(x)}" y="${f1(y)}" style="font:${o.w||500} ${o.s||12.5}px var(${o.m?"--mono":"--body"}),${o.m?"monospace":"sans-serif"};text-anchor:${o.a||"start"};fill:var(${o.c||"--ink"})${o.k===0?"":";paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round"}">${t}</text>`;
 /* the staircase: how the heat climbs from the rooms to the outdoor air. d: temperatures, null where nobody has read them yet. dot: [share of the width, temperature], the heat a lesson follows */
 A.stair=(d,B)=>{const Z=[["cooling coil",0,.195],["evaporator",.215,.41],["compressor",.43,.545],["condenser",.565,.765],["cooling tower",.785,1]],all=Object.entries(d).filter(([k,v])=>/^[Tw]/.test(k)&&v!=null).map(q=>q[1]);
- if(!all.length)return gx(B.x+B.w/2,B.y+B.h/2+4,d.note||"Read the thermometers and the panel. What you read shows up here.",{a:"middle",c:"--muted",s:14});
+ if(!all.length)return A.gnote(d.note||"Read the thermometers and the panel. What you read shows up here.",B,.5,B.y+B.h/2+4);
  const a=HXG.ax(Math.min(40,...all)-2,Math.max(90,...all)+2),Y=T=>B.y+B.h-(T-a.lo)/(a.hi-a.lo)*B.h,Xz=(z,u)=>B.x+(Z[z][1]+(Z[z][2]-Z[z][1])*u)*B.w,ok=(...v)=>v.every(x=>x!=null);let s="";
  for(let T=a.lo;T<=a.hi+.01;T+=a.s)s+=`<path d="M${B.x} ${f1(Y(T))}H${B.x+B.w}" stroke="var(--line)" stroke-width="1" opacity="${T===a.lo?.9:.35}"/>`+gx(B.x-7,Y(T)+4,`${T}\u00b0`,{a:"end",m:1,s:12,c:"--muted",k:0});
  Z.forEach(([n],z)=>s+=gx(Xz(z,.5),B.y+B.h+19,B.nar?["coil","evaporator","","condenser","tower"][z]:n,{a:"middle",s:12.5,w:600,k:0})+(z?`<path d="M${f1((Xz(z,0)+Xz(z-1,1))/2)} ${B.y}V${B.y+B.h+5}" stroke="var(--line)" stroke-width="1" opacity=".5"/>`:""));
@@ -289,6 +289,8 @@ A.stair=(d,B)=>{const Z=[["cooling coil",0,.195],["evaporator",.215,.41],["compr
 /* a piece of heat on its way */
 A.heat=(x,y,r=11)=>`<circle cx="${f1(x)}" cy="${f1(y)}" r="${r*1.8}" fill="#ffb03a" opacity=".35"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="#ff7a1f" stroke="#fff" stroke-width="2.500"/><circle cx="${f1(x-r*.28)}" cy="${f1(y-r*.3)}" r="${f1(r*.3)}" fill="#ffe08a"/>`;
 /* the surge map: how much lift the impeller can hold at each load */
+/* what a graph without a reading says, in two lines if it's too long for one */
+A.gnote=(t,B,x=.62,y=B.y+B.h-14)=>{const w=t.split(" "),two=t.length*6.8>B.w*2*Math.min(x,1-x),k=two?Math.ceil(w.length/2):w.length;return [w.slice(0,k),w.slice(k)].filter(l=>l.length).map((l,i)=>gx(B.x+B.w*(two?.5:x),y-(two?14:0)+i*18,l.join(" "),{a:"middle",c:"--muted",s:14})).join("")};
 A.surge=(d,B)=>{const hi=80,Xx=x=>B.x+cl(x,0,1.2)/1.2*B.w,Y=l=>B.y+B.h-cl(l,0,hi)/hi*B.h,P=(n,up)=>[...Array(25)].map((_,i)=>{const x=i/24*1.2;return `${f1(Xx(x))} ${f1(Y(CH.surgeL(x,n)))}`}),n=d.vfd&&d.on?d.n:1;let s="";
  const l=P(n);s+=`<path d="M${B.x} ${B.y}L${l.join("L")}L${B.x+B.w} ${B.y}Z" fill="var(--warn)" opacity=".17"/>`;
  [0,20,40,60,80].forEach(T=>s+=`<path d="M${B.x} ${f1(Y(T))}H${B.x+B.w}" stroke="var(--line)" stroke-width="1" opacity="${T?.35:.9}"/>`+gx(B.x-7,Y(T)+4,`${T}\u00b0`,{a:"end",m:1,s:12,c:"--muted",k:0}));
@@ -297,7 +299,7 @@ A.surge=(d,B)=>{const hi=80,Xx=x=>B.x+cl(x,0,1.2)/1.2*B.w,Y=l=>B.y+B.h-cl(l,0,hi
  s+=`<path d="M${l.join("L")}" stroke="var(--warn)" stroke-width="2.600" fill="none"/>`+gx(Xx(.04),B.y+15,"surge: the gas flows back",{w:600,c:"--warn-t"});
  if(d.x!=null&&d.lift!=null){const x=Xx(d.x),y=Y(d.lift),t=(d.trail||[]).filter((_,i)=>i%2===0);if(t.length>2)s+=`<path d="M${t.map(q=>f1(Xx(q[0]))+" "+f1(Y(q[1]))).join("L")}" stroke="var(--chr)" stroke-width="2" opacity=".45" fill="none" stroke-linejoin="round"/>`;
   s+=`<path d="M${f1(x)} ${f1(y)}V${B.y+B.h}M${B.x} ${f1(y)}H${f1(x)}" stroke="var(--chr)" stroke-width="1.200" stroke-dasharray="3 5"/><circle cx="${f1(x)}" cy="${f1(y)}" r="7" fill="var(--chr)" stroke="var(--paper)" stroke-width="2.500"/>`+gx(x+(d.x>.85?-12:12),y+(d.lift<16?-8:18),"your chiller",{w:600,a:d.x>.85?"end":"start"})}
- else s+=gx(B.x+B.w*.62,B.y+B.h-14,d.note||"The chiller is off.",{a:"middle",c:"--muted",s:14});
+ else s+=A.gnote(d.note||"The chiller is off.",B);
  const r=d.rd||[];if(r.length&&B.rx){const H=r.length*17+22,top=B.y+(B.h-H)/2;s+=`<rect x="${B.rx}" y="${f1(top)}" width="${B.rw}" height="${H}" rx="5" style="fill:none;stroke:var(--panel-edge)"/>`+gx(B.rx+9,top+15,d.h||"NOW",{s:12,w:600,c:"--muted",k:0})+r.map(([a,b],i)=>gx(B.rx+9,top+32+i*17,a,{k:0,s:12.5})+gx(B.rx+B.rw-9,top+32+i*17,b,{k:0,a:"end",m:1,s:12.5,w:600})).join("")}
  return s};
 /* the tower's graph: what the water and the air do between the top of the fill and its bottom. f: where the yellow ring is */
