@@ -18,6 +18,9 @@ await Promise.all(files.map(async f=>{
     hood:['r0','r1','r2','r3'].map(h=>(S,sim)=>sim.go('h:'+h)),grt:[(S,sim)=>{sim.go('t:grl');sim.go('t:ret')}],split:[(S,sim)=>{sim.put('pa','ret');sim.put('pb','sup')}],dr:[(S,sim)=>{sim.go('door:0');sim.put('red','d1');sim.put('blue','open')}]},
    prv:{creep:[S=>{S.load=0},S=>{}],iso:[S=>{S.load=0},S=>{S.vin=S.vout=false}],full:[S=>{S.load=100}],bdn:[(S,sim)=>sw(sim,/^Blow off/)]},
    trp:{tv:[S=>{S.vout=false;S.tv=true}],bdn:[(S,sim)=>sw(sim,/^Blow off/)],reprime:[S=>{S.vin=false},S=>{},S=>{S.vin=true},S=>{S.vout=false;S.tv=true}],backf:[S=>{S.vin=false;S.tv=true}]}};
+  // the heat exchanger rigs: tap the thermometers, put the gauge and the flow meter on the pipes
+  const tap=(...ids)=>ids.map(i=>(S,sim)=>sim.go(i)),two=(s,a,b)=>tap(`pt:${s}${a}`,`pt:${s}${b}`),T4=['dl:hi','dl:ho','dl:ci','dl:co'],WAT={hb:tap(...T4,'fl:h','fl:c'),ap:tap(...T4),cl:tap(...T4,'th:hi','th:ho','th:ci','th:co'),puh:two('h',0,1),dsh:two('h',1,2),dxh:two('h',2,3),puc:two('c',0,1),dsc:two('c',1,2),dxc:two('c',2,3)};
+  Object.assign(BY,{xpipe:{hb:tap(...T4,'dl:qh','dl:qc')},xgask:{...WAT,vt:tap('vt:0')}});
   const own=(sim,q)=>(BY[sim.id]||{})[q]||OWN[q]||[];
   for(const id of Object.keys(R.SIMS)){(document.querySelector(`[data-sim="${id}"]`)||document.getElementById('sim'+id[0].toUpperCase()+id.slice(1)))?.click();const sim=R.SIMS[id];
    const vis=sim.faults.filter(x=>!sim.hidden.includes(x[0])).map(x=>x[0]);const C=R.svc.C[id]||{};

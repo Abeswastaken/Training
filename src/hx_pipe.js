@@ -62,7 +62,7 @@ A.pipeSvg=(p,L)=>{const k=h.pen(p,L),P=A.part,seg=(id,y,H)=>Array.from({length:N
  return s+HXG.frame(k,A.pipeB)};
 })(HXA);
 
-SRC.temhx=["The Engineering Mindset: heat exchangers used in HVAC (what each type looks like and where it is used)","https://theengineeringmindset.com/heat-exchangers-explained/"];
+SRC.temhx=["The Engineering Mindset: heat exchangers used in HVAC (what each type looks like and where it is used)","https://theengineeringmindset.com/hvac-heat-exchangers-explained/"];
 const XPIPE={id:"xpipe",p:"xa_",name:"Pipe in pipe",txvOnly:[],hidden:[],svcS:{},at:0,sheet:HXS,
  legend:[["linear-gradient(90deg,#2f7fd6,#9a6cc0,#d8402b)","Water, cold to hot"],["#ffd34d","Heat going through the tube",1]],
  tip:"Drag the marker along the pipe or the graph. Tap the red lever to turn the cold water around.",
@@ -87,7 +87,7 @@ const XPIPE={id:"xpipe",p:"xa_",name:"Pipe in pipe",txvOnly:[],hidden:[],svcS:{}
   {g:"Drawing",l:S=>`Names: ${S.labels===false?"off":"on"}`,on:S=>S.labels!==false,act(sim){sim.S.labels=sim.S.labels===false}}],
  actions:[],resets:()=>[],
  reads(S){const V=this.V,r=S.o;if(this.mystery)return [["Hot water set to",`${Math.round(V.Th)}\u00b0F`],["Cold water",`${Math.round(V.Tc)}\u00b0F`],["Pipe",`${V.L}<small>ft</small>`],["Lever",S.dir==="cf"?"counterflow":"parallel"]];
-  return [["Heat",`${HXM.btu(500*S.qh*(V.Th-S.ho))}<small>Btu/h</small>`],["Of the most possible",`${Math.round(r.e*100)}%`],["Hot water",`${Math.round(V.Th)} to ${S.ho.toFixed(1)}\u00b0F`],["Cold water",`${Math.round(V.Tc)} to ${S.co.toFixed(1)}\u00b0F`]]},
+  return [["Heat",`${HXM.btu(500*S.qh*(V.Th-S.ho))}<small>Btu/h</small>`],["Effectiveness",`${Math.round(r.e*100)}%`],["Hot water",`${Math.round(V.Th)} to ${S.ho.toFixed(1)}\u00b0F`],["Cold water",`${Math.round(V.Tc)} to ${S.co.toFixed(1)}\u00b0F`]]},
  status(S){const V=this.V,d=S.co-S.ho;if(this.mystery)return "The bench runs. Tap the thermometers and the flow meters to write the readings down.";
   return S.way==="cf"?d>1?`Counterflow: the cold water leaves ${d.toFixed(0)} degrees hotter than the hot water leaves.`:"Counterflow: the coldest hot water meets the coldest cold water.":`Parallel flow: both ends drift toward ${Math.round((S.qh*V.Th+S.qc*V.Tc)/(S.qh+S.qc))}\u00b0F, and neither can get past it.`},
  lampOn:S=>({cf:S.way==="cf",x:S.co>S.ho+.5}),
@@ -106,15 +106,14 @@ const XPIPE={id:"xpipe",p:"xa_",name:"Pipe in pipe",txvOnly:[],hidden:[],svcS:{}
  step(dt){const S=this.S;S.t+=dt;HXP.run(S,this.F,this.V,dt);if(hxMain(this))HXT.read(this)},
  seen(){const m=this.mystery,F=this.F;if(!m)return F;const G=Object.assign({},F),d=this.call&&this.call.did||{},w={scale:"in",air:"bl",kink:"ho"}[m[0]];if(w&&!d[w])G[m[0]]=false;return G},
  graph(){const S=this.S,V=this.V,r=S.o,L=V.L,xl=["0 ft",`${L} ft`];
-  if(this.mystery){const g=id=>HXT.get(this,"dl:"+id),a=["hi","ho","ci","co"].map(g),cf=S.way==="cf",P=[],E=[];if(a[0]){P.push([0,a[0].v,"h"]);E.push([0,a[0].v,"h"])}if(a[1])E.push([1,a[1].v,"h"]);if(a[2])E.push([cf?1:0,a[2].v,"c"]);if(a[3])E.push([cf?0:1,a[3].v,"c"]);
-   const l=[];if(a[0]&&a[1])l.push({c:"h",p:[[0,a[0].v],[1,a[1].v]],dash:"3 6"});if(a[2]&&a[3])l.push({c:"c",p:cf?[[0,a[3].v],[1,a[2].v]]:[[0,a[2].v],[1,a[3].v]],dash:"3 6"});return {L:l,ends:E,pts:E.map(e=>[e[0],e[1]]),xl,note:E.length?"Only what you have read":"Tap the thermometers: the graph shows what you have read"}}
-  const f=S.px??.5,q=HXM.at(r,f),cf=S.way==="cf",U=r.UA/L,n=HXG.lines(r);
+  if(this.mystery){const c=S.way==="cf"?1:0;return HXG.known(this,{hi:[0,"h"],ho:[1,"h"],ci:[c,"c"],co:[1-c,"c"]},xl)}
+  const f=S.px??.5,q=HXM.at(r,f),U=r.UA/L,n=HXG.lines(r);
   return {L:n,ends:[[0,V.Th,"h"],[1,r.ho,"h"],[0,HXM.at(r,0)[1],"c"],[1,HXM.at(r,1)[1],"c"]],f,rd:{p:q,c:["h","c"],t:[`hot  ${q[0].toFixed(0)}\u00b0F`,`cold ${q[1].toFixed(0)}\u00b0F`,`${(q[0]-q[1]).toFixed(0)}\u00b0F apart`,`${HXM.btu(U*(q[0]-q[1]))}`,"Btu/h a ft"]},also:[V.Th,V.Tc],xl}},
  draw(dt){const S=this.S,V=this.V,p=this.p,a=HXA.spin(S,dt);a.h+=Math.min(.1,dt)*(18+S.qh*22);a.c+=Math.min(.1,dt)*(18+S.qc*22);a.ph+=Math.min(.1,dt)*360;HA.set(p,HXA.pipeLook(S,this.F,V,{seen:this.seen()}));HXT.graph(this,HXA.pipeB)},
  boom:()=>({t:"",b:"",wreck:0}),
  parts:{
   shell:{n:"Outer pipe",s:"Cold water runs around the tube.",w:"A steel pipe with a copper tube through the middle. It is the simplest exchanger there is. Rolled up in a spiral, it is the coaxial coil of a water-source heat pump.",y:"The two waters never mix. Heat goes through the tube's wall wherever one side is hotter than the other, and twice the difference pushes twice the heat through.",f:"Air collects at the top and keeps the water off the tube. Bleed it.",src:["temhx"],faults:["air"]},
-  tube:{n:"Inner tube",s:"The surface the heat goes through.",w:"A 7/8 in. copper tube. Its wall hardly slows the heat down. What slows it down is the thin film of slow water on both sides.",y:"More flow makes those films thinner. More length gives more surface. Both bring the two waters closer together.",f:"Scale is a third layer, and it passes heat about 200 times worse than copper. The flow stays the same, and the heat drops.",src:["temhx"],faults:["scale"]},
+  tube:{n:"Inner tube",s:"The surface the heat goes through.",w:"A 7/8 in. copper tube. Its wall hardly slows the heat down. What slows it down is the thin film of slow water on both sides.",y:"More flow makes those films thinner. More length gives more surface. Both bring the two waters closer together.",f:"Scale is a third layer. Copper passes heat easily, and scale is stone: it does not. The flow stays the same, and the heat drops.",src:["temhx"],faults:["scale"]},
   fourway:{n:"Four-way valve",s:"Turns the cold water around.",w:"One port gets cold water, one goes to the drain, and two go to the ends of the pipe. A quarter turn swaps those two.",y:"Counterflow: the cold water comes in where the hot water leaves. Parallel: both come in at the same end.",f:"Piped the wrong way around, an exchanger still works, just worse. Nobody notices until it has to deliver all it was sold for.",src:["temhx"],faults:["swap"]},
   hose:{n:"Cold water hoses",s:"From the four-way valve to the ends of the pipe.",w:"Two hoses. Follow them with your finger: that is how you find out which way the water really goes.",y:"Labels and levers can be wrong. The pipes can't.",f:"Swapped hoses turn counterflow into parallel flow.",src:[],faults:["swap"]},
   loop:{n:"Water lines",s:"Hot water back to the heater, cold water in and out.",w:"The hot water goes around in a circle: heater, tube, pump, heater. The cold water comes from the tap and goes down the drain.",y:"The color shows the temperature.",f:"A kinked hose or a half-shut valve cuts the flow. The water that does get through changes temperature a lot more.",src:[],faults:["kink"]},
