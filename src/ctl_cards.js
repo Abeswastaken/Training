@@ -151,4 +151,5 @@ CARD.put(PNEU.illL={},{comp:"pump",psw:"pswc",trelief:"reliefa",r2:["reliefa",{a
 CARD.put(DDC.illL={},{panel:"pts",bin:"pts",bout:"pts",bas:"netw",net:"netw",osens:"sunny",oad:"blades",rad:"blades",dact:"blades",fsw:"dpsw",filter:"pleat",frz:"froze",starter:"hoa",cswitch:"csw",ssens:"probe",rsens:"draft",chart:"divid",xfmr:"xfm",fuse:"fusec",vmeter:"ohms",clampm:"jaw",fan:"beltc",
  hvalve:["mix",{h:1,a:"coil water goes back",b:"it goes around the coil"}],cvalve:["mix",{a:"it goes around the coil",b:"coil water goes back"}],hact:"elact",cact:"elact",hclamp:"clampk",hscale:"clampk",awires:"fourw",hwpipe:["bypass",{h:1}],cwpipe:"bypass",
  hcoil:["fins",{t:["#e0a955","#dd8a3c","#d9602e",H],w:"Hot water in here first"}],ccoil:["fins",{t:["#8a8fc0","#6f8fd6","#4f88da",C],w:"45\u00b0F water in here first",out:"#4a97e6"}]},P);
+CARD.CT=P;/* the loops use some of them too */
 })();

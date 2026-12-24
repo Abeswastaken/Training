@@ -23,7 +23,7 @@ const lp2=x=>x.toFixed(2).replace("-","\u2212"),lp3=x=>(Math.abs(x)<.0005?0:x).t
 const lpRef=(id,V,h,s)=>{const k=id+JSON.stringify(V)+(s?JSON.stringify(s):""),C=lpRef.c||(lpRef.c={});if(!C[k]){const M=LPM[id],S=Object.assign(M.init(V),s||{});for(let t=0;t<h[1];t+=h[0])M.step(S,{},V,h[0]);C[k]=S}return C[k]};
 /* what all three have in common */
 const LPX={view:"p",txvOnly:[],hidden:[],svcS:{},vsw:{},sheet:HXS,sheetName:"Loop check",ownIll:1,
- get art(){return this.id},get svg(){return LPA[this.id](this.p,this.look())},get boardAt(){return LPA[this.id+"Bd"]},at:0,
+ get art(){return this.id},get svg(){return LPA[this.id](this.p,this.look())},get boardAt(){return LPA[this.id+"Bd"]},get H(){return LPA[this.id+"H"][1]},at:0,
  say:{th:"Thermometer",pt:"Gauge",am:"Amp clamp",ma:"Manometer",vm:"Multimeter"},spot(id){return (this.spots.find(q=>q[0]===id)||[0,""])[1]},
  show(){},
  /* the clock starts again, the trend stays */
@@ -54,7 +54,7 @@ const LPX={view:"p",txvOnly:[],hidden:[],svcS:{},vsw:{},sheet:HXS,sheetName:"Loo
 const lpSim=o=>Object.defineProperties(Object.defineProperties({},Object.getOwnPropertyDescriptors(LPX)),Object.getOwnPropertyDescriptors(o));
 
 /* ================================================================ hot water loop ================================================================ */
-const HWL=lpSim({id:"hw",p:"lh_",name:"Hot water loop",warm:7200,big:1,fine:.5,every:10,get parts(){return LPPARTS.hw},allParts:null,
+const HWL=lpSim({id:"hw",speed:60,p:"lh_",name:"Hot water loop",warm:7200,big:1,fine:.5,every:10,get parts(){return LPPARTS.hw},allParts:null,
  legend:[[CTA.grad,"Water, 45 to 180\u00b0F"],[LPA.lc[0],"Loop 1: water temperature"],[LPA.lc[1],"Loop 2: pressure"],["#ffd34d","Gauge"],["#ff9d4d","Thermometer"],["#ff8a5c","Amp clamp"]],
  tip:"Tap a part to read about it, a colored dot to put a tool there, AUTO on the controller to take an output over yourself.",
  lamps:[["pump","Pump runs","g"],["fire","Boiler fires","a"],["low","A floor is under 67\u00b0F","r"],["high","A floor is over 75\u00b0F","r"],["hand","Something is in HAND","a"]],
@@ -99,7 +99,7 @@ const HWL=lpSim({id:"hw",p:"lh_",name:"Hot water loop",warm:7200,big:1,fine:.5,e
   ["sw","Look at the supply sensor",(S,F)=>F.tsOut?"It dangles from its wire beside the pipe. Somebody pulled it out of the well and forgot it.":"It sits all the way down in its well, with heat paste around it."],
   ["os","Look at the outdoor sensor",(S,F)=>F.oatVent?"Right below it the vent of the laundry blows warm, wet air up the wall.":F.oatOpen?"One of its two wires has come off its screw.":"North wall, in the shade, and nothing warm near it."],
   ["oh","Lift the wires of the outdoor sensor and measure ohms",(S,F,V)=>{if(F.oatOpen)return "OL: no way through. A wire is open somewhere between here and the sensor.";const t=V.oat+(F.oatVent?35:0);return `${CTA.fmtV(CT.ohm(t),"ohm")}. The table says that is ${ct0(t)}\u00b0F. Wires and sensor are fine.`}],
-  ["eq","Pressure sensor: shut both taps and open the bypass between them. It has to go to 0",(S,F)=>F.dpHigh?"It stays at 22.0 psi, with the same pressure on both sides. The sensor is dead.":F.dpLow?"The bypass is open already. Both sides feel the same pressure, so it shows 0 all the time.":`It goes to 0.0, and back to ${ct1(S.s2)} psi with the bypass shut. The sensor is fine.`],
+  ["eq","Pressure sensor: shut its taps, open the bypass between them. It has to go to 0",(S,F)=>F.dpHigh?"It stays at 22.0 psi, with the same pressure on both sides. The sensor is dead.":F.dpLow?"The bypass is open already. Both sides feel the same pressure, so it shows 0 all the time.":`It goes to 0.0, and back to ${ct1(S.s2)} psi with the bypass shut. The sensor is fine.`],
   ["bd","Open the blow-down valve of the strainer",(S,F)=>F.strain?"Rust, scale and pipe dope, bucket after bucket.":"Clear water after two seconds."],
   ["co","Look at the coupling between motor and pump",(S,F)=>F.coupl?"The rubber insert lies in crumbs under the pump. The motor turns, and the shaft of the pump doesn't.":"The insert is whole, and both halves turn together."],
   ["bo","Look at the boiler's display",(S,F)=>F.boilOff?`The red light is on: flame failure, locked out. Its water is at ${ct0(S.Tb)}\u00b0F.`:`The burner runs as it should, and the water is at ${ct0(S.Tb)}\u00b0F.`],
@@ -111,7 +111,7 @@ const HWL=lpSim({id:"hw",p:"lh_",name:"Hot water loop",warm:7200,big:1,fine:.5,e
  sheetRows(g){return LPSHEET.hw(this,g)}});
 
 /* ================================================================ makeup air unit ================================================================ */
-const MAU=lpSim({id:"mau",p:"lm_",name:"Makeup air unit",warm:1500,big:.5,fine:.25,every:5,get parts(){return LPPARTS.mau},allParts:null,
+const MAU=lpSim({id:"mau",speed:10,p:"lm_",name:"Makeup air unit",warm:1500,big:.5,fine:.25,every:5,get parts(){return LPPARTS.mau},allParts:null,
  legend:[["#4a63d0","Cold air"],["#8b9a9b","Air at 70\u00b0F"],["#ee6f24","Hot air"],["#e6c14a","Gas"],[LPA.lc[0],"The loop: sensor, controller, gas valve"],["#ff9d4d","Thermometer"],["#7db7ff","Manometer"],["#ff6f8e","Multimeter"]],
  tip:"Tap a part to read about it, a colored dot to put a tool there. Switch the unit off and on to watch the burner start.",
  lamps:[["fan","Air proved","g"],["flame","Flame proved","g"],["heat","Gas valve above low fire","a"],["exh","Exhaust fan runs","g"],["lock","Locked out","r"],["hand","Gas valve in HAND","a"]],
@@ -166,7 +166,7 @@ const MAU=lpSim({id:"mau",p:"lm_",name:"Makeup air unit",warm:1500,big:.5,fine:.
  sheetRows(g){return LPSHEET.mau(this,g)}});
 
 /* ================================================================ relief fan ================================================================ */
-const REL=lpSim({id:"rel",p:"lr_",name:"Relief fan",warm:3600,big:1,fine:.5,every:10,get parts(){return LPPARTS.rel},allParts:null,
+const REL=lpSim({id:"rel",speed:60,p:"lr_",name:"Relief fan",warm:3600,big:1,fine:.5,every:10,get parts(){return LPPARTS.rel},allParts:null,
  legend:[["#3b8fe6","Outdoor air"],["#8b9a9b","Air of the building"],[LPA.lc[1],"The loop: sensor, controller, drive"],["#7db7ff","Micromanometer"],["#ff8a5c","Amp clamp"]],
  tip:"Tap a part to read about it, a colored dot to put a tool there. Then let more outdoor air in and wait: the fan has its rules.",
  lamps:[["damp","Relief damper open","g"],["fan","Relief fan runs","g"],["hi","Over 0.12 in.: doors stand open","r"],["lo","Under 0: outdoor air leaks in","r"],["hand","Relief fan in HAND","a"]],
@@ -203,6 +203,6 @@ const REL=lpSim({id:"rel",p:"lr_",name:"Relief fan",warm:3600,big:1,fine:.5,ever
   ["tf","Toilets: hold a sheet of paper to the exhaust grille",(S,F)=>F.toilet?"It falls down. Up on the roof the fan stands still.":"It sticks."],
   ["tl","Look at the trend",S=>{const w=REL.swing(S,1,1500);return w>.05?`Up and down by ${lp2(w)} in., again and again, and the fan goes from one end to the other each time.`:"No regular swing."}]],
  prove:{damper:["rf"],belt:["rf","am"],vfd:["dv"],vHand:["dv"],ref:["mp",["dr","tx"]],pick:["pk",["dr","tx"]],oaStuck:["od"],toilet:["tf"],tune:["hr","tl"]},
- sheetTip:"The pressure of a building is tiny: 0.05 in. of water is a fiftieth of an ounce per square inch. Only your own meter at the door tells you if the screen is right. Gray means it has changed since.",
+ sheetTip:"The pressure of a building is tiny: 0.05 in. w.c. is about 2 thousandths of a psi. Only your own meter at the door tells you if the screen is right. Gray means it has changed since.",
  sheetHow:["<b>Screen and door agree, and the pressure is wrong:</b> the loop knows it and can't help it. Look at the fan, its damper, its drive, and at the air that comes in.","<b>They don't agree:</b> the tubes or the sensor. Measure at the sensor too. If the wrong pressure arrives there, it is a tube.","<b>Too much air in is not always the relief fan's fault:</b> look at the outdoor damper and the other exhaust fans.","<b>P only leaves an offset:</b> at 100% outdoor air this one ends at 0.08 in., not at 0.05. That is normal."],
  sheetRows(g){return LPSHEET.rel(this,g)}});

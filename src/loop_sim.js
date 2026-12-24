@@ -16,7 +16,7 @@ M.pi=(L,sp,pv,h,{pb,ti,dir=1,lo=0,hi=100,hand,off})=>{L.sp=sp;L.pv=pv;const k=10
 /* ================================================================ hot water loop ================================================================
  Three floors with one large coil each. A floor needs 333,000 Btu/h at 0°F outside: 33 gpm of 180°F water, 20°F colder on the way out, at 10 psi across it.
  Pump 80 ft with everything shut, 100 gpm at 60 ft. The last floor is the farthest from the pump, and the pressure sensor sits there */
-const H=M.hw={UA:3342,LOSS:4762,C:3600,TB:190,KC:.0104,KV:.0104,KS:.001,KB:.001,KST:.0002,KM:.0008,P0:30,MIN:33,FT:2.31,FLA:7.6};
+const H=M.hw={UA:3342,LOSS:4762,C:3600,TB:190,KC:.0104,KV:.0104,KS:.001,KB:.001,KST:.0002,KM:.0008,P0:30,MIN:33,FT:2.31,FLA:10.6,IM:3.6};
 /* the reset schedule: 180°F water at 0°F outside, 140 at 65 */
 H.sched=o=>180-40*cl(o/65,0,1);
 /* equal percentage plug: the first half of the stroke lets through little */
@@ -44,7 +44,8 @@ H.step=(S,F,V,h)=>{const sp=S.night?60:70,L1=S.L1,L2=S.L2;S.oS=to(S.oS,H.oat(F,V
  /* the boiler holds its own temperature as long as it runs */
  const load=S.v*S.Q*500*(S.Tb-S.Tr);S.fire=0;if(F.boilOff)S.Tb=Math.max(70,S.Tb-load/3000*h/3600-h*.0004*(S.Tb-75));else{const w=cl((V.tb-S.Tb)*3e5+load,0,1.4e6);S.fire=w/1.4e6;S.Tb+=(w-load)/3000*h/3600}
  S.T=S.T.map((T,i)=>T+(S.qz[i]+V.gain/100*7e4-H.LOSS*(T-V.oat))/H.C*h/3600);
- S.amp=S.n<=0?0:F.coupl?2.1:2+5.4*S.n*S.n*(.35+.65*cl(S.Q*S.n/100,0,1.1));S.kw=H.FLA*.62*Math.pow(S.n,3);S.t+=h};
+ /* amps on the motor cable: the part that only magnetizes the motor (3 hp, 208 V) stays the same at every speed, the rest does the work */
+ S.amp=S.n<=0?0:F.coupl?H.IM+.1:Math.hypot(H.IM,7.7*S.n*S.n*(.35+.65*cl(S.Q/(100*S.n),0,1.1)));S.t+=h};
 /* pressure where a gauge can go: before the strainer, pump in, pump out. z: difference across the last floor */
 H.pt=(S,p)=>{const Q2=S.Q*S.Q,a=H.P0-H.KB*Q2*.3/H.FT,b=a-H.KST*(S.st||1)*Q2/H.FT,H1=S.Q>0?(80*S.n*S.n-.002*Q2)/H.FT:0;return p==="a"?a:p==="b"?b:p==="c"?b+H1:S.dp};
 

@@ -2,7 +2,7 @@
 <header>
   <h1>Controls Trainer <small style="font-size:12px;color:var(--muted);letter-spacing:.08em">FB-Enable</small></h1>
   <div class="seg" role="group" aria-label="Part of this page">
-    <button data-sim="pneu" aria-pressed="true">Pneumatic</button><button data-sim="ddc" aria-pressed="false">Digital (DDC)</button><button id="simPid" aria-pressed="false">PID tuning</button><button id="simCal" aria-pressed="false">Calibration</button><button id="simLoops" aria-pressed="false">More loops</button>
+    <button data-sim="pneu" aria-pressed="true">Pneumatic</button><button data-sim="ddc" aria-pressed="false">Digital (DDC)</button><button id="simPid" aria-pressed="false">PID tuning</button><button id="simCal" aria-pressed="false">Calibration</button><button id="simLoops" aria-pressed="false">Control loops</button>
   </div>
   <div class="tools">
     <button class="btn" id="run" aria-pressed="false">Pause</button>
@@ -49,10 +49,11 @@
 
 <div class="modal" id="disc" hidden><div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="discT">
   <h2 id="discT">Training aid only</h2>
-  <p>Controls Trainer is a simplified simulation of one air handler that heats and cools one room, with a hot water coil and a chilled water coil, each on a 3-way valve. Pneumatic runs it on control air. Digital (DDC) runs the same machine from a controller in a panel. The other parts of this page are about tuning a loop, calibrating a thermostat, and three more control loops.</p>
+  <p>Controls Trainer is a simplified simulation of one air handler that heats and cools one room, with a hot water coil and a chilled water coil, each on a 3-way valve. Pneumatic runs it on control air. Digital (DDC) runs the same machine from a controller in a panel. Control loops has three more plants: a hot water loop for three floors, the makeup air unit of a kitchen, and the relief fan of an office building. PID tuning and Calibration are benches for one job each.</p>
   <ul>
     <li>Pressures, spring ranges, signals and sensor values belong to a made-up example building. Where a number comes from a maker's manual or a handbook, the part's card says which one. On the job, the control drawings, the sequence of operation and the product data count.</li>
-    <li>A tank full of compressed air holds a lot of energy. Never plug or pin a relief valve, and let the air out of a line before you open it. Never put a jumper across a freezestat or a pressure switch.</li>
+    <li>A tank full of compressed air holds a lot of energy. Never plug or pin a relief valve, and let the air out of a line before you open it. Never put a jumper across a freezestat, a pressure switch or an airflow switch.</li>
+    <li>A direct-fired burner sends its burnt gas into the room. Without enough air that is dangerous. Work on a real one only with training, and with the maker's start-up sheet in your hand.</li>
     <li>In a real panel, 120 V sits right beside the 24 V. Lock out and check for voltage before you touch anything.</li>
     <li>Time is sped up, and faults come on faster than in real life.</li>
   </ul>
