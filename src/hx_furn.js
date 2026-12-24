@@ -133,7 +133,7 @@ SRC.hh58=["HeatingHelp: a plugged exchanger shows as high vacuum on the inducer'
 SRC.hs90=["HVAC School: troubleshooting 90% furnaces","https://hvacrschool.com/troubleshooting-90-gas-furnaces"];
 SRC.emfx=["The Engineering Mindset: heat exchangers in buildings","https://theengineeringmindset.com/hvac-heat-exchangers-explained/"];
 const XFN={"th:sa":"in the supply plenum","th:ra":"in the return duct, at the furnace","th:rm":"at the return grille in the room","th:fv":"in the vent","fl:a":"in the return duct","ma:gm":"at the outlet tap of the gas valve","ma:dr":"on the hose of the pressure switch","ma:fi":"across the filter"},XFD={lint:0,plug:0,trap:0,sag:0};
-const XFURN={id:"xfurn",p:"xf_",name:"Gas furnace",txvOnly:[],hidden:[],svcS:{},vsw:{dev:0},at:.7,sheet:HXS,boardAt:HXA.furnBd,say:{th:"Thermometer",fl:"Flow meter",ma:"Manometer"},
+const XFURN={id:"xfurn",p:"xk_",name:"Gas furnace",txvOnly:[],hidden:[],svcS:{},vsw:{dev:0},at:.7,sheet:HXS,boardAt:HXA.furnBd,say:{th:"Thermometer",fl:"Flow meter",ma:"Manometer"},
  legend:[["linear-gradient(90deg,#ffc14f,#f07f33,#c98d62,#a9b2b7)","Flue gas, hot to cool"],["linear-gradient(90deg,#3f8fe6,#e3eaee,#f0843c)","House air, cold to warm"],["#1f78d1","Water"],["#ff9d4d","Thermometer"],["#7db7ff","Manometer"]],
  tip:"Drag along the graph: the yellow ring moves through the tubes, and the round window shows what it is like in there.",
  lamps:[["ind","Inducer","g"],["burn","Burners","a"],["blow","Blower","g"],["lim","High limit open","r"]],
@@ -217,7 +217,7 @@ const XFURN={id:"xfurn",p:"xf_",name:"Gas furnace",txvOnly:[],hidden:[],svcS:{},
   flowm:{n:"Airflow",s:"CFM in the return duct.",w:"Tap the green dot.",y:"Heat into the house = 1.08 \u00d7 CFM \u00d7 rise.",f:"",src:[],faults:[]},
   mano:{n:"Manometer",s:"Gas pressure, suction, and what the filter takes.",w:"Tap a blue dot. In inches of water.",y:"",f:"",src:[],faults:[]}},
  illL:{}};
-XFURN.svg=(()=>{const V=XFURN.V=Object.assign({},XFURN.vsw);XFURN.sliders.forEach(s=>V[s.k]=s.v);const S=HXF.init();S.Tr=68;for(let i=0;i<60;i++)HXF.one(S,{},V,1);return HXA.furnSvg("xf_",HXA.furnLook(S,{},V,{sim:XFURN}))})();
+XFURN.svg=(()=>{const V=XFURN.V=Object.assign({},XFURN.vsw);XFURN.sliders.forEach(s=>V[s.k]=s.v);const S=HXF.init();S.Tr=68;for(let i=0;i<60;i++)HXF.one(S,{},V,1);return HXA.furnSvg("xk_",HXA.furnLook(S,{},V,{sim:XFURN}))})();
 XFURN.hide=k=>XFURN.V.dev===1&&["cross","sec","trap","cair"].includes(k);
 PHOTOS.xfurn={prim:[gimg("furnace primary heat exchanger tubular")],sec:[gimg("condensing furnace secondary heat exchanger"),gimg("plugged secondary heat exchanger lint")],coll:[gimg("furnace collector box condensate")],ind:[gimg("furnace inducer motor")],psw:[gimg("furnace pressure switch")],trap:[gimg("condensing furnace condensate trap")],vent:[gimg("PVC furnace vent pipe slope hangers")],burn:[gimg("furnace inshot burners flame")],gv:[gimg("manometer on furnace gas valve manifold pressure")],lim:[gimg("furnace high limit switch")],ana:[gimg("combustion analyzer probe PVC vent furnace")],cross:[gimg("condensing furnace heat exchanger coupling box")]};
 HXC.xfurn={
