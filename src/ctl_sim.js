@@ -21,6 +21,8 @@ C.air=(S,dt,V,F,o)=>{const af=Math.max(.02,o.af),ca=C.CA*af,To=V.oat;
  near(S,"h1",o.fh>.015?h.ho:S.T1+4,dt,o.fh>.015?20:400);near(S,"c1",o.fc>.015?k.co:S.T2,dt,o.fc>.015?20:400);
  S.h2=S.h1*o.fh+S.thw*(1-o.fh);S.c2=S.c1*o.fc+S.tcw*(1-o.fc);
  S.Tr+=dt/3600*((o.af>.03?ca:60)*((o.af>.03?S.T2:To)-S.Tr)+C.UAW*(To-S.Tr)+V.load*700+(o.door||0)*2600*(To-S.Tr))/C.CR};
+/* what share of the heat it could move a coil moves right now */
+C.part=(S,V,k)=>{const ca=C.CA*Math.max(.02,S.af),h=k==="h",l=h?0:C.lat(V.oat),q=h?500*C.GH:500*C.GC,D=h?C.HD:C.CD,m=HXM.meet("xf",h?q:ca*(1+l),h?ca:q,h?S.thw:S.T1,h?S.Tm:S.tcw,HXM.ua(D,h?q:ca*(1+l),h?ca:q));return Math.abs(m.Q)<500?0:cl((h?S.Qh:S.Qc)/m.Q,0,1)};
 C.air0=V=>({Tr:V.sp,door:0,Tm:V.sp+(V.oat-V.sp)*C.OAM,T1:70,T2:70,thw:C.hws(V.oat),tcw:C.chws(V.oat),h1:150,c1:55,h2:170,c2:47,Qh:0,Qc:0,af:1,oa:C.OAM,fh:0,fc:0});
 
 /* ================ pneumatic ================
