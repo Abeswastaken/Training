@@ -24,6 +24,9 @@ C.th=h=>{let a=0,b=140;for(let i=0;i<24;i++){const m=(a+b)/2;C.hs(m)<h?a=m:b=m}r
 C.G0=36e4;C.CT=1.55;
 C.tower=(gpm,air,Tin,wb,k=1)=>{const L=gpm*500,G=Math.max(.02,air)*C.G0,h1=C.hs(wb);if(gpm<20||Tin<=wb+.05)return {T:Math.min(Tin,Math.max(Tin,wb)),h2:h1};
  const N=C.CT*k*Math.pow(L/G,.4);let To=Tin-Math.min(6,(Tin-wb)*.5),Q=0;for(let i=0;i<7;i++){const cs=Math.max(.2,(C.hs(Tin)-C.hs(To))/Math.max(.05,Tin-To)),m=G*cs/L,x=Math.exp(-N*(1-m)),e=Math.abs(1-m)<1e-4?N/(1+N):(1-x)/(1-m*x);Q=e*G*(C.hs(Tin)-h1);To=(To+Math.max(wb+.05,Tin-Q/L))/2}return {T:To,h2:h1+Q/G}};
+/* on the way down through the fill: [share of the height, water °F, wet bulb of the air °F] */
+C.prof=(S,n=16)=>{const T1=S.Tlc,T0=S.Tto??S.Tb,L=S.gC*500,G=Math.max(.02,S.air||0)*C.G0,h1=C.hs(S.wbIn);if(L<9000||T1-T0<.05)return [[0,S.Tb,S.wbIn],[1,S.Tb,S.wbIn]];
+ const P=[],w=[0];for(let i=0;i<=n;i++){const T=T1-(T1-T0)*i/n,h=h1+L/G*(T-T0);P.push([T,h]);if(i){const q=P[i-1],f=x=>1/Math.max(.15,C.hs(x[0])-x[1]);w.push(w[i-1]+(f(q)+f(P[i]))/2)}}return P.map(([T,h],i)=>[w[i]/w[n],T,Math.min(T,C.th(h))])};
 /* ---- shell and tube with one side at one temperature. foul: added resistance, area: share of the tubes that work ---- */
 const ntu=(N0,f,foul,area)=>N0*area/f/(.45/Math.pow(f,.8)+.55+foul);
 C.evapE=(f,foul=0,area=1)=>1-Math.exp(-ntu(1.792,Math.max(.05,f),foul,area));
