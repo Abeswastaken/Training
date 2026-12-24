@@ -89,8 +89,8 @@ BK.zoomer=(wrap,svg,o={})=>{const Z={s:1,box:{x:0,y:0,w:100,h:100},fit:1};const 
  Z.fitScale=()=>Math.min(wrap.clientWidth/Z.box.w,(o.maxH?o.maxH():1e9)/Z.box.h);
  Z.setBox=b=>{Z.box=b;size()};
  /* zoom around a spot of the window (default: the middle of what shows) */
- Z.zoom=(s,cx,cy)=>{s=Math.max(Math.min(min,Z.fitScale()),Math.min(max,s));const r=wrap.getBoundingClientRect(),px=cx==null?wrap.clientWidth/2:cx-r.left,py=cy==null?wrap.clientHeight/2:cy-r.top,ux=(wrap.scrollLeft+px)/Z.s,uy=(wrap.scrollTop+py)/Z.s;
-  Z.s=s;size();wrap.scrollLeft=ux*s-px;wrap.scrollTop=uy*s-py;Z.isFit=Math.abs(s-Z.fitScale())<.004};
+ Z.zoom=(s,cx,cy)=>{s=Math.max(Math.min(min,Z.fitScale()),Math.min(max,s));const r=wrap.getBoundingClientRect(),x=cx==null?r.left+wrap.clientWidth/2:cx,y=cy==null?r.top+wrap.clientHeight/2:cy,u=Z.at(x,y);
+  Z.s=s;size();const q=Z.at(x,y);wrap.scrollLeft+=(u.x-q.x)*s;wrap.scrollTop+=(u.y-q.y)*s;Z.isFit=Math.abs(s-Z.fitScale())<.004};
  Z.toFit=()=>{Z.s=Z.fitScale();size();wrap.scrollLeft=wrap.scrollTop=0;Z.isFit=true};
  /* show one part of the board: a box in board units */
  Z.show=(b,smax=1.5)=>{const s=Math.max(Z.fitScale(),Math.min(smax,wrap.clientWidth/b.w,wrap.clientHeight/b.h));Z.s=s;size();wrap.scrollLeft=(b.x+b.w/2-Z.box.x)*s-wrap.clientWidth/2;wrap.scrollTop=(b.y+b.h/2-Z.box.y)*s-wrap.clientHeight/2;Z.isFit=Math.abs(s-Z.fitScale())<.004};

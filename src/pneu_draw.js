@@ -3,7 +3,7 @@
  V.use(B)      show this board        V.sync(all)   parts or lines have changed: lay the lines again (all: every line from scratch)
  V.paint()     readings have changed  V.spin(dt)    wheels and moving dashes, every frame
  V.hit(x,y,tol,ports)  what is at a spot: {k:"port",p,t} {k:"part",p} {k:"line",l,at} or null
- V.edit show fittings to join, V.hid nothing that only a tool can tell, V.diag drawing with symbols, V.pins ports whose pressure is tagged
+ V.edit show fittings to join, V.kinds only these kinds of them (a Set of air, water, duct, elec), V.hid nothing that only a tool can tell, V.diag drawing with symbols, V.pins ports whose pressure is tagged
  A part's picture is replaced only when it has changed, and the group around it never, so a press on a part is never lost */
 const KNO={air:1,water:2,duct:3,elec:4},NAMEPX=6.3;
 const pdir=(p,q)=>{const t=T[p.type];return q[1]>=t.w?0:q[2]>=t.h?1:q[1]<=0?2:3};
@@ -11,7 +11,7 @@ const pdir=(p,q)=>{const t=T[p.type];return q[1]>=t.w?0:q[2]>=t.h?1:q[1]<=0?2:3}
 const PIPED={comp:1,dryer:1,filter:1,prv:1,prv2:1};
 function mkView(svg){
  const NS="http://www.w3.org/2000/svg",el=(n,c,par)=>{const e=document.createElementNS(NS,n);if(c)e.setAttribute("class",c);if(par)par.appendChild(e);return e},set=(e,a,v)=>{v=""+v;if(e["_"+a]!==v){e["_"+a]=v;e.setAttribute(a,v)}};
- const V={B:null,edit:false,hid:false,diag:false,names:true,pins:[],sel:null,from:null,ghost:null,marks:[],notes:[],calm:!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)};
+ const V={B:null,edit:false,kinds:null,hid:false,diag:false,names:true,pins:[],sel:null,from:null,ghost:null,marks:[],notes:[],calm:!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)};
  svg.innerHTML=PN_DEFS+`<defs><pattern id="pnDots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="var(--line)" opacity=".55"/></pattern></defs>`;
  const bg=el("rect","bg",svg),dots=el("rect","dots",svg),LY={};["room","duct","water","part","elec","air","name","tag","port","mark","note"].forEach(k=>LY[k]=el("g","ly-"+k,svg));
  dots.setAttribute("fill","url(#pnDots)");
@@ -78,8 +78,8 @@ function mkView(svg){
   if(LY.air._j!==j){LY.air._j=j;let g=LY.air.querySelector(".tees");if(!g)g=el("g","tees");g.innerHTML=j;LY.air.appendChild(g)}else{const g=LY.air.querySelector(".tees");if(g&&g!==LY.air.lastChild)LY.air.appendChild(g)}};
  /* fittings you can join, the line you are pulling, marks a check has put on, readings taken with a tool */
  const marks=()=>{const B=V.B;let s="";if(V.edit){const L=B.linked(),f=V.from,fk=f&&B.kind(f.p,f.t);
-   B.parts.forEach(p=>portsOf(p).forEach(q=>{if(q[1]==null||portIdle(p,q[0]))return;const on=L.has(pkey(p.id,q[0])),me=f&&f.p===p&&f.t===q[0],fit=f&&!me&&linkKind(fk,q[4])&&!(f.p===p);
-    s+=`<g transform="translate(${p.x+q[1]} ${p.y+q[2]})" class="pt ${q[4]}${on?" on":""}${me?" me":""}${fit?" fit":""}${f&&!fit&&!me?" dim":""}"><circle class="r" r="${me||fit?10:6.5}"/><circle class="d" r="${me||fit?4.5:2.6}"/></g>`}))}
+   B.parts.forEach(p=>portsOf(p).forEach(q=>{if(!open(p,q))return;const on=L.has(pkey(p.id,q[0])),me=f&&f.p===p&&f.t===q[0],fit=f&&!me&&linkKind(fk,q[4])&&!(f.p===p);
+    s+=`<g transform="translate(${p.x+q[1]} ${p.y+q[2]})" class="pt ${q[4]}${on?" on":""}${me?" me":""}${fit?" fit":""}${f&&!fit&&!me?" dim":""}"><circle class="r" r="${me||fit?11:8}"/><circle class="d" r="${me||fit?4.5:3}"/></g>`}))}
   if(LY.port._s!==s){LY.port._s=s;LY.port.innerHTML=s}
   let m="";if(V.ghost&&V.from){const a=B.pos(V.from.p,V.from.t);m+=`<path class="gh ${B.kind(V.from.p,V.from.t)}" d="M${a.x} ${a.y}L${V.ghost.x} ${V.ghost.y}"/>`}
   V.marks.forEach(k=>{const p=k.p&&B.byId(k.p);if(p){const t=T[p.type];m+=`<rect class="mk ${k.c||""}" x="${p.x-7}" y="${p.y-7}" width="${t.w+14}" height="${t.h+14}" rx="9"/>`}else if(k.l&&V.res.get(k.l))m+=`<path class="mkl ${k.c||""}" d="${BK.round(V.res.get(k.l),8)}"/>`});
@@ -91,12 +91,14 @@ function mkView(svg){
   const r=k.r,cx=r.x+r.w/2,cy=r.y+13;return `<g class="nt"><path d="M${k.x} ${k.y}L${cx} ${cy}"/><circle class="spot" cx="${k.x}" cy="${k.y}" r="4.5"/><rect x="${r.x}" y="${r.y}" width="${r.w}" height="26" rx="6"/><g transform="translate(${r.x+14} ${cy})">${ICON[k.k]}</g><text x="${r.x+27}" y="${cy+4.5}">${k.s}</text></g>`};
  V.spin=dt=>{if(V.calm||V.diag)return;pe.forEach(o=>{if(o.sp&&o.rt.firstChild){o.a=(o.a+o.sp*dt)%360;o.rt.firstChild.setAttribute("transform",`rotate(${o.a.toFixed(1)})`)}});le.forEach(o=>{if(o.v){o.off=(o.off-o.v*dt)%960;o.f.setAttribute("stroke-dashoffset",o.off.toFixed(1))}})};
 
+ /* fittings that can be joined here */
+ const open=(p,q)=>q[1]!=null&&!portIdle(p,q[0])&&(!V.kinds||V.kinds.has(q[4]==="eo"||q[4]==="ei"?"elec":q[4]));
  V.box=(m=22)=>{const B=V.B;let a=1e9,b=1e9,c=-1e9,d=-1e9;const add=r=>{a=Math.min(a,r.x);b=Math.min(b,r.y);c=Math.max(c,r.x+r.w);d=Math.max(d,r.y+r.h)};B.parts.forEach(p=>{const t=T[p.type];add({x:p.x,y:p.y,w:t.w,h:t.h});const n=nameBox(p);if(n)add(n)});
   V.res.forEach((pts,id)=>{const k=(V.L.find(l=>l.id===id)||{}).k,q=k==="duct"?20:6;pts.forEach(p=>add({x:p.x-q,y:p.y-q,w:2*q,h:2*q}))});if(a>c)return {x:0,y:0,w:800,h:500};return {x:a-m,y:b-m,w:c-a+2*m,h:d-b+2*m}};
  /* the background fills whatever the page shows */
  V.setView=b=>{V.view=b;[bg,dots].forEach(e=>{set(e,"x",b.x-400);set(e,"y",b.y-400);set(e,"width",b.w+800);set(e,"height",b.h+800)});if(V.B)places()};
 
- V.hit=(x,y,tol,ports)=>{const B=V.B;if(ports){let best=null,bd=tol*1.5;B.parts.forEach(p=>portsOf(p).forEach(q=>{if(q[1]==null||portIdle(p,q[0]))return;const d=Math.hypot(p.x+q[1]-x,p.y+q[2]-y);if(d<bd){bd=d;best={k:"port",p,t:q[0]}}}));if(best)return best}
+ V.hit=(x,y,tol,ports)=>{const B=V.B;if(ports){let best=null,bd=tol*1.5;B.parts.forEach(p=>portsOf(p).forEach(q=>{if(!open(p,q))return;const d=Math.hypot(p.x+q[1]-x,p.y+q[2]-y);if(d<bd){bd=d;best={k:"port",p,t:q[0]}}}));if(best)return best}
   let hit=null;for(let i=B.parts.length-1;i>=0;i--){const p=B.parts[i],t=T[p.type];if(p.type!=="room"&&x>=p.x-2&&x<=p.x+t.w+2&&y>=p.y-2&&y<=p.y+t.h+2){hit={k:"part",p};break}}
   if(hit)return hit;let bl=null,ld=tol;V.res.forEach((pts,id)=>{const l=B.links.find(q=>q.id===id);if(!l)return;const n=BK.near(pts,x,y),d=n.d-(l.k==="duct"?18:l.k==="water"?4:2);if(d<ld){ld=d;bl={k:"line",l,at:n}}});if(bl)return bl;
   B.parts.forEach(p=>{const n=nameBox(p);if(n&&!hit&&x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h)hit={k:"part",p}});if(hit)return hit;
