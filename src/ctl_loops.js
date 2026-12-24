@@ -282,12 +282,8 @@ function setSys(id){cur=SYS[id];speed=cur.speed;logs=[];say(cur.name+" running."
 function tick(now){raf=requestAnimationFrame(tick);if($("lpSec").hidden)return;const real=Math.min(0.1,(now-last)/1000||0);last=now;
  if(running){let rem=real*speed;const s=cur;while(rem>1e-6){const dt=Math.min(1,rem);s.S.t+=dt;s.step(dt);rem-=dt;if(Math.floor(s.S.t/(s.win/300))!==Math.floor((s.S.t-dt)/(s.win/300)))sample()}}
  draw()}
-function show(on){const box=$("lpSec");if(!box)return;box.hidden=!on;$("simLoops").setAttribute("aria-pressed",on);
- if(on){document.querySelector(".layout").hidden=true;["pidSec","calSec"].forEach(i=>{const e=$(i);if(e)e.hidden=true});document.querySelectorAll("[data-sim],#simPid,#simCal").forEach(b=>b.setAttribute("aria-pressed",false));
-  let id="hw";try{id=localStorage.getItem("ct-lpsys")||"hw"}catch(e){}setSys(SYS[id]?id:"hw");last=performance.now();if(!raf)raf=requestAnimationFrame(tick)}}
+CTSEC.loops={btn:"simLoops",box:"lpSec",show(){let id="hw";try{id=localStorage.getItem("ct-lpsys")||"hw"}catch(e){}setSys(SYS[id]?id:"hw");last=performance.now();if(!raf)raf=requestAnimationFrame(tick)},hide(){}};
 document.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;
- if(t.closest("#simLoops")){show(true);return}
- if(t.closest("[data-sim]")||t.closest("#simPid")||t.closest("#simCal")){if(!$("lpSec").hidden)show(false);if(t.closest("[data-sim]"))document.querySelector(".layout").hidden=false;return}
  if($("lpSec").hidden)return;const b=t.closest("button");if(!b)return;const s=cur;
  if(b.dataset.lpsys){setSys(b.dataset.lpsys);return}
  if(b.dataset.lpauto){const L=s.loops[+b.dataset.lpauto];L.auto=!L.auto;if(!L.auto)L.hand=Math.round(L.out);say(`${L.tag} in ${L.auto?"Auto":"Hand at "+L.hand+"%"}.`,L.auto?"":"w");renderSide();return}
@@ -302,5 +298,5 @@ document.addEventListener("input",e=>{const i=e.target;if(!i.dataset||$("lpSec")
  else if(i.dataset.lph){const L=s.loops[+i.dataset.lph];L.hand=+i.value;o.textContent=i.value+"%"}});
 document.addEventListener("change",e=>{const i=e.target;if(!i.dataset)return;if(i.id==="lpSpeed"){speed=+i.value;return}
  if(i.dataset.lpf){cur.F[i.dataset.lpf]=i.checked;say(`${i.checked?"Fault on":"Fault cleared"}: ${cur.faults.find(f=>f[0]===i.dataset.lpf)[1]}.`,i.checked?"w":"")}});
-window.__lp={SYS,get cur(){return cur},setSys,show,run:(n,dt=1)=>{for(let k=0;k<n;k++){cur.S.t+=dt;cur.step(dt);if(k%4===0)sample()}draw()},hist};
+window.__lp={SYS,get cur(){return cur},setSys,run:(n,dt=1)=>{for(let k=0;k<n;k++){cur.S.t+=dt;cur.step(dt);if(k%4===0)sample()}draw()},hist};
 })();

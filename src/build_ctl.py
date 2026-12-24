@@ -5,7 +5,7 @@ app=open('app.js').read()
 head=app[:app.index("const SPLIT_LAMPS")]
 glob=app[app.index("let speed=10"):app.index("/* ============ SPLIT AC")]
 fw=app[app.index("const SIMS="):]
-sim='\n'.join(open(f).read() for f in ['heat_art.js','hx_core.js','ctl_sim.js','ctl_art.js','ctl.js','card_kit.js','ctl_cards.js'])+'\n'
+sim='\n'.join(open(f).read() for f in ['heat_art.js','hx_core.js','ctl_sim.js','ctl_art.js','ctl.js','card_kit.js','ctl_cards.js','pid_sim.js','pid_art.js'])+'\n'
 def rep(s,a,b):
     assert a in s,a
     return s.replace(a,b)
@@ -26,16 +26,17 @@ fw=rep(fw,'so you can see what a wrong setting or wrong charge does.','so you ca
 fw=rep(fw,'Each one stacks failures that a single working safety would have caught.','What happens when nobody looks, or when somebody bridges a safety.')
 fw=rep(fw,'try{localStorage.setItem("ct-sim",id)}catch(e){}','try{localStorage.setItem("ct-sim",id)}catch(e){}hxNav();')
 js=head+glob+sim+"\n"+fw
-css=''.join(open(f).read() for f in ['base.css','extra.css','air_sheet.css','hx.css','ctl.css','ctl_pidcal.css','ctl_loops.css'])
+# the other parts of the page live inside the same function, so they can use the drawings and CTSEC (ctl_page.js)
+js=js.rstrip();assert js.endswith('})();');js=js[:-5]+'\n'.join(open(f).read() for f in ['ctl_pid.js','ctl_cal.js','ctl_loops.js'])+'})();\n'
+css=''.join(open(f).read() for f in ['base.css','extra.css','air_sheet.css','hx.css','ctl.css','ctl_pid.css','ctl_pidcal.css','ctl_loops.css'])
 body=open('body_ctl.html').read()
 _lay='\n</div>\n</div>\n\n<div class="modal" id="disc"'
-body=rep(body,_lay,'\n</div>\n'+open('ctl_pidcal.html').read()+open('ctl_loops.html').read()+'</div>\n\n<div class="modal" id="disc"')
-tail=''.join('<script>\n'+open(f).read()+'</script>\n' for f in ['ctl_pid.js','ctl_cal.js','ctl_loops.js'])
+body=rep(body,_lay,'\n</div>\n'+open('ctl_pid.html').read()+open('ctl_pidcal.html').read()+open('ctl_loops.html').read()+'</div>\n\n<div class="modal" id="disc"')
 hd='''<title>Controls Trainer FB-Enable</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 '''
-open('dist/controls-trainer.html','w').write(hd+'<style>\n'+css+'</style>\n'+body+'<script>\n'+js+'</script>\n'+tail)
-open('dist/fullctl.html','w').write('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+hd+'<style>\n'+css+'</style>\n</head>\n<body>\n'+body+'<script>\n'+js+'</script>\n'+tail+'</body>\n</html>\n')
-print(len(body)+len(js)+len(css)+len(tail))
+open('dist/controls-trainer.html','w').write(hd+'<style>\n'+css+'</style>\n'+body+'<script>\n'+js+'</script>\n')
+open('dist/fullctl.html','w').write('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+hd+'<style>\n'+css+'</style>\n</head>\n<body>\n'+body+'<script>\n'+js+'</script>\n</body>\n</html>\n')
+print(len(body)+len(js)+len(css))
