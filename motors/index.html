@@ -254,7 +254,7 @@ details .group{gap:10px}
 .legend span{display:flex;align-items:center;gap:5px}
 .legend i{width:18px;height:6px;border-radius:3px;flex:none}
 .legend i.ar{height:0;border-top:3px dashed;border-radius:0;background:none}
-.air{fill:none;stroke-width:3;stroke-dasharray:7 9;stroke-linecap:round}
+.air{fill:none;stroke-width:3;stroke-dasharray:7 9;stroke-linecap:round;pointer-events:none}
 .rpipe{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .rflow{fill:none;stroke:rgba(255,255,255,.8);stroke-width:2;stroke-dasharray:3 11;stroke-linecap:round}
 .ins{fill:none;stroke:#3a3f44;stroke-linecap:round;stroke-linejoin:round}
@@ -1942,6 +1942,12 @@ function fwLearn(sim,k){const l=((window.LNAV&&LNAV.parts||{})[sim.id]||{})[k];r
 /* a tab whose content belongs to the system: sim.sheet={html() once, draw(sim,el) a few times a second while the tab is open}. The page brings a button with data-tab="sheet" and a panel p-sheet. */
 let fwShT=0;
 function fwSheet(now){const el=$("p-sheet");if(!el||!cur.sheet)return;if(el.dataset.id!==cur.id){el.dataset.id=cur.id;el.innerHTML=cur.sheet.html(cur)}if(el.hidden||now-fwShT<200)return;fwShT=now;cur.sheet.draw(cur,el)}
+/* a press means what was under the finger when it went down. When a wheel turns or a dash runs on before the finger is up,
+   the browser hands the click to what both places have in common, and no part would get it. A part that was drawn again in between is looked up by its name */
+{let d=null;document.addEventListener("pointerdown",e=>{const p=e.target.closest&&e.target.closest(".part");d=p?[p,e.clientX,e.clientY]:null},true);
+ document.addEventListener("click",e=>{const t=e.target;if(!d||!e.isTrusted||!t.closest||t.closest("button,a,input,select,label,summary,.part")||Math.hypot(e.clientX-d[1],e.clientY-d[2])>6)return;
+  let p=d[0];if(!p.isConnected)p=[...document.querySelectorAll("#svg .part")].find(q=>q.dataset.p===p.dataset.p&&q.dataset.go===p.dataset.go);
+  if(p){e.stopImmediatePropagation();p.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}))}},true)}
 
 /*FW-END*/
 function setFault(sim,k,on,quiet){if(sim.F[k]===on)return;sim.F[k]=on;sim.onFault&&sim.onFault(k,on);
@@ -2510,12 +2516,11 @@ const thumb=(k,cls="")=>{const b=boxes[k];return b?`<svg class="${cls}" viewBox=
 function renderParts(){const sim=cur;
   $("p-parts").innerHTML=`<p class="photoNote">Tap a part for what it does, where it sits in the system, how it fails, a photo search, and the sources.</p>
    <div class="parts">${Object.entries(sim.parts).filter(([k])=>!(sim.hide&&sim.hide(k))).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`}
-function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k)+(k==="rv"&&!sim.ownIll&&typeof rvToggle==="function"?rvToggle():"");let h=im?im+`<div class="illNote">Drawing of a typical part. Photo search link below.</div>`:thumb(k,"thumb");
-  if(d.w)h+=`<h4>What it is</h4><p>${d.w}</p>`;if(d.y)h+=`<h4>In the system</h4><p>${d.y}</p>`;if(im)h+=`<h4>Where it is</h4>`+thumb(k,"thumb");
+function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k)+(k==="rv"&&!sim.ownIll&&typeof rvToggle==="function"?rvToggle():"");const ph=PHOTOS[sim.id][k]||[],at=thumb(k,"thumb");let h=im?im+`<div class="illNote">Drawing of a typical part.${ph.length?" Photo search link below.":""}</div>`:at;
+  if(d.w)h+=`<h4>What it is</h4><p>${d.w}</p>`;if(d.y)h+=`<h4>In the system</h4><p>${d.y}</p>`;if(im&&at)h+=`<h4>Where it is</h4>`+at;
   if(d.f)h+=`<h4>When it goes wrong</h4><p>${d.f}</p>`;
   h+=fwLearn(sim,k);
   if(d.faults.length)h+=`<h4>Simulate a failure</h4><div class="checks">${d.faults.map(f=>`<label><input type="checkbox" data-f="${f}"> ${(sim.faults.find(x=>x[0]===f)||[f,f])[1]}</label>`).join("")}</div>`;
-  const ph=(PHOTOS[sim.id][k]||[]);
   if(ph.length)h+=`<h4>See it</h4><ul>${ph.map(([l,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${l}</a></li>`).join("")}</ul>`;
   if(d.src.length)h+=`<h4>Sources</h4><ul>${d.src.map(s=>`<li><a href="${SRC[s][1]}" target="_blank" rel="noopener">${SRC[s][0]}</a></li>`).join("")}</ul>`;
   return h}
@@ -2524,7 +2529,8 @@ function showActRes(a,e){const r=$("actRes");if(!r)return;const lbl=typeof a.l==
 function openPart(k){if(!cur.parts[k])return;openKey=k;$("sheet").classList.remove("mini");$("sheetT").textContent=cur.parts[k].n;$("sheetB").innerHTML=partHTML(k);$("sheet").hidden=false;syncFaults()}
 function closeSheet(){$("sheet").hidden=true;$("sheet").classList.remove("mini");openKey=null}
 function renderLog(){$("log").innerHTML=cur.logs.map(([t,m,c])=>`<div><time>${t}</time><span class="${c}">${m}</span></div>`).join("")}
-function renderAll(){renderControls();renderFailures();renderParts();renderLog();lastAlerts=null}
+/* a service call has switch buttons of its own system in its ticket: they have to go before the next system draws and syncs its own */
+function renderAll(){const f=$("p-failures");if(f.__of!==cur.id){f.__of=cur.id;f.innerHTML=""}renderControls();renderFailures();renderParts();renderLog();lastAlerts=null}
 /* A gradient can't paint a perfectly straight horizontal or vertical stroke (its box has no width or height), so those strokes vanished. Swap in a solid metal color. */
 const FLATCOL={zSteel:"#a3abb1",zSteelH:"#a3abb1",zCuH:"#c47a45",zCuV:"#c47a45",zBrass:"#c9a227"};
 function flatStrokes(root){root.querySelectorAll('[stroke^="url(#z"]').forEach(el=>{const g=el.getAttribute("stroke").slice(5,-1),c=FLATCOL[g];if(!c)return;let xs=[],ys=[];
@@ -2535,7 +2541,7 @@ function flatStrokes(root){root.querySelectorAll('[stroke^="url(#z"]').forEach(e
  else return;if(!xs.length)return;const flat=a=>Math.max(...a)-Math.min(...a)<0.01;if(flat(xs)||flat(ys))el.setAttribute("stroke",c)})}
 function switchSim(id){cur=SIMS[id];$("svg").innerHTML=`<g id="draw-${id}">${cur.svg}</g>`;rzTubes($("svg"));flatStrokes($("svg"));if(typeof placeMan==="function"){const m=MANP[cur.p]||[0,0];placeMan(cur.p,m[0],m[1])}
   document.querySelectorAll("[data-sim]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sim===id));
-  computeBoxes();fwSetup();fwParts();renderLamps();renderAll();closeSheet();fwCmpSync();if(cur.at){/* on a phone the drawing is wider than the screen: start at the part that matters (0 left, 1 right) */const sc=$("svg").parentElement;sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)*cur.at}
+  computeBoxes();fwSetup();fwParts();renderLamps();renderAll();closeSheet();fwCmpSync();if(cur.at!=null){/* on a phone the drawing is wider than the screen: start at the part that matters (0 left, 1 right) */const sc=$("svg").parentElement;sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)*cur.at}
   const d=cur.S.dead;$("boom").hidden=!d;if(d){const r=cur.boom(d);$("boomT").textContent=r.t;$("boomB").innerHTML=r.b;if(r.wreck)at(cur.p+"burn","opacity",1)}
   try{localStorage.setItem("vt-sim",id)}catch(e){}
   cur.draw(0)}
