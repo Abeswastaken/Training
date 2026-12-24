@@ -100,9 +100,12 @@ function mkView(svg){
  /* the background fills whatever the page shows */
  V.setView=b=>{V.view=b;[bg,dots].forEach(e=>{set(e,"x",b.x-400);set(e,"y",b.y-400);set(e,"width",b.w+800);set(e,"height",b.h+800)});if(V.B)places()};
 
- V.hit=(x,y,tol,ports)=>{const B=V.B;if(ports){let best=null,bd=tol*1.5;B.parts.forEach(p=>portsOf(p).forEach(q=>{if(!open(p,q))return;const d=Math.hypot(p.x+q[1]-x,p.y+q[2]-y);if(d<bd){bd=d;best={k:"port",p,t:q[0]}}}));if(best)return best}
+ V.hit=(x,y,tol,ports)=>{const B=V.B;if(ports){/* on the body of a part only a press right on its fitting starts a line */
+  const on=B.parts.some(p=>p.type!=="room"&&x>=p.x&&x<=p.x+T[p.type].w&&y>=p.y&&y<=p.y+T[p.type].h);let best=null,bd=tol*(on?.9:1.5);B.parts.forEach(p=>portsOf(p).forEach(q=>{if(!open(p,q))return;const d=Math.hypot(p.x+q[1]-x,p.y+q[2]-y);if(d<bd){bd=d;best={k:"port",p,t:q[0]}}}));if(best)return best}
   let hit=null;for(let i=B.parts.length-1;i>=0;i--){const p=B.parts[i],t=T[p.type];if(p.type!=="room"&&x>=p.x-2&&x<=p.x+t.w+2&&y>=p.y-2&&y<=p.y+t.h+2){hit={k:"part",p};break}}
   if(hit)return hit;let bl=null,ld=tol;V.res.forEach((pts,id)=>{const l=B.links.find(q=>q.id===id);if(!l)return;const n=BK.near(pts,x,y),d=n.d-(l.k==="duct"?18:l.k==="water"?4:2);if(d<ld){ld=d;bl={k:"line",l,at:n}}});if(bl)return bl;
+  /* a near miss counts as well */
+  let nd=tol;B.parts.forEach(p=>{if(p.type==="room")return;const t=T[p.type],d=Math.hypot(Math.max(p.x-x,0,x-p.x-t.w),Math.max(p.y-y,0,y-p.y-t.h));if(d<nd){nd=d;hit={k:"part",p}}});if(hit)return hit;
   B.parts.forEach(p=>{const n=nameBox(p);if(n&&!hit&&x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h)hit={k:"part",p}});if(hit)return hit;
   const r=B.parts.find(p=>p.type==="room"&&x>=p.x&&x<=p.x+T.room.w&&y>=p.y&&y<=p.y+T.room.h);return r?{k:"part",p:r}:null};
  V.partEl=id=>(pe.get(id)||{}).g;

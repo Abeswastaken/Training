@@ -23,7 +23,9 @@ const ownBox=()=>{let x=1100,y=720;S.own.B.parts.forEach(p=>{const t=T[p.type];x
 /* shows the board: all of it on a wide screen, a readable piece of it on a phone (spot: a box in board units) */
 function frame(spot){const b=S.mode==="own"?ownBox():V.box(18);wrap.style.height="";Z.setBox(b);const f=Z.fitScale(),H=boardH();
  if(f>=.6||wide()){wrap.style.height=Math.round(Math.min(H,b.h*f))+"px";Z.toFit()}
- else{const s=spot?Math.min(1.05,Math.max(.62,wrap.clientWidth/spot[2])):.7;wrap.style.height=Math.round(Math.min(H,b.h*s,spot?Math.max(330,spot[3]*s):1e9))+"px";
+ else{const s=spot?Math.min(1.05,Math.max(.62,wrap.clientWidth/spot[2])):.7,all=b.h*s;
+  /* a board that is only a little too high shows whole, so a finger on it scrolls the page */
+  wrap.style.height=Math.round(all<H*1.2?all:Math.min(H,spot?Math.max(330,spot[3]*s):1e9))+"px";
   if(spot)Z.show({x:spot[0],y:spot[1],w:spot[2],h:spot[3]},s);else{Z.zoom(s);wrap.scrollLeft=wrap.scrollTop=0}}
  V.setView(b)}
 /* the board over the whole window, and back */
@@ -305,7 +307,7 @@ function press(h,u){const B=BD();
  if(h.k==="port")setFrom(h.p,h.t);else if(h.k==="line")openCard({l:h.l});else openCard({p:h.p})}
 let dn=null;const tol=e=>(e.pointerType==="touch"?17:9)/Z.s;
 function clearDrag(){if(!dn)return;if(dn.drag==="line"){V.ghost=null;if(!dn.was)V.from=null}V.paint()}
-svg.addEventListener("pointerdown",e=>{if(e.button||dn||S.calls.busy)return;const u=Z.at(e.clientX,e.clientY),h=V.hit(u.x,u.y,tol(e),joins());dn={id:e.pointerId,x:e.clientX,y:e.clientY,u,h,t:e.pointerType,was:!!V.from,can:h&&h.k==="port"?"line":h&&h.k==="part"&&S.mode==="own"?"part":e.pointerType==="touch"?null:"pan"}});
+svg.addEventListener("pointerdown",e=>{if(e.button||dn||S.calls.busy)return;const u=Z.at(e.clientX,e.clientY),h=V.hit(u.x,u.y,tol(e),joins());dn={id:e.pointerId,x:e.clientX,y:e.clientY,u,h,t:e.pointerType,was:!!V.from,can:h&&h.k==="port"?"line":h&&h.k==="part"&&S.mode==="own"&&!(e.pointerType==="touch"&&h.p.type==="room"&&V.sel!==h.p.id)?"part":e.pointerType==="touch"?null:"pan"}});
 svg.addEventListener("pointermove",e=>{if(!dn||e.pointerId!==dn.id){if(!dn&&V.from&&e.pointerType!=="touch"){const u=Z.at(e.clientX,e.clientY);V.ghost=u;V.paint()}return}
  const u=Z.at(e.clientX,e.clientY);if(!dn.drag){if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)<6||!dn.can)return;dn.drag=dn.can;try{svg.setPointerCapture(e.pointerId)}catch(_){}
   if(dn.drag==="line"){setFrom(dn.h.p,dn.h.t,true);if(!V.from){dn.can=dn.drag=null;return}BK.hush()}
@@ -322,7 +324,7 @@ svg.addEventListener("pointerup",e=>{if(!dn||e.pointerId!==dn.id)return;const d=
  if(!d.drag){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<9)press(d.h,d.u);return}
  if(d.drag==="line"){const h=V.hit(u.x,u.y,tol(e)*1.5,true),f=V.from;V.ghost=null;if(h&&h.k==="port"&&!(h.p===f.p&&h.t===f.t))tryJoin(h.p,h.t);else if(h&&h.k==="part"&&h.p!==f.p&&h.p.type!=="room"){const t=onlyFit(h.p);if(t)tryJoin(h.p,t);else{V.from=null;V.paint();say("Drop it on one of the fittings.","")}}else{V.from=null;V.paint()}}
  else if(d.drag==="part"){if(d.raf)cancelAnimationFrame(d.raf);if(d.mx!=null){dn=d;movePart();dn=null}snapDucts(d.h.p);V.sync(false);V.sel=null;V.paint(true);ownFit();ownSave()}});
-svg.addEventListener("pointercancel",e=>{if(dn&&e.pointerId===dn.id){const d=dn;clearDrag();dn=null;wrap.classList.remove("pan");if(d.drag==="part"){V.sync(false);ownSave()}}});
+svg.addEventListener("pointercancel",e=>{if(dn&&e.pointerId===dn.id){const d=dn;clearDrag();dn=null;wrap.classList.remove("pan");if(d.drag==="part"){d.set.forEach((p,i)=>{[p.x,p.y]=d.at[i]});S.own.undo.pop();BD().changed();V.sync(false);V.paint(true);bar()}}});
 /* a finger on a fitting, or on a part of my board, moves that and not the page */
 svg.addEventListener("touchstart",e=>{if(e.touches.length!==1)return;const t=e.touches[0],u=Z.at(t.clientX,t.clientY),h=V.hit(u.x,u.y,17/Z.s,joins());if(h&&(h.k==="port"||h.k==="part"&&S.mode==="own"&&(h.p.type!=="room"||V.sel===h.p.id)))e.preventDefault()},{passive:false});
 svg.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const g=e.target.closest(".part");if(!g)return;e.preventDefault();const p=BD().byId(g.dataset.p);if(!p)return;if(V.from)return press({k:"part",p});if(calling()){openCard({p});lookAt(p)}else openCard({p});$("sheetX").focus()});
