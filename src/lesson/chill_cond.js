@@ -22,7 +22,7 @@ const airM=st=>{const p=AIR*st.a/100,m=CR.shell("c",{pa:p});m.p=p;m.F.noncond=p>
    pts:on?[[P0,m.S.Tc,"--chr","refrigerant","start",18],[P1,m.S.Tcs,"--bad","with air","end",-9]]:[[P1,m.S.Tcs,"--chr","refrigerant","start",18]],
    add:(X,Y)=>on&&m.p>3?`<path d="M${X(P0).toFixed(1)} ${Y(87.4)}H${X(P1).toFixed(1)}" stroke="var(--bad)" stroke-width="5"/>`+gt((X(P0)+X(P1))/2,Y(87.4)-7,n?`${f0(m.p)} psi`:`air: ${f0(m.p)} psi`,{a:"middle",w:600,c:"--bad-t"}):""})}}});
 /* ---------- 5: the air test ---------- */
-const PRE=240,tapes=[{condFoul:1},{noncond:1}].map(F=>{let t=null;return ()=>t||(t=CR.tape(HR.m("chill",{V:{load:90,wb:76,tset:83},F,run:1500}),[[PRE,m=>{m.S.call=0}]],PRE+2410,20))}),
+const PRE=240,tapes=[{condFoul:1},{noncond:1}].map(F=>{let t=null;return ()=>t||(t=HR.tape(HR.m("chill",{V:{load:90,wb:76,tset:83},F,run:1500}),[[PRE,m=>{m.S.call=0}]],PRE+2410,20))}),
  testM=st=>{const m=tapes[+st.w]().at(PRE+60*st.t);m.min=+st.t;m.w=+st.w;m.S.labels=false;return m},
  testS=HR.scene({rig:"chill",bare:true,view:"c",cam:[352,0,452,276],camW:[120,0,680,276],chips:m=>[["Chiller",m.S.on?"runs":"stopped"],["Panel: refrig.",f1(m.S.Tcs)+D,m.S.Tcs-m.S.Tlc>5],["Tower water",f1(m.S.Tlc)+D],["Difference",f1(m.S.Tcs-m.S.Tlc)+D,m.S.Tcs-m.S.Tlc>5]],
   gr:{t:"After the stop",f:(m,B,n)=>{const t=tapes[m.w](),P=k=>t.snap.map(([S],i)=>[(i*20-PRE)/60,S[k]]).filter(q=>q[0]<=m.min+.01),e=m.S,far=e.Tcs-e.Tlc>4;return CR.plot({...B,w:B.w-(n?74:120)},{X:[-4,40],Y:[60,110],xt:44,yt:10,yf:v=>v+"\u00b0",xf:()=>"",

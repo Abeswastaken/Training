@@ -13,7 +13,7 @@ const HR={R:{},w:new WeakMap(),live:{},SPD:[["Pause",0],["Real time",1],["10x",1
  /* sliders as the rig has them. o: {key: [label, min, max, step]} where a lesson wants its own */
  sl:(rig,keys,o={})=>keys.map(k=>{const s=HR.R[rig].SIM.sliders.find(x=>x.k===k),[l=s.l,a=s.min,b=s.max,st=s.step]=o[k]||[];return [k,l,a,b,st,v=>(st<1?(+v).toFixed(1):v)+s.u]})};
 /* SIM with the functions that draw it, and the box of its graph */
-/* more: H, GH heights of its picture and of its graph on wide screens; views: it has several drawings, and its own look() */
+/* more: H, GH heights of its picture and of its graph on wide screens; views: it has several drawings and its own look(): the object that holds them (CHA, CTA). nar: {view: {t, f(m, box, narrow)}} the graphs of a one-column screen, if its own are only made for wide ones */
 HR.add=(SIM,svg,look,B,more)=>{HR.R[SIM.id]={SIM,svg,look,B,goes:new Set(),...more};HL.DEF[SIM.id]={...SIM.vsw,...Object.fromEntries(SIM.sliders.map(s=>[s.k,s.v]))};
  HL.M[SIM.id]={look:()=>({}),step(S,F,V,dt){const s=HR.w.get(S);if(S.dead)return;s.F=F;s.V=V;s.step(dt)},
   init(V){const s=Object.create(SIM);s.faults=SIM.faults;s.F={};s.V=V;s.S=null;s.S=s.init();HR.w.set(s.S,s);return s.S}}};
@@ -27,17 +27,17 @@ if(typeof XHRV!=="undefined")HR.add(XHRV,HXA.hrvSvg,HXA.hrvLook,HXA.hrvB);
 if(typeof XAHR!=="undefined")HR.add(XAHR,HXA.ahrSvg,HXA.ahrLook,HXA.ahrB);
 /* ---------- the rig as a scene ----------
  cam: the part of the 800 x 372 picture a one-column screen shows, [x,y,w,h]; camW: the same for wide ones. graph:false leaves the temperatures out, graphN:false only on one-column screens. bare:true: without the tools and their dots, for a picture that is only looked at. All of them can also come with the drawing settings (at).
- over(p, m, narrow): something extra on the picture, in its own coordinates. mv(m, narrow): what moves in it, for HA.set. gr: {t: title, f(m, box, narrow), up} a graph of the lesson's own in place of the rig's; up makes it that much higher on wide screens. chips(m, narrow): a strip of displays under the picture, as for HR.chips */
+ over(p, m, narrow): something extra on the picture, in its own coordinates. mv(m, narrow): what moves in it, for HA.set. gr: {t: title, f(m, box, narrow), up} a graph of the lesson's own in place of the rig's; up makes it that much higher on wide screens. chips(m, narrow): a strip of displays under the picture, as for HR.chips. chipsN: the same, only on one-column screens */
 HR.PH=372;HR.GB={x:74,y:34,w:304,h:112,ax:42};
 HR.on=(p,m,n)=>{const s=HR.of(m),old=HR.live[p];s.p=p;s.nar=n;if(old&&old!==s&&old.id===s.id){if(old.S._a&&!s.S._a)s.S._a=old.S._a;if(old.S.px!=null&&!s.S.pxd){s.S.px=old.S.px;s.S.pxd=1}}HR.live[p]=s;return s};
 HR.scene=(o={})=>{const g=(k,q)=>q&&q[k]!==undefined?q[k]:o[k],W=n=>n?452:800,RG=HR.R[o.rig]||{},cam=(n,q)=>g(n?"cam":"camW",q)||[0,0,800,RG.H||HR.PH],H=(n,q)=>{const c=cam(n,q);return Math.round(W(n)*c[3]/c[2])},gr=(n,q)=>g("graph",q)!==false&&!(n&&g("graphN",q)===false);
- const ch=q=>g("chips",q)?54:0,up=q=>(g("gr",q)||{}).up||0;return {vb:(n,q)=>`0 0 ${W(n)} ${H(n,q)+ch(q)+(gr(n,q)?n?200:(RG.GH||188)+up(q):0)}`,
-  draw(p,m,L,n,q){const s=HR.on(p,m,n),R=HR.R[m.kind],c=cam(n,q),y=H(n,q);if(R.views){s.view=g("view",q)||"p";s.show=v=>{m.vw=v}}const B0=R.views?CHA[s.art+"B"]:R.B,B=up(q)?{...B0,h:B0.h+up(q)}:B0,G=g("gr",q),ov=g("over",q);let [a,t]=HR.pic(p,s,R,g("bare",q));if(G){t={t:G.t,still:1};s.graph=()=>G.f(m,n?{x:44,y:34,w:390,h:132}:{x:64,y:B.y,w:700,h:B.h},n);s.own=1}else if(s.own){delete s.graph;s.own=0}if(ov)a+=ov(p,m,n);
-   return `<g data-rig="${p}"><svg x="0" y="0" width="${W(n)}" height="${y}" viewBox="${c.join(" ")}">${c[2]<800?HL.crop(a,c):a}</svg>${ch(q)?`<g id="${p}chp" transform="translate(0 ${y})"></g>`:""}${gr(n,q)?`<g transform="translate(0 ${y+ch(q)})">${n?HR.gframe(p,t.t,t.still):`<g transform="translate(0 ${38-B.y})">${HXG.frame(HA.pen(p,{}),B,t)}</g>`}</g>`:""}<g id="${p}boom" pointer-events="none"></g></g>`},
-  set(p,m,n,q){HR.on(p,m,n).draw(0);if(ch(q))HL.fill(p+"chp",HR.chips(g("chips",q)(m,n),0,W(n)));if(g("mv",q))HA.set(p,g("mv",q)(m,n));const W0=W(n),H0=H(n,q),b=m.burst;HL.fill(p+"boom",b?`<rect width="${W0}" height="${H0}" fill="#b3261a" opacity=".22"/><rect x="${W0/2-150}" y="${H0/2-26}" width="300" height="52" rx="8" fill="#b3261a" stroke="#fff" stroke-width="2.500"/>${HL.txt(W0/2,H0/2+7,b.t,{a:"middle",s:19,c:"#fff",h:0})}`:"");document.querySelectorAll(`[data-rig="${p}"] [data-go]`).forEach(e=>{if(e.dataset.p!==e.dataset.go)e.dataset.p=e.dataset.go})},
+ const cf=(n,q)=>g("chips",q)||n&&g("chipsN",q),ch=(n,q)=>cf(n,q)?54:0,up=q=>(g("gr",q)||{}).up||0;return {vb:(n,q)=>`0 0 ${W(n)} ${H(n,q)+ch(n,q)+(gr(n,q)?n?200:(RG.GH||188)+up(q):0)}`,
+  draw(p,m,L,n,q){const s=HR.on(p,m,n),R=HR.R[m.kind],c=cam(n,q),y=H(n,q);if(R.views){s.view=g("view",q)||"p";s.show=v=>{m.vw=v}}const B0=R.views?R.views[s.art+"B"]:R.B,B=up(q)?{...B0,h:B0.h+up(q)}:B0,G=g("gr",q)||n&&R.nar&&R.nar[s.view],ov=g("over",q);let [a,t]=HR.pic(p,s,R,g("bare",q));if(G){t={t:G.t,still:1};s.graph=()=>G.f(m,n?{x:44,y:34,w:390,h:132}:{x:64,y:B.y,w:700,h:B.h},n);s.own=1}else if(s.own){delete s.graph;s.own=0}if(ov)a+=ov(p,m,n);
+   return `<g data-rig="${p}"><svg x="0" y="0" width="${W(n)}" height="${y}" viewBox="${c.join(" ")}">${c[2]<800?HL.crop(a,c):a}</svg>${ch(n,q)?`<g id="${p}chp" transform="translate(0 ${y})"></g>`:""}${gr(n,q)?`<g transform="translate(0 ${y+ch(n,q)})">${n?HR.gframe(p,t.t,t.still):`<g transform="translate(0 ${38-B.y})">${HXG.frame(HA.pen(p,{}),B,t)}</g>`}</g>`:""}<g id="${p}boom" pointer-events="none"></g></g>`},
+  set(p,m,n,q){HR.on(p,m,n).draw(0);if(ch(n,q))HL.fill(p+"chp",HR.chips(cf(n,q)(m,n),0,W(n)));if(g("mv",q))HA.set(p,g("mv",q)(m,n));const W0=W(n),H0=H(n,q),b=m.burst;HL.fill(p+"boom",b?`<rect width="${W0}" height="${H0}" fill="#b3261a" opacity=".22"/><rect x="${W0/2-150}" y="${H0/2-26}" width="300" height="52" rx="8" fill="#b3261a" stroke="#fff" stroke-width="2.500"/>${HL.txt(W0/2,H0/2+7,b.t,{a:"middle",s:19,c:"#fff",h:0})}`:"");document.querySelectorAll(`[data-rig="${p}"] [data-go]`).forEach(e=>{if(e.dataset.p!==e.dataset.go)e.dataset.p=e.dataset.go})},
   frame(p,m,n,q,dt){HR.on(p,m,n).draw(HL.calm?0:dt);if(g("mv",q))HA.set(p,g("mv",q)(m,n))}}};
 /* the rig's picture without its graph, and what the graph's frame says. bare: without the tools, their dots and buttons */
-HR.pic=(p,s,R,bare)=>{const f=HXG.frame,keep=[[HXA,"board"],[HXA,"port"]].concat(R.views?[[CHA,"port"],[CHA,"btn"]]:[]).map(([o,k])=>[o,k,o[k]]);let t={};HXG.frame=(k,B,x)=>{t=x||{};return ""};if(bare)keep.forEach(([o,k])=>{o[k]=()=>""});
+HR.pic=(p,s,R,bare)=>{const f=HXG.frame,keep=[[HXA,"board"],[HXA,"port"]].concat(R.views?[[R.views,"port"],[R.views,"btn"]]:[]).map(([o,k])=>[o,k,o[k]]);let t={};HXG.frame=(k,B,x)=>{t=x||{};return ""};if(bare)keep.forEach(([o,k])=>{o[k]=()=>""});
  try{return [HR.keys(R.views?R.svg(p,s.look(),s.view):R.svg(p,R.look(s.S,s.F,s.V,{seen:s.seen(),sim:s})),R),t]}finally{HXG.frame=f;keep.forEach(([o,k,v])=>{o[k]=v})}};
 /* a part that does something when it is pressed goes by what it does */
 HR.keys=(a,R)=>a.replace(/data-p="\w+" data-go="([^"]+)"/g,(x,k)=>{R.goes.add(k);return `data-p="${k}"`});
@@ -59,7 +59,8 @@ HR.cam=(o,m)=>{const [,,cam,view,more]=HR.eye(o,m);return {...(cam?{cam}:{}),...
 /* See it on a rig. o as for HL.panel, and: rig, start(settings) gives the machine, sliders named after settings of the rig, faults [[key, label]], cams [[key, button, camera], ...] for one-column screens, look(key, m) => the camera that shows what a button just did, mute [presses whose report isn't worth a line] */
 HR.see=o=>HL.panel(HR.cfg(o));
 HR.cfg=o=>{
- return {kind:o.rig,p:"hs_",speeds:HR.SPD,tap:(k,m)=>{HR.tap(k,m);if((o.mute||[]).includes(k))m.said=""},scene:HR.scene(o),...o,at:m=>({...HR.cam(o,m),...(o.at?o.at(m):{})}),key:m=>(m.vw||"")+"|"+(o.key?o.key(m):""),
+ /* a dial that is turned on the drawing takes its slider along */
+ return {kind:o.rig,p:"hs_",speeds:HR.SPD,tap:(k,m)=>{HR.tap(k,m);(o.sliders||[]).forEach(([k])=>{if(k in m.V)m[k]=m.V[k]});if((o.mute||[]).includes(k))m.said=""},scene:HR.scene(o),...o,at:m=>({...HR.cam(o,m),...(o.at?o.at(m):{})}),key:m=>(m.vw||"")+"|"+(o.key?o.key(m):""),
   init:st=>{const m=o.start?o.start(st):HR.m(o.rig,{...o.m,...st,V:{...(o.m||{}).V,...st.V},s:{...(o.m||{}).s,...st.s}});(o.sliders||[]).forEach(([k])=>{if(m[k]==null)m[k]=m.V[k]});HR.of(m).burst=r=>{m.burst=r};if(o.ready)o.ready(m,st);return m},
   set:(k,m)=>{m.V[k]=+m[k];if(o.set)o.set(k,m)},reads:o.reads||(m=>HR.of(m).reads(m.S)),
   note:m=>HR.dead(m)||(m.pick?HR.part(m):m.said?`${m.said} ${o.note(m)}`:o.note(m)),
@@ -74,6 +75,11 @@ HR.as=(s,fn)=>{const was=cur;cur=s;try{return fn()}finally{cur=was}};
 /* the buttons for work on the exchanger itself: the rig's valve switches, and its jobs that can be done right now. HR.job(key, machine) does one. extra: more buttons for the first group. plain: don't mark the valves that aren't in their normal place (for a job where that would give the answer away) */
 HR.jobs=(m,{valves="Valves",work="The job",extra=[],plain}={})=>HR.as(HR.of(m),()=>{const s=cur,S=m.S;return [[valves,s.switches.map((w,i)=>[w,i]).filter(([w])=>w.g==="Valves"&&w.act).map(([w,i])=>["sw_"+i,w.l(S),{on:!plain&&!!w.on(S)}]).concat(extra)],[work,s.actions.filter(a=>a.show(S)).map(a=>["jb_"+a.id,a.l])]].filter(g=>g[1].length)});
 HR.job=(k,m)=>{const s=HR.of(m),a=k.startsWith("rs_")?{act:()=>s.resets(m.S)[+k.slice(3)][1]()}:k.startsWith("sw_")?s.switches[+k.slice(3)]:k.startsWith("jb_")?s.actions.find(a=>a.id===k.slice(3)):null;if(!a||m.S.dead)return false;const said=[];s.heard=t=>said.push(t);HR.as(s,()=>a.act(s));s.heard=null;m.said=said.join(" ");return true};
+/* a recorded run of a rig. m: a machine that is already set up, ev: [[second, (m) => change], ...]. at(t) gives the machine as it was then */
+HR.tape=(m,ev,secs,every=1)=>{const snap=[],SIM=HR.R[m.kind].SIM;ev=ev.slice();for(let t=0;t<=secs;t+=every){while(ev.length&&t>=ev[0][0])ev.shift()[1](m);snap.push([structuredClone(m.S),{...m.V},{...m.F}]);HL.step(m,every)}const got=[];
+ return {secs,snap,at(t){const i=Math.max(0,Math.min(snap.length-1,Math.round(t/every)));if(!got[i]){const [S,V,F]=snap[i],s=Object.assign(Object.create(SIM),{faults:SIM.faults,F,V,S});HR.w.set(S,s);got[i]={kind:m.kind,S,V,F,t:i*every,log:[],trk:{}}}return got[i]},
+  /* the times a signal was on: [[from, to or null], ...] */
+  on(f){const l=[];snap.forEach(([S,V,F],i)=>{const v=!!f(S,V,F),e=l[l.length-1],o=e&&e[1]===null;if(v&&!o)l.push([i*every,null]);else if(!v&&o)e[1]=i*every});return l}}};
 /* what it says when somebody has wrecked the rig. HR.see and HR.task show it */
 HR.dead=m=>m.burst?`<b class="hrBad">${m.burst.t}.</b> ${m.burst.b.replace(/<\/p>\s*<p>/g," ").replace(/<\/?p>/g,"")} Press Start over.`:"";
 /* the trainer's test sheet for this rig, with what has been read so far */
