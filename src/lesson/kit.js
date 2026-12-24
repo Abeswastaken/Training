@@ -60,7 +60,7 @@ K.chart=o=>{const x0=o.x??60,y0=o.y??30,w=o.w??600,h=o.h??260;const X=v=>x0+(v-o
 /* buttons and small headings are set in capitals, which would turn µA, mA and kΩ into other units: those keep their own letters */
 /* a real minus sign in front of a number */
 K.neg=t=>String(t).replace(/^-(?=\d)/,"\u2212");
-K.unit=t=>String(t).replace(/µ(?:S\/cm|[A-Z])?|\bm[AV]\b|\bk(?:[WΩ]|Pa)\b|\bPa\b|\bHz\b/g,u=>`<span style="text-transform:none">${u}</span>`);
+K.unit=t=>String(t).replace(/µ(?:S\/cm|[A-Z])?|\bm[AV]\b|\bk(?:[WΩ]|Pa)\b|\bPa\b|\bHz\b/g,u=>`<span style="text-transform:none">${u}</span>`).replace(/(\d )in\./g,'$1<span style="text-transform:none">in.</span>');
 K.reads=list=>list.map(([a,b,bad])=>`<div><span>${K.unit(a)}</span><b${bad?' class="bad"':''}>${K.neg(b)}</b></div>`).join("");
 /* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label,S=>shown?]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick], drag(point,S,key): moves whatever was drawn with K.handle(x,y,key), tap(key,S): a press on a part drawn with data-p="key"}
  A slider with up to 6 positions whose format gives names instead of the number is shown as buttons; up to 12 names, as a list. play adds a Run button that moves that slider by itself. */
