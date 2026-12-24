@@ -3241,7 +3241,7 @@ function flatStrokes(root){root.querySelectorAll('[stroke^="url(#z"]').forEach(e
  else return;if(!xs.length)return;const flat=a=>Math.max(...a)-Math.min(...a)<0.01;if(flat(xs)||flat(ys))el.setAttribute("stroke",c)})}
 function switchSim(id){cur=SIMS[id];$("svg").innerHTML=`<g id="draw-${id}">${cur.svg}</g>`;rzTubes($("svg"));flatStrokes($("svg"));if(typeof placeMan==="function"){const m=MANP[cur.p]||[0,0];placeMan(cur.p,m[0],m[1])}
   document.querySelectorAll("[data-sim]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sim===id));
-  computeBoxes();fwSetup();fwParts();renderLamps();renderAll();closeSheet();fwCmpSync();if(cur.at){/* on a phone the drawing is wider than the screen: start at the part that matters (0 left, 1 right) */const sc=$("svg").parentElement;sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)*cur.at}
+  computeBoxes();fwSetup();fwParts();renderLamps();renderAll();closeSheet();fwCmpSync();if(cur.at!=null){/* on a phone the drawing is wider than the screen: start at the part that matters (0 left, 1 right) */const sc=$("svg").parentElement;sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)*cur.at}
   const d=cur.S.dead;$("boom").hidden=!d;if(d){const r=cur.boom(d);$("boomT").textContent=r.t;$("boomB").innerHTML=r.b;if(r.wreck)at(cur.p+"burn","opacity",1)}
   try{localStorage.setItem("rt-sim",id)}catch(e){}
   cur.draw(0)}

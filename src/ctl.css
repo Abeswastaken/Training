@@ -1,3 +1,4 @@
-/* Controls: the buttons for the views stand under the row with the parts of the page */
+/* Controls */
 .hxNav[hidden]{display:none}
-#sheet .shPic{min-height:0}
+/* phone: the parts of the page in one row that can be pushed sideways, so the drawing starts higher up */
+@media (max-width:640px){header .seg{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;width:calc(100% + 24px);margin-inline:-12px;padding:0 12px 3px}header .seg::-webkit-scrollbar{display:none}header .seg button{flex:none;font-size:15px;padding-inline:11px}}

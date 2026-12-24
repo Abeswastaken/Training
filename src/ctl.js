@@ -52,7 +52,7 @@ const ctShow=(sim,v)=>{if(!CTV[sim.id][v]||v===sim.view&&cur===sim)return;sim.vi
 
 /* ================================================================ pneumatic ================================================================ */
 const PNEU={id:"pneu",p:"pn_",name:"Pneumatic controls",view:"p",txvOnly:[],hidden:["relief","rel2"],svcS:{},vsw:{pipes:"2",bp:0},sheet:HXS,sheetName:"Test sheet",ownIll:1,
- get art(){return CTV.pneu[this.view][1]},get svg(){return CTA[this.art](this.p,this.look())},get parts(){return CTPARTS.pneu},allParts:null,get boardAt(){return CTA[this.art+"Bd"]},get at(){return {p:.1,a:0,t:.1,v:0}[this.view]},
+ get art(){return CTV.pneu[this.view][1]},get svg(){return CTA[this.art](this.p,this.look())},get parts(){return CTPARTS.pneu},allParts:null,get boardAt(){return CTA[this.art+"Bd"]},at:0,
  get legend(){const AIR=[CTA.pgrad,"Control air, 0 to 20 psi"],W=[CTA.grad,"Water, 45 to 180\u00b0F"],G=["#ffd34d","Gauge"],T=["#ff6a4d","Thermometer"];return {p:[AIR,W,G,T],a:[["linear-gradient(90deg,#b9cdd2,#00566e)","Air in the tank, 0 to 110 psi"],AIR,["#62b1ee","Water in the tank"]],t:[AIR,G,T],v:[AIR,W,G,T]}[this.view]},
  get tip(){return {p:"Tap a part to read about it, a colored dot to put a tool there, a blue button to look inside.",a:"Tap a gauge to write it down, any part to read about it.",t:"Tap the dial's buttons, put a finger on the strip, or put the gauge on a yellow dot.",v:"Put the squeeze bulb on an actuator and squeeze. Tap the scale on the stem to write it down."}[this.view]},
  lamps:[["run","Compressor runs","g"],["heat","Hot water in the coil","a"],["cool","Chilled water in the coil","g"],["low","Main air under 15 psi","r"],["rel","A relief valve blows","r"],["wet","Water in the air lines","a"]],
@@ -162,7 +162,7 @@ const CTVM=Object.fromEntries(Object.entries(CTA.VN).map(([k,n])=>[k,"on "+n])),
 /* ohms of a sensor back into degrees, with the table */
 const ctDeg=r=>r===Infinity?null:CT.deg(r);
 const DDC={id:"ddc",p:"dd_",name:"Digital controls (DDC)",view:"p",txvOnly:[],hidden:["fJump"],svcS:{},vsw:{},sheet:HXS,sheetName:"Point check",ownIll:1,
- get art(){return CTV.ddc[this.view][1]},get svg(){return CTA[this.art](this.p,this.look())},get parts(){return CTPARTS.ddc},allParts:null,get boardAt(){return CTA[this.art+"Bd"]||[0,0]},get at(){return {p:.1,c:.55,e:0,b:.6}[this.view]},
+ get art(){return CTV.ddc[this.view][1]},get svg(){return CTA[this.art](this.p,this.look())},get parts(){return CTPARTS.ddc},allParts:null,get boardAt(){return CTA[this.art+"Bd"]||[0,0]},get at(){return {p:0,c:.85,e:0,b:1}[this.view]},
  get legend(){const W=[CTA.grad,"Water, 45 to 180\u00b0F"],P=[["AI","sensor in"],["DI","contact in"],["AO","signal out"],["DO","switch out"]].map(([k,t])=>[CTA.pc[k],`${k}: ${t}`]),T=["#ff6a4d","Thermometer"],M=["#ff6f8e","Multimeter"];return {p:[W,...P,T],c:[...P,M],e:[W,M,T],b:P}[this.view]},
  get tip(){return {p:"Tap a part to read about it, a colored dot to put a tool there, a blue button to look inside.",c:"Tap a pair of terminals: the meter's leads go there. Then pick volts or ohms.",e:"Tap a pink dot to measure there, the scale to read the stem, the switch to read its setting.",b:"Tap a line to write its value down. AUTO or HAND takes an output over."}[this.view]},
  lamps:[["fan","Fan runs","g"],["al","Alarm","r"],["heat","Hot water in the coil","a"],["cool","Chilled water in the coil","g"],["eco","Free cooling","g"],["hand","Something is in HAND","a"]],
