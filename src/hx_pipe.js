@@ -108,7 +108,7 @@ const XPIPE={id:"xpipe",p:"xa_",name:"Pipe in pipe",txvOnly:[],hidden:[],svcS:{}
  graph(){const S=this.S,V=this.V,r=S.o,L=V.L,xl=["0 ft",`${L} ft`];
   if(this.mystery){const c=S.way==="cf"?1:0;return HXG.known(this,{hi:[0,"h"],ho:[1,"h"],ci:[c,"c"],co:[1-c,"c"]},xl)}
   const f=S.px??.5,q=HXM.at(r,f),U=r.UA/L,n=HXG.lines(r);
-  return {L:n,ends:[[0,V.Th,"h"],[1,r.ho,"h"],[0,HXM.at(r,0)[1],"c"],[1,HXM.at(r,1)[1],"c"]],f,rd:{p:q,c:["h","c"],t:[`hot  ${q[0].toFixed(0)}\u00b0F`,`cold ${q[1].toFixed(0)}\u00b0F`,`${(q[0]-q[1]).toFixed(0)}\u00b0F apart`,`${HXM.btu(U*(q[0]-q[1]))}`,"Btu/h a ft"]},also:[V.Th,V.Tc],xl}},
+  return {L:n,ends:[[0,V.Th,"h"],[1,r.ho,"h"],[0,HXM.at(r,0)[1],"c"],[1,HXM.at(r,1)[1],"c"]],f,rd:{p:q,c:["h","c"],t:[`hot  ${q[0].toFixed(0)}\u00b0F`,`cold ${q[1].toFixed(0)}\u00b0F`,`${(q[0]-q[1]).toFixed(0)}\u00b0 apart`,`${HXM.btu(U*(q[0]-q[1]))}`,"Btu/h a ft"]},also:[V.Th,V.Tc],xl}},
  draw(dt){const S=this.S,V=this.V,p=this.p,a=HXA.spin(S,dt);a.h+=Math.min(.1,dt)*(18+S.qh*22);a.c+=Math.min(.1,dt)*(18+S.qc*22);a.ph+=Math.min(.1,dt)*360;HA.set(p,HXA.pipeLook(S,this.F,V,{seen:this.seen()}));HXT.graph(this,HXA.pipeB)},
  boom:()=>({t:"",b:"",wreck:0}),
  parts:{
