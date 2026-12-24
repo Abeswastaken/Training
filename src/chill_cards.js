@@ -89,7 +89,7 @@ P.foam=()=>pipe("M-6 122H346",74,C)+flow("M8 108H332M8 136H332")+[[-6,118],[222,
 const ch=o=>["head",o];
 CARD.put(CHILL.illL={},{gauge:"gauge",thermo:"well",clampm:"jaw",
  filter:"pleat",coil:["fins",{t:["#8a8fc0","#6f8fd6","#4f88da",C],w:"44\u00b0F water in here first",out:"#4a97e6"}],cvalve:"cvalve",chwpipe:"foam",chwp:"coupl",cdwp:["pumpi",{tint:TW}],strainer:"basket",tower:"evapo",weather:"wetb",
- evap:"shellE",cond:"shellC",tubesE:"tubeE",tubesC:"tubeC",lensE:"tubeE",lensC:"tubeC",boxE:ch({c1:CW,c2:C,a:"In, 52\u00b0F",b:"Out, 44\u00b0F"}),boxC:ch({c1:TW,c2:TH,a:"In, 78\u00b0F",b:"Out, 85\u00b0F"}),noz:"paddle",
+ evap:"shellE",cond:"shellC",tubesE:"tubeE",tubesC:"tubeC",lensE:"tubeE",lensC:"tubeC",boxE:ch({c1:CW,c2:C,a:"In, 52\u00b0F",b:"Out, 44\u00b0F"}),boxC:ch({c1:TW,c2:TH,a:"In, 78\u00b0F",b:"Out, 85\u00b0F"}),noz:ch({c1:CW,c2:C,a:"In, 40 psi",b:"Out, 31 psi"}),fsw:"paddle",
  igv:"vanes",imp:"impel",volute:"volu",gear:"gears",oil:"sump",ofilt:"filt",float:"fltv",sight:"glasses",relief:"reliefc",purge:"purgec",
  nozz:"spray",fill:"film",elim:"drift",wall:"breath",belt:"beltc",mfloat:"ball",mkm:"wmeter",bdm:"wmeter",ctl:"cycles",psych:"wetb",cond_m:"cmeter"},P);
 })();
