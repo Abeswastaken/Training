@@ -87,7 +87,7 @@ const ILL={
  tstat:`${box(36,20,88,80,"#efece4",10)}${box(48,32,64,34,"#2f3337",4)}${label(80,55,"74°",WH,16)}${label(80,82,"COOL  AUTO",K,7)}`,
  room:`<path d="M20 60 L80 16 L140 60 V110 H20 Z" fill="#e9e6dd" stroke="${K}" stroke-width="1.2"/>${box(66,74,28,36,"#8a6a4a",2)}${box(34,70,20,18,"#cfe6f5",1)}${box(106,70,20,18,"#cfe6f5",1)}${label(80,52,"74°F",K,10)}`
 };
-const ZMAP={meter:"txv",motor:"motor3"};/* part keys that mean something else on these tabs: skip the shared drawing */const ZSKIP={gas:["meter","house"],burn:["house"],chill:["evap"]};function ill(simId,k){const v="0 0 340 250";const big=cur&&cur.id===simId&&cur.illL&&cur.illL[k];if(big)return `<svg class="ill" viewBox="${v}" aria-hidden="true">${big}</svg>`;if(typeof RILL!=="undefined"&&RILL[simId+":"+k]){const r=RILL[simId+":"+k].s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}if((ZSKIP[simId]||[]).includes(k)){const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];return own?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`:""}if(typeof RILL!=="undefined"&&(RILL[simId+":"+k]||RILL[k]&&(!RILL[k].only||RILL[k].only.includes(simId)))){const r=(RILL[simId+":"+k]||RILL[k]).s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];if(own)return `<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`;const z=zillSvg(ZMAP[k]||k);if(z)return z;const s=ILL[k];return s?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${s}</svg>`:""}
+const ZMAP={meter:"txv",motor:"motor3"};/* part keys that mean something else on these tabs: skip the shared drawing */const ZSKIP={gas:["meter","house"],burn:["house"],chill:["evap"]};function ill(simId,k){const v="0 0 340 250";const big=cur&&cur.id===simId&&cur.illL&&cur.illL[k];if(big)return `<svg class="ill${cur.ownIll?" own":""}" viewBox="${v}" aria-hidden="true">${big}</svg>`;if(cur&&cur.id===simId&&cur.ownIll)return "";if(typeof RILL!=="undefined"&&RILL[simId+":"+k]){const r=RILL[simId+":"+k].s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}if((ZSKIP[simId]||[]).includes(k)){const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];return own?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`:""}if(typeof RILL!=="undefined"&&(RILL[simId+":"+k]||RILL[k]&&(!RILL[k].only||RILL[k].only.includes(simId)))){const r=(RILL[simId+":"+k]||RILL[k]).s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];if(own)return `<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`;const z=zillSvg(ZMAP[k]||k);if(z)return z;const s=ILL[k];return s?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${s}</svg>`:""}
 
 /*RZ-BEGIN*/
 /* ============ REALISTIC PARTS LIBRARY (shared by every trainer) ============ */
@@ -2557,7 +2557,7 @@ const SIMS={split:SPLIT,hp:HP,cooler:COOLER,freezer:FREEZER};
 if(typeof HP!=="undefined"){HP.ill={accum:`<rect x="58" y="22" width="44" height="78" rx="20" fill="#2f6a3a" stroke="${K}" stroke-width="1.2" filter="url(#zShadow)"/>${pipeV(70,6,24,8)}${pipeV(90,6,24,8)}<path d="M70 26 V84 Q70 92 80 92 Q90 92 90 84 V26" fill="none" stroke="#c4cacf" stroke-width="2" stroke-dasharray="3 2"/><circle cx="80" cy="91" r="2" fill="#e8c33a"/><rect x="60" y="76" width="40" height="22" rx="8" fill="#9fc8f0" opacity=".5"/>${label(46,14,"in",K,6)}${label(114,14,"to comp.",K,6)}${label(126,92,"oil hole",K,6)}${label(80,114,"SUCTION ACCUMULATOR (U-TUBE)",K,6)}`};
 COOLER.ill={box:boxIll("WALK-IN COOLER")};
 FREEZER.ill={box:boxIll("WALK-IN FREEZER"),term:`${pipeH(4,156,60,14)}${box(56,30,48,26,"#e8ebe6",4)}<rect x="60" y="56" width="40" height="6" fill="#59626a"/>${label(80,46,"55°F / 25°F",K,7)}<path d="M104 40 C124 40 130 30 150 30" fill="none" stroke="#c0281c" stroke-width="1.6"/><path d="M104 48 C124 48 130 58 150 58" fill="none" stroke="#2f6fd6" stroke-width="1.6"/>${label(80,86,"on the coil: ends defrost warm,",K,6)}${label(80,95,"holds fans off until it's cold",K,6)}${label(80,112,"TERMINATION / FAN DELAY",K,7)}`};}}
-for(const sim of Object.values(SIMS)){sim.V={};sim.sliders.forEach(s=>sim.V[s.k]=s.v);sim.logs=[];reset(sim,true)}
+for(const sim of Object.values(SIMS)){sim.V=Object.assign({},sim.vsw);sim.sliders.forEach(s=>sim.V[s.k]=s.v);sim.logs=[];reset(sim,true)}
 ["split","hp"].forEach(id=>{try{const r=localStorage.getItem("rt-ref-"+id);if(r&&REF_ORDER.includes(r)&&SIMS[id])refSet(SIMS[id],r)}catch(e){}});
 function reset(sim,quiet){sim.F={};sim.faults.forEach(f=>sim.F[f[0]]=false);sim.mystery=null;sim.call=null;const meter=sim.S?sim.S.meter:null,labels=sim.S?sim.S.labels:true;sim.S=sim.init();if(meter&&sim===SPLIT)sim.S.meter=meter;sim.S.labels=labels;sim.logs=[];sim.chk={};sim.did={};
   log(sim,sim.startMsg?sim.startMsg():`${sim.name} system started. Room ${sim.S.Troom}°F, outdoors ${sim.V.out}°F, thermostat in ${sim.S.mode}.`);
@@ -2655,7 +2655,7 @@ function explode(sim,kind){const S=sim.S;S.dead=kind;S.comp=false;S.hum=false;S.
 function renderLamps(){$("lamps").innerHTML=cur.lamps.map(l=>`<div class="lamp ${l[2]}" id="L_${l[0]}"><i></i><span>${l[1]}</span></div>`).join("")}
 
 /* a slider's value as text: as many decimals as its step has, or its own format (f) */
-const fwVal=(s,v)=>s.f?s.f(v):(s.step<1?(+v).toFixed(s.step%.1>.001&&s.step%.1<.099?2:1):String(Math.round(v)))+s.u;
+const fwVal=(s,v)=>s.f?s.f(v):((s.step<1?(+v).toFixed(s.step%.1>.001&&s.step%.1<.099?2:1):String(Math.round(v)))+s.u).replace(/^-(?=\d)/,"\u2212");
 function sliderRow(sim,s){const v=sim.V[s.k];return `<div class="row" id="row_${s.k}"><label for="sl_${s.k}">${s.l}</label><output id="o_${s.k}">${fwVal(s,v)}</output><input type="range" id="sl_${s.k}" data-k="${s.k}" min="${s.min}" max="${s.max}" step="${s.step}" value="${v}">${s.note?`<small>${s.note}</small>`:""}</div>`}
 function outside(sim,s){const V=sim.V;if(s.bad)return s.bad(V);return s.n?V[s.k]<s.n[0]||V[s.k]>s.n[1]:false}
 function renderControls(){const sim=cur;
@@ -3144,7 +3144,7 @@ function svcStart(sim,force){
   const all=svcPool(sim),pool=all.length>1?all.filter(x=>x[0]!==sim.lastCall):all;const f=all.find(x=>x[0]===force)||pool[Math.floor(Math.random()*pool.length)];sim.lastCall=f[0];
   const c=(COMPLAINTS[sim.id]||{})[f[0]]||["The customer says it isn't working right."];
   const set=c[1]||{},fx=set.fx||{},copy=o=>JSON.parse(JSON.stringify(o||{}));
-  sim.sliders.forEach(s=>sim.V[s.k]=s.v);Object.assign(sim.V,set.v||{},fx.v||{});
+  sim.sliders.forEach(s=>sim.V[s.k]=s.v);Object.assign(sim.V,sim.vsw||{},set.v||{},fx.v||{});/* vsw: settings that are switches, not sliders */
   reset(sim);if(sim.svcS)Object.assign(sim.S,copy(sim.svcS));Object.assign(sim.S,copy(set.s),copy(fx.s));if(sim.txvOnly&&sim.txvOnly.includes(f[0]))sim.S.meter="txv";
   setFault(sim,f[0],true,true);sim.mystery=f;sim.revealed=null;
   sim.call={f,text:c[0],t0:sim.S.t,wrong:0,hints:0,guesses:[],did:{},done:null};
@@ -3210,8 +3210,8 @@ const thumb=(k,cls="")=>{const b=boxes[k];return b?`<svg class="${cls}" viewBox=
 function renderParts(){const sim=cur;
   $("p-parts").innerHTML=`<p class="photoNote">Tap a part for what it does, where it sits in the system, how it fails, a photo search, and the sources.</p>
    <div class="parts">${Object.entries(sim.parts).filter(([k])=>!(sim.hide&&sim.hide(k))).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`}
-function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k)+(k==="rv"&&typeof rvToggle==="function"?rvToggle():"");let h=im?im+`<div class="illNote">Drawing of a typical part. Photo search link below.</div><h4>Where it is</h4>`+thumb(k,"thumb"):thumb(k,"thumb");
-  h+=`<h4>What it is</h4><p>${d.w}</p><h4>In the system</h4><p>${d.y}</p>`;
+function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k)+(k==="rv"&&!sim.ownIll&&typeof rvToggle==="function"?rvToggle():"");let h=im?im+`<div class="illNote">Drawing of a typical part. Photo search link below.</div>`:thumb(k,"thumb");
+  if(d.w)h+=`<h4>What it is</h4><p>${d.w}</p>`;if(d.y)h+=`<h4>In the system</h4><p>${d.y}</p>`;if(im)h+=`<h4>Where it is</h4>`+thumb(k,"thumb");
   if(d.f)h+=`<h4>When it goes wrong</h4><p>${d.f}</p>`;
   h+=fwLearn(sim,k);
   if(d.faults.length)h+=`<h4>Simulate a failure</h4><div class="checks">${d.faults.map(f=>`<label><input type="checkbox" data-f="${f}"> ${(sim.faults.find(x=>x[0]===f)||[f,f])[1]}</label>`).join("")}</div>`;
@@ -3243,7 +3243,7 @@ function showTab(t){const bs=[...document.querySelectorAll("[data-tab]")];if(!bs
 function setSpeed(s){speed=s;$("speed").value=String(s)}
 let lastAlerts=null;
 function syncStrip(){const S=cur.S;fwStatus();fwSheet(performance.now());
-  const rd=cur.reads(S).map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join("");if($("reads").innerHTML!==rd){$("reads").innerHTML=rd;const n=$("reads").children.length;$("reads").style.setProperty("--rc",n<5?n:n===5||n===6||n===9?3:4)}
+  const rd=cur.reads(S).map(([a,b])=>`<div><span>${a}</span><b>${String(b).replace(/^-(?=\d)/,"\u2212")}</b></div>`).join("");if($("reads").innerHTML!==rd){$("reads").innerHTML=rd;const n=$("reads").children.length;$("reads").style.setProperty("--rc",n<5?n:n===5||n===6||n===9?3:4)}
   const on=cur.lampOn(S);cur.lamps.forEach(l=>{const e=$("L_"+l[0]);if(e)e.classList.toggle("on",!!on[l[0]])});
   const rs=cur.resets(S),sig=rs.map(r=>r[0]).join("|");
   if(sig!==lastAlerts){lastAlerts=sig;$("alerts").innerHTML=rs.map((r,i)=>`<button class="btn red" data-reset="${i}">${r[0]}</button>`).join("")}
@@ -3256,7 +3256,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,.part");i
   if(t.dataset.sw){cur.switches[+t.dataset.sw].act(cur);syncSwitches();fwCmpSync();return}
   if(t.dataset.act){const a=cur.actions.find(x=>x.id===t.dataset.act),n=cur.logs.length,top=cur.logs[0];a.act(cur);showActRes(a,cur.logs[0]!==top||cur.logs.length!==n?cur.logs[0]:null);return}
   if(t.dataset.reset){const r=cur.resets(cur.S)[+t.dataset.reset];r&&r[1]();lastAlerts="x";return}
-  if(t.dataset.sc){const sc=cur.scenarios[+t.dataset.sc];cur.sliders.forEach(s=>cur.V[s.k]=s.v);Object.assign(cur.V,sc.v||{});if(sc.meter)cur.S.meter=sc.meter;reset(cur);if(sc.s)Object.assign(cur.S,JSON.parse(JSON.stringify(sc.s)));sc.f.forEach(k=>setFault(cur,k,true));log(cur,`Scenario: ${sc.l}.`,"b");setSpeed(60);running=true;$("run").textContent="Pause";return}
+  if(t.dataset.sc){const sc=cur.scenarios[+t.dataset.sc];cur.sliders.forEach(s=>cur.V[s.k]=s.v);Object.assign(cur.V,cur.vsw||{},sc.v||{});if(sc.meter)cur.S.meter=sc.meter;reset(cur);if(sc.s)Object.assign(cur.S,JSON.parse(JSON.stringify(sc.s)));sc.f.forEach(k=>setFault(cur,k,true));log(cur,`Scenario: ${sc.l}.`,"b");setSpeed(60);running=true;$("run").textContent="Pause";return}
   if(t.dataset.chk){fwCheck(cur,t.dataset.chk);return}
   if(t.dataset.sim){switchSim(t.dataset.sim);return}
   if(t.dataset.part){openPart(t.dataset.part);return}
