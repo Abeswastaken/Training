@@ -1,5 +1,5 @@
 /* ============ PNEUMATIC BUILDER: the service calls ============
- WHY[system][cause]  t: the cause as an answer, sign: what you would find if this were it, see: the checks that show it
+ WHY[system][cause]  t: the cause as an answer, sign: what you would find if this were it, see: the checks that show it, ends: every one of them, even two ends of one tube
  CALLS[i]  s: ready system, a: the cause, c: what the customer says, oa: outdoor °F, f(B): what is wrong, run: how long it has been wrong (s)
            opts: the answers to choose from, need: sets of checks, one whole set has to be taken before an answer counts
            why: what was going on, fix: what you do about it, mend(B): puts it right (left out: the fault is taken off its part)
@@ -13,7 +13,7 @@ heat:{
  dry:{t:"The air dryer has failed",sign:"there would be water in the filter's bowl, and the dryer would stand still",see:["look:dry","look:fil"]},
  clog:{t:"The filter is clogged",sign:"its element would be dark with dirt, and there would be less air behind it than in front",see:["look:fil"]},
  leak:{t:"The tube to the valve leaks",sign:"you would hear air hiss out of that tube",see:["hiss:ts.B","ts.B"]},
- kink:{t:"The tube to the valve is pinched shut",sign:"the two ends of that tube would read different pressures",see:["ts.B","v.A"]},
+ kink:{t:"The tube to the valve is pinched shut",sign:"the two ends of that tube would read different pressures",see:["ts.B","v.A"],ends:true},
  cal:{t:"The thermostat is out of adjustment",sign:"it would send about 8 psi when the room is several degrees off its setting",see:["ts.B","look:ts"]},
  rupt:{t:"The thermostat's diaphragm is torn",sign:"air would hiss out of the thermostat",see:["look:ts"]},
  dia:{t:"The valve's diaphragm is torn",sign:"air would hiss out under the valve's dome",see:["look:v"]},

@@ -80,7 +80,7 @@ BK.round=(pts,r=8,ends=[0,0])=>{if(!pts||pts.length<2)return "";const p=pts.map(
 BK.near=(pts,x,y)=>{let best={d:1e9,x:0,y:0,f:0};if(!pts)return best;let run=0,tot=0;for(let i=1;i<pts.length;i++)tot+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);
  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],l=Math.hypot(b.x-a.x,b.y-a.y)||1,t=Math.max(0,Math.min(1,((x-a.x)*(b.x-a.x)+(y-a.y)*(b.y-a.y))/l/l)),px=a.x+t*(b.x-a.x),py=a.y+t*(b.y-a.y),d=Math.hypot(x-px,y-py);if(d<best.d)best={d,x:px,y:py,f:(run+t*l)/(tot||1)};run+=l}return best};
 /* the middle of the longest piece of a line, a flat piece first: a spot for a tag */
-BK.mid=pts=>{let b=null,bl=-1;for(let i=1;i<pts.length;i++){const p=pts[i-1],q=pts[i],flat=p.y===q.y,l=Math.hypot(q.x-p.x,q.y-p.y)*(flat?1.6:1);if(l>bl){bl=l;b={x:(p.x+q.x)/2,y:(p.y+q.y)/2,flat}}}return b||pts[0]};
+BK.mid=pts=>{let b=null,bl=-1;for(let i=1;i<pts.length;i++){const p=pts[i-1],q=pts[i],flat=p.y===q.y,l=Math.hypot(q.x-p.x,q.y-p.y)*(flat?1.6:1);if(l>bl){bl=l;b={x:(p.x+q.x)/2,y:(p.y+q.y)/2,flat,a:p,b:q}}}return b||pts[0]};
 
 /* ---------- zoom ---------- */
 BK.zoomer=(wrap,svg,o={})=>{const Z={s:1,box:{x:0,y:0,w:100,h:100},fit:1};const min=o.min||.3,max=o.max||2.6;
