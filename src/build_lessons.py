@@ -1,15 +1,16 @@
 # Lesson pages: one HTML per lesson, sharing lesson.css/lesson.js and the rz drawing defs.
-PL=['lesson/kit.js','lesson/plant.js']
-LESSONS=[('chill-how','How a centrifugal chiller works','chiller/how-it-works',PL+['lesson/chill_how.js']),
- ('chill-evap','Evaporator approach','chiller/evaporator-approach',['lesson/evap.js','lesson/chill_evap.js']),
- ('chill-cond','Condenser approach','chiller/condenser-approach',PL+['lesson/chill_cond.js']),
- ('chill-lift','Lift','chiller/lift',PL+['lesson/chill_lift.js']),
- ('chill-surge','Surge','chiller/surge',PL+['lesson/chill_surge.js']),
- ('chill-kwt','kW per ton','chiller/kw-per-ton',PL+['lesson/chill_kwt.js']),
- ('chill-tower','Cooling tower range and approach','chiller/cooling-tower',PL+['lesson/chill_tower.js']),
- ('chill-water','Tower water treatment','chiller/water-treatment',PL+['lesson/chill_water.js']),
- ('chill-safe','Chiller safeties','chiller/safeties',PL+['lesson/chill_safe.js']),
- ('chill-purge','Purge unit and non-condensables','chiller/purge',PL+['lesson/chill_purge.js']),
+# the trainer's running plant inside a lesson: model, drawings and tools of /chiller/, with lesson/hx_pre.js in front and lesson/chill_run.js behind
+CP=['lesson/kit.js','heat_art.js','lesson/hx_pre.js','hx_core.js','chill_sim.js','chill_art.js','chill.js','lesson/run.js','lesson/hx_run.js','lesson/chill_run.js']
+LESSONS=[('chill-how','How a centrifugal chiller works','chiller/how-it-works',CP+['lesson/chill_how.js']),
+ ('chill-evap','Evaporator approach','chiller/evaporator-approach',CP+['lesson/chill_evap.js']),
+ ('chill-cond','Condenser approach','chiller/condenser-approach',CP+['lesson/chill_cond.js']),
+ ('chill-lift','Lift','chiller/lift',CP+['lesson/chill_lift.js']),
+ ('chill-surge','Surge','chiller/surge',CP+['lesson/chill_surge.js']),
+ ('chill-kwt','kW per ton','chiller/kw-per-ton',CP+['lesson/chill_kwt.js']),
+ ('chill-tower','Cooling tower range and approach','chiller/cooling-tower',CP+['psy_air.js','lesson/chill_tower.js']),
+ ('chill-water','Tower water treatment','chiller/water-treatment',CP+['lesson/chill_water.js']),
+ ('chill-safe','Chiller safeties','chiller/safeties',CP+['lesson/chill_safe.js']),
+ ('chill-purge','Purge unit and non-condensables','chiller/purge',CP+['lesson/chill_purge.js']),
  ('ctl-pid','PID control loops','controls/pid',['lesson/kit.js','lesson/pidm.js','lesson/ctl_pid_learn.js'])]
 RF=['lesson/kit.js','lesson/refdata.js','lesson/phdata.js','lesson/ref.js','lesson/ph_kit.js']
 # tool pages use the lesson shell with their own tabs (not counted as lessons)
@@ -35,7 +36,7 @@ import os as _os
 for _sec in ['ref','boil','hx','heat','comb','air','psy','ctl','wire','lad','tph','mot','comp']:
   _f=_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),f'lessons_{_sec}.py')
   if _os.path.exists(_f):
-    _ns={'RF':RF,'PL':PL,'MSF':MSF};exec(open(_f).read(),_ns);LESSONS+=_ns['L']
+    _ns={'RF':RF,'MSF':MSF};exec(open(_f).read(),_ns);LESSONS+=_ns['L']
 TOOLS=[('ph-tool','Pressure-enthalpy chart','ph-chart',PHF+['lesson/ph_tool.js']),('ms-tool','Mini-split simulator','mini-split',MSF+['lesson/ms_tool.js']),('comp-tool','Carlyle 06D compressor','carlyle-06d',RF+['lesson/comp_kit.js','lesson/comp_sim.js','lesson/comp_ext.js','lesson/comp_tear.js','lesson/comp_bench.js','lesson/comp_jobs.js','lesson/comp_calls.js','lesson/comp_tool.js']),('psy-tool','Psychrometric chart','psychrometrics',['lesson/kit.js','heat_art.js','air_sim.js','air_art.js','air_chart.js','lesson/run.js','lesson/air_run.js','psy_air.js','psy_chart.js','psy_art.js','psy_ahu.js','lesson/psy_run.js','lesson/psy_drill.js','lesson/psy_sys.js','lesson/psy_tool.js']),('trap-tool','Steam traps','steam-traps',['lesson/kit.js','heat_art.js','lesson/trap_art.js','lesson/trap_out.js','lesson/run.js','lesson/trap_run.js','lesson/trap_tool.js','lesson/trap_round.js','lesson/trap_size.js']),('ecm-tool','ECM blower motors','ecm',['lesson/kit.js','lesson/ecm_art.js','lesson/ecm_sim.js','lesson/ecm_tool.js']),('xw-tool','Crosswords','crosswords',['dist/xw_core.js','dist/xw_data.js','lesson/xw_tool.js'])]
 # A section's lessons in page order. ALSO: lessons that cover two systems and are listed in both.
 ALSO={'hydronics':['steam/low-water-cutoffs'],'steam':['hydronics/relief-valves']}
@@ -55,7 +56,7 @@ if __name__=='__main__':
   eng=open('lesson/lesson.js').read()
   css0=css
   for slug,title,path,files in LESSONS+TOOLS:
-    css=css0+(open('air_sheet.css').read()+open('hx.css').read() if 'hx_core.js' in files else '')
+    css=css0+(open('air_sheet.css').read()+open('hx.css').read() if 'hx_core.js' in files else '')+(open('chill.css').read() if 'chill.js' in files else '')
     js='(()=>{\n'+rz+'\nrzEnsureDefs();\n'+''.join(open(f).read()+'\n' for f in files)+'})();\n'+nav(slug,path)+eng
     hd=f'''<title>{title} FB-Enable</title>
   <meta name="claude:viewport-fit-sides" content="cover">
