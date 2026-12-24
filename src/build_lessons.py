@@ -3,7 +3,7 @@ PL=['lesson/kit.js','lesson/plant.js']
 # the trainer's running plant inside a lesson: model, drawings and tools of /chiller/, with lesson/hx_pre.js in front and lesson/chill_run.js behind
 CP=['lesson/kit.js','heat_art.js','lesson/hx_pre.js','hx_core.js','chill_sim.js','chill_art.js','chill.js','lesson/run.js','lesson/hx_run.js','lesson/chill_run.js']
 LESSONS=[('chill-how','How a centrifugal chiller works','chiller/how-it-works',CP+['lesson/chill_how.js']),
- ('chill-evap','Evaporator approach','chiller/evaporator-approach',['lesson/evap.js','lesson/chill_evap.js']),
+ ('chill-evap','Evaporator approach','chiller/evaporator-approach',CP+['lesson/chill_evap.js']),
  ('chill-cond','Condenser approach','chiller/condenser-approach',PL+['lesson/chill_cond.js']),
  ('chill-lift','Lift','chiller/lift',PL+['lesson/chill_lift.js']),
  ('chill-surge','Surge','chiller/surge',PL+['lesson/chill_surge.js']),

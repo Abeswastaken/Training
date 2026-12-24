@@ -52,3 +52,24 @@ CR.tape=(m,ev,secs,every=1)=>{const snap=[];ev=ev.slice();for(let t=0;t<=secs;t+
   on(f){const l=[];snap.forEach(([S,V,F],i)=>{const v=!!f(S,V,F),e=l[l.length-1],o=e&&e[1]===null;if(v&&!o)l.push([i*every,null]);else if(!v&&o)e[1]=i*every});return l}}};
 /* the plant as a picture that is only looked at: for a tap task or a question */
 CR.still=(m,{view="c",cam=[0,0,800,424],labels}={})=>{const s=HR.of(m),p="st"+K.uid("")+"_",was=m.S.labels;s.p=p;s.nar=false;s.view=view;m.S.labels=labels;const h=HL.only(HR.still(HR.pic(p,s,HR.R.chill,true)[0],()=>HA.set(p,s.look())),[]);m.S.labels=was;return `<svg x="0" y="0" width="${cam[2]}" height="${cam[3]}" viewBox="${cam.join(" ")}">${cam[2]<800?HL.crop(h,cam):h}</svg>`};
+/* ---------- the two shells ---------- */
+/* the plant with one shell in a state of its own, worked out by hand and not by the clock. s: "e" evaporator or "c" condenser. load (share of 300 tons), foul (added resistance), area (share of the tubes that work), flow (share of the full flow), air (degrees the pressure is too high), V.
+ m.k: {T: water along the tubes, Tr: refrigerant, app, range, E} */
+CR.shell=(s,o={})=>{const {load=1,foul=0,area=1,flow=1,air=0}=o,m=HR.m("chill",{V:{load:Math.round(load*100),wb:78,tset:85,...o.V},run:20}),V=m.V,S=m.S,c=CH.clean(V),Q=CH.Q0*load,g=flow*CH.gE,x=load;let Te=c.Te,Tc=c.Tc,Tb=c.Tb,k;
+ if(s==="e"){const r=Q*24/g,E=CH.evapE(flow,foul,area);Te=V.sp+r-r/E;k={in:V.sp+r,out:V.sp,Tr:Te,app:r/E-r,range:r,E}}
+ const pw=t=>Q*CH.kwt(t-Te,x,V.vfd);if(s==="c"){Tb=o.Tb??c.Tb;const G=flow*CH.gC,E=CH.condE(flow,foul,area);Tc=Tb+10;let r=8;for(let i=0;i<30;i++){r=(Q+pw(Tc)*3412/12e3)*24/G;Tc=Tb+r/E+air}k={in:Tb,out:Tb+r,Tr:Tc,app:Tc-Tb-r,range:r,E}}
+ const kW=pw(Tc),Qr=Q+kW*3412/12e3,rC=s==="c"?k.range:Qr*24/CH.gC;Object.assign(S,{Tew:s==="e"?k.in:V.sp+Q*24/CH.gE,Tlw:V.sp,Te,Tc,Tcs:Tc,Tb,Tlc:Tb+rC,Pe:CH.psia(CH.R[V.ref],Te),Pc:CH.psia(CH.R[V.ref],Tc),lift:Tc-Te,Q,x,Qb:Q,Qr,kW,rg:rC,gE:s==="e"?g:CH.gE,gC:s==="c"?flow*CH.gC:CH.gC,vane:Math.min(1,Q/CH.qMax(Tc-Te)),vcm:Math.min(1,Q/CH.qMax(Tc-Te)),sur:0,trip:""});S.room=CH.surgeL(x)-S.lift;
+ const N=Math.log((k.in-k.Tr)/((k.out-k.Tr)||1e-6));k.T=f=>k.Tr+(k.in-k.Tr)*Math.exp(-N*f);m.k=k;m.kW0=c.kW;m.c=c;return m};
+/* the way of the water through both passes: f from 0 to 1 */
+CR.way={e:[[150,225],[582,225],[600,218],[600,205],[582,198],[150,198]],c:[[150,354],[582,354],[600,347],[600,336],[582,329],[150,329]]};
+/* the temperatures along the tubes, with a dot at f. names: [water, refrigerant] */
+CR.along=(B,n,k,f,o={})=>{const lo=Math.min(k.Tr,k.in,k.out),hi=Math.max(k.Tr,k.in,k.out),up=k.Tr>k.in,a=HXG.ax(lo-(up?1.5:4),hi+(up?4:1.5)),X=[0,1],p=[...Array(31)].map((_,i)=>[i/30,k.T(i/30)]);
+ return CR.plot({...B,w:B.w-(n?46:110)},{X,Y:[a.lo,a.hi],xt:9,yt:a.s,yf:v=>v+"\u00b0",xf:()=>"",L:[{p:[[0,k.Tr],[1,k.Tr]],c:"--chr"},{p,c:up?"--hxh":"--hxc"}],
+  add:(X,Y)=>{const g=CR.gt,x1=X(1),y0=Y(k.out),y1=Y(k.Tr),t=k.T(f),xf=X(f);let s=g(B.x+8,Y(k.Tr)+(up?-8:16),o.names?.[1]||"refrigerant",{w:600})+g(B.x+16,Y(k.in)+(up?16:-7),o.names?.[0]||"water",{w:600})+g(B.x,B.y+B.h+17,"water comes in",{s:12.5,c:"--muted",k:0})+g(x1,B.y+B.h+17,"water goes out",{a:"end",s:12.5,c:"--muted",k:0});
+   if(f!=null)s+=`<path d="M${xf.toFixed(1)} ${Y(t).toFixed(1)}V${y1.toFixed(1)}" stroke="var(--ink)" stroke-width="1.600" stroke-dasharray="4 3"/>`+CHA.heat(xf,Y(t),7);
+   return s+`<path d="M${x1+7} ${y0.toFixed(1)}h7V${y1.toFixed(1)}h-7" stroke="var(--ink)" stroke-width="1.800" fill="none"/>`+(n?g(x1+18,(y0+y1)/2+5,CR.f1(k.app)+"\u00b0",{w:600,k:0}):g(x1+20,(y0+y1)/2-3,"approach",{w:600,k:0})+g(x1+20,(y0+y1)/2+13,CR.f1(k.app)+"\u00b0F",{w:600,k:0}))}})};
+/* one tube wall, magnified, with refrigerant on top and water below. o as for HR.wall, and kind: "boil" bubbles, "drip" drops */
+CR.wall=(o={})=>{const N=14,b=HR.wall({d1:v=>CR.f1(v)+"\u00b0",ta:()=>CHA.G[o.kind==="boil"?"cl":"hv"],tb:T=>CR.w(T),over:p=>[...Array(N)].map((_,i)=>`<circle id="${p}bb${i}" r="3" fill="${o.kind==="boil"?"#d8fff4":CHA.G.hl}" stroke="${o.kind==="boil"?"#1f7f6b":"#4c6a1c"}" stroke-width=".8"/>`).join(""),...o});
+ return {...b,draw:(p,m,L,n,q)=>b.draw(p,m,L,n,q),set(p,m,n,q){b.set(p,m,n,q);const L={};for(let i=0;i<5;i++)L["s"+i]={opacity:0};HA.set(p,L);this.go(p,m,0)},
+  go(p,m,dt){const s=HR.qa[p+"b"]||(HR.qa[p+"b"]={a:0}),L={};s.a+=HL.calm?0:dt*(.25+.5*Math.min(1.5,m.boil??1));for(let i=0;i<N;i++){const u=(s.a*(.8+.05*(i%6))+i*.381)%1,x=14+(i*67.3)%286,on=m.boil==null||i<m.boil*N*.8;L["bb"+i]=o.kind==="boil"?{cx:(x+3*Math.sin(u*8+i)).toFixed(1),cy:(120-u*112).toFixed(1),r:(2+5*u).toFixed(1),opacity:on?.85:0}:{cx:x.toFixed(1),cy:(20+u*100).toFixed(1),r:(u>.9?4.5:2.2).toFixed(1),opacity:on?.8:0}}HA.set(p,L)},
+  frame(p,m,n,q,dt){b.frame(p,m,n,q,dt);this.go(p,m,dt)}}};
