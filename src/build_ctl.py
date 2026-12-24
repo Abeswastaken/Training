@@ -5,7 +5,7 @@ app=open('app.js').read()
 head=app[:app.index("const SPLIT_LAMPS")]
 glob=app[app.index("let speed=10"):app.index("/* ============ SPLIT AC")]
 fw=app[app.index("const SIMS="):]
-sim='\n'.join(open(f).read() for f in ['heat_art.js','hx_core.js','ctl_sim.js','ctl_art.js','ctl.js','card_kit.js','ctl_cards.js','pid_sim.js','pid_art.js'])+'\n'
+sim='\n'.join(open(f).read() for f in ['heat_art.js','hx_core.js','ctl_sim.js','ctl_art.js','ctl.js','card_kit.js','ctl_cards.js','pid_sim.js','pid_art.js','cal_sim.js','cal_art.js'])+'\n'
 def rep(s,a,b):
     assert a in s,a
     return s.replace(a,b)
@@ -28,10 +28,10 @@ fw=rep(fw,'try{localStorage.setItem("ct-sim",id)}catch(e){}','try{localStorage.s
 js=head+glob+sim+"\n"+fw
 # the other parts of the page live inside the same function, so they can use the drawings and CTSEC (ctl_page.js)
 js=js.rstrip();assert js.endswith('})();');js=js[:-5]+'\n'.join(open(f).read() for f in ['ctl_pid.js','ctl_cal.js','ctl_loops.js'])+'})();\n'
-css=''.join(open(f).read() for f in ['base.css','extra.css','air_sheet.css','hx.css','ctl.css','ctl_pid.css','ctl_pidcal.css','ctl_loops.css'])
+css=''.join(open(f).read() for f in ['base.css','extra.css','air_sheet.css','hx.css','ctl.css','ctl_pid.css','ctl_cal.css','ctl_loops.css'])
 body=open('body_ctl.html').read()
 _lay='\n</div>\n</div>\n\n<div class="modal" id="disc"'
-body=rep(body,_lay,'\n</div>\n'+open('ctl_pid.html').read()+open('ctl_pidcal.html').read()+open('ctl_loops.html').read()+'</div>\n\n<div class="modal" id="disc"')
+body=rep(body,_lay,'\n</div>\n'+open('ctl_pid.html').read()+open('ctl_cal.html').read()+open('ctl_loops.html').read()+'</div>\n\n<div class="modal" id="disc"')
 hd='''<title>Controls Trainer FB-Enable</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">

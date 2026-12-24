@@ -1,3 +1,8 @@
+/* the frame of the loops page */
+.pidGrid{display:grid;gap:12px;align-items:start}.pidGrid>*{min-width:0}@media (min-width:1000px){.pidGrid{grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr)}}
+.pidMain{display:flex;flex-direction:column;gap:8px;min-width:0}.pidSide{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pidReads{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+.calNotes{padding-left:20px;margin:4px 0 8px}
 
 /* More loops tab */
 .lpSec{display:flex;flex-direction:column;gap:10px;--lpSky:#dbe8f2}
