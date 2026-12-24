@@ -23,8 +23,10 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
  const all=[...svg.querySelectorAll("*")],geo=[];
  all.forEach((e,i)=>{if(e instanceof SVGGeometryElement&&!e.closest("defs,clipPath,mask,marker,pattern,symbol")){const r=e.getBoundingClientRect();if(r.width>4&&r.height>4)geo.push([i,e,r])}});
  const seeThrough=e=>{for(let n=e;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(+cs.opacity<0.6||cs.visibility==="hidden"||cs.display==="none")return true}return false};
- /* a shape that is cut off by a clip path (oil in a round glass) isn't behind words outside the cut */
- const cutOff=(e,x,y)=>{for(let n=e;n&&n!==svg;n=n.parentNode){const u=(getComputedStyle(n).clipPath||"").match(/url\(["']?#([^"')]+)/),c=u&&document.getElementById(u[1]);if(!c)continue;const p=new DOMPoint(x,y).matrixTransform(n.getScreenCTM().inverse());
+ /* a shape that is cut off by a clip path (oil in a round glass) or by the edge of a picture in the picture isn't behind words outside the cut */
+ const cutOff=(e,x,y)=>{for(let n=e;n&&n!==svg;n=n.parentNode){
+  if(n.tagName==="svg"){const q=new DOMPoint(x,y).matrixTransform(n.parentNode.getScreenCTM().inverse()),[a,b,w,h]=["x","y","width","height"].map(k=>n[k].baseVal.value);if(q.x<a||q.x>a+w||q.y<b||q.y>b+h)return true}
+  const u=(getComputedStyle(n).clipPath||"").match(/url\(["']?#([^"')]+)/),c=u&&document.getElementById(u[1]);if(!c)continue;const p=new DOMPoint(x,y).matrixTransform(n.getScreenCTM().inverse());
   if(![...c.children].some(k=>{if(!k.isPointInFill)return true;const m=k.transform.baseVal.consolidate();return k.isPointInFill(m?p.matrixTransform(m.matrix.inverse()):p)}))return true}return false};
  all.forEach((t,i)=>{if(t.tagName!=="text"||t.closest("defs")||t.classList.contains("lsFix"))return;const r=t.getBoundingClientRect();if(!r.width)return;const cx=r.left+r.width/2,cy=r.top+r.height/2;
   if(t.dataset.lg0!==undefined)t.style.fill=t.dataset.lg0;

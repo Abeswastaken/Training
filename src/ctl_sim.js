@@ -36,7 +36,7 @@ C.spr=(k,F,S)=>S&&S.spr&&S.spr[k]||(k==="h"&&F.hSpr?C.SPR.w:C.SPR[k]);/* S.spr: 
 C.want=(V,F,T)=>8+(F.rac?-1:1)*(T-V.sp-(F.cal?5:0))*10/V.tr;
 /* and at which room temperature it sends this branch pressure */
 C.tAt=(V,P,F={})=>V.sp+(F.cal?5:0)+(F.rac?-1:1)*(P-8)*V.tr/10;
-C.pInit=V=>Object.assign(C.air0(V),{t:0,Pt:82,run:0,wat:.06,wet:0,clog:0,dew:38,Pf:80,Pm:20,Ps:20,Pp:8,Pb:8,Pa:8,Ph:8,Pc:8,bl:0,bulb:"",xh:.5,xc:0,rel:0,rl2:0,q:2,runT:0,offT:0,lr:165,lo:330,duty:.33,rup:0,over:0,fing:0,Tb:V.sp,m:{}});
+C.pInit=V=>Object.assign(C.air0(V),{t:0,Pt:82,run:0,wat:.06,wet:0,clog:0,dew:38,Pf:80,Pm:20,Ps:20,Pp:8,Pb:8,Pa:8,Ph:8,Pc:8,bl:0,bulb:"",xh:.5,xc:0,rel:0,rl2:0,q:2,runT:0,offT:0,lr:165,lo:330,duty:.33,rup:0,over:0,fing:0,od:C.OAM,Tb:V.sp,m:{}});
 C.pStep=(S,F,V,dt,ev=()=>{})=>{const P=C.P;S.t+=dt;
  /* --- compressor and tank --- */
  const was=S.run;if(F.comp||S.sw===0)S.run=0;/* S.sw 0: somebody has switched it off */else if(S.Pt<=P.ON)S.run=1;else if(S.Pt>=P.OFF&&!F.psw)S.run=0;
@@ -67,7 +67,9 @@ C.pStep=(S,F,V,dt,ev=()=>{})=>{const P=C.P;S.t+=dt;
  near(S,"Ph",S.bulb==="h"?S.bl:S.Pa*(F.hDia?.3:1),dt,2);near(S,"Pc",S.bulb==="c"?S.bl:S.Pa,dt,2);
  const go=(x,k,p)=>{const [a,b]=C.spr(k,F,S),t=cl((p-a)/(b-a),0,1);return Math.abs(t-S[x])<.012&&t>0&&t<1?S[x]:S[x]+(t-S[x])*(1-Math.exp(-dt/4))};
  S.xh=go("xh","h",S.Ph);S.xc=F.cStuck?.35:go("xc","c",S.Pc);
- C.air(S,dt,V,F,{af:1,oa:C.OAM,fh:C.eq(F.mixRev?S.xh:1-S.xh),fc:C.eq(S.xc),door:S.door});return ""};
+ /* V.od: a lesson's outdoor damper on air too. It stands at its minimum as long as there is air; without air its spring opens it ("no") or shuts it ("nc") */
+ if(V.od)near(S,"od",S.Ps>5?C.OAM:V.od==="no"?1:0,dt,8);
+ C.air(S,dt,V,F,{af:1,oa:V.od?S.od:C.OAM,fh:C.eq(F.mixRev?S.xh:1-S.xh),fc:C.eq(S.xc),door:S.door});return ""};
 C.pRun=(S,F,V,secs,ev,h=1)=>{let r="";for(let x=0;x<secs&&!r;x+=h)r=C.pStep(S,F,V,h,ev);return r};
 
 /* ================ digital ================ */

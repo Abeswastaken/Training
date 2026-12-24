@@ -39,8 +39,8 @@ const CU=(()=>{const A=CTA,f0=PL.f0,f1=PL.f1,
  /* time that has to pass */
  wait:(l=[["w1","Wait a minute",60],["w10","Wait 10 minutes",600]])=>["Skip ahead",l.map(([k,t])=>[k,t])],
  pass:(k,m,l=[["w1","Wait a minute",60],["w10","Wait 10 minutes",600],["w60","Wait an hour",3600]])=>{const w=l.find(q=>q[0]===k);if(!w)return false;HR.settle(m,w[2]);m.said=`${w[1].replace("Wait","You wait")}.`;return true},
- /* See it, and a job in Try it. o as for HR.see and HR.task, and: look, the parts for one-column screens */
- cfg(o){const c=CU.cams(o.rig,o.look),has=k=>c.camsW.some(w=>w[0]===k);return {graphN:false,speeds:CU.SPD,...c,note:m=>HR.of(m).status(m.S),...o,look:o.follow,
+ /* See it, and a job in Try it. o as for HR.see and HR.task, and: look, the parts for one-column screens (or cams and camsW of its own) */
+ cfg(o){const c=o.cams?{cams:o.cams,camsW:o.camsW}:CU.cams(o.rig,o.look),has=k=>c.camsW.some(w=>w[0]===k);return {graphN:false,speeds:CU.SPD,...c,note:m=>HR.of(m).status(m.S),...o,look:o.follow,
   tap:(k,m)=>{if(k.startsWith("view:")&&!has(k.slice(5))){m.pick=null;m.said=o.shut||"That one stays closed for this job.";return}HR.tap(k,m);(o.sliders||[]).forEach(([q])=>{if(q in m.V)m[q]=m.V[q]})},
   act:(k,m)=>CU.pass(k,m)||o.act&&o.act(k,m)}},
  see:o=>HR.see(CU.cfg(o)),task:o=>HR.task(CU.cfg(o)),
@@ -49,6 +49,8 @@ const CU=(()=>{const A=CTA,f0=PL.f0,f1=PL.f1,
   act:(k,m)=>{if(k.startsWith("go_"))HR.tap(k.slice(3),m);else CU.pass(k,m)||o.act&&o.act(k,m)}})},
  /* a system in a state of its own, for a Learn step: V settings, F faults, s state, run seconds (h: how long one step of the model is) */
  at(rig,o={}){const m=HR.m(rig,{...o,run:0});if(o.run){CT[rig==="pneu"?"pRun":"dRun"](m.S,m.F,m.V,o.run,undefined,o.h||1)}return m},
+ /* a still picture of another drawing of the same system inside this one: view, cam [x, y, w, h] of it, at [x, y, w, h]. Its own names stay out */
+ inset(m,view,cam,[x,y,w,h]){const s=HR.of(m),S=m.S,keep=[s.p,s.nar,s.view,S.labels],p="in"+K.uid("")+"_";s.p=p;s.nar=false;s.view=view;S.labels=false;const a=HL.only(HR.still(HR.pic(p,s,HR.R[m.kind],true)[0],()=>HA.set(p,s.look())),[]);[s.p,s.nar,s.view,S.labels]=keep;return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${cam.join(" ")}">${HL.crop(a,cam)}</svg>`},
  /* air on its way through the pipes: a bubble that gets smaller where the pressure is higher, with the water, oil and dust it carries. v: {r, water, oil, dirt} */
  puff:(x,y,v)=>{const q=(n,c,a,k)=>[...Array(Math.round(n))].map((_,i)=>{const t=a+i*2.4,d=v.r*(.25+.5*((i*.618)%1));return `<circle cx="${(x+d*Math.cos(t)).toFixed(1)}" cy="${(y+d*Math.sin(t)).toFixed(1)}" r="${k}" fill="${c}" stroke="#10262c" stroke-width=".5"/>`}).join("");return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(v.r+3.5).toFixed(1)}" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${v.r.toFixed(1)}" fill="#e9fbff" fill-opacity=".9" stroke="#0a5f78" stroke-width="2"/>`+q(v.water||0,"#2b7fc4",.4,2.6)+q(v.oil||0,"#c98d2f",1.5,2.3)+q(v.dirt||0,"#4b3a22",2.6,1.8)}}})();
 /* how the site's own test does the tests a learner does on the drawings */
