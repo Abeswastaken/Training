@@ -94,9 +94,7 @@ const see=HL.panel({kind:"sig",p:"hs_",intro:"A duct, a transmitter on its wires
  act:(k,m)=>{if(k.startsWith("fn_"))m.fn=k.slice(3);else if(k.startsWith("f_"))m.F[k.slice(2)]=!m.F[k.slice(2)]}});
 /* ---------- Try it ---------- */
 /* a job of this lesson's own, with a Check button. start() => machine, check(m) => true or what's missing, ok(m), way(m) => the next press, for the site's own test */
-const job=o=>({t:o.t,intro:o.intro,own:1,mount(el,done){const pre=K.uid("hj")+"_";let M=null;this.at=()=>M;this.next=()=>({ok:o.check(M)===true,w:o.way(M)});
- HL.panel({speeds:[["",1]],...o,pre,p:pre+"d_",init:()=>M=o.start()}).mount(el);el.insertAdjacentHTML("beforeend",'<div class="btns"><button type="button" class="btn blue kgo">Check</button></div><p class="kgr" aria-live="polite"></p>');
- el.querySelector(".kgo").addEventListener("click",()=>{const r=o.check(M),p=el.querySelector(".kgr");p.className="kgr lsRes "+(r===true?"ok":"no");p.innerHTML=r===true?o.ok(M):r;done(r===true)})}});
+const job=HL.own;
 /* ---------- a sensor without a label: one glass, one meter, and the data sheets ---------- */
 const KS=["t2","t3","k20","pt","p1","ni"],GL=[[32,"Ice water"],[77,"At room temperature"],[140,"Hot water"]],short=r=>r>=9999?(r/1000).toFixed(1)+"k":r>=1500&&r<9999?(r/1000).toFixed(2)+"k":f0(r),
  tubS={vb:n=>`0 0 ${W(n)} 236`,

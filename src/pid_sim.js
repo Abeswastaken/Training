@@ -23,8 +23,8 @@ function ctl(z,c){const e=z.sp-z.m,K=100/c.pb,dt=P.scan;z.err=e;z.p=0;z.d=0;
   z.raw=50+z.p+z.I+z.d;z.u=cl(z.raw,0,100)}
  z.prev=z.m}
 function step(z,c){const q=z.q;if(z.t%P.scan===0)ctl(z,c);
- /* actuator follows the command. vc: where it wants the stem. A sticky stem waits until the push is big enough */
- const w=z.u/100;if(Math.abs(w-z.v)>(q.stick||.01))z.vc=w;const o=z.v;z.v+=cl(z.vc-z.v,-1/P.stroke,1/P.stroke);z.tr+=Math.abs(z.v-o);
+ /* actuator follows the command, all the way to the end when it's told 0 or 100%. vc: where it wants the stem. A sticky stem waits until the push is big enough */
+ const w=z.u/100;if(Math.abs(w-z.v)>(q.stick||.01)||!q.stick&&(w<=0||w>=1))z.vc=w;const o=z.v;z.v+=cl(z.vc-z.v,-1/P.stroke,1/P.stroke);z.tr+=Math.abs(z.v-o);
  z.buf[z.bi]=z.v;z.bi=(z.bi+1)%q.dead;const x=z.buf[z.bi],hw=z.cold?0:1+(q.hwp?q.hwp*Math.sin(z.t/60*2*Math.PI/(q.hwT||16)):0);
  z.coil+=((q.rev?1-x:x)*hw-z.coil)/q.coil;
  z.T+=(c.oat+q.G*z.coil-(z.door?P.door:0)-z.T)/q.tau;z.s+=(z.T-z.s)/q.sens;
