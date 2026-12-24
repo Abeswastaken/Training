@@ -87,7 +87,6 @@ SRC.dep3=["Deppmann: what a closer approach temperature costs in a plate exchang
 SRC.dep4=["Deppmann: when to pick a plate exchanger and when a shell and tube","https://www.deppmann.com/blog/monday-morning-minutes/heat-exchanger-types-and-where-to-use-them-part-3-close-temperature-applications/"];
 const XGN={"pt:h0":"before the building pump","pt:h1":"after the building pump","pt:h2":"into the exchanger, building side","pt:h3":"out of the exchanger, building side","pt:c0":"before the tower pump","pt:c1":"after the tower pump","pt:c2":"into the exchanger, tower side","pt:c3":"out of the exchanger, tower side",
  "th:hi":"on the pipe from the building","th:ho":"on the pipe to the building","th:ci":"on the pipe from the tower","th:co":"on the pipe to the tower","fl:h":"on the building's pipe","fl:c":"on the tower's pipe","dl:hi":"From the building","dl:ho":"To the building","dl:ci":"From the tower","dl:co":"To the tower"};
-const hxCall=s=>!!(s.call&&!s.call.done);
 const XGASK={id:"xgask",p:"xb_",name:"Gasketed plate exchanger",txvOnly:[],hidden:[],svcS:{},at:1,sheet:HXS,boardAt:HXA.gaskBd,
  legend:[["linear-gradient(90deg,#2f7fd6,#9a6cc0,#d8402b)","Water, 40 to 58\u00b0F"],["#ffd34d","Gauge"],["#ff9d4d","Clip-on thermometer"],["#63cf8f","Flow meter"]],
  tip:"Tap a thermometer to write it down, a colored dot to put a tool there, a valve handle to turn it.",

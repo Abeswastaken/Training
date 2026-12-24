@@ -158,6 +158,8 @@ HXA.hit=(e,touch)=>{const t=e.target;if(!t.closest)return null;const D=":is([dat
  A place on the drawing has an id: dl:hi (thermometer in the pipe), th:hi (clip-on thermometer), pt:h1 (gauge cock), fl:h (flow meter).
  sim.val(id) is what the instrument shows there right now. S.m[id] = {v, k} is what the learner has read; k tells which settings it belongs to */
 const hxMain=sim=>Object.prototype.hasOwnProperty.call(sim,"faults");
+/* a service call is running, and its repair is not done yet */
+const hxCall=s=>!!(s.call&&!s.call.done);
 const HXT={
  slot:{pt:"gp",th:"tp",fl:"fp",ma:"mp"},
  say:{pt:"Gauge on",th:"Clip-on thermometer on",fl:"Flow meter on",ma:"Manometer on"},

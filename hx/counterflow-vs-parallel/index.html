@@ -2162,6 +2162,8 @@ HXA.hit=(e,touch)=>{const t=e.target;if(!t.closest)return null;const D=":is([dat
  A place on the drawing has an id: dl:hi (thermometer in the pipe), th:hi (clip-on thermometer), pt:h1 (gauge cock), fl:h (flow meter).
  sim.val(id) is what the instrument shows there right now. S.m[id] = {v, k} is what the learner has read; k tells which settings it belongs to */
 const hxMain=sim=>Object.prototype.hasOwnProperty.call(sim,"faults");
+/* a service call is running, and its repair is not done yet */
+const hxCall=s=>!!(s.call&&!s.call.done);
 const HXT={
  slot:{pt:"gp",th:"tp",fl:"fp",ma:"mp"},
  say:{pt:"Gauge on",th:"Clip-on thermometer on",fl:"Flow meter on",ma:"Manometer on"},
@@ -2437,7 +2439,6 @@ SRC.dep3=["Deppmann: what a closer approach temperature costs in a plate exchang
 SRC.dep4=["Deppmann: when to pick a plate exchanger and when a shell and tube","https://www.deppmann.com/blog/monday-morning-minutes/heat-exchanger-types-and-where-to-use-them-part-3-close-temperature-applications/"];
 const XGN={"pt:h0":"before the building pump","pt:h1":"after the building pump","pt:h2":"into the exchanger, building side","pt:h3":"out of the exchanger, building side","pt:c0":"before the tower pump","pt:c1":"after the tower pump","pt:c2":"into the exchanger, tower side","pt:c3":"out of the exchanger, tower side",
  "th:hi":"on the pipe from the building","th:ho":"on the pipe to the building","th:ci":"on the pipe from the tower","th:co":"on the pipe to the tower","fl:h":"on the building's pipe","fl:c":"on the tower's pipe","dl:hi":"From the building","dl:ho":"To the building","dl:ci":"From the tower","dl:co":"To the tower"};
-const hxCall=s=>!!(s.call&&!s.call.done);
 const XGASK={id:"xgask",p:"xb_",name:"Gasketed plate exchanger",txvOnly:[],hidden:[],svcS:{},at:1,sheet:HXS,boardAt:HXA.gaskBd,
  legend:[["linear-gradient(90deg,#2f7fd6,#9a6cc0,#d8402b)","Water, 40 to 58\u00b0F"],["#ffd34d","Gauge"],["#ff9d4d","Clip-on thermometer"],["#63cf8f","Flow meter"]],
  tip:"Tap a thermometer to write it down, a colored dot to put a tool there, a valve handle to turn it.",
@@ -2869,6 +2870,7 @@ HR.MEAS={xpipe:{hb:["dl:hi","dl:ho","dl:ci","dl:co","dl:qh","dl:qc"]},
  xgask:{hb:["dl:hi","dl:ho","dl:ci","dl:co","fl:h","fl:c"],ap:["dl:ho","dl:ci"],cl:["dl:ho","th:ho"],dxc:["pt:c2","pt:c3"],dxh:["pt:h2","pt:h3"],dsc:["pt:c1","pt:c2"],dsh:["pt:h1","pt:h2"],puc:["pt:c0","pt:c1"],puh:["pt:h0","pt:h1"],vt:["vt:0"]}};
 /* the shell and tube has the same places, only the clip-on thermometer is needed on another pipe */
 HR.MEAS.xbraz={dt:["th:hi","th:ho"],px:["pt:c","pt:h"],hb:["th:ci","th:co","fl:c"],cl:["th:co","dl:disp"],tp:["th:co","th:tap"],hr:["th:htg"],xo:["iv:c"],pr:["iv:c"],fv:["iv:f"]};
+HR.MEAS.xstm={hb:["dl:co","dl:ci","fl:w"],st:["pt:s"],ss:["pt:m0","pt:m1"],tp:["pt:t1","pt:t2"],tt:["th:t1","th:t2"],cl:["dl:co"]};
 HR.MEAS.xshel={...HR.MEAS.xgask,ap:["dl:ho","dl:co"],cl:["dl:co","th:co"],vt:["vt"]};
 /* a service call on a rig. o as for HL.call, and: rig, f (the fault), v (settings), use [ids of the rig's checks to offer], own [ids of tests done on the drawing that are worth a hint], cams as in HR.see. The rig hides what the learner hasn't found out yet */
 HR.call=o=>{const R=HR.R[o.rig],C=Object.fromEntries(R.SIM.checks.map(c=>[c[0],c])),cams=o.cams||[],cam=m=>(cams.find(c=>c[0]===m.vw)||cams[0]||[])[2],prove=o.prove||R.SIM.prove[o.f],say=x=>m=>{const r=x[2](m.S,m.F,m.V,HR.of(m));return Array.isArray(r)?r[0]:r},

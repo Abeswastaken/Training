@@ -29,7 +29,7 @@ const FIND=i=>{const g=__ls.L.tasks[i].goal,cfg=__ls.L.see.cfg,out={t:g.t,set:!!
  const good=L=>{const e=L[L.length-1];try{return !!e&&g.check(e.S,e.R,L)===true}catch(_){return false}};if(!good(L))return {...out,why:[...cls.keys()].slice(-2).join(' | ').slice(0,160)};
  let step=Math.ceil(L.length/2);while(step>=1){for(let j=0;j<L.length;){const M=L.slice(0,j).concat(L.slice(j+step));if(M.length&&good(M))L=M;else j+=step}if(step===1)break;step=Math.ceil(step/2)}
  return {...out,sol:L.map(e=>diff(e.S)),log:true}};
-async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}});const errs=[];p.on('pageerror',e=>errs.push(process.env.STACK?e.stack:e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  /* a real press: down, 100 ms, up. A redraw in between would lose it */
  const press=async(h,x,y)=>{/* to the middle, or the tab bar that stays at the top may cover it */await h.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));const r=await h.boundingBox();if(!r)return false;await p.mouse.move(x??r.x+r.width/2,y??r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(100);await p.mouse.up();return true};
  const isOk=i=>p.evaluate(i=>document.getElementById('lsTk'+i).classList.contains('ok'),i);

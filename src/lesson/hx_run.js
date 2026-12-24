@@ -76,6 +76,7 @@ HR.MEAS={xpipe:{hb:["dl:hi","dl:ho","dl:ci","dl:co","dl:qh","dl:qc"]},
  xgask:{hb:["dl:hi","dl:ho","dl:ci","dl:co","fl:h","fl:c"],ap:["dl:ho","dl:ci"],cl:["dl:ho","th:ho"],dxc:["pt:c2","pt:c3"],dxh:["pt:h2","pt:h3"],dsc:["pt:c1","pt:c2"],dsh:["pt:h1","pt:h2"],puc:["pt:c0","pt:c1"],puh:["pt:h0","pt:h1"],vt:["vt:0"]}};
 /* the shell and tube has the same places, only the clip-on thermometer is needed on another pipe */
 HR.MEAS.xbraz={dt:["th:hi","th:ho"],px:["pt:c","pt:h"],hb:["th:ci","th:co","fl:c"],cl:["th:co","dl:disp"],tp:["th:co","th:tap"],hr:["th:htg"],xo:["iv:c"],pr:["iv:c"],fv:["iv:f"]};
+HR.MEAS.xstm={hb:["dl:co","dl:ci","fl:w"],st:["pt:s"],ss:["pt:m0","pt:m1"],tp:["pt:t1","pt:t2"],tt:["th:t1","th:t2"],cl:["dl:co"]};
 HR.MEAS.xshel={...HR.MEAS.xgask,ap:["dl:ho","dl:co"],cl:["dl:co","th:co"],vt:["vt"]};
 /* a service call on a rig. o as for HL.call, and: rig, f (the fault), v (settings), use [ids of the rig's checks to offer], own [ids of tests done on the drawing that are worth a hint], cams as in HR.see. The rig hides what the learner hasn't found out yet */
 HR.call=o=>{const R=HR.R[o.rig],C=Object.fromEntries(R.SIM.checks.map(c=>[c[0],c])),cams=o.cams||[],cam=m=>(cams.find(c=>c[0]===m.vw)||cams[0]||[])[2],prove=o.prove||R.SIM.prove[o.f],say=x=>m=>{const r=x[2](m.S,m.F,m.V,HR.of(m));return Array.isArray(r)?r[0]:r},
