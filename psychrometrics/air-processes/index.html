@@ -1496,8 +1496,10 @@ K.chart=o=>{const x0=o.x??60,y0=o.y??30,w=o.w??600,h=o.h??260;const X=v=>x0+(v-o
  if(o.xl)s+=K.txt(x0+w/2,y0+h+42,o.xl);if(o.yl)s+=`<text transform="translate(${x0-44} ${y0+h/2}) rotate(-90)" class="lsG">${o.yl}</text>`;if(o.title)s+=K.lbl(x0,y0-12,o.title,{a:"start"});
  return s};
 /* buttons and small headings are set in capitals, which would turn µA, mA and kΩ into other units: those keep their own letters */
+/* a real minus sign in front of a number */
+K.neg=t=>String(t).replace(/^-(?=\d)/,"\u2212");
 K.unit=t=>String(t).replace(/µ[A-Z]?|\bm[AV]\b|\bk[WΩ]\b/g,u=>`<span style="text-transform:none">${u}</span>`);
-K.reads=list=>list.map(([a,b,bad])=>`<div><span>${K.unit(a)}</span><b${bad?' class="bad"':''}>${b}</b></div>`).join("");
+K.reads=list=>list.map(([a,b,bad])=>`<div><span>${K.unit(a)}</span><b${bad?' class="bad"':''}>${K.neg(b)}</b></div>`).join("");
 /* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label,S=>shown?]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick], drag(point,S,key): moves whatever was drawn with K.handle(x,y,key), tap(key,S): a press on a part drawn with data-p="key"}
  A slider with up to 6 positions whose format gives names instead of the number is shown as buttons; up to 12 names, as a list. play adds a Run button that moves that slider by itself. */
 K.names=([,,a,b,st,fmt])=>{const n=Math.round((b-a)/st)+1;if(!fmt||n>12||n<2)return null;const t=[];for(let i=0;i<n;i++){const v=+(a+i*st).toFixed(6);t.push([v,String(fmt(v))])}
@@ -1507,7 +1509,7 @@ K.ctlRow=(sl,pre)=>{const p=typeof pre==="string"?pre:"se",[k,l,a,b,st]=sl,t=K.n
  :`<div class="row rowC"><span id="${p}l_${k}">${l}</span><div class="segC" role="group" aria-labelledby="${p}l_${k}">${t.map(([v,x])=>`<button type="button" class="btn sm" data-sev="${k}" data-v="${v}">${K.unit(x)}</button>`).join("")}</div></div>`};
 /* controls under a Learn drawing. rows use the slider format above; step.init holds the starting values, step.draw(st) reads them */
 K.ctl=(...rows)=>({html:rows.map(r=>K.ctlRow(r,"lc")).join(""),rows,input(t,st){if(t.dataset.se)st[t.dataset.se]=+t.value;else if(t.dataset.sev)st[t.dataset.sev]=+t.dataset.v},
- sync(el,st){rows.forEach(([k,,,,,f])=>{const o=el.querySelector("#lco_"+k),i=el.querySelector("#lc_"+k);if(o)o.textContent=f?f(st[k]):st[k];if(i)i.value=st[k]});el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",st[b.dataset.sev]===+b.dataset.v))}});
+ sync(el,st){rows.forEach(([k,,,,,f])=>{const o=el.querySelector("#lco_"+k),i=el.querySelector("#lc_"+k);if(o)o.textContent=K.neg(f?f(st[k]):st[k]);if(i)i.value=st[k]});el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",st[b.dataset.sev]===+b.dataset.v))}});
 /* a round grip to drag, with a bigger invisible target for fingers. The svg itself listens, so a redraw while dragging loses nothing. */
 K.handle=(x,y,key,o={})=>`<g data-drag="${key}" class="lsGrip"><circle cx="${x}" cy="${y}" r="${o.hit||22}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${o.r||9}" fill="${o.c||"var(--brass)"}" stroke="var(--paper)" stroke-width="2.4"/></g>`;
 K.dragger=(svg,fn,down)=>{let k=null;const at=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
@@ -1523,7 +1525,7 @@ K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S
  ${cfg.log?`<div class="group"><h3>Your log</h3><div id="seeLogT"><p class="note">${cfg.logHint||"Press Log reading to write down what the gauges say, like a daily log sheet."}</p></div></div>`:""}</div></div>`;
  const q=id=>document.getElementById(id);
  const upd=()=>{const R=cfg.model(S);K.R=R;K.paint(q("seeSvg"),cfg.draw(R,S));
-  (cfg.sliders||[]).forEach(([k,,,,,fmt])=>{const o=q("seo_"+k),i=q("se_"+k);if(o)o.textContent=fmt?fmt(S[k]):S[k];if(i)i.value=S[k]});
+  (cfg.sliders||[]).forEach(([k,,,,,fmt])=>{const o=q("seo_"+k),i=q("se_"+k);if(o)o.textContent=K.neg(fmt?fmt(S[k]):S[k]);if(i)i.value=S[k]});
   el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));
   (cfg.checks||[]).forEach(([k,,show])=>{const c=el.querySelector(`[data-sec="${k}"]`);c.checked=!!S[k];if(show)c.closest("label").hidden=!show(S)});
   q("seeReads").innerHTML=K.reads(cfg.reads(R,S));q("seeNote").innerHTML=cfg.note?cfg.note(R,S):""};
@@ -1554,7 +1556,7 @@ K.run=run=>({run,mount(el){let S;const N=run.pre||"",q=id=>document.getElementBy
  let last="",lastR="",lastN="",lastK=null,seen=0;const sv=q("seeSvg"),vb=()=>(typeof run.vb==="function"?run.vb(S):run.vb)||"0 0 720 420";
  /* with run.key the drawing is built once per key and then only patched, so nothing under a finger is replaced */
  const paint=()=>{const v=vb(),k=run.key?String(run.key(S)):null;if(sv.getAttribute("viewBox")!==v)sv.setAttribute("viewBox",v);if(k===null||k!==lastK)K.paint(sv,run.draw(S));lastK=k;if(k!==null)run.patch(S,sv)};
- const upd=()=>{seen=performance.now();paint();(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=f?f(S[k]):S[k];if(o.textContent!==String(t))o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll(".runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${K.unit(t)}</button>${o.say?`<p class="btnS">${o.say}</p>`:""}`).join("")}</div></div>`).join("");
+ const upd=()=>{seen=performance.now();paint();(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=K.neg(f?f(S[k]):S[k]);if(o.textContent!==t)o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll(".runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${K.unit(t)}</button>${o.say?`<p class="btnS">${o.say}</p>`:""}`).join("")}</div></div>`).join("");
   if(r!==lastR)q("seeReads").innerHTML=lastR=r;if(n!==lastN)q("seeNote").innerHTML=lastN=n;if(g!==last)K.morph(q("runG"),last=g);el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd));if(run.after)run.after(S)};
  run.api={get S(){return S},set:o=>{fresh(o);upd()},upd};if(!N)K.seeSet=run.api.set;
  const slid=(k,v)=>{S[k]=+v;if(run.set)run.set(k,S);upd()};el.addEventListener("input",e=>{if(e.target.dataset.se)slid(e.target.dataset.se,e.target.value)});

@@ -88,7 +88,7 @@ HR.call=o=>{const R=HR.R[o.rig],C=Object.fromEntries(R.SIM.checks.map(c=>[c[0],c
  return HL.call({kind:o.rig,rec:false,speeds:HR.SPD,tap:HR.tap,part:m=>m.pick?HR.part(m,true):m.said,scene:HR.scene({graphN:false,...o}),ans:o.f,...o,prove,meas:Object.fromEntries(prove.flat().filter(k=>C[k]&&C[k][3]===2).map(k=>[k,HR.MEAS[o.rig][k].map(x=>"tap:"+x)])),
   at:m=>cam(m)?{cam:cam(m)}:{},key:m=>m.vw||"",m:{V:o.v},see:m=>HR.of(m).reads(m.S),
   checks:o.use.map(k=>({k,l:C[k][1],say:say(C[k])})),
-  ready:m=>{const s=HR.of(m);s.call={get did(){return m.did||{}},done:false};s.mystery=[o.f];setFault(s,o.f,true);HR.settle(m,o.run||120);s.tested=(id,t)=>{if(m.tell&&C[id])m.tell(id,hint(C[id][1]),t+".")};if(o.ready)o.ready(m)},
+  ready:m=>{const s=HR.of(m);s.call={get did(){return m.did||{}},done:false};s.mystery=[o.f];setFault(s,o.f,true);HR.settle(m,o.run||120);s.tested=(id,t)=>{if(m.tell&&C[id])m.tell(id,hint(C[id][1]),t[0].toUpperCase()+t.slice(1)+".")};if(o.ready)o.ready(m)},
   side:(m,n)=>(n&&cams.length>1?`<div class="group"><h3>Look at</h3><div class="btns">${cams.map(([k,l],i)=>`<button type="button" class="btn" data-run="vw_${k}" aria-pressed="${m.vw?m.vw===k:i===0}">${l}</button>`).join("")}</div></div>`:"")+(o.own?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${o.own.map(k=>`<li class="${m.did[k]?"ok":""}">${C[k][1]}</li>`).join("")}</ul>`:""),
   ctl:m=>o.ctl?o.ctl(m):[],
   act:(k,m)=>{if(k.startsWith("vw_"))m.vw=k.slice(3);else if(o.act)o.act(k,m)}})};

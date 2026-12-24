@@ -136,7 +136,10 @@ const HXG={
    g.rd.p.forEach((T,i)=>s+=`<circle cx="${f1(x)}" cy="${f1(ys[i])}" r="5" fill="${col[g.rd.c[i]]}" stroke="var(--paper)" stroke-width="2"/>`);
    /* what the marker reads stands beside the plot, where it covers nothing */
    const H=g.rd.t.length*17+22,top=B.y+(B.h-H)/2;if(g.rd.t.length)s+=`<rect x="${B.rx}" y="${f1(top)}" width="${B.rw||788-B.rx-4}" height="${H}" rx="5" style="fill:none;stroke:var(--panel-edge)"/><text x="${B.rx+9}" y="${f1(top+15)}" style="font:600 12px var(--display),sans-serif;letter-spacing:.05em;text-transform:uppercase;fill:var(--muted)">${g.rd.h||"At the marker"}</text>`+g.rd.t.map((t,i)=>`<text x="${B.rx+9}" y="${f1(top+32+i*17)}" style="font:500 13px var(--mono),monospace;fill:var(--ink)">${t}</text>`).join("")}
-  if(g.xl)s+=tx(B.x,B.y+B.h+19,g.xl[0],{a:"start",s:12.5,c:"--muted",k:0})+tx(B.x+B.w,B.y+B.h+19,g.xl[1],{a:"end",s:12.5,c:"--muted",k:0});if(g.note)s+=tx(B.x+B.w/2,B.y+B.h+19,g.note,{s:12.5,c:"--muted",k:0});return s},
+  if(g.xl)s+=tx(B.x,B.y+B.h+19,g.xl[0],{a:"start",s:12.5,c:"--muted",k:0})+tx(B.x+B.w,B.y+B.h+19,g.xl[1],{a:"end",s:12.5,c:"--muted",k:0});if(g.note)s+=tx(B.x+B.w/2,B.y+B.h+19,g.note,{s:12.5,c:"--muted",k:0});
+  /* two exchangers in a row: where one ends and the next begins */
+  if(g.split){const x=X(g.split[0]);s+=`<path d="M${x} ${B.y}V${B.y+B.h+6}" stroke="var(--muted)" stroke-width="1.200"/>`+[[g.split[0]/2,g.split[1]],[(1+g.split[0])/2,g.split[2]]].map(([f,t])=>tx(+X(f),B.y+B.h+19,t,{s:12.5,w:600,k:0})).join("")}
+  return s},
  /* the usual two lines of a solved exchanger */
  /* during a service call the graph knows only what has been read. at: {hi:[place, side], ...}, tie: which two points belong to one pipe */
  known(sim,at,xl){const E=[],P={};Object.entries(at).forEach(([id,[f,c]])=>{const x=HXT.get(sim,"dl:"+id)||HXT.get(sim,"th:"+id);if(x){E.push([f,x.v,c]);P[id]=[f,x.v]}});const L=[["hi","ho","h"],["co","ci","c"]].filter(([a,b])=>P[a]&&P[b]).map(([a,b,c])=>({c,p:[P[a],P[b]].sort((x,y)=>x[0]-y[0]),dash:"3 6"}));return {L,ends:E,pts:E.map(e=>[e[0],e[1]]),dec:1,xl,note:E.length?"Only what you have read":"Tap the thermometers: the graph shows what you have read"}},
@@ -169,7 +172,7 @@ const HXT={
   else if(s){S[s]=S[s]===a?"":a;const w=(sim.say||this.say)[k];log(sim,S[s]?`${w} ${sim.spot(id)}: ${this.show(sim,id)}.`:`${w.replace(/ on$/,"")} put away.`)}
   else return false;
   this.read(sim);syncSwitches();return true},
- show(sim,id){const v=sim.val(id),k=id.slice(0,2);if(v==null)return k==="fl"?"nothing runs":"nothing to read";return k==="pt"?`${v.toFixed(1)} psi`:k==="fl"?/^a/.test(id.slice(3))?`${HXM.f0(Math.round(v/10)*10)} CFM`:`${v<10?v.toFixed(1):Math.round(v)} gpm`:k==="ma"?`${v.toFixed(2)}\u2033`:`${v.toFixed(1)}\u00b0F`},
+ show(sim,id){const v=sim.val(id),k=id.slice(0,2);if(v==null)return k==="fl"?"nothing runs":"nothing to read";return k==="pt"?`${v.toFixed(1)} psi`:k==="fl"?/^a/.test(id.slice(3))?`${HXM.f0(v<1000?Math.round(v):Math.round(v/10)*10)} CFM`:`${v<10?v.toFixed(1):Math.round(v)} gpm`:k==="ma"?`${v.toFixed(2)}\u2033`:`${v.toFixed(1)}\u00b0F`},
  read(sim){const S=sim.S,k=this.key(sim),put=id=>{const v=sim.val(id);if(v!=null&&isFinite(v))S.m[id]={v,k}};S.m=S.m||{};
   Object.keys(S.rd||{}).forEach(a=>put("dl:"+a));["pt","th","fl","ma"].forEach(q=>{const a=S[this.slot[q]];if(a)put(q+":"+a)});
   if(!sim.tests)return;const g=id=>{const x=this.get(sim,id);return x&&!x.old?x.v:null};sim.tests.forEach(([id,f])=>{const n=f(g,S,sim.V);if(n)fwDid(sim,id,n)})},

@@ -4431,7 +4431,7 @@ function explode(sim,kind){const S=sim.S;S.dead=kind;S.comp=false;S.hum=false;S.
 function renderLamps(){$("lamps").innerHTML=cur.lamps.map(l=>`<div class="lamp ${l[2]}" id="L_${l[0]}"><i></i><span>${l[1]}</span></div>`).join("")}
 
 /* a slider's value as text: as many decimals as its step has, or its own format (f) */
-const fwVal=(s,v)=>s.f?s.f(v):(s.step<1?(+v).toFixed(s.step%.1>.001&&s.step%.1<.099?2:1):String(Math.round(v)))+s.u;
+const fwVal=(s,v)=>s.f?s.f(v):((s.step<1?(+v).toFixed(s.step%.1>.001&&s.step%.1<.099?2:1):String(Math.round(v)))+s.u).replace(/^-(?=\d)/,"\u2212");
 function sliderRow(sim,s){const v=sim.V[s.k];return `<div class="row" id="row_${s.k}"><label for="sl_${s.k}">${s.l}</label><output id="o_${s.k}">${fwVal(s,v)}</output><input type="range" id="sl_${s.k}" data-k="${s.k}" min="${s.min}" max="${s.max}" step="${s.step}" value="${v}">${s.note?`<small>${s.note}</small>`:""}</div>`}
 function outside(sim,s){const V=sim.V;if(s.bad)return s.bad(V);return s.n?V[s.k]<s.n[0]||V[s.k]>s.n[1]:false}
 function renderControls(){const sim=cur;
@@ -5019,7 +5019,7 @@ function showTab(t){const bs=[...document.querySelectorAll("[data-tab]")];if(!bs
 function setSpeed(s){speed=s;$("speed").value=String(s)}
 let lastAlerts=null;
 function syncStrip(){const S=cur.S;fwStatus();fwSheet(performance.now());
-  const rd=cur.reads(S).map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join("");if($("reads").innerHTML!==rd){$("reads").innerHTML=rd;const n=$("reads").children.length;$("reads").style.setProperty("--rc",n<5?n:n===5||n===6||n===9?3:4)}
+  const rd=cur.reads(S).map(([a,b])=>`<div><span>${a}</span><b>${String(b).replace(/^-(?=\d)/,"\u2212")}</b></div>`).join("");if($("reads").innerHTML!==rd){$("reads").innerHTML=rd;const n=$("reads").children.length;$("reads").style.setProperty("--rc",n<5?n:n===5||n===6||n===9?3:4)}
   const on=cur.lampOn(S);cur.lamps.forEach(l=>{const e=$("L_"+l[0]);if(e)e.classList.toggle("on",!!on[l[0]])});
   const rs=cur.resets(S),sig=rs.map(r=>r[0]).join("|");
   if(sig!==lastAlerts){lastAlerts=sig;$("alerts").innerHTML=rs.map((r,i)=>`<button class="btn red" data-reset="${i}">${r[0]}</button>`).join("")}
