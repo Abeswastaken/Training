@@ -13,7 +13,7 @@
 @media (max-width:999px){.hxNav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:none;margin-inline:-12px;padding-inline:12px}.hxNav::-webkit-scrollbar{display:none}}
 /* test sheet */
 .hxT th:first-child{width:44%}.hxT td.no{color:var(--muted)}.hxT td.old{color:var(--muted);opacity:.75}.hxT td.hi{color:var(--warn-t);font-weight:600}
-.hxT{margin-bottom:12px}.hxT tr.sum td{font-weight:600}.hxN{margin:8px 0 0;font-size:13.5px}.hxW{color:var(--warn-t)}
+.hxT{margin-bottom:12px}.hxT+.hxN{margin:-4px 0 16px}.hxT tr.sum td{font-weight:600}.hxN{margin:8px 0 0;font-size:13.5px}.hxW{color:var(--warn-t)}
 .hxDrop{animation:hxDrop 1.1s ease-in infinite}
 @keyframes hxDrop{0%{transform:translateY(0);opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translateY(30px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.hxDrop{animation:none}}

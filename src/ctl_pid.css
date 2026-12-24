@@ -1,0 +1,31 @@
+/* PID tuning */
+:root{--pidP:#257de0;--pidI:#00b894;--pidD:#6a4ce2;--pidB:#8d979c}
+:root[data-theme="dark"]{--pidP:#338ced;--pidI:#00a888;--pidD:#9887ef;--pidB:#6d787e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pidP:#338ced;--pidI:#00a888;--pidD:#9887ef;--pidB:#6d787e}}
+.pidSec{display:flex;flex-direction:column;gap:10px}.pidSec[hidden]{display:none}
+.pidTabs button{font-size:15px;padding-inline:12px}
+.pidGrid2{display:grid;gap:12px;align-items:start}.pidL,.pidR{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pidTop{display:grid;grid-template-columns:minmax(0,452fr) minmax(0,340fr);gap:10px;align-items:start}
+.pidRoom,.pidTrend{background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;overflow:hidden}.pidRoom svg,.pidTrend svg,.pidAux svg{display:block;width:100%;height:auto}.pidTrend svg>rect:first-child,.pidAux svg>rect:first-of-type{stroke:none}
+.pidTrend svg{cursor:ew-resize;touch-action:pan-y}
+.pidAux svg{border:1px solid var(--panel-edge);border-radius:8px}.pidMath{display:flex;flex-direction:column;gap:2px;margin:6px 2px 0;font:500 12.5px/18px var(--body);color:var(--ink);min-height:20px}.pidMath b{display:inline-block;width:20px;height:18px;line-height:18px;border-radius:4px;background:var(--c);color:#fff;text-align:center;font:700 12px/18px var(--display);margin-right:4px}
+.pidBar{display:flex;gap:10px;align-items:center;padding:6px 10px;border-top:1px solid var(--panel-edge)}.pidBar input[type=range]{flex:1;min-width:60px;accent-color:var(--brass);height:28px;margin:0}.pidBar output{font:500 14px var(--mono);min-width:82px;text-align:right}.pidBar .btn{min-width:86px}
+.pidCap{margin:0;font:400 13.5px/1.45 var(--body);letter-spacing:0;color:var(--muted)}
+.pidText p{font-size:15px;color:var(--ink);line-height:1.45}.pidText .pidSay{font-size:17px}
+.pidSet:empty,.pidGo:empty{display:none}
+.pidSl{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:2px 10px;align-items:center}.pidSl label{grid-column:1/3;font-weight:600;font-size:15px}.pidSl output{font:500 15px var(--mono);text-align:right;margin-left:-40px;white-space:nowrap}.pidSl input{width:100%;min-width:0;accent-color:var(--brass);height:36px;margin:0}.pidSl .btn{padding:0;font-size:22px;line-height:1;min-height:40px}.pidSl small{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.pidMd{margin-bottom:4px}.pidCk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:40px}.pidCk input{width:20px;height:20px;accent-color:var(--brass)}
+.pidSr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+.pidGoals{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}.pidGoals li{display:flex;gap:10px}.pidGoals li>div{min-width:0;flex:1;display:flex;flex-direction:column;gap:6px}.pidGoals li.wait{opacity:.55}.pidGoals p{font-size:15px;color:var(--ink);line-height:1.45}.pidGoals li.ok>div>p:first-child{color:var(--muted)}
+.pidGoals .lpTk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:700 14px var(--display)}.pidGoals li.ok .lpTk{background:var(--ok);border-color:var(--ok);color:#fff}.pidGoals li.now .lpTk{border-color:var(--brass);background:var(--brass);color:#fff}
+.pidSec .live{font:500 14px/1.5 var(--body);color:var(--ink)}.pidSec .live:empty{display:none}.pidSec .live .y{color:var(--ok-t)}.pidSec .live .n{color:var(--bad-t)}.pidGoals .why{border-left:3px solid var(--ok);padding-left:9px}
+.pidDx{display:flex;flex-wrap:wrap;gap:6px}.pidDx .btn{font:600 14px/1.25 var(--body);letter-spacing:0;text-transform:none;text-align:left}.pidDx .btn[disabled]{opacity:.45;text-decoration:line-through;cursor:default}
+.pidSec .pidRes,.calSec .pidRes{padding:9px 11px;border-radius:6px;font-size:15px;line-height:1.45;margin:0;color:var(--ink)}.pidSec .pidRes.ok,.calSec .pidRes.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);border:1px solid var(--ok)}.pidSec .pidRes.no,.calSec .pidRes.no{background:color-mix(in srgb,var(--warn) 12%,transparent);border:1px solid var(--warn)}
+.pidR{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:14px;gap:14px}.pidChk{gap:6px}.pidChk .btn{width:100%;text-align:left;font:600 14px/1.25 var(--body);letter-spacing:0;text-transform:none}.pidChk .btn small{font-weight:500;opacity:.75}.pidChk .btn[aria-pressed="true"]{background:var(--panel);color:var(--ink);border-color:var(--panel-edge)}.pidChk .btn[disabled]{opacity:.55;cursor:default}.pidChk p{font-size:14px;color:var(--ink);margin:3px 2px 5px}
+.pidSpot{fill:transparent;cursor:pointer}@media(hover:hover){.pidSpot:hover{fill:rgba(201,152,46,.22)}}
+.pidMore{font-size:14px}.pidMore summary{cursor:pointer;font:600 15px var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);min-height:40px;display:flex;align-items:center}.pidMore summary::before{content:"+";font-size:20px;margin-right:8px;color:var(--brass)}.pidMore[open] summary::before{content:"\2212"}.pidMore p,.pidMore li{line-height:1.45}.pidMore ul{padding-left:20px;margin:6px 0}.pidMore h3{font:700 14px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:10px 0 0}
+@media (min-width:1000px){.pidGrid2{grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr)}.pidL{position:sticky;top:10px}}
+@media (max-width:640px){.pidGrid2{display:flex;flex-direction:column;align-items:stretch;gap:10px}.pidL,.pidR,.pidTop{display:contents}.pidText,.pidSet,.pidGo,.pidAux{padding-inline:2px}
+ .pidText{order:1}.pidRoom{order:2}.pidTrend{order:3;position:sticky;top:0;z-index:5;box-shadow:0 3px 8px rgba(0,0,0,.18)}.pidCap{order:4}.pidSet{order:5}.pidGo{order:6}.pidAux{order:7}.pidMore{order:8}[data-t="trend"] .pidAux{order:5}[data-t="trend"] .pidSet{order:6}[data-t="trend"] .pidGo{order:7}
+ .pidTabs{box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:calc(100% + 24px);margin-inline:-12px;padding:0 12px 3px}.pidTabs::-webkit-scrollbar{display:none}.pidTabs button{flex:none}
+ .pidRoom,.pidTrend{margin-inline:-6px}.pidBar{padding:4px 8px}}

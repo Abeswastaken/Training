@@ -31,7 +31,7 @@ def lesson_row(d):
     if d=='pneumatics':ls=[l for l in ls if l[2] in ('controls/pneumatic-basics','controls/spring-ranges','controls/sequencing')]
     if not ls:return ''
     return '<nav class="wrap lesW" aria-labelledby="lesH"><h2 id="lesH">Lessons that go with this trainer</h2><ol>'+''.join(f'<li><a href="/{p}/">{t}</a></li>' for sl,t,p,fs in ls)+'</ol></nav>\n'
-SIM_IDS={'refrigeration':['split','hp','cooler','freezer'],'heating':['furnace','oil','ahu'],'controls':['pneu','ddc'],'airflow':['air'],'combustion':['gas','burn'],'chiller':['chill'],'hx':['xpipe','xgask','xbraz','xshel','xstm','xcoax','xcoil','xtank','xhrv','xahr','xfurn'],'motors':['vfd'],'boiler-trainer':['hyd','steam','prv','trp'],'hydronics':['hyd'],'steam':['steam','prv','trp']}
+SIM_IDS={'refrigeration':['split','hp','cooler','freezer'],'heating':['furnace','oil','ahu'],'controls':['pneu','ddc','hw','mau','rel'],'airflow':['air'],'combustion':['gas','burn'],'chiller':['chill'],'hx':['xpipe','xgask','xbraz','xshel','xstm','xcoax','xcoil','xtank','xhrv','xahr','xfurn'],'motors':['vfd'],'boiler-trainer':['hyd','steam','prv','trp'],'hydronics':['hyd'],'steam':['steam','prv','trp']}
 def lnav(d):
     ids=SIM_IDS.get(d,[])
     return '<script>window.LNAV='+json.dumps({'parts':{i:{k:[[_LT[p],f'/{p}/'] for p in l] for k,l in PART_LESSONS[i].items()} for i in ids}},ensure_ascii=False,separators=(',',':'))+'</script>\n' if ids else ''
@@ -86,7 +86,7 @@ EXTRA={'refrigeration':['Gauges, PT charts and six refrigerants','Service calls 
  'combustion':['Manometer and stopwatch on the gas piping, natural gas or propane','Furnace and water heater on one chimney: analyzer, draft, smoke test and worst-case CAZ test','23 service calls that need proof, plus hidden faults'],
  'chiller':['Chiller, tower and pumps with your own tools on them','Log sheet: approaches, lift, kW per ton, heat balance','21 service calls that need proof, plus hidden faults'],
  'hx':['11 exchangers cut open and running, each with a temperature graph to drag along','Thermometers, gauges, manometer and flow meter you place yourself, and a test sheet that works out the rest','91 service calls that need proof, plus hidden faults','Backflush a plate, thaw a core, see where water drops out of flue gas'],
- 'controls':['Pneumatic thermostat, PRV and spring ranges','DDC sensors, 2-10 V and trends','PID tuning: 5 guided lessons on a zone reheat valve, then free play','Calibration benches: Honeywell TP970/TP971, JCI T-4002, Siemens TH 192, TK-1001/1101','Fail-safe check: DA/RA thermostats with NO/NC valves and dampers'],
+ 'controls':['Gauge, thermometer, meter and amp clamp you place yourself, and a test sheet','71 service calls that need proof, plus hidden faults','PID tuning on live curves, then rooms with a complaint','Calibration bench: Honeywell TP970/TP971, JCI T-4002, Siemens TH 192, TK-1001/1101, and a fail-safe check'],
  'wiring':['Drag-and-wire board with a live multimeter','Examples: condensing unit, furnace, heat pump, walk-in'],
  'ladder':['Build rungs from a searchable parts menu, drag to move','Transformer with a 24 V ladder under the line ladder','Multimeter: volts, ohms, continuity','Service calls: find the failed part','Examples: furnace sequence, heat pump O/B, two-stage, boiler, walk-in pump-down'],
  'threephase':['Colored L1/L2/L3 power circuit: 208/240 V or 480 V','Control transformer, X1 fused, X2 grounded, 120 or 24 V','Start/stop, forward/reverse, jog, timed sequence, wye-delta','Swap two leads, single phasing, overloads, meter'],
@@ -105,8 +105,8 @@ def tabs_of(d):
     f={'boiler-trainer':'boiler'}.get(d,d)
     try:s=open(f'dist/{f}-trainer.html').read()
     except FileNotFoundError:return []
-    t=re.findall(r'data-sim="[a-z0-9_]+"[^>]*>([^<]+)<',s) or re.findall(r'<button id="sim[A-Z][a-z]*"[^>]*>([^<]+)<',s)
-    return list(dict.fromkeys(t))
+    row=re.search(r'<div class="seg" role="group" aria-label="(?:Simulator|Part of this page)">(.*?)</div>',s,re.S)
+    return re.findall(r'<button[^>]*>([^<]+)<',row.group(1)) if row else []
 for d in EXTRA:
     t=tabs_of(d)
     li=([f'<li><b>Tabs:</b> {", ".join(t)}</li>'] if len(t)>1 else [])+[f'<li>{x}</li>' for x in EXTRA[d]]

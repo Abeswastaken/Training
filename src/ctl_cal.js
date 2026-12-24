@@ -1,184 +1,188 @@
-/* ============ CALIBRATION TAB: pneumatic thermostat benches + fail-safe pairing ============
- Steps and numbers are from each manufacturer's installation or adjusting instructions:
- Honeywell TP970/TP971 (95-series install sheet), Johnson Controls T-4002 adjusting bulletin, Siemens/Powers TH 192 technical instructions,
- TK-1001/TK-1101 installer's guide (Crandall Stats & Sensors builds the current TK units). */
+/* ============ Calibration on the Controls page (model: cal_sim.js, drawings: cal_art.js) ============
+ Five thermostats on the wall, each with a work order. The learner takes the cover off, puts the gauge in, sets the dial to the room, lets it settle, reads,
+ turns the right screw and puts everything back. The first job on each thermostat is out of calibration, after that anything can be wrong, or nothing.
+ The sixth tab pairs a thermostat (DA or RA) with a valve or damper (NO or NC) so that it moves and fails the right way */
 (()=>{
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
-const BENCH={
- tp970:{n:"Honeywell TP970",sub:"Two-pipe, single setpoint",sup:18,supTol:1,tgt:8,tol:1,sens:2.5,sensMin:1.25,sensMax:5,tr:true,act:["DA","RA"],
-  gauge:"Install a 0-30 psi gauge in the gage tap with the gage adapter (CCT729A).",screw:"calibration screw",screwHow:"Turn the calibration screw until the gauge reads 0 psi, then turn it back the other way until it reads 8 psi (±1).",
-  sensHow:"Throttling range (TR) is factory set at 4°F (3 to 13 psi) and normally isn't changed. Slide the TR indicator only if the job drawings call for a different value, then recalibrate.",
-  notes:["The thermostat is very sensitive: don't warm it with your hands while you calibrate.","Quick check first (direct acting): set the setpoint 5°F below room, let branch build, then raise it slowly. Bleed-off should start 1 to 3°F below room temperature. If it does, no calibration is needed."],
-  link:["Honeywell TP970 installation instructions (Kele)","https://assets.kele.com/Catalog/16%20Pneumatics%20and%20Fittings/PDFs/TP970%20Installation%20Instructions.pdf"],look:{base:"#e9e4d8",accent:"#7a7468",bimetal:"strip"}},
- tp971:{n:"Honeywell TP971",sub:"Day/night, two calibration screws",sup:13,supTol:0.5,tgt:8,tol:1,sens:2.5,sensMin:1.25,sensMax:5,tr:true,act:["DA"],dn:true,
-  gauge:"Install a 0-30 psi gauge in the gage tap with the gage adapter (CCT729A).",screw:"DAY (left) and NITE (right) calibration screws",
-  screwHow:"With 13 psi main air (DAY), turn the left DAY screw to 0 psi, then back to 8 psi (±1). Switch main air to 18 psi (NITE), set the night dial to room temperature, and repeat with the right NITE screw.",
-  sensHow:"TR is factory set at 4°F. Leave it unless the job calls for a different value.",
-  notes:["Main air pressure picks the mode: 13 psi is DAY, 18 psi is NITE.","Let the system stabilize before you check calibration."],
-  link:["Honeywell TP970/TP971 installation instructions (Kele)","https://assets.kele.com/Catalog/16%20Pneumatics%20and%20Fittings/PDFs/TP970%20Installation%20Instructions.pdf"],look:{base:"#e9e4d8",accent:"#7a7468",bimetal:"strip"}},
- t4002:{n:"Johnson Controls T-4002",sub:"Direct acting, high-volume relay",sup:18,supTol:1,tgt:7.5,tol:0.5,sens:2.5,sensMin:0.75,sensMax:4,act:["DA"],
-  gauge:"Push the hypodermic-needle probe and gauge (X-200-140 with G-2010-11) into the plug-in test fitting. Older units: remove the test port cap screw and screw in the gauge (X-200-19).",
-  screw:"calibration screw",screwHow:"With the dial set to the room temperature, turn the calibration screw until the output sits at the middle of the controlled device's spring range. This job's valve is 5-10 psi, so the target is 7.5 psi.",
-  sensHow:"Default sensitivity is 2.5 psi/°F (high-volume units adjust 0.75 to 4). Move the sensitivity slider, reset the output with the slider adjusting screw, then change the dial at least 5°F and divide the output change by the dial change.",
-  notes:["Before recalibrating, check the controlled device, the water temperature and whether the room load is just too big.","The target is not always 8 psi: JCI calibrates to the middle of the device's spring range."],
-  link:["Johnson Controls T-4002, T-4054, T-4003, T-4100, T-4110 adjusting instructions","https://manualmachine.com/johnsoncontrols/t4054/22736205-adjusting-instructions"],look:{base:"#dfe3e6",accent:"#3b4a59",bimetal:"strip"}},
- th192:{n:"Siemens (Powers) TH 192",sub:"Spiral bimetal",sup:18,supTol:1,supMax:25,tgt:7.5,tol:0.5,sens:2.5,sensMin:1,sensMax:4,act:["DA","RA"],wait:5,
-  gauge:"Moisten the needle and insert the 192-633 test gauge and needle adapter into the test port, through the 8th opening from the top (no need to take the cover off for this).",
-  screw:"calibration screw (192-632 tool or a 1/8 in. wrench)",screwHow:"With the dial at room temperature and after about 5 minutes to settle, the gauge should read 7 to 8 psi (factory: 7.5 psi at 72°F). If not, turn the calibration screw until it does.",
-  sensHow:"Factory sensitivity is about 2.5 psi/°F, adjustable 1 to 4 with the sensitivity slide (flat-blade screwdriver). If you change it, recalibrate.",
-  notes:["Supply must be clean, dry air at 18 psi minimum (normal 18 to 25, max 30).","Room temperature must be 70 to 80°F to calibrate.","Don't breathe on or touch the bimetal spiral."],
-  link:["Siemens TH 192 technical instructions","https://manualmachine.com/siemens/powerth192s/22272691-technical-instructions"],look:{base:"#ebe8e1",accent:"#5b6a50",bimetal:"spiral"}},
- tk:{n:"TK-1001 / TK-1101",sub:"Robertshaw design, now Crandall Stats & Sensors",sup:15,supTol:1,tgt:8,tol:1,sens:2.5,sensMin:1.25,sensMax:5,tr:true,act:["DA","RA"],
-  gauge:"Back the test point screw out one full turn with a 5/64 in. Allen wrench, then push the test gauge's rubber seal onto the boss.",
-  screw:"calibration screw (0.48 in. six-spline wrench)",screwHow:"With the setpoint matched to an accurate thermometer, turn the calibration screw clockwise if the gauge reads above 8 psi and counterclockwise if below, until it reads 8 psi (±1). Don't loosen the hex nuts: they're tension devices.",
-  sensHow:"Throttling range is factory set at 4°F per 10 psi. Set it to the lowest value that controls without cycling, then recheck calibration.",
-  notes:["TK-1001 is direct acting (output rises on a temperature rise). TK-1101 is reverse acting.","Retighten the test point screw when you take the gauge off."],
-  link:["TK-1001/1101 installer's guide","https://northstock.com/content/product-catalogs/crandall-stats-&-sensors/crandall-stats-&-sensors-tk-1001-tk1101-tk-12-1-and-tk-13-1-cs&s-series-thermostat-installers-guide.pdf"],look:{base:"#e4e0d6",accent:"#8a5a2b",bimetal:"strip"}}};
-/* ---------- bench state ---------- */
-let seed=Date.now()%100000;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
-function newBench(id){const B=BENCH[id];const room=Math.round((71+rnd()*5)*2)/2;const off=()=>(rnd()<0.5?-1:1)*(1.5+rnd()*2.5);
- return {id,room,sup:0,cover:true,gauge:false,dial:70,dialN:66,warm:0,screw:0,screwN:0,err:off(),errN:off(),sens:Math.max(B.sensMin,Math.min(B.sensMax,B.sens+(rnd()<0.5?0:(rnd()<0.5?-0.75:0.75)))),act:B.act[0],main:B.dn?13:B.sup,mins:0,checked:null,jobSP:72,log:[]}}
-let CS={sub:"bench",bench:"tp970",S:null,pair:{app:"heat",act:"DA",dev:"NO",T:72,air:true}};
-try{const s=JSON.parse(localStorage.getItem("ct-cal")||"null");if(s){CS.sub=s.sub||"bench";CS.bench=BENCH[s.bench]?s.bench:"tp970";CS.pair={...CS.pair,...(s.pair||{})}}}catch(e){}
-const save=()=>{try{localStorage.setItem("ct-cal",JSON.stringify({sub:CS.sub,bench:CS.bench,pair:CS.pair}))}catch(e){}};
-CS.S=newBench(CS.bench);
-const night=S=>BENCH[S.id].dn&&S.main>=15.5;
-/* branch pressure: bimetal temperature vs dial, plus the calibration error and screw. Supply-limited. */
-function branchAt(S,dialOverride,settled){const B=BENCH[S.id],n=night(S);const sup=B.dn?S.main:S.sup;if(sup<3)return 0;
- const Tb=S.room+(settled?0:S.warm),dial=dialOverride!=null?dialOverride:(n?S.dialN:S.dial),dir=S.act==="RA"?-1:1;
- const p=8+dir*S.sens*(Tb-dial)+(n?S.errN+S.screwN:S.err+S.screw)+(S.sens-B.sens)*0.8;return Math.max(0,Math.min(sup,p))}
-function trueCal(S,useNight){const t={...S,warm:0};if(BENCH[S.id].dn)t.main=useNight?18:13;return branchAt(t,S.room,true)}
-function check(S){const B=BENCH[S.id],r=[];
- if(B.dn){r.push([Math.abs(S.main-13)<=0.5||Math.abs(S.main-18)<=0.5,"Main air set to 13 psi (DAY) or 18 psi (NITE)"])}
- else r.push([Math.abs(S.sup-B.sup)<=B.supTol||(B.supMax&&S.sup>=B.sup&&S.sup<=B.supMax),`Supply ${B.sup} psi${B.supMax?` (up to ${B.supMax})`:""}: you have ${S.sup.toFixed(1)}`]);
- const d=trueCal(S,false);r.push([Math.abs(d-B.tgt)<=B.tol+0.001,`${B.dn?"DAY calibration":"Calibration"}: ${d.toFixed(1)} psi with the dial at room temperature, once settled (target ${B.tgt}${B.tol<1?` ±${B.tol}`:" ±1"})`]);
- if(B.dn){const nn=trueCal(S,true);r.push([Math.abs(nn-B.tgt)<=B.tol+0.001,`NITE calibration: ${nn.toFixed(1)} psi (target 8 ±1)`])}
- r.push([Math.abs(S.sens-B.sens)<=0.26,`Sensitivity ${S.sens.toFixed(2)} psi/°F${B.tr?` (TR ${(10/S.sens).toFixed(1)}°F)`:""}: job calls for ${B.sens}${B.tr?` (TR 4°F)`:""}`]);
- r.push([Math.abs(S.dial-S.jobSP)<=0.5,`Dial returned to the job setpoint (${S.jobSP}°F)`]);
- r.push([!S.gauge&&S.cover,"Test gauge off and cover back on"]);return r}
-/* ---------- drawing ---------- */
-function gauge(x,y,r,val,max,label,col="#1b1f22"){const a=v=>Math.PI*(1.25-1.5*Math.min(max,Math.max(0,v))/max);let g=`<circle cx="${x}" cy="${y}" r="${r+6}" fill="url(#zSteel)" stroke="#4d555a" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fbfaf6" stroke="#4d555a"/>`;
- for(let v=0;v<=max;v+=1){const A=a(v),l=v%5===0?10:5;g+=`<path d="M${x+Math.cos(A)*r*0.92} ${y-Math.sin(A)*r*0.92} L${x+Math.cos(A)*(r*0.92-l)} ${y-Math.sin(A)*(r*0.92-l)}" stroke="#2a2f33" stroke-width="${v%5===0?1.6:0.8}"/>`;if(v%5===0)g+=`<text x="${x+Math.cos(A)*(r*0.62)}" y="${y-Math.sin(A)*(r*0.62)+4}" class="calGn">${v}</text>`}
- const A=a(val);g+=`<path d="M${x} ${y} L${x+Math.cos(A)*r*0.82} ${y-Math.sin(A)*r*0.82}" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="5" fill="#2a2f33"/>`;
- g+=`<text x="${x}" y="${y+r*0.45}" class="calGn">PSI</text><rect x="${x-30}" y="${y+r+12}" width="60" height="22" rx="3" fill="#1b1f22"/><text x="${x}" y="${y+r+28}" class="calLcd">${val.toFixed(1)}</text><text x="${x}" y="${y+r+50}" class="calL">${label}</text>`;return g}
-function benchSVG(S){const B=BENCH[S.id],L=B.look,n=night(S),br=branchAt(S),sup=B.dn?S.main:S.sup;let s="";
- // tubing
- s+=`<path d="M110 300 V360 H250" stroke="#0a6e8c" stroke-width="4" fill="none"/><path d="M110 300 V250" stroke="#0a6e8c" stroke-width="4"/><text class="calL m" x="180" y="378">MAIN ${sup.toFixed(0)} PSI</text>`;
- s+=`<path d="M490 380 V396 H${S.gauge?585:560}${S.gauge?" V170 H592":""}" stroke="${S.gauge?"#0a6e8c":"#9aa3a8"}" stroke-width="3" stroke-dasharray="${S.gauge?"0":"5 4"}" fill="none"/>`;
- // supply regulator + gauge
- s+=`<rect x="80" y="300" width="60" height="44" rx="5" fill="url(#zBrass)" stroke="#6b5a1c"/><circle cx="110" cy="290" r="12" fill="#2a2f33"/><text class="calL" x="110" y="400">BENCH REGULATOR</text>`;
- s+=gauge(110,170,52,sup,30,B.dn?"MAIN AIR":"SUPPLY");
- // thermostat, cover off
- s+=`<g><rect x="250" y="60" width="300" height="320" rx="18" fill="${L.base}" stroke="${L.accent}" stroke-width="3"/>
- <text class="calBrand" x="400" y="88" style="fill:${L.accent}">${esc(B.n.toUpperCase())}</text><text class="calL m" x="400" y="104">COVER ${S.cover?"ON":"OFF"}</text>`;
- if(S.cover){s+=`<rect x="262" y="112" width="276" height="256" rx="14" fill="${L.base}" stroke="${L.accent}" opacity=".95"/>${Array.from({length:10},(_,i)=>`<rect x="300" y="${130+i*22}" width="200" height="8" rx="4" fill="${L.accent}" opacity=".25"/>`).join("")}<text class="calL" x="400" y="360">Take the cover off to reach the adjustments</text>`}
- else{
-  // bimetal
-  if(L.bimetal==="spiral"){let d="M330 190";for(let i=0;i<60;i++){const a=i*0.38,r=4+i*0.75;d+=` L${330+Math.cos(a)*r} ${190+Math.sin(a)*r}`}s+=`<path d="${d}" fill="none" stroke="#b07a4a" stroke-width="2.4"/><text class="calL" x="330" y="250">SPIRAL BIMETAL</text>`}
-  else{const bend=(S.room+S.warm-(n?S.dialN:S.dial))*1.6;s+=`<path d="M290 130 Q${345+bend} 175 ${330+bend*1.5} 225" fill="none" stroke="#b07a4a" stroke-width="7" stroke-linecap="round"/><path d="M290 130 Q${345+bend} 175 ${330+bend*1.5} 225" fill="none" stroke="#c9cdd0" stroke-width="3" stroke-linecap="round"/><text class="calL" x="318" y="250">BIMETAL</text>`}
-  if(S.warm>0.15)s+=`<text class="calL bad" x="330" y="266">WARM FROM HANDLING (+${S.warm.toFixed(1)}°F)</text>`;
-  // nozzle/flapper hint
-  s+=`<circle cx="360" cy="228" r="5" fill="#555"/><text class="calL m" x="372" y="232" style="text-anchor:start">NOZZLE</text>`;
-  // setpoint dial
-  const dv=n?S.dialN:S.dial;s+=`<g transform="translate(470 175)"><circle r="44" fill="#fbfaf6" stroke="${L.accent}" stroke-width="2"/>${[55,60,65,70,75,80,85].map(v=>{const a=(v-70)/30*Math.PI*1.2-Math.PI/2;return `<text x="${Math.cos(a)*32}" y="${Math.sin(a)*32+4}" class="calGn">${v}</text>`}).join("")}<path d="M0 0 L${Math.cos((dv-70)/30*Math.PI*1.2-Math.PI/2)*40} ${Math.sin((dv-70)/30*Math.PI*1.2-Math.PI/2)*40}" stroke="var(--hot)" stroke-width="3" stroke-linecap="round"/><circle r="5" fill="#2a2f33"/></g><text class="calL" x="470" y="236">${B.dn?(n?"NITE DIAL":"DAY DIAL"):"SETPOINT"} ${dv.toFixed(1)}°F</text>`;
-  // calibration screw(s)
-  const sc=(x,y,ang,lbl,act)=>`<g transform="translate(${x} ${y})"><circle r="15" fill="url(#zBrass)" stroke="${act?"var(--hot)":"#6b5a1c"}" stroke-width="${act?3:1.5}"/><path d="M-11 0 H11" stroke="#3a2e0e" stroke-width="3" transform="rotate(${ang})"/></g><text class="calL" x="${x}" y="${y+32}">${lbl}</text>`;
-  if(B.dn)s+=sc(300,300,S.screw*45,"DAY CAL",!n)+sc(360,300,S.screwN*45,"NITE CAL",n);else s+=sc(330,300,S.screw*45,"CAL SCREW",true);
-  // sensitivity slider
-  const sp=(S.sens-B.sensMin)/(B.sensMax-B.sensMin);s+=`<rect x="420" y="282" width="110" height="8" rx="4" fill="#9aa3a8"/><rect x="${416+sp*110}" y="276" width="10" height="20" rx="2" fill="${L.accent}"/><text class="calL" x="475" y="312">${B.tr?`TR ${(10/S.sens).toFixed(1)}°F`:`SENS ${S.sens.toFixed(2)} PSI/°F`}</text>`;
-  // test port
-  s+=`<circle cx="520" cy="345" r="7" fill="${S.gauge?"#0a6e8c":"#555"}"/><text class="calL m" x="508" y="349" style="text-anchor:end">TEST PORT</text>`;
- }
- s+=`<text class="calL m" x="290" y="395">M</text><text class="calL m" x="510" y="395">B</text></g>`;
- // branch test gauge
- s+=S.gauge?gauge(660,170,62,br,30,"BRANCH TEST GAUGE","var(--hot)"):`<rect x="600" y="110" width="120" height="120" rx="60" fill="none" stroke="#9aa3a8" stroke-dasharray="6 5"/><text class="calL m" x="660" y="175">TEST GAUGE</text><text class="calL m" x="660" y="190">NOT CONNECTED</text>`;
- // thermometer
- s+=`<rect x="610" y="300" width="100" height="50" rx="6" fill="#1b1f22"/><text x="660" y="331" class="calLcd" style="font-size:18px">${S.room.toFixed(1)}°F</text><text class="calL" x="660" y="370">TEST THERMOMETER (ROOM)</text>`;
- return s}
-/* ---------- pairing (fail-safe) ---------- */
-const APPS={heat:{n:"Hot water heating coil valve",need:"open",dir:"fall",spring:[4,8],fail:"NO",why:"A heating valve should open as the room cools, and fail open (NO) so the coil can't freeze if control air is lost."},
- cool:{n:"Chilled water cooling coil valve",need:"open",dir:"rise",spring:[8,13],fail:"NC",why:"A cooling valve should open as the room warms. It's usually normally closed (NC) so a lost air line doesn't overcool the space or waste chilled water."},
- oad:{n:"Outdoor air damper (mixed air)",need:"open",dir:"rise",spring:[8,13],fail:"NC",why:"The outdoor air damper opens as the mixed air warms (free cooling) and fails closed (NC) so freezing outdoor air can't reach the coils when control air is lost."}};
-function pairCalc(P){const A=APPS[P.app],dir=P.act==="DA"?1:-1;const br=P.air?Math.max(0,Math.min(18,8+dir*2.5*(P.T-72))):0;
- const pos=Math.max(0,Math.min(1,(br-A.spring[0])/(A.spring[1]-A.spring[0])));const open=P.dev==="NO"?1-pos:pos;
- const opensOnRise=(P.dev==="NO")!==(P.act==="DA");// NO+DA closes on rise
- const actionOK=A.dir==="rise"?opensOnRise:!opensOnRise;const failOK=P.dev===A.fail;return {br,open,actionOK,failOK}}
-function pairSVG(P){const A=APPS[P.app],R=pairCalc(P);let s="";
- s+=`<rect x="40" y="110" width="110" height="150" rx="14" fill="#e9e4d8" stroke="#7a7468" stroke-width="2"/><text class="calBrand" x="95" y="140">${P.act}</text><text class="calL" x="95" y="160">THERMOSTAT</text><text class="calL m" x="95" y="176">SETPOINT 72°F</text><text x="95" y="215" class="calLcd" style="fill:var(--ink);font-size:20px">${P.T.toFixed(1)}°F</text><text class="calL m" x="95" y="236">ROOM</text>`;
- s+=`<path d="M150 185 H380" stroke="${P.air?"#0a6e8c":"#9aa3a8"}" stroke-width="4" ${P.air?"":'stroke-dasharray="6 5"'}/><text class="calL" x="265" y="175">BRANCH ${R.br.toFixed(1)} PSI</text>`;
- if(!P.air)s+=`<path d="M250 160 l20 50 M270 160 l-20 50" stroke="var(--bad)" stroke-width="3"/><text class="calL bad" x="265" y="232">MAIN AIR LOST</text>`;
- s+=`<text class="calL m" x="265" y="250">SPRING RANGE ${A.spring[0]}-${A.spring[1]} PSI</text>`;
- if(P.app==="oad"){s+=`<rect x="380" y="90" width="300" height="190" fill="none" stroke="#4d555a" stroke-width="3"/>`;for(let i=0;i<4;i++){const cy=115+i*45,a=(1-R.open)*80;s+=`<g transform="translate(530 ${cy}) rotate(${a})"><rect x="-140" y="-4" width="280" height="8" rx="3" fill="url(#zSteelH)" stroke="#4d555a"/></g>`}
-  s+=`<text class="calL" x="530" y="300">OUTDOOR AIR DAMPER ${Math.round(R.open*100)}% OPEN (${P.dev})</text>`}
- else{const c=P.app==="heat"?"var(--hot)":"var(--cold)";s+=`<rect x="420" y="80" width="80" height="60" rx="30" fill="#5f686d" stroke="#2a2f33"/><text class="calL" x="460" y="114" style="fill:#fff">${P.dev}</text><path d="M460 140 V${180-R.open*30}" stroke="#2a2f33" stroke-width="4"/>
-  <path d="M380 220 H440 L460 200 L480 220 H700" stroke="${c}" stroke-width="${4+R.open*8}" fill="none" opacity="${0.35+R.open*0.65}"/><path d="M440 190 L480 250 M440 250 L480 190" stroke="#2a2f33" stroke-width="2.4"/><rect x="448" y="${180-R.open*30}" width="24" height="10" fill="#2a2f33"/>
-  <text class="calL" x="560" y="270">${esc(A.n.toUpperCase())}</text><text class="calL" x="560" y="290">${Math.round(R.open*100)}% OPEN</text>`}
- return s}
-/* ---------- UI ---------- */
-function benchSteps(S){const B=BENCH[S.id];return [
- ["Supply",`${B.dn?"Set main air to 13 psi for DAY (18 psi for NITE).":`Set the bench regulator to ${B.sup} psi.`}`],
- ["Cover off",`Take the cover off.${B.wait?" Set the dial to room temperature and give it about 5 minutes.":""}`],
- ["Test gauge",B.gauge],["Setpoint","Read the test thermometer and set the dial to the room temperature."],
- ["Settle","Wait for the bimetal to cool back to room temperature after handling."],["Calibrate",B.screwHow],
- ["Sensitivity",B.sensHow],["Finish",`Set the dial back to the job setpoint (${S.jobSP}°F), take the gauge off and put the cover back on.`]]}
-function benchSide(S){const B=BENCH[S.id],n=night(S);
- return `<h3>${esc(B.n)} <small>${esc(B.sub)}</small></h3>
- ${B.act.length>1?`<div class="calRow"><span>Action</span><div class="seg" role="group" aria-label="Action">${B.act.map(a=>`<button data-cact="${a}" aria-pressed="${S.act===a}">${a==="DA"?"Direct acting":"Reverse acting"}</button>`).join("")}</div></div>`:""}
- <div class="row"><label for="cal_sup">${B.dn?"Main air":"Bench regulator"}</label><output id="calo_sup">${(B.dn?S.main:S.sup).toFixed(1)} psi</output><input type="range" id="cal_sup" min="0" max="25" step="0.5" value="${B.dn?S.main:S.sup}"></div>
- <div class="btns"><button class="btn" id="calCover">${S.cover?"Take cover off":"Put cover on"}</button><button class="btn" id="calGauge"${S.cover&&S.id!=="th192"?" disabled":""}>${S.gauge?"Remove test gauge":"Connect test gauge"}</button><button class="btn" id="calWait">Wait 1 minute</button></div>
- <div class="row"><label for="cal_dial">${B.dn?(n?"Night dial":"Day dial"):"Setpoint dial"}</label><output id="calo_dial">${(n?S.dialN:S.dial).toFixed(1)}°F</output><input type="range" id="cal_dial" min="55" max="85" step="0.5" value="${n?S.dialN:S.dial}"${S.cover&&S.id!=="th192"?"":""}></div>
- <div class="calRow"><span>${esc(B.screw)}${B.dn?` (${n?"NITE":"DAY"})`:""}</span><div class="btns"><button class="btn" data-cscrew="-4"${S.cover?" disabled":""}>⟲ ½ turn</button><button class="btn" data-cscrew="-1"${S.cover?" disabled":""}>⟲ ⅛</button><button class="btn" data-cscrew="1"${S.cover?" disabled":""}>⟳ ⅛</button><button class="btn" data-cscrew="4"${S.cover?" disabled":""}>⟳ ½ turn</button></div></div>
- <div class="row"><label for="cal_sens">${B.tr?"Throttling range slider":"Sensitivity slider"}</label><output id="calo_sens">${B.tr?`${(10/S.sens).toFixed(1)}°F`:`${S.sens.toFixed(2)} psi/°F`}</output><input type="range" id="cal_sens" min="${B.sensMin}" max="${B.sensMax}" step="0.05" value="${S.sens}"${S.cover?" disabled":""}></div>
- <div class="btns"><button class="btn blue" id="calCheck">Check my work</button><button class="btn" id="calNew">New thermostat</button></div>
- <div id="calRes">${S.checked?`<ul class="calChk">${S.checked.map(([ok,t])=>`<li class="${ok?"ok":"no"}">${ok?"✓":"✗"} ${esc(t)}</li>`).join("")}</ul><p class="pidRes ${S.checked.every(c=>c[0])?"ok":"no"}">${S.checked.every(c=>c[0])?"Pass: calibrated and put back to work.":"Not yet: fix the ✗ items."}</p>`:""}</div>
- <h3>Steps</h3><ol class="calSteps">${benchSteps(S).map(([a,b])=>`<li><b>${esc(a)}.</b> ${esc(b)}</li>`).join("")}</ol>
- <h3>Notes</h3><ul class="calNotes">${B.notes.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
- <p class="note">Source: <a href="${B.link[1]}" target="_blank" rel="noopener">${esc(B.link[0])}</a>. Drawing is a simplified layout, not the exact part. Always follow the instructions for the model in front of you.</p>`}
-function pairSide(P){const R=pairCalc(P),A=APPS[P.app];
- return `<h3>Fail-safe check</h3><p class="note">Pick the application, then the thermostat action and the device. Move the room temperature to see the action, and drop the main air to see where it fails.</p>
- <div class="calRow"><span>Application</span><div class="seg" role="group" aria-label="Application">${Object.keys(APPS).map(k=>`<button data-papp="${k}" aria-pressed="${P.app===k}">${esc(APPS[k].n)}</button>`).join("")}</div></div>
- <div class="calRow"><span>Thermostat</span><div class="seg" role="group" aria-label="Thermostat action"><button data-pact="DA" aria-pressed="${P.act==="DA"}">Direct acting (DA)</button><button data-pact="RA" aria-pressed="${P.act==="RA"}">Reverse acting (RA)</button></div></div>
- <div class="calRow"><span>Device</span><div class="seg" role="group" aria-label="Device"><button data-pdev="NO" aria-pressed="${P.dev==="NO"}">Normally open (NO)</button><button data-pdev="NC" aria-pressed="${P.dev==="NC"}">Normally closed (NC)</button></div></div>
- <div class="row"><label for="pair_T">${P.app==="oad"?"Mixed air temperature":"Room temperature"}</label><output id="pairo_T">${P.T.toFixed(1)}°F</output><input type="range" id="pair_T" min="64" max="80" step="0.5" value="${P.T}"></div>
- <label class="pidChk"><input type="checkbox" id="pairAir"${P.air?"":" checked"}> Lose main air</label>
- <ul class="calChk"><li class="${R.actionOK?"ok":"no"}">${R.actionOK?"✓":"✗"} Action: ${A.dir==="rise"?"opens as the temperature rises":"opens as the temperature falls"}</li><li class="${R.failOK?"ok":"no"}">${R.failOK?"✓":"✗"} Fails ${A.fail==="NO"?"open":"closed"} on loss of air</li></ul>
- ${R.actionOK&&R.failOK?`<p class="pidRes ok">Right pairing. ${esc(A.why)}</p>`:R.actionOK?`<p class="pidRes no">It controls the right way, but on loss of air it fails the wrong way. ${esc(A.why)}</p>`:`<p class="pidRes no">Backward: it moves the wrong way as the temperature changes. Swap the thermostat action or the device.</p>`}
- <p class="note">DA: branch pressure rises as temperature rises. RA: branch falls as temperature rises. NO devices open with no air (spring), NC devices close with no air.</p>`}
-function render(){const box=$("calSec");if(!box||box.hidden)return;
- document.querySelectorAll("[data-csub]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.csub===CS.sub));
- document.querySelectorAll("[data-cb]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.cb===CS.bench));$("calBenches").hidden=CS.sub!=="bench";
- if(CS.sub==="bench"){$("calSvg").setAttribute("viewBox","0 0 760 410");$("calSvg").innerHTML=benchSVG(CS.S);$("calSide").innerHTML=benchSide(CS.S)}
- else{$("calSvg").setAttribute("viewBox","0 0 760 330");$("calSvg").innerHTML=pairSVG(CS.pair);$("calSide").innerHTML=pairSide(CS.pair)}}
-function quick(full){if(CS.sub==="bench"){$("calSvg").innerHTML=benchSVG(CS.S);const S=CS.S,B=BENCH[S.id],n=night(S);const o=(k,v)=>{const e=$("calo_"+k);if(e)e.textContent=v};
-  o("sup",(B.dn?S.main:S.sup).toFixed(1)+" psi");o("dial",(n?S.dialN:S.dial).toFixed(1)+"°F");o("sens",B.tr?`${(10/S.sens).toFixed(1)}°F`:`${S.sens.toFixed(2)} psi/°F`)}
- else{$("calSvg").innerHTML=pairSVG(CS.pair);if(full)$("calSide").innerHTML=pairSide(CS.pair);else{const o=$("pairo_T");if(o)o.textContent=CS.pair.T.toFixed(1)+"°F"}}}
-function show(on){const box=$("calSec");if(!box)return;box.hidden=!on;if(on){document.querySelector(".layout").hidden=true;const p=$("pidSec");if(p)p.hidden=true;const lp=$("lpSec");if(lp)lp.hidden=true;$("simLoops")&&$("simLoops").setAttribute("aria-pressed",false);
-  document.querySelectorAll("[data-sim]").forEach(b=>b.setAttribute("aria-pressed",false));$("simPid")&&$("simPid").setAttribute("aria-pressed",false);render()}
- $("simCal").setAttribute("aria-pressed",on)}
-document.addEventListener("click",ev=>{const t=ev.target;
- if(t.closest("#simCal")){show(true);return}
- if(t.closest("[data-sim]")||t.closest("#simPid")||t.closest("#simLoops")){if(!$("calSec").hidden)show(false);if(t.closest("[data-sim]"))document.querySelector(".layout").hidden=false;return}
- if(!t.closest("#calSec"))return;const S=CS.S;
- const sb=t.closest("[data-csub]");if(sb){CS.sub=sb.dataset.csub;save();render();return}
- const bb=t.closest("[data-cb]");if(bb){CS.bench=bb.dataset.cb;CS.S=newBench(CS.bench);save();render();return}
- const ab=t.closest("[data-cact]");if(ab){S.act=ab.dataset.cact;S.checked=null;render();return}
- const sc=t.closest("[data-cscrew]");if(sc&&!sc.disabled){const d=+sc.dataset.cscrew;if(night(S))S.screwN-=d*0.5;else S.screw-=d*0.5;S.checked=null;quick();return}
- const pa=t.closest("[data-papp]");if(pa){CS.pair.app=pa.dataset.papp;save();quick(1);return}
- const pc=t.closest("[data-pact]");if(pc){CS.pair.act=pc.dataset.pact;save();quick(1);return}
- const pd=t.closest("[data-pdev]");if(pd){CS.pair.dev=pd.dataset.pdev;save();quick(1);return}
- if(t.id==="calCover"){S.cover=!S.cover;if(!S.cover)S.warm=1.6;S.checked=null;render()}
- if(t.id==="calGauge"&&!t.disabled){S.gauge=!S.gauge;S.checked=null;render()}
- if(t.id==="calWait"){S.warm*=Math.exp(-1/1.5);if(S.warm<0.05)S.warm=0;S.mins++;quick()}
- if(t.id==="calCheck"){S.checked=check(S);render()}
- if(t.id==="calNew"){CS.S=newBench(CS.bench);render()}});
-document.addEventListener("input",ev=>{const t=ev.target;if(!t.closest||!t.closest("#calSec"))return;const S=CS.S,B=BENCH[S.id];
- if(t.id==="cal_sup"){if(B.dn){const was=night(S);S.main=+t.value;if(was!==night(S)){S.checked=null;render();return}}else S.sup=+t.value}
- if(t.id==="cal_dial"){if(night(S))S.dialN=+t.value;else S.dial=+t.value}
- if(t.id==="cal_sens")S.sens=+t.value;
- if(t.id==="pair_T")CS.pair.T=+t.value;
- if(t.id.startsWith("cal_"))S.checked=null;quick()});
-document.addEventListener("change",ev=>{if(ev.target.id==="pairAir"){CS.pair.air=!ev.target.checked;quick(1)}});
-window.__cal={CS,BENCH,branchAt,trueCal,check,newBench,pairCalc,show,render};
+const $=id=>document.getElementById(id),M=CALM,A=CALA,F="\u00b0F",abs=Math.abs,cl=M.cl,f1=x=>(abs(x)<.05?0:x).toFixed(1),h5=x=>String(Math.round(x*2)/2);
+const IDS=["tp970","tp971","t4002","th192","tk"],TABS=["Honeywell TP970","Honeywell TP971","JCI T-4002","Siemens TH 192","TK-1001/1101","Which way does it fail?"],PT=5,KEY="ct-cal2";
+/* ---------- what each maker says ----------
+ st: the steps in the maker's order [key, text]. where: where to find each part. notes, link: [text, address] */
+const lohi=S=>`${+(S.tgt-M.U[S.id].tol).toFixed(1)} to ${+(S.tgt+M.U[S.id].tol).toFixed(1)}`,rm=S=>f1(S.room)+F;
+const B={
+tp970:{sub:"One setpoint, two pipes, 18 psi main air",where:{port:"the gage tap, top center",screw:"the calibration screw, lower left",sens:"the throttling range slide, upper left",therm:"the white bobbin of the thermometer",dial:"the setpoint wheel at the bottom"},
+ st:S=>[["main","Main air at 18 psi."],["cover","Take the cover off."],["gauge","Put the gauge with its needle adapter into the gage tap, top center."],["sens",`Set the throttling range that is on the job drawing: ${M.sensT(M.U.tp970,S.jobSens)}.`],["dial",`Turn the setpoint indicator to the room temperature, ${rm(S)}.`],["settle","Stand back. Your hands and your breath warm the bimetal."],["cal","Read the gauge. 7 to 9 psi: it's calibrated, leave the screw alone. If not, turn the calibration screw until the gauge falls to 0 psi, then the other way until it reads 8."],["therm","Compare its thermometer with yours. If they are more than 1"+F+" apart, twist the bobbin."],["end",`Gauge out, cover on, setpoint to ${S.sp}${F}.`]],
+ notes:["Quick check without a gauge: set the indicator 5"+F+" below the room (direct acting) or above it (reverse acting) and give the branch 30 seconds to build up. Then turn it slowly back. It should start to bleed off, so you can hear it, 1 to 3"+F+" before it gets to the room temperature.","Honeywell's sheet doesn't say which way the screw goes. Turn it a little and watch the gauge.","Never put more than 25 psi on it."],
+ link:["Honeywell TP970 and TP9600 series service data, 75-7134","https://www.cochranesupply.com/media/assets/product/documents/Honeywell/TP970%20And%20TP9600%20Series.pdf"]},
+tp971:{sub:"Day and night setpoint, two calibration screws",where:{port:"the gage tap, top center",screw:"the DAY screw, lower left",nite:"the NITE screw, lower right",sens:"the throttling range slides at the top",therm:"the white bobbin of the thermometer",dial:"the setpoint wheel at the bottom",niteDial:"the NITE dial at the right"},
+ st:S=>[["main","Main air at 13 psi. That is what makes it a day thermostat."],["cover","Take the cover off."],["gauge","Put the gauge with its needle adapter into the gage tap, top center."],["dial",`Turn the day indicator to the room temperature, ${rm(S)}.`],["cal","Let it settle and read. 7 to 9 psi is right. If it isn't, turn the DAY screw (left) to 0 psi, then the other way to 8."],["mainN","Main air to 18 psi. Now the night side is in charge."],["dialN",`Turn the NITE dial to the room temperature, ${rm(S)}.`],["calN","Read again. Not 7 to 9 psi: the same thing with the NITE screw (right)."],["therm","Compare its thermometer with yours. If they are more than 1"+F+" apart, twist the bobbin."],["end",`Main air back to 13 psi, day to ${S.sp}${F}, NITE to ${S.spN}${F}, gauge out, cover on.`]],
+ notes:["The main air decides which side works. On 13 psi the NITE screw does nothing you can see, and the other way around.","The person at the compressor switches the whole building, so call before you ask for night air.","Never put more than 25 psi on it."],
+ link:["Honeywell TP970 and TP9600 series service data, 75-7134","https://www.cochranesupply.com/media/assets/product/documents/Honeywell/TP970%20And%20TP9600%20Series.pdf"]},
+t4002:{sub:"One setpoint, high volume output, 20 psi main air",where:{port:"the plug-in test port, bottom left",screw:"the calibration screw at the end of the strip",sens:"the sensitivity slide on the strip",dial:"the setpoint dial"},
+ st:S=>[["main","Main air at 20 psi (13 to 25 will do)."],["cover","Take the cover off: a 1/16 in. Allen screw on each side."],["gauge","Push the needle probe of the gauge into the test port."],["dial",`Set the dial to the room temperature, ${rm(S)}.`],["sens",`Sensitivity as on the drawing: ${M.sensT(M.U.t4002,S.jobSens)}.`],["settle","Stand back until the heat of your hands is gone."],["cal",`Read the gauge. Johnson calibrates to the middle of the spring range of the valve. Here that is ${S.spring[0]} to ${S.spring[1]} psi, so ${S.tgt} psi. Turn the calibration screw until it's there.`],["end",`Gauge out, cover on, dial to ${S.sp}${F}.`]],
+ notes:["Johnson says to look before you turn anything: if the room is too cold and the output calls for heat, the thermostat does its job. Then check the valve, whether the water is hot, and whether the load is too big.","Older ones have a cap screw in the test port and take a gauge that screws in. Put the cap screw back afterwards.","To check the sensitivity, turn the dial at least 5"+F+" and divide the change of the pressure by the change of the dial.","The inside is drawn after the picture in Johnson's parts sheet for the T-4000 series. Yours may look a little different."],
+ link:["Johnson Controls adjusting instructions, T-4000 series","https://manualmachine.com/johnsoncontrols/t4054/22736205-adjusting-instructions"],more:[["Johnson Controls T-4000 test equipment and parts, LIT-1921725","https://www.cochranesupply.com/media/assets/product/documents/Johnson/T-4000-615.pdf"],["T-4000 series product bulletin, LIT-7171060P","https://s3.amazonaws.com/s3.supplyhouse.com/manuals/1256504559529/18414_PROD_FILE.pdf"]]},
+th192:{sub:"One setpoint, two pipes, 18 to 25 psi main air",where:{port:"the left test port, for two pipes",screw:"the calibration screw under the dial",sens:"the sensitivity slide on the bimetal",therm:"the thermometer spiral",dial:"the setpoint knob and its dial"},
+ st:S=>[["main","Main air at 18 psi or a little more, never over 30."],["cover","Take the cover off with the 192-632 tool. The room has to be between 70 and 80"+F+"."],["dial",`Set the dial to the room temperature, ${rm(S)}.`],["sens",`Sensitivity as on the drawing: ${M.sensT(M.U.th192,S.jobSens)}.`],["gauge","Moisten the needle and push the 192-633 gauge into the left test port."],["settle","Let it stand about five minutes."],["cal","Read the gauge. 7 to 8 psi is right. If it isn't, turn the calibration screw with the 192-632 tool or a 1/8 in. wrench."],["therm","Compare its thermometer with yours. If they don't agree, put a screwdriver in the middle of the spiral and turn it."],["end",`Gauge out, cover on, dial to ${S.sp}${F}.`]],
+ notes:["You can read the branch with the cover on: the needle goes through the 8th opening from the top, on the left side for two pipes and on the right for one.","Don't breathe on the bimetal spiral or touch it.","It leaves the factory at 7.5 psi with the dial and the room at 72"+F+"."],
+ link:["Siemens TH 192 S technical instructions, 155-065","https://www.cochranesupply.com/media/assets/product/documents/Siemens/192-321.pdf"]},
+tk:{sub:"Robertshaw design, two pipes, 15 psi main air",where:{port:"the test point at the left",screw:"the calibration screw at the end of the strip",sens:"the throttling range slide, lower left",dial:"the setpoint wheel at the right"},
+ st:S=>[["main","Main air at 15 psi."],["cover","Take the cover off (5/64 in. Allen)."],["port","Back the test point screw out one full turn with the same wrench."],["gauge","Push the rubber seal of the gauge onto the test point."],["dial",`Turn the setpoint wheel to the room temperature, ${rm(S)}.`],["sens",`Throttling range as on the drawing: ${M.sensT(M.U.tk,S.jobSens)}.`],["settle","Stand back until the heat of your hands is gone."],["cal","Read the gauge. 7 to 9 psi is right. Over that, turn the calibration screw clockwise. Under it, counterclockwise."],["end",`Gauge off, test point screw in, cover on, setpoint to ${S.sp}${F}.`]],
+ notes:["The screw takes a six-spline wrench, .048 in. The hex nuts around it set the tension of the strips. Leave them alone.","Each strip has its own screw: the lower one for direct acting (TK-1001), the upper one for reverse acting (TK-1101).","Use the smallest throttling range that controls without hunting. It comes set to 4"+F+"."],
+ link:["TK-1001 and TK-1101 installer's guide","https://northstock.com/content/product-catalogs/crandall-stats-&-sensors/crandall-stats-&-sensors-tk-1001-tk1101-tk-12-1-and-tk-13-1-cs&s-series-thermostat-installers-guide.pdf"],more:[["Schneider Electric TK-1000 series data sheet, F-27383","https://www.cochranesupply.com/media/assets/product/documents/Schneider/TK-1001.pdf"],["Schneider Electric calibration tools, with photos of the test point and the screws","https://www.cochranesupply.com/media/assets/product/documents/Schneider/TOOL-078.pdf"]]}};
+const TROUBLE=[["stays at 0 psi, whatever the dial says","No main air, or dirt shuts the restrictor. Read the main air first, then put in a new restrictor and filter."],["stays at main air pressure","Dirt shuts the nozzle, so the air can't leave. Clean the nozzle."],["takes minutes to come up","The restrictor or its filter is half shut. New restrictor and filter."],["stops far below 8 psi","The main air is too low. Set the reducing valve."],["wanders off after you set it","Oil or water in the air lines. New restrictor and filter, and dry the air at the compressor, or it comes back."],["is right, and the room still isn't","Then it's not the thermostat. Look at the valve, the water and the load."]];
+const WHY={
+cal:S=>{const l=[[S.off0,S.dn?"The day side":"It",S.act]].concat(M.U[S.id].dn?[[S.offN0,"The night side",S.act]]:[]).filter(x=>abs(x[0])>1);return l.map(([o,n])=>`${n==="It"&&M.U[S.id].dn?"The day side":n} was ${f1(abs(o))} psi too ${o>0?"high":"low"}. That kept the room about ${f1(abs(o)/S.jobSens)}${F} too ${(o>0)===(S.act==="DA")?"cold":"warm"}.`).join(" ")},
+none:S=>abs(S.e)<1?"There was nothing wrong with it. Checking and leaving it alone is a good result too.":`There was nothing wrong with it. The room is ${f1(abs(S.e))}${F} too ${S.e<0?"cold":"warm"}, and the thermostat already asks for all the ${S.e<0?"heat":"cooling"} it can get. Look at the valve, the water and the load.`,
+sens:S=>{const v=M.val(M.U[S.id],S.sens0),n=M.U[S.id].tr;return S.sens0>S.jobSens?`The ${n?`throttling range was only ${+v.toFixed(1)}${F}`:`sensitivity was at ${v} psi per ${F}`}. A tiny change in the room ran the valve from end to end, so the room swung.`:`The ${n?`throttling range was ${+v.toFixed(1)}${F}`:`sensitivity was only ${v} psi per ${F}`}. The room had to drift a long way before the valve did anything.`},
+restr:()=>"The restrictor is a hole like a hair. A speck of dirt shut it, and no air came in. The dirt comes with the air: look at the filter and the dryer at the compressor too.",
+slow:()=>"The restrictor was half shut. The valve got its answer minutes too late, so the room swung. The dirt comes with the air: look at the filter and the dryer at the compressor too.",
+noz:()=>"Dirt shut the nozzle, so the air couldn't leave and the branch stayed at main air pressure. The calibration screw can't do anything about that.",
+main:S=>`The main air was only ${f1(S.main0)} psi. The thermostat was fine, it just had no pressure to work with. Find out why: every thermostat on that main had the same trouble.`,
+therm:S=>`Only its thermometer was wrong, by ${f1(abs(S.thErr0))}${F}. The pointer has nothing to do with the control.`};
+/* ---------- state ---------- */
+let tab=0,open=false,T={},last=0,guide=true,cnt={},nar=null,hold=null;
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){tab=cl(s.tab|0,0,PT);cnt=s.cnt||{};guide=s.guide!==false}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({tab,cnt,guide}))}catch(e){}},narrow=()=>matchMedia("(max-width:640px)").matches,calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+const V=()=>T[tab]||(T[tab]=tab===PT?freshPair():{s:null,sel:"dial",bag:[],msg:"",tool:0,wait:0,res:null,passed:false,key:""});
+const bag=(v,l)=>{if(!v.bag.length){v.bag=[...l].sort(()=>Math.random()-.5);if(v.bag[0]===v.lastK)v.bag.push(v.bag.shift())}return v.lastK=v.bag.shift()};
+function newJob(kind){const v=V(),id=IDS[tab],U=M.U[id];kind=kind||(cnt[id]?bag(v,[...U.kinds,"cal"]):"cal");const S=v.s=M.job(id,kind);S.sens0=S.sens;S.main0=S.main;S.thErr0=S.thErr;S.no=2000+Math.floor(Math.random()*8000);v.sel="dial";v.msg="";v.res=null;v.passed=false;v.wait=0;v.tool=0;if(kind==="cal")v.lastK="cal";return S}
+/* ---------- the steps and which one is next ---------- */
+const inR=(x,r)=>x>=r[0]&&x<=r[1];
+const OK={
+main:(S,U)=>inR(S.main,U.ok)||!!U.dn&&(M.done(S,false)&&inR(S.main,U.okN)),
+cover:(S,U)=>!S.cover||fin(S),port:S=>S.port||fin(S),gauge:S=>S.gauge||fin(S),
+sens:S=>abs(S.sens-S.jobSens)<.05,
+dial:S=>abs(S.dial-S.room)<=.5||M.done(S,false),
+settle:S=>S.gauge&&abs(S.dial-S.room)<=.5&&S.warm<.25||M.done(S,false),
+cal:S=>M.done(S,false),
+mainN:(S,U)=>inR(S.main,U.okN)||M.done(S,true),dialN:S=>abs(S.dialN-S.room)<=.5||M.done(S,true),calN:S=>M.done(S,true),
+therm:S=>abs(S.thErr)<=1,end:S=>M.pass(S)};
+const fin=S=>M.done(S,false)&&(!M.U[S.id].dn||M.done(S,true));
+const steps=S=>B[S.id].st(S).map(([k,t])=>[k,t,!!OK[k](S,M.U[S.id])]);
+const PART={main:"main",mainN:"main",cover:"cover",port:"port",gauge:"gauge",sens:"sens",dial:"dial",dialN:"niteDial",cal:"screw",calN:"nite",therm:"therm"};
+/* the line under the drawing: what comes next, with the reading in it */
+function next(S){const U=M.U[S.id],l=steps(S),i=l.findIndex(x=>!x[2]);if(i<0)return {i:-1,t:"Everything is back in place. Check your work.",part:null};
+ const [k,t]=l[i];let s=t,part=PART[k]||null;
+ if(k==="settle"||k==="cal"||k==="calN"){const n=k==="calN",want=lohi(S),in_=abs(S.p-S.tgt)<=U.tol+.05;
+  if(S.gauge&&S.lost>=4){s=`The screw does nothing you can see. Look at \u201cWhen it won't calibrate\u201d.`;part=null}
+  else if(S.gauge&&S.warm>=.25&&(k==="settle"||in_||S.warm>.7||!(n?S.turnN:S.turn))){s=`${in_&&k!=="settle"?`${f1(S.p)} psi looks right, but your`:"Your"} hands warmed it by ${f1(S.warm)}${F}. Stand back and let it cool.`;part="wait"}
+  else if(S.gauge&&abs(M.want(S)-S.p)>.6&&S.restr>.01)s=`It reads ${f1(S.p)} psi and still moves. Wait until the needle rests.`,part=null;
+  else if(S.gauge){const w=B[S.id].where[n?"nite":"screw"],end=S.p<.05||S.p>S.main-.1;s=`It reads ${f1(S.p)} psi. ${want} is right. `+(S.away>=4?`Turn ${w} the other way${end?" until the needle moves":""}.`:`Turn ${w}${end?", until the needle moves":""}.`)}}
+ if(k==="end"){part=S.gauge?"gauge":S.port?"port":U.dn&&!inR(S.main,U.ok)?"main":abs(S.dial-S.sp)>.5?"dial":U.dn&&abs(S.dialN-S.spN)>.5?"niteDial":S.cover?null:"cover";if(!part)return {i:-1,k,t:"Everything is back in place. Check your work.",part}}
+ return {i,k,t:s,part}}
+/* ---------- the tools under the drawing ---------- */
+const chips=S=>{const U=M.U[S.id];return [["dial",U.dn?"Day setpoint":"Setpoint"],["screw",U.dn?"DAY screw":"Calibration screw"],...(U.dn?[["niteDial","Night setpoint"],["nite","NITE screw"]]:[]),["sens",U.tr?"Throttling range":"Sensitivity"],...(U.th?[["therm","Its thermometer"]]:[]),["air","Nozzle, restrictor"],["main","Main air"]]};
+const rng=(id,label,min,max,step,v,out)=>`<div class="calSl"><label for="${id}">${label}</label><output id="${id}o">${out}</output><button class="btn" data-cst="${id}:-1" aria-label="${label}: less">\u2212</button><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}" aria-valuetext="${out}"><button class="btn" data-cst="${id}:1" aria-label="${label}: more">+</button></div>`;
+function control(S,sel){const U=M.U[S.id],w=B[S.id].where;
+ if(sel==="dial"||sel==="niteDial"){const n=sel==="niteDial",v=n?S.dialN:S.dial;return rng(n?"calN":"calD",n?"Night setpoint":U.dn?"Day setpoint":"Setpoint",...(n?[55,85]:U.dial),.5,v,h5(v)+F)}
+ if(sel==="screw"||sel==="nite")return `<div class="calScr" role="group" aria-label="${sel==="nite"?"NITE screw":"Calibration screw"}"><span>${sel==="nite"?"NITE screw":U.dn?"DAY screw":"Calibration screw"}</span><button class="btn" data-ctn="-2">\u21ba \u00bc turn</button><button class="btn" data-ctn="-0.25">\u21ba a hair</button><button class="btn" data-ctn="0.25">a hair \u21bb</button><button class="btn" data-ctn="2">\u00bc turn \u21bb</button></div>`;
+ if(sel==="sens"){const l=U.list,v=M.val(U,S.sens),i=l.reduce((b,x,j)=>abs(x-v)<abs(l[b]-v)?j:b,0);return rng("calS",U.tr?"Throttling range":"Sensitivity",0,l.length-1,1,i,M.sensT(U,S.sens))}
+ if(sel==="therm")return rng("calT","Its thermometer",-6,6,.5,Math.round(S.thErr*2)/2,`reads ${f1(M.pointer(S))}${F}`);
+ if(sel==="air")return `<div class="btns"><button class="btn" data-cgo="clean">Clean the nozzle</button><button class="btn" data-cgo="restr">New restrictor and filter</button></div>`;
+ return U.dn?`<div class="calRow"><span>Main air</span><div class="seg" role="group" aria-label="Main air"><button data-cmn="13" aria-pressed="${S.main<15.5}">13 psi, day</button><button data-cmn="18" aria-pressed="${S.main>=15.5}">18 psi, night</button></div></div>`:rng("calM","Main air",0,25,.5,S.main,f1(S.main)+" psi")}
+const keep=fn=>{const e=document.activeElement,k=e&&e.closest&&e.closest("#calSec")?e.id?"#"+e.id:[...e.attributes].filter(a=>/^data-c/.test(a.name)).map(a=>`[${a.name}="${a.value}"]`).join(""):"";fn();if(k&&!document.contains(e)){const n=document.querySelector("#calSec "+k);if(n)n.focus({preventScroll:true})}};
+function tools(){keep(()=>{const v=V(),S=v.s,U=M.U[S.id];
+ $("calTools").innerHTML=`<div class="calAct"><button class="btn" data-nx="cover" data-cp="cover">${S.cover?"Cover off":"Cover on"}</button>${U.port?`<button class="btn" data-nx="port" data-cgo="port">${S.port?"Shut test point":"Open test point"}</button>`:""}<button class="btn" data-nx="gauge" data-cgo="gauge">${S.gauge?"Gauge out":"Gauge in"}</button><button class="btn" data-nx="wait" data-cgo="wait">Stand back 5 min</button></div>
+ <div class="seg calChips" role="group" aria-label="Work on">${chips(S).map(([k,n])=>`<button data-csel="${k}" data-nx="${k}" aria-pressed="${v.sel===k}">${n}</button>`).join("")}</div><div class="calCtl" id="calCtl">${control(S,v.sel)}</div>`;ctIn(document.querySelector(".calChips"))})}
+/* ---------- right side ---------- */
+function job(){const S=V().s,U=M.U[S.id];$("calJob").innerHTML=`<h3>Work order ${S.no}</h3><p class="calSay">\u201c${S.say}\u201d</p><p>${S.where}. ${U.n==="TK-1001 / TK-1101"?"":U.n.replace(/TP97\d|T-4002|TH 192/,"")}${U.model[S.act]}, ${S.act==="DA"?"direct":"reverse"} acting. It runs ${S.runs}, spring ${S.spring[0]} to ${S.spring[1]} psi.</p><dl class="calDl"><div><dt>Setpoint</dt><dd>${S.sp}${F}${U.dn?` day, ${S.spN}${F} night`:""}</dd></div><div><dt>${U.tr?"Throttling range":"Sensitivity"}</dt><dd>${M.sensT(U,S.jobSens)}</dd></div><div><dt>Main air</dt><dd>${U.main} psi${U.dn?` day, ${U.night} psi night`:""}</dd></div></dl>`}
+function side(){keep(()=>{const v=V(),S=v.s,l=steps(S),n=l.findIndex(x=>!x[2]);v.key=l.map(x=>+x[2]).join("");
+ $("calSteps").innerHTML=v.passed?"":`<h3>${B[S.id].sub}</h3><ol class="calSt">${l.map(([k,t,ok],i)=>`<li class="${ok?"ok":guide&&i===n?"now":""}"><span class="lpTk">${ok?"\u2713":i+1}</span><p>${t}</p></li>`).join("")}</ol><label class="pidCk"><input type="checkbox" id="calGuide"${guide?" checked":""}> Show me the next step</label>`;
+ $("calRes").innerHTML=(v.res?`<ul class="calChk">${v.res.map(([ok,t])=>`<li class="${ok?"ok":"no"}"><span>${ok?"\u2713":"\u2717"}</span>${t}</li>`).join("")}</ul>`:"")+(v.passed?`<p class="pidRes ok"><b>Done.</b> ${WHY[S.kind](S)}${extra(S)}</p>`:v.res?`<p class="pidRes no">Not yet. Fix what has a \u2717 and check again.</p>`:"")+`<div class="btns">${v.passed?`<button class="btn blue" data-cgo="new">Next thermostat</button>`:`<button class="btn blue" data-cgo="check">Check my work</button><button class="btn" data-cgo="new">Another one</button>`}</div>${cnt[S.id]?`<p class="note">${cnt[S.id]} of these put right so far.</p>`:""}`})}
+const extra=S=>{const o=[];if(S.used.restr==="good")o.push("The old restrictor was fine.");if(S.used.noz==="good")o.push("The nozzle was clean.");if(S.kind==="none"&&(abs(S.turn)>.3||abs(S.turnN)>.3))o.push("You turned a screw that was right to begin with.");return o.length?" "+o.join(" "):""};
+function more(){const id=IDS[tab],b=B[id];$("calMore").innerHTML=`<details class="pidMore" id="calTr"><summary>When it won't calibrate</summary><table class="calTb"><thead><tr><th>The gauge</th><th>Look at</th></tr></thead><tbody>${TROUBLE.map(([a,t])=>`<tr><td>${a}</td><td>${t}</td></tr>`).join("")}</tbody></table></details><details class="pidMore"><summary>Good to know</summary><ul>${b.notes.map(x=>`<li>${x}</li>`).join("")}</ul></details><details class="pidMore"><summary>Sources</summary><ul class="pidSrc">${[b.link,...(b.more||[]),...(id==="th192"?[]:[["Siemens TH 192 S, troubleshooting table","https://www.cochranesupply.com/media/assets/product/documents/Siemens/192-321.pdf"]])].map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join("")}</ul><p>On the job, follow the sheet of the model in front of you.</p></details>`}
+/* ---------- the drawing ---------- */
+const P="cb_";
+const opt=()=>{const v=V(),S=v.s,n=guide&&!v.passed?next(S):null;return {n:narrow()?1:0,band:guide,next:n&&n.part!=="wait"?n.part:null,tool:v.tool>performance.now()}};
+function draw(){const Y=A.lay(IDS[tab],narrow()?1:0),e=$("calSvg");e.setAttribute("viewBox",Y.vb);e.setAttribute("aria-label",`${M.U[IDS[tab]].n} on the wall with a test gauge, a thermometer and the main air`);e.innerHTML=A.bench(P,V().s,opt())}
+function look(){const v=V(),S=v.s;if(v.msg&&performance.now()>v.msgT)v.msg="";HA.set(P,A.benchLook(S,opt()));const n=next(S),t=v.passed?"Good work.":v.msg||(guide?n.t:""),e=$("calNext"),c=v.msg&&!v.passed?"calNext warn":"calNext";
+ const h=v.wait>0?`Standing back. ${Math.ceil(v.wait/60)} min to go.`:(guide&&!v.msg&&!v.passed&&n.i>=0?`<b>Next:</b> `:"")+t;if(e.__h!==h){e.__h=h;e.innerHTML=h}if(e.className!==c)e.className=c;
+ const nx=guide&&!v.passed&&!(v.wait>0)?n.part:null;document.querySelectorAll("#calTools [data-nx]").forEach(e=>{const g=e.dataset.nx===nx;if(e.classList.contains("nx")!==g)e.classList.toggle("nx",g)});
+ if(v.key!==steps(S).map(x=>+x[2]).join(""))side();
+ if(v.sel==="therm"){const o=$("calTo");if(o){const x=`reads ${f1(M.pointer(S))}${F}`;if(o.textContent!==x)o.textContent=x}}}
+function all(){const p=tab===PT;$("calGrid").dataset.t=p?"pair":"bench";if(p)return pairAll();$("calMain").hidden=false;job();draw();tools();side();more();look()}
+/* ---------- doing things ---------- */
+const say=t=>{const v=V();v.msg=t;v.msgT=performance.now()+6500;tell(t)},tell=t=>{$("calSr").textContent=t.replace(/<[^>]+>/g,"")};
+function select(k){const v=V();v.sel=k;v.msg="";tools()}
+function act(k,x){const v=V(),S=v.s,U=M.U[S.id];v.msg="";v.wait=0;
+ const under=()=>{say("That's under the cover.");return false};let r=true;
+ if(k==="cover"){if(!S.cover&&S.gauge&&!U.thru)return say("The gauge is in the way. Take it out first.");if(!S.cover&&S.port)return say("The test point screw is still open. Shut it first.");M.cover(S)}
+ else if(k==="gauge"){if(!M.gauge(S))return say(S.cover?"The place for the gauge is under the cover.":"Back the test point screw out first, one full turn.")}
+ else if(k==="port"){if(!M.port(S))return say(S.cover?"The test point is under the cover.":"Take the gauge out first.")}
+ else if(k==="screw"||k==="nite"){r=M.turn(S,x,k==="nite")||under();if(r){v.tool=performance.now()+900;if(U.dn&&(k==="nite")!==M.night(S))say(`The main air is ${M.night(S)?"18 psi, so the night side works. The DAY":"13 psi, so the day side works. The NITE"} screw changes nothing you can see now.`)}}
+ else if(k==="sens")r=S.cover?under():(M.setSens(S,x),true);else if(k==="therm")r=M.setTherm(S,x)||under();
+ else if(k==="clean"){r=M.clean(S)||under();if(r)say("The nozzle is clean. Watch the gauge.")}
+ else if(k==="restr"){r=M.newRestr(S)||under();if(r)say("New restrictor and filter. Watch the gauge.")}
+ else if(k==="main")M.setMain(S,x);else if(k==="dial"||k==="niteDial")M.setDial(S,x,k==="niteDial");
+ if(v.res&&!v.passed)v.res=null,side();return r}
+const see=e=>{const r=e.getBoundingClientRect();if(r.bottom>innerHeight||r.top<0)e.scrollIntoView({block:"nearest",behavior:calm()?"auto":"smooth"})};
+function check(){const v=V(),S=v.s;v.res=M.check(S);v.passed=M.pass(S);if(v.passed){cnt[S.id]=(cnt[S.id]||0)+1;save();tabs()}v.msg="";side();see($("calRes"));tell(v.passed?"Done. "+WHY[S.kind](S):"Not yet. "+v.res.filter(r=>!r[0]).map(r=>r[1]).join(". "))}
+/* a tap on the drawing: cover and gauge do it at once, everything else brings up its control */
+function part(k){if(tab===PT)return;const v=V(),S=v.s,U=M.U[S.id];if(k==="cover"||k==="gauge"){act(k);return tools()}
+ if(k==="port"){act(U.port&&!S.port&&!S.gauge?"port":"gauge");return tools()}
+ if(k==="wrong")return say(`That screw is for the ${S.act==="DA"?"reverse":"direct"} acting strip. This one is ${U.model[S.act]}, ${S.act==="DA"?"direct acting: the lower screw":"reverse acting: the upper screw"}.`);
+ select(k)}
+/* ---------- which way does it fail ---------- */
+const JOBS=[
+{k:"pre",n:"Heating coil in the outdoor air",t:"Hot water runs through a coil that sees winter air. If the control air is lost, the coil must not freeze.",hot:1,sp:72,spring:[4,8],dn:"HOT WATER VALVE",fail:1,rise:-1,cold:"heat the room",warm:"stop the heat"},
+{k:"arch",n:"Convector in an archive",t:"Hot water heats a room full of old books. If the control air is lost over the weekend, the room must not get hot.",hot:1,sp:68,spring:[4,8],dn:"HOT WATER VALVE",to:"TO THE CONVECTOR",fail:0,rise:-1,cold:"heat the room",warm:"stop the heat"},
+{k:"off",n:"Cooling coil for offices",t:"Chilled water cools a floor of offices. If the control air is lost, the cooling has to stay off.",hot:0,sp:74,spring:[8,13],dn:"CHILLED WATER VALVE",fail:0,rise:1,cold:"stop the cooling",warm:"cool the room"},
+{k:"srv",n:"Cooling coil for a server room",t:"Chilled water cools a room full of computers. If the control air is lost, they still need all the cooling they can get.",hot:0,sp:70,spring:[8,13],dn:"CHILLED WATER VALVE",fail:1,rise:1,cold:"stop the cooling",warm:"cool the room"},
+{k:"oad",n:"Outdoor air damper",t:"It lets in cool outdoor air when the mixed air gets too warm. If the control air is lost in January, no freezing air may come in.",damper:1,hot:0,sp:58,spring:[8,13],dn:"OUTDOOR AIR DAMPER",from:"OUTDOOR AIR",fail:0,rise:1,cold:"keep the cold air out",warm:"let cool air in",m:"mixed air"},
+{k:"rad",n:"Return air damper",t:"It works against the outdoor air damper: the warmer the mixed air, the less warm return air it lets in. If the control air is lost, all the air has to come back from the building.",damper:1,hot:1,sp:58,spring:[8,13],dn:"RETURN AIR DAMPER",from:"RETURN AIR",fail:1,rise:-1,cold:"let warm return air in",warm:"hold the return air back",m:"mixed air"},
+{k:"vav",n:"Damper of a cooling-only box",t:"It lets cold air from the duct into a room, more when the room gets warm. If the control air is lost, the room must still get air.",damper:1,hot:0,sp:73,spring:[8,13],dn:"BOX DAMPER",from:"COLD SUPPLY AIR",fail:1,rise:1,cold:"let less cold air in",warm:"let more cold air in"},
+{k:"hum",n:"Steam humidifier",t:"A steam valve feeds a humidifier in the supply duct. If the control air is lost, no steam may get into the duct.",hot:1,sp:40,u:"% RH",spring:[4,8],dn:"STEAM VALVE",to:"TO THE HUMIDIFIER",fail:0,rise:-1,cold:"add steam",warm:"stop the steam"}];
+const freshPair=()=>({J:null,act:"DA",dev:"NO",x:0,air:true,bag:[],res:null,tries:0,n:0,first:0,won:{},br:8,pose:null,run:null});
+function newPair(k){const v=V();k=k||bag(v,JOBS.map(j=>j.k));const J=JOBS.find(j=>j.k===k);Object.assign(v,{J,x:0,air:true,res:null,tries:0,ok:false,run:null,pose:null});const w=combo(J);do{v.act=Math.random()<.5?"DA":"RA";v.dev=Math.random()<.5?"NO":"NC"}while(v.act===w[0]&&v.dev===w[1])}
+/* the pair that does the job: fails the right way, then moves the right way */
+const combo=J=>{const dev=J.fail?"NO":"NC";return [(J.rise>0)===(dev==="NC")?"DA":"RA",dev]};
+/* x: degrees (or % RH) over the setpoint */
+const brOf=(v,x,air)=>air?cl(8+(v.act==="DA"?1:-1)*2.5*x+(v.J.spring[0]>=8?2.5:-2),0,18):0,opOf=(v,b)=>{const s=cl((b-v.J.spring[0])/(v.J.spring[1]-v.J.spring[0]),0,1);return v.dev==="NO"?1-s:s};
+const pose=v=>{const r=v.run,x=r?r.x:v.x,air=r?r.air:v.air;return {act:v.act,dev:v.dev,J:v.J,T:v.J.sp+x*(v.J.u?2:1),air,br:v.br}};
+function pairDraw(){const v=V(),n=narrow()?1:0,Y=A.pairLay(n),e=$("calSvg");e.setAttribute("viewBox",Y.vb);e.setAttribute("aria-label","Thermostat, branch line and a valve or damper cut open");v.br=v.br??8;e.innerHTML=A.pair(P,pose(v),{n})}
+function pairTools(){keep(()=>{const v=V(),J=v.J,seg=(k,l,c,n)=>`<div class="calRow"><span>${n}</span><div class="seg" role="group" aria-label="${n}">${l.map(([a,t])=>`<button data-${k}="${a}" aria-pressed="${c===a}">${t}</button>`).join("")}</div></div>`;
+ $("calTools").innerHTML=seg("cpa",[["DA","Direct acting"],["RA","Reverse acting"]],v.act,J.u?"Humidistat":"Thermostat")+seg("cpd",[["NO","Normally open"],["NC","Normally closed"]],v.dev,J.damper?"Damper":"Valve")+rng("calX",J.u?"Humidity":J.m?"Mixed air":"Room",-4,4,.5,v.x,xt(v))+`<label class="pidCk"><input type="checkbox" id="calAir"${v.air?"":" checked"}> The control air is lost</label>`})}
+const xt=v=>v.J.u?`${v.J.sp+v.x*2}% RH`:f1(v.J.sp+v.x)+F;
+const RULE=[["NO","DA","Opens when it gets cold. Fails open."],["NC","RA","Opens when it gets cold, or dry. Fails shut."],["NC","DA","Opens when it gets warm. Fails shut."],["NO","RA","Opens when it gets warm. Fails open."]];
+function pairSide(){keep(()=>{const v=V(),J=v.J;$("calJob").innerHTML=`<h3>${J.n}</h3><p>${J.t}</p><p>Pick the thermostat and the ${J.damper?"damper":"valve"} for it, then test it.</p>`.replace("the thermostat and",J.u?"the humidistat and":"the thermostat and");
+ $("calSteps").innerHTML=v.res?`<ul class="calChk">${v.res.map(([ok,t])=>`<li class="${ok?"ok":"no"}"><span>${ok?"\u2713":"\u2717"}</span>${t}</li>`).join("")}</ul>${v.ok?`<p class="pidRes ok"><b>${v.tries===1?"Right the first time.":"That's the pair."}</b> ${v.dev==="NO"?"Normally open: the spring opens it when the air is gone.":"Normally closed: the spring shuts it when the air is gone."} ${v.act==="DA"?"Direct acting":"Reverse acting"}: ${J.u?"more humidity":"a warmer room"} means ${v.act==="DA"?"more":"less"} air, and that ${v.dev==="NO"===(v.act==="DA")?"shuts":"opens"} it.</p>`.replace("a warmer room",J.m?"warmer mixed air":"a warmer room"):v.res.length===3?`<p class="pidRes no">${v.res[2][0]?"It fails the right way, but it moves the wrong way. Change the other half of the pair.":v.res[0][0]?"It moves the right way, but it fails the wrong way. Start with what has to happen without air: that picks normally open or normally closed.":"It moves the wrong way and fails the wrong way."}</p>`:""}`:"";
+ $("calRes").innerHTML=`<div class="btns">${v.ok?`<button class="btn blue" data-cgo="pnew">Next one</button>`:`<button class="btn blue" data-cgo="ptest"${v.run?" disabled":""}>${v.run?"Testing\u2026":"Test it"}</button><button class="btn" data-cgo="pnew">Another one</button>`}</div>${v.n?`<p class="note">${v.n} done, ${v.first} right the first time.</p>`:""}`;
+ $("calMore").innerHTML=`<h3>The four pairs</h3><p>First pick normally open or closed by what has to happen without air. Then pick the action that moves it the right way.</p><table class="calTb"><thead><tr><th>Pair</th><th>What it does</th></tr></thead><tbody>${RULE.map(([d,a,t])=>`<tr><td><b>${d} + ${a}</b></td><td>${v.won[d+a]?`${t} <small>${[...new Set(v.won[d+a])].join(", ")}</small>`:"<i>Fill it in by solving one.</i>"}</td></tr>`).join("")}</tbody></table><details class="pidMore"><summary>Good to know</summary><ul><li>A direct acting thermostat sends more air as it gets warmer, a reverse acting one less.</li><li>\u201cNormally\u201d means without control air: only the spring works.</li><li>If a reheat valve gets a new thermostat of the wrong kind, it heats a warm room. The hotter it gets, the more it opens.</li></ul></details><details class="pidMore"><summary>Sources</summary><ul class="pidSrc"><li><a href="https://www.manualslib.com/manual/513618/Honeywell-Automatic-Control.html" target="_blank" rel="noopener">Honeywell Engineering Manual of Automatic Control</a>, pneumatic control fundamentals</li><li><a href="${B.tp970.link[1]}" target="_blank" rel="noopener">${B.tp970.link[0]}</a> (direct acting with a normally open heating valve)</li></ul></details>`})}
+function pairAll(){const v=V();if(!v.J)newPair();pairSide();pairDraw();pairTools();$("calNext").innerHTML="";$("calNext").__h=null}
+/* the test: cold, warm, no air. The drawing goes there and the answer is written down */
+const TEST=[[-4,true,"cold"],[4,true,"warm"],[0,false,"air"]];
+function runTest(){const v=V();v.res=[];v.run={i:0,x:v.x,air:true,t:0,go:false};v.tries++;pairSide()}
+function testStep(v,dt){const r=v.run,q=TEST[r.i],J=v.J;r.x+=(q[0]-r.x)*(1-Math.exp(-dt*5));r.air=q[1];r.t+=dt;if(r.t<(calm()?.3:1.5))return;
+ const op=opOf(v,brOf(v,q[0],q[1])),m=J.u?q[2]==="cold"?"Dry air":"Humid air":J.m?q[2]==="cold"?"Mixed air too cold":"Mixed air too warm":q[2]==="cold"?"Cold room":"Warm room",word=op>.95?"all open":op<.05?"shut":`${Math.round(op*100)}% open`;
+ const want=q[2]==="air"?!!J.fail:(q[2]==="warm")===(J.rise>0),ok=want?op>.5:op<.5;v.res.push([ok,q[2]==="air"?`No control air: ${word}. It has to ${J.fail?"open":"shut"}.`:`${m}: ${word}. It has to ${q[2]==="cold"?J.cold:J.warm}.`]);r.i++;r.t=0;
+ if(r.i>=TEST.length){v.run=null;v.x=0;v.air=true;v.ok=v.res.every(x=>x[0]);if(v.ok){v.n++;if(v.tries===1)v.first++;(v.won[v.dev+v.act]=v.won[v.dev+v.act]||[]).push(J.n)}setTimeout(()=>see($("calSteps")),60);tell(v.res.map(x=>x[1]).join(" "));pairTools()}pairSide()}
+function pairLook(now,dt){const v=V();if(v.run)testStep(v,dt);const x=v.run?v.run.x:v.x,air=v.run?v.run.air:v.air,w=brOf(v,x,air);v.br+=(w-v.br)*(1-Math.exp(-dt*6));if(abs(w-v.br)<.02)v.br=w;HA.set(P,A.pairLook(pose(v),{n:narrow()?1:0,now:calm()?0:now/1000}))}
+/* ---------- moving through it ---------- */
+function tabs(){$("calTabs").innerHTML=TABS.map((t,i)=>`<button data-ctab="${i}" aria-pressed="${i===tab}">${t}${i<PT&&cnt[IDS[i]]?" \u2713":""}</button>`).join("");ctIn($("calTabs"))}
+function go(i){tab=i;save();const v=V();if(i<PT&&!v.s)newJob();$("calSvg").innerHTML="";$("calNext").__h=null;tabs();all()}
+const valOf=(id,S)=>{const U=M.U[S.id],x=+$(id).value;return id==="calD"?["dial",x]:id==="calN"?["niteDial",x]:id==="calS"?["sens",M.sens(U,U.list[x])]:id==="calT"?["therm",x]:["main",x]};
+function slid(id){const v=V();if(id==="calX"){v.x=+$(id).value;const o=$(id+"o");o.textContent=xt(v);$(id).setAttribute("aria-valuetext",o.textContent);return}
+ const S=v.s,[k,x]=valOf(id,S),i=$(id);act(k,x);const U=M.U[S.id],t=k==="dial"?h5(S.dial)+F:k==="niteDial"?h5(S.dialN)+F:k==="sens"?M.sensT(U,S.sens):k==="therm"?`reads ${f1(M.pointer(S))}${F}`:f1(S.main)+" psi";
+ if(k==="sens"&&S.cover){const l=U.list,c=M.val(U,S.sens);i.value=l.reduce((b,y,j)=>abs(y-c)<abs(l[b]-c)?j:b,0)}if(k==="therm"&&S.cover)i.value=S.thErr;$(id+"o").textContent=t;i.setAttribute("aria-valuetext",t)}
+function turn(b){act(V().sel==="nite"?"nite":"screw",+b.dataset.ctn)}
+const stop=()=>{if(hold){clearTimeout(hold);hold=null}};
+document.addEventListener("pointerdown",ev=>{if(!open||ev.button)return;const b=ev.target.closest&&ev.target.closest("#calSec [data-ctn]");if(!b)return;turn(b);const rep=()=>{turn(b);hold=setTimeout(rep,140)};stop();hold=setTimeout(rep,450)});
+["pointerup","pointercancel","blur"].forEach(n=>addEventListener(n,stop));document.addEventListener("pointerout",ev=>{if(hold&&ev.target.closest&&ev.target.closest("[data-ctn]"))stop()});
+document.addEventListener("click",ev=>{if(!open)return;const b=ev.target.closest&&ev.target.closest("#calSec [data-ctab],#calSec [data-cp],#calSec [data-cgo],#calSec [data-csel],#calSec [data-ctn],#calSec [data-cst],#calSec [data-cmn],#calSec [data-cpa],#calSec [data-cpd]");if(!b||b.disabled)return;const d=b.dataset,v=V();
+ if(d.ctab)return go(+d.ctab);if(d.cp)return part(d.cp);if(d.csel)return select(d.csel);if(d.ctn){if(!ev.detail)turn(b);return}
+ if(d.cst){const [id,n]=d.cst.split(":"),i=$(id);i.value=+i.value+ +n*(+i.step||1);return slid(id)}
+ if(d.cmn){act("main",+d.cmn);return tools()}
+ if(d.cpa||d.cpd){if(v.run)return;if(d.cpa)v.act=d.cpa;else v.dev=d.cpd;v.res=null;if(v.ok){v.ok=false}pairDraw();pairTools();return pairSide()}
+ const g=d.cgo;if(g==="gauge"||g==="port"){act(g);return tools()}if(g==="clean"||g==="restr")return act(g);
+ if(g==="wait"){v.msg="";v.wait=300;return}if(g==="check")return check();if(g==="new"){newJob();return all()}
+ if(g==="ptest")return runTest();if(g==="pnew"){newPair();return pairAll()}});
+document.addEventListener("keydown",ev=>{if(!open||(ev.key!=="Enter"&&ev.key!==" "))return;const e=ev.target.closest&&ev.target.closest("#calSvg [data-cp]");if(!e)return;ev.preventDefault();part(e.dataset.cp)});
+document.addEventListener("input",ev=>{if(!open)return;const t=ev.target;if(t.type==="range"&&t.closest("#calSec"))slid(t.id)});
+document.addEventListener("change",ev=>{if(!open)return;const t=ev.target;if(t.id==="calGuide"){guide=t.checked;save();side();$("calNext").__h=null}if(t.id==="calAir")V().air=!t.checked});
+function frame(now){if(!open)return;const dt=Math.min(.1,(now-last)/1000);last=now;const v=V();
+ if(tab===PT)pairLook(now,dt);else{const S=v.s;let q=dt;if(v.wait>0){q=Math.min(v.wait,dt*85);v.wait-=q;if(v.wait<=.01)v.wait=0}while(q>0){const x=Math.min(.25,q);M.step(S,x);q-=x}look()}
+ requestAnimationFrame(frame)}
+addEventListener("resize",()=>{if(open&&nar!==narrow()){nar=narrow();$("calSvg").innerHTML="";tab===PT?pairDraw():draw()}});
+CTSEC.cal={btn:"simCal",box:"calSec",show(){open=true;last=performance.now();nar=narrow();go(tab);requestAnimationFrame(frame)},hide(){open=false;stop()}};
+window.__cal={M,A,B,IDS,JOBS,V,T,go,newJob:k=>{newJob(k);all()},newPair:k=>{newPair(k);pairAll()},combo,steps,next,check,set guide(x){guide=x},get tab(){return tab}};
 })();
-/* end cal */

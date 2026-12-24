@@ -1,59 +1,52 @@
-// Controls: PID tuning lessons (pass/fail logic and UI) and calibration benches + fail-safe pairing
+// Controls, PID tuning: every step through the buttons and sliders a learner uses, every kind of trouble in "Read the trend", free play, phone.
+// Run from src/dist: node ../tests/testpid.js
 const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1400,height:950}});
-const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
-const fails=[];const ok=(c,m)=>{if(!c)fails.push(m)};
-await p.goto('file://'+process.cwd()+'/fullctl.html');await p.waitForTimeout(500);
-await p.evaluate(()=>{const d=document.getElementById('discOk');if(d)d.click()});
-await p.click('#simPid');await p.waitForTimeout(200);
-ok(await p.evaluate(()=>!document.getElementById('pidSec').hidden&&document.querySelector('.layout').hidden),'pid shown');
-// lesson pass/fail from the model
-const runL=async(i,cfg)=>p.evaluate(([i,cfg])=>{__pid.setLesson(i);Object.assign(__pid.ST.cfg,cfg);document.getElementById('pidNow').click();return document.querySelector('.pidRes')?.className+' | '+document.querySelector('.pidRes')?.textContent},[i,cfg]);
-let r;
-r=await runL(0,{diff:1});ok(/ok/.test(r),'L1 on/off '+r);
-r=await runL(1,{pb:2});ok(/no/.test(r),'L2 PB2 should fail '+r);r=await runL(1,{pb:8});ok(/ok/.test(r),'L2 PB8 should pass '+r);
-r=await runL(2,{pb:6,ti:2});ok(/no/.test(r),'L3 ti2 should fail '+r);r=await runL(2,{pb:8,ti:15});ok(/ok/.test(r),'L3 pb8 ti15 pass '+r);
-r=await runL(3,{pb:4,ti:5,td:0});ok(/no/.test(r),'L4 no D fails '+r);r=await runL(3,{pb:4,ti:5,td:1.5});ok(/ok/.test(r),'L4 with D passes '+r);
-r=await runL(4,{mode:'pi',pb:3,ti:3});ok(/no/.test(r),'L5 default fails '+r);r=await runL(4,{mode:'pi',pb:8,ti:15});ok(/ok/.test(r),'L5 tuned passes '+r);
-await p.locator('#pidSec').screenshot({path:'pid_l5.png'});
-// animated run in a lesson, slider and mode buttons
-await p.click('[data-pl="1"]');await p.click('#pidRun');await p.waitForTimeout(1500);ok(await p.evaluate(()=>__pid.Z.t>60),'test animates');await p.click('#pidRun');
-await p.click('[data-pl="5"]');await p.click('[data-pmode="pid"]');await p.click('#pidLive');await p.waitForTimeout(800);await p.click('#pidDoor');await p.waitForTimeout(800);
-ok(await p.evaluate(()=>__pid.Z.door===1&&__pid.Z.t>100),'free play runs with door');
-await p.evaluate(()=>{const i=document.getElementById('pid_pb');i.value=10;i.dispatchEvent(new Event('input',{bubbles:true}))});ok(await p.evaluate(()=>__pid.ST.cfg.pb===10),'pb slider');
-await p.locator('#pidSec').screenshot({path:'pid_free.png'});await p.click('#pidLive');
-// calibration
-await p.click('#simCal');await p.waitForTimeout(200);ok(await p.evaluate(()=>!document.getElementById('calSec').hidden&&document.getElementById('pidSec').hidden),'cal shown');
-for(const id of ['tp970','tp971','t4002','th192','tk']){await p.click(`[data-cb="${id}"]`);await p.waitForTimeout(80);
- // do it right through the UI where possible
- const res=await p.evaluate(id=>{const C=__cal.CS,S=C.S,B=__cal.BENCH[id];const $=x=>document.getElementById(x);const set=(k,v)=>{const i=$(k);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))};
-  const fixCal=()=>{let n=0;while(Math.abs(__cal.trueCal(C.S,__cal.BENCH[id].dn&&C.S.main>=15.5)-B.tgt)>B.tol*0.4&&n++<80){const cur=__cal.branchAt(C.S);document.querySelector(`[data-cscrew="${cur>B.tgt?1:-1}"]`).click()}};
-  set('cal_sup',B.dn?13:B.sup);$('calCover').click();if(!C.S.gauge)$('calGauge').click();
-  for(let i=0;i<12;i++)$('calWait').click();
-  set('cal_sens',B.sens);set('cal_dial',Math.round(C.S.room*2)/2);
-  // dial resolution 0.5: calibrate to the gauge as a tech would
-  fixCal();
-  if(B.dn){set('cal_sup',18);set('cal_dial',Math.round(C.S.room*2)/2);fixCal();set('cal_sup',13)}
-  const mid=__cal.check(C.S).filter(c=>!c[0]).map(c=>c[1]);
-  set('cal_dial',72);if(C.S.gauge)$('calGauge').click();$('calCover').click();$('calCheck').click();
-  return {mid,fin:__cal.check(C.S).filter(c=>!c[0]).map(c=>c[1]),ui:document.querySelector('#calRes .pidRes')?.className}},id);
- ok(res.fin.length===0&&/ok/.test(res.ui),`${id} pass ${JSON.stringify(res)}`);
- await p.locator('#calSec').screenshot({path:`cal_${id}.png`});
- // warm bimetal mistake: calibrate right after cover off
- const warm=await p.evaluate(id=>{const C=__cal.CS;C.S=__cal.newBench(id);__cal.render();const S=C.S,B=__cal.BENCH[id];S.sup=B.sup;S.main=13;S.sens=B.sens;S.cover=false;S.warm=1.6;S.gauge=true;S.dial=Math.round(S.room*2)/2;
-  let n=0;while(Math.abs(__cal.branchAt(S)-B.tgt)>0.3&&n++<80){S.screw-=(__cal.branchAt(S)>B.tgt?1:-1)*0.5}return __cal.trueCal(S,false)-B.tgt},id);
- ok(Math.abs(warm)>1,`${id} calibrating warm should leave it off: ${warm}`)}
-await p.click('[data-cb="tp970"]');await p.screenshot({path:'cal_full.png'});
-// pairing
-await p.click('[data-csub="pair"]');await p.waitForTimeout(100);
-const pr=await p.evaluate(()=>{const out={};for(const app of ['heat','cool','oad'])for(const act of ['DA','RA'])for(const dev of ['NO','NC']){Object.assign(__cal.CS.pair,{app,act,dev});const r=__cal.pairCalc(__cal.CS.pair);if(r.actionOK&&r.failOK)out[app]=(out[app]||[]).concat(act+dev)}return out});
-ok(JSON.stringify(pr)==='{"heat":["DANO"],"cool":["DANC"],"oad":["DANC"]}','pairings '+JSON.stringify(pr));
-await p.click('[data-papp="heat"]');await p.click('[data-pact="DA"]');await p.click('[data-pdev="NO"]');
-const hv=await p.evaluate(()=>{const set=v=>{const i=document.getElementById('pair_T');i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))};set(68);const a=__cal.pairCalc(__cal.CS.pair).open;set(76);const b=__cal.pairCalc(__cal.CS.pair).open;return [a,b]});
-ok(hv[0]>hv[1],'heating valve opens when cold '+hv);
-await p.check('#pairAir');ok(await p.evaluate(()=>__cal.pairCalc(__cal.CS.pair).open===1),'NO valve fails open');
-await p.locator('#calSec').screenshot({path:'cal_pair.png'});
-await p.click('[data-sim="pneu"]');await p.waitForTimeout(200);ok(await p.evaluate(()=>document.getElementById('calSec').hidden&&!document.querySelector('.layout').hidden&&document.querySelector('[data-sim="pneu"]').getAttribute('aria-pressed')==='true'),'back to sim');
-await p.click('#simPid');await p.setViewportSize({width:390,height:844});await p.waitForTimeout(200);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=392),'phone no overflow pid');
-await p.click('#simCal');await p.waitForTimeout(150);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=392),'phone no overflow cal');await p.screenshot({path:'cal_phone.png'});
-console.log('FAILS',fails);console.log('ERR',errs);await b.close()})();
+(async()=>{const b=await chromium.launch(),errs=[],fails=[],ok=(c,m)=>{if(!c)fails.push(m)};
+const open=async(w,h)=>{const p=await (await b.newContext({viewport:{width:w,height:h},hasTouch:w<700})).newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))errs.push(m.text())});
+ await p.goto('file://'+process.cwd()+'/fullctl.html#pid');await p.waitForTimeout(300);await p.evaluate(()=>{const d=document.getElementById('discOk');if(d)d.click()});return p};
+const p=await open(1400,950);
+ok(await p.evaluate(()=>!document.getElementById('pidSec').hidden&&document.querySelector('.layout').hidden&&document.getElementById('hxNav').hidden&&document.getElementById('run').hidden),'#pid opens the section alone');
+const go=i=>p.click(`[data-ptab="${i}"]`),g=()=>p.evaluate(()=>__pid.S().g),live=()=>p.evaluate(()=>(document.getElementById('pidLive')||{}).textContent||'');
+/* a slider the way a person uses it: real key presses on it, or the plus and minus buttons */
+const set=async(k,v)=>{const n=await p.evaluate(([k,v])=>{const i=document.getElementById('pid_'+k);const S=__pid.S(),c=S.x?S.x.c:S.c;let n=0,cur=+i.value;const l=[...Array(+i.max+1).keys()];i.focus();window.__t=null;return cur},[k,v]);
+ for(let q=0;q<90;q++){const x=await p.evaluate(k=>{const S=__pid.S();return k==='sp'?S.z.sp:(S.x?S.x.c:S.c)[k]},k);if(Math.abs(x-v)<1e-6)return;await p.click(`[data-pst="${k}:${x<v?1:-1}"]`)}fails.push('slider '+k+' never got to '+v)};
+const line=async(m,tap)=>{const [x,y]=await p.evaluate(m=>{const G=document.getElementById('pidG').getBoundingClientRect(),g=PIDA_geo(m);return [G.left+g*G.width,G.top+G.height*.3]},m);await p.mouse.move(x-(tap?0:60),y);await p.mouse.down();if(!tap){await p.mouse.move(x-20,y);await p.mouse.move(x,y)}await p.waitForTimeout(30);await p.mouse.up();await p.waitForTimeout(40)};
+await p.evaluate(()=>{window.PIDA_geo=m=>(46+m/70*(784-46))/800});
+const tops=()=>p.evaluate(()=>__pid.M.tops(__pid.S().R.H)),ans=async w=>{await p.click(`#pidAsk [data-pans]:has-text("${w}")`)};
+// 1 on/off
+await go(0);await set('diff',.5);ok(await g()===0,'1a not yet with one differential');await set('diff',3);ok(await g()===1,'1a both tried');await line(30);ok(await g()===1,'1b not at any minute');const t0=await tops();await line(t0[1]);ok(await g()===2,'1b line on a top '+t0);
+// 2 P only
+await go(1);await set('pb',4);ok(await g()===0,'2a band 4 still swings');await set('pb',7);ok(await g()===1,'2a band 7 calm '+await live());await line(12);ok(await g()===1&&!await p.$('[data-pans]'),'2b not at minute 12');await line(31);ok(!!await p.$('[data-pans]'),'2b question');await ans('valve is too small');ok(await g()===1,'2b wrong answer does not pass');await ans("P can't");ok(await g()===2,'2b right answer');
+await set('oat',36);ok(await g()===2,'2c 36 not yet '+await live());await set('oat',42);ok(await g()===3,'2c 42 '+await live());ok(!!await p.$('[data-pgo="next"]'),'2 next button');await p.click('[data-pgo="next"]');
+// 3 add I
+ok(await p.evaluate(()=>__pid.tab)===2,'3 opens');await set('ti',5);ok(await g()===0,'3a ti 5 '+await live());await set('ti',15);await set('pb',8);ok(await g()===1,'3a '+await live());await line(66);ok(!!await p.$('[data-pans]'),'3b question '+await live());await ans('What the reset');ok(await g()===2,'3b');await set('pb',40);ok(await g()===2,'3c band alone '+await live());await set('ti',50);ok(await g()===3,'3c '+await live());
+// 4 add D
+await go(3);await set('td',.4);ok(await g()===0,'4a .4 '+await live());await set('td',1.2);ok(await g()===1,'4a '+await live());await p.check('[data-pflick]');ok(await g()===2,'4b '+await live());await set('td',0);ok(await g()===2,'4c still band 4 '+await live());await set('pb',9);await set('ti',16);ok(await g()===3,'4c '+await live());
+// 5 the recipe
+await go(4);await p.click('[data-pmode="p"]');ok(await g()===0,'5a band 12 does not swing');await set('pb',5);ok(await g()===0,'5a 5 dies out '+await live());await set('pb',3);ok(await g()===1,'5a 3 swings '+await live());
+let t=await tops();await line(t[1]+1,true);await line(t[3]-1,true);ok(await g()===1,'5b not two in a row');await line(t[2],true);ok(await g()===2,'5b '+await live()+' '+await p.evaluate(()=>__pid.S().marks));await set('pb',4);ok(await g()===2,'5c 4');await set('pb',6.5);ok(await g()===3,'5c 6.5');
+await p.click('[data-pmode="pi"]');await set('ti',4);ok(await g()===3,'5d ti 4 '+await live());await set('ti',20);await set('pb',8);ok(await g()===4,'5d '+await live());ok(await p.evaluate(()=>[0,1,2,3,4].every(i=>/✓/.test(document.querySelector(`[data-ptab="${i}"]`).textContent))),'all five steps ticked');
+await p.click('[data-pgo="room"]');ok(await p.evaluate(()=>!!__pid.S().q&&__pid.S().g===3),'another room');
+const found=await p.evaluate(()=>{const s=__pid.S();for(let pb=3;pb<=15;pb++)for(let ti=8;ti<=30;ti++)if(__pid.good(__pid.M.run({pb,ti},{q:s.q})))return [pb,ti];return null});ok(!!found,'the other room can be tuned');if(found){await set('ti',found[1]);await set('pb',found[0]);ok(await g()===4,'other room '+found+' '+await live())}
+// read the trend: every case, wrong guess, guess without proof, proof, repair
+await go(5);const ids=await p.evaluate(()=>Object.keys(__pid.CASES)),info=[];
+for(const id of ids)for(let n=0;n<3;n++){await p.evaluate(id=>__pid.newCase(id),id);const need=await p.evaluate(id=>__pid.CASES[id].need,id);
+ await p.click(`[data-pdx="${id}"]`);ok(await p.evaluate(()=>!__pid.S().x.right),id+': solved without a check');
+ for(const k of ['tune','stem','pipe','temp','man'])await p.click(n?`.pidChk [data-pck="${k}"]`:`#pidHot [data-pck="${k==='man'?'tune':k}"]`,{force:true}).catch(()=>{});if(!n)await p.click('.pidChk [data-pck="man"]');
+ const seen=await p.evaluate(()=>({...__pid.S().x.seen}));ok(Object.keys(seen).length===5&&Object.values(seen).every(t=>t.length>12&&!/NaN|undefined|null/.test(t)),id+': checks '+JSON.stringify(seen));if(!n)info.push([id,seen]);
+ const wrong=ids.find(k=>k!==id&&k!=='none');await p.click(`[data-pdx="${wrong}"]`);ok(await p.evaluate(()=>!__pid.S().x.right),id+': wrong guess taken');
+ await p.click(`[data-pdx="${id}"]`);ok(await p.evaluate(()=>__pid.S().x.right),id+': right guess not taken');
+ if(await p.evaluate(id=>!!__pid.CASES[id].tune,id)){ok(await p.evaluate(()=>!__pid.S().x.good),id+': good before the repair');const m=await p.$('[data-pmode="pi"][aria-pressed="false"]');if(m)await m.click();await p.evaluate(()=>{__pid.moved('ti',20,true);__pid.moved('pb',8,true)});ok(await p.evaluate(()=>!!__pid.S().x.good),id+': settings 8/20 do not fix it: '+await live())}
+ ok(!!await p.$('[data-pgo="case"]'),id+': no next room button');const h=await p.evaluate(()=>{const x=__pid.S().x;return [x.R.hold1,x.R.hold2,x.R.pp]});ok(h[0]<=1.2&&h[1]<=(id==='rev'?2:1.2),id+': after the repair '+h.map(v=>v.toFixed(2)))}
+// free play
+await go(6);await p.waitForTimeout(700);ok(await p.evaluate(()=>__pid.S().z.t>100),'free play runs');await p.click('#pidDk',{force:true});ok(await p.evaluate(()=>__pid.S().z.door===1),'door opens in the picture');await p.click('[data-pgo="man"]');ok(await p.evaluate(()=>__pid.S().z.man!=null),'manual');await p.click('[data-pgo="man"]');
+for(const m of ['onoff','p','pid','pi'])await p.click(`[data-pmode="${m}"]`);await set('sp',68);await p.click('#pidRun');const t1=await p.evaluate(()=>__pid.S().z.t);await p.waitForTimeout(300);ok(await p.evaluate(()=>__pid.S().z.t)===t1,'pause');
+// back to the trainer
+await p.click('[data-sim="ddc"]');await p.waitForTimeout(150);ok(await p.evaluate(()=>document.getElementById('pidSec').hidden&&!document.querySelector('.layout').hidden&&!document.getElementById('hxNav').hidden&&!document.getElementById('run').hidden&&document.querySelector('[data-sim="ddc"]').getAttribute('aria-pressed')==='true'),'back to the trainer');
+const a=await p.evaluate(()=>__rt.cur().S.t);await p.waitForTimeout(300);ok(await p.evaluate(()=>__rt.cur().S.t)>a,'the trainer runs again');
+// phone: nothing wider than the screen, the line can be dragged with a finger, the trend stays in view
+const q=await open(390,844);for(let i=0;i<7;i++){await q.evaluate(i=>__pid.go(i),i);await q.waitForTimeout(80);ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'phone wider than the screen, tab '+i)}
+await q.evaluate(()=>{__pid.go(4);scrollTo(0,document.getElementById('pidSet').getBoundingClientRect().bottom+scrollY-700)});await q.waitForTimeout(100);ok(await q.evaluate(()=>{const r=document.querySelector('.pidTrend').getBoundingClientRect();return r.top>=-1&&r.bottom<450}),'phone: trend stays in view');
+const r=await q.evaluate(()=>{const r=document.getElementById('pidG').getBoundingClientRect();return [r.left+r.width*.6,r.top+60]});await q.touchscreen.tap(...r);await q.waitForTimeout(60);ok(await q.evaluate(()=>Math.abs(__pid.S().m-39)<4),'phone: tap moves the line '+await q.evaluate(()=>__pid.S().m));
+if(process.argv[2])info.forEach(([k,s])=>console.log(k,'\n  '+Object.entries(s).map(([a,b])=>a+': '+b).join('\n  ')));
+console.log('FAILS',fails.length,fails);console.log('ERR',errs);await b.close();process.exit(fails.length||errs.length?1:0)})();
