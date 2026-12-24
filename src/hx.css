@@ -17,3 +17,5 @@
 .hxDrop{animation:hxDrop 1.1s ease-in infinite}
 @keyframes hxDrop{0%{transform:translateY(0);opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translateY(30px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.hxDrop{animation:none}}
+/* a small unit right behind a number */
+.reads b small{margin-left:.25em}

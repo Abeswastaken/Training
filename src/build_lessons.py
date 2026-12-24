@@ -53,7 +53,9 @@ if __name__=='__main__':
   body=open('lesson/lesson-body.html').read()
   rz=open('rz.js').read()+open('txv_art.js').read()+open('rz_cards.js').read()+open('real.js').read()+open('real_cards.js').read()
   eng=open('lesson/lesson.js').read()
+  css0=css
   for slug,title,path,files in LESSONS+TOOLS:
+    css=css0+(open('air_sheet.css').read()+open('hx.css').read() if 'hx_core.js' in files else '')
     js='(()=>{\n'+rz+'\nrzEnsureDefs();\n'+''.join(open(f).read()+'\n' for f in files)+'})();\n'+nav(slug,path)+eng
     hd=f'''<title>{title} FB-Enable</title>
   <meta name="claude:viewport-fit-sides" content="cover">
