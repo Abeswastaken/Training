@@ -39,16 +39,16 @@ C.pInit=V=>Object.assign(C.air0(V),{t:0,Pt:82,run:0,wat:.06,wet:0,clog:0,dew:38,
 C.pStep=(S,F,V,dt,ev=()=>{})=>{const P=C.P;S.t+=dt;
  /* --- compressor and tank --- */
  const was=S.run;if(F.comp)S.run=0;else if(S.Pt<=P.ON)S.run=1;else if(S.Pt>=P.OFF&&!F.psw)S.run=0;
- if(S.run)S.runT+=dt;else S.offT+=dt;if(S.run!==was){if(S.run){S.lo=S.offT;S.runT=0}else{S.lr=S.runT;S.offT=0;if(!F.drain)S.wat=.05}}near(S,"duty",S.run,dt,1500);
+ if(S.run)S.runT+=dt;else S.offT+=dt;if(S.run!==was){if(S.run){S.lo=S.offT;S.runT=0}else{S.lr=S.runT;S.offT=0}}near(S,"duty",S.run,dt,1500);
  if(S.Pt>=P.RT&&!F.relief){if(!S.rel&&!S.rN)ev("The tank's relief valve pops at 110 psi.","w");S.rN=S.rel=1}if(S.Pt<100)S.rel=0;
- S.wat=cl(S.wat+(S.run?dt*(V.oat>60?5e-4:4e-4):0)*(F.drain?1:.2),0,.82);
+ S.wat=cl(S.wat+(S.run?dt*(V.oat>60?5e-4:4e-4):0)*(F.drain?1:.2),0,.82);if(S.wat>.07&&!F.drain)S.wat=Math.max(.05,S.wat-dt*.01);/* the float lifts, and the tank blows its water out */
  const dr=F.drainOpen||S.dopen?8*(S.Pt+14.7)/94.7:0;if(dr)S.wat=Math.max(0,S.wat-dt*.02);
  const leak=F.leakMain?3.6*(S.Pm+14.7)/34.7:0,rl2=S.rl2?Math.max(0,3*(S.Pm-P.R2+1)):0,rup=S.rup?5*(S.Pm+14.7)/34.7:0,q=P.use*Math.max(0,S.Pm)/20+leak+rl2+rup;near(S,"q",Math.min(q,Math.max(0,S.Pt)*.4),dt,2);
  S.Pt=Math.max(0,S.Pt+dt/60*14.7/(P.VT*(1-.9*S.wat))*((S.run?P.Q:0)-S.q-dr-(S.rel?14:0)));
  if(S.Pt>=P.BURST)return "tank";
  /* --- dryer, filter, pressure reducing valve --- */
  near(S,"dew",F.dryer?78:38,dt,600);
- S.dpF=Math.min(S.Pt,(F.filt?15:.12)*S.q*S.q);S.Pf=S.Pt-S.dpF;
+ S.dpF=Math.min(S.Pt,(F.filt?60:.12)*S.q*S.q);S.Pf=S.Pt-S.dpF;
  const set=F.prv?Math.max(0,S.Pf-S.q/.15):(F.prvLow?12.6:P.PRV+.6)-.3*S.q;near(S,"Pm",cl(Math.min(set,S.Pf-1),0,250),dt,F.prv?20:4);
  if(S.Pm>=P.R2&&!F.rel2){if(!S.rl2&&!S.r2N)ev("The relief valve in the main opens at 25 psi.","w");S.r2N=S.rl2=1}if(S.Pm<24)S.rl2=0;
  S.Ps=F.kink?S.Pm*.17:F.leakMain?S.Pm*.8:S.Pm;
@@ -77,14 +77,14 @@ C.deg=R=>{if(!(R<C.TH[0][1]))return -40;if(R<=C.TH[15][1])return 212;let i=1;whi
 /* the controller feeds a sensor with 12 V through 15,000 ohms and reads the voltage that is left on the terminal */
 C.VR=12;C.RP=15e3;C.vIn=R=>R===Infinity?C.VR:C.VR*R/(R+C.RP);
 C.D={STROKE:95,SPRING:20,FZ:38,FLA:3.4,RUN:2.9,TRIP:2.2,DPS:1,MINOA:.2,MIX:50,PROVE:30};
-C.dInit=V=>Object.assign(C.air0(V),{t:0,Tw:V.sp,occ:1,I:0,out:0,sc:0,lim:1,cmd:{h:0,c:0,d:.2,f:1},ao:[2,2,3.6],ah:0,ac:0,dm:.2,vh:0,vc:0,fcm:1,flt:0,fz:0,pr:0,air:1,amp:C.D.RUN,dp:.35,bas:{},hold:null,ov:{},lift:{},al:{},tr:[],trT:0,night:0,m:{},vf:"dc"});
+C.dInit=V=>Object.assign(C.air0(V),{t:0,Tw:V.sp,occ:1,I:0,out:0,sc:0,lim:1,cmd:{h:0,c:0,d:.2,f:1},ao:[2,2,3.6],ah:0,ac:0,dm:.2,vh:0,vc:0,fcm:1,flt:0,fz:0,pr:0,air:1,amp:C.D.RUN,dp:.35,bas:{},hold:null,ov:{},lift:{},al:{},tr:[],trT:0,night:0,crk:null,hoa:0,m:{},vf:"dc"});
 /* what hangs on each input right now, as resistance. Infinity = open */
 C.rIn=(S,F,V,k)=>k==="AI1"?F.rsOpen?Infinity:F.rsShort?.4:C.ohm(S.Tw+(F.rsDrift?5:0)):k==="AI2"?C.ohm(S.T2):k==="AI3"?C.ohm(V.oat+(F.ecoOat?17:0)):
  k==="DI1"?!F.fanStat&&S.amp>C.D.TRIP?.3:Infinity:k==="DI2"?S.fz&&!F.fJump?Infinity:.3:k==="DI3"?S.dp>C.D.DPS?.3:Infinity:Infinity;
 /* what the program believes */
 C.sees=(S,F,V,k)=>{const r=S.lift[k]?Infinity:C.rIn(S,F,V,k);return k[0]==="A"?C.deg(r):r<1000};
 /* the terminal voltages, positions and program run in steps of 5 seconds */
-C.prog=(S,F,V,dt,ev)=>{const D=C.D,rs=C.sees(S,F,V,"AI1"),sa=C.sees(S,F,V,"AI2"),oa=C.sees(S,F,V,"AI3"),c=S.cmd,run=S.fcm&&!S.flt,sp=S.occ?V.sp:rs<72?65:80;
+C.prog=(S,F,V,dt,ev)=>{const D=C.D,rs=C.sees(S,F,V,"AI1"),sa=C.sees(S,F,V,"AI2"),oa=C.sees(S,F,V,"AI3"),c=S.cmd,sp=S.spL=F.comm&&S.spL?S.spL:S.occ?V.sp:rs<72?65:80;/* without the network it keeps the last setpoint it was told */
  /* the freezestat stops the fan by wire. The program sees it open, shuts the damper and opens the hot water */
  const fz=!C.sees(S,F,V,"DI2");
  /* fan, and its proof */
@@ -111,10 +111,10 @@ C.dStep=(S,F,V,dt,ev=()=>{})=>{const D=C.D;S.t+=dt;near(S,"Tw",S.Tr,dt,90);/* th
  /* freezestat: a long tube behind the heating coil. It has to be reset by hand */
  if(S.T1<D.FZ&&!S.fz&&!F.fJump){S.fz=1;ev("The freezestat trips: a part of the air behind the heating coil is under 38\u00b0F. The fan stops.","w")}
  /* fan and its motor */
- const on=S.fcm&&(!S.fz||F.fJump),turn=on&&!F.belt;near(S,"air",turn?F.filter?.72:1:0,dt,4);S.amp=on?F.belt?1.5:D.RUN-(F.filter?.35:0):0;S.dp=S.air*S.air*(F.filter?2.3:.35);
+ const on=(S.fcm||S.hoa)&&(!S.fz||F.fJump)/* HAND at the starter goes around the program, not around the freezestat */,turn=on&&!F.belt;near(S,"air",turn?F.filter?.72:1:0,dt,4);S.amp=on?F.belt?1.5:D.RUN-(F.filter?.35:0):0;S.dp=S.air*S.air*(F.filter?2.3:.35);
  /* 24 V moves an actuator through its stroke in 95 seconds. Without 24 V its spring takes over: hot water opens, chilled water and outdoor air shut */
- const pw=C.pw(S,F),ho=F.aoSwap?S.ao[1]:S.ao[0],co=F.aoSwap?S.ao[0]:S.ao[1],mv=(x,v,home)=>{const t=pw?cl(F.sig&&x==="ah"?v/10:(v-2)/8,0,1):home,r=dt/(pw?D.STROKE:D.SPRING),d=t-S[x];return pw&&Math.abs(d)<.012?S[x]:S[x]+cl(d,-r,r)};
- S.ah=F.hStuck?.06:mv("ah",ho,1);S.ac=mv("ac",co,0);S.dm=F.oaStuck?1:mv("dm",S.ao[2],0);S.vh=F.hClamp?.05:S.ah;S.vc=S.ac;
+ const pw=C.pw(S,F);if(pw)S.crk=null;/* wound by hand it stays there until the 24 V comes back */const ho=F.aoSwap?S.ao[1]:S.ao[0],co=F.aoSwap?S.ao[0]:S.ao[1],mv=(x,v,home)=>{const t=pw?cl(F.sig&&x==="ah"?v/10:(v-2)/8,0,1):home,r=dt/(pw?D.STROKE:D.SPRING),d=t-S[x];return pw&&Math.abs(d)<.012?S[x]:S[x]+cl(d,-r,r)};
+ S.ah=F.hStuck?.06:mv("ah",ho,S.crk??1);S.ac=mv("ac",co,0);S.dm=F.oaStuck?1:mv("dm",S.ao[2],0);S.vh=F.hClamp?.05:S.ah;S.vc=S.ac;
  C.air(S,dt,V,F,{af:S.air,oa:S.dm,fh:C.eq(S.vh),fc:C.eq(S.vc),door:S.door});
  /* water that stands still in cold air freezes */
  if(S.T1<30&&S.air>.3&&(S.vh<.1||S.thw<90))S.ice=(S.ice||0)+dt;else S.ice=Math.max(0,(S.ice||0)-dt);
@@ -129,5 +129,5 @@ C.volt=(S,F,V,k,f)=>{const cut=S.lift[k];
  if(/^AO/.test(k)){const v=S.ao[+k[2]-1];return f==="dc"?v:f==="ac"?0:null}
  if(k==="Y")return f==="dc"?F.aoSwap?S.ao[1]:S.ao[0]:f==="ac"?0:null;
  if(k==="PWR")return f==="ac"?24.8:f==="dc"?0:null;if(k==="ACT"||k==="V24")return f==="ac"?C.pw(S,F)?25.1:0:f==="dc"?0:null;
- if(k==="DO1")return f==="ac"?S.fcm&&!S.fz?.2:24.6:f==="dc"?0:null;return null};
+ if(k==="DO1")return f==="ac"?S.fcm&&!(S.fz&&!F.fJump)?.2:24.6:f==="dc"?0:null;return null};
 })(CT);

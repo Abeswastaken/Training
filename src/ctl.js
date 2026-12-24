@@ -1,576 +1,438 @@
-/* ============ CONTROLS: PNEUMATIC + DDC (one air handler zone, 3-way valves on both coils) ============ */
+/* ============ CONTROLS: the pages around the model (ctl_sim.js) and the drawings (ctl_art.js) ============
+ The same air handler and room twice: PNEU on compressed air, DDC on a digital controller. Four views each.
+ Tools and test sheet come from hx_core.js (HXT, HXS). °F, psi, gpm, volts, ohms, amps. */
+SRC.hwMain=["Honeywell Engineering Manual of Automatic Control, p. 61: main air 18 to 22 psi, most controls stand 25 psi, actuators usually go full stroke from 3 to 13 psi","https://manualslib.com/manual/513618/Honeywell-Automatic-Control.html?page=71"];
+SRC.hwNoz=["Honeywell Engineering Manual of Automatic Control, p. 62: restrictor, nozzle and flapper","https://manualslib.com/manual/513618/Honeywell-Automatic-Control.html?page=72"];
+SRC.hwTr=["Honeywell Engineering Manual of Automatic Control, p. 64: throttling range is the change that moves the branch by 10 psi","https://manualslib.com/manual/513618/Honeywell-Automatic-Control.html?page=74"];
+SRC.hwComp=["Honeywell Engineering Manual of Automatic Control, p. 65: compressor runs up to half of the time, up to 12 starts an hour, switch usually at 70 and 90 psi","https://manualslib.com/manual/513618/Honeywell-Automatic-Control.html?page=75"];
+SRC.hwDry=["Honeywell Engineering Manual of Automatic Control, p. 66: the coldest tube decides how dry the air has to be; water plugs orifices","https://manualslib.com/manual/513618/Honeywell-Automatic-Control.html?page=76"];
+SRC.hwFilt=["Honeywell Engineering Manual of Automatic Control, p. 69: only a coalescing filter takes oil mist out, change it at about 10 psi; relief valve behind the reducing valve","https://manualslib.com/manual/513618/Honeywell-Automatic-Control.html?page=79"];
+SRC.hwAct=["Honeywell Engineering Manual of Automatic Control, p. 75: diaphragm, spring and stem forces","https://manualslib.com/manual/513618/Honeywell-Automatic-Control.html?page=85"];
+SRC.hw3w=["Honeywell Engineering Manual of Automatic Control, p. 440: three-way valves, what wrong piping does to them","https://manualslib.com/manual/513618/Honeywell-Automatic-Control.html?page=450"];
 SRC.ufgsAir=["UFGS 15910N: control air compressor starts at 70 psig, stops at 90 psig; ASME tank for 125 psig; relief valve 10 to 25 psig above cut-off","https://ufgscriteriadocreport.tpub.com/15910N/15910N0050.htm"];
-SRC.ufcSeq=["UFC 3-410-02A: sequenced actuators with positive positioners set to 3 to 7 psig and 9 to 13 psig, a 2 psig deadband","https://buildingcriteria1.tpub.com/ufc_3_410_02a/ufc_3_410_02a0038.htm"];
-SRC.seShift=["Schneider Electric: pneumatic actuator spring range shift (NO heating and NC cooling ranges can overlap)","https://community.se.com/t5/Building-Automation-Knowledge/What-is-pneumatic-actuator-spring-range-shift-and-how-to/ta-p/8620"];
-SRC.tp970=["Honeywell TP970/TP9600 series data sheet: DA heating and RA cooling models, 13 psi day / 18 psi night (TP971), 0.005 in. restrictors","https://www.cochranesupply.com/media/assets/product/documents/Honeywell/TP970%20And%20TP9600%20Series.pdf"];
-SRC.ufgsDry=["UFGS 15910N: refrigerated dryer to a 30°F dew point at 20 psig, oil and particle filter with drain, PRV with a relief valve above 25 psig","https://ufgscriteriadocreport.tpub.com/15910N/15910N0051.htm"];
-SRC.se3way=["Schneider Electric F-12348-4, three-way valves: ports A, B and common AB; a mixing body used for diverting chatters and slams on its seat","https://iportal.se.com/Contents/docs/F-12348-4.pdf"];
-SRC.imdAhu=["3-way mixing vs diverting on a chilled water AHU: mixing valve in the coil return line, diverting valve on the coil supply side","https://industrialmonitordirect.com/blogs/knowledgebase/3-way-mixing-vs-diverting-valve-selection-for-chilled-water-ahu"];
-SRC.belimoCoil=["Belimo: a 10% valve opening (about 15% flow) gives about 50% of the coil's output; equal-percentage valves offset the curve","https://blog.belimo.com/hs-fs/file-15878683-pdf/docs/piccvdoc-2-1.pdf"];
-SRC.emVav=["The Engineering Mindset: VAV systems (supply air from the AHU at about 55°F)","https://theengineeringmindset.com/variable-air-volume/"];
-SRC.mixdiv=["3-way valves: mixing is A + B to AB, diverting is AB to A + B","https://industrialmonitordirect.com/blogs/knowledgebase/3-way-valve-selection-mixing-vs-diverting-applications"];
-SRC.belimo=["Belimo NRF24A-SR-O spring-return actuator: 24 V AC/DC, 2 to 10 V control, 90 s run time, spring returns open","https://tameson.com/products/actuator-modulating-2-10v-fail-safe-24-v-ac-dc-10nm-ip54-belimo-v2vt2"];
-SRC.bapi=["BAPI: thermistor sensors (10K at 77°F / 25°C; resistance falls as temperature rises)","https://bapi-headless.vercel.app/hi/sensor-specs/thermistor"];
-SRC.l482=["Honeywell L482A low limit controller: operates at the coldest one-foot portion of the element; 15 to 55°F, stop at 34°F; manually reset","https://libertysupply.com/cdn/shop/files/L482A_Low_Limit_Controller.pdf"];
-SRC.achrFz=["ACHR News tech page: the freeze stat (setpoint typically 38°F; trip closes outside air, opens return air, stops the supply fan; reset button)","https://www.achrnews.com/blogs/17-opinions/post/83644-tech-page-the-freeze-stat"];
-SRC.fstat=["High Performance HVAC: air handler freeze stat (stop fan, close outside air, open coil valves, alarm; test it yearly)","https://highperformancehvac.com/air-handler-water-coil-freeze-stat/"];
+SRC.ufgsDry=["UFGS 15910N: dryer to a 30\u00b0F dew point at 20 psig, automatic drain, coalescing filter, reducing valve with a relief valve above 25 psig","https://ufgscriteriadocreport.tpub.com/15910N/15910N0051.htm"];
+SRC.ufcSeq=["UFC 3-410-02A: sequenced actuators at 3 to 7 psig and 9 to 13 psig, with a 2 psig dead band between them","https://buildingcriteria1.tpub.com/ufc_3_410_02a/ufc_3_410_02a0038.htm"];
+SRC.achrPn=["ACHR News: maintaining pneumatic control systems (drain the tank, lift the relief valve, test actuators with a squeeze bulb)","https://achrnews.com/articles/106766-maintaining-control-systems-and-identifying-problems"];
+SRC.ctPn=["ControlTrends: pneumatics troubleshooting (no hiss and no output, hiss but no output, branch leaks)","https://controltrends.org/hvac-smart-building-controls/by-industry/commercial-hvac/pneumatic-products/02/pneumatics-troubleshooting/"];
+SRC.tp970=["Honeywell TP970/TP9600 thermostats: direct acting for heating, reverse acting for cooling, 25 psi at most, how to check and calibrate","https://www.cochranesupply.com/media/assets/product/documents/Honeywell/TP970%20And%20TP9600%20Series.pdf"];
+SRC.imdAhu=["3-way valves on an air handler: a mixing valve belongs in the pipe that leaves the coil, a diverting valve in the supply","https://industrialmonitordirect.com/blogs/knowledgebase/3-way-mixing-vs-diverting-valve-selection-for-chilled-water-ahu"];
+SRC.se3way=["Schneider Electric F-12348-4, three-way valves: a mixing body used for diverting chatters and slams on its seat","https://iportal.se.com/Contents/docs/F-12348-4.pdf"];
+SRC.belimoCoil=["Belimo: a tenth of the opening gives about half of the coil's output; equal percentage valves offset that","https://blog.belimo.com/hs-fs/file-15878683-pdf/docs/piccvdoc-2-1.pdf"];
+SRC.emAhu=["The Engineering Mindset: air handling units explained","https://theengineeringmindset.com/air-handling-units-explained/"];
+SRC.emDb=["The Engineering Mindset: HVACR dead band basics","https://theengineeringmindset.com/hvacr-dead-band-basics/"];
+SRC.emTh=["The Engineering Mindset: thermistors explained","https://theengineeringmindset.com/thermistors-explained/"];
+SRC.emPlc=["The Engineering Mindset: programmable logic controllers, inputs and outputs","https://theengineeringmindset.com/programable-logic-controllers-explained/"];
+SRC.kelTh=["Kele / Precon: resistance table of the 10K type II thermistor (11,880 \u03a9 at 70\u00b0F, 7,331 at 90)","https://www.kele.com:443/content/wp-content/uploads/2023/09/SRC-Precon.pdf"];
+SRC.jciIo=["Johnson Controls, equipment controller: sensor inputs feed 12 V through 15 k\u03a9, contact inputs 17 V through 100 k\u03a9, triac outputs 30 V AC and 0.5 A","https://docs.johnsoncontrols.com/bas/r/Verasys/en-US/Verasys-Equipment-Controller-VEC-Installation-Guide/C/Termination-Details/Terminal-Wiring-Guidelines-Functions-Ratings-and-Requirements/Input-and-Output-Wiring-Guidelines"];
+SRC.belAf=["Belimo AFRB24-SR actuator: 24 V, 2 to 10 V in and back out, 95 s motor, under 20 s by spring","https://www.cochranesupply.com/media/assets/product/documents/Belimo/AFRB24-SR.pdf"];
+SRC.belCrk=["Spring return actuator instructions: the crank works only without power, about 19 turns, half a turn back locks it, power lets it go","https://aerco.com/dfsmedia/0533dbba17714b1ab581ab07a4cbb521/59053-source/operation-instructions-af120-s-us-actuator"];
+SRC.kelFz=["Kele: freezestats, behind the heating coil and before the cooling coil, how to test one with ice","https://www.kele.com/content/blog/back-to-basics-prepping-your-freeze-stats-for-the-freeze"];
+SRC.l482=["Honeywell L482A low limit controller: the coldest foot of its tube decides; manual reset","https://libertysupply.com/cdn/shop/files/L482A_Low_Limit_Controller.pdf"];
+SRC.achrFz=["ACHR News tech page: the freezestat shuts the outdoor air, opens the return air and stops the fan","https://www.achrnews.com/blogs/17-opinions/post/83644-tech-page-the-freeze-stat"];
+SRC.veris=["Veris Hx06 current switches: finding a broken or slipping belt by the amps, which can drop by half","https://iportal.se.com/Contents/docs/HX06_D0116.PDF"];
+SRC.wacEco=["Washington energy code: outdoor air up to 100%, in sequence with the cooling, high limit 75\u00b0F","https://lawfilesext.leg.wa.gov/Law/WACArchive/2020/htm/WAC%20%2051%20%20TITLE/WAC%20%2051%20-%2011C%20CHAPTER/WAC%20%2051%20-%2011C-40353.htm"];
+SRC.dukeSeq=["Duke University: sequences of operation (chilled water only once the outdoor damper is fully open, 65 and 80\u00b0F at night)","https://facilities.duke.edu/sites/default/files/23%2009%2093%20Sequences%20of%20Operations%20HVAC.pdf"];
+SRC.achrDdc=["ACHR News: troubleshooting DDC systems (sensor ohms against a thermometer, open and shorted wires, lift the wires first, check 24 V)","https://www.achrnews.com/articles/111102-troubleshooting-modern-ddc-systems"];
+SRC.hpPtp=["High Performance HVAC: commissioning a DDC system, point by point","https://highperformancehvac.com/direct-digital-controls-commissioning/"];
 
-PHOTOS.pneu={aircomp:[gimg("tank mounted control air compressor pneumatic")],receiver:[gimg("air receiver tank relief valve auto drain")],pswitch:[gimg("air compressor pressure switch 70 90 psi")],
- dryer:[gimg("refrigerated air dryer control air")],afilter:[gimg("compressed air particulate filter bowl")],ofilter:[gimg("coalescing compressed air oil filter bowl")],prv:[gimg("pneumatic control air pressure reducing station gauges")],
- restrictor:[gimg("pneumatic restrictor tee 0.005")],tstatp:[gimg("Honeywell pneumatic room thermostat cover off")],hvalve:[gimg("pneumatic 3 way valve actuator diaphragm")],
- cvalve:[gimg("3 way diverting valve chilled water coil")],hcoil:[gimg("hot water heating coil air handler")],ccoil:[gimg("chilled water coil air handler")],sfan:[gimg("air handler supply fan")],zone:[]};
-PHOTOS.ddc={ctrl:[gimg("DDC controller terminal blocks AHU panel")],xfmr:[gimg("24 VAC control transformer panel")],bas:[gimg("BAS trend graph room temperature valve")],rsens:[gimg("10K thermistor room temperature sensor wall")],
- sat:[gimg("duct temperature sensor probe")],oadmp:[gimg("outside air damper spring return actuator")],dfilter:[gimg("air filter differential pressure switch")],fstat:[gimg("freezestat low limit capillary coil")],
- hvalveE:[gimg("3 way valve electronic actuator 24V 2-10V")],cvalveE:[gimg("3 way valve electronic actuator chilled water coil")],hcoil:[gimg("hot water heating coil air handler")],ccoil:[gimg("chilled water coil air handler")],
- sfanE:[gimg("current switch fan status")],zone:[]};
+/* the multimeter is one more tool that stays where it was put */
+HXT.slot.vm="vp";
+/* the views: [button, drawing] */
+const CTV={pneu:{p:["Building","nplant"],a:["Air station","station"],t:["Thermostat","stat"],v:["Both valves","valves"]},ddc:{p:["Building","dplant"],c:["Control panel","panel"],e:["Electric actuator","act"],b:["Building computer","bas"]}};
+const CTTH={"th:oa":"in the outdoor air at the intake","th:mx":"in the mixed air behind the filter","th:hc":"in the air behind the heating coil","th:sa":"in the supply air","th:rm":"in the room","th:h0":"on the hot water supply pipe","th:h1":"on the pipe where hot water leaves the coil","th:h2":"on the hot water return pipe","th:c0":"on the chilled water supply pipe","th:c1":"on the pipe where chilled water leaves the coil","th:c2":"on the chilled water return pipe"};
+const CTPN={"pt:m":"on the main air at the thermostat","pt:b":"on the branch air at the thermostat","pt:h":"at the heating actuator","pt:c":"at the cooling actuator"};
+const CTDL={tk:"Tank gauge",pf:"Gauge before the reducing valve",pr:"Main air gauge",sh:"Scale at the heating valve",sc:"Scale at the cooling valve"};
+const ct1=x=>(Math.abs(x)<.05?0:x).toFixed(1).replace("-","\u2212"),ct0=x=>String(Math.round(x)).replace("-","\u2212"),ctP=x=>`${Math.round(x*100)}%`,ct2=(g,a,b)=>{const x=g(a),y=g(b);return x==null||y==null?null:[x,y]};
+/* the thermometers read the same places on both systems */
+const ctTh=(S,V,a)=>({oa:V.oat,mx:S.Tm,hc:S.T1,sa:S.T2,rm:S.Tr,h0:S.thw,h1:S.h1,h2:S.h2,c0:S.tcw,c1:S.c1,c2:S.c2})[a];
+/* what a healthy system does at the same settings, after three hours. Only worked out when somebody looks at the sheet */
+const ctRef=(id,V)=>{const k=id+JSON.stringify(V),C=ctRef.c||(ctRef.c={});if(!C[k]){const W=Object.assign({},V,{bp:0});C[k]=id==="pneu"?(s=>(CT.pRun(s,{},W,10800,undefined,3),s))(CT.pInit(W)):(s=>(CT.dRun(s,{},W,10800,undefined,3),s))(CT.dInit(W))}return C[k]};
+/* pages share the way a view is opened */
+const ctShow=(sim,v)=>{if(!CTV[sim.id][v]||v===sim.view&&cur===sim)return;sim.view=v;const p=$("svcPick"),q=p&&p.value;switchSim(sim.id);const n=$("svcPick");if(n&&q)n.value=q;try{localStorage.setItem("ct-view-"+sim.id,v)}catch(e){}};
 
-const wcol=T=>mix([47,111,214],[210,58,38],(T-45)/135);
-const tubeCol=p=>p>30?"#d23a26":p<0.5?"#9aa3a9":mix([128,170,184],[10,110,140],p/20);
-// 10K Type II thermistor, °C to ohms
-const TH2=[[-40,336450],[-30,177000],[-20,97060],[-10,55330],[0,32650],[10,19900],[20,12490],[25,10000],[30,8057],[40,5327],[50,3603],[60,2488],[70,1752],[80,1258],[90,917],[100,679]];
-function thR(F){const C=(F-32)/1.8;if(C<=TH2[0][0])return TH2[0][1];for(let i=1;i<TH2.length;i++)if(C<=TH2[i][0]){const[a,ra]=TH2[i-1],[b,rb]=TH2[i];return Math.exp(Math.log(ra)+(Math.log(rb)-Math.log(ra))*(C-a)/(b-a))}return TH2[TH2.length-1][1]}
-const fmtR=r=>r>=1000?`${(r/1000).toFixed(r>=100000?0:2)} kΩ`:`${f0(r)} Ω`;
-
-const CG={};
-function cGauge(p,id,cx,cy,r,max,lbl){CG[p+id]=[cx,cy,max];let n="";
- for(let i=0;i<=4;i++){const a=(-135+i*67.5)*Math.PI/180;n+=`<text x="${(cx+(r-9)*Math.sin(a)).toFixed(1)}" y="${(cy-(r-9)*Math.cos(a)+2.5).toFixed(1)}" text-anchor="middle" font-size="5.5" font-family="sans-serif" fill="#222">${max*i/4}</text>`}
- return zGauge(cx,cy,r,"#2a2f33",p+id)+n+`<text x="${cx}" y="${cy+r*0.45}" text-anchor="middle" font-size="5" font-family="sans-serif" fill="#555">PSI</text>`+
-  `<line id="${p}${id}" x1="${cx}" y1="${cy+3}" x2="${cx}" y2="${cy-r+3}" stroke="#c0281c" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="2.2" fill="#222"/>`+(lbl?`<text class="zt lbx" x="${cx}" y="${cy-r-9}" text-anchor="middle">${lbl}</text>`:"")}
-function setG(id,v){const g=CG[id];if(g)at(id,"transform",`rotate(${(-135+270*clamp(v/g[2],0,1.06)).toFixed(1)} ${g[0]} ${g[1]})`)}
-
-// 3-way valve. ports: which port letter sits left, right and bottom. el: electronic actuator, else pneumatic.
-function v3(p,k,cx,cy,ports,el){
- const pl=(t,x,y,a)=>`<text class="zt" x="${x}" y="${y}" text-anchor="${a}" style="font-size:8px">${t}</text>`;
- const act=el?`<rect class="hl" x="${cx-16}" y="${cy-52}" width="32" height="22" rx="3" fill="url(#zPlastic)" stroke="#8f887a" filter="url(#zShadow)"/><rect x="${cx-12}" y="${cy-48}" width="16" height="6" rx="1" fill="#2a2f33"/><text x="${cx-4}" y="${cy-43.6}" text-anchor="middle" font-size="4.5" font-family="sans-serif" fill="#cfd5d9">24V 2-10V</text><circle id="${p}${k}Led" cx="${cx+9}" cy="${cy-45}" r="2.2" fill="#2f6b3a"/><circle cx="${cx}" cy="${cy-36}" r="3.2" fill="#3b4449"/><path d="M${cx-2} ${cy-36} h4" stroke="#cfd5d9" stroke-width="1"/>`
-  :`<rect x="${cx-17}" y="${cy-32}" width="34" height="4" rx="1" fill="url(#zSteelH)" stroke="#5f686d" stroke-width=".6"/><path class="hl" d="M${cx-16} ${cy-32} Q${cx} ${cy-52} ${cx+16} ${cy-32} Z" fill="url(#zPlasticDk)" stroke="#111" filter="url(#zShadow)"/><rect x="${cx-1.5}" y="${cy-48}" width="3" height="5" fill="url(#zBrass)"/>${[-14,-5,5,14].map(d=>`<circle cx="${cx+d}" cy="${cy-30}" r="1" fill="#ddd"/>`).join("")}`;
- return `<g class="part" data-p="${k}" tabindex="0">
- <rect x="${cx-8}" y="${cy-29}" width="2" height="12" fill="#9aa3a9"/><rect x="${cx+6}" y="${cy-29}" width="2" height="12" fill="#9aa3a9"/>
- <rect x="${cx-0.8}" y="${cy-30}" width="1.6" height="16" fill="#d9dee1"/><rect id="${p}${k}Ind" x="${cx+1}" y="${cy-24}" width="5" height="2.4" fill="#c0281c"/>
- <rect x="${cx-3.5}" y="${cy-17}" width="7" height="9" fill="url(#zSteel)" stroke="#5f686d" stroke-width=".5"/>
- <rect x="${cx-13}" y="${cy-4.5}" width="6" height="9" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".5"/>
- <rect x="${cx+7}" y="${cy-4.5}" width="6" height="9" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".5"/>
- <rect x="${cx-4.5}" y="${cy+7}" width="9" height="6" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".5"/>
- <ellipse class="hl" cx="${cx}" cy="${cy}" rx="9" ry="8.5" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".8"/>
- ${act}
- ${pl(ports.l,cx-14,cy-7,"end")}${pl(ports.r,cx+14,cy-7,"start")}${pl(ports.b,cx+7,cy+20,"start")}
- <text class="valD" id="${p}${k}Pct" x="${cx+20}" y="${cy-36}" fill="#1d2327" style="font-size:9.5px">0%</text><text class="zt lbx" x="${cx+20}" y="${cy-25}" style="font-size:8px">${ports.t}</text>
-</g>`}
-
-const MPIPES=[["hwS1","M206 450 H328 V440",0],["hwS2","M328 440 V318",0],["hwBy","M328 440 H372 V422",0],["hwC","M350 318 V410 H360",0],["hwR","M384 410 H404 V462 H206",0],
- ["chS","M646 410 H492",1],["chA","M468 410 H448 V318",1],["chC","M430 318 V452",1],["chBy","M480 422 V452",1],["chR1","M430 452 H480",1],["chR2","M480 452 H646",1]];
-function mechSvg(p,el){
- const pipes=MPIPES.map(([id,d])=>`<path id="${p}${id}" class="wpipe" d="${d}" stroke="#888" stroke-width="7" fill="none"/>`).join("");
- const flows=MPIPES.map(([id,d])=>`<path id="${p}${id}F" d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 9" stroke-linecap="round" opacity="0" pointer-events="none"/>`).join("");
- const coil=(x,k,lbl)=>`<g class="part" data-p="${k}" tabindex="0"><rect class="hl" x="${x}" y="240" width="30" height="72" fill="url(#zFins)" stroke="#5f686d" stroke-width="1.5"/><rect x="${x}" y="240" width="30" height="5" fill="url(#zSteelH)"/><rect x="${x}" y="307" width="30" height="5" fill="url(#zSteelH)"/>
-  ${[0,1,2,3,4,5].map(i=>`<rect x="${x+2}" y="${249+i*10}" width="26" height="2.2" fill="#b8693a" opacity=".55"/>`).join("")}
-  <text class="zt lbx" x="${x-6}" y="336" text-anchor="end">${lbl}</text></g>`;
- return `
-<!-- duct -->
-<path d="M206 236 L218 228 H652 L640 236 Z" fill="url(#r_galvT)"/><path d="M640 236 L652 228 V308 L640 316 Z" fill="url(#r_galvS)"/><rect x="206" y="236" width="434" height="80" fill="#cdd3d7" stroke="#6f787e" stroke-width="1.5"/><rect x="206" y="236" width="434" height="6" fill="#e6eaec"/><rect x="206" y="310" width="434" height="6" fill="#aab2b7"/>
-<rect x="600" y="196" width="40" height="44" fill="#cdd3d7" stroke="#6f787e" stroke-width="1.5"/><rect x="601" y="236" width="38" height="8" fill="#cdd3d7"/>
-<rect x="248" y="242" width="12" height="68" fill="url(#zPleat)" stroke="#8a8170"/>
-<path id="${p}a1" class="zFlow" d="M216 276 H322" stroke="#888" opacity="0"/><path id="${p}a2" class="zFlow" d="M356 276 H422" stroke="#888" opacity="0"/><path id="${p}a3" class="zFlow" d="M456 276 H592 Q620 276 620 248 V206" stroke="#888" opacity="0"/>
-${coil(324,"hcoil","HEATING COIL")}${coil(424,"ccoil","COOLING COIL")}
-<g class="part" data-p="${el?"sfanE":"sfan"}" tabindex="0">${zShade(560,310,26,3)}<circle class="hl" cx="560" cy="276" r="30" fill="url(#zSteel)" stroke="#5f686d" stroke-width="1.5" filter="url(#zShadow)"/><circle cx="560" cy="276" r="23" fill="#2a2f33"/>
- <g id="${p}fanB">${[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>`<path d="M560 276 L${(560+21*Math.cos(i*Math.PI/6)).toFixed(1)} ${(276+21*Math.sin(i*Math.PI/6)).toFixed(1)}" stroke="#aeb6bb" stroke-width="2.4"/>`).join("")}<circle cx="560" cy="276" r="6" fill="url(#zSteel)"/></g>
- <text class="zt lbx" x="560" y="330" text-anchor="middle">SUPPLY FAN</text></g>
-<text class="valD" id="${p}tmTxt" x="290" y="300" text-anchor="middle" fill="#1d2327" style="font-size:10px"></text>
-<text class="valD" id="${p}thTxt" x="389" y="300" text-anchor="middle" fill="#1d2327" style="font-size:10px"></text>
-<text class="valD" id="${p}tdTxt" x="500" y="300" text-anchor="middle" fill="#1d2327" style="font-size:10px"></text>
-<text class="zt lbx" x="290" y="254" text-anchor="middle">MIXED</text><text class="zt lbx" x="389" y="254" text-anchor="middle">OFF HEAT</text><text class="zt lbx" x="500" y="254" text-anchor="middle">SUPPLY AIR</text>
-<!-- piping -->
-${pipes}
-<rect x="322" y="314" width="12" height="6" fill="url(#zCuH)"/><rect x="344" y="314" width="12" height="6" fill="url(#zCuH)"/><rect x="424" y="314" width="12" height="6" fill="url(#zCuH)"/><rect x="442" y="314" width="12" height="6" fill="url(#zCuH)"/>
-${zHex(328,440,4.5,"url(#zSteel)")}${zHex(480,452,4.5,"url(#zSteel)")}
-${flows}
-${v3(p,el?"hvalveE":"hvalve",372,410,{l:"A",r:"AB",b:"B",t:"MIXING"},el)}
-${v3(p,el?"cvalveE":"cvalve",480,410,{l:"A",r:"AB",b:"B",t:"DIVERTING"},el)}
-<text class="zt lbx" x="336" y="432" style="font-size:8px">BYPASS</text><text class="zt lbx" x="486" y="440" style="font-size:8px">BYPASS</text>
-<text class="valD" id="${p}hwSTxt" x="200" y="453" text-anchor="end" fill="#b02a1a" style="font-size:10px">HW supply</text>
-<text class="valD" id="${p}hwRTxt" x="200" y="466" text-anchor="end" fill="#7a3a2a" style="font-size:10px">HW return</text>
-<text class="valD" id="${p}chSTxt" x="652" y="413" fill="#1f56b0" style="font-size:10px">CHW supply</text>
-<text class="valD" id="${p}chRTxt" x="652" y="455" fill="#2a4a7a" style="font-size:10px">CHW return</text>
-<!-- zone -->
-<g class="part" data-p="zone" tabindex="0">
- <rect class="hl" x="560" y="14" width="226" height="182" fill="#eef0f1" stroke="#6f787e" stroke-width="1.5"/>
- <rect id="${p}roomBg" x="561" y="15" width="224" height="180" fill="#888" opacity=".16"/>
- <text class="zl" x="572" y="32">Zone</text>
- <text class="valD" id="${p}rmTxt" x="712" y="78" text-anchor="middle" fill="#1d2327" style="font-size:22px">--</text>
- <text class="zt" x="712" y="94" text-anchor="middle">ROOM (ACTUAL)</text>
- <text class="valD" id="${p}spTxt" x="712" y="116" text-anchor="middle" fill="#3b4449" style="font-size:11px"></text>
- <text class="valD" id="${p}outTxt" x="712" y="150" text-anchor="middle" fill="#3b4449" style="font-size:11px"></text>
- <rect x="598" y="188" width="44" height="7" fill="url(#zGrille)" stroke="#6f787e"/>
- <path id="${p}diff" class="zFlow" d="M610 186 Q605 172 596 166 M630 186 Q635 172 644 166" stroke="#888" opacity="0"/>
-</g>
-<g id="${p}burnC" opacity="0"><path d="M424 260 l12 10 -8 8 14 12 -6 10" stroke="#111" stroke-width="2.5" fill="none"/><path d="M330 250 l10 12 -10 10 12 14" stroke="#111" stroke-width="2.5" fill="none"/><rect x="320" y="316" width="40" height="8" fill="#9fd3ff" opacity=".8"/></g>`}
-
-function ctlAir(sim,h,oa,flow){const S=sim.S,V=sim.V,F=sim.F;
- const thw=F.hwOff?Math.min(S.T,72):V.hw,tchw=F.chwOff?66:V.chw;S.thw=thw;S.tchw=tchw;
- const Tm=oa*V.out+(1-oa)*S.T;S.Tm=Tm;
- const k=4,hf=(1-Math.exp(-k*S.xH))/(1-Math.exp(-k)),cf=(1-Math.exp(-k*S.xC))/(1-Math.exp(-k));
- if(flow>0.02){
-  const Th=Tm+0.35*hf*(thw-Tm),Tc=Th-0.62*cf*Math.max(0,Th-tchw);
-  S.Th+=(Th-S.Th)*Math.min(1,h/20);S.Td+=(Tc-S.Td)*Math.min(1,h/40);
-  const dh=Math.min(Math.max(0,thw-Tm),20*hf/Math.max(S.xH,0.03)*flow);S.hwL=thw-dh;
-  const dc=Math.min(Math.max(0,Th-tchw),12*cf/Math.max(S.xC,0.03)*flow);S.chL=tchw+dc}
- else{S.Th+=(S.T-S.Th)*h/300;S.Td+=(S.T-S.Td)*h/300;S.hwL+=(Math.max(S.T,Math.min(thw,S.hwL))-S.hwL)*h/60;S.chL+=(tchw-S.chL)*h/60}
- S.hwR=S.xH*S.hwL+(1-S.xH)*thw;S.chR=S.xC*S.chL+(1-S.xC)*tchw;
- const dT=flow*(S.Td-S.T)/1800+(V.out-S.T)/14400+V.load/100*0.0015;
- S.T+=dT*h;S.flowA=flow;S.Tl=(S.Tl==null?S.T:S.Tl+(S.T-S.Tl)*h/(sim.lag||150))}
-
-function ctlDrawMech(sim,dt,el){const S=sim.S,p=sim.p;
- const ph=S.ph,pipe=(id,T,q)=>{at(p+id,"stroke",wcol(T));ph[id]=((ph[id]||0)+dt*q*26)%1200;at(p+id+"F","stroke-dashoffset",(-ph[id]).toFixed(1));at(p+id+"F","opacity",q>0.03?0.85:0)};
- const xH=S.xH,xC=S.xC;
- pipe("hwS1",S.thw,1);pipe("hwS2",S.thw,xH);pipe("hwBy",S.thw,1-xH);pipe("hwC",S.hwL,xH);pipe("hwR",S.hwR,1);
- pipe("chS",S.tchw,1);pipe("chA",S.tchw,xC);pipe("chBy",S.tchw,1-xC);pipe("chC",S.chL,xC);pipe("chR1",S.chL,xC);pipe("chR2",S.chR,1);
- const air=S.flowA>0.02;
- [["a1",S.Tm],["a2",S.Th],["a3",S.Td]].forEach(([id,T])=>{at(p+id,"stroke",acol(T));at(p+id,"opacity",air?Math.min(1,0.35+S.flowA):0)});
- at(p+"diff","stroke",acol(S.Td));at(p+"diff","opacity",air?0.9:0);
- if(air&&dt>0)S.fanAng=((S.fanAng||0)+dt*720*S.flowA)%360;at(p+"fanB","transform",`rotate(${(S.fanAng||0).toFixed(1)} 560 276)`);
- txt(p+"tmTxt",air?`${f0(S.Tm)}°F`:"");txt(p+"thTxt",air?`${f0(S.Th)}°F`:"");txt(p+"tdTxt",air?`${f0(S.Td)}°F`:"no air");
- txt(p+"hwSTxt",`HW supply ${f0(S.thw)}°F`);txt(p+"hwRTxt",`HW return ${f0(S.hwR)}°F`);txt(p+"chSTxt",`CHW supply ${f0(S.tchw)}°F`);txt(p+"chRTxt",`CHW return ${f0(S.chR)}°F`);
- const hk=el?"hvalveE":"hvalve",ck=el?"cvalveE":"cvalve";
- txt(p+hk+"Pct",`${f0(xH*100)}%`);txt(p+ck+"Pct",`${f0(xC*100)}%`);
- const jit=S.chat&&dt>0?(Math.random()-.5)*2:0;
- at(p+hk+"Ind","transform",`translate(${jit.toFixed(1)} ${(-(1-xH)*7).toFixed(1)})`);at(p+ck+"Ind","transform",`translate(0 ${(-xC*7).toFixed(1)})`);
- at(p+"roomBg","fill",acol(S.T));txt(p+"rmTxt",`${S.T.toFixed(1)}°F`);txt(p+"outTxt",`Outdoors ${f0(sim.V.out)}°F`);
- document.querySelectorAll(`#draw-${sim.id} .lbx`).forEach(e=>{const d=S.labels===false?"none":"";if(e.style.display!==d)e.style.display=d})}
-
-/* ---------------- PNEUMATIC ---------------- */
-function pnSvg(p){
- return `<rect x="0" y="0" width="800" height="470" fill="#e4e8ea"/><rect x="0" y="200" width="800" height="270" fill="#dde2e5"/>
-${mechSvg(p,false)}
-<!-- receiver + compressor -->
-<g class="part" data-p="receiver" tabindex="0">${zShade(95,160,70,4)}
- <rect x="32" y="148" width="6" height="14" fill="#4a5257"/><rect x="150" y="148" width="6" height="14" fill="#4a5257"/>
- <rect class="hl" x="20" y="98" width="150" height="52" rx="24" fill="url(#zSteelH)" stroke="#5f686d" stroke-width="1.2"/>
- <rect id="${p}water" x="34" y="150" width="122" height="0" fill="#3d7fc0" opacity=".55"/>
- <text class="zt" x="95" y="128" text-anchor="middle" style="font-size:8px">RECEIVER · 125 PSI ASME</text>
- <rect x="147" y="84" width="8" height="14" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".5"/><circle cx="151" cy="81" r="3.5" fill="none" stroke="#b8902e" stroke-width="1.5"/>
- <rect x="88" y="150" width="12" height="12" rx="2" fill="#2a2f33"/><rect x="92" y="148" width="4" height="4" fill="url(#zBrass)"/>
- <circle id="${p}drip" cx="94" cy="168" r="2" fill="#3d7fc0" opacity="0"/>
- <rect x="170" y="110" width="20" height="4" fill="#9aa3a9"/><rect x="188" y="80" width="4" height="34" fill="#9aa3a9"/>
- ${cGauge(p,"gTank",190,64,15,160,"")}
- <text class="valD" id="${p}tankTxt" x="212" y="68" fill="#1d2327" style="font-size:10px"></text>
- <text class="zt lbx" x="95" y="180" text-anchor="middle">RECEIVER + RELIEF + DRAIN</text>
-</g>
-<g class="part" data-p="aircomp" tabindex="0">
- <rect class="hl" x="28" y="62" width="36" height="36" rx="2" fill="url(#zAlu)" stroke="#5f686d"/>${[0,1,2,3,4].map(i=>`<rect x="26" y="${64+i*6}" width="40" height="2.5" fill="#8f979d"/>`).join("")}
- <g id="${p}fly"><circle cx="46" cy="82" r="13" fill="#2a2f33" stroke="#111"/>${[0,1,2].map(i=>`<path d="M46 82 L${(46+11*Math.cos(i*2.094)).toFixed(1)} ${(82+11*Math.sin(i*2.094)).toFixed(1)}" stroke="#8f979d" stroke-width="2"/>`).join("")}</g>
- <path d="M46 69 L84 79 M46 95 L84 89" stroke="#111" stroke-width="2"/>
- <rect x="74" y="70" width="46" height="28" rx="6" fill="url(#zMotor)" stroke="#14202c"/><circle cx="84" cy="84" r="5" fill="url(#zSteel)"/>${[0,1,2,3].map(i=>`<rect x="${92+i*6}" y="72" width="2" height="24" fill="rgba(0,0,0,.25)"/>`).join("")}
- <text class="zt lbx" x="74" y="56" text-anchor="middle">AIR COMPRESSOR</text>
-</g>
-<g class="part" data-p="pswitch" tabindex="0">
- <rect x="133" y="94" width="4" height="5" fill="url(#zBrass)"/><rect class="hl" x="124" y="74" width="20" height="21" rx="2" fill="#6b747a" stroke="#2a2f33"/><rect x="127" y="77" width="14" height="6" fill="#2a2f33"/>
- <circle id="${p}pswLed" cx="134" cy="89" r="2.2" fill="#3a3f43"/>
-</g>
-<!-- dryer, filter, PRV -->
-<rect x="170" y="126" width="36" height="5" fill="#8f979d"/><rect x="258" y="126" width="48" height="5" fill="#8f979d"/>
-<g class="part" data-p="dryer" tabindex="0">
- <rect class="hl" x="206" y="98" width="52" height="56" rx="3" fill="url(#zCab)" stroke="#5f686d" filter="url(#zShadow)"/><rect x="211" y="124" width="42" height="24" fill="url(#zLouver)"/>
- <rect x="212" y="103" width="40" height="15" rx="1" fill="url(#zLcd)" stroke="#5f686d" stroke-width=".5"/><text class="valD" id="${p}dpTxt" x="232" y="113.5" text-anchor="middle" fill="#1d2327" style="font-size:8px"></text>
- <text class="zt lbx" x="232" y="168" text-anchor="middle">REFRIG. DRYER</text>
-</g>
-<g class="part" data-p="afilter" tabindex="0">
- <rect x="261" y="114" width="16" height="8" fill="url(#zAlu)" stroke="#5f686d" stroke-width=".6"/><rect class="hl" x="263" y="122" width="12" height="26" rx="4" fill="#dfe8ee" stroke="#6f787e"/><rect x="266" y="125" width="6" height="18" fill="#c9b48a"/>
- <rect x="267" y="148" width="4" height="4" fill="url(#zBrass)"/>
- <text class="zt lbx" x="269" y="162" text-anchor="middle">DIRT</text>
-</g>
-<g class="part" data-p="ofilter" tabindex="0">
- <rect x="283" y="114" width="16" height="8" fill="url(#zAlu)" stroke="#5f686d" stroke-width=".6"/><rect class="hl" x="285" y="122" width="12" height="26" rx="4" fill="#dfe8ee" stroke="#6f787e"/><rect x="288" y="125" width="6" height="18" fill="#f1ecdc"/>
- <rect id="${p}fwater" x="286" y="146" width="10" height="0" fill="#3d7fc0" opacity=".7"/><rect x="289" y="148" width="4" height="4" fill="url(#zBrass)"/>
- <text class="zt lbx" x="291" y="172" text-anchor="middle">OIL</text>
-</g>
-<g class="part" data-p="prv" tabindex="0">
- <rect class="hl" x="306" y="118" width="28" height="18" rx="3" fill="url(#zBrass)" stroke="#5e400e"/><path d="M311 118 Q311 100 320 100 Q329 100 329 118 Z" fill="url(#zBrass)" stroke="#5e400e"/><rect x="318" y="92" width="4" height="9" fill="url(#zSteel)"/>
- <text class="zt lbx" x="320" y="150" text-anchor="middle">PRV</text>
- <rect x="358" y="104" width="4" height="20" fill="#9aa3a9"/>
- ${cGauge(p,"gMain",360,90,13,30,"MAIN")}
- <text class="valD" id="${p}mainTxt" x="360" y="117" text-anchor="middle" fill="#1d2327" style="font-size:9px"></text>
-</g>
-<!-- control air tubing -->
-<g id="${p}two">
-<path id="${p}tMain2" d="M334 127 H392 V60 H552 V90 H584" stroke="#888" stroke-width="3" fill="none" stroke-linejoin="round"/>
-<path id="${p}tBrS" d="M584 108 H540" stroke="#888" stroke-width="2.6" fill="none"/>
-<text class="zt lbx" x="440" y="54">MAIN AIR TO M</text><text class="zt lbx" x="546" y="122" style="font-size:8px">B</text>
-</g>
-<g id="${p}one" opacity="0" pointer-events="none">
-<path id="${p}tMain1" d="M334 127 H392 V60 H500" stroke="#888" stroke-width="3" fill="none" stroke-linejoin="round"/>
-<path id="${p}tBr1" d="M524 60 H540 V108 H584" stroke="#888" stroke-width="2.6" fill="none" stroke-linejoin="round"/>
-<text class="zt lbx" x="410" y="54">MAIN AIR</text>
-<g class="part" data-p="restrictor" tabindex="0">
- <rect class="hl" x="500" y="54" width="24" height="12" rx="3" fill="url(#zBrassH)" stroke="#5e400e"/><circle cx="512" cy="60" r="1.6" fill="#111"/>
- <text class="zt lbx" x="512" y="48" text-anchor="middle">RESTRICTOR</text>
-</g>
-</g>
-<path id="${p}tBr2" d="M540 108 V345 H372 V362" stroke="#888" stroke-width="2.6" fill="none" stroke-linejoin="round"/>
-<path id="${p}tBr3" d="M480 345 V362" stroke="#888" stroke-width="2.6" fill="none"/>
-<text class="zt lbx" x="551" y="226" style="font-size:8px">BRANCH TO VALVES</text>
-<rect x="527" y="158" width="13" height="4" fill="#9aa3a9"/>${cGauge(p,"gBr",515,160,12,30,"")}
-<text class="valD" id="${p}brTxt" x="515" y="190" text-anchor="middle" fill="#1d2327" style="font-size:10px"></text>
-<text class="zt lbx" x="515" y="136" text-anchor="middle">BRANCH</text>
-<g class="part" data-p="tstatp" tabindex="0">
- <rect class="hl" x="584" y="74" width="40" height="50" rx="5" fill="url(#zPlastic)" stroke="#8f887a" filter="url(#zShadow)"/>
- ${[0,1,2,3,4].map(i=>`<rect x="590" y="${80+i*4}" width="28" height="1.6" fill="#cfc8b8"/>`).join("")}
- <circle cx="604" cy="108" r="8" fill="url(#zSteel)" stroke="#5f686d"/><path id="${p}tsNeedle" d="M604 108 L604 101" stroke="#c0281c" stroke-width="1.5"/>
- <text class="zt" x="604" y="136" text-anchor="middle" style="font-size:8px">PNEUMATIC</text><text class="zt" x="604" y="145" text-anchor="middle" style="font-size:8px">THERMOSTAT</text>
- <text class="valD" id="${p}tsAct" x="604" y="70" text-anchor="middle" fill="#3b4449" style="font-size:8px">DA</text>
- <text class="valD" id="${p}tsPipe" x="604" y="60" text-anchor="middle" fill="#3b4449" style="font-size:8px"></text>
- <rect id="${p}portM" x="579" y="87.5" width="6" height="5" fill="url(#zBrass)"/><rect x="579" y="105.5" width="6" height="5" fill="url(#zBrass)"/>
- <text id="${p}lblM" x="590" y="92" font-size="6" font-family="sans-serif" font-weight="700" fill="#3b4449">M</text><text x="590" y="110" font-size="6" font-family="sans-serif" font-weight="700" fill="#3b4449">B</text>
-</g>
-<g id="${p}burn" opacity="0"><path d="M30 96 l14 -16 6 14 16 -18 4 16 18 -12 -2 18 20 -6 -10 14 24 4 -22 10 18 14 -26 0 4 18 -18 -12 -10 18 -6 -18 -20 8 6 -16 -22 -2 18 -10z" fill="#d23a26" stroke="#5a0b07"/><path d="M60 110 l10 -8 6 8 8 -10 4 10" stroke="#111" stroke-width="2" fill="none"/></g>`}
-
-const PMET=[
- ["Receiver tank gauge, psi",S=>`${f0(S.tank)} psi`],
- ["Main air after the PRV, psi",S=>`${S.main.toFixed(1)} psi`],
- ["Branch at the thermostat (test gauge), psi",S=>`${S.br.toFixed(1)} psi`],
- ["Branch at the heating valve actuator, psi",(S,F)=>`${(F.hDia?Math.max(0,S.br-0.6):S.br).toFixed(1)} psi`],
- ["Room at the thermostat (reference thermometer), °F",S=>`${S.T.toFixed(1)}°F`],
- ["Dryer outlet dew point, °F",(S,F)=>`${F.dryer?f0(74):38}°F`],
- ["Compressor run time (last few minutes), %",S=>`${f0(S.duty*100)}%`],
- ["Heating valve stroke, % open to coil",S=>`${f0(S.xH*100)}%`],
- ["Cooling valve stroke, % open to coil",S=>`${f0(S.xC*100)}%`],
- ["Mixed air, °F",S=>`${f0(S.Tm)}°F`],
- ["Supply air, °F",S=>S.flowA>0.02?`${f0(S.Td)}°F`:"no airflow"],
- ["HW coil entering / leaving water, °F",S=>`${f0(S.thw)} / ${f0(S.hwL)}°F`],
- ["CHW coil entering / leaving water, °F",S=>`${f0(S.tchw)} / ${f0(S.chL)}°F`]];
-
-const PLAMP=[["comp","Compressor","g"],["dry","Dryer","g"],["heat","Heating","a"],["cool","Cooling","g"],["both","Heat + cool","a"],["low","Low main air","r"]];
-const PNEU={id:"pneu",p:"pn_",lag:45,name:"Pneumatic",svg:pnSvg("pn_"),lamps:PLAMP,txvOnly:[],
+/* ================================================================ pneumatic ================================================================ */
+const PNEU={id:"pneu",p:"pn_",name:"Pneumatic controls",view:"p",txvOnly:[],hidden:["relief","rel2"],svcS:{},vsw:{pipes:"2",bp:0},sheet:HXS,sheetName:"Test sheet",ownIll:1,
+ get art(){return CTV.pneu[this.view][1]},get svg(){return CTA[this.art](this.p,this.look())},get parts(){return CTPARTS.pneu},allParts:null,get boardAt(){return CTA[this.art+"Bd"]},get at(){return {p:.1,a:0,t:.1,v:0}[this.view]},
+ get legend(){const AIR=[CTA.pgrad,"Control air, 0 to 20 psi"],W=[CTA.grad,"Water, 45 to 180\u00b0F"],G=["#ffd34d","Gauge"],T=["#ff6a4d","Thermometer"];return {p:[AIR,W,G,T],a:[["linear-gradient(90deg,#b9cdd2,#00566e)","Air in the tank, 0 to 110 psi"],AIR,["#62b1ee","Water in the tank"]],t:[AIR,G,T],v:[AIR,W,G,T]}[this.view]},
+ get tip(){return {p:"Tap a part to read about it, a colored dot to put a tool there, a blue button to look inside.",a:"Tap a gauge to write it down, any part to read about it.",t:"Tap the dial's buttons, put a finger on the strip, or put the gauge on a yellow dot.",v:"Put the squeeze bulb on an actuator and squeeze. Tap the scale on the stem to write it down."}[this.view]},
+ lamps:[["run","Compressor runs","g"],["heat","Hot water in the coil","a"],["cool","Chilled water in the coil","g"],["low","Main air under 15 psi","r"],["rel","A relief valve blows","r"],["wet","Water in the air lines","a"]],
  sliders:[
-  {k:"sp",l:"Thermostat setpoint",u:"°F",min:55,max:90,step:1,v:72,n:[68,76]},
-  {k:"out",l:"Outdoor temperature",u:"°F",min:-20,max:110,step:1,v:30,n:[-20,110],note:"20% outside air is mixed into the return air."},
-  {k:"sens",l:"Thermostat sensitivity",u:" psi/°F",min:0.5,max:6,step:0.5,v:2.5,n:[1,4],note:"Too high and the valves swing end to end (hunting). Too low and the room drifts off setpoint (droop)."},
-  {k:"prv",l:"PRV (main air) setting",u:" psi",min:5,max:60,step:1,v:20,n:[18,25],note:"Too low and the branch can't reach the cooling valve's 9 to 13 psi range."},
-  {k:"load",l:"People, lights, sun",u:"%",min:0,max:100,step:5,v:30,n:[0,100]},
-  {k:"hs",l:"Heating valve spring range start",u:" psi",min:1,max:12,step:0.5,v:3,n:[2,4.5],note:"4 psi span: 3 to 7 psi. Raise it past 5 and heating overlaps the cooling valve.",more:1},
-  {k:"cs",l:"Cooling valve spring range start",u:" psi",min:4,max:14,step:0.5,v:9,n:[8,10],note:"4 psi span: 9 to 13 psi.",more:1},
-  {k:"relief",l:"Tank relief valve setting",u:" psi",min:80,max:250,step:5,v:110,n:[100,115],note:"10 to 25 psi above the 90 psi cut-out, never above the tank's rating.",more:1},
-  {k:"hw",l:"Hot water supply",u:"°F",min:100,max:200,step:5,v:180,n:[140,190],more:1},
-  {k:"chw",l:"Chilled water supply",u:"°F",min:38,max:65,step:1,v:45,n:[40,48],more:1}],
- faults:[["comp","Compressor won't run"],["psw","Pressure switch contacts welded"],["relief","Tank relief valve stuck shut"],["leakMain","Leak in the main air line"],["drain","Tank auto drain stuck shut"],
-  ["dryer","Air dryer failed"],["prv","PRV failed wide open"],["restr","Restrictor plugged (inside the stat on two-pipe)"],["brLeak","Branch line leaking"],["cal","Thermostat out of calibration (reads 4°F high)"],
-  ["hDia","Heating valve actuator diaphragm torn"],["cStuck","Cooling valve stuck closed to the coil"],["mixRev","Heating mixing valve piped backward"],["hwOff","Boiler off (no hot water)"],["chwOff","Chiller off (no chilled water)"]],
- hidden:["relief"],
- scenarios:[{l:"Pressure switch welded shut and the tank relief valve stuck",f:["psw","relief"],speed:60},
-  {l:"PRV failed open: tank pressure on the thermostat",f:["prv"],speed:60},
-  {l:"Hot summer day and the compressor quits",f:["comp"],v:{out:95,load:60},speed:60}],
- startMsg(){return "Control air system running: compressor cycling 70 to 90 psi, PRV at 20 psi, direct-acting thermostat set to 72°F. Tap any part to see what it does."},
- init(){return {t:0,dead:null,auto:true,fan:true,da:true,two:true,labels:true,comp:false,tank:82,main:20,br:6,T:69,xH:0.8,xC:0,water:0,wet:0,duty:0.3,tRupt:false,tOver:0,relOn:false,chat:false,
-  Tm:60,Th:90,Td:90,thw:180,tchw:45,hwL:165,hwR:170,chL:45,chR:45,flowA:1,ph:{},ang:0,fanAng:0,logs2:{}}},
- switches:[
-  {l:S=>`Compressor: ${S.auto?"auto":"off"}`,on:S=>S.auto,act(sim){const S=sim.S;S.auto=!S.auto;log(sim,S.auto?"Compressor in auto.":"Compressor switched off. The tank will bleed down.",S.auto?"":"w")}},
-  {l:S=>`Supply fan: ${S.fan?"on":"off"}`,on:S=>S.fan,act(sim){const S=sim.S;S.fan=!S.fan;log(sim,S.fan?"Supply fan on.":"Supply fan off.")}},
-  {l:S=>`Thermostat piping: ${S.two!==false?"two-pipe":"one-pipe"}`,on:S=>S.two===false,act(sim){const S=sim.S;S.two=S.two===false;log(sim,S.two?"Two-pipe thermostat: main air runs to its M port, branch leaves its B port. The restrictor is inside the thermostat.":"One-pipe thermostat: main air feeds the branch through an external restrictor, teed at the thermostat. The thermostat only bleeds air off the branch.")}},
-  {l:S=>`Thermostat: ${S.da?"direct acting":"reverse acting"}`,on:S=>!S.da,act(sim){const S=sim.S;S.da=!S.da;log(sim,S.da?"Thermostat set direct acting: branch rises as the room warms.":"Thermostat set reverse acting: branch falls as the room warms. These valves need DA.",S.da?"":"w")}},
-  {l:S=>`Labels: ${S.labels===false?"off":"on"}`,on:S=>S.labels!==false,act(sim){sim.S.labels=sim.S.labels===false}}],
- actions:[{id:"drainT",l:"Open the tank drain by hand",show:()=>true,act(sim){const S=sim.S;
-   if(S.water>0.08)log(sim,`Drained about ${f0(S.water*30)} gallons of rusty water and oil from the receiver.`,"w");else log(sim,"A short burst of air and a little mist. The tank is nearly dry.");
-   S.water=0;S.tank=Math.max(0,S.tank-4)}}],
- resets(S){const r=[],sim=this;
-  if(S.tRupt)r.push(["Replace the ruptured thermostat",()=>{S.tRupt=false;S.tOver=0;log(sim,sim.F.prv?"New thermostat installed, but the PRV is still passing tank pressure. It will rupture again.":"New thermostat installed and calibrated.",sim.F.prv?"w":"")}]);
-  if(S.wet>=1)r.push(["Blow down the tubing and clean the restrictor",()=>{if(sim.F.dryer){log(sim,"Fix the dryer first or the water comes right back.","w");return}S.wet=0;sim.S.logs2.wet=0;log(sim,"Tubing blown down, restrictor cleaned, filter element replaced.")}]);
-  return r},
- reads(S){return [["Tank",`${f0(S.tank)} psi`],["Main",`${S.main.toFixed(1)} psi`],["Branch",`${S.br.toFixed(1)} psi`],["Room",`${S.T.toFixed(1)}°F`],
-  ["Supply air",S.flowA>0.02?`${f0(S.Td)}°F`:"fan off"],["Heat valve",`${f0(S.xH*100)}%`],["Cool valve",`${f0(S.xC*100)}%`],["State",this.stText(S)]]},
- stText(S){if(S.dead)return "failed";if(S.main<3)return "no control air";if(S.xH>0.05&&S.xC>0.05)return "heat + cool!";if(S.xH>0.05)return "heating";if(S.xC>0.05)return "cooling";return "deadband"},
- step(dt){const S=this.S;S.t+=dt;let r=dt;while(r>1e-9){const h=Math.min(0.1,r);this.sub(h);r-=h;if(S.dead)return}},
- sub(h){const sim=this,S=this.S,F=this.F,V=this.V;
-  // compressor and pressure switch: on at 70, off at 90
-  if(S.auto&&!F.comp){if(!S.comp&&S.tank<=70)S.comp=true;
-   if(S.comp&&S.tank>=90){if(F.psw){if(!S.logs2.psw){S.logs2.psw=1;log(sim,"Tank is past 90 psi and the compressor is still running: pressure switch contacts welded.","b")}}else S.comp=false}}
-  else S.comp=false;
-  if(S.tank<88)S.logs2.psw=0;
-  if(F.comp&&S.auto&&S.tank<=70&&!S.logs2.cf){S.logs2.cf=1;log(sim,"Tank is under 70 psi and the compressor isn't running.","w")}
-  if(S.tank>75)S.logs2.cf=0;
-  const vol=1/(1-S.water);
-  const fill=S.comp?0.8*clamp((330-S.tank)/240,0,1):0;
-  const use=S.tank>0.5?0.22+(S.two===false?0.06:0)+(F.leakMain?0.4:0)+(F.brLeak?0.12:0)+(F.hDia?0.1:0)+(S.tRupt?0.25:0):0;
-  S.tank=Math.max(0,S.tank+(fill-use)*vol*h);
-  if(!F.relief&&S.tank>V.relief){S.tank=V.relief;if(!S.relOn){S.relOn=true;log(sim,`Tank relief valve popping at ${V.relief} psi.`,"w")}}else if(S.tank<V.relief-8)S.relOn=false;
-  if(S.tank>=250){explode(sim,"tank");return}
-  S.duty+=((S.comp?1:0)-S.duty)*h/240;
-  if(F.leakMain&&S.duty>0.7&&!S.logs2.lk){S.logs2.lk=1;log(sim,`Compressor running ${f0(S.duty*100)}% of the time. It should be under about half.`,"w")}
-  if(S.duty<0.5)S.logs2.lk=0;
-  // water
-  if(S.comp){if(F.drain)S.water=Math.min(0.6,S.water+0.0003*h);if(F.dryer)S.wet=Math.min(1.5,S.wet+0.0012*h)}
-  if(!F.drain&&S.water>0)S.water=Math.max(0,S.water-0.02*h);
-  if(S.water>0.3&&!S.logs2.wt){S.logs2.wt=1;log(sim,"The receiver is a third full of water: less stored air, so the compressor short cycles.","w")}
-  if(S.water<0.1)S.logs2.wt=0;
-  if(S.wet>=1&&!S.logs2.wet){S.logs2.wet=1;log(sim,"Wet air from the failed dryer has reached the tubing: the restrictor and thermostat nozzle are partly plugged.","b")}
-  // PRV
-  const mainT=F.prv?S.tank:Math.min(S.tank*0.97,V.prv);
-  S.main+=(mainT-S.main)*Math.min(1,h/0.6);
-  if(S.main>35&&!S.tRupt){S.tOver+=h;if(S.tOver>25){S.tRupt=true;log(sim,`Thermostat diaphragm ruptured after ${f0(S.main)} psi on main air. It now bleeds off all the branch air.`,"b")}}
-  if(S.main<8&&!S.logs2.lowm){S.logs2.lowm=1;log(sim,"Main air is low. Actuators are going to their spring (normal) positions.","w")}
-  if(S.main>15)S.logs2.lowm=0;
-  // thermostat (one-pipe, bleed type): about 8 psi at setpoint
-  const Ts=(S.Tl==null?S.T:S.Tl)+(F.cal?4:0);S.Ts=Ts;
-  let pt=8+(S.da?1:-1)*V.sens*(Ts-V.sp);
-  if(S.tRupt||F.restr)pt=0;
-  if(F.brLeak)pt-=5;
-  if(F.hDia)pt-=4;
-  if(S.wet>=1)pt=Math.min(pt,5.5);
-  pt=clamp(pt,0,Math.max(0,S.main));
-  S.br+=(pt-S.br)*Math.min(1,h/(S.wet>=1?25:S.two===false?3:1.5));
-  // actuators: heating NO (open to coil at 0 psi), cooling NC
-  let xH=1-clamp(((F.hDia?0:S.br)-V.hs)/4,0,1),xC=clamp((S.br-V.cs)/4,0,1);
-  if(F.cStuck)xC=0;
-  S.chat=false;
-  if(F.mixRev&&xH<0.3){S.chat=true;xH=Math.random()*0.3;if(!S.logs2.ch){S.logs2.ch=1;log(sim,"Banging from the heating valve: water is pushing the plug off its seat near closed. It chatters instead of closing.","w")}}
-  S.xH+=(xH-S.xH)*Math.min(1,h/3);S.xC+=(xC-S.xC)*Math.min(1,h/3);
-  if(S.xH>0.08&&S.xC>0.08){if(!S.logs2.both){S.logs2.both=1;log(sim,"Heating and cooling valves are both open: they are fighting each other.","w")}}else if(S.xH<0.03||S.xC<0.03)S.logs2.both=0;
-  ctlAir(sim,h,0.2,S.fan?1:0);
- },
- draw(dt){const S=this.S,F=this.F,p="pn_";
-  ctlDrawMech(this,dt,false);
-  setG(p+"gTank",S.tank);setG(p+"gMain",S.main);setG(p+"gBr",S.br);
-  txt(p+"tankTxt",`${f0(S.tank)} psi`);txt(p+"mainTxt",`${S.main.toFixed(1)} psi`);txt(p+"brTxt",`${S.br.toFixed(1)} psi`);
-  at(p+"tMain1","stroke",tubeCol(S.main));at(p+"tMain2","stroke",tubeCol(S.main));at(p+"tBr1","stroke",tubeCol(S.br));at(p+"tBrS","stroke",tubeCol(S.br));const two=S.two!==false;at(p+"two","opacity",two?1:0);at(p+"two","pointer-events",two?"auto":"none");at(p+"one","opacity",two?0:1);at(p+"one","pointer-events",two?"none":"auto");at(p+"portM","opacity",two?1:0);at(p+"lblM","opacity",two?1:0);txt(p+"tsPipe",two?"TWO-PIPE (M + B)":"ONE-PIPE (BLEED)");at(p+"tBr2","stroke",tubeCol(S.br));at(p+"tBr3","stroke",tubeCol(S.br));
-  if(S.comp&&dt>0)S.ang=(S.ang+dt*900)%360;at(p+"fly","transform",`rotate(${S.ang.toFixed(1)} 46 82)`);
-  at(p+"pswLed","fill",S.comp?"#3ad16a":"#3a3f43");
-  const wh=S.water*48;at(p+"water","y",(149-wh).toFixed(1));at(p+"water","height",wh.toFixed(1));
-  at(p+"drip","opacity",!F.drain&&S.comp&&blink(700)?0.9:0);
-  at(p+"fwater","height",(Math.min(1,S.wet)*14).toFixed(1));at(p+"fwater","y",(146-Math.min(1,S.wet)*14).toFixed(1));
-  txt(p+"dpTxt",F.dryer?"DP 74°F !":"DP 38°F");
-  txt(p+"tsAct",S.da?"DIRECT ACTING":"REVERSE ACTING");
-  at(p+"tsNeedle","transform",`rotate(${clamp((this.V.sp-72)*8,-120,120)} 604 108)`);
-  txt(p+"spTxt",`Thermostat set ${this.V.sp}°F${F.cal?" (reads 4°F high)":""}`);
- },
- boom(kind){const F=this.F,V=this.V,S=this.S;
-  return{t:"Receiver tank ruptured",b:`<p>The air tank split open at about ${f0(S.tank)} psi. A receiver rupture can throw steel and kill anyone nearby.</p><ul>
-   ${li(F.psw,"Pressure switch contacts welded: the compressor never stopped at 90 psi.","Pressure switch.")}
-   ${li(F.relief||V.relief>=250,F.relief?"Safety relief valve stuck shut.":`Relief valve set to ${V.relief} psi, far above the tank's 125 psi rating.`,"Relief valve.")}</ul>
-   <p>Test the relief valve regularly, set it 10 to 25 psi above the cut-out and never above the tank rating, and drain the tank so rust doesn't thin its walls.</p><small>Simplified: the pressure rise is sped up and the rupture point is a round number.</small>`,wreck:1}},
- parts:{
-  aircomp:{n:"Air compressor",s:"Makes the control air.",w:"A tank-mounted, oil-type reciprocating compressor, belt-driven by an electric motor.",y:"A pressure switch starts it at 70 psi and stops it at 90 psi. It should run no more than about a third to half of the time; one that runs constantly is feeding a leak.",f:"If it stops, the tank bleeds down, main air drops and every actuator goes to its spring (normal) position: normally open heating valves open, normally closed cooling valves close.",src:["ufgsAir"],faults:["comp","leakMain"]},
-  receiver:{n:"Receiver tank, relief valve, drain",s:"Stores the air, protects the tank, dumps the water.",w:"An ASME steel tank rated for at least 125 psi, with a safety relief valve and an automatic drain on the bottom.",y:"The stored air lets the compressor rest. The relief valve is set 10 to 25 psi above the 90 psi cut-out. Compressing air squeezes water out of it, and the drain gets rid of it.",f:"A stuck drain lets water fill the tank: less stored air, short cycling, and water carried downstream. A welded pressure switch plus a stuck relief valve is how tanks rupture.",src:["ufgsAir"],faults:["drain","relief"]},
-  pswitch:{n:"Pressure switch",s:"Cycles the compressor.",w:"A diaphragm switch on the tank that opens and closes the motor circuit.",y:"Closes at 70 psi (cut-in), opens at 90 psi (cut-out).",f:"Welded contacts keep the compressor running past cut-out. Only the relief valve stops the pressure then.",src:["ufgsAir"],faults:["psw"]},
-  dryer:{n:"Refrigerated air dryer",s:"Takes the water out of the air.",w:"A small refrigeration unit that chills the compressed air so water condenses and drains out, then rewarms it. A typical spec (UFGS 15910N) asks for a dew point of 30°F or lower at 20 psig main air.",y:"Control air has to be clean, dry and oil-free. Water and oil plug restrictors, thermostat nozzles and actuator diaphragms.",f:"A failed dryer passes wet air. After a while restrictors and thermostats plug and the branch goes sluggish and low.",src:["ufgsDry"],faults:["dryer"]},
-  afilter:{n:"Dirt (particulate) filter",s:"Catches rust, scale and dirt first.",w:"A particulate filter with a clear bowl and a drain, right after the dryer. Its element stops solid particles (typically down to about 5 microns).",y:"First of two filters before the PRV. It takes the solids out so they don't load up the finer oil filter after it.",f:"A loaded element drops the pressure going to the PRV. Change it on schedule; drain the bowl.",src:["ufgsDry"],faults:[]},
-  ofilter:{n:"Oil (coalescing) filter",s:"Takes oil mist and the last water droplets out.",w:"A coalescing filter after the dirt filter: fine fibers gather oil and water aerosols into drops that run down into the bowl and out the drain.",y:"Second filter, last line of defense before the PRV and the tiny passages in the thermostats and actuators. Control air has to be clean, dry and oil-free.",f:"Water or oil in the bowl means the dryer, the compressor or the drain has a problem. Oil getting past it gums up restrictors and diaphragms.",src:["ufgsDry"],faults:["dryer"]},
-  prv:{n:"Pressure reducing valve (PRV)",s:"Drops tank pressure to main air pressure.",w:"A regulator with a gauge on each side.",y:"Single-pressure systems usually run main air around 20 psi. Two-pressure (day/night) systems switch between two main pressures, for example 13 psi day and 18 psi night on Honeywell's TP971 (TP970 series).",f:"A PRV that fails open puts full tank pressure on thermostats and actuators built for low pressure, and diaphragms rupture, unless the relief valve after the PRV (UFGS: relieves above 25 psig) catches it. Set too low, the branch can't reach the cooling valve's range.",src:["tp970","ufgsDry"],faults:["prv"]},
-  restrictor:{n:"Restrictor (one-pipe)",s:"Feeds main air into the branch of a one-pipe thermostat.",w:"A tiny orifice (about 0.005 inch) teed into the branch right at a one-pipe (bleed) thermostat. Switch Thermostat piping to one-pipe to see it. A two-pipe thermostat has its restrictor built in.",y:"The thermostat bleeds air out of the branch through a nozzle. The restrictor limits how fast main air refills it, so the branch settles anywhere between 0 and main pressure. One-pipe stats bleed all the time, so they use more air and respond slower than two-pipe (relay) stats.",f:"Plugged: the branch drops to 0 and every actuator goes to its normal position. A branch leak does the same thing more slowly and keeps the compressor busier.",src:["tp970"],faults:["restr","brLeak"]},
-  tstatp:{n:"Pneumatic room thermostat",s:"Turns room temperature into branch pressure.",w:"A bimetal element moves a flapper over a nozzle. Two-pipe (most commercial work): main air runs to the M port and the branch leaves the B port; an internal relay and restrictor build the branch. One-pipe: only the branch connects, fed through an external restrictor, and the stat bleeds it. Direct acting (DA): branch rises as the room warms. Reverse acting (RA): branch falls.",y:"DA here, about 8 psi at setpoint, changing 2.5 psi per °F (its sensitivity). Below setpoint the branch drops toward 3 psi and opens the heating valve. Above it, it climbs toward 13 psi and opens the cooling valve. It only ever settles near setpoint (proportional control), never exactly on it.",f:"Out of calibration it controls a few degrees off. Wrong action drives the room away from setpoint. Too much main pressure ruptures its diaphragm.",src:["tp970","ufcSeq"],faults:["cal"]},
-  hvalve:{n:"3-way mixing valve (heating)",s:"Two in, one out: blends coil water and bypass water.",w:"Ports: A from the coil, B from the bypass, AB out to the return. A spring-return diaphragm actuator, normally open to the coil, 3 to 7 psi spring range.",y:"As the branch rises from 3 to 7 psi it shifts flow from the coil (A) to the bypass (B). Total flow stays the same, which is why 3-way valves suit constant-speed pumps. Mixing valves sit on the coil's leaving side. Normally open means lost air gives full heat, which protects the coil from freezing.",f:"Piped backward (as a diverting valve), water pushes against the plug and it chatters and slams near closed. A torn diaphragm leaks the branch and leaves the valve at its spring position. Heating 3 to 7 psi and cooling 9 to 13 psi leave a 2 psi deadband; push the heating range up and both valves open at once. Spring range shift under load does the same, which is why UFC 3-410-02A puts positive positioners on sequenced actuators.",src:["mixdiv","se3way","imdAhu","ufcSeq","seShift"],faults:["hDia","mixRev","hwOff"]},
-  cvalve:{n:"3-way diverting valve (cooling)",s:"One in, two out: splits supply water between coil and bypass.",w:"Ports: AB in from the chilled water supply, A to the coil, B to the bypass. Spring-return diaphragm actuator, normally closed to the coil, 9 to 13 psi spring range.",y:"From 9 psi it starts sending water through the coil; at 13 psi all of it goes through the coil. Diverting valves sit on the coil's entering side.",f:"Stuck closed: no cooling, the room drifts up and the branch climbs to its maximum while nothing changes.",src:["mixdiv","imdAhu","ufcSeq"],faults:["cStuck","chwOff"]},
-  hcoil:{n:"Hot water coil",s:"Heats the air.",w:"Copper tubes with aluminum fins in the air stream.",y:"Heat output isn't proportional to flow: the first 10% of flow already gives a third or more of the heat, because the water stays hot and the air takes what it can. That's why heating valves are usually equal-percentage.",f:"No hot water: the valve opens fully and nothing happens.",src:["belimoCoil"],faults:["hwOff"]},
-  ccoil:{n:"Chilled water coil",s:"Cools and dries the air.",w:"Copper tubes with aluminum fins, a drain pan below.",y:"With 45°F water and the valve full open, air leaves in the low to mid 50s.",f:"Chiller off: the valve goes full open and the room still drifts up.",src:["emVav"],faults:["chwOff"]},
-  sfan:{n:"Supply fan",s:"Moves air across the coils to the zone.",w:"A centrifugal fan.",y:"Heating and cooling only reach the room while it runs.",f:"",src:[],faults:[]},
-  zone:{n:"Zone",s:"The room being controlled.",w:"Gains heat from people, lights and sun, loses or gains it through the walls.",y:"The room number here is the actual temperature, measured with a reference thermometer. Compare it with what the thermostat thinks.",f:"",src:[],faults:[]}}
-};
-PNEU.lampOn=S=>({comp:S.comp,dry:!PNEU.F.dryer,heat:S.xH>0.05,cool:S.xC>0.05,both:S.xH>0.08&&S.xC>0.08,low:S.main<10});
-
-/* ---------------- DDC ---------------- */
-function ddSvg(p){
- const tl=["AI1","AI2","AI3","DI1","DI2","DI3"],bl=["AO1","AO2","AO3","DO1","24V","COM"];
- const term=(y,labs,ly)=>`<rect x="40" y="${y}" width="152" height="11" rx="1" fill="#1f7a3a" stroke="#0d3a1a"/>`+labs.map((l,i)=>`<circle cx="${52+i*25.6}" cy="${y+5.5}" r="3" fill="url(#zScrew)" stroke="#2a2f33" stroke-width=".5"/><text x="${52+i*25.6}" y="${ly}" text-anchor="middle" font-size="6.5" font-family="sans-serif" fill="#1d2327">${l}</text>`).join("");
- const W=(id,d,c)=>`<path id="${p}${id}" d="${d}" stroke="${c}" stroke-width="1.3" fill="none" stroke-linejoin="round" opacity=".9"/>`;
- return `<rect x="0" y="0" width="800" height="470" fill="#e4e8ea"/><rect x="0" y="200" width="800" height="270" fill="#dde2e5"/>
-${mechSvg(p,true)}
-<!-- wiring -->
-${W("wAI1","M52 46 V8 H603 V76","#c0281c")}${W("wAI2","M77 200 V206 H500 V222","#c0281c")}${W("wAI3","M103 200 V212 H188 V262","#c0281c")}
-${W("wDI1","M129 200 V209 H566 V214","#6a3fa0")}${W("wDI2","M154 200 V215 H368 V220","#6a3fa0")}${W("wDI3","M180 200 V218 H254 V220","#6a3fa0")}
-${W("wAO1","M52 200 V340 H372 V358","#1f56b0")}${W("wAO2","M77 200 V344 H480 V358","#1f56b0")}${W("wAO3","M103 200 V204 H214 V214","#1f56b0")}
-${W("wDO1","M129 200 V203 H556 V212","#111")}
-<!-- controller panel -->
-<g class="part" data-p="ctrl" tabindex="0">
- <rect class="hl" x="18" y="14" width="232" height="186" rx="4" fill="url(#zCab)" stroke="#5f686d" stroke-width="1.5" filter="url(#zShadow)"/><rect x="24" y="20" width="220" height="174" rx="2" fill="url(#zCabIn)" stroke="#9aa3a9"/>
- <rect x="34" y="40" width="164" height="128" rx="4" fill="url(#zPlasticDk)" stroke="#000"/>
- ${term(46,tl,40)}${term(150,bl,172)}
- <text x="116" y="78" text-anchor="middle" font-size="9" font-family="sans-serif" font-weight="700" fill="#e3e8ea">AHU-1 CONTROLLER</text>
- <rect x="60" y="86" width="112" height="22" rx="2" fill="url(#zLcd)"/><text class="valD" id="${p}lcd" x="116" y="101" text-anchor="middle" fill="#1d2327" style="font-size:9px"></text>
- <circle id="${p}ledP" cx="62" cy="126" r="3" fill="#3ad16a"/><circle id="${p}ledC" cx="92" cy="126" r="3" fill="#a5761a"/><circle id="${p}ledF" cx="122" cy="126" r="3" fill="#5a1a1a"/>
- <text x="62" y="140" text-anchor="middle" font-size="6" font-family="sans-serif" fill="#cfd5d9">PWR</text><text x="92" y="140" text-anchor="middle" font-size="6" font-family="sans-serif" fill="#cfd5d9">COMM</text><text x="122" y="140" text-anchor="middle" font-size="6" font-family="sans-serif" fill="#cfd5d9">ALARM</text>
- <text class="zt lbx" x="30" y="32">DDC CONTROL PANEL</text>
-</g>
-<g class="part" data-p="xfmr" tabindex="0">
- <rect class="hl" x="205" y="62" width="36" height="52" rx="2" fill="url(#zLam)" stroke="#2a2f33"/><rect x="211" y="70" width="24" height="36" rx="3" fill="url(#zWinding)"/><rect x="214" y="118" width="18" height="10" rx="2" fill="#2a2f33"/><rect id="${p}fuse" x="217" y="120" width="12" height="6" rx="2" fill="#e9ecee"/>
- <text class="zt" x="223" y="142" text-anchor="middle" style="font-size:8px">24 VAC</text>
-</g>
-<!-- BAS screen -->
-<g class="part" data-p="bas" tabindex="0">
- <rect class="hl" x="262" y="14" width="288" height="182" rx="6" fill="#2a2f33" stroke="#111" filter="url(#zShadow)"/><rect x="270" y="22" width="272" height="162" rx="2" fill="#f7f8f6"/>
- <text x="278" y="34" font-size="8.5" font-family="sans-serif" font-weight="700" fill="#1d2327">AHU-1 · ZONE TREND (30 MIN)</text>
- <text id="${p}basSt" x="534" y="34" text-anchor="end" font-size="8" font-family="sans-serif" font-weight="700" fill="#1e9a4a">ONLINE</text>
- ${[0,1,2,3,4].map(i=>`<line x1="300" x2="528" y1="${42+i*26.5}" y2="${42+i*26.5}" stroke="#dfe3e5"/><text x="296" y="${45+i*26.5}" text-anchor="end" font-size="6" font-family="sans-serif" fill="#5b666d">${100-i*15}°</text><text x="531" y="${45+i*26.5}" font-size="6" font-family="sans-serif" fill="#5b666d">${100-i*25}%</text>`).join("")}
- <polyline id="${p}tH" fill="none" stroke="#d23a26" stroke-width="1.2" opacity=".75"/><polyline id="${p}tC" fill="none" stroke="#2f6fd6" stroke-width="1.2" opacity=".75"/>
- <polyline id="${p}tSa" fill="none" stroke="#8a8f94" stroke-width="1"/>
- <polyline id="${p}tSp" fill="none" stroke="#1d2327" stroke-width="1" stroke-dasharray="3 2"/><polyline id="${p}tRm" fill="none" stroke="#e07a1f" stroke-width="2"/>
- <text x="300" y="160" font-size="6.5" font-family="sans-serif" fill="#e07a1f">■ room</text><text x="330" y="160" font-size="6.5" font-family="sans-serif" fill="#1d2327">- - setpoint</text><text x="372" y="160" font-size="6.5" font-family="sans-serif" fill="#8a8f94">■ supply air</text><text x="414" y="160" font-size="6.5" font-family="sans-serif" fill="#d23a26">■ heat %</text><text x="448" y="160" font-size="6.5" font-family="sans-serif" fill="#2f6fd6">■ cool %</text>
- <text class="valD" id="${p}pts1" x="278" y="172" fill="#1d2327" style="font-size:8px"></text><text class="valD" id="${p}pts2" x="278" y="181" fill="#1d2327" style="font-size:8px"></text>
- <text id="${p}off" x="418" y="100" text-anchor="middle" font-size="14" font-family="sans-serif" font-weight="700" fill="#c0281c" opacity="0">CONTROLLER OFFLINE</text>
-</g>
-<!-- room sensor -->
-<g class="part" data-p="rsens" tabindex="0">
- <rect class="hl" x="586" y="76" width="34" height="46" rx="4" fill="url(#zPlastic)" stroke="#8f887a" filter="url(#zShadow)"/><rect x="590" y="82" width="26" height="13" rx="1" fill="url(#zLcd)"/>
- <text class="valD" id="${p}rsTxt" x="603" y="91.5" text-anchor="middle" fill="#1d2327" style="font-size:8px"></text>${[0,1,2].map(i=>`<rect x="592" y="${101+i*5}" width="22" height="1.6" fill="#cfc8b8"/>`).join("")}
- <text class="zt" x="603" y="134" text-anchor="middle" style="font-size:8px">10K SENSOR</text>
-</g>
-<!-- duct devices -->
-<g class="part" data-p="oadmp" tabindex="0">
- <rect class="hl" x="200" y="214" width="28" height="18" rx="2" fill="url(#zPlastic)" stroke="#8f887a"/><circle cx="214" cy="223" r="3" fill="#3b4449"/>
- <rect x="208" y="238" width="12" height="76" fill="#b9c1c6" stroke="#6f787e"/>
- ${[0,1,2,3,4,5].map(i=>`<rect id="${p}bl${i}" x="209" y="${241+i*12.4}" width="10" height="3" fill="#5f686d"/>`).join("")}
- <text class="zt lbx" x="196" y="300" text-anchor="end">OA</text><text class="zt lbx" x="196" y="310" text-anchor="end">DAMPER</text>
- <text class="valD" id="${p}oaTxt" x="214" y="330" text-anchor="middle" fill="#1d2327" style="font-size:9px"></text>
-</g>
-<g class="part" data-p="oat" tabindex="0"><rect class="hl" x="180" y="262" width="16" height="10" rx="2" fill="url(#zPlastic)" stroke="#8f887a"/><text class="zt lbx" x="188" y="282" text-anchor="middle" style="font-size:7px">OAT</text></g>
-<g class="part" data-p="dfilter" tabindex="0"><rect class="hl" x="246" y="220" width="16" height="12" rx="2" fill="#6b747a" stroke="#2a2f33"/><path d="M250 232 V240 M258 232 V240" stroke="#555" stroke-width="1.2"/><circle id="${p}dpLed" cx="254" cy="226" r="2" fill="#3a3f43"/></g>
-<g class="part" data-p="fstat" tabindex="0"><rect class="hl" x="358" y="220" width="20" height="13" rx="2" fill="#6b747a" stroke="#2a2f33"/><circle id="${p}fsLed" cx="368" cy="226.5" r="2.2" fill="#3a3f43"/>
- <path d="M362 240 v10 h4 v10 h-4 v10 h4 v10 h-4 v10 h4 v10 h-4 v12" stroke="#8a5a2a" stroke-width="1.2" fill="none"/></g>
-<g class="part" data-p="sat" tabindex="0"><rect class="hl" x="492" y="222" width="16" height="12" rx="2" fill="url(#zPlastic)" stroke="#8f887a"/><rect x="498" y="234" width="4" height="22" fill="url(#zSteel)"/></g>
-<g class="part" data-p="sfanE" tabindex="0"><rect class="hl" x="546" y="212" width="28" height="20" rx="3" fill="url(#zMotor)" stroke="#14202c"/><circle cx="566" cy="216" r="3.4" fill="none" stroke="#e9c34a" stroke-width="1.6"/><circle id="${p}csLed" cx="553" cy="222" r="2" fill="#3a3f43"/></g>
-<g id="${p}burn" opacity="0"></g>`}
-
-const DMET=[
- ["Room sensor at AI1, wires lifted, Ω",(S,F)=>F.rsOpen?"OL (open)":F.rsShort?"0.4 Ω":fmtR(thR(S.T+(F.rsDrift?5:0)))],
- ["Room at the sensor (reference thermometer), °F",S=>`${S.T.toFixed(1)}°F`],
- ["AO1 heating valve signal, V DC",S=>`${S.aoH.toFixed(2)} V DC`],
- ["AO2 cooling valve signal, V DC",S=>`${S.aoC.toFixed(2)} V DC`],
- ["24 VAC at the heating valve actuator",(S,F)=>F.pwr24?"0.0 V AC":"24.6 V AC"],
- ["Heating valve feedback, V DC",(S,F)=>F.pwr24?"0.00 V DC":`${(2+8*S.xH).toFixed(2)} V DC`],
- ["Cooling valve feedback, V DC",(S,F)=>F.pwr24?"0.00 V DC":`${(2+8*S.xC).toFixed(2)} V DC`],
- ["Supply fan motor current, A",S=>`${S.amps.toFixed(1)} A`],
- ["DI1 fan status (current switch) contacts",S=>S.status?"closed (fan proven)":"open"],
- ["DI2 freezestat contacts",(S,F)=>F.fJump?"closed (jumpered)":S.frz?"open (tripped)":"closed"],
- ["Filter pressure drop, in. w.c.",(S,F)=>`${(S.flowA*(F.filter?1.25:0.45)).toFixed(2)} in. w.c.`],
- ["Air leaving the heating coil (probe), °F",S=>S.flowA>0.02?`${S.Th.toFixed(1)}°F`:"no airflow"],
- ["Outside air damper position, %",S=>`${f0(S.xO*100)}%`],
- ["HW coil entering / leaving water, °F",S=>`${f0(S.thw)} / ${f0(S.hwL)}°F`],
- ["CHW coil entering / leaving water, °F",S=>`${f0(S.tchw)} / ${f0(S.chL)}°F`]];
-
-const DLAMP=[["occ","Occupied","g"],["fan","Fan proven","g"],["heat","Heating","a"],["cool","Cooling","g"],["ovr","Override","a"],["alm","Alarm","r"]];
-const OVL=["auto","hand 0%","hand 100%"];
-const DDC={id:"ddc",p:"dd_",name:"DDC",svg:ddSvg("dd_"),lamps:DLAMP,txvOnly:[],
- sliders:[
-  {k:"sp",l:"Room setpoint",u:"°F",min:55,max:90,step:1,v:72,n:[68,76]},
-  {k:"out",l:"Outdoor temperature",u:"°F",min:-20,max:110,step:1,v:30,n:[-20,110]},
-  {k:"pb",l:"Proportional band",u:"°F",min:0.5,max:20,step:0.5,v:6,n:[2,10],note:"How far off setpoint gives 100% output. Narrow = aggressive (can hunt). Wide = lazy."},
-  {k:"ti",l:"Integral time (0 = off)",u:" min",min:0,max:60,step:1,v:15,n:[3,30],note:"Integral slowly removes the offset that proportional alone leaves. Too short and it overshoots and hunts.",bad:V=>V.ti>0&&(V.ti<3||V.ti>30)},
-  {k:"oamin",l:"Outside air minimum",u:"%",min:0,max:100,step:5,v:20,n:[10,30],note:"High outside air on a bitter day is how coils freeze."},
-  {k:"load",l:"People, lights, sun",u:"%",min:0,max:100,step:5,v:30,n:[0,100]},
-  {k:"stroke",l:"Actuator stroke time",u:" s",min:10,max:240,step:5,v:90,n:[60,150],more:1},
-  {k:"fset",l:"Freezestat setting",u:"°F",min:20,max:50,step:1,v:38,n:[35,40],note:"Don't lower it to stop nuisance trips.",more:1},
-  {k:"hw",l:"Hot water supply",u:"°F",min:100,max:200,step:5,v:180,n:[140,190],more:1},
-  {k:"chw",l:"Chilled water supply",u:"°F",min:38,max:65,step:1,v:45,n:[40,48],more:1}],
- faults:[["rsOpen","Room sensor wire open"],["rsShort","Room sensor wires shorted"],["rsDrift","Room sensor in the sun (reads 5°F high)"],["ao010","Heating actuator set for 0-10 V (output is 2-10 V)"],
-  ["hHand","Heating valve left in hand at the controller's local switch"],["hStuck","Heating valve stem seized"],["pwr24","24 VAC fuse blown (actuators lose power)"],["belt","Supply fan belt broken"],
-  ["fanStat","Fan current switch failed open"],["filter","Filter loaded"],["oaStuck","Outside air damper linkage slipped (stuck open)"],["comm","Controller offline from the BAS network"],
-  ["hwOff","Boiler off (no hot water)"],["chwOff","Chiller off (no chilled water)"],["fJump","Freezestat jumpered out"]],
- hidden:["fJump"],
- scenarios:[{l:"Bitter cold, heating valve seized shut, freezestat jumpered out",f:["hStuck","fJump"],v:{out:-15,oamin:40},s:{xH:0},speed:60},
-  {l:"Tuned too tight: 1°F band, 1 minute integral, slow actuator",f:[],v:{pb:1,ti:1,stroke:150},speed:60}],
- startMsg(){return "AHU-1 occupied. The controller runs a PI loop from the room sensor to the heating and cooling valves (2 to 10 V). Watch the trend on the BAS screen."},
- init(){return {t:0,dead:null,occ:true,hOv:0,cOv:0,labels:true,T:68,rs:68,I:0,u:0,hc:0,cc:0,aoH:2,aoC:2,xH:0,xC:0,xO:0.2,fanCmd:true,fanRun:true,status:true,fanAlm:false,fpt:0,flowA:1,amps:3.8,
-  frz:false,ice:0,night:null,spE:72,Tm:60,Th:60,Td:60,thw:180,tchw:45,hwL:170,hwR:175,chL:45,chR:45,trend:[],tr:10,ph:{},fanAng:0,logs2:{}}},
- switches:[
-  {l:S=>`Schedule: ${S.occ?"occupied":"unoccupied"}`,on:S=>S.occ,act(sim){const S=sim.S;S.occ=!S.occ;log(sim,S.occ?"Occupied: fan on, outside air to minimum, setpoint "+sim.V.sp+"°F.":"Unoccupied: fan off unless the room falls below 60°F or rises above 85°F (night cycle).")}},
-  {l:S=>`Heating valve point: ${OVL[S.hOv]}`,on:S=>S.hOv>0,act(sim){const S=sim.S;if(sim.F.comm){log(sim,"The BAS can't reach the controller. Override not sent.","w");return}S.hOv=(S.hOv+1)%3;log(sim,S.hOv?`Operator override: heating valve ${OVL[S.hOv]}. Remember to release it.`:"Heating valve point released to auto.",S.hOv?"w":"")}},
-  {l:S=>`Cooling valve point: ${OVL[S.cOv]}`,on:S=>S.cOv>0,act(sim){const S=sim.S;if(sim.F.comm){log(sim,"The BAS can't reach the controller. Override not sent.","w");return}S.cOv=(S.cOv+1)%3;log(sim,S.cOv?`Operator override: cooling valve ${OVL[S.cOv]}. Remember to release it.`:"Cooling valve point released to auto.",S.cOv?"w":"")}},
-  {l:S=>`Labels: ${S.labels===false?"off":"on"}`,on:S=>S.labels!==false,act(sim){sim.S.labels=sim.S.labels===false}}],
+  {k:"sp",l:"Thermostat set to",u:"\u00b0F",min:60,max:80,step:1,v:72,n:[66,76]},
+  {k:"oat",l:"Outdoor temperature",u:"\u00b0F",min:-10,max:100,step:5,v:30,n:[-10,100]},
+  {k:"load",l:"People, lights and sun in the room",u:"%",min:0,max:100,step:10,v:30,n:[0,100],note:"100% is 70,000 Btu/h."},
+  {k:"tr",l:"Throttling range",u:"\u00b0F",min:2,max:10,step:1,v:4,n:[3,6],note:"So many degrees move the branch air by 10 psi."},
+  {k:"bp",l:"Squeeze bulb",u:" psi",min:0,max:20,step:1,v:0,n:[0,20],note:"The air you squeeze into the actuator.",show:S=>!!S.bulb}],
+ faults:[["comp","Compressor motor burned out"],["psw","Pressure switch welded shut"],["relief","Tank relief valve rusted shut"],["leakMain","Main air leaks on its way to the rooms"],["drain","Automatic drain plugged"],["drainOpen","Automatic drain stuck open"],["dryer","Air dryer dead"],["filt","Oil filter plugged"],["prv","Reducing valve doesn't shut any more"],["prvLow","Reducing valve set to 12 psi"],["rel2","Relief valve in the main stuck shut"],
+  ["kink","Main tube to the thermostat kinked"],["restr","Restrictor in the thermostat plugged"],["nozz","Nozzle in the thermostat plugged"],["cal","Thermostat 5\u00b0F out of calibration"],["rac","Wrong thermostat: reverse acting"],["brLeak","Branch tube leaks"],["hDia","Diaphragm of the heating actuator torn"],["hSpr","Wrong spring in the heating actuator"],["cStuck","Stem of the cooling valve stuck"],["mixRev","Coil and bypass swapped at the heating valve"],["hwOff","No hot water from the boiler"],["chwOff","No chilled water from the chiller"]],
+ scenarios:[{l:"Pressure switch welded, and the tank's relief valve rusted shut",f:["psw","relief"],v:{},speed:100},{l:"Reducing valve fails, and the main's relief valve is stuck",f:["prv","rel2"],v:{},speed:10},{l:"Dryer dead and drain plugged for a whole summer",f:["dryer","drain"],v:{oat:85,load:50},speed:1000},{l:"Compressor dies on a cold night",f:["comp"],v:{oat:0},speed:100}],
+ startMsg(){return "It has been running since this morning. It is 30\u00b0F outside, and the thermostat holds the room a little under its setpoint."},
+ init(){const o=hxMain(this)&&this.S||{},V=this.V,S=CT.pInit(V);CT.pRun(S,{},V,4800,undefined,2);S.st=[];this.rec(S,{},V,2400,2);return Object.assign(S,{labels:o.labels,rd:{},pts:{h:[],c:[]},_a:o._a})},
+ /* run it for a while and keep the strip chart */
+ rec(S,F,V,secs,h=1){for(let x=0;x<secs;x+=h){CT.pStep(S,F,V,h);if(!S.st.length||S.t-S.st[S.st.length-1][0]>=10){S.st.push([S.t,S.Pt,S.Pm,S.run]);if(S.st.length>242)S.st.shift()}}S.st.forEach(q=>q[0]-=S.t);S.t=0;S.warned={};S.rN=S.rel;S.r2N=S.rl2},
+ /* a service call finds what has been going on for S.pre seconds */
+ onFault(k,on){const S=this.S;if(on&&S.pre){const t=S.pre;S.pre=0;this.rec(S,this.F,this.V,t,t>7e3?2:1)}if(!on&&k==="prv"&&S.rup&&hxMain(this)&&!this.call)log(this,"The reducing valve is new, but the thermostat stays torn. Fit a new one too.","w")},
+ mkey:S=>[S.bulb,S.fing,S.door].join(),
+ val(id){const S=this.S,k=id.slice(0,2),a=id.slice(3);return k==="pt"?{m:S.Ps,b:S.Pb,h:S.Ph,c:S.Pc}[a]:k==="th"?ctTh(S,this.V,a):{tk:S.Pt,pf:S.Pf,pr:S.Pm,sh:100*S.xh,sc:100*S.xc}[a]},
+ fmt(id,v){const a=id.slice(3);return id[0]==="t"?`${ct1(v)}\u00b0F`:a==="sh"||a==="sc"?`stem ${ct0(v)}% down`:a==="tk"||a==="pf"?`${ct0(v)} psi`:`${ct1(v)} psi`},
+ tol(id){const a=id.slice(3);return id[0]==="t"?.9:id[0]==="p"?.6:a==="tk"||a==="pf"?30:a==="pr"?.6:4},
+ say:{pt:"Gauge",th:"Thermometer"},
+ spot:id=>id.startsWith("dl")?CTDL[id.slice(3)]:id[0]==="p"?CTPN[id]:CTTH[id],spots:Object.entries(Object.assign({},CTPN,CTTH)),
+ show(v){ctShow(this,v)},
+ go(id){const S=this.S,V=this.V,[k,a]=id.split(":");
+  if(k==="view")return this.show(a);
+  if(k==="sp"||k==="bp"){const d=this.sliders.find(s=>s.k===k),v=HXM.cl(V[k]+ +a,d.min,d.max);if(k==="bp"&&!S.bulb)return log(this,"The bulb has to be on an actuator first.");V[k]=v;const e=$("sl_"+k);if(e){e.value=v;$("o_"+k).textContent=fwVal(d,v);markRow(this,d)}if(k==="bp"&&S.bulb==="h"&&S.bl<v-2&&this.F.hDia)log(this,`You squeeze to ${v} psi, and the needle falls right back.`);return}
+  if(k==="finger")return this.finger();if(k==="bulb")return this.putBulb(S.bulb===a?"":a);
+  HXT.go(this,id)},
+ finger(){const S=this.S;S.fing=S.fing?0:1;S.fgA=S.Pb;S.fgT=0;log(this,S.fing?"A finger on the strip: it gets 7\u00b0F warmer in half a minute.":"Finger off. The strip cools down again.");syncSwitches()},
+ putBulb(k){const S=this.S,V=this.V;S.bulb=k;S.bl=0;V.bp=0;S.bT=0;log(this,k?`Air line off, squeeze bulb on the ${k==="h"?"heating":"cooling"} actuator. Now you decide how much air it gets.`:"Bulb off, air line back on.");if(this===cur){const e=document.activeElement,i=e&&e.dataset&&e.dataset.sws;renderControls();if(i!=null){const n=document.querySelector(`[data-sws="${i}"]`);if(n)n.focus({preventScroll:true})}}},
+ switches:[...HXT.switches(["pt","th"],"Thermometer"),
+  {g:"Tools",q:1,label:"Squeeze bulb",opts:[["","put away"],["h","on the heating actuator"],["c","on the cooling actuator"]],get:S=>S.bulb,set(sim,v){sim.putBulb(v)}},
+  {g:"Try it",q:1,l:S=>S.fing?"Take the finger off the strip":"Put a finger on the thermostat's strip",on:S=>!!S.fing,act(sim){sim.finger()}},
+  {g:"Try it",q:1,l:S=>S.dopen?"Shut the tank's drain":"Open the tank's drain by hand",on:S=>!!S.dopen,act(sim){sim.drain()}},
+  {g:"Try it",l:S=>S.door?"Shut the outside door":"Open an outside door",on:S=>!!S.door,act(sim){const S=sim.S;S.door=S.door?0:1;log(sim,S.door?`An outside door stands open. ${ct0(sim.V.oat)}\u00b0F air comes in.`:"Door shut.")}},
+  {g:"Thermostat",show:()=>!hxCall(cur),label:"Its piping",opts:[["2","two pipes, with a relay inside"],["1","one pipe, restrictor outside"]],get:()=>cur.V.pipes,set(sim,v){sim.V.pipes=v;log(sim,v==="1"?"One pipe: only the branch goes to this thermostat, and a restrictor in the tube feeds it. Simple, but slow, and it bleeds air all the time.":"Two pipes: main air goes in, branch air comes out. A relay inside does the work.");if(sim===cur)fwCmpSync()}},
+  {g:"Drawing",l:S=>`Names: ${S.labels===false?"off":"on"}`,on:S=>S.labels!==false,act(sim){sim.S.labels=sim.S.labels===false}}],
+ drain(){const S=this.S,F=this.F,w=S.wat;S.dopen=S.dopen?0:1;if(!S.dopen){log(this,"Drain shut.");return}const t=F.drainOpen?"it was open already: only air comes, no water at all":w>.3?`brown water, minutes of it. The tank was ${ct0(w*100)}% full of water`:w>.09?"a good splash of water, then air":"a small splash of water, then air";log(this,`Drain opened by hand: ${t}.`,w>.3?"w":"");fwDid(this,"dw",t)},
  actions:[],
- resets(S){const r=[],sim=this;
-  if(S.frz)r.push(["Reset the freezestat",()=>{if(sim.S.Th<sim.V.fset+3&&sim.S.flowA>0.02){log(sim,"Still too cold at the coil.","w");return}S.frz=false;log(sim,"Freezestat reset by hand. Find out why the air got that cold.","w")}]);
-  if(S.fanAlm)r.push(["Reset the fan failure alarm",()=>{S.fanAlm=false;S.fpt=0;log(sim,"Fan failure alarm reset. The controller will try the fan again.")}]);
-  return r},
- reads(S){return [["Room (BAS)",this.rsTxt(S)],["Supply air",S.flowA>0.02?`${f0(S.Td)}°F`:"fan off"],["Heat cmd / valve",`${f0(S.hc)} / ${f0(S.xH*100)}%`],["Cool cmd / valve",`${f0(S.cc)} / ${f0(S.xC*100)}%`],
-  ["Fan",S.fanCmd?(S.status?"on, proven":"on, no status"):"off"],["OA damper",`${f0(S.xO*100)}%`],["State",this.stText(S)]]},
- rsTxt(S){return S.rs<-30?"−40°F (open)":S.rs>200?"250°F (short)":`${S.rs.toFixed(1)}°F`},
- stText(S){if(S.dead)return "failed";if(S.frz)return "freezestat trip";if(S.fanAlm)return "fan failure";if(!S.fanCmd)return S.occ?"off":"unoccupied";if(S.night)return "night cycle "+S.night;
-  if(S.xH>0.05&&S.xC>0.05)return "heat + cool!";if(S.hc>1)return "heating";if(S.cc>1)return "cooling";return "satisfied"},
- step(dt){const S=this.S;S.t+=dt;let r=dt;while(r>1e-9){const h=Math.min(0.1,r);this.sub(h);r-=h;if(S.dead)return}},
- sub(h){const sim=this,S=this.S,F=this.F,V=this.V;
-  const rs=F.rsOpen?-40:F.rsShort?250:(S.Tl==null?S.T:S.Tl)+(F.rsDrift?5:0);S.rs=rs;
-  if(F.rsOpen&&!S.logs2.ro){S.logs2.ro=1;log(sim,"Room sensor reads −40°F: out of range (open circuit).","b")}if(!F.rsOpen)S.logs2.ro=0;
-  if(F.rsShort&&!S.logs2.rsh){S.logs2.rsh=1;log(sim,"Room sensor reads 250°F: out of range (shorted).","b")}if(!F.rsShort)S.logs2.rsh=0;
-  // schedule and night cycle
-  if(S.occ)S.night=null;else{if(!S.night){if(rs<60)S.night="heat";else if(rs>85)S.night="cool";if(S.night)log(sim,`Night cycle: ${S.night==="heat"?"room under 60°F, heating":"room over 85°F, cooling"}.`)}
-   else if((S.night==="heat"&&rs>=64)||(S.night==="cool"&&rs<=81)){S.night=null;log(sim,"Night cycle satisfied. Fan off.")}}
-  const sp=S.occ?V.sp:S.night==="heat"?64:81;S.spE=sp;
-  S.fanCmd=(S.occ||!!S.night)&&!S.frz&&!S.fanAlm;
-  const run=S.fanCmd;
-  S.amps=run?(F.belt?1.2:F.filter?3.3:3.8):0;
-  S.status=S.amps>2&&!F.fanStat;
-  if(run&&!S.status){S.fpt+=h;if(S.fpt>30&&!S.fanAlm){S.fanAlm=true;log(sim,"Supply fan failure: commanded on but no status for 30 seconds. The controller shut the fan down and alarmed.","b")}}else S.fpt=0;
-  const air=run&&!F.belt?(F.filter?0.65:1):0;
-  S.flowA+=(air-S.flowA)*Math.min(1,h/6);if(S.flowA<0.01)S.flowA=0;
-  if(F.filter&&run&&!S.logs2.fl){S.logs2.fl=1;log(sim,"Filter pressure switch closed: dirty filter alarm.","w")}if(!F.filter)S.logs2.fl=0;
-  // PI loop: negative output is heating, positive is cooling
-  const e=rs-sp;
-  if(run&&!S.frz){const kp=100/V.pb;
-   if(V.ti>0){const dI=kp*e*h/(V.ti*60),un=kp*e+S.I+dI;if(Math.abs(un)<100||Math.sign(dI)!==Math.sign(S.I))S.I=clamp(S.I+dI,-100,100)}else S.I=0;
-   S.u=clamp(kp*e+S.I,-100,100)}else{S.u=0;S.I=0}
-  let hc=clamp(-S.u,0,100),cc=clamp(S.u,0,100);
-  if(S.frz){hc=100;cc=0}
-  if(S.hOv)hc=S.hOv===1?0:100;if(S.cOv)cc=S.cOv===1?0:100;
-  S.hc=hc;S.cc=cc;S.aoH=2+0.08*hc;S.aoC=2+0.08*cc;
-  // actuators: 2-10 V, about 90 s stroke, spring return (heating open, cooling closed, damper closed)
-  const mv=(x,t,sec)=>x+clamp(t-x,-h/sec,h/sec);
-  if(F.pwr24){S.xH=mv(S.xH,1,20);S.xC=mv(S.xC,0,20);S.xO=F.oaStuck?1:mv(S.xO,0,20)}
-  else{let tH=F.hHand?1:F.ao010?S.aoH/10:(S.aoH-2)/8;if(!F.hStuck)S.xH=mv(S.xH,tH,V.stroke);
-   S.xC=mv(S.xC,(S.aoC-2)/8,V.stroke);S.xO=F.oaStuck?1:mv(S.xO,run&&S.occ&&!S.frz?V.oamin/100:0,V.stroke)}
-  if(F.oaStuck)S.xO=1;
-  // freezestat: trips on air leaving the heating coil
-  if(!S.frz&&S.flowA>0.1&&S.Th<V.fset){if(F.fJump){if(!S.logs2.fj){S.logs2.fj=1;log(sim,`Air off the heating coil is ${S.Th.toFixed(0)}°F and nothing stops the fan.`,"b")}}
-   else{S.frz=true;log(sim,`Freezestat tripped: air leaving the heating coil at ${S.Th.toFixed(1)}°F. Fan off, outside air closed, heating valve full open. Manual reset.`,"b")}}
-  if(S.Th>V.fset+4)S.logs2.fj=0;
-  if(S.flowA>0.1&&S.Th<30&&(S.xH<0.15||F.hwOff))S.ice+=h/120;else S.ice=Math.max(0,S.ice-h/400);
-  if(S.ice>=1){explode(sim,"freeze");return}
-  ctlAir(sim,h,S.xO,S.flowA);
-  if(S.xH>0.08&&S.xC>0.08&&run){if(!S.logs2.both){S.logs2.both=1;log(sim,"Heating and cooling valves are both open.","w")}}else S.logs2.both=0;
-  if(!F.comm){S.tr+=h;if(S.tr>=10){S.tr=0;S.trend.push([rs,sp,S.hc,S.cc,S.flowA>0.02?S.Td:null]);if(S.trend.length>180)S.trend.shift()}}
- },
- draw(dt){const S=this.S,F=this.F,V=this.V,p="dd_";
-  ctlDrawMech(this,dt,true);
-  txt(p+"spTxt",`Setpoint ${S.spE}°F`);
-  txt(p+"rsTxt",S.rs<-30?"-40.0":S.rs>200?"250.0":S.rs.toFixed(1));
-  txt(p+"lcd",S.dead?"":`RM ${S.rs<-30?"-40":S.rs>200?"250":S.rs.toFixed(1)} SP ${S.spE}`);
-  at(p+"ledP","fill",S.dead?"#3a3f43":"#3ad16a");at(p+"ledC","fill",!F.comm&&blink(500)?"#ffb43a":"#5a4a1a");
-  const alm=S.frz||S.fanAlm||F.rsOpen||F.rsShort||(F.filter&&S.fanCmd);at(p+"ledF","fill",alm&&blink(400)?"#ff3a2a":"#5a1a1a");
-  at(p+"fuse","fill",F.pwr24?"#6a2a1a":"#e9ecee");
-  ["hvalveE","cvalveE"].forEach(k=>at(p+k+"Led","fill",F.pwr24?"#2f3a33":"#3ad16a"));
-  at(p+"fsLed","fill",S.frz?"#ff3a2a":"#3a3f43");at(p+"dpLed","fill",F.filter&&S.fanCmd?"#ffb43a":"#3a3f43");at(p+"csLed","fill",S.status?"#3ad16a":"#3a3f43");
-  for(let i=0;i<6;i++){const bh=11-9*S.xO;at(p+"bl"+i,"height",bh.toFixed(1));at(p+"bl"+i,"y",(240+i*12.4+(11-bh)/2).toFixed(1))}
-  txt(p+"oaTxt",`OA ${f0(S.xO*100)}%`);
-  // trend
-  const X=i=>300+i*(228/179),YT=T=>148-(clamp(T,40,100)-40)/60*106,YP=v=>148-v/100*106;
-  const line=(j,f)=>S.trend.map((r,i)=>r[j]==null?null:`${X(i+180-S.trend.length).toFixed(1)},${f(r[j]).toFixed(1)}`).filter(Boolean).join(" ");
-  if(S.trend.length!==S._tl||S._tc!==S.trend[S.trend.length-1]){S._tl=S.trend.length;S._tc=S.trend[S.trend.length-1];
-   at(p+"tRm","points",line(0,YT));at(p+"tSp","points",line(1,YT));at(p+"tH","points",line(2,YP));at(p+"tC","points",line(3,YP));at(p+"tSa","points",line(4,YT))}
-  at(p+"off","opacity",F.comm?1:0);txt(p+"basSt",F.comm?"OFFLINE":"ONLINE");at(p+"basSt","fill",F.comm?"#c0281c":"#1e9a4a");
-  if(!F.comm){txt(p+"pts1",`RM ${this.rsTxt(S)}  SP ${S.spE}°F  SAT ${S.flowA>0.02?f0(S.Td)+"°F":"--"}  OAT ${f0(V.out)}°F`);
-   txt(p+"pts2",`HTG ${f0(S.hc)}%${S.hOv?" OVR":""}  CLG ${f0(S.cc)}%${S.cOv?" OVR":""}  FAN ${S.fanCmd?(S.status?"ON":"NO STATUS"):"OFF"}${S.frz?"  FREEZE":""}${S.fanAlm?"  FAN FAIL":""}`)}
- },
- boom(kind){const F=this.F,V=this.V,S=this.S;
-  return{t:"Heating coil froze and split",b:`<p>Air at ${f0(S.Th)}°F kept blowing across a coil with no hot water moving through it. The water in the tubes froze, expanded and split them. When it thaws, the coil floods the air handler.</p><ul>
-   ${li(F.fJump,"Freezestat jumpered out: nothing stopped the fan or closed the outside air.","Freezestat.")}
-   ${li(F.hStuck||F.hwOff||F.ao010===false&&S.xH<0.15,F.hStuck?"Heating valve seized shut.":F.hwOff?"No hot water from the boiler.":"Heating valve nearly closed.","Heating valve.")}
-   ${li(V.oamin>30||F.oaStuck,F.oaStuck?"Outside air damper stuck open.":`Outside air minimum at ${V.oamin}%.`,"Outside air amount.")}</ul>
-   <p>Never jumper a freezestat. When it trips, find out why: too much outside air, a stuck valve, no hot water, or a failed actuator.</p><small>Simplified: freezing is sped up.</small>`,wreck:0}},
- parts:{
-  ctrl:{n:"DDC controller",s:"Reads inputs, runs the program, drives outputs.",w:"A programmable controller. Analog inputs (AI) read sensors such as 10K thermistors. Digital inputs (DI) read contacts such as a current switch or freezestat. Analog outputs (AO) send 2 to 10 V (or 0 to 10 V, or 4 to 20 mA) to actuators. Digital outputs (DO) switch relays such as the fan starter.",y:"Every second it reads the room sensor, runs a PI loop against setpoint and sequences one output from heating through cooling. Its program also handles fan proving, the freezestat and alarms.",f:"Offline from the network it keeps running its program; the BAS screen just goes stale. Points left in override are one of the most common 'mystery' problems.",src:["belimo"],faults:["comm"]},
-  xfmr:{n:"24 VAC transformer",s:"Powers the actuators.",w:"A Class 2 control transformer, 120 V to 24 VAC, with a fuse.",y:"Spring-return actuators wind their spring while powered. Lose 24 V and each one springs to its fail position.",f:"Blown fuse: heating valve springs open, cooling valve and outside air damper spring closed. The BAS still shows its commands, but the feedback doesn't follow.",src:["belimo"],faults:["pwr24"]},
-  bas:{n:"BAS screen and trend",s:"Where you see the points and their history.",w:"The building automation system's graphic and trend for this unit: room, setpoint, supply air and valve outputs over the last 30 minutes.",y:"A steady sawtooth means the loop is hunting: widen the proportional band or lengthen the integral time. A flat line far from setpoint with a valve at 100% means the equipment can't keep up, or a sensor is lying. OVR marks an operator override.",f:"OFFLINE means the trend has stopped, not that the unit has.",src:[],faults:["comm"]},
-  rsens:{n:"Room temperature sensor",s:"A 10K thermistor on the wall.",w:"A 10K Type II thermistor: 10,000 Ω at 77°F, and the resistance falls as the temperature rises (about 32,650 Ω at 32°F).",y:"Lift the wires and read ohms, then compare with a resistance chart and a reference thermometer.",f:"An open wire looks like infinite resistance and reads very cold (−40°F here), so the loop calls for full heat. A short reads very hot and calls for full cooling. A sensor in the sun or over a lamp reads high and the room runs cold.",src:["bapi"],faults:["rsOpen","rsShort","rsDrift"]},
-  sat:{n:"Supply air sensor",s:"Reads the air leaving the unit.",w:"A duct probe thermistor after the coils.",y:"Here it's for monitoring and the trend. Many units also limit supply air temperature or reset it from the room.",f:"",src:["bapi"],faults:[]},
-  oat:{n:"Outdoor air sensor",s:"Reads outside temperature.",w:"A thermistor in a shaded housing.",y:"Shown on the BAS for diagnosis.",f:"",src:["bapi"],faults:[]},
-  oadmp:{n:"Outside air damper",s:"Lets in fresh air.",w:"Blades on a spring-return 24 VAC actuator with a 2 to 10 V signal.",y:"Opens to its minimum position when the unit is occupied and the fan is proven. Closes when the fan is off, on a freezestat trip, or when power is lost.",f:"A slipped linkage leaves it wide open: lots of cold air on the coil in winter.",src:["fstat","achrFz"],faults:["oaStuck"]},
-  dfilter:{n:"Filter and pressure switch",s:"Cleans the air; the switch says when it's dirty.",w:"Pleated filters with a differential pressure switch across them.",y:"Clean filters here drop about 0.45 in. w.c. The switch closes at 1.0 in. w.c. and alarms.",f:"Loaded filters cut airflow and the fan's current.",src:[],faults:["filter"]},
-  fstat:{n:"Freezestat (low limit)",s:"Protects the coils from freezing.",w:"A capillary strung across the face of the coil. It trips if any foot of it senses below setpoint, usually around 35 to 40°F.",y:"On a trip: fan off, outside air closed, heating valve full open, alarm. Manual reset.",f:"Never jumper it. Don't lower the setting to stop nuisance trips; find out why the air is that cold. Test it once a year before cold weather.",src:["fstat","l482","achrFz"],faults:["fJump"]},
-  hvalveE:{n:"3-way mixing valve, electronic (heating)",s:"Same mixing valve, 24 VAC actuator.",w:"Ports: A from the coil, B from the bypass, AB out to the return. A spring-return actuator: 24 VAC power, 2 to 10 V control, 2 to 10 V feedback, about 90 seconds to stroke, springs open to the coil on power loss.",y:"AO1 sends 2 V for 0% (all flow through the bypass) up to 10 V for 100% (all through the coil). The feedback wire tells the controller where it actually is.",f:"Actuator set for 0 to 10 V on a 2 to 10 V output: 2 V means 20% open, so the coil never fully shuts off. A seized stem: the command moves, the feedback doesn't. Hand switch left on at the controller: the BAS says 0%, the valve is wide open.",src:["belimo","mixdiv"],faults:["hStuck","ao010","hHand","hwOff"]},
-  cvalveE:{n:"3-way diverting valve, electronic (cooling)",s:"Same diverting valve, 24 VAC actuator.",w:"Ports: AB in from the chilled water supply, A to the coil, B to the bypass. A spring-return actuator, 2 to 10 V, springs closed to the coil on power loss.",y:"AO2 sends 2 V for 0% through the coil up to 10 V for 100%.",f:"No 24 V: it springs closed and the room drifts up while the BAS shows a cooling command.",src:["belimo","mixdiv"],faults:["chwOff"]},
-  hcoil:{n:"Hot water coil",s:"Heats the air.",w:"Copper tubes with aluminum fins in the air stream.",y:"The first 10% of flow already gives a third or more of the heat, which is why heating valves are usually equal-percentage.",f:"Still air across a coil with no flow in freezing weather splits the tubes.",src:["belimoCoil"],faults:["hwOff","hStuck"]},
-  ccoil:{n:"Chilled water coil",s:"Cools and dries the air.",w:"Copper tubes with aluminum fins, a drain pan below.",y:"With 45°F water and the valve full open, air leaves in the low to mid 50s.",f:"",src:["emVav"],faults:["chwOff"]},
-  sfanE:{n:"Supply fan, starter, current switch",s:"The fan and its proof of running.",w:"A DO energizes the starter. A current switch on one motor lead closes a DI when the motor draws current above its setpoint.",y:"If the fan is commanded on and there's no status for 30 seconds, the controller shuts it down and alarms.",f:"A broken belt: the motor runs light, current falls below the switch setpoint, no status. A failed current switch: the fan runs fine but the controller thinks it doesn't. Measure motor amps to tell them apart.",src:[],faults:["belt","fanStat","filter"]},
-  zone:{n:"Zone",s:"The room being controlled.",w:"Gains heat from people, lights and sun, loses or gains it through the walls.",y:"The big number is the actual room temperature. The BAS shows what the sensor says. When they differ, suspect the sensor.",f:"",src:[],faults:[]}}
+ resets(S){return S.rup?[["Fit a new thermostat",()=>{S.rup=0;S.over=0;log(this,`New thermostat. The main air stands at ${ct1(S.Ps)} psi.${S.Ps>30?" It won't live long.":""}`,S.Ps>30?"w":"")}]]:[]},
+ reads(S){const V=this.V,F=this.F;if(this.mystery)return [["Room",`about ${ct0(S.Tr)}\u00b0F`],["Thermostat set to",`${V.sp}\u00b0F`],["Outdoors",`${ct0(V.oat)}\u00b0F`],["Compressor",S.run?"runs":"rests"]];
+  return [["Room",`${ct1(S.Tr)}\u00b0F`],["Branch air",`${ct1(S.Pb)}<small>psi</small>`],["Main air",`${ct1(S.Pm)}<small>psi</small>`],["Tank",`${ct0(S.Pt)}<small>psi</small>`],["Heating valve open",ctP(F.mixRev?S.xh:1-S.xh)],["Cooling valve open",ctP(S.xc)],["Supply air",`${ct1(S.T2)}\u00b0F`],["Compressor runs",`${ct0(100*(S.run&&S.runT>S.lr+240?1:!S.run&&S.offT>S.lo+600?0:S.lr/(S.lr+S.lo)))}%<small>of the time</small>`]].concat(hxMain(this)?[]:[["Compressor starts",S.run&&S.runT>S.lr+240||!S.run&&S.offT>S.lo+600?"never stops or never starts":`${(3600/(S.lr+S.lo)).toFixed(1)}<small>an hour</small>`],["Air at the heating actuator",`${ct1(S.Ph)}<small>psi</small>`],["Tank full of water",ctP(S.wat)],["Hot water supply",`${ct0(S.thw)}\u00b0F`],["Chilled water supply",`${ct0(S.tcw)}\u00b0F`]])},
+ status(S){const V=this.V,F=this.F,T=`${ct1(S.Tr)}\u00b0F`,d=S.Tr-V.sp;if(this.mystery)return `The thermostat is set to ${V.sp}\u00b0F, and the room is at about ${ct0(S.Tr)}.`;
+  if(S.rup)return `The thermostat's diaphragm is torn. No branch air, so the heating valve stands wide open.`;if(S.Pm<3)return `No main air. Both springs have taken over: heating valve open, cooling valve shut. Room ${T}.`;
+  const h=S.fh>.004,c=S.fc>.004,vh=ctP(F.mixRev?S.xh:1-S.xh),w=h&&c?"hot and chilled water run at the same time":h?`the heating valve is ${vh} open`:c?`the cooling valve is ${ctP(S.xc)} open`:"neither coil gets water: this is the dead band";
+  return `${S.bulb?w[0].toUpperCase()+w.slice(1):`The thermostat sends ${ct1(S.Pb)} psi, and ${w}`}. Room ${T}.${Math.abs(d)<=V.tr/2+.05&&Math.abs(d)>.25&&!Object.values(F).some(Boolean)?` It stays ${ct1(Math.abs(d))}\u00b0F ${d<0?"under":"over"} the setpoint: that is normal for such a thermostat.`:""}`},
+ lampOn(S){const m=this.mystery;return {run:S.run,heat:!m&&S.fh>.01,cool:!m&&S.fc>.01,low:!m&&S.Pm<15,rel:S.rel||S.rl2,wet:!m&&S.wet>.4}},
+ cmp:{t:2400,keep:["door"],pick:S=>S.dead?0:1},
+ /* what the learner finds out on the drawing: readings that belong together */
+ tests:[["tk",g=>{const x=g("dl:tk");return x==null?"":`${ct0(x)} psi`}],["mg",g=>{const x=g("dl:pr");return x==null?"":`${ct1(x)} psi`}],
+  ["fl",g=>{const q=ct2(g,"dl:tk","dl:pf");return q?`they take ${ct0(Math.max(0,q[0]-q[1]))} psi`:""}],["mn",g=>{const q=ct2(g,"dl:pr","pt:m");return q?`${ct1(q[0])} psi at the station, ${ct1(q[1])} at the thermostat`:""}],
+  ["br",(g,S,V)=>{const q=S.fing?null:ct2(g,"th:rm","pt:b");return q?`${ct1(q[1])} psi at ${ct1(q[0])}\u00b0F, and ${ct1(HXM.cl(CT.want(V,{},q[0]),0,20))} would be right`:""}],
+  ["fg",(g,S)=>S.fing&&S.gp==="b"&&S.fgT>40?Math.abs(S.Pb-S.fgA)<1?`the branch stays at ${ct1(S.Pb)} psi`:`the branch ${S.Pb>S.fgA?"rises":"falls"} from ${ct1(S.fgA)} to ${ct1(S.Pb)} psi`:""],
+  ["bv",g=>{const b=g("pt:b"),h=g("pt:h"),c=g("pt:c");return b==null||h==null&&c==null?"":`${ct1(b)} psi leave the thermostat, ${h!=null?`${ct1(h)} arrive at the heating actuator`:""}${h!=null&&c!=null?", ":""}${c!=null?`${ct1(c)} at the cooling one`:""}`}],
+  ["sh",(g,S,V)=>S.bulb==="h"&&V.bp>=14&&S.bT>15?S.bl<4?"the bulb can't hold its pressure":S.rd.sh?`${ct0(S.bl)} psi hold, and the stem stands ${ct0(S.xh*100)}% down`:"":""],
+  ["sc",(g,S,V)=>S.bulb==="c"&&V.bp>=14&&S.bT>15&&S.rd.sc?`${ct0(S.bl)} psi hold, and the stem stands ${ct0(S.xc*100)}% down`:""],
+  ["sr",(g,S)=>{const p=S.pts.h.slice().sort((a,b)=>a[0]-b[0]),a=p.filter(q=>q[1]<.03).pop(),b=p.find(q=>q[1]>.97);return a&&b&&b[0]-a[0]<=6.5&&p.length>3?`it starts at about ${ct0(a[0])} psi and ends at about ${ct0(b[0])}`:""}],
+  ["hw",g=>{const x=g("th:h0");return x==null?"":`${ct0(x)}\u00b0F`}],["cw",g=>{const x=g("th:c0");return x==null?"":`${ct0(x)}\u00b0F`}],
+  ["cl",g=>{const q=["h0","h1","h2"].map(k=>g("th:"+k));return q.some(x=>x==null)?"":`in ${ct0(q[0])}, out of the coil ${ct0(q[1])}, back to the boiler ${ct0(q[2])}\u00b0F`}]],
+ checks:[["tk","Tank gauge: tap it",()=>"",2],["mg","Main air gauge at the station: tap it",()=>"",2],["fl","Both filters: the tank gauge, and the gauge before the reducing valve",()=>"",2],["mn","Main air on its way: the gauge at the station, and your gauge on the thermostat's main port",()=>"",2],["dw","Open the tank's drain by hand",()=>"",2],
+  ["br","Thermostat: your gauge on its branch port, and a thermometer beside it",()=>"",2],["fg","Finger on the strip, with the gauge on the branch port: wait a minute",()=>"",2],["bv","Branch air: gauge at the thermostat, then at the actuators",()=>"",2],
+  ["sh","Heating actuator: squeeze bulb to 15 psi, then tap the scale on the stem",()=>"",2],["sc","Cooling actuator: squeeze bulb to 15 psi, then tap the scale on the stem",()=>"",2],["sr","Spring range of the heating actuator: raise the bulb psi by psi and watch the scale",()=>"",2],["hw","Thermometer on the hot water supply pipe",()=>"",2],["cw","Thermometer on the chilled water supply pipe",()=>"",2],["cl","Hot water: thermometer before the valve, behind the coil and in the return",()=>"",2],
+  ["cm","Look at the compressor and its motor",(S,F)=>F.comp?"The tank is empty, and the compressor stands still. The switch is closed and there is voltage at the motor. It smells burned.":S.run?"It runs. Belt tight, oil at its mark, warm but not hot.":"It rests. The tank has pressure, so that is right."],
+  ["ps","Watch the pressure switch while the tank fills",(S,F)=>F.comp?["The tank doesn't fill, so there is nothing to watch.",0]:F.psw?"The needle passes 90 psi. The lever snaps over, and the motor runs on. The contacts are welded together.":F.drainOpen||F.leakMain||F.prv?"The tank never gets to 90 psi, so the switch has no reason to open.":"The motor starts at 70 psi and stops at 90."],
+  ["ad","Look at the end of the automatic drain",(S,F)=>F.drain?"Bone dry. Rust and slime have closed the bowl, and the float can't lift.":F.drainOpen?"Air roars out of it without a pause. The float hangs crooked, and the needle doesn't shut any more.":"A small puddle. Every now and then it spits some water and shuts again."],
+  ["dy","Read the dew point on the dryer",(S,F)=>F.dryer?`${ct0(S.dew)}\u00b0F, as warm as the mechanical room. The dryer's own little compressor is off, and nothing in it is cold.`:"38\u00b0F at tank pressure. Behind the reducing valve that is as dry as 15\u00b0F."],
+  ["so","Go along all tubes with soapy water",(S,F)=>F.leakMain?"A fitting in the main air line on the second floor blows big bubbles.":F.brLeak?"A push-on joint in the branch tube above the air handler blows bubbles.":F.hDia?"No bubbles on the tubes. But air comes out of the vent hole of the heating actuator.":"No bubbles anywhere."],
+  ["tu","Follow the main tube to the thermostat",(S,F)=>F.kink?"Behind a cabinet the tube is bent flat like a drinking straw.":"It runs in wide bends, and nothing presses on it."],
+  ["hs","Listen at the thermostat",(S,F,V)=>S.rup?"Air roars out of it. Something inside is torn.":F.restr?"Dead quiet. Not even the little hiss that a good one makes.":F.nozz?"Dead quiet. No air gets out of the nozzle.":S.Ps<1?"Dead quiet: there is no main air.":CT.want(V,F,S.Tb)>=S.Ps?"Quiet: the flapper covers the nozzle.":"A faint hiss, as it should be."],
+  ["rs","Take the restrictor out and hold it against the light",(S,F)=>F.restr?"No light. A brown drop of oil and rust sits in the hole.":S.clog>.3?"Hardly any light. Water and rust have settled in the hole.":"A tiny round spot of light."],
+  ["nz","Look at the nozzle and its flapper through a magnifying glass",(S,F)=>F.nozz?"Green crust fills the nozzle.":"Clean, and the flapper sits square on it."],
+  ["pl","Read the name plate of the thermostat",(S,F)=>F.rac?"TP970B: reverse acting. A warmer room makes less branch air.":"TP970A: direct acting. A warmer room makes more branch air."],
+  ["np","Read the name plates of both actuators",(S,F)=>F.hSpr?"Heating: 8 to 13 psi. Cooling: 9 to 13 psi.":"Heating: 3 to 7 psi. Cooling: 9 to 13 psi."],
+  ["ar","Follow the pipes at both valves and compare them with the letters on the bodies",(S,F)=>F.mixRev?"Cooling valve: the coil is on NC, right. Heating valve: the coil is on NC too, and the bypass on NO. Those two are swapped.":"Heating valve: the coil on NO, the bypass on NC. Cooling valve: the coil on NC, the bypass on NO. All right."],
+  ["bo","Call the boiler room",(S,F,V)=>F.hwOff?"Both boilers are off. One has locked out, the other one is waiting for a part.":V.oat>65?"The boilers are off for the season.":`A boiler runs, and ${ct0(CT.hws(V.oat))}\u00b0F water leaves it.`],
+  ["ch","Call the chiller plant",(S,F,V)=>F.chwOff?"The chiller tripped at noon, and nobody has reset it.":V.oat<50?"The chiller is off: it is cold outside.":"The chiller runs, and 45\u00b0F water leaves it."],
+  ["rv","Lift the ring of the tank's relief valve",(S,F)=>F.relief?"It doesn't move. The stem is rusted solid.":S.Pt>30?"Air blasts out. You let go, and it shuts tight.":["There is not enough pressure to tell.",0],1]],
+ prove:{comp:["cm"],psw:["ps"],leakMain:["so"],drain:["dw","ad"],drainOpen:["ad"],dryer:["dy"],filt:["fl"],prv:["mg"],prvLow:["mg"],kink:["mn","tu"],restr:[["br","hs"],"rs"],nozz:[["br","hs"],"nz"],cal:["br"],rac:["fg","pl"],brLeak:["so"],hDia:["sh"],hSpr:["np","sr"],cStuck:["sc"],mixRev:["ar"],hwOff:["hw","bo"],chwOff:["cw","ch"]},
+ sheetTip:"Tap the gauges on the drawing, put your own gauge and thermometer on the dots. What you read is written down here, next to what a healthy system shows. Gray means it has changed since.",
+ sheetHow:["<b>Main air low at the thermostat, right at the station:</b> the tube between them leaks or is bent flat.","<b>Main air low at the station, tank full:</b> filters or reducing valve. The gauge between them tells which.","<b>Branch air doesn't fit the room temperature:</b> the thermostat. Zero and no hiss means the restrictor, full pressure and no hiss means the nozzle.","<b>Less air at the actuator than the thermostat sends:</b> a leak in the branch, or a torn diaphragm. The squeeze bulb tells which.","<b>Right air, wrong stem:</b> the valve is stuck or has the wrong spring.","<b>Right stem, no heat:</b> feel the pipes. The plant or the piping is to blame, not the controls."],
+ sheetRows(g){return CTSHEET.pneu(this,g)},
+ step(dt){const S=this.S,main=hxMain(this),V=this.V;for(let r=dt;r>1e-9&&!S.dead;){const h=Math.min(dt>=2?2:1,r);r-=h;const b=S.Pb,e=CT.pStep(S,this.F,V,h,(t,c)=>{log(this,t,c)});S.dPb=(S.Pb-b)/h;if(S.fing)S.fgT+=h;if(S.bulb)S.bT=Math.abs(S.bl-V.bp)<.2||this.F.hDia?(S.bT||0)+h:0;
+   if(main&&(!S.st.length||S.t-S.st[S.st.length-1][0]>=10)){S.st.push([S.t,S.Pt,S.Pm,S.run]);if(S.st.length>242)S.st.shift()}
+   if(e){if(main)explode(this,e);else S.dead=e;return}}
+  if(!main)return;const k=S.bulb;if(k&&S.rd["s"+k]&&S.bT>18&&!(k==="h"&&this.F.hDia)){const x=S["x"+k],q=S.pts[k].find(p=>Math.abs(p[0]-S.bl)<.4);if(q)q[1]=x;else{S.pts[k].push([S.bl,x]);if(S.pts[k].length>24)S.pts[k].shift()}}
+  HXT.read(this)},
+ /* during a call a fault inside something shows only after somebody has looked */
+ seen(){const m=this.mystery,F=this.F;if(!m)return F;const G=Object.assign({},F),d=this.call&&this.call.did||{},w={comp:["cm"],psw:["ps"],drain:["dw","ad"],dryer:["dy"],filt:["fl"],prv:["mg"],prvLow:["mg"],kink:["mn","tu"],leakMain:["so"],brLeak:["so"],restr:["rs"],nozz:["nz"],cal:["br"],hDia:["sh","so"],hSpr:["np","sr"],cStuck:["sc"]}[m[0]];if(w&&!w.some(x=>d[x]))G[m[0]]=false;return G},
+ look(){const c=this.call;return CTA[this.art+"Look"](this.S,this.F,this.V,{hid:!!this.mystery,did:c&&!c.done?c.did:this.did||{},seen:this.seen?this.seen():this.F,sim:this})},
+ /* gd: a lesson's own place for the graph */
+ graph(){const S=this.S,F=this.F,V=this.V,A=CTA,m=this.mystery;if(!m)return A.graphs[this.art](S,F,V,{});
+  const g=id=>{const x=HXT.get(this,id);return x&&!x.old?x.v:null},sh=S.rd.sh?1-S.xh:null,sc=S.rd.sc?S.xc:null;
+  if(this.view==="a"){const t0=S.rdT;return A.strip({tr:S.rd.tk?(S.st||[]).filter(q=>q[0]>=t0):[],now:S.t,note:S.rd.tk?"":"Tap the tank gauge: from then on you see its needle here",rd:S.rd.tk&&S.t-t0>700?A.stRd(S):[]},A.stationB)}
+  if(this.view==="v"){const P=[...S.pts.h.map(([p,x])=>[p,1-x,"--hxh"]),...S.pts.c.map(([p,x])=>[p,x,"--hxc"])];return A.stroke({h:CT.SPR.h,c:CT.SPR.c,dash:1,pt:P,note:P.length?"Dashed: how both should move. Rings: what you measured":"Dashed: how both should move. Squeeze bulb and scale give the points"},A.valvesB)}
+  return A.op({sp:V.sp,tr:V.tr,dir:1,off:0,dash:1,T:g("th:rm"),P:g("pt:b"),sprH:CT.SPR.h,note:"Dashed: what this thermostat should send",bars:[["Heating valve open",sh,"--hxh"],["Cooling valve open",sc,"--hxc"]]},A.plantB)},
+ draw(dt){const S=this.S,a=S._a||(S._a={now:0}),d=Math.min(.1,dt);["now","a","f","h","h0","hb","c","c0","cb","w","m","b"].forEach(k=>a[k]=a[k]||0);
+  a.now+=dt;a.a+=d*46*S.af;a.f+=d*330*S.af;a.h+=d*34*S.fh;a.h0+=d*30;a.hb+=d*34*(1-S.fh);a.c+=d*34*S.fc;a.c0+=d*30;a.cb+=d*34*(1-S.fc);a.w+=d*(S.run?430:0);a.m+=d*Math.min(34,8*S.q);a.b+=d*HXM.cl((S.dPb||0)*400,-34,34);
+  if(S.rd.tk&&S.rdT==null)S.rdT=S.t;
+  HA.set(this.p,this.look());const e=document.getElementById(this.p+"gr");if(e){const h=this.graph();if(e.__h!==h){e.__h=h;e.innerHTML=h}}},
+ boom(kind){return {t:"The air tank burst",wreck:0,b:`<p>The pressure switch should have stopped the compressor at 90 psi. Its contacts were welded, so the motor ran on. The relief valve should have opened at 110. It was rusted shut. At 250 psi the steel of the tank gave way.</p><p>A tank full of air is not like a tank full of water: the air keeps pushing while the steel tears, and the pieces fly.</p><p><b>What would have stopped it:</b> somebody who lifts the ring of the relief valve now and then. Air has to blast out, and the valve has to shut again. If it doesn't, replace it that day. And never plug or pin a relief valve because it is noisy.</p>`}}
 };
-DDC.lampOn=S=>({occ:S.occ,fan:S.status,heat:S.xH>0.05,cool:S.xC>0.05,ovr:S.hOv>0||S.cOv>0,alm:S.frz||S.fanAlm||DDC.F.rsOpen||DDC.F.rsShort||(DDC.F.filter&&S.fanCmd)});
 
-// meter readout shared by both tabs
-const CMET={pneu:PMET,ddc:DMET};
-function ctlMeter(sim){const sel=$("mpt");if(!sel)return;const M=CMET[sim.id];if(sel.dataset.sim!==sim.id){sel.dataset.sim=sim.id;sel.innerHTML=M.map((m,i)=>`<option value="${i}">${m[0]}</option>`).join("")}
- const o=$("mread");if(o){const v=M[+sel.value||0][1](sim.S,sim.F,sim.V);if(o.textContent!==v)o.textContent=v}}
-[PNEU,DDC].forEach(s=>{const d=s.draw;s.draw=function(dt){d.call(this,dt);ctlMeter(this)}});
+/* ================================================================ digital ================================================================ */
+const CTVM=Object.fromEntries(Object.entries(CTA.VN).map(([k,n])=>[k,"on "+n])),CTBP={AI1:"Room",AI2:"Supply air",AI3:"Outdoor air",AI4:"Position of the heating valve",DI1:"Fan proof",DI2:"Freezestat",DI3:"Filter",f:"Fan",h:"Heating valve",c:"Cooling valve",d:"Outdoor damper"};
+/* ohms of a sensor back into degrees, with the table */
+const ctDeg=r=>r===Infinity?null:CT.deg(r);
+const DDC={id:"ddc",p:"dd_",name:"Digital controls (DDC)",view:"p",txvOnly:[],hidden:["fJump"],svcS:{},vsw:{},sheet:HXS,sheetName:"Point check",ownIll:1,
+ get art(){return CTV.ddc[this.view][1]},get svg(){return CTA[this.art](this.p,this.look())},get parts(){return CTPARTS.ddc},allParts:null,get boardAt(){return CTA[this.art+"Bd"]||[0,0]},get at(){return {p:.1,c:.55,e:0,b:.6}[this.view]},
+ get legend(){const W=[CTA.grad,"Water, 45 to 180\u00b0F"],P=[["AI","sensor in"],["DI","contact in"],["AO","signal out"],["DO","switch out"]].map(([k,t])=>[CTA.pc[k],`${k}: ${t}`]),T=["#ff6a4d","Thermometer"],M=["#ff6f8e","Multimeter"];return {p:[W,...P,T],c:[...P,M],e:[W,M,T],b:P}[this.view]},
+ get tip(){return {p:"Tap a part to read about it, a colored dot to put a tool there, a blue button to look inside.",c:"Tap a pair of terminals: the meter's leads go there. Then pick volts or ohms.",e:"Tap a pink dot to measure there, the scale to read the stem, the switch to read its setting.",b:"Tap a line to write its value down. AUTO or HAND takes an output over."}[this.view]},
+ lamps:[["fan","Fan runs","g"],["al","Alarm","r"],["heat","Hot water in the coil","a"],["cool","Chilled water in the coil","g"],["eco","Free cooling","g"],["hand","Something is in HAND","a"]],
+ sliders:[
+  {k:"sp",l:"Room setpoint",u:"\u00b0F",min:60,max:80,step:1,v:72,n:[66,76]},
+  {k:"oat",l:"Outdoor temperature",u:"\u00b0F",min:-10,max:100,step:5,v:30,n:[-10,100]},
+  {k:"load",l:"People, lights and sun in the room",u:"%",min:0,max:100,step:10,v:30,n:[0,100],note:"100% is 70,000 Btu/h."},
+  {k:"pb",l:"Proportional band",u:"\u00b0F",min:.5,max:20,step:.5,v:6,n:[3,12],note:"So far off the setpoint gives 100% output. Smaller is quicker, until it swings.",more:1},
+  {k:"ti",l:"Integral time",u:" min",min:1,max:60,step:1,v:15,n:[8,40],note:"How fast it works away what is left of the error.",more:1},
+  {k:"hl",l:"Free cooling below",u:"\u00b0F",min:45,max:80,step:1,v:65,n:[55,75],note:"Warmer than this outside, the damper stays at its 20%.",more:1}],
+ faults:[["rsOpen","Room sensor: a wire is broken"],["rsShort","Room sensor: its wires touch"],["rsDrift","Room sensor reads 5\u00b0F too warm"],["ecoOat","Outdoor sensor hangs in the sun, 17\u00b0F too warm"],["sig","Heating actuator set to 0-10 V, gets 2-10 V"],["hStuck","Gears of the heating actuator jammed"],["hClamp","Clamp slips on the stem of the heating valve"],["pwr24","Fuse of the actuators' 24 V blown"],["aoSwap","Signal wires of both valves swapped"],["belt","Fan belt broken"],["fanStat","Current switch of the fan dead"],["filter","Air filter plugged"],["oaStuck","Outdoor damper stuck wide open"],["ovr","Heating valve left in HAND at 65%"],["comm","Network cable broken"],["tune","Loop tuned much too tight"],["hwOff","No hot water from the boiler"],["chwOff","No chilled water from the chiller"],["fJump","Freezestat bridged with a jumper"]],
+ scenarios:[{l:"Freezestat jumpered, damper stuck open, boiler off, 5\u00b0F below zero",f:["fJump","oaStuck","hwOff"],v:{oat:-5},speed:60},{l:"Same night, but nobody touched the freezestat",f:["oaStuck","hwOff"],v:{oat:-5},speed:60},{l:"A room sensor wire falls off on a winter evening",f:["rsOpen"],v:{oat:20},speed:100},{l:"Heating valve forgotten in HAND, mild spring day",f:["ovr"],v:{oat:60,load:60},speed:100}],
+ startMsg(){return "It has been running since this morning. It is 30\u00b0F outside, and the program holds the room right at its setpoint."},
+ init(){const o=hxMain(this)&&this.S||{},V=this.V,S=CT.dInit(V);CT.dRun(S,{},V,7200,undefined,2);this.zero(S);return Object.assign(S,{labels:o.labels,rd:{},vp:"",vf:"dc",pts:[],_a:o._a})},
+ /* the clock starts again, the last hour stays on the trend */
+ zero(S){const t=S.t;S.t=0;S.tr.forEach(r=>r[0]-=t);if(S.bas)S.bas=Object.assign({},S.bas,{t:(S.bas.t||0)-t});if(S.hold)S.hold=S.bas;S.warned={}},
+ onFault(k,on){const S=this.S,V=this.V,F=this.F;if(!on||!S.pre)return;const t=S.pre;S.pre=0;
+  if(k==="comm"){/* the cable breaks while the old setpoint is still in the controller */const W=Object.assign({},V,{sp:S.old||72});S.spL=null;CT.dRun(S,{},W,600);CT.dRun(S,F,W,t);delete S.old}else CT.dRun(S,F,V,t,undefined,t>7e3?2:1);this.zero(S)},
+ mkey:S=>[S.vf,S.occ,S.cut,S.door,S.hoa,JSON.stringify(S.ov)].join(),
+ val(id){const S=this.S,F=this.F,V=this.V,b=S.bas||{},[k,a,f]=id.split(":");
+  if(k==="th")return ctTh(S,V,a);if(k==="am")return S.amp;if(k==="vm")return CT.volt(S,F,V,a,S.vf);
+  /* what the meter has shown at a pair of terminals: dc, ac, ohm (wires on), r (wires lifted) */
+  if(k==="vq")return f==="r"?/^AI[123]$|^DI/.test(a)?CT.rIn(S,F,V,a):null:CT.volt(S,F,V,a,f);
+  if(a==="sh")return 100*S.vh;if(a==="sw")return F.sig?0:1;if(a[0]==="b"){const v=b[a.slice(1)];return v==null?null:+v}return null},
+ fmt(id,v){const S=this.S,[k,a]=id.split(":");if(k==="th")return `${ct1(v)}\u00b0F`;if(k==="am")return `${ct1(v)} A`;if(k==="vm")return `${CTA.fmtV(v,S.vf)}${S.vf==="ac"?" AC":S.vf==="dc"?" DC":""}`;
+  if(a==="sh")return `stem ${ct0(v)}% open`;if(a==="sw")return v?"set to 2-10 V":"set to 0-10 V";const q=a.slice(1);return /^AI[123]$/.test(q)?`${ct1(v)}\u00b0F`:q==="DI1"||q==="f"?v?"ON":"OFF":q==="DI2"?v?"NORMAL":"TRIPPED":q==="DI3"?v?"DIRTY":"NORMAL":ctP(v)},
+ tol(id,v){const [k,a,f]=id.split(":");return k==="th"?.9:k==="am"?.3:k==="vq"?f==="r"||f==="ohm"?Math.max(1,Math.abs(v)*.04):.25:a==="sh"?4:/^bAI[123]$/.test(a)?.9:.05},
+ say:{th:"Thermometer",vm:"Multimeter",am:"Amp clamp"},
+ spot:id=>{const [k,a]=id.split(":");return k==="th"?CTTH[id]:k==="vm"?CTVM[a]:k==="am"?"around one wire of the fan motor":a==="sh"?"Scale at the heating valve":a==="sw"?"Switch on the heating actuator":`On the screen, ${CTBP[a.slice(1)].toLowerCase()}`},
+ spots:[...Object.entries(CTTH),["am:fan","around one wire of the fan motor"],...Object.entries(CTVM).map(([k,n])=>["vm:"+k,n])],
+ show(v){ctShow(this,v)},
+ go(id){const S=this.S,F=this.F,V=this.V,[k,a,z]=id.split(":"),dead=()=>F.comm&&(log(this,"No answer from the controller. The screen can't change anything.","w"),true);
+  if(k==="view")return this.show(a);
+  if(k==="sp"){const d=this.sliders[0];V.sp=HXM.cl(V.sp+ +a,d.min,d.max);const e=$("sl_sp");if(e){e.value=V.sp;$("o_sp").textContent=fwVal(d,V.sp);markRow(this,d)}log(this,`Setpoint ${V.sp}\u00b0F typed in.${F.comm?" It never gets to the controller.":""}`,F.comm?"w":"");return}
+  if(k==="occ"){if(dead())return;return this.night()}
+  if(k==="reset"){if(dead())return;return this.unlatch()}
+  if(k==="hoa")return this.hoa();if(k==="cut")return this.cut();if(k==="crank")return this.crank();if(k==="lift")return this.lift();
+  if(k==="vf"){S.vf=a;log(this,`Meter on ${{dc:"DC volts",ac:"AC volts",ohm:"ohms"}[a]}${S.vp?`: ${HXT.show(this,"vm:"+S.vp)}`:""}.`);syncSwitches();HXT.read(this);return}
+  if(k==="ov"){if(dead())return;return this.hand(a,z)}
+  if(k==="bp"){S.rd["b"+a]=1;const hand=S.ov[a]!=null||a==="h"&&F.ovr;log(this,`On the screen, ${CTBP[a].toLowerCase()}: ${this.fmt("dl:b"+a,this.val("dl:b"+a))}${/^[fhcd]$/.test(a)?hand?", in HAND":", in AUTO":""}.`);if(/^[hcd]$/.test(a)||a==="f"){S.seenO=S.seenO||{};S.seenO[a]=1}HXT.read(this);return}
+  HXT.go(this,id)},
+ night(){const S=this.S;S.occ=S.occ?0:1;log(this,S.occ?"Occupied: the fan runs all the time, and the room gets its setpoint.":"Night: the fan stops and the outdoor damper shuts. Under 65\u00b0F it heats, above 80 it cools.");syncSwitches()},
+ unlatch(){const S=this.S,o=[];if(S.fz){if(S.T1<CT.D.FZ){log(this,"The freezestat won't stay in: the air at its tube is still too cold.","w");return}S.fz=0;o.push("freezestat")}if(S.flt){S.flt=0;S.pr=0;o.push("fan alarm")}log(this,o.length?`Reset: ${o.join(" and ")}. The fan may run again.`:"There is nothing to reset.")},
+ hoa(){const S=this.S;S.hoa=S.hoa?0:1;log(this,S.hoa?`Fan switch at the starter on HAND: the fan runs without the program${S.fz&&!this.F.fJump?", but not past the freezestat":""}.`:"Fan switch on AUTO: the program decides.");syncSwitches()},
+ cut(){const S=this.S;S.cut=S.cut?0:1;S.cT=0;S.cA=S.ah;log(this,S.cut?"24 V to the actuators switched off. Now the springs should run them home: heating valve open, cooling valve and damper shut.":"24 V back on.");syncSwitches()},
+ crank(){const S=this.S,F=this.F;if(CT.pw(S,F)){log(this,"The crank only works without power. Cut the 24 V first.");return}if(F.hStuck){log(this,"You put the crank in and turn. It gives a little and stops dead. Something sits between the teeth.","w");fwDid(this,"cr","it doesn't turn");return}
+  S.crk=S.crk==null?.5:S.crk>.3?0:null;log(this,S.crk==null?"Half a turn the other way: the lock lets go, and the spring takes it home.":`Turned by hand to ${ctP(S.crk)} and locked. It stays there until the 24 V come back.`);fwDid(this,"cr","it turns freely")},
+ lift(){const S=this.S,q=S.vp;if(!/^AI[1-4]$|^DI/.test(q||"")){log(this,"Pick one of the inputs first: AI1 to AI4, or DI1 to DI3.");return}S.lift[q]=!S.lift[q];log(this,S.lift[q]?`The wires of ${q} are off the terminals. Now the meter sees only what hangs on them, and the controller sees an open input.`:`The wires of ${q} are back on.`);syncSwitches()},
+ /* an output taken over by hand on the screen */
+ hand(k,z){const S=this.S,F=this.F,n=CTBP[k].toLowerCase(),now=()=>k==="f"?S.fcm:S.cmd[k];if(z){const v=HXM.cl(Math.round(((S.ov[k]??(k==="h"&&F.ovr?.65:now()))+(z==="+"?.1:-.1))*10)/10,0,1);S.ov[k]=v;log(this,`${CTBP[k]} by hand: ${ctP(v)}.`);return}
+  if(k==="h"&&F.ovr&&S.ov.h==null){log(this,"It was in HAND at 65%, and nobody knows since when. You could set it to AUTO, if that is the fault.","w");S.rd.bh=1;S.seenO=Object.assign({},S.seenO,{h:1});return}
+  if(S.ov[k]!=null){delete S.ov[k];log(this,`The ${n} is on AUTO again.`)}else{S.ov[k]=k==="f"?S.fcm?0:1:Math.round(now()*10)/10;log(this,`The ${n} is in HAND: ${k==="f"?S.ov.f?"on":"off":ctP(S.ov[k])}. The program can't move it any more.`,"w")}syncSwitches()},
+ switches:[...HXT.switches(["th"],"Thermometer"),
+  {g:"Tools",q:1,label:"Multimeter",opts:()=>HXT.opts(cur,"vm","put away"),get:S=>S.vp||"",set(sim,v){const S=sim.S;S.vp="";if(v)HXT.go(sim,"vm:"+v);else syncSwitches()}},
+  {g:"Tools",q:1,label:"Meter on",opts:[["dc","DC volts"],["ac","AC volts"],["ohm","ohms"]],get:S=>S.vf,set(sim,v){sim.go("vf:"+v)}},
+  {g:"Tools",q:1,label:"Amp clamp",opts:()=>HXT.opts(cur,"am","put away"),get:S=>S.ap||"",set(sim,v){const S=sim.S;S.ap="";if(v)HXT.go(sim,"am:"+v);else syncSwitches()}},
+  {g:"Try it",q:1,l:S=>S.lift[S.vp]?`Put the wires of ${S.vp} back`:"Lift the wires where the meter is",on:S=>!!S.lift[S.vp],act(sim){sim.lift()}},
+  {g:"Try it",q:1,l:S=>S.cut?"24 V back to the actuators":"Cut the 24 V of the actuators",on:S=>!!S.cut,act(sim){sim.cut()}},
+  {g:"Try it",q:1,l:S=>S.hoa?"Fan switch back to AUTO":"Fan switch to HAND",on:S=>!!S.hoa,act(sim){sim.hoa()}},
+  {g:"Try it",l:S=>S.occ?"Go to night setback":"Back to occupied",on:S=>!S.occ,act(sim){sim.go("occ")}},
+  {g:"Try it",l:S=>S.door?"Shut the outside door":"Open an outside door",on:S=>!!S.door,act(sim){const S=sim.S;S.door=S.door?0:1;log(sim,S.door?`An outside door stands open. ${ct0(sim.V.oat)}\u00b0F air comes in.`:"Door shut.")}},
+  {g:"Drawing",l:S=>`Names: ${S.labels===false?"off":"on"}`,on:S=>S.labels!==false,act(sim){sim.S.labels=sim.S.labels===false}}],
+ actions:[],
+ resets(S){return S.fz||S.flt?[[S.fz?"Reset the freezestat":"Reset the fan alarm",()=>this.unlatch()]]:[]},
+ alarm(S){const al=S.bas&&S.bas.al||{};return S.fz||al.fz?"freezestat tripped":al.fan?"fan: no proof":al.rs?"room sensor out of range":al.room?"room too far off its setpoint":al.filt?"filter dirty":""},
+ reads(S){const V=this.V,F=this.F,b=S.bas||{};if(this.mystery)return [["Room, people say",`about ${ct0(S.Tr)}\u00b0F`],["Setpoint",`${V.sp}\u00b0F`],["Outdoors",`${ct0(V.oat)}\u00b0F`],["Alarm on the screen",this.alarm(S)||"none"]];
+  return [["Room",`${ct1(S.Tr)}\u00b0F`],["Supply air",`${ct1(S.T2)}\u00b0F`],["Heating valve open",ctP(S.vh)],["Outdoor damper open",ctP(S.dm)],["Cooling valve open",ctP(S.vc)],["Loop output",`${S.out>0?"+":""}${ct0(S.out)}%`],["Fan motor",`${ct1(S.amp)}<small>A</small>`],["Room on the screen",b.AI1==null?"\u2014":`${ct1(b.AI1)}\u00b0F`]].concat(hxMain(this)?[]:[["Signal to the heating valve",`${ct1(F.aoSwap?S.ao[1]:S.ao[0])}<small>V</small>`],["Position it reports",`${ct1(CT.pw(S,F)?2+8*S.ah:0)}<small>V</small>`],["Mixed air",`${ct1(S.Tm)}\u00b0F`],["Hot water supply",`${ct0(S.thw)}\u00b0F`],["Chilled water supply",`${ct0(S.tcw)}\u00b0F`],["Heat put in",`${HXM.f0(Math.round(Math.max(0,S.Qh)/500)*500)}<small>Btu/h</small>`],["Heat taken out by chilled water",`${HXM.f0(Math.round(Math.max(0,S.Qc)/500)*500)}<small>Btu/h</small>`]])},
+ status(S){const V=this.V,F=this.F,T=`${ct1(S.Tr)}\u00b0F`;if(this.mystery){const a=this.alarm(S);return `The setpoint is ${V.sp}\u00b0F, and people say it is about ${ct0(S.Tr)} in the room.${a?` The screen shows an alarm: ${a}.`:""}`}
+  if(S.fz)return `The freezestat has stopped the fan. Hot water valve open, outdoor damper shut. Room ${T}.`;if(S.flt)return `The program has stopped the fan: it got no proof that it runs. Room ${T}.`;if(!CT.pw(S,F))return `No 24 V at the actuators. The springs hold the heating valve open, the cooling valve and the damper shut. Room ${T}.`;
+  if(!S.occ)return `Night. ${S.air>.5?"The fan runs to bring the room back.":"The fan rests."} Room ${T}.`;const h=S.fh>.004,c=S.fc>.004,e=S.dm>.25,o=[];if(h)o.push(`hot water ${ctP(S.vh)}`);if(e)o.push(`outdoor air ${ctP(S.dm)}`);if(c)o.push(`chilled water ${ctP(S.vc)}`);
+  return `${o.length?`At work: ${o.join(", ")}.`:"Nothing to do: only the 20% fresh air."}${h&&c?" Heating and cooling at the same time costs twice.":""} Room ${T}, setpoint ${V.sp}.`},
+ lampOn(S){const m=this.mystery,F=this.F;return {fan:S.air>.3,al:!!this.alarm(S),heat:!m&&S.fh>.01,cool:!m&&S.fc>.01,eco:!m&&S.eco&&S.dm>.25,hand:!m&&(F.ovr||Object.keys(S.ov).length||S.hoa)}},
+ cmp:{t:2400,keep:["door","occ"],pick:S=>S.dead?0:1},
+ tests:[["rt",g=>{const q=ct2(g,"th:rm","dl:bAI1");return q?`thermometer ${ct1(q[0])}, screen ${ct1(q[1])}\u00b0F`:""}],["ot",g=>{const q=ct2(g,"th:oa","dl:bAI3");return q?`thermometer ${ct1(q[0])}, screen ${ct1(q[1])}\u00b0F`:""}],
+  ["r1",g=>{const r=g("vq:AI1:r"),d=g("vq:AI1:dc");return r!=null?r===Infinity?"OL, no way through: a wire is open":r<100?`${CTA.fmtV(r,"ohm")}: the wires touch`:`${CTA.fmtV(r,"ohm")}, which means ${ct0(CT.deg(r))}\u00b0F`:d!=null?d>11.9?"12 V, the full voltage: nothing hangs on it":d<.1?"0 V: a short":`${CTA.fmtV(d,"dc")}, which means ${ct0(CT.deg(CT.RP*d/(CT.VR-d)))}\u00b0F`:""}],
+  ["fa",g=>{const x=g("am:fan");return x==null?"":`${ct1(x)} A`}],["d1",(g,S,V)=>{if(S.amp<1)return "";const r=g("vq:DI1:r"),d=g("vq:DI1:dc");return r!=null?`with the fan running: ${r===Infinity?"OL, the contact is open":`${CTA.fmtV(r,"ohm")}, the contact is closed`}`:d!=null?`with the fan running: ${d>5?"17 V, so the contact is open":"0 V, so the contact is closed"}`:""}],
+  ["mx",(g,S,V)=>{const a=g("th:oa"),m=g("th:mx"),r=g("th:rm");if(a==null||m==null||r==null||S.air<.3)return "";if(Math.abs(a-r)<8)return "";return `${ct0(HXM.cl((m-r)/(a-r),0,1)*100)}% of the air comes from outdoors`}],
+  ["yu",g=>{const q=ct2(g,"vq:Y:dc","vq:U:dc");return q?`command ${ct1(q[0])} V, position ${ct1(q[1])} V`:""}],["pw",g=>{const x=g("vq:ACT:ac")??g("vq:V24:ac");return x==null?"":`${ct1(x)} V`}],
+  ["sw",g=>{const x=g("dl:sw");return x==null?"":x?"set to 2-10 V":"set to 0-10 V"}],["st",g=>{const u=g("vq:U:dc")??(x=>x==null?null:2+8*x)(g("dl:bAI4")),s=g("dl:sh");return u==null||s==null?"":`the actuator says ${ct0(HXM.cl((u-2)/8,0,1)*100)}%, the stem stands at ${ct0(s)}%`}],
+  ["wy",g=>{const q=ct2(g,"vq:AO1:dc","vq:Y:dc");return q?`${ct1(q[0])} V leave AO1, ${ct1(q[1])} V arrive at the heating actuator`:""}],
+  ["ho",(g,S)=>S.cut&&S.cT>28&&S.rd.sh?S.vh>.95?"the spring opened the valve":S.ah>.95?`the actuator ran home, the stem stayed at ${ct0(S.vh*100)}%`:`nothing moved: it stayed at ${ct0(S.ah*100)}%`:""],
+  ["hd",(g,S,V)=>S.seenO&&S.seenO.h&&S.seenO.c&&S.seenO.d?DDC_hand(S)?DDC_hand(S):"all three on AUTO":""],
+  ["ln",(g,S)=>{const q=["AI1","AI2","AI3"].find(k=>S.lift[k]&&S.rd["b"+k]);if(!q||S.lT<12)return "";const v=(S.bas||{})[q];return v>-30?`${q} is open, and the screen still shows ${ct1(v)}\u00b0F`:`${q} is open, and the screen shows \u221240\u00b0F at once`}],
+  ["hw",g=>{const x=g("th:h0");return x==null?"":`${ct0(x)}\u00b0F`}],["cw",g=>{const x=g("th:c0");return x==null?"":`${ct0(x)}\u00b0F`}]],
+ checks:[["rt","Room: your thermometer against the screen",()=>"",2],["ot","Outdoor air: your thermometer against the screen",()=>"",2],["r1","Room sensor at AI1: volts, or ohms with its wires lifted",()=>"",2],["ln","Does the screen still listen? Lift the wires of AI1, AI2 or AI3 and read that line on the screen",()=>"",2],["hd","All three valve and damper lines on the screen: AUTO or HAND? Tap them",()=>"",2],
+  ["fa","Amps of the fan motor",()=>"",2],["d1","Fan proof at DI1, while the fan runs: volts, or ohms with its wires lifted",()=>"",2],["mx","Share of outdoor air: thermometer in the outdoor, the mixed and the room air",()=>"",2],
+  ["pw","24 V at the actuators: meter on AC volts",()=>"",2],["yu","Heating actuator: command (3 and 1) and position (5 and 1), DC volts",()=>"",2],["st","Heating valve: the actuator's position signal against the scale on the stem",()=>"",2],["wy","The same signal at both ends: AO1 in the panel, and wires 3 and 1 at the actuator",()=>"",2],["sw","Signal switch on the heating actuator: tap it",()=>"",2],["ho","Cut the 24 V, wait half a minute, tap the scale: does the spring bring the valve home?",()=>"",2],["cr","Turn the heating actuator with its crank (24 V cut)",()=>"",2],
+  ["hw","Thermometer on the hot water supply pipe",()=>"",2],["cw","Thermometer on the chilled water supply pipe",()=>"",2],
+  ["fu","Look at the fuses in the panel",(S,F)=>F.pwr24?"The fuse behind the second transformer is black inside. The one of the controller is whole.":"Both are whole."],
+  ["bl","Open the fan section and look at the belt",(S,F)=>F.belt?"The belt lies on the floor of the casing in two pieces. The motor hums along by itself.":"The belt is tight, and both pulleys turn."],
+  ["fi","Pull a filter and hold it against the light",(S,F)=>F.filter?"Gray felt. No light comes through.":"White, and you see light through it."],
+  ["da","Look at the outdoor damper",(S,F)=>F.oaStuck?`It stands wide open. The program asks for ${ctP(S.cmd.d)}. The blades are bent, and the rod has jumped off.`:S.dm>.9?"Wide open, just as the program asks.":`It stands at ${ctP(S.dm)}, just as the program asks.`],
+  ["cs","Look at the current switch on the motor wire",(S,F)=>F.fanStat?S.amp>2.2?"The motor draws its full amps, and the switch's little light stays dark.":["The motor doesn't draw enough amps to tell.",0]:S.amp>2.2?"Its light is on: enough amps go through.":"Its light is off: too few amps go through."],
+  ["os","Look at the outdoor sensor",(S,F)=>F.ecoOat?"Somebody screwed it onto the south wall, right over a black pipe. The sun shines on it.":"North side, in the shade, with a hood over it."],
+  ["rl","Look behind the room sensor",(S,F)=>F.rsDrift?"The hole for its wire is open to the wall. Warm air from a pipe shaft blows right onto the sensor.":F.rsOpen?"One of its two wires has broken off at the screw.":F.rsShort?"A drywall screw goes right through the cable. Its two wires touch.":"The hole for the wire is stuffed, both wires are tight, and it hangs away from sun and drafts."],
+  ["tg","Read the wire tags in the panel and at both actuators",(S,F)=>F.aoSwap?"The wire on AO1 is tagged CLG, the one on AO2 HTG. Each valve gets the other one's signal.":"AO1 goes to the heating valve, AO2 to the cooling valve, AO3 to the damper."],
+  ["nl","Look at the lights of the network socket",(S,F)=>F.comm?"The light is red and steady: nobody talks. The cable hangs loose above the ceiling.":"The green light flickers: values go back and forth."],
+  ["tl","Look at the trend of the room for the last hour",(S,F)=>F.tune?"A saw: up and down by two degrees, one tooth every quarter of an hour, and the valve goes from one end to the other each time.":F.comm?"A dead straight line. Not even a hundredth of a degree up or down.":Math.abs(S.Tr-(S.sp||72))>3?"The line leaves the setpoint and doesn't come back.":"Nearly straight, right on the setpoint."],
+  ["fz","Look at the button of the freezestat",(S,F)=>S.fz?`It has popped out. The air behind the heating coil is at ${ct0(S.T1)}\u00b0F.`:F.fJump?"The button is in. But a red wire bridges its two terminals: it can't stop anything.":"The button is in, no jumper across it."],
+  ["bo","Call the boiler room",(S,F,V)=>F.hwOff?"Both boilers are off. One has locked out, the other one is waiting for a part.":V.oat>65?"The boilers are off for the season.":`A boiler runs, and ${ct0(CT.hws(V.oat))}\u00b0F water leaves it.`],
+  ["ch","Call the chiller plant",(S,F,V)=>F.chwOff?"The chiller tripped at noon, and nobody has reset it.":V.oat<50?"The chiller is off: it is cold outside.":"The chiller runs, and 45\u00b0F water leaves it."]],
+ prove:{rsOpen:["r1","rl"],rsShort:["r1","rl"],rsDrift:["rt"],ecoOat:["ot","os"],sig:["sw"],hStuck:["cr","ho"],hClamp:["st","ho"],pwr24:["pw","fu"],aoSwap:["wy","tg"],belt:["bl","fa"],fanStat:[["fa","d1"],"cs"],filter:["fi"],oaStuck:["mx","da"],ovr:["hd"],comm:["ln","nl"],tune:["tl"],hwOff:["hw","bo"],chwOff:["cw","ch"]},
+ sheetTip:"Point by point: what the screen says, and what you measure yourself. Tap the lines on the building computer, put the meter on the terminals and the thermometer on the dots. Gray means it has changed since.",
+ sheetHow:["<b>Screen and thermometer differ:</b> the sensor, its wires or its place. Its ohms tell: lift the wires first, or you measure the controller too.","<b>12 V on a sensor input:</b> nothing hangs on it, a wire is open. <b>0 V:</b> its wires touch.","<b>Command and position differ:</b> the actuator. No 24 V, jammed, or its switch is wrong.","<b>Position and stem differ:</b> the clamp slips.","<b>The signal leaves right and arrives wrong:</b> the wires are mixed up.","<b>Everything agrees, and the room is still wrong:</b> then it is the water, the air or the program, not the wiring."],
+ sheetRows(g){return CTSHEET.ddc(this,g)},
+ step(dt){const S=this.S,main=hxMain(this),V=this.V,F=this.F;for(let r=dt;r>1e-9&&!S.dead;){const h=Math.min(dt>=2?2:1,r);r-=h;const a=S.ah,e=CT.dStep(S,F,V,h,(t,c)=>{log(this,t,c)});S.dA=(S.ah-a)/h;if(S.cut)S.cT+=h;S.lT=["AI1","AI2","AI3"].some(k=>S.lift[k])?(S.lT||0)+h:0;if(e){if(main)explode(this,e);else S.dead=e;return}}
+  if(!main)return;const q=S.vp;HXT.read(this);if(!q)return;
+  /* a reading keeps the function of the meter it was taken with */
+  const v=CT.volt(S,F,V,q,S.vf);if(v!=null){const f=S.vf==="ohm"&&S.lift[q]?"r":S.vf;S.m[`vq:${q}:${f}`]={v:f==="r"?this.val(`vq:${q}:r`)??v:v,k:0}}},
+ seen(){const m=this.mystery,F=this.F;if(!m)return F;const G=Object.assign({},F),d=this.call&&this.call.did||{},w={rsOpen:["r1","rl"],rsShort:["r1","rl"],rsDrift:["rt","rl"],ecoOat:["ot","os"],sig:["sw"],hStuck:["cr","ho"],hClamp:["st","ho"],pwr24:["fu"],aoSwap:["tg","wy"],belt:["bl"],fanStat:["cs"],filter:["fi"],comm:["nl"]}[m[0]];if(w&&!w.some(x=>d[x]))G[m[0]]=false;return G},
+ look(){const c=this.call;return CTA[this.art+"Look"](this.S,this.F,this.V,{hid:!!this.mystery,did:c&&!c.done?c.did:this.did||{},seen:this.seen?this.seen():this.F,sim:this})},
+ graph(){const S=this.S,m=this.mystery,g=id=>{const x=HXT.get(this,id);return x&&!x.old?x.v:null},y=g("vq:Y:dc"),s=g("dl:sh"),u=g("vq:U:dc");return CTA.graphs[this.art](S,m?this.seen():this.F,this.V,{hid:m,pt:y!=null&&(s!=null||u!=null)?[[y,s!=null?s/100:HXM.cl((u-2)/8,0,1)]]:[]})},
+ draw(dt){const S=this.S,a=S._a||(S._a={now:0}),d=Math.min(.1,dt);["now","a","f","h","h0","hb","c","c0","cb"].forEach(k=>a[k]=a[k]||0);
+  a.now+=dt;a.a+=d*46*S.af;a.f+=d*330*S.air;a.h+=d*34*S.fh;a.h0+=d*30;a.hb+=d*34*(1-S.fh);a.c+=d*34*S.fc;a.c0+=d*30;a.cb+=d*34*(1-S.fc);
+  HA.set(this.p,this.look());const e=document.getElementById(this.p+"gr");if(e){const h=this.graph();if(e.__h!==h){e.__h=h;e.innerHTML=h}}},
+ boom(kind){return {t:"The coil froze and burst",wreck:0,b:`<p>The outdoor damper was stuck open, the boiler was off, and it was below zero outside. Water that stands still in a coil with such air on it freezes within minutes. Ice needs more room than water, and the copper splits. You find out when it thaws: then the water runs through the ceiling.</p><p>The freezestat felt it in time. But somebody had put a jumper across it, because "it keeps tripping".</p><p><b>What would have stopped it:</b> no jumper. A freezestat that trips is doing its job. Look for the reason: a damper that doesn't shut, no hot water, a pump that stands still. And only then push its button.</p>`}}
+};
+/* an output that somebody has taken over */
+const DDC_hand=S=>{const F=DDC.F,o=[["h","heating valve"],["c","cooling valve"],["d","damper"]].filter(([k])=>S.ov[k]!=null||k==="h"&&F.ovr);return o.length?o.map(([k,n])=>`${n} in HAND at ${ctP((S.bas||{})[k]||0)}`).join(", "):""};
+
+/* ================================================================ part cards ================================================================ */
+const CTPARTS=(()=>{
+ const src=(...a)=>a,none=[];
+ const site={
+  room:{n:"The room",s:"What it is all about.",w:"One large room on the floor this air handler looks after.",y:"People, lights, computers and sun warm it. In winter the walls and the fresh air cool it. The controls have to make up the difference, hour by hour.",f:"",src:none,faults:[]},
+  ret:{n:"Return air duct",s:"Takes the room's air back to the air handler.",w:"The duct from the room back to the unit.",y:"Four fifths of the air goes around again. One fifth leaves the building, and fresh air takes its place.",f:"",src:["emAhu"],faults:[]},
+  ahu:{n:"Air handler",s:"The big box with dampers, filter, coils and fan. 4,000 CFM.",w:"Air goes through it from left to right: dampers, filter, heating coil, cooling coil, fan.",y:"The heating coil comes first, because it has to protect the cooling coil from freezing air.",f:"",src:["emAhu"],faults:[]},
+  rad:{n:"Return air damper",s:"Moves against the outdoor damper.",w:"Blades in the return duct, on the same rod as the outdoor damper.",y:"One opens while the other one closes. So the fan always gets the same amount of air, no matter where it comes from.",f:"",src:["emAhu"],faults:[]},
+  hcoil:{n:"Heating coil",s:"Hot water inside, air outside.",w:"Copper tubes with aluminum fins.",y:"The first bit of water does most of the work. A sixth of the full flow already gives half of the heat, because the water stays hot all the way through.",f:"If cold air blows on it and the water stands still, it freezes and splits. That is why the heating valve opens by itself when its air or its power fails.",src:["belimoCoil","emAhu"],faults:["hwOff"]},
+  ccoil:{n:"Cooling coil",s:"Chilled water inside, air outside.",w:"Copper tubes with aluminum fins, and a pan below that catches the water.",y:"When the coil is colder than the dew point, it also takes water out of the air.",f:"With no chilled water the valve opens all the way, and the air stays as warm as it came.",src:["emAhu"],faults:["chwOff"]},
+  sup:{n:"Supply air",s:"The duct to the room.",w:"What the fan sends to the room.",y:"Its temperature tells you within a minute what the coils are doing. The room needs half an hour to follow.",f:"",src:["emAhu"],faults:[]},
+  hwpipe:{n:"Hot water pipes",s:"From the boiler, through the coil or around it, and back.",w:"The supply is hotter the colder it gets outside: 180\u00b0F at zero, 132 at 60\u00b0F. Above 65 the boiler is off.",y:"The coil has a bypass beside it. What the valve doesn't take through the coil goes around it, so the pump always has the same flow.",f:"If the supply pipe is cold, the trouble is in the boiler room and not up here. Feel the pipes before you take a valve apart.",src:["imdAhu"],faults:["hwOff"]},
+  cwpipe:{n:"Chilled water pipes",s:"From the chiller, through the coil or around it, and back.",w:"45\u00b0F water while it is warmer than 50\u00b0F outside. Below that the chiller is off.",y:"The coil has the same bypass as the heating coil.",f:"If the supply pipe is as warm as the room, call the chiller plant.",src:["imdAhu"],faults:["chwOff"]},
+  clip:{n:"Thermometer",s:"One good thermometer for every place.",w:"Tap a red dot, and it reads there. Tap it again to take it away.",y:"One instrument everywhere: then its own error cancels out when you compare two places.",f:"",src:none,faults:[]},
+  view:{n:"Views",s:"Four views of the same running system.",w:"The buttons above the drawing and the blue buttons in it open them.",y:"The tools stay where you put them.",f:"",src:none,faults:[]}};
+ const pneu=Object.assign({},site,{
+  oad:{n:"Outdoor air intake and damper",s:"Lets the fresh air in.",w:"Blades in the wall. Here they stand still, a fifth of the air comes from outdoors.",y:"People need fresh air. On the digital system the same damper moves and cools for free when it is cool outside.",f:"",src:["emAhu"],faults:[]},
+  filter:{n:"Air filter",s:"Keeps dust off the coils.",w:"Pleated filters in front of the coils.",y:"",f:"Plugged, less air gets through, and the room gets less of everything.",src:["emAhu"],faults:[]},
+  fan:{n:"Supply fan",s:"Moves the air through the unit to the room.",w:"A centrifugal fan. Its motor drives it with a belt.",y:"Without moving air neither coil can do anything for the room.",f:"",src:["emAhu"],faults:[]},
+  tank:{n:"Air tank",s:"Stores the air, so the compressor can rest.",w:"Steel, 60 gallons, made for at least 125 psi.",y:"The hot compressed air cools down in here, and its water falls to the bottom.",f:"With a plugged drain it slowly fills with water. There is less room for air then, so the compressor starts far more often, and water goes out with the air.",src:["ufgsAir","achrPn"],faults:["drain"]},
+  comp:{n:"Air compressor",s:"Pushes room air into the tank.",w:"A piston, an intake filter, and two thin valves in the head.",y:"Going down it sucks air in, going up it pushes it into the tank. A good station runs a third to half of the time and starts no more than 12 times an hour.",f:"If it never stops, air gets lost somewhere or its switch is stuck. If it never starts, the main air dies, and every spring in the building takes its valve home.",src:["achrPn","hwComp","ufgsAir"],faults:["comp"]},
+  cmot:{n:"Motor and belt of the compressor",s:"Turns the compressor.",w:"An electric motor and a belt on a heavy flywheel. The flywheel's spokes also blow air over the cylinder.",y:"The pressure switch feeds it.",f:"Voltage at the motor and no movement: motor, or a seized compressor.",src:["ufgsAir"],faults:["comp"]},
+  psw:{n:"Pressure switch",s:"Starts the compressor at 70 psi and stops it at 90.",w:"The tank's air pushes on a small diaphragm. A lever opens the contacts.",y:"The 20 psi between on and off give the motor time to rest.",f:"Contacts that have welded together can't open. The compressor runs on until the relief valve blows.",src:["hwComp","ufgsAir"],faults:["psw"]},
+  trelief:{n:"Relief valve of the tank",s:"The last thing between the tank and a bang.",w:"A spring holds it shut up to 110 psi. It has no wire and no program.",y:"It opens by itself when everything else has failed.",f:"Rusted shut it helps nobody. Lift its ring now and then: air has to blast out, and it has to shut again.",src:["ufgsAir","achrPn"],faults:["relief"]},
+  adrain:{n:"Automatic drain",s:"Lets the water out of the tank.",w:"A float in a small bowl. When enough water has come together, it lifts, and the tank's air blows the water out.",y:"Compressing air wrings the water out of it. On a humid day that is a good cup every few hours.",f:"Plugged, the tank fills up. Stuck open, it blows air day and night and the compressor never rests. Open the hand drain and look at what comes.",src:["achrPn","ufgsDry"],faults:["drain","drainOpen"]},
+  main:{n:"Main air",s:"Clean, dry air at about 20 psi for the whole building.",w:"Copper or plastic tubes from the station to every thermostat.",y:"How dry it has to be is decided by the coldest spot on the way: water that falls out there stays in the tube.",f:"A small leak only costs compressor time. A big one pulls the pressure down for everybody behind it.",src:["hwMain","hwDry"],faults:["leakMain"]},
+  tgauge:{n:"Tank gauge",s:"Between 70 and 90 psi when all is well.",w:"Tap it to write it down.",y:"Watch it for a few minutes. How fast it falls tells how much air the building takes, how fast it rises tells how good the compressor is.",f:"",src:["hwComp"],faults:[]},
+  dryer:{n:"Air dryer",s:"Takes out the water that the tank didn't catch.",w:"A small refrigerator for air. It cools the air to 38\u00b0F, the water falls out, and the air warms up again on its way out.",y:"Air that was dry at 80 psi is even drier at 20: its dew point is then about 15\u00b0F. So nothing falls out in the tubes, not even in a cold shaft.",f:"Dead, it lets the water through. Water and rust end up in the thermostats, in holes as thin as a hair. If one thermostat after the other quits, don't only replace them: look at the dryer.",src:["ufgsDry","hwDry"],faults:["dryer"]},
+  filt:{n:"Dirt filter and oil filter",s:"Two filters in a row.",w:"The first one stops dirt. The second one, a coalescing filter, makes drops out of the compressor's oil mist.",y:"Only a coalescing filter takes oil mist out. Change it when it takes about 10 psi.",f:"Plugged, it starves the main behind it, while the tank gauge looks perfect.",src:["hwFilt","ufgsDry"],faults:["filt"]},
+  fgauge:{n:"Gauge before the reducing valve",s:"Shows what comes out of the filters.",w:"Tap it to write it down.",y:"Tank gauge minus this one is what the filters take. Clean ones take a psi or less.",f:"",src:["hwFilt"],faults:[]},
+  prv:{n:"Pressure reducing valve",s:"Makes 20 psi out of 80.",w:"A big spring pushes the plug open. The main's own pressure, under a diaphragm, pushes it shut. The screw on top sets the spring.",y:"18 to 22 psi is usual. When the building takes more air, the main drops a little, and the plug opens a little more.",f:"With dirt on its seat it can't shut, and the main climbs. Most controls stand 25 psi at the most. Set too low, no thermostat can push a cooling valve all the way.",src:["hwMain","hwFilt","ufgsDry"],faults:["prv","prvLow"]},
+  mgauge:{n:"Main air gauge",s:"20 psi. Everything behind it is built for that.",w:"Tap it to write it down.",y:"The first number to look at when more than one room complains.",f:"",src:["hwMain"],faults:[]},
+  r2:{n:"Relief valve in the main",s:"Saves the thermostats when the reducing valve fails.",w:"A small brass valve behind the reducing valve. It opens at 25 psi.",y:"You hear it before you see it: it hisses until somebody fixes the reducing valve.",f:"Stuck shut, tank pressure goes into every thermostat of the building and tears its diaphragm.",src:["ufgsDry","hwFilt"],faults:["rel2"]},
+  mtube:{n:"Main tube to the thermostat",s:"20 psi for this one thermostat.",w:"A plastic tube, a quarter of an inch.",y:"Compare your gauge at its end with the gauge at the station. The two should agree within a psi.",f:"Bent flat behind furniture, or with a hole in it, it starves the thermostat.",src:["achrPn"],faults:["kink","leakMain"]},
+  btube:{n:"Branch tube",s:"Carries the thermostat's answer to both valves.",w:"The tube from the thermostat's branch port to both actuators.",y:"Little air means heat, much air means cool: 3 psi or less is full heating, 13 or more is full cooling.",f:"A leak looks like a cold room to the actuators. They get less air than the thermostat sends, and the heating valve opens.",src:["ufcSeq","ctPn"],faults:["brLeak"]},
+  stat:{n:"Room thermostat",s:"Turns room temperature into air pressure.",w:"A strip of two metals bends with the temperature and covers a nozzle more or less. No wire, no battery.",y:"Direct acting: warmer room, more air. At its setpoint it sends 8 psi. With a throttling range of 4\u00b0F each degree is worth 2.5 psi. On a cold day it holds the room a degree under the setpoint. It has to: only a room that is a bit too cold makes it ask for heat.",f:"Put a gauge on the branch and a thermometer beside it. The two have to fit together. If they don't, calibrate it. If that doesn't work, look for dirt inside.",src:["hwTr","tp970","ctPn"],faults:["cal","rac"]},
+  srest:{n:"Restrictor",s:"A hole as thin as a hair.",w:"Main air trickles through it to the nozzle.",y:"More can get out at the nozzle than comes in here. That is the whole trick: a flapper that hardly moves can let the pressure behind the nozzle go from zero to full.",f:"Plugged, no air gets to the nozzle. No pilot air, no branch air, no hiss: the heating valve opens all the way.",src:["hwNoz","tp970","ctPn"],faults:["restr","dryer"]},
+  sfil:{n:"Filter in the thermostat",s:"Catches what the station let through.",w:"A tiny felt plug in front of the restrictor.",y:"",f:"Oily and brown: look at the station, not only at the thermostat.",src:["tp970"],faults:[]},
+  srel:{n:"Relay",s:"Copies the pilot pressure with a lot more air.",w:"Two rubber diaphragms and a small double valve.",y:"The pilot air behind the restrictor is only a breath. The relay feeds main air into the branch until the branch is as high as the pilot, or lets branch air out until it is as low.",f:"Thermostats with one pipe have no relay. They are cheaper, slower, and use more air.",src:["hwNoz","hwFilt"],faults:[]},
+  snoz:{n:"Nozzle and flapper",s:"The gate that the strip moves.",w:"Air blows out of the nozzle against the flapper. The closer the flapper, the less gets out, and the pressure behind it climbs.",y:"From zero to full pressure the flapper moves so little that you hardly see it. The drawing shows it far too wide.",f:"With dirt in the nozzle no air gets out. The thermostat sends full pressure, whatever the room does: the cooling valve stays wide open.",src:["hwNoz","tp970"],faults:["nozz"]},
+  sset:{n:"Setpoint dial and calibration screw",s:"Lift or lower the fixed end of the strip.",w:"The dial is for the people in the room, the screw is for you.",y:"To calibrate: turn the dial to what your thermometer says, then turn the screw until the branch stands at 8 psi.",f:"Ten years of dust and knocks, and a dial at 72 holds 77.",src:["tp970"],faults:["cal"]},
+  sbim:{n:"Bimetal strip",s:"Feels the room.",w:"Two metals joined together. One grows more with heat than the other one, so the strip bends.",y:"Put a finger on it: the branch pressure climbs within seconds. The quickest test there is.",f:"If the pressure falls instead, you have a reverse acting thermostat in your hand.",src:["hwNoz","tp970"],faults:["rac"]},
+  str:{n:"Slider for the throttling range",s:"How much the room must change to move the branch by 10 psi.",w:"It moves the point where the strip pushes.",y:"Narrow, and the room stays close to the setpoint, but the valves may swing open and shut. Wide is calm, and the room ends up further off.",f:"If the valves hunt, make it wider.",src:["hwTr","tp970"],faults:[]},
+  hvalve:{n:"Heating valve",s:"Hot water through the coil, or around it.",w:"A 3-way mixing valve: two ports in, one out. Water from the coil comes in at NO, water from the bypass at NC, and both leave at C.",y:"NO means normally open: without air all of the water goes through the coil. So when the air fails on a cold night, the coil gets heat and doesn't freeze.",f:"If coil and bypass are swapped, it heats when it should stop. And a mixing valve that has to split water instead chatters and slams near its seat.",src:["hw3w","imdAhu","se3way"],faults:["mixRev","hwOff"]},
+  cvalve:{n:"Cooling valve",s:"Chilled water through the coil, or around it.",w:"The same 3-way mixing valve. Here the coil is on NC, normally closed.",y:"Without air no chilled water goes through the coil. It needs 9 psi to start and 13 to open all the way.",f:"After a winter of standing still the stem can stick. The thermostat then sends more and more air, and nothing moves.",src:["hw3w","imdAhu"],faults:["cStuck","chwOff"]},
+  hact:{n:"Heating actuator",s:"Air pushes the stem down, a spring pushes it up.",w:"A rubber diaphragm under a dome, a plate, a stem and a spring.",y:"The spring decides at which pressure it moves: from 3 to 7 psi here. Below 3 the valve is wide open, above 7 shut.",f:"Torn diaphragm: a squeeze bulb can't hold its pressure, and the valve stays open. Wrong spring: it overlaps with the cooling valve, and both coils run at once. Nobody feels it. The bill shows it.",src:["hwAct","achrPn","ctPn","ufcSeq"],faults:["hDia","hSpr"]},
+  cact:{n:"Cooling actuator",s:"The same, with a spring that moves from 9 to 13 psi.",w:"Diaphragm, plate, stem and spring.",y:"The heating valve is shut at 7 psi and this one starts at 9. In between neither coil runs. That gap is the dead band, and it saves money every day.",f:"Squeeze bulb to 15 psi: the stem has to go all the way down and stay there.",src:["hwAct","ufcSeq","emDb"],faults:["cStuck"]},
+  gauge:{n:"Pressure gauge, 0 to 30 psi",s:"One gauge for every yellow dot.",w:"Tap a yellow dot, and it reads there. Tap it again to take it off.",y:"Main air tells whether the thermostat has anything to work with. Branch air is its answer.",f:"",src:["tp970"],faults:[]},
+  bulb:{n:"Squeeze bulb with a gauge",s:"Makes you the thermostat.",w:"A rubber bulb, a small check valve and a gauge.",y:"Take the air line off an actuator and put the bulb on. At 15 psi the stem has to go to its other end and stay there. Raise it psi by psi and you see the spring range.",f:"",src:["achrPn","ctPn"],faults:[]}});
+ const ddc=Object.assign({},site,{
+  oad:{n:"Outdoor air intake and damper",s:"Fresh air, and free cooling.",w:"Blades in the wall with their own actuator.",y:"It never goes below 20%, because people need fresh air. When it is cool outside, the program opens it up to 100% before it asks for chilled water.",f:"Stuck open in deep winter it brings in more cold air than the coil can heat. Then the freezestat trips.",src:["wacEco","dukeSeq","emAhu"],faults:["oaStuck"]},
+  filter:{n:"Air filter",s:"Keeps dust off the coils.",w:"Pleated filters in front of the coils, and a pressure switch across them.",y:"The dirtier they get, the more pressure they take.",f:"Plugged, the fan moves less air, and its motor even takes fewer amps. The room gets less heat and less cooling.",src:["emAhu"],faults:["filter"]},
+  fan:{n:"Supply fan",s:"Moves the air through the unit to the room.",w:"A centrifugal fan. Its motor drives it with a belt.",y:"Without moving air neither coil can do anything for the room.",f:"When the belt breaks, the motor hums on with up to half of its amps gone, and no air moves. The controller only knows it if something proves the fan.",src:["emAhu","veris"],faults:["belt"]},
+  panel:{n:"Control panel",s:"The controller with all its wires.",w:"The controller, two transformers, a fuse, and a pair of terminals for every point.",y:"Every few seconds it reads its inputs, runs through its program and sets its outputs. It does that alone: the building computer only looks on.",f:"Measure at the terminals first. They split every fault in two: outside the panel, or inside.",src:["jciIo","emPlc"],faults:["tune","aoSwap"]},
+  net:{n:"Network cable",s:"Carries values up and setpoints down.",w:"A thin cable from controller to controller, and at the end the building computer.",y:"The program doesn't need it. It goes on with the last setpoint it got.",f:"When it breaks, the screen keeps the last values, and they look just like good ones. The clock beside them tells.",src:["achrDdc"],faults:["comm"]},
+  bas:{n:"Building computer",s:"Shows every point, and lets you change some.",w:"The screen in the office.",y:"It shows what the controller believes. That is not always true: a wrong sensor gives a wrong number, and the screen shows it with great confidence.",f:"An output that somebody put in HAND stays there until somebody puts it back. Sometimes for years.",src:["hpPtp"],faults:["ovr","comm"]},
+  tray:{n:"Wires",s:"Every point has its own pair.",w:"A tray for the low voltage wires, away from the power lines.",y:"A tag at both ends tells which is which.",f:"Two swapped pairs, and one valve gets the signal of the other.",src:["hpPtp"],faults:["aoSwap"]},
+  osens:{n:"Outdoor air sensor",s:"Decides whether outdoor air can cool for free.",w:"A thermistor under a hood, on the shady side.",y:"Below 65\u00b0F the program uses the damper first. Above that it goes back to the 20% it needs for people.",f:"In the sun it reads far too much. The program then thinks it is summer and runs the chiller on a cool day.",src:["wacEco","kelTh"],faults:["ecoOat"]},
+  dact:{n:"Damper actuator",s:"Moves both dampers.",w:"A motor with a spring, on the damper's shaft.",y:"Without power the spring shuts the outdoor damper. So a dead unit can't freeze.",f:"The rod between the two dampers can jump off, and then the actuator turns for nothing.",src:["belAf"],faults:["oaStuck"]},
+  fsw:{n:"Pressure switch of the filter",s:"Tells the program that the filter is dirty.",w:"Two thin tubes, one before and one behind the filter. At 1 in. of water it closes a contact.",y:"",f:"",src:["emAhu"],faults:["filter"]},
+  frz:{n:"Freezestat",s:"Stops the fan before a coil freezes.",w:"A long thin tube runs back and forth behind the heating coil. The coldest foot of it decides.",y:"At 38\u00b0F it opens. That stops the fan by wire, not by program. The program sees it too, shuts the outdoor damper and opens the hot water. You have to push its button to start again.",f:"If it trips, it has a reason: a damper that doesn't shut, cold water, a dead pump. Never bridge it.",src:["kelFz","l482","achrFz"],faults:["fJump"]},
+  starter:{n:"Fan starter",s:"Switches the fan motor.",w:"The controller's little output pulls in a contactor, and that switches the motor. Its knob says HAND or AUTO.",y:"In HAND the fan runs without the program. The freezestat still stops it, because it sits in the same wire behind the knob. Handy for a test. Put it back to AUTO before you leave.",f:"",src:["jciIo","achrFz"],faults:[]},
+  cswitch:{n:"Current switch",s:"Proves that the fan does work.",w:"A ring around one wire of the motor. Enough amps, and it closes a contact.",y:"The program asks for the fan and wants an answer within 30 seconds. No answer: it stops everything and sends an alarm.",f:"It has to be set between the amps of a fan that works and the amps of a motor with a broken belt.",src:["veris"],faults:["fanStat","belt"]},
+  ssens:{n:"Supply air sensor",s:"Watches what goes to the room.",w:"A thermistor in the duct behind the fan.",y:"When free cooling makes the air colder than 50\u00b0F, the program takes the damper back a little.",f:"",src:["emAhu","kelTh"],faults:[]},
+  rsens:{n:"Room sensor",s:"A resistor that changes with temperature.",w:"A thermistor, 10,000 \u03a9 at 77\u00b0F. Colder means more ohms: 11,880 at 70\u00b0F, 7,331 at 90.",y:"The controller feeds it through a resistor of its own and measures the voltage that is left.",f:"Wire broken: endless ohms, and the controller believes in 40 below zero. Wires touching: no ohms, and it believes in 212\u00b0F. Both are easy to see. A sensor that is off by 5 degrees is not, until you hold a thermometer beside it.",src:["kelTh","emTh","achrDdc","jciIo"],faults:["rsOpen","rsShort","rsDrift"]},
+  xfmr:{n:"Transformers",s:"24 V for everything in here.",w:"120 V on one side, 24 V on the other. One for the controller, one for the actuators.",y:"Two of them, so that a short at a valve doesn't kill the controller.",f:"20 to 30 V AC is fine for most controllers.",src:["jciIo"],faults:[]},
+  fuse:{n:"Fuse of the actuators",s:"Blows when a wire at an actuator touches ground.",w:"A small glass fuse behind the second transformer.",y:"",f:"Blown, the springs take over: hot water valve wide open, everything else shut. The controller still runs, and its screen looks normal. Find the short before you put a new fuse in.",src:["belAf","achrDdc"],faults:["pwr24"]},
+  vmeter:{n:"Multimeter",s:"Volts and ohms.",w:"Tap a pair of terminals or a pink dot: the leads go there. Then pick DC, AC or ohms.",y:"Signals are DC, power is AC. For ohms lift the wires first, or you measure the controller together with the sensor.",f:"",src:["achrDdc"],faults:[]},
+  clampm:{n:"Amp clamp",s:"Reads the motor's current without opening a wire.",w:"Tap the orange dot at the fan. Close it around one wire.",y:"A fan motor with its load draws 2.9 A here, with a broken belt about half.",f:"",src:["veris"],faults:[]},
+  chart:{n:"Chart of the sensors",s:"Ohms and degrees of a 10K thermistor.",w:"Taped inside the door, as in many panels.",y:"Measure the ohms, find them in the list, compare with your thermometer.",f:"",src:["kelTh"],faults:[]},
+  bin:{n:"Inputs on the screen",s:"What the controller sees.",w:"AI are temperatures and positions, DI are contacts that are open or closed.",y:"Tap a line to write its value down.",f:"The last value of a dead network looks like a good one.",src:["emPlc","hpPtp"],faults:["comm"]},
+  bout:{n:"Outputs on the screen",s:"What the controller asks for.",w:"In AUTO the program decides, in HAND a person does.",y:"It is a command, not a proof. The position line under the heating valve tells what the actuator made of it.",f:"HAND, and nobody remembers why.",src:["emPlc","hpPtp"],faults:["ovr"]},
+  hvalve:{n:"Heating valve",s:"Hot water through the coil, or around it.",w:"A 3-way mixing valve: two ports in, one out. Water from the coil comes in at NO, water from the bypass at NC, and both leave at C.",y:"The same body as on the pneumatic side. Only the muscle on top is different.",f:"",src:["hw3w","imdAhu"],faults:["hwOff"]},
+  cvalve:{n:"Cooling valve",s:"Chilled water through the coil, or around it.",w:"The same 3-way mixing valve. Here the coil is on NC, normally closed.",y:"The program opens it only after the outdoor damper stands wide open, or when it is too warm outside for that.",f:"",src:["hw3w","dukeSeq"],faults:["chwOff"]},
+  hact:{n:"Electric actuator of the heating valve",s:"A small motor, gears and a strong spring.",w:"24 V make it move. 2 V at its signal wire mean shut, 10 V mean open. It takes 95 seconds from one end to the other and winds up its spring on the way.",y:"Without 24 V the spring opens the valve in less than 20 seconds. That is the electric way of saying normally open.",f:"Command and position have to agree. If they don't: no 24 V, jammed gears, or its little switch stands on 0-10 V.",src:["belAf","belCrk"],faults:["sig","hStuck"]},
+  cact:{n:"Electric actuator of the cooling valve",s:"The same, with the spring the other way.",w:"Without 24 V its spring shuts the valve.",y:"",f:"",src:["belAf"],faults:[]},
+  hclamp:{n:"Clamp",s:"Holds the actuator on the stem.",w:"Two bolts around a smooth rod.",y:"",f:"Loose, the actuator goes up and down and the stem stays. The actuator reports 100%, and it means itself. Only the scale on the stem tells the truth.",src:["belAf"],faults:["hClamp"]},
+  hscale:{n:"Scale on the stem",s:"Where the valve really stands.",w:"A pointer on the stem. Tap it to write it down.",y:"Everything before it is a wish or a report. This is the valve.",f:"",src:["hpPtp"],faults:[]},
+  awires:{n:"Four wires",s:"Two for power, two for signals.",w:"1 common, 2 hot (24 V AC), 3 command (2 to 10 V DC), 5 position (2 to 10 V DC).",y:"All three are measured against wire 1.",f:"",src:["belAf"],faults:["aoSwap"]}});
+ return {pneu,ddc}})();
+PNEU.allParts=CTPARTS.pneu;DDC.allParts=CTPARTS.ddc;
+for(const X of [PNEU,DDC]){Object.assign(X.V={},X.vsw);X.sliders.forEach(s=>X.V[s.k]=s.v);X.F={};X.S=X.init()}
+
+/* ================================================================ the test sheets ================================================================ */
+const CTSHEET=(()=>{const {tab,row,c,val,none}=HXS,od=(...a)=>a.some(x=>x.old),txt=t=>`<td>${t}</td>`,num=(x,f)=>x?val(f(x.v),x.old):none,
+  mix=(a,b,m)=>a&&b&&m&&Math.abs(b.v-a.v)>4?{v:HXM.cl((m.v-a.v)/(b.v-a.v),0,1),old:od(a,b,m)}:null;
+ const water=(g,R)=>{const T=k=>g("th:"+k),fh=mix(T("h0"),T("h1"),T("h2")),fc=mix(T("c0"),T("c1"),T("c2")),f=x=>`${x.toFixed(0)}\u00b0F`;return tab("Water",["Hot","Healthy","Chilled","Healthy"],[
+   row("Supply","",[num(T("h0"),f),txt(f(R.thw)),num(T("c0"),f),txt(f(R.tcw))]),row("Leaves the coil","",[num(T("h1"),f),txt(R.fh>.015?f(R.h1):"no flow"),num(T("c1"),f),txt(R.fc>.015?f(R.c1):"no flow")]),row("Back to the plant","behind the valve",[num(T("h2"),f),txt(f(R.h2)),num(T("c2"),f),txt(f(R.c2))]),
+   row("Through the coil","from the three temperatures",[fh?val(ctP(fh.v),fh.old):none,txt(ctP(R.fh)),fc?val(ctP(fc.v),fc.old):none,txt(ctP(R.fc))],"sum")],"The return is a mix of coil water and bypass water. Its temperature tells how much of each.")};
+ const air=(g,R,V)=>{const T=k=>g("th:"+k),f=x=>`${x.toFixed(1)}\u00b0F`,o=T("oa")&&T("rm")&&Math.abs(T("oa").v-T("rm").v)>8?mix(T("rm"),T("oa"),T("mx")):null;return tab("Air",["Now","Healthy"],[row("Outdoors","",[num(T("oa"),f),txt(f(V.oat))]),row("Mixed","behind the filter",[num(T("mx"),f),txt(f(R.Tm))]),row("Behind the heating coil","",[num(T("hc"),f),txt(f(R.T1))]),row("Supply","",[num(T("sa"),f),txt(f(R.T2))]),row("Room","",[num(T("rm"),f),txt(f(R.Tr))]),row("Outdoor air in the mix","from three of these",[o?val(ctP(o.v),o.old):none,txt(ctP(R.oa))],"sum")])};
+ return {
+  pneu(sim,g){const V=sim.V,R=ctRef("pneu",V),G=k=>g("dl:"+k),P=k=>g("pt:"+k),p0=x=>`${x.toFixed(0)} psi`,p1=x=>`${x.toFixed(1)} psi`,tk=G("tk"),pf=G("pf"),pr=G("pr"),m=P("m"),b=P("b"),rm=g("th:rm"),d=tk&&pf?{v:Math.max(0,tk.v-pf.v)}:null,want=rm?HXM.cl(CT.want(V,{},rm.v),0,20):null;
+   const stem=(k,x)=>{if(!x)return none;const [a,z]=CT.SPR[k];return txt(`${Math.round(HXM.cl((x.v-a)/(z-a),0,1)*100)}%`)},bad=(x,y)=>x&&y!=null&&!x.old&&Math.abs(x.v-y)>1.5?"hi":"";
+   return tab("Air station",["Now","Healthy"],[row("Tank gauge","",[num(tk,p0),txt("70 to 90 psi")]),row("Before the reducing valve","",[num(pf,p0),txt("almost the same")]),row("The filters take","the difference",[d?val(p0(d.v),0,d.v>10?"hi":""):none,txt("up to 10 psi")]),row("Main air at the station","",[num(pr,p1),txt("18 to 22 psi")]),row("Main air at the thermostat","your gauge",[m?val(p1(m.v),m.old,pr&&!m.old&&pr.v-m.v>1.5?"hi":""):none,txt("the same, within a psi")])],
+     d&&d.v>10?"<b class=\"hxW\">The filters take far too much.</b> The tank is full, and what is behind them starves.":pr&&m&&!m.old&&pr.v-m.v>1.5?"<b class=\"hxW\">Air gets lost between the station and the thermostat.</b>":"")
+    +tab("Thermostat",["Now","Right would be"],[row("Room","thermometer beside it",[num(rm,x=>`${x.toFixed(1)}\u00b0F`),txt(`set to ${V.sp}\u00b0F`)]),row("Branch air","your gauge",[b?val(p1(b.v),b.old,bad(b,want)):none,want==null?none:txt(p1(want))],"sum")],`8 psi at the setpoint, and ${ct1(10/V.tr)} psi more for each degree above it.${want!=null&&b&&!b.old&&Math.abs(b.v-want)>1.5?" <b class=\"hxW\">These two don't fit together.</b>":""}`)
+    +tab("Actuators",["Heating","Cooling"],[row("Spring range","as designed",[txt("3 to 7 psi"),txt("9 to 13 psi")]),row("Air at the actuator","your gauge or the bulb",[num(P("h"),p1),num(P("c"),p1)]),row("So the stem should be","this far down",[stem("h",P("h")),stem("c",P("c"))]),row("The stem is","tap its scale",[num(G("sh"),x=>`${x.toFixed(0)}%`),num(G("sc"),x=>`${x.toFixed(0)}%`)],"sum")],"Heating is open while its stem is up, cooling while its stem is down.")
+    +water(g,R)+air(g,R,V)},
+  ddc(sim,g){const V=sim.V,R=ctRef("ddc",V),B=k=>g("dl:b"+k),T=k=>g("th:"+k),Q=(k,f)=>g(`vq:${k}:${f}`),t1=x=>`${ct1(x)}\u00b0F`,pc=x=>`${Math.round(x*100)}%`,v1=x=>`${x.toFixed(2)} V`,off=(a,b)=>a&&b&&!b.old&&!a.old?Math.abs(a.v-b.v):0,sh=g("dl:sh"),am=g("am:fan");
+   const pt=(k,n,a,b,f,lim)=>row(`${n} <small>${k}</small>`,"",[num(a,f),b?val(f(b.v),b.old,off(a,b)>lim?"hi":""):none]);
+   const ohm=k=>{const r=Q(k,"r"),w=Q(k,"ohm"),d=Q(k,"dc");return r?val(CTA.fmtV(r.v,"ohm"),r.old):w?val(`${CTA.fmtV(w.v,"ohm")}, wires on`,1):d?val(v1(d.v),d.old):none},deg=k=>{const r=Q(k,"r"),d=Q(k,"dc"),q=r?r.v:d?d.v>11.95?Infinity:CT.RP*d.v/(CT.VR-d.v):null;return q==null?none:val(q===Infinity?"open":q<50?"short":t1(CT.deg(q)),(r||d).old,q===Infinity||q<50?"hi":"")};
+   const on=x=>x?"ON":"OFF",ao=(n,k,b)=>{const a=Q("AO"+n,"dc"),o=B(k);return row(`${b} <small>AO${n}</small>`,"",[num(o,pc),a?val(`${v1(a.v)} = ${pc(HXM.cl((a.v-2)/8,0,1))}`,a.old,off(o,{v:(a.v-2)/8,old:a.old})>.05?"hi":""):none])};
+   const y=Q("Y","dc"),u=Q("U","dc"),pw=Q("PWR","ac"),va=Q("V24","ac")||Q("ACT","ac"),sg=x=>`${x.toFixed(2)} V = ${pc(HXM.cl((x-2)/8,0,1))}`;
+   return tab("Inputs",["Screen","Your own reading"],[pt("AI1","Room",B("AI1"),T("rm"),t1,1.5),pt("AI2","Supply air",B("AI2"),T("sa"),t1,1.5),pt("AI3","Outdoors",B("AI3"),T("oa"),t1,2),pt("AI4","Heating valve",B("AI4"),sh?{v:sh.v/100,old:sh.old}:null,pc,.08),row("Fan <small>DI1</small>","amps on the motor wire",[num(B("DI1"),on),num(am,x=>`${x.toFixed(1)} A`)]),row("Freezestat <small>DI2</small>","air behind the heating coil",[num(B("DI2"),x=>x?"NORMAL":"TRIPPED"),num(T("hc"),t1)]),row("Filter <small>DI3</small>","",[num(B("DI3"),x=>x?"DIRTY":"NORMAL"),none])],"Two numbers that belong together should agree within a degree or a few percent.")
+    +tab("Sensors at their terminals",["Meter","Means"],[["AI1","Room"],["AI2","Supply air"],["AI3","Outdoors"]].map(([k,n])=>row(`${n} <small>${k}</small>`,"",[ohm(k),deg(k)])),"Ohms with the wires lifted, or volts with them on. The controller feeds 12 V through 15 k\u03a9.")
+    +tab("Outputs",["Screen","At the terminals"],[ao(1,"h","Heating valve"),ao(2,"c","Cooling valve"),ao(3,"d","Outdoor damper")])
+    +tab("Heating actuator",["Now"],[row("Command","wires 3 and 1",[num(y,sg)]),row("Position it reports","wires 5 and 1",[u?val(sg(u.v),u.old,off(y,u)>.5?"hi":""):none]),row("Stem","tap its scale",[sh?val(`${sh.v.toFixed(0)}%`,sh.old,u&&!u.old&&!sh.old&&Math.abs(sh.v-HXM.cl((u.v-2)/8,0,1)*100)>8?"hi":""):none]),row("Its switch","tap it",[num(g("dl:sw"),x=>x?"2-10 V":"0-10 V")]),row("24 V for it","AC volts",[va?val(`${va.v.toFixed(1)} V`,va.old,va.v<20?"hi":""):none]),row("24 V for the controller","AC volts",[num(pw,x=>`${x.toFixed(1)} V`)])],"Command, position and stem belong together. Give the actuator 95 seconds after a change.")
+    +water(g,R)+air(g,R,V)}}})();
+
+/* ================================================================ service calls ================================================================ */
+HXC.pneu={
+ comp:["Everybody in the building has called this morning. It is roasting on all three floors, and it is freezing outside.",{v:{oat:15,load:40},fx:{s:{pre:5400}}},"One room is a thermostat. A whole building is something that all of them share. The main gauge is at zero, and so is the tank: the compressor stands still with voltage at its motor. Without air every spring takes its valve home. Heating valves go wide open, and that is why it is hot and not cold. Replace the motor, and find out why it burned: an oil level, a belt, too many starts."],
+ psw:["Something in the basement blows off like a kettle, every couple of minutes. It scares the cleaners.",{v:{oat:50,load:40},fx:{s:{pre:2700}}},"The tank gauge swings between 100 and 110 psi. The compressor should have stopped at 90. Its switch snaps over, and the motor runs on: the contacts are welded. The relief valve is the only thing that keeps the tank whole. Switch the compressor off, replace the pressure switch, and thank whoever tested that relief valve."],
+ leakMain:["Nobody is too warm or too cold. But our electrician says the air compressor hardly ever stops, and last year it did.",{v:{oat:80,load:40},fx:{s:{pre:9000}}},"The compressor runs almost nine minutes out of ten. A third to half is fine. The station makes 19 psi, and only 15 get to this thermostat. So air gets lost in between. Soapy water finds the fitting on the second floor. A leak costs money first, and one hot day the far thermostats can't open their cooling valves any more."],
+ drain:["The compressor starts and stops all day long now, like a nervous dog. It used to start a few times an hour.",{v:{oat:75,load:40},fx:{s:{wat:.7,pre:3600}}},"It runs 45 seconds and rests a minute and a half. A good one runs two and a half minutes and rests five. The tank's gauge is fine. Open the hand drain: brown water, and it doesn't stop. The tank was full of it, so there was hardly any room for air. Clean or replace the drain, and look at the dryer and the filters too: they got more water than they can take."],
+ drainOpen:["The compressor in the basement runs day and night since the weekend. And it blows down there like a storm.",{v:{oat:75,load:40},fx:{s:{pre:5400}}},"The tank only gets to 33 psi with the compressor running flat out. The noise comes from the end of the drain pipe: air, no water, without a pause. The float inside hangs, and the needle stands open. Shut the valve in front of it, and the tank fills in a few minutes. Replace the drain."],
+ dryer:["Three thermostats have died on us this month. You put in new ones, and the first new one is acting up already.",{v:{oat:85,load:50},fx:{s:{clog:.62,wet:.7,pre:3600}}},"This thermostat can't get past 13 psi, and it takes its time. There is water and rust in its restrictor. You could replace it, for the fourth time. The dryer says why: its dew point is as high as the room it stands in. Its little compressor is dead, so all the water goes out into the tubes. Fix the dryer, blow the lines out, and then do the thermostats."],
+ filt:["Since the heat wave started, the whole building is too warm. In winter we had no trouble at all.",{v:{oat:90,load:50},fx:{s:{pre:7200}}},"The tank has 72 psi, and in front of the reducing valve there are only 11. The oil filter takes the rest. In winter nobody notices: a heating valve needs no more than 7 psi. A cooling valve needs 13 to open, and nobody in the building has that much. Put a new cartridge in. Change it at 10 psi from now on."],
+ prv:["There is a loud hiss in the mechanical room since yesterday. Upstairs everything is fine.",{v:{oat:45,load:40},fx:{s:{pre:3600}}},"The main gauge stands at 25 psi, and the relief valve beside it blows. It does its job: 25 psi is the most that a thermostat can take. The reducing valve lets air through even when it should be shut, because dirt sits on its seat. Clean it or replace it. And be glad about that small brass valve."],
+ prvLow:["Somebody serviced the air station last week. Since then it gets too warm on every floor, but only on hot afternoons.",{v:{oat:95,load:90},fx:{s:{pre:9000}}},"Every floor, so look at what they share. The tank is full, the filters take next to nothing, and the main gauge shows 12 psi. A cooling valve needs 13 to open all the way. On a mild day it doesn't need to, and nobody complains. Somebody turned the screw of the reducing valve too far out. Set it to 20 and lock the nut."],
+ kink:["The painters were here over the weekend. Since Monday our room is an oven, and next door it is fine.",{v:{oat:40,load:40},fx:{s:{pre:7200}}},"The gauge at the station shows 20 psi. At this thermostat's main port there are 3. It can't send more than it gets, and 3 psi mean full heating. The thermostat is innocent. Follow its tube: behind a cabinet that somebody pushed back to the wall it is bent flat."],
+ restr:["It went up to 90 in here overnight. We turned the thermostat all the way down, and nothing changes.",{v:{oat:35,load:30},fx:{s:{pre:7200}}},"Main air 20 psi, branch air zero, and not a sound from the thermostat. A good one hisses a little. So no air gets to the nozzle at all: the restrictor is plugged. Zero branch air opens the heating valve all the way. Fit a new restrictor and filter, and hold the old one against the light. If it is oily, look at the station."],
+ nozz:["We sit here in coats. Cold air comes out of the vents, and turning the thermostat up does nothing.",{v:{oat:25,load:30},fx:{s:{pre:7200}}},"The branch has the full 20 psi, although the room is cold. No hiss at the thermostat: the nozzle can't let any air out, because it is plugged. For the valves 20 psi mean full cooling. Clean the nozzle. The strip and the rest of it are fine."],
+ cal:["If we want 72, we have to set it to 67. It has been like that for a year.",{v:{oat:30,load:30},fx:{s:{pre:7200}}},"The thermometer says almost 76, the dial says 72. At that temperature the branch should be close to 18 psi. It is at 5, as if the room were at 71. The thermostat does everything right, only 5 degrees too late. Set the dial to what your thermometer says, and turn the screw until the branch stands at 8 psi. Nothing has to be replaced."],
+ rac:["We got a new thermostat on Friday. Now it is cold in here, and the higher we set it, the colder it gets.",{v:{oat:25,load:30},fx:{s:{pre:7200}}},"Warm the strip with a finger, and the branch pressure falls. It should rise. This is a reverse acting thermostat, made for a system that works the other way round. Here the cold room gets full branch air, the heating valve shuts, and the cooling valve opens. The part number has one wrong letter: TP970B instead of A."],
+ brLeak:["It is almost 90 in here, and the thermostat is set to 72. The rooms on both sides are fine.",{v:{oat:85,load:40},fx:{s:{pre:7200}}},"The thermostat asks for cooling with all it has: 19 psi. At the actuators only 6 arrive, at both of them. So it isn't a diaphragm, it is the tube on the way there. Soapy water shows the joint above the air handler. With 6 psi the cooling valve stays shut, and the heating valve even opens a little."],
+ hDia:["It is stuffy in here every spring and every fall. And the pipes at our unit are hot and cold at the same time.",{v:{oat:55,load:40},fx:{s:{pre:7200}}},"The thermostat sends 14 psi. The cooling actuator gets 11, the heating actuator 3. Put the squeeze bulb on it: the needle falls back as fast as you squeeze. The diaphragm is torn. Its spring holds the hot water open, and the chilled water works against it."],
+ hSpr:["The room is fine, really. But this unit's share of the gas bill and of the power bill has doubled since the valve was repaired.",{v:{oat:55,load:40},fx:{s:{pre:7200}}},"Both coils run at the same time, and the thermostat stands in the middle and holds 73. Raise the bulb on the heating actuator psi by psi: the stem starts to move at 8 and ends at 13. It should be 3 and 7. Somebody put the wrong spring in. Now both valves work in the same range, and one fights the other. Nobody feels it. Only the bill shows it."],
+ cStuck:["In the morning it is fine in here. By two in the afternoon it is over 80, every sunny day.",{v:{oat:85,load:50},fx:{s:{pre:7200}}},"The thermostat sends 20 psi, and they arrive at the actuator. Squeeze bulb to 15: the pressure holds, and the stem stays where it is, a third of the way down. The packing has grown onto the stem over the winter. A third is enough in the morning. Work it loose, or rebuild the valve."],
+ mixRev:["Our pipes were redone over the summer. Today is the first really cold day, and there is no heat.",{v:{oat:25,load:30},fx:{s:{Tr:64,pre:7200}},cmp:{s:{Tr:64}}},"The thermostat sends nothing, and without air the heating valve sends all its water through NO. That is right for this valve. But look at the letters: the bypass hangs on NO, and the coil on NC. So the colder it gets, the less water goes through the coil. It is a pipe fitter's job, not a control job. Swap the two pipes."],
+ hwOff:["It gets colder and colder in here. The vents blow, but it isn't warm air.",{v:{oat:25,load:30},fx:{s:{pre:7200}}},"The thermostat sends zero, the heating valve stands wide open, and all of that is right. Then feel the pipe: the hot water supply is as cold as the room. Down in the boiler room both boilers are off. Two minutes with a thermometer save two hours of taking a thermostat apart."],
+ chwOff:["It is warm and sticky in here since noon. A lot of air comes out of the vents, but it isn't cool.",{v:{oat:88,load:40},fx:{s:{pre:7200}}},"The thermostat sends 20 psi, and the cooling valve stands wide open. Both do what they should. The chilled water supply is at 70\u00b0F instead of 45. Call the chiller plant. The controls up here can only open a valve, they can't make the water cold."]};
+HXC.ddc={
+ rsOpen:["It is over 90 in here! We opened all the windows, and it is freezing outside.",{v:{oat:25,load:30},fx:{s:{pre:7200}}},"The screen says 40 below zero. Nobody believes that, except the program: it heats with all it has. 12 V at AI1 mean that nothing hangs on this input. With the wires lifted the meter shows OL. One wire has broken off at the sensor. An impossible number on a screen is almost always a wire."],
+ rsShort:["It is 90 degrees outside, and we sit here in winter coats.",{v:{oat:88,load:40},fx:{s:{pre:7200}}},"The screen shows 212\u00b0F, so the program cools as hard as it can. At AI1 there are 0 V, and with the wires lifted the meter shows less than an ohm. The two wires touch somewhere. A drywall screw went through the cable. Open means endless cold, short means endless heat: remember it that way round."],
+ rsDrift:["The people downstairs keep telling us it is 72 in here. It is not. We are cold.",{v:{oat:30,load:20},fx:{s:{pre:7200}}},"They are both right. The screen shows 72, and your thermometer beside the sensor shows 67. The sensor's ohms fit to 72 as well, so the sensor itself is fine. It feels something else than the room: warm air from the pipe shaft blows out of the hole behind it. Stuff the hole. A new sensor would read just as wrong."],
+ ecoOat:["It is 60 outside, and the chiller runs for this unit alone. All the others open their dampers on a day like this.",{v:{oat:60,load:90},fx:{s:{pre:7200}}},"The screen says it is 77\u00b0F outside. Your thermometer says 60. The program shuts the door on free cooling, because it believes in summer. The sensor hangs on the south wall in the sun. Move it to the shade. Its reading isn't wrong for the place where it hangs."],
+ sig:["The room is fine. But the hot water pipe to this unit is warm all summer, ever since the new part went in.",{v:{oat:62,load:70},fx:{s:{pre:7200}}},"The screen says 0% heating, and AO1 sends 2 V. That is right: 2 V mean shut. But this actuator reports 3.6 V, and its stem stands a fifth open. The little switch on it says 0-10 V. For such an actuator 2 V mean 20%. Flip the switch. Until then outdoor air and chilled water carry the heat out again."],
+ hStuck:["It is down to 55 in here. Yesterday everything was all right.",{v:{oat:25,load:20},fx:{s:{pre:9000}}},"The program asks for 100%, and 10 V arrive at the actuator. It reports 6%, and the stem says the same. So the actuator doesn't follow. Cut its 24 V: the spring should open the valve in 20 seconds, and nothing moves. The crank doesn't turn either. The gears are jammed, and a new actuator is due. Check the stem by hand before you mount it."],
+ hClamp:["It is 55 degrees in here. The screen says the heating valve is wide open.",{v:{oat:25,load:20},fx:{s:{pre:9000}}},"Command 100%, position 100%, and the hot water pipe is hot. Everything agrees, except the stem: it stands almost shut. The actuator moves up and down, and its clamp slides along the rod. The position signal only knows where the motor is. Set the stem and the actuator to the same end, and tighten the clamp."],
+ pwr24:["It must be 100 degrees in here, and it is still getting warmer. Downstairs they say the heat is off.",{v:{oat:25,load:30},fx:{s:{pre:7200}}},"The screen asks for 0% heating. AO1 sends 2 V, as it should. But the actuator has no 24 V, and without power its spring opens the valve: better too hot than a frozen coil. The fuse in the panel is black. Look for the wire that touches ground before you put a new one in."],
+ aoSwap:["Since Monday the heat doesn't work. They rewired the panel. When it gets cold in here, it gets even colder.",{v:{oat:25,load:30},fx:{s:{pre:7200}}},"The screen asks for 100% heating, and 10 V leave AO1. At the heating actuator only 2 V arrive. The 10 V are at the cooling valve: the two wires are swapped. Read the tags on both ends before you measure anything else in a panel that somebody has just rewired."],
+ belt:["No air comes out of the vents since this morning. We pressed the reset button, and half a minute later it is off again.",{v:{oat:35,load:30},fx:{s:{pre:1800}}},"The program starts the fan and gets no proof, so it stops everything after 30 seconds. Is the proof wrong, or the fan? Put the starter in HAND: the motor draws 1.5 A, half of what it should. A motor that turns nothing. The belt lies on the floor of the casing."],
+ fanStat:["The fan starts, runs for half a minute and stops. We have reset it five times.",{v:{oat:35,load:30},fx:{s:{pre:1800}}},"Put the starter in HAND, so it keeps running. The motor draws its full 2.9 A, and air comes out of the vents. The fan is fine. But DI1 stays open: the current switch doesn't close, although enough amps go through it. The program can't know that. Replace the switch. Don't bridge it, or nobody will notice the next broken belt."],
+ filter:["There is less and less air from the vents, week after week. It is too warm in the afternoon.",{v:{oat:88,load:60},fx:{s:{pre:7200}}},"The fan runs, and its motor takes fewer amps than usual: it moves less air. The switch across the filter has closed, and the screen has been showing it for weeks. Nobody looked. Change the filters, and ask who gets that alarm."],
+ oaStuck:["Whenever it gets really cold outside, it gets cold in here too. On mild days all is fine.",{v:{oat:5,load:20},fx:{s:{pre:9000}}},"The heating valve is wide open, the water is hot, and the air behind the coil still isn't warm enough. The mixed air is as cold as outside: all of it comes from outdoors, not a fifth. The program asks for 20%. The damper stands wide open, because its rod has jumped off. Fix it today: the next colder night the freezestat trips."],
+ ovr:["The room is fine. But this one unit takes hot water and chilled water at the same time, all through spring.",{v:{oat:60,load:60},fx:{s:{pre:7200}}},"Tap the lines on the screen: the heating valve is in HAND at 65%. Somebody set it one cold morning and forgot. The program doesn't touch it. It sees a room that gets too warm, opens the damper and then the chilled water. The room is perfect, and every hour costs double. Back to AUTO, and make a list of everything else in HAND."],
+ comm:["I set the room to 68 on the computer an hour ago. Nothing happened. The numbers haven't moved all day.",{v:{oat:30,load:30,sp:68},fx:{s:{old:72,pre:4200}}},"Lift the wires of any sensor: the screen should jump to 40 below. It doesn't. It shows old numbers. The controller itself works: it holds 72, the last setpoint it got. The cable between them is broken. On a screen old values look exactly like good ones, so look at the time beside them."],
+ tune:["One moment hot air comes out of the vents, the next moment it's cold. All day long, up and down.",{v:{oat:35,load:40},fx:{s:{pre:7200}}},"Every sensor is right and every valve moves as it should. The trend shows it: a saw with a tooth every quarter of an hour, and the output goes from one end to the other each time. The proportional band is less than a degree. The program shoots far over its goal, because the room answers so slowly. Make the band wider and the integral time longer."],
+ hwOff:["The vents blow cool air, and it is only 60 in here. The screen says the heating valve is at 100%.",{v:{oat:25,load:20},fx:{s:{pre:7200}}},"100% on the screen, 10 V at the actuator, and the stem is all the way up. The whole control chain does its job. Then the thermometer on the supply pipe: the hot water isn't hot. Both boilers are off. Work along the chain, and the first thing that doesn't fit is the fault."],
+ chwOff:["It is warm and damp in here. The cooling is at 100%, I can see it on the screen.",{v:{oat:88,load:40},fx:{s:{pre:7200}}},"The program asks for 100%, and the valve is open. But the pipe that should be at 45\u00b0F is at 70. The chiller has tripped. The screen shows what the controller asks for. It doesn't show what it gets."]};
+PHOTOS.pneu={tank:[gimg("control air compressor receiver tank duplex pneumatic")],comp:[gimg("pneumatic control air compressor building mechanical room")],psw:[gimg("air compressor pressure switch 70 90 psi contacts")],trelief:[gimg("air receiver ASME safety relief valve ring")],adrain:[gimg("air tank automatic float drain")],dryer:[gimg("refrigerated air dryer control air")],filt:[gimg("coalescing filter control air oil removal")],prv:[gimg("pneumatic control pressure reducing valve station gauges")],stat:[gimg("Honeywell TP970 pneumatic thermostat inside")],srest:[gimg("pneumatic thermostat restrictor tee orifice")],hvalve:[gimg("3-way mixing valve pneumatic actuator hot water coil")],hact:[gimg("pneumatic valve actuator diaphragm spring cutaway")],cact:[gimg("pneumatic valve actuator diaphragm spring cutaway")],bulb:[gimg("pneumatic control squeeze bulb gauge calibration")],mtube:[gimg("pneumatic control tubing barb fittings")],btube:[gimg("pneumatic control tubing barb fittings")],gauge:[gimg("0-30 psi gauge pneumatic thermostat test")]};
+PHOTOS.ddc={panel:[gimg("DDC control panel HVAC controller terminals transformer")],bas:[gimg("building automation air handler graphic screen")],rsens:[gimg("room temperature sensor DDC wall 10K thermistor")],osens:[gimg("outdoor air temperature sensor HVAC north wall")],frz:[gimg("freezestat low limit capillary air handler coil")],cswitch:[gimg("current switch fan proof motor lead")],starter:[gimg("HAND OFF AUTO motor starter fan")],hact:[gimg("Belimo spring return actuator valve linkage")],cact:[gimg("Belimo spring return actuator valve linkage")],dact:[gimg("outside air damper actuator spring return")],oad:[gimg("outside air damper linkage air handler")],xfmr:[gimg("120 to 24 VAC control transformer panel")],fan:[gimg("air handler centrifugal fan belt drive")],filter:[gimg("dirty pleated filter air handler")],vmeter:[gimg("measuring thermistor with multimeter terminal strip")]};
