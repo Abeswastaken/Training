@@ -4,8 +4,8 @@
 document.body.insertAdjacentHTML("afterbegin",`<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false">${CHA.defs()}</svg>`);CHA.defs=()=>"";
 /* the graph on a one-column screen has a place of its own */
 Object.defineProperties(CHILL,{gB:{get(){return this.nar?CR.GB:null}},gd:{get(){return this.nar?HR.gdraw:null}}});
-HR.add(CHILL,(p,L,v)=>CHA[CHV[v][1]](p,L),null,null,{H:424,GH:176,views:1});
-const CR={GB:{x:44,y:34,w:392,h:132,nar:1},
+HR.add(CHILL,(p,L,v)=>CHA[CHV[v][1]](p,L),null,null,{H:424,GH:176,views:CHA});
+const CR={...PL,GB:{x:44,y:34,w:392,h:132,nar:1},
  SPD:[["Pause",0],["Real time",1],["10x",10],["60x",60]],
  W:[["p","Whole plant",null,"p"],["c","Chiller",null,"c"],["t","Tower",null,"t"]],
  /* on one-column screens a drawing may be about as high as it is wide. More would only make it smaller. So the graph comes with a small piece of the picture */
@@ -26,15 +26,6 @@ const CR={GB:{x:44,y:34,w:392,h:132,nar:1},
  task:o=>HR.task(CR.cfg(o)),
  /* a service call on the plant. wait:true adds the button that lets 40 minutes pass, for the air test */
  call:o=>HR.call({rig:"chill",graphN:false,speeds:CR.SPD,...CR.cams(o.look||"pl pr cl cr tl tr"),run:60,...o,plant:1,ctl:m=>[CR.plant(m,o.plant),...(o.wait?[CR.wait()]:[]),...(o.ctl?o.ctl(m):[])],act:(k,m)=>CR.pass(k,m)||o.act&&o.act(k,m)}),
- /* a point on a line of points [[x,y,...], ...], f from 0 to 1, by length in x and y. All columns are carried along */
- on(P,f){const d=P.slice(1).map((q,i)=>Math.hypot(q[0]-P[i][0],q[1]-P[i][1])||1e-6),n=d.reduce((a,b)=>a+b,0);let s=HA.cl(f,0,1)*n,i=0;while(i<d.length-1&&s>d[i])s-=d[i++];const u=Math.min(1,s/d[i]);return P[i].map((v,k)=>typeof v==="number"?v+(P[i+1][k]-v)*u:u<.5?v:P[i+1][k])},
- /* text in a graph */
- gt:(x,y,t,o={})=>`<text x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" style="font:${o.w||500} ${o.s||13}px var(${o.m?"--mono":"--body"}),${o.m?"monospace":"sans-serif"};text-anchor:${o.a||"start"};fill:var(${o.c||"--ink"})${o.k===0?"":";paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round"}">${t}</text>`,
- /* a graph with one y scale. o: X [from,to], Y [from,to], xt, yt (steps of the marks), xf, yf (how they are written), xn, yn (names of the axes), L [{p:[[x,y]...], c color, w, dash, n:[x,y,text,anchor]}], pts [[x,y,color,text,anchor,dy]], add(X,Y) more */
- plot(B,o){let far=0;for(let v=o.Y[0];v<=o.Y[1]+1e-6;v+=o.yt)far=Math.max(far,(o.yf||String)(v).length*7.2+16);if(B.x<far)B={...B,x:far,w:B.w-far+B.x};const X=v=>B.x+(v-o.X[0])/(o.X[1]-o.X[0])*B.w,Y=v=>B.y+B.h-(v-o.Y[0])/(o.Y[1]-o.Y[0])*B.h,G=CR.gt;let s="";for(let v=o.Y[0];v<=o.Y[1]+1e-6;v+=o.yt)s+=`<path d="M${B.x} ${Y(v).toFixed(1)}H${B.x+B.w}" stroke="var(--line)" stroke-width="1" opacity="${v===o.Y[0]?.9:.38}"/>`+G(B.x-7,Y(v)+4,(o.yf||String)(v),{a:"end",m:1,s:12,c:"--muted",k:0});
-  for(let v=o.X[0];v<=o.X[1]+1e-6;v+=o.xt)if(!o.xn||X(v)<B.x+B.w-o.xn.length*7-22){const t=(o.xf||String)(v);s+=G(Math.min(X(v),B.x+B.w+(B.w<450?12:40)-t.length*3.6),B.y+B.h+17,t,{a:v===o.X[0]&&B.x<30?"start":"middle",m:1,s:12,c:"--muted",k:0})}if(o.xn)s+=G(B.x+B.w,B.y+B.h+17,o.xn,{a:"end",s:12.5,c:"--muted",k:0});if(o.yn)s+=G(B.x+5,B.y+11,o.yn,{s:12.5,c:"--muted"});if(o.under)s+=o.under(X,Y);
-  (o.L||[]).forEach(l=>{s+=`<path d="M${l.p.map(q=>X(q[0]).toFixed(1)+" "+Y(q[1]).toFixed(1)).join("L")}" fill="none" stroke="var(${l.c})" stroke-width="${l.w||2.6}" stroke-linejoin="round" stroke-linecap="round"${l.dash?` stroke-dasharray="${l.dash}"`:""}/>`});(o.L||[]).forEach(l=>{if(l.n)s+=G(X(l.n[0]),Y(l.n[1]),l.n[2],{a:l.n[3],w:600})});
-  (o.pts||[]).forEach(([x,y,c,t,a="start",dy=-9])=>{s+=`<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="6" fill="var(${c})" stroke="var(--paper)" stroke-width="2.500"/>`+(t?G(X(x)+(a==="end"?-10:a==="middle"?0:10),Y(y)+dy,t,{a,w:600}):"")});return s+(o.add?o.add(X,Y):"")},
  /* degrees that add up, one bar for each case. o: rows [[name, start, [[degrees, color], ...]], ...], key [[color, text], ...]. The numbers over a bar are the temperatures in between */
  stack(B,n,o){const G=CR.gt,one=v=>Math.abs(v-Math.round(v))<.05?CR.f0(v):CR.f1(v),all=o.rows.flatMap(([,a,l])=>[a,l.reduce((s,q)=>s+q[0],a)]),lo=o.X?o.X[0]:10*Math.floor((Math.min(...all)-4)/10),hi=o.X?o.X[1]:Math.max(lo+30,10*Math.ceil((Math.max(...all)+(n?4:2))/10)),X0=B.x+(n?32:86),w=B.w-(n?50:140),X=t=>X0+(t-lo)/(hi-lo)*w,h=n?30:26,y0=B.y+(n?12:4),dy=n?56:49,y9=y0+dy*(o.rows.length>1?1:.5)+h+5;let s="";
   for(let t=lo;t<=hi;t+=10)s+=`<path d="M${X(t).toFixed(1)} ${y0-4}V${y9}" stroke="var(--line)" opacity=".5"/>`+G(X(t),y9+15,t+"\u00b0",{a:"middle",m:1,s:12,c:"--muted",k:0});
@@ -48,8 +39,6 @@ const CR={GB:{x:44,y:34,w:392,h:132,nar:1},
  known:s=>({t:"What you have read",f:(m,B,n)=>{const g=id=>HXT.get(HR.of(m),"dl:"+id),[a,b,r]=s==="c"?[g("c0"),g("c1"),g("pTc")]:[g("e1"),g("e0"),g("pTe")],c=CH.clean(m.V),p=v=>Math.max(0,v),all=a&&b&&r,note=t=>CR.note(B,t);
   if(!all)return note(s==="c"?["Read both thermometers of the tower water,","and the refrigerant on the panel."]:["Read both thermometers of the chilled water,","and the refrigerant on the panel."]);if(a.old||b.old||r.old)return note(["Something has changed since you read them.","Read all three again."]);
   return CR.bars(B,n,s,s==="c"?[["clean",{in:c.Tb,range:c.range,app:c.appC}],["now",{in:a.v,range:p(b.v-a.v),app:p(r.v-b.v)}]]:[["clean",{Tr:c.Te,app:c.appE,range:c.Tew-c.Tlw}],["now",{Tr:r.v,app:p(a.v-r.v),range:p(b.v-a.v)}]])}}),
- /* a line or two in the middle of an empty graph */
- note:(B,t)=>t.map((q,i)=>CR.gt(B.x+B.w/2,B.y+B.h/2-4+i*18,q,{a:"middle",s:13.5,c:"--muted",k:0})).join(""),
  /* the lift in a service call, from what has been read. base: next to a clean machine */
  lift:(base=true)=>({t:"The lift, from what you have read",f:(m,B,n)=>{const g=id=>HXT.get(HR.of(m),id),q=[["chilled water out",g("dl:e1")],["refrigerant on the panel",g("dl:pTe")],["wet bulb outdoors",g("wb:o")||g("dl:wb")],["tower water in",g("dl:c0")],["tower water out",g("dl:c1")]],no=q.filter(x=>!x[1]).map(x=>x[0]);
   if(no.length){const t=no.join(", "),k=n?t.lastIndexOf(",",44)+1:0;return CR.note(B,["Still missing for the whole ladder:",...(n&&t.length>46&&k?[t.slice(0,k),t.slice(k+1)]:[t])])}if(q.some(x=>x[1].old))return CR.note(B,["Something has changed since you read it.","Read them again."]);
@@ -68,22 +57,12 @@ const CR={GB:{x:44,y:34,w:392,h:132,nar:1},
    (neg?[[c.lift,"--muted"]]:r[i].map((d,k)=>[d,CR.RUNG[k][1]])).forEach(([d,col],k)=>{const x=X(t)+(k?1:0),x1=X(t+=d),W=Math.max(2,x1-x-1);s+=`<rect x="${x.toFixed(1)}" y="${y}" width="${W.toFixed(1)}" height="${h}" rx="3" fill="var(${col})" opacity="${on<0||on===k?1:.28}"/>`;if(neg)return;const v=CR.f0(d)+"\u00b0";
     if(W>30)s+=`<text x="${(x+W/2).toFixed(1)}" y="${m+5}" style="font:600 13.5px var(--body),sans-serif;text-anchor:middle;fill:var(--paper)">${v}</text>`;else{const q=Math.max(x+W/2,last+17);last=q;s+=G(q,y-4,v,{a:"middle",s:12.5,w:600})}});
    s+=G(X(t)+7,m+5,CR.f0(c.lift)+"\u00b0",{w:700,s:15})});return s+names},
- /* bars over time, one lane for each signal. l: [[name, [[from,to]...], color], ...] */
- lanes(B,T,l,now,o={}){const X=t=>B.x+(t-T[0])/(T[1]-T[0])*B.w,h=B.h/l.length,G=CR.gt;let s="";for(let t=T[0];t<=T[1];t+=o.xt||30)s+=`<path d="M${X(t).toFixed(1)} ${B.y}V${B.y+B.h}" stroke="var(--line)" stroke-width="1" opacity=".38"/>`+G(X(t),B.y+B.h+17,(o.xf||(v=>v+" s"))(t),{a:"middle",m:1,s:12,c:"--muted",k:0});
-  l.forEach(([n,on,c],i)=>{const y=B.y+h*i;s+=`<rect x="${B.x}" y="${(y+h*.2).toFixed(1)}" width="${B.w}" height="${(h*.6).toFixed(1)}" rx="3" fill="var(--line)" opacity=".28"/>`+on.map(([a,b])=>{const x0=X(Math.max(T[0],a)),x1=X(Math.min(T[1],b??now,now));return x1>x0+.5?`<rect x="${x0.toFixed(1)}" y="${(y+h*.2).toFixed(1)}" width="${(x1-x0).toFixed(1)}" height="${(h*.6).toFixed(1)}" rx="3" fill="${c}"/>`:""}).join("")+G(B.x-8,y+h*.5+4.5,n,{a:"end",s:12.5,k:0})});
-  return s+`<path d="M${X(now).toFixed(1)} ${B.y-3}V${B.y+B.h}" stroke="var(--ink)" stroke-width="1.600"/>`},
  /* boiling temperature against pressure: psig on the x axis */
- pt(B,n,o){const r=CH.R[o.ref||"a"],[a,b]=o.X,p=[];for(let i=0;i<=40;i++){const g=a+(b-a)*i/40;p.push([g,CH.tsat(r,g+CH.PB)])}return CR.plot(B,{xn:"psig",...o,L:[{p,c:"--chr"},...(o.L||[])]})},
- f0:x=>String(Math.round(x)),f1:x=>(Math.abs(x)<.05?0:+x).toFixed(1).replace("-","\u2212"),n0:x=>Math.round(x).toLocaleString("en-US")};
+ pt(B,n,o){const r=CH.R[o.ref||"a"],[a,b]=o.X,p=[];for(let i=0;i<=40;i++){const g=a+(b-a)*i/40;p.push([g,CH.tsat(r,g+CH.PB)])}return CR.plot(B,{xn:"psig",...o,L:[{p,c:"--chr"},...(o.L||[])]})}};
 /* how the site's own test does the tests a learner does on the drawings */
 HR.MEAS.chill={pn:["vw_c","panel"],apE:["vw_c","panel","dl:e1"],apC:["vw_c","panel","dl:c1"],lw:["vw_c","panel","dl:e1"],sg:["vw_c","sight"],dE:["vw_c","pt:e0","pt:e1"],dC:["vw_c","pt:c0","pt:c1"],dS:["vw_p","pt:s0","pt:s1"],dT:["vw_p","pt:s1","pt:p1"],dP:["vw_p","pt:q0","pt:q1"],fa:["vw_t","am:f"],wb:["vw_t","wb:o","wb:i"],cd:["vw_t","cd:b","cd:m"],mt:["vw_t","dl:mk","dl:bd"],idle:["vw_c","sw_"+CHILL.switches.findIndex(w=>w.g==="Plant"),"w40","panel","dl:c0"]};
 /* water, refrigerant and lamp colors for a lesson's own pictures */
 CR.w=T=>CHA.w(T);
-/* a recorded run of the plant. m: a machine that is already set up, ev: [[second, (m) => change], ...]. at(t) gives the machine as it was then */
-CR.tape=(m,ev,secs,every=1)=>{const snap=[];ev=ev.slice();for(let t=0;t<=secs;t+=every){while(ev.length&&t>=ev[0][0])ev.shift()[1](m);snap.push([structuredClone(m.S),{...m.V},{...m.F}]);HL.step(m,every)}const got=[];
- return {secs,snap,at(t){const i=Math.max(0,Math.min(snap.length-1,Math.round(t/every)));if(!got[i]){const [S,V,F]=snap[i],s=Object.assign(Object.create(CHILL),{faults:CHILL.faults,F,V,S});HR.w.set(S,s);got[i]={kind:"chill",S,V,F,t:i*every,log:[],trk:{}}}return got[i]},
-  /* the times a signal was on: [[from, to or null], ...] */
-  on(f){const l=[];snap.forEach(([S,V,F],i)=>{const v=!!f(S,V,F),e=l[l.length-1],o=e&&e[1]===null;if(v&&!o)l.push([i*every,null]);else if(!v&&o)e[1]=i*every});return l}}};
 /* the plant as a picture that is only looked at: for a tap task or a question */
 CR.still=(m,{view="c",cam=[0,0,800,424],labels}={})=>{const s=HR.of(m),p="st"+K.uid("")+"_",was=m.S.labels;s.p=p;s.nar=false;s.view=view;m.S.labels=labels;const h=HL.only(HR.still(HR.pic(p,s,HR.R.chill,true)[0],()=>HA.set(p,s.look())),[]);m.S.labels=was;return `<svg x="0" y="0" width="${cam[2]}" height="${cam[3]}" viewBox="${cam.join(" ")}">${cam[2]<800?HL.crop(h,cam):h}</svg>`};
 /* ---------- the compressor from the front ----------

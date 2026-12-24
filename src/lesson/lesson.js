@@ -11,7 +11,7 @@ const hashTab=()=>{const h=location.hash.slice(1);if(!h)return;const m=/^step(\d
 hashTab();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
 document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
-$("lsSec").textContent=L.secHref==="/"?L.title:L.sec;if(L.secHref&&L.secHref!=="/")$("lsSec").href=L.secHref;else $("lsSec").removeAttribute("href");$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
+$("lsSec").textContent=L.secHref==="/"?L.title:L.sec;if(L.secHref&&L.secHref!=="/")$("lsSec").href=L.secHref;else $("lsSec").removeAttribute("href");$("lsH1").innerHTML=L.title.replace(/&/g,"&amp;").replace(/([\d-]+ )?\bm[AV]\b/g,u=>`<span style="text-transform:none;white-space:nowrap">${u}</span>`);$("lsLead").textContent=L.lead;
 /* where this page sits: window.LNAV = {name, home, list:[[title, path, id]], i} comes from build_lessons.py */
 const NAV=window.LNAV;
 function doneN(id){try{const s=JSON.parse(localStorage.getItem("ls-"+id)||"null");return s&&s.done?Object.values(s.done).filter(Boolean).length:0}catch(e){return 0}}
@@ -32,7 +32,7 @@ if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-la
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
  ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
- ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"))}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg").forEach(KLEG);
+ ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"));if(L.see.intro)$("lsSee").insertAdjacentHTML("afterbegin",`<p class="lsIntro">${L.see.intro}</p>`)}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg").forEach(KLEG);
  if(t==="try"&&!$("lsTry").dataset.m){$("lsTry").dataset.m=1;mountTasks()}if(t==="job"&&!$("lsJob").dataset.m){$("lsJob").dataset.m=1;mountJob()}}
 let stepState={};
 /* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */

@@ -1,6 +1,6 @@
 # Lesson pages: one HTML per lesson, sharing lesson.css/lesson.js and the rz drawing defs.
 # the trainer's running plant inside a lesson: model, drawings and tools of /chiller/, with lesson/hx_pre.js in front and lesson/chill_run.js behind
-CP=['lesson/kit.js','heat_art.js','lesson/hx_pre.js','hx_core.js','chill_sim.js','chill_art.js','chill.js','lesson/run.js','lesson/hx_run.js','lesson/chill_run.js']
+CP=['lesson/kit.js','heat_art.js','lesson/hx_pre.js','hx_core.js','chill_sim.js','chill_art.js','chill.js','lesson/run.js','lesson/hx_run.js','lesson/plot.js','lesson/chill_run.js']
 LESSONS=[('chill-how','How a centrifugal chiller works','chiller/how-it-works',CP+['lesson/chill_how.js']),
  ('chill-evap','Evaporator approach','chiller/evaporator-approach',CP+['lesson/chill_evap.js']),
  ('chill-cond','Condenser approach','chiller/condenser-approach',CP+['lesson/chill_cond.js']),
@@ -10,8 +10,7 @@ LESSONS=[('chill-how','How a centrifugal chiller works','chiller/how-it-works',C
  ('chill-tower','Cooling tower range and approach','chiller/cooling-tower',CP+['psy_air.js','lesson/chill_tower.js']),
  ('chill-water','Tower water treatment','chiller/water-treatment',CP+['lesson/chill_water.js']),
  ('chill-safe','Chiller safeties','chiller/safeties',CP+['lesson/chill_safe.js']),
- ('chill-purge','Purge unit and non-condensables','chiller/purge',CP+['lesson/chill_purge.js']),
- ('ctl-pid','PID control loops','controls/pid',['lesson/kit.js','lesson/pidm.js','lesson/ctl_pid_learn.js'])]
+ ('chill-purge','Purge unit and non-condensables','chiller/purge',CP+['lesson/chill_purge.js'])]
 RF=['lesson/kit.js','lesson/refdata.js','lesson/phdata.js','lesson/ref.js','lesson/ph_kit.js']
 # tool pages use the lesson shell with their own tabs (not counted as lessons)
 PHF=RF+['lesson/ref_kit.js','lesson/ref_art.js']
@@ -56,7 +55,7 @@ if __name__=='__main__':
   eng=open('lesson/lesson.js').read()
   css0=css
   for slug,title,path,files in LESSONS+TOOLS:
-    css=css0+(open('air_sheet.css').read()+open('hx.css').read() if 'hx_core.js' in files else '')+(open('chill.css').read() if 'chill.js' in files else '')
+    css=css0+(open('air_sheet.css').read()+open('hx.css').read() if 'hx_core.js' in files else '')+(open('chill.css').read() if 'chill.js' in files else '')+(open('pid.css').read() if 'pid_art.js' in files else '')
     js='(()=>{\n'+rz+'\nrzEnsureDefs();\n'+''.join(open(f).read()+'\n' for f in files)+'})();\n'+nav(slug,path)+eng
     hd=f'''<title>{title} FB-Enable</title>
   <meta name="claude:viewport-fit-sides" content="cover">

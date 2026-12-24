@@ -17,8 +17,8 @@ M.pi=(L,sp,pv,h,{pb,ti,dir=1,lo=0,hi=100,hand,off})=>{L.sp=sp;L.pv=pv;const k=10
  Three floors with one large coil each. A floor needs 333,000 Btu/h at 0°F outside and cools down with a time constant of 12 hours: 33 gpm of 180°F water, 20°F colder on the way out, at 10 psi across it.
  Pump 80 ft with everything shut, 100 gpm at 60 ft. The last floor is the farthest from the pump, and the pressure sensor sits there */
 const H=M.hw={UA:3342,LOSS:4762,C:6e4,TB:190,KC:.0104,KV:.0104,KS:.001,KB:.001,KST:.0002,KM:.0008,P0:30,MIN:33,FT:2.31,FLA:10.6,IM:3.6};
-/* the reset schedule: 180°F water at 0°F outside, 140 at 65 */
-H.sched=o=>180-40*cl(o/65,0,1);
+/* the reset schedule: a straight line between two points, 180°F water at 0°F outside (V.s0) and 140 at 65 (V.s65). With the fault curve somebody has typed in 150 for the cold end */
+H.cold=(F={},V={})=>F.curve?150:V.s0??180;H.mild=(V={})=>V.s65??140;H.sched=(o,F,V)=>{const a=H.cold(F,V);return a-(a-H.mild(V))*cl(o/65,0,1)};
 /* equal percentage plug: the first half of the stroke lets through little */
 H.cv=x=>x<.02?0:Math.pow(50,x-1);
 /* what the pump moves at speed n, with the valves of the three floors x open. st: how much harder the strainer resists */
@@ -30,7 +30,7 @@ H.init=V=>({t:0,L1:{I:50},L2:{I:60},v:.5,n:.6,x:[.5,.5,.5],T:[70,70,70],Ts:160,s
 H.oat=(F,V)=>F.oatOpen?-40:V.oat+(F.oatVent?35:0);
 H.step=(S,F,V,h)=>{const sp=S.night?60:70,L1=S.L1,L2=S.L2;S.oS=to(S.oS,H.oat(F,V),h,F.oatOpen?1:60);
  /* loop 1: supply temperature on the mixing valve. The actuator needs 90 s from end to end */
- const c1=M.pi(L1,H.sched(S.oS),S.s1,h,{pb:V.pb1,ti:V.ti1,hand:S.hd.v})/100;S.v+=cl((F.vStuck?.1:c1)-S.v,-h/90,h/90);S.c1=c1;
+ const c1=M.pi(L1,H.sched(S.oS,F,V),S.s1,h,{pb:V.pb1,ti:V.ti1,hand:S.hd.v})/100;S.v+=cl((F.vStuck?.1:c1)-S.v,-h/90,h/90);S.c1=c1;
  /* loop 2: pressure at the last floor on the drive of the pump. It never goes under 20 Hz */
  const tn=F.tune,c2=M.pi(L2,V.dpsp,S.s2,h,{pb:tn?.8:V.pb2,ti:tn?.05:V.ti2,lo:H.MIN,hand:S.hd.p})/100,nc=F.vfdHand?1:c2;S.n+=cl(nc-S.n,-h*.06,h*.06);
  /* floors: each valve follows its own thermostat. More than 20 psi pushes the plugs off their seats */

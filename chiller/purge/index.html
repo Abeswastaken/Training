@@ -403,7 +403,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .drRes:empty,.tapR:empty{display:none}.tapB{display:flex;flex-direction:column;gap:6px}.tapB p{margin:0}
 .tapS{fill:transparent;stroke:transparent;stroke-width:3;cursor:pointer;outline:none}.tapS:hover,.tapS:focus-visible{stroke:var(--brass);stroke-dasharray:7 5}.tapS.ok{stroke:var(--ok);stroke-dasharray:none}.tapS.no{stroke:var(--bad);stroke-dasharray:none}
 .caseA{margin:6px 0 0;font-size:14.5px;line-height:1.45}.caseAct[aria-pressed="true"]{border-color:var(--brass)}
-.lsReads b{white-space:normal;overflow-wrap:anywhere}.lsReads b small{font-size:.7em;white-space:nowrap}
+.lsReads b{white-space:normal;overflow-wrap:anywhere}.lsReads b small{font-size:.7em;white-space:nowrap;margin-left:.3em}
 .rowC{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.rowC>span,.rowC>label{font-size:15px;flex:1 1 130px}.segC{display:flex;flex-wrap:wrap;gap:5px}.segC .btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border:1px solid var(--ink)}
 .rowC select{flex:0 1 190px;width:auto!important}
 .lsOrd{display:grid;gap:12px}@media (min-width:760px){.lsOrd{grid-template-columns:1fr 1fr}}.lsOrd p{margin:0 0 6px}
@@ -1517,8 +1517,10 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
  const all=[...svg.querySelectorAll("*")],geo=[];
  all.forEach((e,i)=>{if(e instanceof SVGGeometryElement&&!e.closest("defs,clipPath,mask,marker,pattern,symbol")){const r=e.getBoundingClientRect();if(r.width>4&&r.height>4)geo.push([i,e,r])}});
  const seeThrough=e=>{for(let n=e;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(+cs.opacity<0.6||cs.visibility==="hidden"||cs.display==="none")return true}return false};
- /* a shape that is cut off by a clip path (oil in a round glass) isn't behind words outside the cut */
- const cutOff=(e,x,y)=>{for(let n=e;n&&n!==svg;n=n.parentNode){const u=(getComputedStyle(n).clipPath||"").match(/url\(["']?#([^"')]+)/),c=u&&document.getElementById(u[1]);if(!c)continue;const p=new DOMPoint(x,y).matrixTransform(n.getScreenCTM().inverse());
+ /* a shape that is cut off by a clip path (oil in a round glass) or by the edge of a picture in the picture isn't behind words outside the cut */
+ const cutOff=(e,x,y)=>{for(let n=e;n&&n!==svg;n=n.parentNode){
+  if(n.tagName==="svg"){const q=new DOMPoint(x,y).matrixTransform(n.parentNode.getScreenCTM().inverse()),[a,b,w,h]=["x","y","width","height"].map(k=>n[k].baseVal.value);if(q.x<a||q.x>a+w||q.y<b||q.y>b+h)return true}
+  const u=(getComputedStyle(n).clipPath||"").match(/url\(["']?#([^"')]+)/),c=u&&document.getElementById(u[1]);if(!c)continue;const p=new DOMPoint(x,y).matrixTransform(n.getScreenCTM().inverse());
   if(![...c.children].some(k=>{if(!k.isPointInFill)return true;const m=k.transform.baseVal.consolidate();return k.isPointInFill(m?p.matrixTransform(m.matrix.inverse()):p)}))return true}return false};
  all.forEach((t,i)=>{if(t.tagName!=="text"||t.closest("defs")||t.classList.contains("lsFix"))return;const r=t.getBoundingClientRect();if(!r.width)return;const cx=r.left+r.width/2,cy=r.top+r.height/2;
   if(t.dataset.lg0!==undefined)t.style.fill=t.dataset.lg0;
@@ -1552,7 +1554,7 @@ K.chart=o=>{const x0=o.x??60,y0=o.y??30,w=o.w??600,h=o.h??260;const X=v=>x0+(v-o
 /* buttons and small headings are set in capitals, which would turn µA, mA and kΩ into other units: those keep their own letters */
 /* a real minus sign in front of a number */
 K.neg=t=>String(t).replace(/^-(?=\d)/,"\u2212");
-K.unit=t=>String(t).replace(/µ(?:S\/cm|[A-Z])?|\bm[AV]\b|\bk(?:[WΩ]|Pa)\b|\bPa\b|\bHz\b/g,u=>`<span style="text-transform:none">${u}</span>`);
+K.unit=t=>String(t).replace(/µ(?:S\/cm|[A-Z])?|\bm[AV]\b|\bk(?:[WΩ]|Pa)\b|\bPa\b|\bHz\b/g,u=>`<span style="text-transform:none">${u}</span>`).replace(/(\d )in\./g,'$1<span style="text-transform:none">in.</span>');
 K.reads=list=>list.map(([a,b,bad])=>`<div><span>${K.unit(a)}</span><b${bad?' class="bad"':''}>${K.neg(b)}</b></div>`).join("");
 /* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label,S=>shown?]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick], drag(point,S,key): moves whatever was drawn with K.handle(x,y,key), tap(key,S): a press on a part drawn with data-p="key"}
  A slider with up to 6 positions whose format gives names instead of the number is shown as buttons; up to 12 names, as a list. play adds a Run button that moves that slider by itself. */
@@ -1606,7 +1608,7 @@ K.morph=(el,html)=>{const t=document.createElement("div");t.innerHTML=html;const
  go(el,t)};
 K.run=run=>({run,mount(el){let S;const N=run.pre||"",q=id=>document.getElementById(N+id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;if(N)return;K.SEE=S;K.R=S;K.LOG=[]};if(N)fresh();else{fresh(K.START);K.START=null;window.__see=()=>S}
  el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${run.tap?" lsTap":""}"><svg id="${N}seeSvg" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="${N}seeReads"></div></div>
- <div class="lsSide"><p class="note runN" id="${N}seeNote" aria-live="polite"></p>${run.sliders?`<div class="group runS"><h3>${run.sliderT||"Change it"}</h3>${run.sliders.map(r=>K.ctlRow(r,N+"rn")).join("")}</div>`:""}<div class="runG" id="${N}runG"></div><div class="group">${run.speeds.length>1?`<h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div>`:""}<div class="btns"><button type="button" class="btn" id="${N}seeReset">Start over</button></div></div></div></div>`;
+ <div class="lsSide"><p class="note runN" id="${N}seeNote" aria-live="polite"></p>${run.first==="groups"?`<div class="runG" id="${N}runG"></div>`:""}${run.sliders?`<div class="group runS"><h3>${run.sliderT||"Change it"}</h3>${run.sliders.map(r=>K.ctlRow(r,N+"rn")).join("")}</div>`:""}${run.first==="groups"?"":`<div class="runG" id="${N}runG"></div>`}<div class="group">${run.speeds.length>1?`<h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div>`:""}<div class="btns"><button type="button" class="btn" id="${N}seeReset">Start over</button></div></div></div></div>`;
  let last="",lastR="",lastN="",lastK=null,seen=0;const sv=q("seeSvg"),vb=()=>(typeof run.vb==="function"?run.vb(S):run.vb)||"0 0 720 420";
  /* with run.key the drawing is built once per key and then only patched, so nothing under a finger is replaced */
  const paint=()=>{const v=vb(),k=run.key?String(run.key(S)):null;if(sv.getAttribute("viewBox")!==v)sv.setAttribute("viewBox",v);if(k===null||k!==lastK)K.paint(sv,run.draw(S));lastK=k;if(k!==null)run.patch(S,sv)};
@@ -2007,6 +2009,7 @@ HA.ahuTags=()=>{const q=(x,y,n,o={})=>HA.l(x,y,n,{s:11.5,...o}),d=(x,y,n,o={})=>
 /* ============ Heat exchanger lessons: what the rigs expect around them ============
  On /hx/ the trainer's frame (app.js) keeps a log, opens part cards and runs the service calls. A lesson has no such frame. This file stands in for it, and lesson/hx_run.js picks up what the rigs report. It goes in front of hx_core.js. */
 const SRC={},PHOTOS={},gimg=()=>null,syncSwitches=()=>{},fwCmpSync=()=>{},renderControls=()=>{},renderAll=()=>{},hxNav=()=>{};
+const $=id=>document.getElementById(id);
 /* the rig a finger is dragging on */
 let cur={};
 /* heard: the report on what was just pressed. diary: everything that happens by itself */
@@ -2193,7 +2196,7 @@ const HXT={
  show(sim,id){const v=sim.val(id),k=id.slice(0,2);if(v==null)return k==="fl"?"nothing runs":"nothing to read";if(sim.fmt)return sim.fmt(id,v);return k==="pt"?`${v.toFixed(1)} psi`:k==="fl"?/^a/.test(id.slice(3))?`${HXM.f0(v<1000?Math.round(v):Math.round(v/10)*10)} CFM`:`${v<10?v.toFixed(1):Math.round(v)} gpm`:k==="ma"?`${v.toFixed(2)}\u2033`:`${v.toFixed(1)}\u00b0F`},
  read(sim){const S=sim.S,k=this.key(sim),put=id=>{const v=sim.val(id);if(v!=null&&isFinite(v))S.m[id]={v,k}};S.m=S.m||{};
   Object.keys(S.rd||{}).forEach(a=>put("dl:"+a));Object.keys(this.slot).forEach(q=>{const a=S[this.slot[q]];if(a)put(q+":"+a)});
-  if(!sim.tests)return;const g=id=>{const x=this.get(sim,id);return x&&!x.old?x.v:null};sim.tests.forEach(([id,f])=>{const n=f(g,S,sim.V);if(n)fwDid(sim,id,n)})},
+  if(!sim.tests)return;const g=id=>{const x=this.get(sim,id);return x&&!x.old?x.v:null};sim.tests.forEach(([id,f])=>{const n=f(g,S,sim.V,sim.F);if(n)fwDid(sim,id,n)})},
  /* a reading, and whether something has changed since it was taken */
  get(sim,id){const m=(sim.S.m||{})[id];if(!m)return null;const v=sim.val(id),tol=sim.tol?sim.tol(id,v):id.startsWith("pt")?.6:id.startsWith("fl")?Math.max(.15,Math.abs(v)*.03):id.startsWith("ma")?.05:.9;return {v:m.v,old:Math.abs(v-m.v)>tol}},
  opts:(sim,k,none)=>[["",none]].concat(sim.spots.filter(q=>q[0].startsWith(k+":")).map(([id,n])=>[id.slice(3),n])),
@@ -2996,7 +2999,7 @@ HL.scrub=(t,body,o)=>{const p="hl_",at=st=>(typeof o.tape==="function"?o.tape(st
  return {t,body,math:o.math,vb:st=>HL.vb(q(st)),init:{t:o.start??o.from,...o.init},ctl:K.ctl(...(o.ctl||[]),["t",o.label||"Seconds since the call",o.from,o.to,o.step||1,o.fmt||(v=>`${v} s`)]),play:["t",o.by1||o.step||1,o.ms||200],
   draw(st){const m=at(st),c=q(st);clearTimeout(HL.tmr);const s=HL.draw(p,m,c);queueMicrotask(()=>{HL.set(p,m,c);if(o.after)o.after(st,m)});return s},frame(st,svg,dt){if(o.scene||document.getElementById(p+"rL")||document.getElementById(p+"led"))HL.frame(p,at(st),dt,q(st))}}};
 /* ---------- running panels (K.run) ----------
- o: kind, p (id prefix), the drawing settings of HL.draw, note(m), reads(m), groups(m), act(key,m), tap(key,m), taps [the only parts that react], key(m) (the drawing is built again when it changes; m.view does the same), side(m,narrow) html for a block under the note, below(m) html for a block below the drawing (on one-column screens it goes under the note too), prep(m) puts the tools in place for the site's own test, so the readings show something. A section with a record (HL.OUT, HL.recSet) gets it moved out of the drawing to the top of the controls on one-column screens. */
+ o: intro (a sentence or two above See it), first:"groups" (the buttons come before the sliders), kind, p (id prefix), the drawing settings of HL.draw, note(m), reads(m), groups(m), act(key,m), tap(key,m), taps [the only parts that react], key(m) (the drawing is built again when it changes; m.view does the same), side(m,narrow) html for a block under the note, below(m) html for a block below the drawing (on one-column screens it goes under the note too), prep(m) puts the tools in place for the site's own test, so the readings show something. A section with a record (HL.OUT, HL.recSet) gets it moved out of the drawing to the top of the controls on one-column screens. */
 HL.SPD=[["Pause",0],["Real time",1],["5x",5],["20x",20]];
 HL.panel=o=>{const p=o.p,q=m=>({...(o.at?{...o,...o.at(m)}:o),recOut:HL.OUT&&HL.OUT(),tap:!!o.tap});
  const cfg={pre:o.pre,vb:m=>HL.vb(q(m)),init:o.init,step:o.step||HL.step,key:m=>HL.nar()+"|"+m.S.type+"|"+(m.view||"")+(o.key?"|"+o.key(m):""),draw:m=>HL.draw(p,m,q(m)),
@@ -3004,15 +3007,19 @@ HL.panel=o=>{const p=o.p,q=m=>({...(o.at?{...o,...o.at(m)}:o),recOut:HL.OUT&&HL.
  after:m=>{if(!HL.OUT&&!o.side&&!o.below)return;const root=document.getElementById((o.pre||"")+"seeSvg").closest(".lsSee"),side=root.querySelector(".lsSide");
   if(o.below){const h=HL.nar()?"":o.below(m);let e=root.querySelector(".hlU");if(!e){root.classList.add("hlSee");root.insertAdjacentHTML("beforeend",'<div class="hlW hlU"></div>');e=root.querySelector(".hlU")}if(e._h!==h){e._h=h;e.hidden=!h;e.innerHTML=h}}
   if(o.side||o.below){const h=(o.side?o.side(m,HL.nar()):"")+(o.below&&HL.nar()?o.below(m):"");let e=side.querySelector(".hlSide");if(h&&!e){side.querySelector(".runN").insertAdjacentHTML("afterend",'<div class="hlSide"></div>');e=side.querySelector(".hlSide")}if(e&&e._h!==h){e._h=h;e.hidden=!h;e.innerHTML=h}}if(!HL.OUT)return;let b=side.querySelector(".hlRec");const out=HL.nar()&&q(m).rec!==false&&!o.scene;if(out&&!b){side.querySelector(".runN").insertAdjacentHTML("afterend",`<div class="hlRec"><svg viewBox="0 0 452 ${HL.OUT().h}" role="img" aria-label="What the control board sees and switches on, over the last minutes">${HL.rec(p,m,{...q(m).rec,...HL.OUT(),one:true})}</svg></div>`);HL.recSet(p,m,{...q(m).rec,...HL.OUT(),one:true})}else if(!out&&b)b.remove()},
- reads:o.reads,note:o.note,groups:o.groups,act:o.act,speeds:o.speeds||HL.SPD,sliders:o.sliders,sliderT:o.sliderT,set:o.set,prep:o.prep};if(o.tap)cfg.tap=o.tap;
+ reads:o.reads,note:o.note,groups:o.groups,act:o.act,speeds:o.speeds||HL.SPD,sliders:o.sliders,sliderT:o.sliderT,set:o.set,first:o.first,prep:o.prep};if(o.tap)cfg.tap=o.tap;
  /* fine: the machine moves with every repaint instead of eight times a second, for drawings whose parts move fast */
  if(o.fine){cfg.step=()=>{};cfg.frame=(m,dt)=>{if(dt){(o.step||HL.step)(m,dt*cfg.speeds[m.spd][1]);HL.set(p,m,q(m))}HL.frame(p,m,dt,q(m))}}
- return K.run(cfg)};
+ return Object.assign(K.run(cfg),{intro:o.intro})};
 /* See it. m: settings for HL.new, ready(m,start) runs once the machine is there, faults [[key,label]], parts {key:[name,what it does,(m)=>what it does now]}, same {drawing key: parts key} */
 HL.see=o=>HL.panel({...o,p:"hs_",init:st=>{const m=HL.new(o.kind,{...o.m,...st,V:{...(o.m||{}).V,...st.V},F:{...(o.m||{}).F,...st.F}});if(o.ready)o.ready(m,st);return m},
  tap:(k,m)=>{const q=(o.same||{})[k]||k;m.pick=m.pick===q||!o.parts[q]?null:q},note:m=>m.pick?HL.partNote(o.parts[m.pick],m):o.note(m),
  groups:m=>o.groups(m).concat(o.faults?[["Break something",o.faults.map(([k,l])=>["f_"+k,l,{on:!!m.F[k]}])]]:[]),act:(k,m)=>{if(k.startsWith("f_")){const f=k.slice(2);m.F[f]=!m.F[f]}else o.act(k,m)}});
 HL.partNote=([n,what,now],m)=>`<b>${n}.</b> ${what}${now?` <b>Now:</b> ${now(m)}`:""}`;
+/* a job of the lesson's own in Try it: a running panel with a Check button. o as for HL.panel, and: t, intro, start() gives the machine, check(m) => true or what's still missing, ok(m), way(m) => the next button, [slider, value], "tap:part", or null to wait, for the site's own test */
+HL.own=o=>({t:o.t,intro:o.intro,own:1,mount(el,done){const pre=K.uid("hj")+"_";let M=null;this.at=()=>M;this.next=()=>({ok:o.check(M)===true,w:o.way(M)});
+ HL.panel({speeds:[["",1]],...o,intro:"",pre,p:pre+"d_",init:()=>M=o.start()}).mount(el);el.insertAdjacentHTML("beforeend",'<div class="btns" style="margin-top:10px"><button type="button" class="btn blue kgo">Check</button></div><p class="kgr" aria-live="polite"></p>');
+ el.querySelector(".kgo").addEventListener("click",()=>{const r=o.check(M),p=el.querySelector(".kgr");p.className="kgr lsRes "+(r===true?"ok":"no");p.innerHTML=r===true?o.ok(M):r;done(r===true)})}});
 /* ---------- a service call on running equipment ----------
  o: t, intro, kind, m (faults and settings), warm (seconds it has run before you get there), arrive (first note), see(m) => what anyone can see [[label,text]], checks [{k,l (button),run(m) time passes until the moment to look,say(m) => what you find,read:[label,(m)=>live reading]}],
  k_ checks may also set things with run. m.tell(key,label,text) adds something the learner measured with a tool in the drawing; meas {key: [what to press]} tells the site's own test how. prove [check keys; an inner list means all of those], hide [faults the drawing leaves out until one of the proving checks is made], causes [[key,label]], ans, why, hint, fix [[label, true if right, what happens, (m)=>the change it makes to the machine], ...], ctl(m) more buttons, act(key,m) */
@@ -3049,7 +3056,7 @@ const HR={R:{},w:new WeakMap(),live:{},SPD:[["Pause",0],["Real time",1],["10x",1
  /* sliders as the rig has them. o: {key: [label, min, max, step]} where a lesson wants its own */
  sl:(rig,keys,o={})=>keys.map(k=>{const s=HR.R[rig].SIM.sliders.find(x=>x.k===k),[l=s.l,a=s.min,b=s.max,st=s.step]=o[k]||[];return [k,l,a,b,st,v=>(st<1?(+v).toFixed(1):v)+s.u]})};
 /* SIM with the functions that draw it, and the box of its graph */
-/* more: H, GH heights of its picture and of its graph on wide screens; views: it has several drawings, and its own look() */
+/* more: H, GH heights of its picture and of its graph on wide screens; views: it has several drawings and its own look(): the object that holds them (CHA, CTA). nar: {view: {t, f(m, box, narrow)}} the graphs of a one-column screen, if its own are only made for wide ones */
 HR.add=(SIM,svg,look,B,more)=>{HR.R[SIM.id]={SIM,svg,look,B,goes:new Set(),...more};HL.DEF[SIM.id]={...SIM.vsw,...Object.fromEntries(SIM.sliders.map(s=>[s.k,s.v]))};
  HL.M[SIM.id]={look:()=>({}),step(S,F,V,dt){const s=HR.w.get(S);if(S.dead)return;s.F=F;s.V=V;s.step(dt)},
   init(V){const s=Object.create(SIM);s.faults=SIM.faults;s.F={};s.V=V;s.S=null;s.S=s.init();HR.w.set(s.S,s);return s.S}}};
@@ -3063,22 +3070,22 @@ if(typeof XHRV!=="undefined")HR.add(XHRV,HXA.hrvSvg,HXA.hrvLook,HXA.hrvB);
 if(typeof XAHR!=="undefined")HR.add(XAHR,HXA.ahrSvg,HXA.ahrLook,HXA.ahrB);
 /* ---------- the rig as a scene ----------
  cam: the part of the 800 x 372 picture a one-column screen shows, [x,y,w,h]; camW: the same for wide ones. graph:false leaves the temperatures out, graphN:false only on one-column screens. bare:true: without the tools and their dots, for a picture that is only looked at. All of them can also come with the drawing settings (at).
- over(p, m, narrow): something extra on the picture, in its own coordinates. mv(m, narrow): what moves in it, for HA.set. gr: {t: title, f(m, box, narrow), up} a graph of the lesson's own in place of the rig's; up makes it that much higher on wide screens. chips(m, narrow): a strip of displays under the picture, as for HR.chips */
+ over(p, m, narrow): something extra on the picture, in its own coordinates. mv(m, narrow): what moves in it, for HA.set. gr: {t: title, f(m, box, narrow), up} a graph of the lesson's own in place of the rig's; up makes it that much higher on wide screens. chips(m, narrow): a strip of displays under the picture, as for HR.chips. chipsN: the same, only on one-column screens */
 HR.PH=372;HR.GB={x:74,y:34,w:304,h:112,ax:42};
 HR.on=(p,m,n)=>{const s=HR.of(m),old=HR.live[p];s.p=p;s.nar=n;if(old&&old!==s&&old.id===s.id){if(old.S._a&&!s.S._a)s.S._a=old.S._a;if(old.S.px!=null&&!s.S.pxd){s.S.px=old.S.px;s.S.pxd=1}}HR.live[p]=s;return s};
-HR.scene=(o={})=>{const g=(k,q)=>q&&q[k]!==undefined?q[k]:o[k],W=n=>n?452:800,RG=HR.R[o.rig]||{},cam=(n,q)=>g(n?"cam":"camW",q)||[0,0,800,RG.H||HR.PH],H=(n,q)=>{const c=cam(n,q);return Math.round(W(n)*c[3]/c[2])},gr=(n,q)=>g("graph",q)!==false&&!(n&&g("graphN",q)===false);
- const ch=q=>g("chips",q)?54:0,up=q=>(g("gr",q)||{}).up||0;return {vb:(n,q)=>`0 0 ${W(n)} ${H(n,q)+ch(q)+(gr(n,q)?n?200:(RG.GH||188)+up(q):0)}`,
-  draw(p,m,L,n,q){const s=HR.on(p,m,n),R=HR.R[m.kind],c=cam(n,q),y=H(n,q);if(R.views){s.view=g("view",q)||"p";s.show=v=>{m.vw=v}}const B0=R.views?CHA[s.art+"B"]:R.B,B=up(q)?{...B0,h:B0.h+up(q)}:B0,G=g("gr",q),ov=g("over",q);let [a,t]=HR.pic(p,s,R,g("bare",q));if(G){t={t:G.t,still:1};s.graph=()=>G.f(m,n?{x:44,y:34,w:390,h:132}:{x:64,y:B.y,w:700,h:B.h},n);s.own=1}else if(s.own){delete s.graph;s.own=0}if(ov)a+=ov(p,m,n);
-   return `<g data-rig="${p}"><svg x="0" y="0" width="${W(n)}" height="${y}" viewBox="${c.join(" ")}">${c[2]<800?HL.crop(a,c):a}</svg>${ch(q)?`<g id="${p}chp" transform="translate(0 ${y})"></g>`:""}${gr(n,q)?`<g transform="translate(0 ${y+ch(q)})">${n?HR.gframe(p,t.t,t.still):`<g transform="translate(0 ${38-B.y})">${HXG.frame(HA.pen(p,{}),B,t)}</g>`}</g>`:""}<g id="${p}boom" pointer-events="none"></g></g>`},
-  set(p,m,n,q){HR.on(p,m,n).draw(0);if(ch(q))HL.fill(p+"chp",HR.chips(g("chips",q)(m,n),0,W(n)));if(g("mv",q))HA.set(p,g("mv",q)(m,n));const W0=W(n),H0=H(n,q),b=m.burst;HL.fill(p+"boom",b?`<rect width="${W0}" height="${H0}" fill="#b3261a" opacity=".22"/><rect x="${W0/2-150}" y="${H0/2-26}" width="300" height="52" rx="8" fill="#b3261a" stroke="#fff" stroke-width="2.500"/>${HL.txt(W0/2,H0/2+7,b.t,{a:"middle",s:19,c:"#fff",h:0})}`:"");document.querySelectorAll(`[data-rig="${p}"] [data-go]`).forEach(e=>{if(e.dataset.p!==e.dataset.go)e.dataset.p=e.dataset.go})},
+HR.scene=(o={})=>{const g=(k,q)=>q&&q[k]!==undefined?q[k]:o[k],W=n=>n?452:o.W||800,RG=HR.R[o.rig]||{},cam=(n,q)=>g(n?"cam":"camW",q)||[0,0,800,RG.H||HR.PH],H=(n,q)=>{const c=cam(n,q);return Math.round(W(n)*c[3]/c[2])},gr=(n,q)=>g("graph",q)!==false&&!(n&&g("graphN",q)===false);
+ const cf=(n,q)=>g("chips",q)||n&&g("chipsN",q),ch=(n,q)=>cf(n,q)?54:0,up=q=>(g("gr",q)||{}).up||0;return {vb:(n,q)=>`0 0 ${W(n)} ${H(n,q)+ch(n,q)+(gr(n,q)?n||o.W?200:(RG.GH||188)+up(q):0)}`,
+  draw(p,m,L,n,q){const s=HR.on(p,m,n),R=HR.R[m.kind],c=cam(n,q),y=H(n,q);if(R.views){s.view=g("view",q)||"p";s.show=v=>{m.vw=v}}const B0=R.views?R.views[s.art+"B"]:R.B,B=up(q)?{...B0,h:B0.h+up(q)}:B0,G=g("gr",q)||n&&R.nar&&R.nar[s.view],ov=g("over",q);let [a,t]=HR.pic(p,s,R,g("bare",q));if(G){t={t:G.t,still:1};s.graph=()=>G.f(m,n||o.W?{x:44,y:34,w:W(n)-(n?62:84),h:132}:{x:64,y:B.y,w:700,h:B.h},n);s.own=1}else if(s.own){delete s.graph;s.own=0}if(ov)a+=ov(p,m,n);
+   return `<g data-rig="${p}"><svg x="0" y="0" width="${W(n)}" height="${y}" viewBox="${c.join(" ")}">${c[2]<800?HL.crop(a,c):a}</svg>${ch(n,q)?`<g id="${p}chp" transform="translate(0 ${y})"></g>`:""}${gr(n,q)?`<g transform="translate(0 ${y+ch(n,q)})">${n||o.W?HR.gframe(p,t.t,t.still,W(n)):`<g transform="translate(0 ${38-B.y})">${HXG.frame(HA.pen(p,{}),B,t)}</g>`}</g>`:""}<g id="${p}boom" pointer-events="none"></g></g>`},
+  set(p,m,n,q){HR.on(p,m,n).draw(0);if(ch(n,q))HL.fill(p+"chp",HR.chips(cf(n,q)(m,n),0,W(n)));if(g("mv",q))HA.set(p,g("mv",q)(m,n));const W0=W(n),H0=H(n,q),b=m.burst;HL.fill(p+"boom",b?`<rect width="${W0}" height="${H0}" fill="#b3261a" opacity=".22"/><rect x="${W0/2-150}" y="${H0/2-26}" width="300" height="52" rx="8" fill="#b3261a" stroke="#fff" stroke-width="2.500"/>${HL.txt(W0/2,H0/2+7,b.t,{a:"middle",s:19,c:"#fff",h:0})}`:"");document.querySelectorAll(`[data-rig="${p}"] [data-go]`).forEach(e=>{if(e.dataset.p!==e.dataset.go)e.dataset.p=e.dataset.go})},
   frame(p,m,n,q,dt){HR.on(p,m,n).draw(HL.calm?0:dt);if(g("mv",q))HA.set(p,g("mv",q)(m,n))}}};
 /* the rig's picture without its graph, and what the graph's frame says. bare: without the tools, their dots and buttons */
-HR.pic=(p,s,R,bare)=>{const f=HXG.frame,keep=[[HXA,"board"],[HXA,"port"]].concat(R.views?[[CHA,"port"],[CHA,"btn"]]:[]).map(([o,k])=>[o,k,o[k]]);let t={};HXG.frame=(k,B,x)=>{t=x||{};return ""};if(bare)keep.forEach(([o,k])=>{o[k]=()=>""});
+HR.pic=(p,s,R,bare)=>{const f=HXG.frame,keep=[[HXA,"board"],[HXA,"port"]].concat(R.views?["port","btn","tools"].filter(k=>R.views[k]).map(k=>[R.views,k]):[]).map(([o,k])=>[o,k,o[k]]);let t={};HXG.frame=(k,B,x)=>{t=x||{};return ""};if(bare)keep.forEach(([o,k])=>{o[k]=()=>""});
  try{return [HR.keys(R.views?R.svg(p,s.look(),s.view):R.svg(p,R.look(s.S,s.F,s.V,{seen:s.seen(),sim:s})),R),t]}finally{HXG.frame=f;keep.forEach(([o,k,v])=>{o[k]=v})}};
 /* a part that does something when it is pressed goes by what it does */
 HR.keys=(a,R)=>a.replace(/data-p="\w+" data-go="([^"]+)"/g,(x,k)=>{R.goes.add(k);return `data-p="${k}"`});
 /* ---------- the graph on a one-column screen ---------- */
-HR.gframe=(p,t,still)=>{const B=HR.GB;return `<g pointer-events="none"><rect x="4" y="4" width="444" height="192" rx="8" style="fill:var(--paper);stroke:var(--panel-edge)"/><text x="14" y="22" style="font:600 14px var(--display),sans-serif;letter-spacing:.04em;text-transform:uppercase;fill:var(--ink)">${t||"Temperatures along the exchanger"}</text></g><g id="${p}gr" pointer-events="none"></g>${still?"":`<rect class="hxDrag" data-x0="${B.x}" data-w="${B.w}" x="${B.x-12}" y="${B.y-6}" width="${B.w+24}" height="${B.h+12}" fill="transparent" style="cursor:ew-resize;touch-action:pan-y"/>`}`};
+HR.gframe=(p,t,still,W=452)=>{const B=HR.GB;return `<g pointer-events="none"><rect x="4" y="4" width="${W-8}" height="192" rx="8" style="fill:var(--paper);stroke:var(--panel-edge)"/><text x="14" y="22" style="font:600 14px var(--display),sans-serif;letter-spacing:.04em;text-transform:uppercase;fill:var(--ink)">${t||"Temperatures along the exchanger"}</text></g><g id="${p}gr" pointer-events="none"></g>${still?"":`<rect class="hxDrag" data-x0="${B.x}" data-w="${B.w}" x="${B.x-12}" y="${B.y-6}" width="${B.w+24}" height="${B.h+12}" fill="transparent" style="cursor:ew-resize;touch-action:pan-y"/>`}`};
 HR.gdraw=g=>{const B=HR.GB,t=(y,s)=>`<text x="226" y="${y}" style="font:500 13px var(--body),sans-serif;text-anchor:middle;fill:var(--muted)">${s}</text>`,empty=!g.L.length&&!(g.pts||[]).length&&!(g.also||[]).length;
  if(empty){const w=(g.note||"").split(" "),k=Math.ceil(w.length/2);return w.length>6?t(88,w.slice(0,k).join(" "))+t(106,w.slice(k).join(" ")):t(96,g.note||"")}
  return HXG.draw({...g,note:"",rd:g.rd&&{...g.rd,t:[]}},B)+t(B.y+B.h+39,g.rd&&g.f!=null?g.rd.t.map(x=>x.trim().replace(/\s+/g," ")).join(", ").replace(/, Btu/," Btu"):g.note||"")};
@@ -3095,7 +3102,8 @@ HR.cam=(o,m)=>{const [,,cam,view,more]=HR.eye(o,m);return {...(cam?{cam}:{}),...
 /* See it on a rig. o as for HL.panel, and: rig, start(settings) gives the machine, sliders named after settings of the rig, faults [[key, label]], cams [[key, button, camera], ...] for one-column screens, look(key, m) => the camera that shows what a button just did, mute [presses whose report isn't worth a line] */
 HR.see=o=>HL.panel(HR.cfg(o));
 HR.cfg=o=>{
- return {kind:o.rig,p:"hs_",speeds:HR.SPD,tap:(k,m)=>{HR.tap(k,m);if((o.mute||[]).includes(k))m.said=""},scene:HR.scene(o),...o,at:m=>({...HR.cam(o,m),...(o.at?o.at(m):{})}),key:m=>(m.vw||"")+"|"+(o.key?o.key(m):""),
+ /* a dial that is turned on the drawing takes its slider along */
+ return {kind:o.rig,p:"hs_",speeds:HR.SPD,tap:(k,m)=>{HR.tap(k,m);(o.sliders||[]).forEach(([k])=>{if(k in m.V)m[k]=m.V[k]});if((o.mute||[]).includes(k))m.said=""},scene:HR.scene(o),...o,at:m=>({...HR.cam(o,m),...(o.at?o.at(m):{})}),key:m=>(m.vw||"")+"|"+(o.key?o.key(m):""),
   init:st=>{const m=o.start?o.start(st):HR.m(o.rig,{...o.m,...st,V:{...(o.m||{}).V,...st.V},s:{...(o.m||{}).s,...st.s}});(o.sliders||[]).forEach(([k])=>{if(m[k]==null)m[k]=m.V[k]});HR.of(m).burst=r=>{m.burst=r};if(o.ready)o.ready(m,st);return m},
   set:(k,m)=>{m.V[k]=+m[k];if(o.set)o.set(k,m)},reads:o.reads||(m=>HR.of(m).reads(m.S)),
   note:m=>HR.dead(m)||(m.pick?HR.part(m):m.said?`${m.said} ${o.note(m)}`:o.note(m)),
@@ -3110,6 +3118,11 @@ HR.as=(s,fn)=>{const was=cur;cur=s;try{return fn()}finally{cur=was}};
 /* the buttons for work on the exchanger itself: the rig's valve switches, and its jobs that can be done right now. HR.job(key, machine) does one. extra: more buttons for the first group. plain: don't mark the valves that aren't in their normal place (for a job where that would give the answer away) */
 HR.jobs=(m,{valves="Valves",work="The job",extra=[],plain}={})=>HR.as(HR.of(m),()=>{const s=cur,S=m.S;return [[valves,s.switches.map((w,i)=>[w,i]).filter(([w])=>w.g==="Valves"&&w.act).map(([w,i])=>["sw_"+i,w.l(S),{on:!plain&&!!w.on(S)}]).concat(extra)],[work,s.actions.filter(a=>a.show(S)).map(a=>["jb_"+a.id,a.l])]].filter(g=>g[1].length)});
 HR.job=(k,m)=>{const s=HR.of(m),a=k.startsWith("rs_")?{act:()=>s.resets(m.S)[+k.slice(3)][1]()}:k.startsWith("sw_")?s.switches[+k.slice(3)]:k.startsWith("jb_")?s.actions.find(a=>a.id===k.slice(3)):null;if(!a||m.S.dead)return false;const said=[];s.heard=t=>said.push(t);HR.as(s,()=>a.act(s));s.heard=null;m.said=said.join(" ");return true};
+/* a recorded run of a rig. m: a machine that is already set up, ev: [[second, (m) => change], ...]. at(t) gives the machine as it was then */
+HR.tape=(m,ev,secs,every=1)=>{const snap=[],SIM=HR.R[m.kind].SIM;ev=ev.slice();for(let t=0;t<=secs;t+=every){while(ev.length&&t>=ev[0][0])ev.shift()[1](m);snap.push([structuredClone(m.S),{...m.V},{...m.F}]);HL.step(m,every)}const got=[];
+ return {secs,snap,at(t){const i=Math.max(0,Math.min(snap.length-1,Math.round(t/every)));if(!got[i]){const [S,V,F]=snap[i],s=Object.assign(Object.create(SIM),{faults:SIM.faults,F,V,S});HR.w.set(S,s);got[i]={kind:m.kind,S,V,F,t:i*every,log:[],trk:{}}}return got[i]},
+  /* the times a signal was on: [[from, to or null], ...] */
+  on(f){const l=[];snap.forEach(([S,V,F],i)=>{const v=!!f(S,V,F),e=l[l.length-1],o=e&&e[1]===null;if(v&&!o)l.push([i*every,null]);else if(!v&&o)e[1]=i*every});return l}}};
 /* what it says when somebody has wrecked the rig. HR.see and HR.task show it */
 HR.dead=m=>m.burst?`<b class="hrBad">${m.burst.t}.</b> ${m.burst.b.replace(/<\/p>\s*<p>/g," ").replace(/<\/?p>/g,"")} Press Start over.`:"";
 /* the trainer's test sheet for this rig, with what has been read so far */
@@ -3129,7 +3142,7 @@ HR.MEAS.xshel={...HR.MEAS.xgask,ap:["dl:ho","dl:co"],cl:["dl:co","th:co"],vt:["v
 /* a service call on a rig. o as for HL.call, and: rig, f (the fault), v (settings), use [ids of the rig's checks to offer], own [ids of tests done on the drawing that are worth a hint], cams as in HR.see. The rig hides what the learner hasn't found out yet */
 HR.call=o=>{const R=HR.R[o.rig],C=Object.fromEntries(R.SIM.checks.map(c=>[c[0],c])),prove=o.prove||R.SIM.prove[o.f],say=x=>m=>{const r=x[2](m.S,m.F,m.V,HR.of(m));return Array.isArray(r)?r[0]:r},
   hint=l=>l.split(":")[0];
- return HL.call({kind:o.rig,rec:false,speeds:HR.SPD,tap:HR.tap,part:m=>m.pick?HR.part(m,true):m.said,scene:HR.scene({graphN:false,...o}),ans:o.f,...o,prove,meas:Object.fromEntries(prove.flat().filter(k=>C[k]&&C[k][3]===2).map(k=>[k,HR.MEAS[o.rig][k].filter(x=>!x.startsWith("vw_")||(o.camsW||[]).length>1).map(x=>/^(vw|sw|w\d)/.test(x)?x:"tap:"+x)])),
+ return HL.call({kind:o.rig,rec:false,speeds:HR.SPD,tap:HR.tap,part:m=>m.pick?HR.part(m,true):m.said,scene:HR.scene({graphN:false,...o}),ans:o.f,...o,prove,meas:Object.fromEntries(prove.flat().filter(k=>C[k]&&C[k][3]===2).map(k=>[k,HR.MEAS[o.rig][k].filter(x=>!x.startsWith("vw_")||(o.camsW||[]).length>1).map(x=>/^(vw|sw|go_|w\d)/.test(x)?x:"tap:"+x)])),
   at:m=>HR.cam(o,m),key:m=>m.vw||"",m:{V:o.v,s:o.s},see:m=>HR.of(m).reads(m.S),
   checks:o.use.map(k=>({k,l:C[k][1],say:say(C[k])})),
   ready:m=>{const s=HR.of(m);s.call={get did(){return m.did||{}},done:false};s.mystery=[o.f];setFault(s,o.f,true);HR.settle(m,o.run||120);s.tested=(id,t)=>{if(t==="done"){m.did[id]=1;return}if(m.tell&&C[id])m.tell(id,hint(C[id][1]),t[0].toUpperCase()+t.slice(1)+".")};if(o.ready)o.ready(m)},
@@ -3220,14 +3233,34 @@ HR.either=(a,b)=>({vb:(n,q)=>(n?a:b).vb(n,q),draw:(p,m,L,n,q)=>(n?a:b).draw(p,m,
 HR.still=(html,fill)=>{const d=document.createElementNS("http://www.w3.org/2000/svg","svg");d.setAttribute("style","position:absolute;width:0;height:0");document.body.append(d);d.innerHTML=html;fill();const h=d.innerHTML;d.remove();return h};
 HR.n=v=>Math.round(v).toLocaleString("en-US");
 
+/* ============ Graphs for lessons ============
+ Text and lines in the site's own colors, so they work in the light and in the dark. Every function gives svg back for a box B {x, y, w, h}. The section kits take these in (const CR={...PL, ...}) */
+const PL={
+ /* a point on a line of points [[x,y,...], ...], f from 0 to 1, by length in x and y. All columns are carried along */
+ on(P,f){const d=P.slice(1).map((q,i)=>Math.hypot(q[0]-P[i][0],q[1]-P[i][1])||1e-6),n=d.reduce((a,b)=>a+b,0);let s=HA.cl(f,0,1)*n,i=0;while(i<d.length-1&&s>d[i])s-=d[i++];const u=Math.min(1,s/d[i]);return P[i].map((v,k)=>typeof v==="number"?v+(P[i+1][k]-v)*u:u<.5?v:P[i+1][k])},
+ /* text in a graph */
+ gt:(x,y,t,o={})=>`<text x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" style="font:${o.w||500} ${o.s||13}px var(${o.m?"--mono":"--body"}),${o.m?"monospace":"sans-serif"};text-anchor:${o.a||"start"};fill:var(${o.c||"--ink"})${o.k===0?"":";paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round"}">${t}</text>`,
+ /* a graph with one y scale. o: X [from,to], Y [from,to], xt, yt (steps of the marks), xf, yf (how they are written), xn, yn (names of the axes), L [{p:[[x,y]...], c color, w, dash, n:[x,y,text,anchor]}], pts [[x,y,color,text,anchor,dy]], add(X,Y) more */
+ plot(B,o){let far=0;for(let v=o.Y[0];v<=o.Y[1]+1e-6;v+=o.yt)far=Math.max(far,(o.yf||String)(v).length*7.2+16);if(B.x<far)B={...B,x:far,w:B.w-far+B.x};const X=v=>B.x+(v-o.X[0])/(o.X[1]-o.X[0])*B.w,Y=v=>B.y+B.h-(v-o.Y[0])/(o.Y[1]-o.Y[0])*B.h,G=PL.gt;let s="";for(let v=o.Y[0];v<=o.Y[1]+1e-6;v+=o.yt)s+=`<path d="M${B.x} ${Y(v).toFixed(1)}H${B.x+B.w}" stroke="var(--line)" stroke-width="1" opacity="${v===o.Y[0]?.9:.38}"/>`+G(B.x-7,Y(v)+4,(o.yf||String)(v),{a:"end",m:1,s:12,c:"--muted",k:0});
+  for(let v=o.X[0];v<=o.X[1]+1e-6;v+=o.xt)if(!o.xn||X(v)<B.x+B.w-o.xn.length*7-22){const t=(o.xf||String)(v);s+=G(Math.min(X(v),B.x+B.w+(B.w<450?12:40)-t.length*3.6),B.y+B.h+17,t,{a:v===o.X[0]&&B.x<30?"start":"middle",m:1,s:12,c:"--muted",k:0})}if(o.xn)s+=G(B.x+B.w,B.y+B.h+17,o.xn,{a:"end",s:12.5,c:"--muted",k:0});if(o.yn)s+=G(B.x+5,B.y+11,o.yn,{s:12.5,c:"--muted"});if(o.under)s+=o.under(X,Y);
+  (o.L||[]).forEach(l=>{s+=`<path d="M${l.p.map(q=>X(q[0]).toFixed(1)+" "+Y(q[1]).toFixed(1)).join("L")}" fill="none" stroke="var(${l.c})" stroke-width="${l.w||2.6}" stroke-linejoin="round" stroke-linecap="round"${l.dash?` stroke-dasharray="${l.dash}"`:""}/>`});(o.L||[]).forEach(l=>{if(l.n)s+=G(X(l.n[0]),Y(l.n[1]),l.n[2],{a:l.n[3],w:600})});
+  (o.pts||[]).forEach(([x,y,c,t,a="start",dy=-9])=>{s+=`<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="6" fill="var(${c})" stroke="var(--paper)" stroke-width="2.500"/>`+(t?G(X(x)+(a==="end"?-10:a==="middle"?0:10),Y(y)+dy,t,{a,w:600}):"")});return s+(o.add?o.add(X,Y):"")},
+ /* a line or two in the middle of an empty graph */
+ note:(B,t)=>t.map((q,i)=>PL.gt(B.x+B.w/2,B.y+B.h/2-4+i*18,q,{a:"middle",s:13.5,c:"--muted",k:0})).join(""),
+ /* bars over time, one lane for each signal. l: [[name, [[from,to]...], color], ...] */
+ lanes(B,T,l,now,o={}){const X=t=>B.x+(t-T[0])/(T[1]-T[0])*B.w,h=B.h/l.length,G=PL.gt;let s="";for(let t=T[0];t<=T[1];t+=o.xt||30)s+=`<path d="M${X(t).toFixed(1)} ${B.y}V${B.y+B.h}" stroke="var(--line)" stroke-width="1" opacity=".38"/>`+G(X(t),B.y+B.h+17,(o.xf||(v=>v+" s"))(t),{a:"middle",m:1,s:12,c:"--muted",k:0});
+  l.forEach(([n,on,c],i)=>{const y=B.y+h*i;s+=`<rect x="${B.x}" y="${(y+h*.2).toFixed(1)}" width="${B.w}" height="${(h*.6).toFixed(1)}" rx="3" fill="var(--line)" opacity=".28"/>`+on.map(([a,b])=>{const x0=X(Math.max(T[0],a)),x1=X(Math.min(T[1],b??now,now));return x1>x0+.5?`<rect x="${x0.toFixed(1)}" y="${(y+h*.2).toFixed(1)}" width="${(x1-x0).toFixed(1)}" height="${(h*.6).toFixed(1)}" rx="3" fill="${c}"/>`:""}).join("")+G(B.x-8,y+h*.5+4.5,n,{a:"end",s:12.5,k:0})});
+  return s+`<path d="M${X(now).toFixed(1)} ${B.y-3}V${B.y+B.h}" stroke="var(--ink)" stroke-width="1.600"/>`},
+ f0:x=>String(Math.round(x)),f1:x=>(Math.abs(x)<.05?0:+x).toFixed(1).replace("-","\u2212"),n0:x=>Math.round(x).toLocaleString("en-US")};
+
 /* ============ Chiller lessons: the trainer's running plant inside a lesson ============
  Uses lesson/hx_run.js (HR) with chill_sim.js (the model), chill_art.js (the drawings) and chill.js (tools, checks, parts). So a lesson can't disagree with the trainer.
  The plant has three drawings: p the whole plant, c the chiller cut open, t the tower cut open. "Look at" switches between them, and so do the "look inside" buttons on the drawing. */
 document.body.insertAdjacentHTML("afterbegin",`<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false">${CHA.defs()}</svg>`);CHA.defs=()=>"";
 /* the graph on a one-column screen has a place of its own */
 Object.defineProperties(CHILL,{gB:{get(){return this.nar?CR.GB:null}},gd:{get(){return this.nar?HR.gdraw:null}}});
-HR.add(CHILL,(p,L,v)=>CHA[CHV[v][1]](p,L),null,null,{H:424,GH:176,views:1});
-const CR={GB:{x:44,y:34,w:392,h:132,nar:1},
+HR.add(CHILL,(p,L,v)=>CHA[CHV[v][1]](p,L),null,null,{H:424,GH:176,views:CHA});
+const CR={...PL,GB:{x:44,y:34,w:392,h:132,nar:1},
  SPD:[["Pause",0],["Real time",1],["10x",10],["60x",60]],
  W:[["p","Whole plant",null,"p"],["c","Chiller",null,"c"],["t","Tower",null,"t"]],
  /* on one-column screens a drawing may be about as high as it is wide. More would only make it smaller. So the graph comes with a small piece of the picture */
@@ -3248,15 +3281,6 @@ const CR={GB:{x:44,y:34,w:392,h:132,nar:1},
  task:o=>HR.task(CR.cfg(o)),
  /* a service call on the plant. wait:true adds the button that lets 40 minutes pass, for the air test */
  call:o=>HR.call({rig:"chill",graphN:false,speeds:CR.SPD,...CR.cams(o.look||"pl pr cl cr tl tr"),run:60,...o,plant:1,ctl:m=>[CR.plant(m,o.plant),...(o.wait?[CR.wait()]:[]),...(o.ctl?o.ctl(m):[])],act:(k,m)=>CR.pass(k,m)||o.act&&o.act(k,m)}),
- /* a point on a line of points [[x,y,...], ...], f from 0 to 1, by length in x and y. All columns are carried along */
- on(P,f){const d=P.slice(1).map((q,i)=>Math.hypot(q[0]-P[i][0],q[1]-P[i][1])||1e-6),n=d.reduce((a,b)=>a+b,0);let s=HA.cl(f,0,1)*n,i=0;while(i<d.length-1&&s>d[i])s-=d[i++];const u=Math.min(1,s/d[i]);return P[i].map((v,k)=>typeof v==="number"?v+(P[i+1][k]-v)*u:u<.5?v:P[i+1][k])},
- /* text in a graph */
- gt:(x,y,t,o={})=>`<text x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" style="font:${o.w||500} ${o.s||13}px var(${o.m?"--mono":"--body"}),${o.m?"monospace":"sans-serif"};text-anchor:${o.a||"start"};fill:var(${o.c||"--ink"})${o.k===0?"":";paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round"}">${t}</text>`,
- /* a graph with one y scale. o: X [from,to], Y [from,to], xt, yt (steps of the marks), xf, yf (how they are written), xn, yn (names of the axes), L [{p:[[x,y]...], c color, w, dash, n:[x,y,text,anchor]}], pts [[x,y,color,text,anchor,dy]], add(X,Y) more */
- plot(B,o){let far=0;for(let v=o.Y[0];v<=o.Y[1]+1e-6;v+=o.yt)far=Math.max(far,(o.yf||String)(v).length*7.2+16);if(B.x<far)B={...B,x:far,w:B.w-far+B.x};const X=v=>B.x+(v-o.X[0])/(o.X[1]-o.X[0])*B.w,Y=v=>B.y+B.h-(v-o.Y[0])/(o.Y[1]-o.Y[0])*B.h,G=CR.gt;let s="";for(let v=o.Y[0];v<=o.Y[1]+1e-6;v+=o.yt)s+=`<path d="M${B.x} ${Y(v).toFixed(1)}H${B.x+B.w}" stroke="var(--line)" stroke-width="1" opacity="${v===o.Y[0]?.9:.38}"/>`+G(B.x-7,Y(v)+4,(o.yf||String)(v),{a:"end",m:1,s:12,c:"--muted",k:0});
-  for(let v=o.X[0];v<=o.X[1]+1e-6;v+=o.xt)if(!o.xn||X(v)<B.x+B.w-o.xn.length*7-22){const t=(o.xf||String)(v);s+=G(Math.min(X(v),B.x+B.w+(B.w<450?12:40)-t.length*3.6),B.y+B.h+17,t,{a:v===o.X[0]&&B.x<30?"start":"middle",m:1,s:12,c:"--muted",k:0})}if(o.xn)s+=G(B.x+B.w,B.y+B.h+17,o.xn,{a:"end",s:12.5,c:"--muted",k:0});if(o.yn)s+=G(B.x+5,B.y+11,o.yn,{s:12.5,c:"--muted"});if(o.under)s+=o.under(X,Y);
-  (o.L||[]).forEach(l=>{s+=`<path d="M${l.p.map(q=>X(q[0]).toFixed(1)+" "+Y(q[1]).toFixed(1)).join("L")}" fill="none" stroke="var(${l.c})" stroke-width="${l.w||2.6}" stroke-linejoin="round" stroke-linecap="round"${l.dash?` stroke-dasharray="${l.dash}"`:""}/>`});(o.L||[]).forEach(l=>{if(l.n)s+=G(X(l.n[0]),Y(l.n[1]),l.n[2],{a:l.n[3],w:600})});
-  (o.pts||[]).forEach(([x,y,c,t,a="start",dy=-9])=>{s+=`<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="6" fill="var(${c})" stroke="var(--paper)" stroke-width="2.500"/>`+(t?G(X(x)+(a==="end"?-10:a==="middle"?0:10),Y(y)+dy,t,{a,w:600}):"")});return s+(o.add?o.add(X,Y):"")},
  /* degrees that add up, one bar for each case. o: rows [[name, start, [[degrees, color], ...]], ...], key [[color, text], ...]. The numbers over a bar are the temperatures in between */
  stack(B,n,o){const G=CR.gt,one=v=>Math.abs(v-Math.round(v))<.05?CR.f0(v):CR.f1(v),all=o.rows.flatMap(([,a,l])=>[a,l.reduce((s,q)=>s+q[0],a)]),lo=o.X?o.X[0]:10*Math.floor((Math.min(...all)-4)/10),hi=o.X?o.X[1]:Math.max(lo+30,10*Math.ceil((Math.max(...all)+(n?4:2))/10)),X0=B.x+(n?32:86),w=B.w-(n?50:140),X=t=>X0+(t-lo)/(hi-lo)*w,h=n?30:26,y0=B.y+(n?12:4),dy=n?56:49,y9=y0+dy*(o.rows.length>1?1:.5)+h+5;let s="";
   for(let t=lo;t<=hi;t+=10)s+=`<path d="M${X(t).toFixed(1)} ${y0-4}V${y9}" stroke="var(--line)" opacity=".5"/>`+G(X(t),y9+15,t+"\u00b0",{a:"middle",m:1,s:12,c:"--muted",k:0});
@@ -3270,8 +3294,6 @@ const CR={GB:{x:44,y:34,w:392,h:132,nar:1},
  known:s=>({t:"What you have read",f:(m,B,n)=>{const g=id=>HXT.get(HR.of(m),"dl:"+id),[a,b,r]=s==="c"?[g("c0"),g("c1"),g("pTc")]:[g("e1"),g("e0"),g("pTe")],c=CH.clean(m.V),p=v=>Math.max(0,v),all=a&&b&&r,note=t=>CR.note(B,t);
   if(!all)return note(s==="c"?["Read both thermometers of the tower water,","and the refrigerant on the panel."]:["Read both thermometers of the chilled water,","and the refrigerant on the panel."]);if(a.old||b.old||r.old)return note(["Something has changed since you read them.","Read all three again."]);
   return CR.bars(B,n,s,s==="c"?[["clean",{in:c.Tb,range:c.range,app:c.appC}],["now",{in:a.v,range:p(b.v-a.v),app:p(r.v-b.v)}]]:[["clean",{Tr:c.Te,app:c.appE,range:c.Tew-c.Tlw}],["now",{Tr:r.v,app:p(a.v-r.v),range:p(b.v-a.v)}]])}}),
- /* a line or two in the middle of an empty graph */
- note:(B,t)=>t.map((q,i)=>CR.gt(B.x+B.w/2,B.y+B.h/2-4+i*18,q,{a:"middle",s:13.5,c:"--muted",k:0})).join(""),
  /* the lift in a service call, from what has been read. base: next to a clean machine */
  lift:(base=true)=>({t:"The lift, from what you have read",f:(m,B,n)=>{const g=id=>HXT.get(HR.of(m),id),q=[["chilled water out",g("dl:e1")],["refrigerant on the panel",g("dl:pTe")],["wet bulb outdoors",g("wb:o")||g("dl:wb")],["tower water in",g("dl:c0")],["tower water out",g("dl:c1")]],no=q.filter(x=>!x[1]).map(x=>x[0]);
   if(no.length){const t=no.join(", "),k=n?t.lastIndexOf(",",44)+1:0;return CR.note(B,["Still missing for the whole ladder:",...(n&&t.length>46&&k?[t.slice(0,k),t.slice(k+1)]:[t])])}if(q.some(x=>x[1].old))return CR.note(B,["Something has changed since you read it.","Read them again."]);
@@ -3290,22 +3312,12 @@ const CR={GB:{x:44,y:34,w:392,h:132,nar:1},
    (neg?[[c.lift,"--muted"]]:r[i].map((d,k)=>[d,CR.RUNG[k][1]])).forEach(([d,col],k)=>{const x=X(t)+(k?1:0),x1=X(t+=d),W=Math.max(2,x1-x-1);s+=`<rect x="${x.toFixed(1)}" y="${y}" width="${W.toFixed(1)}" height="${h}" rx="3" fill="var(${col})" opacity="${on<0||on===k?1:.28}"/>`;if(neg)return;const v=CR.f0(d)+"\u00b0";
     if(W>30)s+=`<text x="${(x+W/2).toFixed(1)}" y="${m+5}" style="font:600 13.5px var(--body),sans-serif;text-anchor:middle;fill:var(--paper)">${v}</text>`;else{const q=Math.max(x+W/2,last+17);last=q;s+=G(q,y-4,v,{a:"middle",s:12.5,w:600})}});
    s+=G(X(t)+7,m+5,CR.f0(c.lift)+"\u00b0",{w:700,s:15})});return s+names},
- /* bars over time, one lane for each signal. l: [[name, [[from,to]...], color], ...] */
- lanes(B,T,l,now,o={}){const X=t=>B.x+(t-T[0])/(T[1]-T[0])*B.w,h=B.h/l.length,G=CR.gt;let s="";for(let t=T[0];t<=T[1];t+=o.xt||30)s+=`<path d="M${X(t).toFixed(1)} ${B.y}V${B.y+B.h}" stroke="var(--line)" stroke-width="1" opacity=".38"/>`+G(X(t),B.y+B.h+17,(o.xf||(v=>v+" s"))(t),{a:"middle",m:1,s:12,c:"--muted",k:0});
-  l.forEach(([n,on,c],i)=>{const y=B.y+h*i;s+=`<rect x="${B.x}" y="${(y+h*.2).toFixed(1)}" width="${B.w}" height="${(h*.6).toFixed(1)}" rx="3" fill="var(--line)" opacity=".28"/>`+on.map(([a,b])=>{const x0=X(Math.max(T[0],a)),x1=X(Math.min(T[1],b??now,now));return x1>x0+.5?`<rect x="${x0.toFixed(1)}" y="${(y+h*.2).toFixed(1)}" width="${(x1-x0).toFixed(1)}" height="${(h*.6).toFixed(1)}" rx="3" fill="${c}"/>`:""}).join("")+G(B.x-8,y+h*.5+4.5,n,{a:"end",s:12.5,k:0})});
-  return s+`<path d="M${X(now).toFixed(1)} ${B.y-3}V${B.y+B.h}" stroke="var(--ink)" stroke-width="1.600"/>`},
  /* boiling temperature against pressure: psig on the x axis */
- pt(B,n,o){const r=CH.R[o.ref||"a"],[a,b]=o.X,p=[];for(let i=0;i<=40;i++){const g=a+(b-a)*i/40;p.push([g,CH.tsat(r,g+CH.PB)])}return CR.plot(B,{xn:"psig",...o,L:[{p,c:"--chr"},...(o.L||[])]})},
- f0:x=>String(Math.round(x)),f1:x=>(Math.abs(x)<.05?0:+x).toFixed(1).replace("-","\u2212"),n0:x=>Math.round(x).toLocaleString("en-US")};
+ pt(B,n,o){const r=CH.R[o.ref||"a"],[a,b]=o.X,p=[];for(let i=0;i<=40;i++){const g=a+(b-a)*i/40;p.push([g,CH.tsat(r,g+CH.PB)])}return CR.plot(B,{xn:"psig",...o,L:[{p,c:"--chr"},...(o.L||[])]})}};
 /* how the site's own test does the tests a learner does on the drawings */
 HR.MEAS.chill={pn:["vw_c","panel"],apE:["vw_c","panel","dl:e1"],apC:["vw_c","panel","dl:c1"],lw:["vw_c","panel","dl:e1"],sg:["vw_c","sight"],dE:["vw_c","pt:e0","pt:e1"],dC:["vw_c","pt:c0","pt:c1"],dS:["vw_p","pt:s0","pt:s1"],dT:["vw_p","pt:s1","pt:p1"],dP:["vw_p","pt:q0","pt:q1"],fa:["vw_t","am:f"],wb:["vw_t","wb:o","wb:i"],cd:["vw_t","cd:b","cd:m"],mt:["vw_t","dl:mk","dl:bd"],idle:["vw_c","sw_"+CHILL.switches.findIndex(w=>w.g==="Plant"),"w40","panel","dl:c0"]};
 /* water, refrigerant and lamp colors for a lesson's own pictures */
 CR.w=T=>CHA.w(T);
-/* a recorded run of the plant. m: a machine that is already set up, ev: [[second, (m) => change], ...]. at(t) gives the machine as it was then */
-CR.tape=(m,ev,secs,every=1)=>{const snap=[];ev=ev.slice();for(let t=0;t<=secs;t+=every){while(ev.length&&t>=ev[0][0])ev.shift()[1](m);snap.push([structuredClone(m.S),{...m.V},{...m.F}]);HL.step(m,every)}const got=[];
- return {secs,snap,at(t){const i=Math.max(0,Math.min(snap.length-1,Math.round(t/every)));if(!got[i]){const [S,V,F]=snap[i],s=Object.assign(Object.create(CHILL),{faults:CHILL.faults,F,V,S});HR.w.set(S,s);got[i]={kind:"chill",S,V,F,t:i*every,log:[],trk:{}}}return got[i]},
-  /* the times a signal was on: [[from, to or null], ...] */
-  on(f){const l=[];snap.forEach(([S,V,F],i)=>{const v=!!f(S,V,F),e=l[l.length-1],o=e&&e[1]===null;if(v&&!o)l.push([i*every,null]);else if(!v&&o)e[1]=i*every});return l}}};
 /* the plant as a picture that is only looked at: for a tap task or a question */
 CR.still=(m,{view="c",cam=[0,0,800,424],labels}={})=>{const s=HR.of(m),p="st"+K.uid("")+"_",was=m.S.labels;s.p=p;s.nar=false;s.view=view;m.S.labels=labels;const h=HL.only(HR.still(HR.pic(p,s,HR.R.chill,true)[0],()=>HA.set(p,s.look())),[]);m.S.labels=was;return `<svg x="0" y="0" width="${cam[2]}" height="${cam[3]}" viewBox="${cam.join(" ")}">${cam[2]<800?HL.crop(h,cam):h}</svg>`};
 /* ---------- the compressor from the front ----------
@@ -3561,7 +3573,7 @@ const hashTab=()=>{const h=location.hash.slice(1);if(!h)return;const m=/^step(\d
 hashTab();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
 document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
-$("lsSec").textContent=L.secHref==="/"?L.title:L.sec;if(L.secHref&&L.secHref!=="/")$("lsSec").href=L.secHref;else $("lsSec").removeAttribute("href");$("lsH1").textContent=L.title;$("lsLead").textContent=L.lead;
+$("lsSec").textContent=L.secHref==="/"?L.title:L.sec;if(L.secHref&&L.secHref!=="/")$("lsSec").href=L.secHref;else $("lsSec").removeAttribute("href");$("lsH1").innerHTML=L.title.replace(/&/g,"&amp;").replace(/([\d-]+ )?\bm[AV]\b/g,u=>`<span style="text-transform:none;white-space:nowrap">${u}</span>`);$("lsLead").textContent=L.lead;
 /* where this page sits: window.LNAV = {name, home, list:[[title, path, id]], i} comes from build_lessons.py */
 const NAV=window.LNAV;
 function doneN(id){try{const s=JSON.parse(localStorage.getItem("ls-"+id)||"null");return s&&s.done?Object.values(s.done).filter(Boolean).length:0}catch(e){return 0}}
@@ -3582,7 +3594,7 @@ if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-la
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
  ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
- ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"))}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg").forEach(KLEG);
+ ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"));if(L.see.intro)$("lsSee").insertAdjacentHTML("afterbegin",`<p class="lsIntro">${L.see.intro}</p>`)}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg").forEach(KLEG);
  if(t==="try"&&!$("lsTry").dataset.m){$("lsTry").dataset.m=1;mountTasks()}if(t==="job"&&!$("lsJob").dataset.m){$("lsJob").dataset.m=1;mountJob()}}
 let stepState={};
 /* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */

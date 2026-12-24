@@ -23,8 +23,10 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
  const all=[...svg.querySelectorAll("*")],geo=[];
  all.forEach((e,i)=>{if(e instanceof SVGGeometryElement&&!e.closest("defs,clipPath,mask,marker,pattern,symbol")){const r=e.getBoundingClientRect();if(r.width>4&&r.height>4)geo.push([i,e,r])}});
  const seeThrough=e=>{for(let n=e;n&&n!==svg;n=n.parentNode){const cs=getComputedStyle(n);if(+cs.opacity<0.6||cs.visibility==="hidden"||cs.display==="none")return true}return false};
- /* a shape that is cut off by a clip path (oil in a round glass) isn't behind words outside the cut */
- const cutOff=(e,x,y)=>{for(let n=e;n&&n!==svg;n=n.parentNode){const u=(getComputedStyle(n).clipPath||"").match(/url\(["']?#([^"')]+)/),c=u&&document.getElementById(u[1]);if(!c)continue;const p=new DOMPoint(x,y).matrixTransform(n.getScreenCTM().inverse());
+ /* a shape that is cut off by a clip path (oil in a round glass) or by the edge of a picture in the picture isn't behind words outside the cut */
+ const cutOff=(e,x,y)=>{for(let n=e;n&&n!==svg;n=n.parentNode){
+  if(n.tagName==="svg"){const q=new DOMPoint(x,y).matrixTransform(n.parentNode.getScreenCTM().inverse()),[a,b,w,h]=["x","y","width","height"].map(k=>n[k].baseVal.value);if(q.x<a||q.x>a+w||q.y<b||q.y>b+h)return true}
+  const u=(getComputedStyle(n).clipPath||"").match(/url\(["']?#([^"')]+)/),c=u&&document.getElementById(u[1]);if(!c)continue;const p=new DOMPoint(x,y).matrixTransform(n.getScreenCTM().inverse());
   if(![...c.children].some(k=>{if(!k.isPointInFill)return true;const m=k.transform.baseVal.consolidate();return k.isPointInFill(m?p.matrixTransform(m.matrix.inverse()):p)}))return true}return false};
  all.forEach((t,i)=>{if(t.tagName!=="text"||t.closest("defs")||t.classList.contains("lsFix"))return;const r=t.getBoundingClientRect();if(!r.width)return;const cx=r.left+r.width/2,cy=r.top+r.height/2;
   if(t.dataset.lg0!==undefined)t.style.fill=t.dataset.lg0;
@@ -58,7 +60,7 @@ K.chart=o=>{const x0=o.x??60,y0=o.y??30,w=o.w??600,h=o.h??260;const X=v=>x0+(v-o
 /* buttons and small headings are set in capitals, which would turn µA, mA and kΩ into other units: those keep their own letters */
 /* a real minus sign in front of a number */
 K.neg=t=>String(t).replace(/^-(?=\d)/,"\u2212");
-K.unit=t=>String(t).replace(/µ(?:S\/cm|[A-Z])?|\bm[AV]\b|\bk(?:[WΩ]|Pa)\b|\bPa\b|\bHz\b/g,u=>`<span style="text-transform:none">${u}</span>`);
+K.unit=t=>String(t).replace(/µ(?:S\/cm|[A-Z])?|\bm[AV]\b|\bk(?:[WΩ]|Pa)\b|\bPa\b|\bHz\b/g,u=>`<span style="text-transform:none">${u}</span>`).replace(/(\d )in\./g,'$1<span style="text-transform:none">in.</span>');
 K.reads=list=>list.map(([a,b,bad])=>`<div><span>${K.unit(a)}</span><b${bad?' class="bad"':''}>${K.neg(b)}</b></div>`).join("");
 /* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label,S=>shown?]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick], drag(point,S,key): moves whatever was drawn with K.handle(x,y,key), tap(key,S): a press on a part drawn with data-p="key"}
  A slider with up to 6 positions whose format gives names instead of the number is shown as buttons; up to 12 names, as a list. play adds a Run button that moves that slider by itself. */
@@ -112,7 +114,7 @@ K.morph=(el,html)=>{const t=document.createElement("div");t.innerHTML=html;const
  go(el,t)};
 K.run=run=>({run,mount(el){let S;const N=run.pre||"",q=id=>document.getElementById(N+id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;if(N)return;K.SEE=S;K.R=S;K.LOG=[]};if(N)fresh();else{fresh(K.START);K.START=null;window.__see=()=>S}
  el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${run.tap?" lsTap":""}"><svg id="${N}seeSvg" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="${N}seeReads"></div></div>
- <div class="lsSide"><p class="note runN" id="${N}seeNote" aria-live="polite"></p>${run.sliders?`<div class="group runS"><h3>${run.sliderT||"Change it"}</h3>${run.sliders.map(r=>K.ctlRow(r,N+"rn")).join("")}</div>`:""}<div class="runG" id="${N}runG"></div><div class="group">${run.speeds.length>1?`<h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div>`:""}<div class="btns"><button type="button" class="btn" id="${N}seeReset">Start over</button></div></div></div></div>`;
+ <div class="lsSide"><p class="note runN" id="${N}seeNote" aria-live="polite"></p>${run.first==="groups"?`<div class="runG" id="${N}runG"></div>`:""}${run.sliders?`<div class="group runS"><h3>${run.sliderT||"Change it"}</h3>${run.sliders.map(r=>K.ctlRow(r,N+"rn")).join("")}</div>`:""}${run.first==="groups"?"":`<div class="runG" id="${N}runG"></div>`}<div class="group">${run.speeds.length>1?`<h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div>`:""}<div class="btns"><button type="button" class="btn" id="${N}seeReset">Start over</button></div></div></div></div>`;
  let last="",lastR="",lastN="",lastK=null,seen=0;const sv=q("seeSvg"),vb=()=>(typeof run.vb==="function"?run.vb(S):run.vb)||"0 0 720 420";
  /* with run.key the drawing is built once per key and then only patched, so nothing under a finger is replaced */
  const paint=()=>{const v=vb(),k=run.key?String(run.key(S)):null;if(sv.getAttribute("viewBox")!==v)sv.setAttribute("viewBox",v);if(k===null||k!==lastK)K.paint(sv,run.draw(S));lastK=k;if(k!==null)run.patch(S,sv)};

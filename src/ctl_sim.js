@@ -28,28 +28,32 @@ C.air0=V=>({Tr:V.sp,door:0,Tm:V.sp+(V.oat-V.sp)*C.OAM,T1:70,T2:70,thw:C.hws(V.oa
 /* ================ pneumatic ================
  Air station: 60 gallon tank (8 cubic feet), compressor 6 scfm, on at 70 and off at 90 psi, the building uses 2 scfm.
  So the compressor runs a third of the time and starts about 7 times an hour. */
+/* use and PRV can also be set for one system alone: V.use, V.prv */
 C.P={VT:8.02,Q:6,ON:70,OFF:90,RT:110,BURST:250,PRV:20,R2:25,use:2};
 C.SPR={h:[3,7],c:[9,13],w:[8,13]};/* spring ranges: heating, cooling, and the wrong spring somebody put in */
-C.spr=(k,F)=>k==="h"&&F.hSpr?C.SPR.w:C.SPR[k];
+C.spr=(k,F,S)=>S&&S.spr&&S.spr[k]||(k==="h"&&F.hSpr?C.SPR.w:C.SPR[k]);/* S.spr: a lesson's own springs {h:[from,to], c:[from,to]} */
+/* where each valve really starts and ends. V.dp, a lesson's own: psi that the pump puts on a shut plug. The plug has a tenth of the diaphragm's area, so 10 psi of water count as much as 1 psi of air: the stem leaves one seat early and reaches the other one late.
+ S.pos {h:[start, span], c:[start, span]}: positioners. They push as hard as it takes, with main air, so only their own two numbers count */
+C.rng=(k,F,S,V)=>{const p=S.pos&&S.pos[k],[a,b]=C.spr(k,F,S),d=(V.dp||0)/10;return p?[p[0],p[0]+p[1]]:[a-d,b+d]};
 /* what the thermostat asks for: 8 psi at its setpoint, 10 psi more or less over the throttling range */
 C.want=(V,F,T)=>8+(F.rac?-1:1)*(T-V.sp-(F.cal?5:0))*10/V.tr;
 /* and at which room temperature it sends this branch pressure */
 C.tAt=(V,P,F={})=>V.sp+(F.cal?5:0)+(F.rac?-1:1)*(P-8)*V.tr/10;
-C.pInit=V=>Object.assign(C.air0(V),{t:0,Pt:82,run:0,wat:.06,wet:0,clog:0,dew:38,Pf:80,Pm:20,Ps:20,Pp:8,Pb:8,Pa:8,Ph:8,Pc:8,bl:0,bulb:"",xh:.5,xc:0,rel:0,rl2:0,q:2,runT:0,offT:0,lr:165,lo:330,duty:.33,rup:0,over:0,fing:0,Tb:V.sp,m:{}});
+C.pInit=V=>Object.assign(C.air0(V),{t:0,Pt:82,run:0,wat:.06,wet:0,clog:0,dew:38,Pf:80,Pm:20,Ps:20,Pp:8,Pb:8,Pa:8,Ph:8,Pc:8,bl:0,bulb:"",xh:.5,xc:0,rel:0,rl2:0,q:2,runT:0,offT:0,lr:165,lo:330,duty:.33,rup:0,over:0,fing:0,od:C.OAM,Tb:V.sp,m:{}});
 C.pStep=(S,F,V,dt,ev=()=>{})=>{const P=C.P;S.t+=dt;
  /* --- compressor and tank --- */
- const was=S.run;if(F.comp)S.run=0;else if(S.Pt<=P.ON)S.run=1;else if(S.Pt>=P.OFF&&!F.psw)S.run=0;
+ const was=S.run;if(F.comp||S.sw===0)S.run=0;/* S.sw 0: somebody has switched it off */else if(S.Pt<=P.ON)S.run=1;else if(S.Pt>=P.OFF&&!F.psw)S.run=0;
  if(S.run)S.runT+=dt;else S.offT+=dt;if(S.run!==was){if(S.run){S.lo=S.offT;S.runT=0}else{S.lr=S.runT;S.offT=0}}near(S,"duty",S.run,dt,1500);
  if(S.Pt>=P.RT&&!F.relief){if(!S.rel&&!S.rN)ev("The tank's relief valve pops at 110 psi.","w");S.rN=S.rel=1}if(S.Pt<100)S.rel=0;
  S.wat=cl(S.wat+(S.run?dt*(V.oat>60?5e-4:4e-4):0)*(F.drain?1:.2),0,.82);if(S.wat>.07&&!F.drain)S.wat=Math.max(.05,S.wat-dt*.01);/* the float lifts, and the tank blows its water out */
  const dr=F.drainOpen||S.dopen?8*(S.Pt+14.7)/94.7:0;if(dr)S.wat=Math.max(0,S.wat-dt*.02);
- const leak=F.leakMain?3.6*(S.Pm+14.7)/34.7:0,rl2=S.rl2?Math.max(0,3*(S.Pm-P.R2+1)):0,rup=S.rup?5*(S.Pm+14.7)/34.7:0,q=P.use*Math.max(0,S.Pm)/20+leak+rl2+rup;near(S,"q",Math.min(q,Math.max(0,S.Pt)*.4),dt,2);
+ const leak=F.leakMain?3.6*(S.Pm+14.7)/34.7:0,rl2=S.rl2?Math.max(0,3*(S.Pm-P.R2+1)):0,rup=S.rup?5*(S.Pm+14.7)/34.7:0,q=(V.use??P.use)*Math.max(0,S.Pm)/20+leak+rl2+rup;near(S,"q",Math.min(q,Math.max(0,S.Pt)*.4),dt,2);
  S.Pt=Math.max(0,S.Pt+dt/60*14.7/(P.VT*(1-.9*S.wat))*((S.run?P.Q:0)-S.q-dr-(S.rel?14:0)));
  if(S.Pt>=P.BURST)return "tank";
  /* --- dryer, filter, pressure reducing valve --- */
  near(S,"dew",F.dryer?78:38,dt,600);
  S.dpF=Math.min(S.Pt,(F.filt?60:.12)*S.q*S.q);S.Pf=S.Pt-S.dpF;
- const set=F.prv?Math.max(0,S.Pf-S.q/.15):(F.prvLow?12.6:P.PRV+.6)-.3*S.q;near(S,"Pm",cl(Math.min(set,S.Pf-1),0,250),dt,F.prv?20:4);
+ const set=F.prv?Math.max(0,S.Pf-S.q/.15):(F.prvLow?12.6:(V.prv??P.PRV)+.6)-.3*S.q;near(S,"Pm",cl(Math.min(set,S.Pf-1),0,250),dt,F.prv?20:4);
  if(S.Pm>=P.R2&&!F.rel2){if(!S.rl2&&!S.r2N)ev("The relief valve in the main opens at 25 psi.","w");S.r2N=S.rl2=1}if(S.Pm<24)S.rl2=0;
  S.Ps=F.kink?S.Pm*.17:F.leakMain?S.Pm*.8:S.Pm;
  if(S.Ps>35&&!S.rup){S.over+=dt;if(S.over>25){S.rup=1;ev("The diaphragm inside the thermostat tore: it is made for 25 psi at most. Air blows out of it.","b")}}else S.over=0;
@@ -64,9 +68,11 @@ C.pStep=(S,F,V,dt,ev=()=>{})=>{const P=C.P;S.t+=dt;
  /* --- actuators. A squeeze bulb on one of them takes the place of the branch line --- */
  const hold=S.bulb==="h"&&F.hDia?0:S.bulb?1:0;if(S.bulb){if(hold)S.bl=V.bp;else near(S,"bl",0,dt,5)}
  near(S,"Ph",S.bulb==="h"?S.bl:S.Pa*(F.hDia?.3:1),dt,2);near(S,"Pc",S.bulb==="c"?S.bl:S.Pa,dt,2);
- const go=(x,k,p)=>{const [a,b]=C.spr(k,F),t=cl((p-a)/(b-a),0,1);return Math.abs(t-S[x])<.012&&t>0&&t<1?S[x]:S[x]+(t-S[x])*(1-Math.exp(-dt/4))};
- S.xh=go("xh","h",S.Ph);S.xc=F.cStuck?.35:go("xc","c",S.Pc);
- C.air(S,dt,V,F,{af:1,oa:C.OAM,fh:C.eq(F.mixRev?S.xh:1-S.xh),fc:C.eq(S.xc),door:S.door});return ""};
+ const go=(x,k,p)=>{const [a,b]=C.rng(k,F,S,V),t=cl((p-a)/(b-a),0,1);return Math.abs(t-S[x])<.012&&t>0&&t<1?S[x]:S[x]+(t-S[x])*(1-Math.exp(-dt/4))};
+ S.xh=go("xh","h",S.Ph);S.xc=F.cStuck?Math.max(V.stk??.35,V.stk?go("xc","c",S.Pc):0):go("xc","c",S.Pc);
+ /* V.od: a lesson's outdoor damper on air too. It stands at its minimum as long as there is air; without air its spring opens it ("no") or shuts it ("nc") */
+ if(V.od)near(S,"od",S.Ps>5?C.OAM:V.od==="no"?1:0,dt,8);
+ C.air(S,dt,V,F,{af:1,oa:V.od?S.od:C.OAM,fh:C.eq(F.mixRev?S.xh:1-S.xh),fc:C.eq(S.xc),door:S.door});return ""};
 C.pRun=(S,F,V,secs,ev,h=1)=>{let r="";for(let x=0;x<secs&&!r;x+=h)r=C.pStep(S,F,V,h,ev);return r};
 
 /* ================ digital ================ */
@@ -76,11 +82,11 @@ C.ohm=F=>{const c=cl((F-32)/1.8,-40,100);let i=1;while(i<C.TH.length-1&&C.TH[i][
 C.deg=R=>{if(!(R<C.TH[0][1]))return -40;if(R<=C.TH[15][1])return 212;let i=1;while(i<C.TH.length-1&&C.TH[i][1]>R)i++;const a=C.TH[i-1],b=C.TH[i],l=Math.log;return 32+1.8*(a[0]+(b[0]-a[0])*(l(R)-l(a[1]))/(l(b[1])-l(a[1])))};
 /* the controller feeds a sensor with 12 V through 15,000 ohms and reads the voltage that is left on the terminal */
 C.VR=12;C.RP=15e3;C.vIn=R=>R===Infinity?C.VR:C.VR*R/(R+C.RP);
-C.D={STROKE:95,SPRING:20,FZ:38,FLA:3.4,RUN:2.9,TRIP:2.2,DPS:1,MINOA:.2,MIX:50,PROVE:30};
+C.D={STROKE:95,SPRING:20,FZ:38,FLA:3.4,RUN:2.9,FREE:1.5,TRIP:2.2,DPS:1,MINOA:.2,MIX:50,PROVE:30};
 C.dInit=V=>Object.assign(C.air0(V),{t:0,Tw:V.sp,occ:1,I:0,out:0,sc:0,lim:1,cmd:{h:0,c:0,d:.2,f:1},ao:[2,2,3.6],ah:0,ac:0,dm:.2,vh:0,vc:0,fcm:1,flt:0,fz:0,pr:0,air:1,amp:C.D.RUN,dp:.35,bas:{},hold:null,ov:{},lift:{},al:{},tr:[],trT:0,night:0,crk:null,hoa:0,m:{},vf:"dc"});
-/* what hangs on each input right now, as resistance. Infinity = open */
+/* what hangs on each input right now, as resistance. Infinity = open. S.trip: a lesson has set the current switch to so many amps */
 C.rIn=(S,F,V,k)=>k==="AI1"?F.rsOpen?Infinity:F.rsShort?.4:C.ohm(S.Tw+(F.rsDrift?5:0)):k==="AI2"?C.ohm(S.T2):k==="AI3"?C.ohm(V.oat+(F.ecoOat?17:0)):
- k==="DI1"?!F.fanStat&&S.amp>C.D.TRIP?.3:Infinity:k==="DI2"?S.fz&&!F.fJump?Infinity:.3:k==="DI3"?S.dp>C.D.DPS?.3:Infinity:Infinity;
+ k==="DI1"?!F.fanStat&&S.amp>(S.trip??C.D.TRIP)?.3:Infinity:k==="DI2"?S.fz&&!F.fJump?Infinity:.3:k==="DI3"?S.dp>C.D.DPS?.3:Infinity:Infinity;
 /* what the program believes */
 C.sees=(S,F,V,k)=>{const r=S.lift[k]?Infinity:C.rIn(S,F,V,k);return k[0]==="A"?C.deg(r):r<1000};
 /* the terminal voltages, positions and program run in steps of 5 seconds */
@@ -110,8 +116,8 @@ C.dStep=(S,F,V,dt,ev=()=>{})=>{const D=C.D;S.t+=dt;near(S,"Tw",S.Tr,dt,90);/* th
  S.sc-=dt;if(S.sc<=0){const h=Math.max(5,dt);S.sc=5;C.prog(S,F,V,h,ev)}
  /* freezestat: a long tube behind the heating coil. It has to be reset by hand */
  if(S.T1<D.FZ&&!S.fz&&!F.fJump){S.fz=1;ev("The freezestat trips: a part of the air behind the heating coil is under 38\u00b0F. The fan stops.","w")}
- /* fan and its motor */
- const on=(S.fcm||S.hoa)&&(!S.fz||F.fJump)/* HAND at the starter goes around the program, not around the freezestat */,turn=on&&!F.belt;near(S,"air",turn?F.filter?.72:1:0,dt,4);S.amp=on?F.belt?1.5:D.RUN-(F.filter?.35:0):0;S.dp=S.air*S.air*(F.filter?2.3:.35);
+ /* fan and its motor. S.burnt, a lesson's own: the contactor's coil is burnt out */
+ const on=(S.fcm||S.hoa)&&!S.burnt&&(!S.fz||F.fJump)/* HAND at the starter goes around the program, not around the freezestat */,turn=on&&!F.belt;near(S,"air",turn?F.filter?.72:1:0,dt,4);S.amp=on?F.belt?D.FREE:D.RUN-(F.filter?.35:0):0;S.dp=S.air*S.air*(F.filter?2.3:.35);
  /* 24 V moves an actuator through its stroke in 95 seconds. Without 24 V its spring takes over: hot water opens, chilled water and outdoor air shut */
  const pw=C.pw(S,F);if(pw)S.crk=null;/* wound by hand it stays there until the 24 V comes back */const ho=F.aoSwap?S.ao[1]:S.ao[0],co=F.aoSwap?S.ao[0]:S.ao[1],mv=(x,v,home)=>{const t=pw?cl(F.sig&&x==="ah"?v/10:(v-2)/8,0,1):home,r=dt/(pw?D.STROKE:D.SPRING),d=t-S[x];return pw&&Math.abs(d)<.012?S[x]:S[x]+cl(d,-r,r)};
  S.ah=F.hStuck?.06:mv("ah",ho,S.crk??1);S.ac=mv("ac",co,0);S.dm=F.oaStuck?1:mv("dm",S.ao[2],0);S.vh=F.hClamp?.05:S.ah;S.vc=S.ac;

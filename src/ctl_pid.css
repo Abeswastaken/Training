@@ -1,7 +1,4 @@
 /* PID tuning */
-:root{--pidP:#257de0;--pidI:#00b894;--pidD:#6a4ce2;--pidB:#8d979c}
-:root[data-theme="dark"]{--pidP:#338ced;--pidI:#00a888;--pidD:#9887ef;--pidB:#6d787e}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pidP:#338ced;--pidI:#00a888;--pidD:#9887ef;--pidB:#6d787e}}
 .pidSec{display:flex;flex-direction:column;gap:10px}.pidSec[hidden]{display:none}
 .pidTabs button{font-size:15px;padding-inline:12px}
 .pidGrid2{display:grid;gap:12px;align-items:start}.pidL,.pidR{display:flex;flex-direction:column;gap:10px;min-width:0}

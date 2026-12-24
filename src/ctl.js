@@ -87,9 +87,9 @@ const PNEU={id:"pneu",p:"pn_",name:"Pneumatic controls",view:"p",txvOnly:[],hidd
  putBulb(k){const S=this.S,V=this.V;S.bulb=k;S.bl=0;V.bp=0;S.bT=0;log(this,k?`Air line off, squeeze bulb on the ${k==="h"?"heating":"cooling"} actuator. Now you decide how much air it gets.`:"Bulb off, air line back on.");if(this===cur){const e=document.activeElement,i=e&&e.dataset&&e.dataset.sws;renderControls();if(i!=null){const n=document.querySelector(`[data-sws="${i}"]`);if(n)n.focus({preventScroll:true})}}},
  switches:[...HXT.switches(["pt","th"],"Thermometer"),
   {g:"Tools",q:1,label:"Squeeze bulb",opts:[["","put away"],["h","on the heating actuator"],["c","on the cooling actuator"]],get:S=>S.bulb,set(sim,v){sim.putBulb(v)}},
-  {g:"Try it",q:1,l:S=>S.fing?"Take the finger off the strip":"Put a finger on the thermostat's strip",on:S=>!!S.fing,act(sim){sim.finger()}},
-  {g:"Try it",q:1,l:S=>S.dopen?"Shut the tank's drain":"Open the tank's drain by hand",on:S=>!!S.dopen,act(sim){sim.drain()}},
-  {g:"Try it",l:S=>S.door?"Shut the outside door":"Open an outside door",on:S=>!!S.door,act(sim){const S=sim.S;S.door=S.door?0:1;log(sim,S.door?`An outside door stands open. ${ct0(sim.V.oat)}\u00b0F air comes in.`:"Door shut.")}},
+  {g:"Try it",id:"finger",q:1,l:S=>S.fing?"Take the finger off the strip":"Put a finger on the thermostat's strip",on:S=>!!S.fing,act(sim){sim.finger()}},
+  {g:"Try it",id:"drain",q:1,l:S=>S.dopen?"Shut the tank's drain":"Open the tank's drain by hand",on:S=>!!S.dopen,act(sim){sim.drain()}},
+  {g:"Try it",id:"door",l:S=>S.door?"Shut the outside door":"Open an outside door",on:S=>!!S.door,act(sim){const S=sim.S;S.door=S.door?0:1;log(sim,S.door?`An outside door stands open. ${ct0(sim.V.oat)}\u00b0F air comes in.`:"Door shut.")}},
   {g:"Thermostat",show:()=>!hxCall(cur),label:"Its piping",opts:[["2","two pipes, with a relay inside"],["1","one pipe, restrictor outside"]],get:()=>cur.V.pipes,set(sim,v){sim.V.pipes=v;log(sim,v==="1"?"One pipe: only the branch goes to this thermostat, and a restrictor in the tube feeds it. Simple, but slow, and it bleeds air all the time.":"Two pipes: main air goes in, branch air comes out. A relay inside does the work.");if(sim===cur)fwCmpSync()}},
   {g:"Drawing",l:S=>`Names: ${S.labels===false?"off":"on"}`,on:S=>S.labels!==false,act(sim){sim.S.labels=sim.S.labels===false}}],
  drain(){const S=this.S,F=this.F,w=S.wat;S.dopen=S.dopen?0:1;if(!S.dopen){log(this,"Drain shut.");return}const t=F.drainOpen?"it was open already: only air comes, no water at all":w>.3?`brown water, minutes of it. The tank was ${ct0(w*100)}% full of water`:w>.09?"a good splash of water, then air":"a small splash of water, then air";log(this,`Drain opened by hand: ${t}.`,w>.3?"w":"");fwDid(this,"dw",t)},
@@ -136,10 +136,10 @@ const PNEU={id:"pneu",p:"pn_",name:"Pneumatic controls",view:"p",txvOnly:[],hidd
  sheetTip:"Tap the gauges on the drawing, put your own gauge and thermometer on the dots. What you read is written down here, next to what a healthy system shows. Gray means it has changed since.",
  sheetHow:["<b>Main air low at the thermostat, right at the station:</b> the tube between them leaks or is bent flat.","<b>Main air low at the station, tank full:</b> filters or reducing valve. The gauge between them tells which.","<b>Branch air doesn't fit the room temperature:</b> the thermostat. Zero and no hiss means the restrictor, full pressure and no hiss means the nozzle.","<b>Less air at the actuator than the thermostat sends:</b> a leak in the branch, or a torn diaphragm. The squeeze bulb tells which.","<b>Right air, wrong stem:</b> the valve is stuck or has the wrong spring.","<b>Right stem, no heat:</b> feel the pipes. The plant or the piping is to blame, not the controls."],
  sheetRows(g){return CTSHEET.pneu(this,g)},
- step(dt){const S=this.S,main=hxMain(this),V=this.V;for(let r=dt;r>1e-9&&!S.dead;){const h=Math.min(dt>=2?2:1,r);r-=h;const b=S.Pb,e=CT.pStep(S,this.F,V,h,(t,c)=>{log(this,t,c)});S.dPb=(S.Pb-b)/h;if(S.fing)S.fgT+=h;if(S.bulb)S.bT=Math.abs(S.bl-V.bp)<.2||this.F.hDia?(S.bT||0)+h:0;
+ step(dt){const S=this.S,main=hxMain(this),V=this.V;for(let r=dt;r>1e-9&&!S.dead;){const h=Math.min(dt>=2?2:1,r);r-=h;const b=S.Pb,e=CT.pStep(S,this.F,V,h,(t,c)=>{log(this,t,c)});S.dPb=(S.Pb-b)/h;if(S.fing)S.fgT+=h;if(S.bulb){if(S.bpL!==V.bp){S.bpL=V.bp;S.bT=0}S.bT=Math.abs(S.bl-V.bp)<.2||this.F.hDia?(S.bT||0)+h:0}
    if(main&&(!S.st.length||S.t-S.st[S.st.length-1][0]>=10)){S.st.push([S.t,S.Pt,S.Pm,S.run]);if(S.st.length>242)S.st.shift()}
    if(e){if(main)explode(this,e);else S.dead=e;return}}
-  if(!main)return;const k=S.bulb;if(k&&S.rd["s"+k]&&S.bT>18&&!(k==="h"&&this.F.hDia)){const x=S["x"+k],q=S.pts[k].find(p=>Math.abs(p[0]-S.bl)<.4);if(q)q[1]=x;else{S.pts[k].push([S.bl,x]);if(S.pts[k].length>24)S.pts[k].shift()}}
+  if(!main)return;const k=S.bulb;if(k&&S.rd["s"+k]&&S.bT>12&&!(k==="h"&&this.F.hDia)){const x=S["x"+k],q=S.pts[k].find(p=>Math.abs(p[0]-S.bl)<.4);if(q)q[1]=x;else{S.pts[k].push([S.bl,x]);if(S.pts[k].length>24)S.pts[k].shift()}}
   HXT.read(this)},
  /* during a call a fault inside something shows only after somebody has looked */
  seen(){const m=this.mystery,F=this.F;if(!m)return F;const G=Object.assign({},F),d=this.call&&this.call.did||{},w={comp:["cm"],psw:["ps"],drain:["dw","ad"],dryer:["dy"],filt:["fl"],prv:["mg"],prvLow:["mg"],kink:["mn","tu"],leakMain:["so"],brLeak:["so"],restr:["rs"],nozz:["nz"],cal:["br"],hDia:["sh","so"],hSpr:["np","sr"],cStuck:["sc"]}[m[0]];if(w&&!w.some(x=>d[x]))G[m[0]]=false;return G},
@@ -219,11 +219,11 @@ const DDC={id:"ddc",p:"dd_",name:"Digital controls (DDC)",view:"p",txvOnly:[],hi
   {g:"Tools",q:1,label:"Multimeter",opts:()=>HXT.opts(cur,"vm","put away"),get:S=>S.vp||"",set(sim,v){const S=sim.S;S.vp="";if(v)HXT.go(sim,"vm:"+v);else syncSwitches()}},
   {g:"Tools",q:1,label:"Meter on",opts:[["dc","DC volts"],["ac","AC volts"],["ohm","ohms"]],get:S=>S.vf,set(sim,v){sim.go("vf:"+v)}},
   {g:"Tools",q:1,label:"Amp clamp",opts:()=>HXT.opts(cur,"am","put away"),get:S=>S.ap||"",set(sim,v){const S=sim.S;S.ap="";if(v)HXT.go(sim,"am:"+v);else syncSwitches()}},
-  {g:"Try it",q:1,l:S=>S.lift[S.vp]?`Put the wires of ${S.vp} back`:"Lift the wires where the meter is",on:S=>!!S.lift[S.vp],act(sim){sim.lift()}},
-  {g:"Try it",q:1,l:S=>S.cut?"24 V back to the actuators":"Cut the 24 V of the actuators",on:S=>!!S.cut,act(sim){sim.cut()}},
-  {g:"Try it",q:1,l:S=>S.hoa?"Fan switch back to AUTO":"Fan switch to HAND",on:S=>!!S.hoa,act(sim){sim.hoa()}},
-  {g:"Try it",l:S=>S.occ?"Go to night setback":"Back to occupied",on:S=>!S.occ,act(sim){sim.go("occ")}},
-  {g:"Try it",l:S=>S.door?"Shut the outside door":"Open an outside door",on:S=>!!S.door,act(sim){const S=sim.S;S.door=S.door?0:1;log(sim,S.door?`An outside door stands open. ${ct0(sim.V.oat)}\u00b0F air comes in.`:"Door shut.")}},
+  {g:"Try it",id:"lift",q:1,l:S=>S.lift[S.vp]?`Put the wires of ${S.vp} back`:"Lift the wires where the meter is",on:S=>!!S.lift[S.vp],act(sim){sim.lift()}},
+  {g:"Try it",id:"cut",q:1,l:S=>S.cut?"24 V back to the actuators":"Cut the 24 V of the actuators",on:S=>!!S.cut,act(sim){sim.cut()}},
+  {g:"Try it",id:"hoa",q:1,l:S=>S.hoa?"Fan switch back to AUTO":"Fan switch to HAND",on:S=>!!S.hoa,act(sim){sim.hoa()}},
+  {g:"Try it",id:"night",l:S=>S.occ?"Go to night setback":"Back to occupied",on:S=>!S.occ,act(sim){sim.go("occ")}},
+  {g:"Try it",id:"door",l:S=>S.door?"Shut the outside door":"Open an outside door",on:S=>!!S.door,act(sim){const S=sim.S;S.door=S.door?0:1;log(sim,S.door?`An outside door stands open. ${ct0(sim.V.oat)}\u00b0F air comes in.`:"Door shut.")}},
   {g:"Drawing",l:S=>`Names: ${S.labels===false?"off":"on"}`,on:S=>S.labels!==false,act(sim){sim.S.labels=sim.S.labels===false}}],
  actions:[],
  resets(S){return S.fz||S.flt?[[S.fz?"Reset the freezestat":"Reset the fan alarm",()=>this.unlatch()]]:[]},
@@ -244,7 +244,7 @@ const DDC={id:"ddc",p:"dd_",name:"Digital controls (DDC)",view:"p",txvOnly:[],hi
   ["sw",g=>{const x=g("dl:sw");return x==null?"":x?"set to 2-10 V":"set to 0-10 V"}],["st",g=>{const u=g("vq:U:dc")??(x=>x==null?null:2+8*x)(g("dl:bAI4")),s=g("dl:sh");return u==null||s==null?"":`the actuator says ${ct0(HXM.cl((u-2)/8,0,1)*100)}%, the stem stands at ${ct0(s)}%`}],
   ["wy",g=>{const q=ct2(g,"vq:AO1:dc","vq:Y:dc");return q?`${ct1(q[0])} V leave AO1, ${ct1(q[1])} V arrive at the heating actuator`:""}],
   ["ho",(g,S)=>S.cut&&S.cT>28&&S.rd.sh?S.vh>.95?"the spring opened the valve":S.ah>.95?`the actuator ran home, the stem stayed at ${ct0(S.vh*100)}%`:`nothing moved: it stayed at ${ct0(S.ah*100)}%`:""],
-  ["hd",(g,S,V)=>S.seenO&&S.seenO.h&&S.seenO.c&&S.seenO.d?DDC_hand(S)?DDC_hand(S):"all three on AUTO":""],
+  ["hd",(g,S,V,F)=>S.seenO&&S.seenO.h&&S.seenO.c&&S.seenO.d?DDC_hand(S,F)||"all three on AUTO":""],
   ["ln",(g,S)=>{const q=["AI1","AI2","AI3"].find(k=>S.lift[k]&&S.rd["b"+k]);if(!q||S.lT<12)return "";const v=(S.bas||{})[q];return v>-30?`${q} is open, and the screen still shows ${ct1(v)}\u00b0F`:`${q} is open, and the screen shows \u221240\u00b0F at once`}],
   ["hw",g=>{const x=g("th:h0");return x==null?"":`${ct0(x)}\u00b0F`}],["cw",g=>{const x=g("th:c0");return x==null?"":`${ct0(x)}\u00b0F`}]],
  checks:[["rt","Room: your thermometer against the screen",()=>"",2],["ot","Outdoor air: your thermometer against the screen",()=>"",2],["r1","Room sensor at AI1: volts, or ohms with its wires lifted",()=>"",2],["ln","Does the screen still listen? Lift the wires of AI1, AI2 or AI3 and read that line on the screen",()=>"",2],["hd","All three valve and damper lines on the screen: AUTO or HAND? Tap them",()=>"",2],
@@ -281,7 +281,7 @@ const DDC={id:"ddc",p:"dd_",name:"Digital controls (DDC)",view:"p",txvOnly:[],hi
  boom(kind){return {t:"The coil froze and burst",wreck:0,b:`<p>The outdoor damper was stuck open, the boiler was off, and it was below zero outside. Water that stands still in a coil with such air on it freezes within minutes. Ice needs more room than water, and the copper splits. You find out when it thaws: then the water runs through the ceiling.</p><p>The freezestat felt it in time. But somebody had put a jumper across it, because "it keeps tripping".</p><p><b>What would have stopped it:</b> no jumper. A freezestat that trips is doing its job. Look for the reason: a damper that doesn't shut, no hot water, a pump that stands still. And only then push its button.</p>`}}
 };
 /* an output that somebody has taken over */
-const DDC_hand=S=>{const F=DDC.F,o=[["h","heating valve"],["c","cooling valve"],["d","damper"]].filter(([k])=>S.ov[k]!=null||k==="h"&&F.ovr);return o.length?o.map(([k,n])=>`${n} in HAND at ${ctP((S.bas||{})[k]||0)}`).join(", "):""};
+const DDC_hand=(S,F)=>{const o=[["h","heating valve"],["c","cooling valve"],["d","damper"]].filter(([k])=>S.ov[k]!=null||k==="h"&&F.ovr);return o.length?o.map(([k,n])=>`${n} in HAND at ${ctP((S.bas||{})[k]||0)}`).join(", "):""};
 
 /* ================================================================ part cards ================================================================ */
 const CTPARTS=(()=>{

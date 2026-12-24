@@ -52,7 +52,7 @@ const run6=HR.m("chill",{V:{load:80,wb:70}}),vaneS=HR.scene({rig:"chill",bare:tr
   chips:(m,n)=>{const S=m.S;return [["Vanes open",f0(S.vane*100)+"%"],["Motor",f0(CH.amps(S)),0,"A"],["Cooling",f0(S.Q),0,"tons"],["Water out",f1(S.Tlw)+"\u00b0"]]}});
 /* ---------- 7: a start, second by second ---------- */
 const TP={},startUp=k=>TP[k]||(TP[k]=(()=>{const m=HR.m("chill",{V:{load:80,wb:72},s:{...CR.off,...(k===2?{oilT:76}:{})},run:20});if(k===2)m.F.oilheat=1;const p=i=>m=>HR.job("sw_"+i,m),j=CHILL.switches.findIndex(w=>w.g==="Plant");
-  return CR.tape(m,[[5,p(j+1)],...(k===1?[]:[[10,p(j+2)]]),[20,p(j)]],180)})()),
+  return HR.tape(m,[[5,p(j+1)],...(k===1?[]:[[10,p(j+2)]]),[20,p(j)]],180)})()),
  LN=[["chilled water",S=>S.gE>100,()=>CR.w(44)],["tower water",S=>S.gC>100,()=>CR.w(85)],["oil pressure",S=>S.oilP>=15,()=>"#c98b1c"],["motor",S=>S.on,()=>"#1c7f5a"]],
  startS=HR.scene({rig:"chill",bare:true,view:"c",cam:[348,0,452,190],camW:[150,0,650,190],
   gr:{t:"The first three minutes",f:(m,B,n)=>{const r=startUp(m.k),b=n?{x:106,y:34,w:316,h:132}:{x:160,y:B.y,w:590,h:B.h};return CR.lanes(b,[0,180],LN.map(([l,f,c])=>[l,r.on(f),c()]),m.t,{xt:30})}}});
