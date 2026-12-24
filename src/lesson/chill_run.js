@@ -9,7 +9,7 @@ const CR={GB:{x:44,y:34,w:392,h:132,nar:1},
  SPD:[["Pause",0],["Real time",1],["10x",10],["60x",60]],
  W:[["p","Whole plant",null,"p"],["c","Chiller",null,"c"],["t","Tower",null,"t"]],
  /* on one-column screens a drawing may be about as high as it is wide. More would only make it smaller. So the graph comes with a small piece of the picture */
- N:{pl:["Tower, pump",[0,0,452,424],"p"],pr:["Air handler",[348,0,452,424],"p"],pg:["Temperatures",[180,262,452,162],"p",{graphN:true}],cl:["Both shells",[0,0,452,424],"c"],cr:["Motor, panel",[348,0,452,424],"c"],ce:["Evaporator",[0,130,452,152],"c",{graphN:true}],cc:["Condenser",[0,279,452,145],"c",{graphN:true}],tl:["Tower",[52,0,452,424],"t"],tr:["Bleed, fan",[348,0,452,424],"t"],cm:["Compressor",[176,0,452,160],"c",{graphN:true}]},
+ N:{pl:["Tower, pump",[0,0,452,424],"p"],pr:["Air handler",[348,0,452,424],"p"],pg:["Temperatures",[180,262,452,162],"p",{graphN:true}],cl:["Both shells",[0,0,452,424],"c"],cr:["Motor, panel",[348,0,452,424],"c"],ce:["Evaporator",[0,130,452,152],"c",{graphN:true}],cc:["Condenser",[0,279,452,145],"c",{graphN:true}],tl:["Tower",[14,0,516,424],"t"],tr:["Bleed, fan",[348,0,452,424],"t"],cm:["Compressor",[176,0,452,160],"c",{graphN:true}]},
  /* what a lesson shows of the plant: "pl cl cr" names the parts for one-column screens. Wide ones get the drawings they belong to */
  cams(l){const c=l.split(" ").map(k=>[k,...CR.N[k]]),v=[...new Set(c.map(q=>q[3]))];return {cams:c,camsW:v.map(k=>CR.W.find(w=>w[0]===k))}},
  /* buttons for the plant. which: c chiller, e chilled water pump, t tower water pump, p purge */
