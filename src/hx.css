@@ -19,3 +19,6 @@
 @media (prefers-reduced-motion:reduce){.hxDrop{animation:none}}
 /* a small unit right behind a number */
 .reads b small{margin-left:.25em}
+/* six readings with longer names: three to a row on a phone, so no name is cut off */
+@media (max-width:640px){.reads{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (orientation:landscape) and (max-height:520px) and (min-width:600px) and (max-width:999px){.reads{grid-template-columns:repeat(3,minmax(0,1fr))}}
