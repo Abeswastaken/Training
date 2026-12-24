@@ -1,43 +1,56 @@
-// Heat exchangers: every tab and type renders, sliders and faults work, and the physics holds
-const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1400,height:950}});
-const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
-const fails=[];const ok=(c,m)=>{if(!c)fails.push(m)};
-await p.addInitScript(()=>{localStorage.setItem('hx-disc','1')});
-await p.goto('file://'+process.cwd()+'/fullhx.html');await p.waitForTimeout(400);
-ok(await p.evaluate(()=>document.getElementById('disc').hidden),'disclaimer hidden after seen');
-const tabs=await p.evaluate(()=>Object.keys(__hx.TABS));
-for(const t of tabs){await p.click(`[data-sim="${t}"]`);await p.waitForTimeout(100);
- const subs=await p.evaluate(t=>__hx.TABS[t].subs,t);
- for(const s of subs){if(subs.length>1){await p.click(`[data-sub="${s}"]`);await p.waitForTimeout(100)}
-  const r=await p.evaluate(()=>({svg:document.getElementById('hxSvg').innerHTML.length,g:document.getElementById('graph').innerHTML.length,res:document.getElementById('res').textContent,nan:/NaN|undefined|Infinity/.test(document.body.innerText+document.getElementById('hxSvg').innerHTML+document.getElementById('graph').innerHTML),sl:document.querySelectorAll('[data-hx]').length,f:document.querySelectorAll('[data-hxf]').length}));
-  ok(r.svg>500&&r.g>200,`${t}/${s} drawn ${r.svg} ${r.g}`);ok(!r.nan,`${t}/${s} has NaN/undefined`);ok(r.sl>=3,`${t}/${s} sliders ${r.sl}`);ok(r.f>=1,`${t}/${s} faults ${r.f}`);
-  // each fault toggles without errors and changes something
-  const fs=await p.$$('[data-hxf]');for(const f of fs){const before=await p.evaluate(()=>document.getElementById('res').textContent+document.getElementById('hxSvg').innerHTML.length);await f.check();await p.waitForTimeout(40);const after=await p.evaluate(()=>document.getElementById('res').textContent+document.getElementById('hxSvg').innerHTML.length);ok(before!==after,`${t}/${s} fault ${await f.getAttribute('data-hxf')} changes nothing`);await f.uncheck()}
-  // slider moves results
-  const before=await p.evaluate(()=>document.getElementById('res').textContent);
-  await p.evaluate(()=>{const i=document.querySelector('[data-hx="cF"]');i.value=+i.max;i.dispatchEvent(new Event('input',{bubbles:true}))});
-  ok(before!==await p.evaluate(()=>document.getElementById('res').textContent),`${t}/${s} flow slider`);
-  await p.click('#reset');
-  await p.locator('#drawWrap').screenshot({path:`hx_${t}_${s}.png`})}}
-// physics
-const ph=await p.evaluate(()=>{const c=__hx.calc('cf'),f=__hx.calc('pf');return {cfQ:c.Q,pfQ:f.Q,pfTco:f.Tco,pfTho:f.Tho,cfTco:c.Tco,cfTho:c.Tho,cross:c.cross,e:c.e}});
-ok(ph.cfQ>ph.pfQ,'counterflow beats parallel '+JSON.stringify(ph));ok(ph.pfTco<=ph.pfTho+0.01,'parallel never crosses');ok(ph.cross||ph.cfTco>ph.cfTho||ph.e<0.6,'counterflow can cross');
-const conv=await p.evaluate(()=>{const id=Object.keys(__hx.SUBS).find(k=>__hx.SUBS[k].hot.kind==='steam');const R=__hx.calc(id);return {id,Tho:R.Tho,sat:__hx.satF(__hx.ST.v[id]?__hx.ST.v[id].hT:__hx.SUBS[id].hot.T),Tco:R.Tco}});
-ok(conv.id&&Math.abs(conv.Tho-conv.sat)<1&&conv.Tco<conv.sat,'steam converter condenses at saturation '+JSON.stringify(conv));
-// furnace: the secondary takes the gas below its dew point and lifts efficiency from about 80% into the 90s
-const fu=await p.evaluate(()=>{const c=__hx.calc('cfurn'),s=__hx.calc('sfurn');__hx.ST.F.cfurn={fDirtySec:true};const d=__hx.calc('cfurn');__hx.ST.F.cfurn={};__hx.ST.F.sfurn={fLowAir:true};const l=__hx.calc('sfurn');__hx.ST.F.sfurn={};return {ce:c.eff,se:s.eff,T2:c.T2,dew:c.dew,gph:c.gph,sT1:s.T1,dT2:d.T2,dgph:d.gph,lrise:l.rise,srise:s.rise}});
-ok(fu.se>0.77&&fu.se<0.84,'80% furnace efficiency '+fu.se);ok(fu.ce>0.90&&fu.ce<0.98,'condensing efficiency '+fu.ce);ok(fu.T2<fu.dew&&fu.T2<140,'vent gas below dew point and PVC limit '+fu.T2);ok(fu.gph>0.3&&fu.gph<1,'condensate '+fu.gph);
-ok(fu.sT1>300&&fu.sT1<450,'80% flue temp '+fu.sT1);ok(fu.dT2>fu.T2&&fu.dgph<fu.gph,'dirty secondary: hotter vent, less condensate');ok(fu.lrise>fu.srise+15,'low airflow raises the rise');
-// every water/steam/refrigerant type: the graph ends exactly on the inlet and outlet temperatures, and Q = UA x LMTD
-const pr=await p.evaluate(()=>Object.keys(__hx.SUBS).filter(k=>!['hr','furn'].includes(__hx.SUBS[k].arr)).map(k=>{const R=__hx.calc(k),n=R.pc.length-1,pf=R.arr==='pf';
- return {k,h0:R.ph[0]-R.Th,hN:R.ph[n]-R.Tho,c0:R.pc[0]-(pf?R.Tc:R.Tco),cN:R.pc[n]-(pf?R.Tco:R.Tc),dq:R.Q-R.UA*R.lmtd,Q:R.Q}}));
-ok(pr.length>=10,'water-side types found '+pr.length);
-for(const r of pr){ok(Math.max(Math.abs(r.h0),Math.abs(r.hN),Math.abs(r.c0),Math.abs(r.cN))<0.1,`${r.k} graph ends off the inlet/outlet temps ${JSON.stringify(r)}`);ok(Math.abs(r.dq)<Math.max(1,r.Q*1e-4),`${r.k} Q != UA x LMTD ${JSON.stringify(r)}`)}
-// shell-and-tube defaults show the typical 5 to 10°F approach the info text gives
-for(const k of ['straight','utube','dwtube']){const a=await p.evaluate(k=>__hx.calc(k).appr,k);ok(a>=5&&a<=10,`${k} default approach ${a.toFixed(1)}°F not 5 to 10`)}
-await p.click('[data-sim="basics"]');await p.screenshot({path:'hx_full.png'});
-await p.setViewportSize({width:390,height:844});await p.waitForTimeout(200);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=392),'no phone overflow');
-const fit=await p.evaluate(()=>{const w=document.getElementById('drawWrap'),g=document.querySelector('.hxGraph');return {svg:document.getElementById('hxSvg').getBoundingClientRect().width,wrap:w.clientWidth,sw:w.querySelector('.scroller').scrollWidth,gr:document.getElementById('graph').getBoundingClientRect().width,gw:g.clientWidth}});
-ok(fit.svg<=fit.wrap+1&&fit.sw<=fit.wrap+1&&fit.gr<=fit.gw+1,'phone: drawing and graph fit the width with no sideways scroll '+JSON.stringify(fit));await p.screenshot({path:'hx_phone.png',fullPage:true});
-console.log('FAILS',fails);console.log('ERR',errs);await b.close();if(fails.length||errs.length)process.exit(1)})();
+// Heat exchangers: the shared physics against an independent solution, each rig against its maker's rating, every fault within what is possible, and a real press on every part.
+const fs=require('fs'),path=require('path'),{chromium}=require('playwright');const src=path.join(__dirname,'..');
+const core=fs.readFileSync(path.join(src,'hx_core.js'),'utf8'),cut=core.search(/\/\* -+ drawing parts -+ \*\//);
+const fails=[],ok=(n,c,x='')=>{if(!c)fails.push(n+' '+x)},near=(n,a,b,t)=>ok(n,Math.abs(a-b)<=t,`${a} should be ${b} ± ${t}`);
+ok('physics can be cut out of hx_core.js',cut>0);const M=new Function(core.slice(0,cut)+';return HXM')();
+/* ---- two streams, stepped along the wall. Counterflow: guess the outlet until the inlet fits ---- */
+const step=(ty,Ch,Cc,Th,Tc,UA,n=4000)=>{const go=co=>{let h=Th,c=ty==='pf'?Tc:co;for(let i=0;i<n;i++){const q=UA/n*(h-c);h-=q/Ch;c+=(ty==='pf'?q:-q)/Cc}return [h,c]};
+ if(ty==='pf'){const [h,c]=go();return {ho:h,co:c}}let a=Tc,b=Th;for(let i=0;i<60;i++){const m=(a+b)/2;go(m)[1]>Tc?b=m:a=m}return {ho:go((a+b)/2)[0],co:(a+b)/2}};
+[[1000,1000,140,60,1500],[2000,900,180,50,2600],[900,2000,180,50,2600],[5400,5400,72,20,16200]].forEach(a=>{for(const ty of ['cf','pf']){const o=M.meet(ty,...a),s=step(ty,...a);near(`${ty} ${a} hot out`,o.ho,s.ho,.05);near(`${ty} ${a} cold out`,o.co,s.co,.05);near(`${ty} heat lost is heat won`,a[0]*(a[2]-o.ho),a[1]*(o.co-a[3]),.5);
+  const e=ty==='cf'?[a[2]-o.co,o.ho-a[3]]:[a[2]-a[3],o.ho-o.co];near(`${ty} Q is UA x LMTD`,o.Q,a[4]*M.lmtd(...e),o.Q*2e-3);
+  const p0=M.at(o,0),p1=M.at(o,1);near(`${ty} line starts right`,p0[0],a[2],.01);near(`${ty} line ends right`,p1[0],o.ho,.05);near(`${ty} cold line`,ty==='cf'?p1[1]:p0[1],a[3],.05)}});
+ok('parallel flow never crosses',(()=>{for(let u=100;u<2e4;u*=1.4){const o=M.meet('pf',1000,700,140,60,u);if(o.co>o.ho+1e-6)return false}return true})());
+/* one shell pass, two tube passes: the correction factor times counterflow gives the same heat */
+[[2000,1500,180,60,1800],[30000,30000,180,130,15700]].forEach(a=>{const o=M.meet('s2',...a);near('two passes: F x LMTD',o.Q,a[4]*M.F2(a[2],o.ho,a[3],o.co)*M.lmtd(a[2]-o.co,o.ho-a[3]),o.Q*4e-3);const m=M.at(o,1);near('two passes: they meet at the far end',m[1],m[2],.1)});
+/* crossflow, neither side mixed: 80 x 80 squares */
+{const N=80,U=2,A=Array(N).fill(0);let hs=0;for(let i=0;i<N;i++){let h=1;for(let j=0;j<N;j++){const q=U/N*(h-A[j])/(1+U/N);h-=q;A[j]+=q}hs+=h/N}near('crossflow share at NTU 2',M.eff('xf',2,1),1-hs,.012)}
+/* saturated steam, from the steam tables */
+[[0,212],[5,227.1],[15,249.7],[50,297.7]].forEach(([p,T])=>near(`steam at ${p} psi`,M.satT(p),T,.8));near('heat in a pound of steam at 250 F',M.hfg(250),945.5,2);
+/* ---- the page ---- */
+(async()=>{const b=await chromium.launch(),errs=[],p=await b.newPage({viewport:{width:1280,height:900}});p.on('pageerror',e=>errs.push(String(e.stack).split('\n').slice(0,4).join(' ')));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|net::/.test(m.text()))errs.push(m.text())});
+const url='file://'+process.cwd()+'/fullhx.html';await p.goto(url);await p.waitForTimeout(300);
+await p.evaluate(()=>{const d=document.getElementById('disc');if(d)d.hidden=true;
+ window.run=(id,V={},F=[],secs=0,S={})=>{const s=__rt.SIMS[id];if(__rt.cur()!==s)document.querySelector(`#hxNav [data-sim="${id}"]`).click();Object.assign(s.V,Object.fromEntries(s.sliders.map(q=>[q.k,q.v])),s.vsw||{},V);if(V.dev!=null)s.V.dev=V.dev;__rt.reset(s);F.forEach(f=>{s.F[f]=true;s.onFault&&s.onFault(f,true)});Object.assign(s.S,S);if(secs)__rt.step(secs*2,.5);return s.S}});
+const run=(...a)=>p.evaluate(a=>{const S=run(...a),o={};for(const k in S)if(['number','boolean','string'].includes(typeof S[k])||Array.isArray(S[k])||(k==='o'&&S[k]))o[k]=S[k];return JSON.parse(JSON.stringify(o))},a);
+/* maker's ratings */
+let S=await run('xcoax',{ewt:85,n:100},[],600);near('coax: 85 F water, 8 gpm: heat into the water',S.Q,44600,900);near('coax: compressor',S.kW,2.37,.08);near('coax: suction',S.ps,144,4);near('coax: discharge',S.pd,347,14);near('coax: pressure lost',S.p[2]-S.p[3],3.7,.2);
+S=await run('xcoax',{m:1,af:1,fz:1,ewt:50},[],600);near('coax in heating, 50 F water: heat out of the water',-S.Q,29300,2500);near('coax in heating: suction',S.ps,108,9);
+S=await run('xhrv',{oa:32,ds:70},[],900);near('HRV: airflow',S.fs,140,4);near('HRV: balanced',S.fs,S.fe,3);near('HRV: share of the heat',(S.sa-32)/(70-32),.69,.03);
+for(const [d,e] of [[0,.75],[1,.58],[2,.55]]){S=await run('xahr',{dev:d,oa:40,rpm:20},[],1500);near(`device ${d}: share recovered`,(S.sa1-40)/32,e,.03)}
+S=await run('xstm',{},[],600);near('steam: pounds an hour',S.W,S.Q/960,12);near('steam: 100 gpm heat',S.Q,50000*(S.To-S.Ti),600);
+S=await run('xshel',{},[],600);near('shell and tube: both waters, the same heat',S.o.Ch*(180-S.ho),S.o.Cc*(S.co-S.T),6e3);
+S=await run('xgask',{},[],600);near('plate: 2 F approach',S.co-52,0,.3);near('plate: 100 tons',S.Q,1.2e6,1.5e4);
+S=await run('xbraz',{},[],600);near('combi: 4 gpm from 50 to 120',S.Q||S.o.Q,140000,1500);near('combi: tap',S.co,120,1);
+S=await run('xtank',{use:3.8,aq:120,mix:140},[],5400);ok('tank: 3.8 gpm for an hour and a half stays above 108 F',S.out>108,S.out);
+S=await run('xcoil',{},[],900);near('coil: supply air',S.la,90,1);near('coil: water gives what the air takes',S.o.Ch*(140-S.ho),S.o.Cc*(S.la-S.ma),2500);
+S=await run('xpipe',{},[],300);near('pipe: counterflow',S.co,108.3,.5);const cf=S.o.Q;S=await p.evaluate(()=>{const s=run('xpipe');s.dir='pf';__rt.step(600,.5);return JSON.parse(JSON.stringify(s.o))});ok('pipe: parallel gives less',S.Q<cf*.9,S.Q+' '+cf);
+/* every fault on every rig, at four odd settings each: numbers stay numbers, and no water or air gets warmer than the hottest or colder than the coldest that comes in */
+const bad=await p.evaluate(()=>{const out=[],R=__rt;let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(const s of Object.values(R.SIMS))for(const f of [null,...s.faults.map(x=>x[0])])for(let n=0;n<4;n++){const V={};s.sliders.forEach(q=>{V[q.k]=n?q.min+Math.round((q.max-q.min)*rnd()/q.step)*q.step:q.v});if(s.id==='xahr')V.dev=n%3;if(f&&s.na&&(s.V.dev=V.dev??s.V.dev,s.na(f)))continue;
+  try{const S=run(s.id,V,f?[f]:[],400);s.draw(.1);const t=JSON.stringify(S,(k,v)=>typeof v==='number'&&!isFinite(v)?'NaN!':v);if(/NaN!/.test(t))out.push(`${s.id} ${f} ${JSON.stringify(V)}: not a number near ${t.slice(Math.max(0,t.indexOf('NaN!')-40),t.indexOf('NaN!')+5)}`);
+   const tx=s.reads(S).map(r=>r.join(' ')).join('|')+s.status(S);if(/NaN|undefined|Infinity/.test(tx))out.push(`${s.id} ${f}: ${tx.slice(0,160)}`);
+   const o=S.o;if(o&&!o.still&&o.Q!=null){const lo=Math.min(o.Th,o.Tc)-.01,hi=Math.max(o.Th,o.Tc)+.01;if(o.ho<lo||o.ho>hi||o.co<lo||o.co>hi)out.push(`${s.id} ${f} ${JSON.stringify(V)}: ${o.Th} ${o.Tc} gives ${o.ho} ${o.co}`)}}catch(e){out.push(`${s.id} ${f}: ${e.message}`)}}
+ return out});ok('faults at odd settings',!bad.length,bad.slice(0,6).join('\n   '));
+/* deep links, and the tabs that share one rig */
+for(const [h,id,dev] of [['pipe','xpipe'],['plate','xgask'],['brazed','xbraz'],['shell','xshel'],['steam','xstm'],['coax','xcoax'],['coil','xcoil'],['tank','xtank'],['hrv','xhrv'],['wheel','xahr',0],['heatpipe','xahr',1],['loop','xahr',2]]){const q=await b.newPage();await q.goto(url+'#'+h);await q.waitForTimeout(120);const r=await q.evaluate(()=>[__rt.cur().id,__rt.cur().V.dev,document.querySelectorAll('#hxNav [aria-pressed="true"]').length]);ok('link #'+h,r[0]===id&&(dev==null||r[1]===dev)&&r[2]===1,r.join());await q.close()}
+/* press every part the way a finger does, while the water runs: down, a tenth of a second, up */
+let presses=0;for(const [id,dev] of [['xpipe'],['xgask'],['xbraz'],['xshel'],['xstm'],['xcoax'],['xcoil'],['xtank'],['xhrv'],['xahr',0],['xahr',1],['xahr',2]]){
+ await p.evaluate(([id,dev])=>{run(id,dev!=null?{dev}:{});scrollTo(0,0)},[id,dev]);await p.waitForTimeout(150);
+ const spots=await p.evaluate(()=>{const s=__rt.cur(),svg=document.getElementById('draw-'+s.id),o={};svg.querySelectorAll('.part[data-p]').forEach(g=>{const k=g.dataset.p+(g.dataset.go?':'+g.dataset.go:'');if(o[k]||g.dataset.p.startsWith('_'))return;const r=g.getBoundingClientRect();if(!r.width)return;for(const u of [.5,.3,.7,.15,.85,.05,.95])for(const v of [.5,.3,.7,.15,.85,.05,.95]){const x=r.left+r.width*u,y=r.top+r.height*v,e=document.elementFromPoint(x,y);if(e&&e.closest('.part')===g){o[k]=[x,y,g.dataset.p,!!g.dataset.go];return}}o[k]=null});return o});
+ for(const [k,q] of Object.entries(spots)){if(!q)continue;await p.evaluate(()=>{document.getElementById('sheet').hidden=true;window.__b=JSON.stringify([__rt.cur().logs.length,__rt.cur().S.m,__rt.cur().S.gp,__rt.cur().S.tp,__rt.cur().S.fp,__rt.cur().S.mp,document.getElementById('draw-'+__rt.cur().id).innerHTML.length])});
+  await p.mouse.move(q[0],q[1]);await p.mouse.down();await p.waitForTimeout(q[3]?90:60);await p.mouse.up();presses++;if(q[3])await p.waitForTimeout(120);
+  const r=await p.evaluate(()=>{const s=__rt.cur();return {card:!document.getElementById('sheet').hidden,t:document.getElementById('sheetT').textContent,moved:window.__b!==JSON.stringify([s.logs.length,s.S.m,s.S.gp,s.S.tp,s.S.fp,s.S.mp,document.getElementById('draw-'+s.id).innerHTML.length])}});
+  ok(`press ${id}${dev??''} ${k}`,r.card||(q[3]&&r.moved),JSON.stringify(r))}}
+ok('presses made',presses>180,presses);
+await p.setViewportSize({width:390,height:844});await p.waitForTimeout(200);ok('no phone overflow',await p.evaluate(()=>document.documentElement.scrollWidth<=392));
+await b.close();ok('page errors',!errs.length,errs.slice(0,4).join(' | '));console.log(fails.length?'FAIL\n'+fails.join('\n'):`testhx: all checks passed (${presses} presses)`);console.log('ERR',JSON.stringify(errs.slice(0,4)));process.exit(fails.length?1:0)})();

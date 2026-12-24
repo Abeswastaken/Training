@@ -160,7 +160,7 @@ const HXT={
   else if(s){S[s]=S[s]===a?"":a;const w=(sim.say||this.say)[k];log(sim,S[s]?`${w} ${sim.spot(id)}: ${this.show(sim,id)}.`:`${w.replace(/ on$/,"")} put away.`)}
   else return false;
   this.read(sim);syncSwitches();return true},
- show(sim,id){const v=sim.val(id),k=id.slice(0,2);return k==="pt"?`${v.toFixed(1)} psi`:k==="fl"?/^a/.test(id.slice(3))?`${HXM.f0(Math.round(v/10)*10)} CFM`:`${v<10?v.toFixed(1):Math.round(v)} gpm`:k==="ma"?`${v.toFixed(2)}\u2033`:`${v.toFixed(1)}\u00b0F`},
+ show(sim,id){const v=sim.val(id),k=id.slice(0,2);if(v==null)return k==="fl"?"nothing runs":"nothing to read";return k==="pt"?`${v.toFixed(1)} psi`:k==="fl"?/^a/.test(id.slice(3))?`${HXM.f0(Math.round(v/10)*10)} CFM`:`${v<10?v.toFixed(1):Math.round(v)} gpm`:k==="ma"?`${v.toFixed(2)}\u2033`:`${v.toFixed(1)}\u00b0F`},
  read(sim){const S=sim.S,k=this.key(sim),put=id=>{const v=sim.val(id);if(v!=null&&isFinite(v))S.m[id]={v,k}};S.m=S.m||{};
   Object.keys(S.rd||{}).forEach(a=>put("dl:"+a));["pt","th","fl","ma"].forEach(q=>{const a=S[this.slot[q]];if(a)put(q+":"+a)});
   if(!sim.tests)return;const g=id=>{const x=this.get(sim,id);return x&&!x.old?x.v:null};sim.tests.forEach(([id,f])=>{const n=f(g,S,sim.V);if(n)fwDid(sim,id,n)})},

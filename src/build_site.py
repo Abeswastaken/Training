@@ -31,7 +31,7 @@ def lesson_row(d):
     if d=='pneumatics':ls=[l for l in ls if l[2] in ('controls/pneumatic-basics','controls/spring-ranges','controls/sequencing')]
     if not ls:return ''
     return '<nav class="wrap lesW" aria-labelledby="lesH"><h2 id="lesH">Lessons that go with this trainer</h2><ol>'+''.join(f'<li><a href="/{p}/">{t}</a></li>' for sl,t,p,fs in ls)+'</ol></nav>\n'
-SIM_IDS={'refrigeration':['split','hp','cooler','freezer'],'heating':['furnace','oil','ahu'],'controls':['pneu','ddc'],'airflow':['air'],'combustion':['gas','burn'],'chiller':['chill'],'motors':['vfd'],'boiler-trainer':['hyd','steam','prv','trp'],'hydronics':['hyd'],'steam':['steam','prv','trp']}
+SIM_IDS={'refrigeration':['split','hp','cooler','freezer'],'heating':['furnace','oil','ahu'],'controls':['pneu','ddc'],'airflow':['air'],'combustion':['gas','burn'],'chiller':['chill'],'hx':['xpipe','xgask','xbraz','xshel','xstm','xcoax','xcoil','xtank','xhrv','xahr'],'motors':['vfd'],'boiler-trainer':['hyd','steam','prv','trp'],'hydronics':['hyd'],'steam':['steam','prv','trp']}
 def lnav(d):
     ids=SIM_IDS.get(d,[])
     return '<script>window.LNAV='+json.dumps({'parts':{i:{k:[[_LT[p],f'/{p}/'] for p in l] for k,l in PART_LESSONS[i].items()} for i in ids}},ensure_ascii=False,separators=(',',':'))+'</script>\n' if ids else ''
