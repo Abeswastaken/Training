@@ -2642,6 +2642,12 @@ function fwLearn(sim,k){const l=((window.LNAV&&LNAV.parts||{})[sim.id]||{})[k];r
 /* a tab whose content belongs to the system: sim.sheet={html() once, draw(sim,el) a few times a second while the tab is open}. The page brings a button with data-tab="sheet" and a panel p-sheet. */
 let fwShT=0;
 function fwSheet(now){const el=$("p-sheet");if(!el||!cur.sheet)return;if(el.dataset.id!==cur.id){el.dataset.id=cur.id;el.innerHTML=cur.sheet.html(cur)}if(el.hidden||now-fwShT<200)return;fwShT=now;cur.sheet.draw(cur,el)}
+/* a press means what was under the finger when it went down. When a wheel turns or a dash runs on before the finger is up,
+   the browser hands the click to what both places have in common, and no part would get it. A part that was drawn again in between is looked up by its name */
+{let d=null;document.addEventListener("pointerdown",e=>{const p=e.target.closest&&e.target.closest(".part");d=p?[p,e.clientX,e.clientY]:null},true);
+ document.addEventListener("click",e=>{const t=e.target;if(!d||!e.isTrusted||!t.closest||t.closest("button,a,input,select,label,summary,.part")||Math.hypot(e.clientX-d[1],e.clientY-d[2])>6)return;
+  let p=d[0];if(!p.isConnected)p=[...document.querySelectorAll("#svg .part")].find(q=>q.dataset.p===p.dataset.p&&q.dataset.go===p.dataset.go);
+  if(p){e.stopImmediatePropagation();p.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}))}},true)}
 
 /*FW-END*/
 function setFault(sim,k,on,quiet){if(sim.F[k]===on)return;sim.F[k]=on;sim.onFault&&sim.onFault(k,on);
