@@ -17,7 +17,7 @@ C.eq=x=>x<=0?0:x>=1?1:(Math.pow(30,x)-1)/29;
 C.air=(S,dt,V,F,o)=>{const af=Math.max(.02,o.af),ca=C.CA*af,To=V.oat;
  near(S,"thw",F.hwOff?76:C.hws(To),dt,240);near(S,"tcw",F.chwOff?70:C.chws(To),dt,240);
  const Tm=S.Tr+(To-S.Tr)*o.oa,ch=500*C.GH*o.fh,h=HXM.meet("xf",ch,ca,S.thw,Tm,HXM.ua(C.HD,ch,ca)),l=C.lat(To),cw=500*C.GC*o.fc,k=HXM.meet("xf",ca*(1+l),cw,S.T1,S.tcw,HXM.ua(C.CD,ca*(1+l),cw));
- S.Tm=Tm;near(S,"T1",h.co,dt,25);near(S,"T2",k.ho,dt,25);S.Qh=h.Q;S.Qc=k.Q;S.af=o.af;S.oa=o.oa;S.fh=o.fh;S.fc=o.fc;
+ S.Tm=Tm;const st=1-cl(o.af/.1,0,1);near(S,"T1",h.co+(Tm+(h.co-Tm)*.5-h.co)*st,dt,25);near(S,"T2",k.ho+(S.Tr+(S.T1-S.Tr)*.25-k.ho)*st,dt,25);/* without the fan the heat stays at the coil */S.Qh=h.Q;S.Qc=k.Q;S.af=o.af;S.oa=o.oa;S.fh=o.fh;S.fc=o.fc;
  near(S,"h1",o.fh>.015?h.ho:S.T1+4,dt,o.fh>.015?20:400);near(S,"c1",o.fc>.015?k.co:S.T2,dt,o.fc>.015?20:400);
  S.h2=S.h1*o.fh+S.thw*(1-o.fh);S.c2=S.c1*o.fc+S.tcw*(1-o.fc);
  S.Tr+=dt/3600*((o.af>.03?ca:60)*((o.af>.03?S.T2:To)-S.Tr)+C.UAW*(To-S.Tr)+V.load*700+(o.door||0)*2600*(To-S.Tr))/C.CR};
