@@ -97,6 +97,8 @@ const pBlades=(x,y,w,h,open,n)=>{const bh=h/n;let s=`<rect x="${x}" y="${y}" wid
  return s};
 /* a person standing, 44 high, feet at y */
 const pMan=(x,y,c)=>`<g transform="translate(${x} ${y})"><path d="M-6 -30Q-6 -33 -3 -33H3Q6 -33 6 -30V-15H3.5V0H.8V-14H-.8V0H-3.5V-15H-6Z" fill="${c}"/><circle cx="0" cy="-38" r="5" fill="#d9a47c"/><path d="M-5 -39Q-5 -44 0 -44Q5 -44 5 -39Q2 -41.5 -5 -39Z" fill="#4b3422"/></g>`;
+/* too warm: somebody has pushed the right half of the window up, and cold air falls into the room */
+const pnOpenWin=f=>{const u=8+f*24;return `<rect x="274.5" y="${f1(92-u)}" width="31" height="${f1(u)}" fill="#dff1fb"/><path d="M274 ${f1(92-u)}h32" stroke="#fff" stroke-width="3.4"/><path d="M274 ${f1(92-u)}h32" stroke="#8a8f93" stroke-width=".9"/><path d="M286 88C284 104 268 108 262 122M296 88C295 108 282 114 278 130" fill="none" stroke="#3f8fd0" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="7 5" class="hissw"/>`};
 const PEOPLE=["#2f6f8f","#8a4b2f","#4f7a3f","#6a5a9a","#b07a2a","#3f4f5f"];
 
 /* ---------- how parts behave ---------- */
@@ -119,7 +121,7 @@ function actStep(p,S){const s=p.st,P=S.P(s.pos?"CH":"A");let x=strokeOf(p,P);if(
 function xmtrAir(p,A,tv){const s=p.st,r=XRANGES[s.rng]||[50,100];s.tv=tv;let want=clampv(3+12*(tv-r[0])/(r[1]-r[0]),.5,19.5);if(s.fault==="xmtr")want=.2;A.g("B","atm",clampv(G_R7*(NOMAIN/want-1),0,120))}
 const xmtrPsi=(rng,t)=>{const r=XRANGES[rng];return 3+12*(t-r[0])/(r[1]-r[0])};
 /* nonbleed relay: its outlet follows a target, never above main air (RP972A: 0.039 scfm at 1 psi droop, about 67 scim per psi) */
-function relay(p,A,want){A.src("B",Math.min(Math.max(0,want),Math.max(0,A.P("M")-.2)),67,"M")}
+function relay(p,A,want){if(p.st.fault==="dead")want=0;A.src("B",Math.min(Math.max(0,want),Math.max(0,A.P("M")-.2)),67,"M")}
 const relStep=(p,S)=>{p.st.P=S.P("B")};
 /* relay: a stack of diaphragm chambers on a base with the ports */
 function relDraw(p,v,fn){const w=T[p.type].w,c=w/2;return pSh(10,44,w-20,18,3)+[0,1,2].map(i=>`<rect x="${c-26}" y="${8+i*11}" width="52" height="9.5" rx="3" fill="url(#zAlu)" stroke="#5f6a70" stroke-width=".9"/>`).join("")+`<path d="M${c-26} 18h52M${c-26} 29h52" stroke="#14181b" stroke-width="1.6"/>`+[-21,21].map(q=>`<rect x="${c+q-2}" y="5" width="4" height="38" rx="1" fill="#dfe5e8" stroke="#39434a" stroke-width=".6"/>`).join("")+
@@ -142,7 +144,7 @@ comp:{name:"Control air compressor on its tank",short:"Compressor",cat:"Air supp
  vol:{T:6930,OUT:2},init:()=>({run:false,auto:true,cutIn:70,cutOut:90,hrs:0,on:0,relief:false}),
  settings:[["auto","Compressor","sel",[[true,"Auto (pressure switch)"],[false,"Off"]]],["cutIn","Starts at (psi)","num",40,100,1],["cutOut","Stops at (psi)","num",50,120,1]],
  air(p,A){A.g("T","OUT",400);const t=A.P("T"),s=p.st;
-  if(s.fault==="welded")s.run=true;else if(!s.auto)s.run=false;else if(t<=s.cutIn)s.run=true;else if(t>=s.cutOut)s.run=false;
+  if(s.fault==="welded")s.run=true;else if(!s.auto||s.fault==="dead")s.run=false;else if(t<=s.cutIn)s.run=true;else if(t>=s.cutOut)s.run=false;
   if(s.run)A.q("T",s.fault==="weak"?120:3456);
   const rel=s.cutOut+20;s.relief=t>rel||(s.relief&&t>rel-4);if(s.relief)A.g("T","atm",120)},
  step(p,S,dt){const s=p.st;s.P=S.P("T");if(s.run)s.on+=dt;s.hrs+=dt},
@@ -188,9 +190,9 @@ gauge:{name:"Test gauge, 0 to 30 psi",short:"Gauge",cat:"Air supply",w:60,h:70,l
  diag(){return `<circle cx="30" cy="34" r="20" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M30 54V70" stroke="#000"/>`+dT(30,38,"PI",12)}},
 restrictor:{name:"Restrictor, a tiny hole in the line",short:"Restrictor",cat:"Air supply",w:60,h:20,lab:[30,-6],ports:[["A",0,10,"","air"],["B",60,10,"","air"]],init:()=>({size:"0.005"}),
  settings:[["size","Hole","sel",[["0.005","0.005 in. (red)"],["0.007","0.007 in. (aqua)"]]]],
- air(p,A){const s=p.st,g=s.size==="0.007"?G_R7:G_R5;A.g("A","B",s.fault==="plug"?g*.02:g*(1-.85*(s.wet||0)))},
+ air(p,A){const s=p.st,g=s.size==="0.007"?G_R7:G_R5;A.g("A","B",s.fault==="plug"?g*.002:s.fault==="open"?90:g*(1-.85*(s.wet||0)))},
  draw(p){const a=p.st.size==="0.007";return pBarbH(10,0,12)+pBarbH(10,48,60)+`<rect x="10" y="2" width="40" height="16" rx="7" fill="${a?"#2f9f9b":"#cf3a28"}" ${EDGE}/>`+pM(30,14,a?".007":".005",11,"middle","#fff")},
- look:p=>`${p.st.size} in. is printed on it. You can't see from outside if its hole is clean.`,
+ look:p=>p.st.fault==="open"?"It is a plain coupling. No size is printed on it, and it has no tiny hole inside.":`${p.st.size} in. is printed on it. You can't see from outside if its hole is clean.`,
  diag(p){return `<path d="M0 10H22M38 10H60M22 2V18M38 2V18" stroke="#000" stroke-width="1.5"/>`+dT(30,31,"R "+p.st.size+" IN.",9)}},
 needle:{name:"Needle valve (adjustable bleed)",short:"Needle valve",cat:"Air supply",w:60,h:40,lab:[30,-6],ports:[["A",0,30,"","air"],["B",60,30,"","air"]],init:()=>({open:.3}),
  settings:[["open","Opening (0 to 1)","num",0,1,.05]],air(p,A){A.g("A","B",.01+p.st.open*20);if(!A.linked("B"))A.g("B","atm",400)},/* with B left open it bleeds to the room */
@@ -220,20 +222,20 @@ tstat:{name:"Room thermostat",short:"Thermostat",cat:"Controllers",w:80,h:110,la
   if(s.mode==="dn"&&pm>15.5)sp=s.spN;if(s.mode==="hc")act=pm>15.5?"DA":"RA";if(s.fault==="action")act=act==="DA"?"RA":"DA";
   const want=clampv(8+s.sens*(Tr-sp)*(act==="DA"?1:-1),0,30);s._act=act;s._sp=sp;
   /* one-pipe: the nozzle bleeds the air a restrictor lets in. Two-pipe: a small relay inside fills the branch from the main */
-  if(s.pipes===1)A.g("B","atm",clampv(G_R5*(NOMAIN/Math.max(.3,want)-1),0,80));else A.src("B",Math.min(want,Math.max(0,pm-.2)),20,"M");
-  if(s.fault==="rupt"||s.over>30)A.g(s.pipes===1?"B":"M","atm",25)},
+  if(s.pipes===1)A.g("B","atm",clampv(G_R5*(NOMAIN/Math.max(.3,want)-1),.05,80));/* a nozzle never shuts quite tight */else A.src("B",Math.min(want,Math.max(0,pm-.2)),20,"M");
+  if(s.fault==="rupt"||s.over>30){A.g("B","atm",60);if(s.pipes!==1)A.g("M","atm",8)}},
  step(p,S,dt){const s=p.st;s.P=S.P("B");if(Math.max(S.P("M"),s.pipes===1?S.P("B"):0)>25)s.over=(s.over||0)+dt},
  draw(p,v){const s=p.st,xs=t=>f1(16+clampv((t-58)/26,0,1)*48),Tr=s._tr??70,sp=s._sp??s.sp,nt=s.mode==="dn"&&s._sp===s.spN;return pSh(6,2,68,92,7)+`<rect x="6" y="2" width="68" height="92" rx="7" fill="url(#pnBe)" stroke="#8a7a50" stroke-width="1.2"/><rect x="11" y="7" width="58" height="31" rx="2" fill="#fffdf4" stroke="#8a7a50" stroke-width=".8"/>${[60,70,80].map(t=>pM(xs(t),17,t,10.5,"middle","#2a2d30")).join("")}${[...Array(14)].map((_,i)=>`<path d="M${xs(58+i*2)} 19v${i%5===1?5:3}" stroke="#2a2d30" stroke-width=".9"/>`).join("")}<path d="M${xs(sp)} 20l4.5 8h-9z" fill="#c0261a"/><rect x="14" y="30.5" width="52" height="4.8" rx="2.4" fill="#dfe5e8" stroke="#8a969c" stroke-width=".6"/><rect x="16" y="31.7" width="${f1(xs(Tr)-16)}" height="2.4" fill="#c0261a"/>`+
   pM(40,54,Tr.toFixed(1)+"°F",13)+`<path d="M14 60H66" stroke="#b7a985"/>`+pT(40,73,`${s.act} · ${s.mode==="dn"?nt?"NIGHT":"DAY":s.mode==="hc"?s._act==="DA"?"HEAT":"COOL":s.pipes===1?"1-PIPE":"2-PIPE"}`,12,"middle","#4a4028",700)+portsOf(p).filter(q=>!portIdle(p,q[0])).map(q=>pBarb(q[1],93,110)).join("")+pLet(p,21,"#4a4028",13)+(s.fault==="rupt"||s.over>30?pHiss(74,20,70):"")},
  look(p){const s=p.st,m=s._act||s.act;return `${m==="DA"?"Direct acting (DA)":"Reverse acting (RA)"} is printed inside its cover. It is set to ${s._sp??s.sp}°F, and its thermometer reads ${(s._tr??70).toFixed(1)}°F.${s.fault==="rupt"||s.over>30?" Air hisses out of it without a stop.":""}`},
  diag(p){return dBox(12,18,56,72)+dT(40,56,"T",24)+dT(40,78,p.st.act+(p.st.pipes===1?" 1P":""),11)+portsOf(p).filter(q=>!portIdle(p,q[0])).map(q=>`<path d="M${q[1]} 90V110" stroke="#000"/>`+dT(q[1]+(q[0]==="M"?-8:8),104,q[0],10)).join("")}},
 rc:{name:"Receiver-controller",short:"Controller",cat:"Controllers",w:140,h:110,lab:[70,-6],ports:[["M",20,110,"M","air"],["CV",50,110,"CV","air"],["MA",90,110,"RESET","air"],["B",120,110,"B","air"]],vol:{B:2},
- init:()=>({rng:"40-240",sp:180,tr:20,act:"DA",pi:false,I:0,maRng:"-40-160",oaLo:0,spLo:180,oaHi:60,spHi:130}),
- settings:[["sp","Set to (°F)","num",-40,240,1],["act","Action","sel",[["DA","Direct acting (DA)"],["RA","Reverse acting (RA)"]]],["tr","Throttling range (°F)","num",1,100,1],["rng","Transmitter on CV (°F)","sel",Object.keys(XRANGES).map(k=>[k,rangeName(k)])],
+ init:()=>({rng:"40-240",sp:180,tr:20,act:"DA",pi:false,I:0,maRng:"-40-160",oaLo:0,spLo:180,oaHi:60,spHi:130,mid:8}),
+ settings:[["sp","Set to (°F)","num",-40,240,1],["act","Action","sel",[["DA","Direct acting (DA)"],["RA","Reverse acting (RA)"]]],["tr","Throttling range (°F)","num",1,100,1],["mid","Sends at its setting (psi)","num",3,13,.5],["rng","Transmitter on CV (°F)","sel",Object.keys(XRANGES).map(k=>[k,rangeName(k)])],
   ["pi","Integral","sel",[[false,"Off (proportional only)"],[true,"On, about 3 min per repeat"]]],["oaLo","Reset: at outdoor (°F)","num",-40,100,1],["spLo","it is set to (°F)","num",-40,240,1],["oaHi","Reset: at outdoor (°F)","num",-40,120,1],["spHi","it is set to (°F)","num",-40,240,1]],
  air(p,A){const s=p.st;A.g("M","CV",G_R7);const r=XRANGES[s.rng]||[40,240],cv=r[0]+(A.P("CV")-3)/12*(r[1]-r[0]);let sp=s.sp;s.reset=false;
   if(A.linked("MA")){const m=XRANGES[s.maRng]||[-40,160],oa=m[0]+(A.P("MA")-3)/12*(m[1]-m[0]),f=clampv((oa-s.oaLo)/((s.oaHi-s.oaLo)||1),0,1);sp=s.spLo+f*(s.spHi-s.spLo);s.reset=true;s.oa=oa}
-  const e=(cv-sp)*(s.act==="DA"?1:-1),out=clampv(8+12*e/s.tr+(s.pi?s.I:0),0,30);s.cv=cv;s.spE=sp;s.e=e;A.src("B",Math.min(out,Math.max(0,A.P("M")-.2)),40,"M")},
+  const e=(cv-sp)*(s.act==="DA"?1:-1),out=clampv((s.mid??8)+12*e/s.tr+(s.pi?s.I:0),0,30);s.cv=cv;s.spE=sp;s.e=e;A.src("B",Math.min(out,Math.max(0,A.P("M")-.2)),40,"M")},
  step(p,S,dt){const s=p.st;s.P=S.P("B");if(s.pi&&s.e!=null)s.I=clampv(s.I+12*s.e/s.tr*dt/180,-10,10);else s.I=0},
  draw(p,v){const s=p.st,sp=Math.round(s.spE??s.sp);return pSh(4,4,132,90,6)+`<rect x="4" y="4" width="132" height="90" rx="6" fill="url(#pnBe)" stroke="#8a7a50" stroke-width="1.2"/><rect x="11" y="11" width="118" height="46" rx="4" fill="#fffdf4" stroke="#8a7a50" stroke-width=".8"/>`+(v.hid?"":pDial(34,34,18,s.P||0,30))+(v.hid?pT(34,38,"OUT",11):"")+pT(94,25,s.reset?"SET BY OUTDOOR":"SET TO",10.5,"middle","#6d6247")+pM(94,42,sp+"°F",15)+`<path d="M62 50H126" stroke="#8a7a50" stroke-width="1"/><path d="M${f1(64+clampv((sp-(XRANGES[s.rng]||[0,1])[0])/((XRANGES[s.rng]||[0,1])[1]-(XRANGES[s.rng]||[0,1])[0]),0,1)*60)} 45l3.5 7h-7z" fill="#c0261a"/>`+
   pT(70,72,`${s.act} · ${s.tr}°F RANGE${s.pi?" · PI":""}`,11.5,"middle","#4a4028",700)+portsOf(p).map(q=>pBarb(q[1],93,110)).join("")+pLet(p,21,"#4a4028",11.5)},
@@ -300,7 +302,7 @@ ep:{name:"EP valve: a coil switches an air line",short:"EP valve",cat:"Relays an
 clock:{name:"Time clock or hand switch",short:"Time clock",cat:"Relays and switches",w:80,h:80,lab:[40,92],ports:[["O",40,0,"","eo"]],init:()=>({occ:true}),
  settings:[["occ","Contact","sel",[[true,"Closed (live)"],[false,"Open"]]]],eo(p){return {O:!!p.st.occ}},
  draw(p,v){const on=p.st.occ;return pSh(8,8,64,66,4)+`<rect x="8" y="8" width="64" height="66" rx="4" fill="url(#zCab)" ${SOFT}/><circle cx="40" cy="36" r="22" fill="#fdfdf9" ${SOFT} stroke-width=".9"/>${[...Array(12)].map((_,i)=>`<path d="M40 16.5v3.5" stroke="#2a2d30" transform="rotate(${i*30} 40 36)"/>`).join("")}<path d="M40 36V23M40 36L49 41" stroke="#1d2327" stroke-width="2.6" stroke-linecap="round"/>`+pT(40,70,on?"CLOSED":"OPEN",11,"middle",on?"#14703a":"#7a5200",700)+pLamp(62,16,on,"#ffb02e")},
- look:p=>`Its contact is ${p.st.occ?"closed":"open"}.`,diag(){return `<circle cx="40" cy="36" r="24" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M40 36V20M40 36L51 41M40 0V12" stroke="#000"/>`}},
+ look:p=>`${p.st.wrong?"Its dial says ten at night, but your watch says ten in the morning. ":""}Its contact is ${p.st.occ?"closed: it calls for night":"open: it calls for day"}.`,diag(){return `<circle cx="40" cy="36" r="24" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M40 36V20M40 36L51 41M40 0V12" stroke="#000"/>`}},
 
 /* ------------------------------ VALVES AND DAMPERS ------------------------------ */
 v2:{name:"Two-way valve with air actuator",short:"Valve",cat:"Valves and dampers",w:100,h:110,lab:[50,122],ports:[["A",50,0,"","air"],["M",100,30,"M","air"],["CH",null,null,"","air"],["W1",0,90,"","water"],["W2",100,90,"","water"]],vol:{A:30,CH:30},
@@ -392,13 +394,13 @@ room:{name:"Room",short:"Room",cat:"Air side",w:320,h:240,lab:[10,-6,"start"],po
  /* v.Tout: the weather in the window */
  draw(p,v){const s=p.st,W=320,H=240,o=v.Tout??50,n=clampv(Math.round(s.gain/2000),0,7),c=s.T>75.5?"var(--hot-t)":s.T<66.5?"var(--cold-t)":"var(--ink)";
   let g=`<rect width="${W}" height="${H}" fill="var(--pnwall)"/><path d="M0 ${H-9}H${W}V${H}H0Z" fill="#b99c6c"/><path d="M0 ${H-9.5}H${W}" stroke="#8d7346"/>`;
-  g+=`<rect x="236" y="42" width="74" height="54" fill="#fff" stroke="#8a8f93"/><rect x="240" y="46" width="66" height="46" fill="${o<34?"#b9c6d0":"url(#pnSk)"}"/>`+(o>=66?`<circle cx="292" cy="58" r="7" fill="#ffd84d"/><circle cx="292" cy="58" r="11" fill="#ffd84d" opacity=".3"/>`:"")+`<path d="M240 92V80L250 77V70H262V79L278 82V73H290V84L306 80V92Z" fill="${o<34?"#dfe8ee":o<56?"#8d9a8a":"#6f9a5c"}"/>`+(o<34?[...Array(12)].map((_,i)=>`<circle cx="${244+(i*23)%60}" cy="${49+(i*13)%40}" r="${1.2+(i%3)*.4}" fill="#fff"/>`).join(""):"")+`<path d="M273 46v46M240 69h66" stroke="#fff" stroke-width="3"/><path d="M273 46v46M240 69h66" stroke="#8a8f93" stroke-width=".8"/><rect x="232" y="95" width="82" height="4" rx="1" fill="#e4e0d4" stroke="#8a8f93" stroke-width=".7"/>`+pM(273,112,v.hid?"":o+"°F out",10.5,"middle","var(--muted)");
+  g+=`<rect x="236" y="42" width="74" height="54" fill="#fff" stroke="#8a8f93"/><rect x="240" y="46" width="66" height="46" fill="${o<34?"#b9c6d0":"url(#pnSk)"}"/>`+(o>=66?`<circle cx="292" cy="58" r="7" fill="#ffd84d"/><circle cx="292" cy="58" r="11" fill="#ffd84d" opacity=".3"/>`:"")+`<path d="M240 92V80L250 77V70H262V79L278 82V73H290V84L306 80V92Z" fill="${o<34?"#dfe8ee":o<56?"#8d9a8a":"#6f9a5c"}"/>`+(o<34?[...Array(12)].map((_,i)=>`<circle cx="${244+(i*23)%60}" cy="${49+(i*13)%40}" r="${1.2+(i%3)*.4}" fill="#fff"/>`).join(""):"")+`<path d="M273 46v46M240 69h66" stroke="#fff" stroke-width="3"/><path d="M273 46v46M240 69h66" stroke="#8a8f93" stroke-width=".8"/><rect x="232" y="95" width="82" height="4" rx="1" fill="#e4e0d4" stroke="#8a8f93" stroke-width=".7"/>`+(s.win>.03?pnOpenWin(s.win):"")+pM(273,112,v.hid?"":o+"°F out",10.5,"middle","var(--muted)");
   for(let i=0;i<n;i++)g+=pMan(300-i*17,H-9,PEOPLE[i%6]);
   return g+`<path d="M0 0H${W}V${H}H0Z" fill="none" stroke="#7d6b4c" stroke-width="5"/>`+pM(W-12,30,s.T.toFixed(1)+"°F",22,"end",c)},
  look:p=>`${p.st.T.toFixed(1)}°F by your own thermometer.`,
  diag(){return `<rect width="320" height="240" fill="none" stroke="#000" stroke-width="1.5" stroke-dasharray="9 5"/>`+dT(308,22,"ROOM",13,"end")}},
 fan:{name:"Supply fan",short:"Fan",cat:"Air side",w:110,h:120,lab:[55,118],ports:[["D1",0,70,"IN","duct"],["D2",110,70,"OUT","duct"],["E",30,0,"","ei"],["AUX",80,0,"","eo"]],init:()=>({hoa:"hand",run:false}),
- settings:[["hoa","Fan switch","sel",hoa]],duct(p,D){if(p.st.run)D.pump("D1","D2",3,3000);else D.g("D1","D2",30)},step(p,S){const s=p.st;s.run=s.hoa==="hand"||(s.hoa==="auto"&&S.E("E"))},eo(p){return {AUX:p.st.run}},
+ settings:[["hoa","Fan switch","sel",hoa]],duct(p,D){if(p.st.run)D.pump("D1","D2",3,3000);else D.g("D1","D2",30)},step(p,S){const s=p.st;s.run=s.hoa==="hand"||(s.hoa==="auto"&&S.E("E"))},eo(p){return {AUX:p.st.run&&p.st.fault!=="aux"}},
  rot:p=>[p.st.flip?66:44,72,[...Array(16)].map((_,i)=>{const a=i*22.5*Math.PI/180,q=(r,d)=>`${f1(r*Math.cos(a+d))} ${f1(r*Math.sin(a+d))}`;return `<path d="M${q(13,0)}L${q(20,.28)}" stroke="#c3ccd0" stroke-width="2"/>`}).join("")+`<circle r="12.5" fill="none" stroke="#7d868c" stroke-width="1.5"/><path d="M-12 0H12M0 -12V12" stroke="#7d868c" stroke-width="2"/><circle r="4" fill="#c9d1d5" stroke="#14181b"/>`,p.st.run?(p.st.flip?-600:600):0],
  draw(p,v){const s=p.st;return pFlip(p,`<rect x="0" y="42" width="110" height="56" fill="url(#pnDu)" stroke="#5f6a70"/><rect x="5" y="46" width="100" height="48" fill="#39434a"/><path d="M44 46H110V64H70A27 26 0 1 1 44 46Z" fill="url(#zSteelH)" ${EDGE}/><circle cx="44" cy="72" r="21.5" fill="#14181b"/><rect x="78" y="70" width="24" height="18" rx="3" fill="url(#pnBl)" stroke="#14263a"/><path d="M78 79H66" stroke="#aeb8bd" stroke-width="4"/>`)+`<rect x="10" y="10" width="44" height="24" rx="3" fill="#f4f6f4" ${SOFT}/>`+pT(37,26,s.hoa==="hand"?"HAND":s.hoa==="auto"?"AUTO":"OFF",12,"middle","#1d2327",700)+pLamp(18,22,s.run)+`<rect x="64" y="10" width="32" height="24" rx="3" fill="#2f373c" ${EDGE}/>`+pT(80,26,"AUX",11,"middle","#fff",700)+`<path d="M30 34V42M80 34V42" stroke="#59656b" stroke-width="3"/>`},
  look:p=>p.st.run?"The fan runs.":"The fan stands still.",
