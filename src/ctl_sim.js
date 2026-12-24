@@ -28,9 +28,10 @@ C.air0=V=>({Tr:V.sp,door:0,Tm:V.sp+(V.oat-V.sp)*C.OAM,T1:70,T2:70,thw:C.hws(V.oa
 /* ================ pneumatic ================
  Air station: 60 gallon tank (8 cubic feet), compressor 6 scfm, on at 70 and off at 90 psi, the building uses 2 scfm.
  So the compressor runs a third of the time and starts about 7 times an hour. */
+/* use and PRV can also be set for one system alone: V.use, V.prv */
 C.P={VT:8.02,Q:6,ON:70,OFF:90,RT:110,BURST:250,PRV:20,R2:25,use:2};
 C.SPR={h:[3,7],c:[9,13],w:[8,13]};/* spring ranges: heating, cooling, and the wrong spring somebody put in */
-C.spr=(k,F)=>k==="h"&&F.hSpr?C.SPR.w:C.SPR[k];
+C.spr=(k,F,S)=>S&&S.spr&&S.spr[k]||(k==="h"&&F.hSpr?C.SPR.w:C.SPR[k]);/* S.spr: a lesson's own springs {h:[from,to], c:[from,to]} */
 /* what the thermostat asks for: 8 psi at its setpoint, 10 psi more or less over the throttling range */
 C.want=(V,F,T)=>8+(F.rac?-1:1)*(T-V.sp-(F.cal?5:0))*10/V.tr;
 /* and at which room temperature it sends this branch pressure */
@@ -38,18 +39,18 @@ C.tAt=(V,P,F={})=>V.sp+(F.cal?5:0)+(F.rac?-1:1)*(P-8)*V.tr/10;
 C.pInit=V=>Object.assign(C.air0(V),{t:0,Pt:82,run:0,wat:.06,wet:0,clog:0,dew:38,Pf:80,Pm:20,Ps:20,Pp:8,Pb:8,Pa:8,Ph:8,Pc:8,bl:0,bulb:"",xh:.5,xc:0,rel:0,rl2:0,q:2,runT:0,offT:0,lr:165,lo:330,duty:.33,rup:0,over:0,fing:0,Tb:V.sp,m:{}});
 C.pStep=(S,F,V,dt,ev=()=>{})=>{const P=C.P;S.t+=dt;
  /* --- compressor and tank --- */
- const was=S.run;if(F.comp)S.run=0;else if(S.Pt<=P.ON)S.run=1;else if(S.Pt>=P.OFF&&!F.psw)S.run=0;
+ const was=S.run;if(F.comp||S.sw===0)S.run=0;/* S.sw 0: somebody has switched it off */else if(S.Pt<=P.ON)S.run=1;else if(S.Pt>=P.OFF&&!F.psw)S.run=0;
  if(S.run)S.runT+=dt;else S.offT+=dt;if(S.run!==was){if(S.run){S.lo=S.offT;S.runT=0}else{S.lr=S.runT;S.offT=0}}near(S,"duty",S.run,dt,1500);
  if(S.Pt>=P.RT&&!F.relief){if(!S.rel&&!S.rN)ev("The tank's relief valve pops at 110 psi.","w");S.rN=S.rel=1}if(S.Pt<100)S.rel=0;
  S.wat=cl(S.wat+(S.run?dt*(V.oat>60?5e-4:4e-4):0)*(F.drain?1:.2),0,.82);if(S.wat>.07&&!F.drain)S.wat=Math.max(.05,S.wat-dt*.01);/* the float lifts, and the tank blows its water out */
  const dr=F.drainOpen||S.dopen?8*(S.Pt+14.7)/94.7:0;if(dr)S.wat=Math.max(0,S.wat-dt*.02);
- const leak=F.leakMain?3.6*(S.Pm+14.7)/34.7:0,rl2=S.rl2?Math.max(0,3*(S.Pm-P.R2+1)):0,rup=S.rup?5*(S.Pm+14.7)/34.7:0,q=P.use*Math.max(0,S.Pm)/20+leak+rl2+rup;near(S,"q",Math.min(q,Math.max(0,S.Pt)*.4),dt,2);
+ const leak=F.leakMain?3.6*(S.Pm+14.7)/34.7:0,rl2=S.rl2?Math.max(0,3*(S.Pm-P.R2+1)):0,rup=S.rup?5*(S.Pm+14.7)/34.7:0,q=(V.use??P.use)*Math.max(0,S.Pm)/20+leak+rl2+rup;near(S,"q",Math.min(q,Math.max(0,S.Pt)*.4),dt,2);
  S.Pt=Math.max(0,S.Pt+dt/60*14.7/(P.VT*(1-.9*S.wat))*((S.run?P.Q:0)-S.q-dr-(S.rel?14:0)));
  if(S.Pt>=P.BURST)return "tank";
  /* --- dryer, filter, pressure reducing valve --- */
  near(S,"dew",F.dryer?78:38,dt,600);
  S.dpF=Math.min(S.Pt,(F.filt?60:.12)*S.q*S.q);S.Pf=S.Pt-S.dpF;
- const set=F.prv?Math.max(0,S.Pf-S.q/.15):(F.prvLow?12.6:P.PRV+.6)-.3*S.q;near(S,"Pm",cl(Math.min(set,S.Pf-1),0,250),dt,F.prv?20:4);
+ const set=F.prv?Math.max(0,S.Pf-S.q/.15):(F.prvLow?12.6:(V.prv??P.PRV)+.6)-.3*S.q;near(S,"Pm",cl(Math.min(set,S.Pf-1),0,250),dt,F.prv?20:4);
  if(S.Pm>=P.R2&&!F.rel2){if(!S.rl2&&!S.r2N)ev("The relief valve in the main opens at 25 psi.","w");S.r2N=S.rl2=1}if(S.Pm<24)S.rl2=0;
  S.Ps=F.kink?S.Pm*.17:F.leakMain?S.Pm*.8:S.Pm;
  if(S.Ps>35&&!S.rup){S.over+=dt;if(S.over>25){S.rup=1;ev("The diaphragm inside the thermostat tore: it is made for 25 psi at most. Air blows out of it.","b")}}else S.over=0;
@@ -64,7 +65,7 @@ C.pStep=(S,F,V,dt,ev=()=>{})=>{const P=C.P;S.t+=dt;
  /* --- actuators. A squeeze bulb on one of them takes the place of the branch line --- */
  const hold=S.bulb==="h"&&F.hDia?0:S.bulb?1:0;if(S.bulb){if(hold)S.bl=V.bp;else near(S,"bl",0,dt,5)}
  near(S,"Ph",S.bulb==="h"?S.bl:S.Pa*(F.hDia?.3:1),dt,2);near(S,"Pc",S.bulb==="c"?S.bl:S.Pa,dt,2);
- const go=(x,k,p)=>{const [a,b]=C.spr(k,F),t=cl((p-a)/(b-a),0,1);return Math.abs(t-S[x])<.012&&t>0&&t<1?S[x]:S[x]+(t-S[x])*(1-Math.exp(-dt/4))};
+ const go=(x,k,p)=>{const [a,b]=C.spr(k,F,S),t=cl((p-a)/(b-a),0,1);return Math.abs(t-S[x])<.012&&t>0&&t<1?S[x]:S[x]+(t-S[x])*(1-Math.exp(-dt/4))};
  S.xh=go("xh","h",S.Ph);S.xc=F.cStuck?.35:go("xc","c",S.Pc);
  C.air(S,dt,V,F,{af:1,oa:C.OAM,fh:C.eq(F.mixRev?S.xh:1-S.xh),fc:C.eq(S.xc),door:S.door});return ""};
 C.pRun=(S,F,V,secs,ev,h=1)=>{let r="";for(let x=0;x<secs&&!r;x+=h)r=C.pStep(S,F,V,h,ev);return r};

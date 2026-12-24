@@ -37,7 +37,7 @@ HR.scene=(o={})=>{const g=(k,q)=>q&&q[k]!==undefined?q[k]:o[k],W=n=>n?452:800,RG
   set(p,m,n,q){HR.on(p,m,n).draw(0);if(ch(n,q))HL.fill(p+"chp",HR.chips(cf(n,q)(m,n),0,W(n)));if(g("mv",q))HA.set(p,g("mv",q)(m,n));const W0=W(n),H0=H(n,q),b=m.burst;HL.fill(p+"boom",b?`<rect width="${W0}" height="${H0}" fill="#b3261a" opacity=".22"/><rect x="${W0/2-150}" y="${H0/2-26}" width="300" height="52" rx="8" fill="#b3261a" stroke="#fff" stroke-width="2.500"/>${HL.txt(W0/2,H0/2+7,b.t,{a:"middle",s:19,c:"#fff",h:0})}`:"");document.querySelectorAll(`[data-rig="${p}"] [data-go]`).forEach(e=>{if(e.dataset.p!==e.dataset.go)e.dataset.p=e.dataset.go})},
   frame(p,m,n,q,dt){HR.on(p,m,n).draw(HL.calm?0:dt);if(g("mv",q))HA.set(p,g("mv",q)(m,n))}}};
 /* the rig's picture without its graph, and what the graph's frame says. bare: without the tools, their dots and buttons */
-HR.pic=(p,s,R,bare)=>{const f=HXG.frame,keep=[[HXA,"board"],[HXA,"port"]].concat(R.views?[[R.views,"port"],[R.views,"btn"]]:[]).map(([o,k])=>[o,k,o[k]]);let t={};HXG.frame=(k,B,x)=>{t=x||{};return ""};if(bare)keep.forEach(([o,k])=>{o[k]=()=>""});
+HR.pic=(p,s,R,bare)=>{const f=HXG.frame,keep=[[HXA,"board"],[HXA,"port"]].concat(R.views?["port","btn","tools"].filter(k=>R.views[k]).map(k=>[R.views,k]):[]).map(([o,k])=>[o,k,o[k]]);let t={};HXG.frame=(k,B,x)=>{t=x||{};return ""};if(bare)keep.forEach(([o,k])=>{o[k]=()=>""});
  try{return [HR.keys(R.views?R.svg(p,s.look(),s.view):R.svg(p,R.look(s.S,s.F,s.V,{seen:s.seen(),sim:s})),R),t]}finally{HXG.frame=f;keep.forEach(([o,k,v])=>{o[k]=v})}};
 /* a part that does something when it is pressed goes by what it does */
 HR.keys=(a,R)=>a.replace(/data-p="\w+" data-go="([^"]+)"/g,(x,k)=>{R.goes.add(k);return `data-p="${k}"`});
@@ -99,7 +99,7 @@ HR.MEAS.xshel={...HR.MEAS.xgask,ap:["dl:ho","dl:co"],cl:["dl:co","th:co"],vt:["v
 /* a service call on a rig. o as for HL.call, and: rig, f (the fault), v (settings), use [ids of the rig's checks to offer], own [ids of tests done on the drawing that are worth a hint], cams as in HR.see. The rig hides what the learner hasn't found out yet */
 HR.call=o=>{const R=HR.R[o.rig],C=Object.fromEntries(R.SIM.checks.map(c=>[c[0],c])),prove=o.prove||R.SIM.prove[o.f],say=x=>m=>{const r=x[2](m.S,m.F,m.V,HR.of(m));return Array.isArray(r)?r[0]:r},
   hint=l=>l.split(":")[0];
- return HL.call({kind:o.rig,rec:false,speeds:HR.SPD,tap:HR.tap,part:m=>m.pick?HR.part(m,true):m.said,scene:HR.scene({graphN:false,...o}),ans:o.f,...o,prove,meas:Object.fromEntries(prove.flat().filter(k=>C[k]&&C[k][3]===2).map(k=>[k,HR.MEAS[o.rig][k].filter(x=>!x.startsWith("vw_")||(o.camsW||[]).length>1).map(x=>/^(vw|sw|w\d)/.test(x)?x:"tap:"+x)])),
+ return HL.call({kind:o.rig,rec:false,speeds:HR.SPD,tap:HR.tap,part:m=>m.pick?HR.part(m,true):m.said,scene:HR.scene({graphN:false,...o}),ans:o.f,...o,prove,meas:Object.fromEntries(prove.flat().filter(k=>C[k]&&C[k][3]===2).map(k=>[k,HR.MEAS[o.rig][k].filter(x=>!x.startsWith("vw_")||(o.camsW||[]).length>1).map(x=>/^(vw|sw|go_|w\d)/.test(x)?x:"tap:"+x)])),
   at:m=>HR.cam(o,m),key:m=>m.vw||"",m:{V:o.v,s:o.s},see:m=>HR.of(m).reads(m.S),
   checks:o.use.map(k=>({k,l:C[k][1],say:say(C[k])})),
   ready:m=>{const s=HR.of(m);s.call={get did(){return m.did||{}},done:false};s.mystery=[o.f];setFault(s,o.f,true);HR.settle(m,o.run||120);s.tested=(id,t)=>{if(t==="done"){m.did[id]=1;return}if(m.tell&&C[id])m.tell(id,hint(C[id][1]),t[0].toUpperCase()+t.slice(1)+".")};if(o.ready)o.ready(m)},

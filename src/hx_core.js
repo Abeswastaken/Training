@@ -177,7 +177,7 @@ const HXT={
  show(sim,id){const v=sim.val(id),k=id.slice(0,2);if(v==null)return k==="fl"?"nothing runs":"nothing to read";if(sim.fmt)return sim.fmt(id,v);return k==="pt"?`${v.toFixed(1)} psi`:k==="fl"?/^a/.test(id.slice(3))?`${HXM.f0(v<1000?Math.round(v):Math.round(v/10)*10)} CFM`:`${v<10?v.toFixed(1):Math.round(v)} gpm`:k==="ma"?`${v.toFixed(2)}\u2033`:`${v.toFixed(1)}\u00b0F`},
  read(sim){const S=sim.S,k=this.key(sim),put=id=>{const v=sim.val(id);if(v!=null&&isFinite(v))S.m[id]={v,k}};S.m=S.m||{};
   Object.keys(S.rd||{}).forEach(a=>put("dl:"+a));Object.keys(this.slot).forEach(q=>{const a=S[this.slot[q]];if(a)put(q+":"+a)});
-  if(!sim.tests)return;const g=id=>{const x=this.get(sim,id);return x&&!x.old?x.v:null};sim.tests.forEach(([id,f])=>{const n=f(g,S,sim.V);if(n)fwDid(sim,id,n)})},
+  if(!sim.tests)return;const g=id=>{const x=this.get(sim,id);return x&&!x.old?x.v:null};sim.tests.forEach(([id,f])=>{const n=f(g,S,sim.V,sim.F);if(n)fwDid(sim,id,n)})},
  /* a reading, and whether something has changed since it was taken */
  get(sim,id){const m=(sim.S.m||{})[id];if(!m)return null;const v=sim.val(id),tol=sim.tol?sim.tol(id,v):id.startsWith("pt")?.6:id.startsWith("fl")?Math.max(.15,Math.abs(v)*.03):id.startsWith("ma")?.05:.9;return {v:m.v,old:Math.abs(v-m.v)>tol}},
  opts:(sim,k,none)=>[["",none]].concat(sim.spots.filter(q=>q[0].startsWith(k+":")).map(([id,n])=>[id.slice(3),n])),
