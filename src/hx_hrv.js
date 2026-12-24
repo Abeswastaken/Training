@@ -6,6 +6,8 @@
 const HXV={UA:480,q:140,k:{hood:.06,duct:.28,ductE:.38,damp:.06,filt:.08,core:.2},n:8,
  pw:T=>{const c=(T-32)/1.8;return (c>=0?.61094*Math.exp(17.625*c/(c+243.04)):.61115*Math.exp(22.452*c/(c+272.55)))/6.89476},
  w:(T,rh)=>{const p=HXV.pw(T)*rh/100;return .622*p/(14.696-p)},
+ /* the air outside: 80% humidity, and on a hot day no more water than a muggy one has (dew point 68 degrees) */
+ wo:T=>Math.min(HXV.w(T,80),.0147),
  dew:w=>{const k=w*14.696/(.622+w)*6.89476,a=Math.log(k/.61094),t=243.04*a/(17.625-a);if(t>=0)return t*1.8+32;const b=Math.log(k/.61115);return 272.55*b/(22.452-b)*1.8+32},
  flow:(n,K)=>n<=0?0:n*Math.sqrt(1.0228/(K/19600+2.667e-5)),
  /* the maker's defrost: minutes of defrost and minutes of fresh air between, by outside temperature */
@@ -17,7 +19,7 @@ const HXV={UA:480,q:140,k:{hood:.06,duct:.28,ductE:.38,damp:.06,filt:.08,core:.2
  run(S,F,V,dt,say){const n=Math.max(1,Math.ceil(dt/5)),h=dt/n;for(let i=0;i<n;i++)this.one(S,F,V,h,say)},
  one(S,F,V,dt,say){const M=HXM,O=HXV,k=O.k,n=S.sp?1:.52,D=x=>k.damp*Math.pow(100/Math.max(12,x),2.75);
   /* defrost: under 27 degrees the damper shuts the street off for a few minutes and lets room air go round through the core */
-  if(V.oa<27){const [d,v]=O.cyc(V.oa);if(S.df>0){S.df-=dt;if(S.df<=0){S.df=0;S.tm=0;say&&say("Defrost is over. Fresh air again.")}}else{S.tm+=dt;if(S.tm>v*60){S.df=d*60;say&&say(`${V.oa}\u00b0F outside: defrost for ${d.toFixed(0)} minutes.`)}}}else if(S.df>0){S.df=Math.max(0,S.df-dt)}else S.tm=0;
+  if(V.oa<27){const [d,v]=O.cyc(V.oa);if(S.df>0){S.df-=dt;if(S.df<=0){S.df=0;S.tm=0;S.tst=0;say&&say("Defrost is over. Fresh air again.")}}else{S.tm+=dt;if(S.tm>v*60){S.df=d*60;say&&say(`${V.oa}\u00b0F outside: defrost for ${d.toFixed(0)} minutes.`)}}}else if(S.df>0){S.df=Math.max(0,S.df-dt)}else S.tm=S.tst=0;
   const def=S.df>0&&!F.dfr;S.flap=M.to(S.flap,def?1:0,dt,6);
   const fd=F.filt?14:1,cd=F.core?4:1,Ks=k.hood*(F.hood?26:1)+k.duct+D(V.ds)+k.filt*(fd-1)+k.core*(cd-1),Ke=k.hood+k.ductE+D(V.de)+k.filt*(fd-1)+k.core*(cd-1+S.ice*S.ice*34);
   S.fs=M.to(S.fs,O.flow(n,Ks),dt,5);S.fe=M.to(S.fe,F.fane||S.df>0?0:O.flow(n,Ke),dt,5);
@@ -26,7 +28,7 @@ const HXV={UA:480,q:140,k:{hood:.06,duct:.28,ductE:.38,damp:.06,filt:.08,core:.2
   S.ti=V.oa+(V.ra-V.oa)*S.flap;const g=S.g=O.core(1.08*S.fs,1.08*S.fe,S.ti,V.ra,O.UA*(F.core?.55:1)*(V.erv?.94:1)*(1-.5*S.ice)*(S.fe<8?.05:1));
   const mix=F.seal?.25:0;S.sa=M.to(S.sa,g.sa*(1-mix)+V.ra*mix,dt,20);S.ea=M.to(S.ea,S.fe<8?V.oa+(V.ra-V.oa)*.4:g.ea,dt,20);
   /* water: the stale air gets colder than its dew point. A moisture core hands about half of the vapor over instead */
-  const wr=S.wr=O.w(V.ra,V.rh),wo=S.wo=O.w(V.oa,80),we=O.w(S.ea,100);S.dew=O.dew(wr);S.ws=wo+(wr-wo)*(def?1:V.erv?.45:0);S.dry=Math.max(0,wr-(V.erv?.45*(wr-wo):0)-we)*(V.oa<V.ra?1:0);S.cond=4.5*S.fe*S.dry;/* lb/h */
+  const wr=S.wr=O.w(V.ra,V.rh),wo=S.wo=O.wo(V.oa),we=O.w(S.ea,100);S.dew=O.dew(wr);S.ws=wo+(wr-wo)*(def?1:V.erv?.45:0);S.dry=Math.max(0,wr-(V.erv?.45*(wr-wo):0)-we)*(V.oa<V.ra?1:0);S.cond=4.5*S.fe*S.dry;/* lb/h */
   /* frost in the cold corner */
   if(V.oa<27&&!def&&S.fe>8)S.ice=M.cl(S.ice+(27-V.oa)/27*(V.erv?.45:.9)*(1-S.ice*.4)*Math.max(.5,S.fs/Math.max(40,S.fe)*.8)*dt/3600,0,1);else if(def)S.ice=Math.max(0,S.ice-dt/170);else if(V.oa>=34)S.ice=Math.max(0,S.ice-dt/900);
   /* the pan: a cup and a half stands in it before it runs over */
@@ -110,7 +112,7 @@ const XHRV={id:"xhrv",p:"xi_",name:"Heat recovery ventilator",txvOnly:[],hidden:
  val(id){const S=this.S,V=this.V,[k,a]=id.split(":");if(k==="ma")return {h:S.dh,fo:S.dfo,fr:S.dfr,c:S.dc}[a];if(k==="fl")return a==="as"?S.fs:S.fe;return {oa:V.oa,ra:V.ra,sa:S.sa,ea:S.ea}[a]},
  spot:id=>XVN[id],spots:Object.entries(XVN),
  go(id){const S=this.S,F=this.F;
-  if(id==="ctl"){if(S.df>0){S.df=0;S.tm=0;log(this,"Defrost off.");return}S.df=180;fwDid(this,"dt",F.dfr?"the motor clicks, the damper doesn't move":"the damper swings over, room air goes round");log(this,F.dfr?"You start the defrost. The stale air fan stops, the damper motor clicks, and the yellow damper stays where it is.":"You start the defrost. The stale air fan stops, the yellow damper shuts the street off, and room air goes round through the core.",F.dfr?"w":"");return}
+  if(id==="ctl"){if(S.df>0&&S.tst){S.df=0;S.tm=0;S.tst=0;log(this,"Defrost off.");return}S.df=Math.max(S.df,180);S.tst=1;fwDid(this,"dt",F.dfr?"the motor clicks, the damper doesn't move":"the damper swings over, room air goes round");log(this,F.dfr?"You start the defrost. The stale air fan stops, the damper motor clicks, and the yellow damper stays where it is.":"You start the defrost. The stale air fan stops, the yellow damper shuts the street off, and room air goes round through the core.",F.dfr?"w":"");return}
   HXT.go(this,id)},
  switches:[...HXT.switches(["th","fl","ma"],"Thermometer"),
   {g:"Ventilator",q:1,label:"Speed",opts:[["1","high"],["0","low"]],get:S=>String(S.sp),set(sim,v){sim.S.sp=+v;log(sim,+v?"Both fans on high.":"Both fans on low: half the air, and a bigger share of the heat comes back.")}},
@@ -119,7 +121,7 @@ const XHRV={id:"xhrv",p:"xi_",name:"Heat recovery ventilator",txvOnly:[],hidden:
  actions:[{id:"wash",l:"Wash the core",show:()=>cur.F.core&&!hxCall(cur),act(sim){setFault(sim,"core",false,true);log(sim,sim.V.erv?"An ERV core must not be soaked: vacuumed, and back in.":"Three hours in warm water with mild soap, rinsed, dried, and back in.")}},{id:"filt",l:"Clean the filters",show:()=>cur.F.filt&&!hxCall(cur),act(sim){setFault(sim,"filt",false,true);log(sim,"Filters vacuumed and washed.")}},{id:"mesh",l:"Clear the hood",show:()=>cur.F.hood&&!hxCall(cur),act(sim){setFault(sim,"hood",false,true);log(sim,"Leaves and lint brushed off the mesh.")}},{id:"thaw",l:"Let the core thaw",show:S=>S.ice>.3&&!hxCall(cur),act(sim){sim.S.ice=0;sim.S.pan+=.3;log(sim,"Unplugged for a while, a towel underneath. The ice is gone.")}}],
  resets:()=>[],
  reads(S){const V=this.V;if(this.mystery)return [["Outside",`${V.oa}\u00b0F`],["In the house",`${V.ra}\u00b0F, ${V.rh}%`],["Speed",S.sp?"high":"low"]];const sp=V.ra-V.oa,e=Math.abs(sp)>8&&S.flap<.5?(S.sa-V.oa)/sp*100:null;
-  return [["Fresh air to the rooms",`${S.sa.toFixed(0)}\u00b0F`],["Stale air going out",`${S.ea.toFixed(0)}\u00b0F`],["Fresh, stale",`${Math.round(S.fs)}, ${Math.round(S.fe)}<small>CFM</small>`],["Recovers",e==null?"\u2014":`${e.toFixed(0)}%`],["Heat kept in",sp>8&&S.flap<.5?`${HXM.btu(1.08*S.fs*(S.sa-V.oa))}<small>Btu/h</small>`:"\u2014"],[V.erv?"Vapor kept in":"Water to the drain",V.erv?`${Math.round((S.wr-S.wo)*.45*7000)}<small>grains per lb</small>`:`${(S.cond*24/8.33).toFixed(1)}<small>gal a day</small>`]]},
+  return [["Fresh air to the rooms",`${S.sa.toFixed(0)}\u00b0F`],["Stale air going out",`${S.ea.toFixed(0)}\u00b0F`],["Fresh, stale",`${Math.round(S.fs)}, ${Math.round(S.fe)}<small>CFM</small>`],["Recovers",e==null?"\u2014":`${e.toFixed(0)}%`],["Heat kept in",sp>8&&S.flap<.5?`${HXM.btu(1.08*S.fs*(S.sa-V.oa))}<small>Btu/h</small>`:"\u2014"],[V.erv?S.wo>S.wr?"Vapor kept out":"Vapor kept in":"Water to the drain",V.erv?`${Math.round(Math.abs(S.wr-S.wo)*.45*7000)}<small>grains per lb</small>`:`${(S.cond*24/8.33).toFixed(1)}<small>gal a day</small>`]]},
  status(S){const V=this.V,F=this.F;if(S.df>0)return F.dfr?"Defrost is on, but the damper doesn't move: cold air keeps coming.":`Defrost: the street is shut off, room air goes round and melts the frost. ${Math.ceil(S.df/60)} min left.`;if(this.mystery)return `It is ${V.oa}\u00b0F outside. The ventilator runs on ${S.sp?"high":"low"}.`;
   if(S.ice>.5)return "Ice fills the stale air's way. The fresh air gets little heat and arrives cold.";if(S.fe<12)return "No stale air, no heat for the fresh air: it blows in as cold as it is outside.";const d=S.fs-S.fe;if(Math.abs(d)>14)return d>0?`${Math.round(d)} CFM more come in than go out. The rest leaves through the cracks of the house.`:`${Math.round(-d)} CFM more go out than come in. The house pulls the rest in through its cracks, or down a chimney.`;
   if(V.oa>V.ra+3)return "Summer: the cool stale air cools the fresh air on its way in.";return S.dry>1e-4?`The stale air falls below its dew point (${S.dew.toFixed(0)}\u00b0F): water drips from the core into the pan.`:"Both airstreams carry the same amount of air, and the core stays dry."},

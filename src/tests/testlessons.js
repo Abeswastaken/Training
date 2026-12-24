@@ -97,7 +97,9 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
    ok(await isOk(t.i),`${nm}: the right cause and repair don't finish it`);if(await isOk(t.i))solved++;ok(!BAD.test(await p.evaluate(s=>document.querySelector(s).innerText,sel)),`${nm} NaN`)}
   else if(t.own){/* a job on a rig with its own panel: next() says whether it is done and what to press now */
    const next=()=>p.evaluate(i=>__ls.L.tasks[i].next(),t.i),sp=await p.$$(sel+' [data-spd]');let q=await next();ok(!q.ok,`${nm}: done before anything is changed`);await press(await p.$(sel+' .kgo'));ok(!(await isOk(t.i)),`${nm}: accepted before anything is done`);if(sp.length)await press(sp[sp.length-1]);
-   for(const t0=Date.now();!q.ok&&Date.now()-t0<40000;q=await next()){if(!q.w){await p.waitForTimeout(150);continue}const h=await p.$(q.w.startsWith('tap:')?`${sel} svg [data-p="${q.w.slice(4)}"]`:`${sel} [data-run="${q.w}"]`);ok(!!h,`${nm}: nothing to press for ${q.w}`);if(!h)break;await press(h)}
+   for(const t0=Date.now();!q.ok&&Date.now()-t0<40000;q=await next()){if(!q.w){await p.waitForTimeout(150);continue}
+    if(Array.isArray(q.w)){/* a slider: [its key, the value] */const [k,v]=q.w,r=await p.$(`${sel} input[id$="rn_${k}"]`);ok(!!r,`${nm}: no slider ${k}`);if(!r)break;await r.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);continue}
+    const h=await p.$(q.w.startsWith('tap:')?`${sel} svg [data-p="${q.w.slice(4)}"]`:`${sel} [data-run="${q.w}"]`);ok(!!h,`${nm}: nothing to press for ${q.w}`);if(!h)break;await press(h)}
    await press(await p.$(sel+' .kgo'));const msg=await p.evaluate(s=>document.querySelector(s+' .kgr').innerText,sel);ok(!BAD.test(msg),`${nm} answer NaN`);ok(await isOk(t.i),`${nm}: doing the job doesn't finish it: ${msg}`);if(await isOk(t.i))solved++}
   else if(t.byHand){/* play every round the way the board would. byHand(true) lets the waiting time pass at once and says what to press next */
    const q=()=>p.evaluate(i=>__ls.L.tasks[i].byHand(true),t.i);const t0=Date.now();await press((await p.$$(sel+' [data-spd]'))[1]);

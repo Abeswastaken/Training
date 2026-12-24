@@ -4,4 +4,4 @@ L=[('hx-flow','Counterflow vs parallel flow','hx/counterflow-vs-parallel',HX('pi
  ('hx-lmtd','Approach, LMTD and effectiveness','hx/approach-lmtd-effectiveness',HX('plate','shell')+['lesson/hx_lmtd.js']),
  ('hx-plate','Plate heat exchangers','hx/plate-heat-exchangers',HX('plate','braz')+['lesson/hx_plate.js']),
  ('hx-steam','Steam converters','hx/steam-converters',HX('steam')+['lesson/hx_steam.js']),
- ('hx-erv','HRV and ERV','hx/hrv-and-erv',['lesson/kit.js','lesson/hx_kit.js','lesson/hx_erv.js'])]
+ ('hx-erv','HRV and ERV','hx/hrv-and-erv',HX('hrv','air')+['lesson/hx_erv.js'])]
