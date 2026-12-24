@@ -14,9 +14,9 @@ M.pi=(L,sp,pv,h,{pb,ti,dir=1,lo=0,hi=100,hand,off})=>{L.sp=sp;L.pv=pv;const k=10
  if(ti>0)L.I=cl((L.I||0)+P*h/(ti*60),lo-Math.max(P,0)-5,hi-Math.min(P,0)+5);else L.I=0;return L.out=cl(P+L.I,lo,hi)};
 
 /* ================================================================ hot water loop ================================================================
- Three floors with one large coil each. A floor needs 333,000 Btu/h at 0°F outside: 33 gpm of 180°F water, 20°F colder on the way out, at 10 psi across it.
+ Three floors with one large coil each. A floor needs 333,000 Btu/h at 0°F outside and cools down with a time constant of 12 hours: 33 gpm of 180°F water, 20°F colder on the way out, at 10 psi across it.
  Pump 80 ft with everything shut, 100 gpm at 60 ft. The last floor is the farthest from the pump, and the pressure sensor sits there */
-const H=M.hw={UA:3342,LOSS:4762,C:3600,TB:190,KC:.0104,KV:.0104,KS:.001,KB:.001,KST:.0002,KM:.0008,P0:30,MIN:33,FT:2.31,FLA:10.6,IM:3.6};
+const H=M.hw={UA:3342,LOSS:4762,C:6e4,TB:190,KC:.0104,KV:.0104,KS:.001,KB:.001,KST:.0002,KM:.0008,P0:30,MIN:33,FT:2.31,FLA:10.6,IM:3.6};
 /* the reset schedule: 180°F water at 0°F outside, 140 at 65 */
 H.sched=o=>180-40*cl(o/65,0,1);
 /* equal percentage plug: the first half of the stroke lets through little */
@@ -71,7 +71,8 @@ U.step=(S,F,V,h,log)=>{const go=s=>{S.st=s;S.ts=0},say=(t,c)=>log&&log(t,c),bad=
  else if(S.st==="idle"){if(call)go("ign")}
  else if(S.st==="ign"){S.lit=!F.spark&&S.ts>2?1:0;if(S.lit&&!F.flame&&S.ts>4)go("low");else if(S.ts>=U.TRY)bad("Ignition failed, no flame signal")}
  else if(S.st==="low"){if(S.ts>=U.LFT)go("mod")}
- else if(S.st==="mod"){if(!call&&S.L.out<1&&S.ts>60)go("idle")}
+ else if(S.st==="mod"){if(!call&&S.ts>60)go("idle")}
+ if((S.st==="low"||S.st==="mod")&&F.flame&&S.ts>2)bad("Flame signal lost, gas shut");
  S.lit=S.st==="low"||S.st==="mod"||S.st==="ign"&&S.lit?1:0;
  S.exh=S.on&&!F.exh&&proof?1:0;S.ex=to(S.ex||0,S.exh,h,2);
  /* the loop. Tuning: a flame answers within seconds, so it needs a wide band */
@@ -97,13 +98,13 @@ R.oa=(F,V)=>F.oaStuck?1:V.oa/100;
 R.step=(S,F,V,h,log)=>{const say=(t,c)=>log&&log(t,c);
  /* the transmitter: indoors against outdoors, and the average the loop works with (Guideline 36 takes 5 minutes, here it is one) */
  const raw=F.ref?.13:F.pick?S.P-.075:S.P;S.s=to(S.s,raw,h,2);S.a=to(S.a,S.s,h,60);
- const out=M.pi(S.L,V.sp,S.a,h,{pb:F.tune?.006:V.pb,ti:F.tune?.4:V.ti,dir:-1,hand:S.hd.r});
+ const out=M.pi(S.L,V.sp,S.a,h,{pb:F.tune?.01:V.pb,ti:F.tune?.1:V.ti,dir:-1,hand:S.hd.r});
  /* P only starts to work at the setpoint: the output is 0 there and 100% one band above it */
  if(S.hd.r!=null)S.on=S.hd.r>0?1:0;
  else if(!S.on){S.tH=out>R.MIN+15?S.tH+h:0;S.tL=0;if(S.tH>=R.ON){S.on=1;S.tH=0;say("The output has been above 25% for 7 minutes: the relief fan starts.")}}
  else{S.tL=out<R.MIN?S.tL+h:0;S.tH=0;if(S.tL>=R.OFF){S.on=0;S.tL=0;say("The output has been under 10% for 5 minutes: the relief fan stops.")}}
  const dc=(F.vHand||(S.hd.r!=null?S.hd.r>0:out>5||S.on))?1:0;S.dc=dc;S.dm+=cl((F.damper?0:dc)-S.dm,-h/45,h/45);
- const nc=F.vfd?0:F.vHand?1:S.on?Math.max(R.MIN,out)/100:0;S.nc=S.on?Math.max(R.MIN,out)/100:0;S.n+=cl(nc-S.n,-h*.06,h*.06);
+ const nc=F.vfd?0:F.vHand?1:S.on?Math.max(R.MIN,out)/100:0;S.nc=S.on?Math.max(R.MIN,out)/100:0;S.n+=cl(nc-S.n,-h/40,h/40);
  S.oa+=cl(R.oa(F,V)-S.oa,-h/60,h/60);S.qo=R.SUP*S.oa;S.qt=F.toilet?0:R.TOI;S.qr=F.belt?0:R.FAN*S.n*S.dm*sq(Math.max(0,1+S.P/(.6*S.n*S.n+.05)));
  /* an open relief damper lets some air out on its own. Over 0.15 in. the doors stand open by themselves */
  S.blow=S.P>(S.blow?.1:.15)?1:0;const C=R.LEAK*(S.door||S.blow?2.4:1)+R.LEAK*.35*S.dm,net=S.qo-S.qt-S.qr;S.net=net;S.P=to(S.P,cl(Math.sign(net)*Math.pow(abs(net)/C,1.54),-.5,.5),h,6);

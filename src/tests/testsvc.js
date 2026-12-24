@@ -29,8 +29,13 @@ await Promise.all(files.map(async f=>{
    sr:[...bulb('h',0),...[2,3,4,5,6,7,8,9,10,11,12,13,14].map(p=>(S,sim)=>{sim.V.bp=p})],hw:tap('th:h0'),cw:tap('th:c0'),cl:tap('th:h0','th:h1','th:h2')};
   BY.ddc={rt:tap('th:rm','bp:AI1'),ot:tap('th:oa','bp:AI3'),r1:[vf('ohm'),...tap('vm:AI1'),(S,sim)=>sim.lift()],ln:[...tap('vm:AI1'),(S,sim)=>sim.lift(),...tap('bp:AI1')],hd:tap('bp:h','bp:c','bp:d'),fa:tap('am:fan'),d1:[(S,sim)=>{if(!S.hoa)sim.hoa()},vf('dc'),...tap('vm:DI1')],mx:tap('th:oa','th:mx','th:rm'),
    pw:[vf('ac'),...tap('vm:ACT')],yu:[vf('dc'),...tap('vm:Y','vm:U')],st:[vf('dc'),...tap('vm:U','dl:sh')],wy:[vf('dc'),...tap('vm:AO1','vm:Y')],sw:tap('dl:sw'),ho:[cut,...tap('dl:sh')],cr:[cut,(S,sim)=>sim.crank()],hw:tap('th:h0'),cw:tap('th:c0')};
+  // the control loops: tools on the dots, an output in HAND, then wait and see
+  const hand=(q,z,n)=>[(S,sim)=>{if(S.hd[q]==null)sim.go('hand:'+q);if(z)for(let i=0;i<3;i++)sim.go(`man:${q}:${z}`);R.step(n,.5)}],start=(S,sim)=>{sim.resets(S).forEach(x=>x[1]());R.step(160,.5)};
+  BY.hw={ts:tap('th:ts'),ot:tap('th:oa'),bt:tap('th:tb'),mx:tap('th:tb','th:ts','th:tr'),dz:tap('pt:z'),st:tap('pt:a','pt:b'),pu:tap('pt:b','pt:c'),am:tap('am:p'),hv:[...tap('th:ts'),...hand('v','-',600)],hp:hand('p','',500)};
+  BY.mau={da:tap('th:da'),dt:tap('th:oa','th:da'),bp:tap('ma:bp'),gi:tap('ma:gi'),gm:tap('ma:gm'),fl:[...tap('vm:fl'),start],kp:tap('ma:kp'),hg:hand('g','',400)};
+  BY.rel={dr:tap('ma:dr'),tx:tap('ma:dr','ma:tx'),am:[(S,sim)=>{sim.V.oa=100;R.step(2400,.5)},...tap('am:r')],hr:hand('r','',1000)};
   const own=(sim,q)=>(BY[sim.id]||{})[q]||OWN[q]||[];
-  for(const id of Object.keys(R.SIMS)){(document.querySelector(`[data-sim="${id}"]`)||document.getElementById('sim'+id[0].toUpperCase()+id.slice(1)))?.click();const sim=R.SIMS[id];
+  for(const id of Object.keys(R.SIMS)){if(['hw','mau','rel'].includes(id))document.getElementById('simLoops')?.click();(document.querySelector(`[data-sim="${id}"]`)||document.getElementById('sim'+id[0].toUpperCase()+id.slice(1)))?.click();const sim=R.SIMS[id];
    const vis=sim.faults.filter(x=>!sim.hidden.includes(x[0])).map(x=>x[0]);const C=R.svc.C[id]||{};
    const missing=vis.filter(k=>!C[k]),extra=Object.keys(C).filter(k=>!vis.includes(k));
    let bad=[];
