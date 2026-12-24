@@ -32,6 +32,9 @@ C.air0=V=>({Tr:V.sp,door:0,Tm:V.sp+(V.oat-V.sp)*C.OAM,T1:70,T2:70,thw:C.hws(V.oa
 C.P={VT:8.02,Q:6,ON:70,OFF:90,RT:110,BURST:250,PRV:20,R2:25,use:2};
 C.SPR={h:[3,7],c:[9,13],w:[8,13]};/* spring ranges: heating, cooling, and the wrong spring somebody put in */
 C.spr=(k,F,S)=>S&&S.spr&&S.spr[k]||(k==="h"&&F.hSpr?C.SPR.w:C.SPR[k]);/* S.spr: a lesson's own springs {h:[from,to], c:[from,to]} */
+/* where each valve really starts and ends. V.dp, a lesson's own: psi that the pump puts on a shut plug. The plug has a tenth of the diaphragm's area, so 10 psi of water count as much as 1 psi of air: the stem leaves one seat early and reaches the other one late.
+ S.pos {h:[start, span], c:[start, span]}: positioners. They push as hard as it takes, with main air, so only their own two numbers count */
+C.rng=(k,F,S,V)=>{const p=S.pos&&S.pos[k],[a,b]=C.spr(k,F,S),d=(V.dp||0)/10;return p?[p[0],p[0]+p[1]]:[a-d,b+d]};
 /* what the thermostat asks for: 8 psi at its setpoint, 10 psi more or less over the throttling range */
 C.want=(V,F,T)=>8+(F.rac?-1:1)*(T-V.sp-(F.cal?5:0))*10/V.tr;
 /* and at which room temperature it sends this branch pressure */
@@ -65,8 +68,8 @@ C.pStep=(S,F,V,dt,ev=()=>{})=>{const P=C.P;S.t+=dt;
  /* --- actuators. A squeeze bulb on one of them takes the place of the branch line --- */
  const hold=S.bulb==="h"&&F.hDia?0:S.bulb?1:0;if(S.bulb){if(hold)S.bl=V.bp;else near(S,"bl",0,dt,5)}
  near(S,"Ph",S.bulb==="h"?S.bl:S.Pa*(F.hDia?.3:1),dt,2);near(S,"Pc",S.bulb==="c"?S.bl:S.Pa,dt,2);
- const go=(x,k,p)=>{const [a,b]=C.spr(k,F,S),t=cl((p-a)/(b-a),0,1);return Math.abs(t-S[x])<.012&&t>0&&t<1?S[x]:S[x]+(t-S[x])*(1-Math.exp(-dt/4))};
- S.xh=go("xh","h",S.Ph);S.xc=F.cStuck?.35:go("xc","c",S.Pc);
+ const go=(x,k,p)=>{const [a,b]=C.rng(k,F,S,V),t=cl((p-a)/(b-a),0,1);return Math.abs(t-S[x])<.012&&t>0&&t<1?S[x]:S[x]+(t-S[x])*(1-Math.exp(-dt/4))};
+ S.xh=go("xh","h",S.Ph);S.xc=F.cStuck?Math.max(V.stk??.35,V.stk?go("xc","c",S.Pc):0):go("xc","c",S.Pc);
  /* V.od: a lesson's outdoor damper on air too. It stands at its minimum as long as there is air; without air its spring opens it ("no") or shuts it ("nc") */
  if(V.od)near(S,"od",S.Ps>5?C.OAM:V.od==="no"?1:0,dt,8);
  C.air(S,dt,V,F,{af:1,oa:V.od?S.od:C.OAM,fh:C.eq(F.mixRev?S.xh:1-S.xh),fc:C.eq(S.xc),door:S.door});return ""};

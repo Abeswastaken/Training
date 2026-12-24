@@ -2,11 +2,7 @@
  The heating valve of the trainer's air handler, cut open, with a panel beside it. The night without air is a recorded run of the whole system. */
 (()=>{const {f0,f1,gt}=CU,cl=HA.cl,D="\u00b0F",say=(id,h)=>HL.fill(id,h),psi=v=>`${f1(v)} psi`,pct=v=>f0(v*100)+"%",AREA=11,rng=r=>`${r[0]} to ${r[1]} psi`,
 /* ---------- the cut-open valve on the left, a panel on the right ---------- */
- CUT=[4,12,600,398],cut=over=>HR.scene({rig:"pneu",view:"v",bare:true,cam:CUT,camW:CUT,graph:false,...(over?{over}:{})}),
- big=(x,y,t,o={})=>gt(x,y,t,{s:17,k:0,...o}),head=(t,x=440)=>`<text x="${x}" y="58" style="font:600 18px var(--display),sans-serif;letter-spacing:.05em;text-transform:uppercase;text-anchor:middle;fill:var(--ink)">${t}</text>`,
- pan=(t,h)=>`<rect x="270" y="25" width="340" height="400" fill="url(#rfXwall)"/><rect x="284" y="32" width="312" height="368" rx="10" style="fill:var(--paper);stroke:var(--panel-edge)" stroke-width="1.500"/>${head(t)}${h}`,
- /* a graph inside the panel, drawn larger so that its small print can be read */
- pg=(y,h,o)=>`<g transform="translate(290 ${y}) scale(1.32)">${CU.plot({x:46,y:8,w:160,h},o)}</g>`,ps=v=>v===20?"20 psi":v===15?"":String(v),
+ {CUT,cut,big,pan,pg}=CU,ps=v=>v===20?"20 psi":v===15?"":String(v),
  /* the heating actuator at a pressure, at rest */
  rest=(m,P)=>{const S=m.S,[a,b]=CT.spr("h",m.F,S);S.Pp=S.Pb=S.Pa=S.Ph=P;S.xh=cl((P-a)/(b-a),0,1);S.fh=CT.eq(m.F.mixRev?S.xh:1-S.xh);S.dPb=0;return m},
  mach=(o={})=>HR.m("pneu",{V:{oat:30},run:0,...o});
