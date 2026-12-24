@@ -45,9 +45,9 @@ const CU=(()=>{const A=CTA,f0=PL.f0,f1=PL.f1,
  /* time that has to pass */
  wait:(l=[["w1","Wait a minute",60],["w10","Wait 10 minutes",600]])=>["Skip ahead",l.map(([k,t])=>[k,t])],
  pass:(k,m,l=[["w1","Wait a minute",60],["w10","Wait 10 minutes",600],["w60","Wait an hour",3600]])=>{const w=l.find(q=>q[0]===k);if(!w)return false;HR.settle(m,w[2]);m.said=`${w[1].replace("Wait","You wait")}.`;return true},
- /* See it, and a job in Try it. o as for HR.see and HR.task, and: look, the parts for one-column screens (or cams and camsW of its own) */
+ /* See it, and a job in Try it. o as for HR.see and HR.task, and: look, the parts for one-column screens (or cams and camsW of its own). tap(part, m) => true if the lesson has dealt with the press itself */
  cfg(o){const c=o.cams?{cams:o.cams,camsW:o.camsW}:CU.cams(o.rig,o.look),has=k=>c.camsW.some(w=>w[0]===k);return {graphN:false,speeds:CU.SPD,...c,note:m=>HR.of(m).status(m.S),...o,look:o.follow,
-  tap:(k,m)=>{if(k.startsWith("view:")&&!has(k.slice(5))){m.pick=null;m.said=o.shut||"That one stays closed for this job.";return}HR.tap(k,m);(o.sliders||[]).forEach(([q])=>{if(q in m.V)m[q]=m.V[q]})},
+  tap:(k,m)=>{if(o.tap&&o.tap(k,m))return;if(k.startsWith("view:")&&!has(k.slice(5))){m.pick=null;m.said=o.shut||"That one stays closed for this job.";return}HR.tap(k,m);(o.sliders||[]).forEach(([q])=>{if(q in m.V)m[q]=m.V[q]})},
   act:(k,m)=>CU.pass(k,m)||o.act&&o.act(k,m)}},
  see:o=>HR.see(CU.cfg(o)),task:o=>HR.task(CU.cfg(o)),
  /* a service call. sw: ids of switches to offer, bulb, meter: true for their buttons, wait: list of waits */
@@ -62,4 +62,4 @@ const CU=(()=>{const A=CTA,f0=PL.f0,f1=PL.f1,
 /* how the site's own test does the tests a learner does on the drawings */
 {const sw=(R,id)=>"sw_"+R.switches.findIndex(w=>w.id===id),fl=sw(DDC,"lift"),cut=sw(DDC,"cut");
 HR.MEAS.pneu={tk:["vw_a","dl:tk"],mg:["vw_a","dl:pr"],fl:["vw_a","dl:tk","dl:pf"],mn:["vw_a","dl:pr","vw_t","pt:m"],dw:["vw_a",sw(PNEU,"drain")],br:["vw_t","pt:b","th:rm"],fg:["vw_t","pt:b",sw(PNEU,"finger"),"w1"],bv:["vw_p","pt:b","pt:h","pt:c"],sh:["vw_v","bulb:h","go_bp:15","w1","dl:sh"],sc:["vw_v","bulb:c","go_bp:15","w1","dl:sc"],sr:["vw_v","bulb:h","go_bp:-20",...Array(7).fill("go_bp:1"),"w1","dl:sh","w1",...Array(3).fill(["go_bp:1","go_bp:1","w1"]).flat()],hw:["vw_p","th:h0"],cw:["vw_p","th:c0"],cl:["vw_p","th:h0","th:h1","th:h2"]};
-HR.MEAS.ddc={rt:["vw_p","th:rm","vw_b","bp:AI1"],ot:["vw_p","th:oa","vw_b","bp:AI3"],r1:["vw_c","vm:AI1"],hd:["vw_b","bp:h","bp:c","bp:d"],fa:["vw_p","am:fan"],d1:["vw_c","vm:DI1"],mx:["vw_p","th:oa","th:mx","th:rm"],pw:["vw_e","go_vf:ac","vm:ACT"],yu:["vw_e","go_vf:dc","vm:Y","vm:U"],st:["vw_e","go_vf:dc","vm:U","dl:sh"],wy:["vw_c","go_vf:dc","vm:AO1","vw_e","vm:Y"],sw:["vw_e","dl:sw"],ho:["vw_e",cut,"w1","dl:sh"],cr:["vw_e",cut,"crank"],hw:["vw_p","th:h0"],cw:["vw_p","th:c0"],ln:["vw_c","vm:AI1",fl,"w1","vw_b","bp:AI1"]}}
+HR.MEAS.ddc={rt:["vw_p","th:rm","vw_b","bp:AI1"],ot:["vw_p","th:oa","vw_b","bp:AI3"],r1:["vw_c","vm:AI1"],hd:["vw_b","bp:h","bp:c","bp:d"],fa:["vw_p","am:fan"],d1:[sw(DDC,"hoa"),"vw_c","vm:DI1"],mx:["vw_p","th:oa","th:mx","th:rm"],pw:["vw_e","go_vf:ac","vm:ACT"],yu:["vw_e","go_vf:dc","vm:Y","vm:U"],st:["vw_e","go_vf:dc","vm:U","dl:sh"],wy:["vw_c","go_vf:dc","vm:AO1","vw_e","vm:Y"],sw:["vw_e","dl:sw"],ho:["vw_e",cut,"w1","dl:sh"],cr:["vw_e",cut,"crank"],hw:["vw_p","th:h0"],cw:["vw_p","th:c0"],ln:["vw_c","vm:AI1",fl,"w1","vw_b","bp:AI1"]}}

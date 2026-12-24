@@ -82,11 +82,11 @@ C.ohm=F=>{const c=cl((F-32)/1.8,-40,100);let i=1;while(i<C.TH.length-1&&C.TH[i][
 C.deg=R=>{if(!(R<C.TH[0][1]))return -40;if(R<=C.TH[15][1])return 212;let i=1;while(i<C.TH.length-1&&C.TH[i][1]>R)i++;const a=C.TH[i-1],b=C.TH[i],l=Math.log;return 32+1.8*(a[0]+(b[0]-a[0])*(l(R)-l(a[1]))/(l(b[1])-l(a[1])))};
 /* the controller feeds a sensor with 12 V through 15,000 ohms and reads the voltage that is left on the terminal */
 C.VR=12;C.RP=15e3;C.vIn=R=>R===Infinity?C.VR:C.VR*R/(R+C.RP);
-C.D={STROKE:95,SPRING:20,FZ:38,FLA:3.4,RUN:2.9,TRIP:2.2,DPS:1,MINOA:.2,MIX:50,PROVE:30};
+C.D={STROKE:95,SPRING:20,FZ:38,FLA:3.4,RUN:2.9,FREE:1.5,TRIP:2.2,DPS:1,MINOA:.2,MIX:50,PROVE:30};
 C.dInit=V=>Object.assign(C.air0(V),{t:0,Tw:V.sp,occ:1,I:0,out:0,sc:0,lim:1,cmd:{h:0,c:0,d:.2,f:1},ao:[2,2,3.6],ah:0,ac:0,dm:.2,vh:0,vc:0,fcm:1,flt:0,fz:0,pr:0,air:1,amp:C.D.RUN,dp:.35,bas:{},hold:null,ov:{},lift:{},al:{},tr:[],trT:0,night:0,crk:null,hoa:0,m:{},vf:"dc"});
-/* what hangs on each input right now, as resistance. Infinity = open */
+/* what hangs on each input right now, as resistance. Infinity = open. S.trip: a lesson has set the current switch to so many amps */
 C.rIn=(S,F,V,k)=>k==="AI1"?F.rsOpen?Infinity:F.rsShort?.4:C.ohm(S.Tw+(F.rsDrift?5:0)):k==="AI2"?C.ohm(S.T2):k==="AI3"?C.ohm(V.oat+(F.ecoOat?17:0)):
- k==="DI1"?!F.fanStat&&S.amp>C.D.TRIP?.3:Infinity:k==="DI2"?S.fz&&!F.fJump?Infinity:.3:k==="DI3"?S.dp>C.D.DPS?.3:Infinity:Infinity;
+ k==="DI1"?!F.fanStat&&S.amp>(S.trip??C.D.TRIP)?.3:Infinity:k==="DI2"?S.fz&&!F.fJump?Infinity:.3:k==="DI3"?S.dp>C.D.DPS?.3:Infinity:Infinity;
 /* what the program believes */
 C.sees=(S,F,V,k)=>{const r=S.lift[k]?Infinity:C.rIn(S,F,V,k);return k[0]==="A"?C.deg(r):r<1000};
 /* the terminal voltages, positions and program run in steps of 5 seconds */
@@ -116,8 +116,8 @@ C.dStep=(S,F,V,dt,ev=()=>{})=>{const D=C.D;S.t+=dt;near(S,"Tw",S.Tr,dt,90);/* th
  S.sc-=dt;if(S.sc<=0){const h=Math.max(5,dt);S.sc=5;C.prog(S,F,V,h,ev)}
  /* freezestat: a long tube behind the heating coil. It has to be reset by hand */
  if(S.T1<D.FZ&&!S.fz&&!F.fJump){S.fz=1;ev("The freezestat trips: a part of the air behind the heating coil is under 38\u00b0F. The fan stops.","w")}
- /* fan and its motor */
- const on=(S.fcm||S.hoa)&&(!S.fz||F.fJump)/* HAND at the starter goes around the program, not around the freezestat */,turn=on&&!F.belt;near(S,"air",turn?F.filter?.72:1:0,dt,4);S.amp=on?F.belt?1.5:D.RUN-(F.filter?.35:0):0;S.dp=S.air*S.air*(F.filter?2.3:.35);
+ /* fan and its motor. S.burnt, a lesson's own: the contactor's coil is burnt out */
+ const on=(S.fcm||S.hoa)&&!S.burnt&&(!S.fz||F.fJump)/* HAND at the starter goes around the program, not around the freezestat */,turn=on&&!F.belt;near(S,"air",turn?F.filter?.72:1:0,dt,4);S.amp=on?F.belt?D.FREE:D.RUN-(F.filter?.35:0):0;S.dp=S.air*S.air*(F.filter?2.3:.35);
  /* 24 V moves an actuator through its stroke in 95 seconds. Without 24 V its spring takes over: hot water opens, chilled water and outdoor air shut */
  const pw=C.pw(S,F);if(pw)S.crk=null;/* wound by hand it stays there until the 24 V comes back */const ho=F.aoSwap?S.ao[1]:S.ao[0],co=F.aoSwap?S.ao[0]:S.ao[1],mv=(x,v,home)=>{const t=pw?cl(F.sig&&x==="ah"?v/10:(v-2)/8,0,1):home,r=dt/(pw?D.STROKE:D.SPRING),d=t-S[x];return pw&&Math.abs(d)<.012?S[x]:S[x]+cl(d,-r,r)};
  S.ah=F.hStuck?.06:mv("ah",ho,S.crk??1);S.ac=mv("ac",co,0);S.dm=F.oaStuck?1:mv("dm",S.ao[2],0);S.vh=F.hClamp?.05:S.ah;S.vc=S.ac;
