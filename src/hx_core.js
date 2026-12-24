@@ -18,7 +18,8 @@ M.eff=(ty,N,r)=>{if(!(N>0))return 0;if(ty==="ph"||r<.001)return 1-ex(-N);
  return Math.abs(1-r)<.002?N/(1+N):(1-ex(-N*(1-r)))/(1-r*ex(-N*(1-r)))};
 /* two streams meet. Ch and Cc: Btu/h for each degree (500 x gpm for water, 1.08 x CFM for air). A side that stands still takes the other's temperature */
 M.meet=(ty,Ch,Cc,Th,Tc,UA)=>{const o={ty,Ch,Cc,Th,Tc,UA},a=Math.min(Ch,Cc),b=Math.max(Ch,Cc);
- if(a<Math.max(1,b*1e-4)||UA<=0)return Object.assign(o,{Q:0,ho:Ch<=a?Tc:Th,co:Cc<=a?Th:Tc,e:0,N:0,r:0,still:1});
+ if(a<Math.max(1,b*1e-4))return Object.assign(o,{Q:0,ho:Ch<=a?Tc:Th,co:Cc<=a?Th:Tc,e:0,N:0,r:0,still:1});
+ if(UA<=0)return Object.assign(o,{Q:0,ho:Th,co:Tc,e:0,N:0,r:0,still:1});
  const e=M.eff(ty,UA/a,a/b),Q=e*a*(Th-Tc);return Object.assign(o,{Q,ho:Th-Q/Ch,co:Tc+Q/Cc,e,N:UA/a,r:a/b})};
 /* temperatures at f: 0 = where the hot side comes in, 1 = where it leaves. [hot, cold] and, for two tube passes, [shell, first pass, second pass] */
 M.at=(o,f)=>{const {ty,Ch,Cc,Th,Tc,UA}=o;if(o.still)return [o.ho,o.co];
