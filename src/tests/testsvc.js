@@ -20,8 +20,8 @@ await Promise.all(files.map(async f=>{
    trp:{tv:[S=>{S.vout=false;S.tv=true}],bdn:[(S,sim)=>sw(sim,/^Blow off/)],reprime:[S=>{S.vin=false},S=>{},S=>{S.vin=true},S=>{S.vout=false;S.tv=true}],backf:[S=>{S.vin=false;S.tv=true}]}};
   // the heat exchanger rigs: tap the thermometers, put the gauge and the flow meter on the pipes
   const tap=(...ids)=>ids.map(i=>(S,sim)=>sim.go(i)),two=(s,a,b)=>tap(`pt:${s}${a}`,`pt:${s}${b}`),T4=['dl:hi','dl:ho','dl:ci','dl:co'],WAT={hb:tap(...T4,'fl:h','fl:c'),ap:tap(...T4),cl:tap(...T4,'th:hi','th:ho','th:ci','th:co'),puh:two('h',0,1),dsh:two('h',1,2),dxh:two('h',2,3),puc:two('c',0,1),dsc:two('c',1,2),dxc:two('c',2,3)};
-  const shut=v=>(S,sim)=>{if(S['v'+v])sim.go('iv:'+v)};
-  Object.assign(BY,{xpipe:{hb:tap(...T4,'dl:qh','dl:qc')},xgask:{...WAT,vt:tap('vt:0')},xbraz:{dt:tap('th:hi','th:ho'),px:tap('pt:c','pt:h'),hb:tap('th:ci','th:co','fl:c'),cl:tap('th:co','dl:disp'),tp:tap('th:co','th:tap'),hr:tap('th:htg'),xo:[shut('c')],pr:[shut('c'),()=>{}],fv:[shut('f'),()=>{}]}});
+  const shut=v=>(S,sim)=>{const i=v.split(':')[1];if(i==null?S['v'+v]:S.iv[+i])sim.go(i==null?'iv:'+v:v)};
+  Object.assign(BY,{xpipe:{hb:tap(...T4,'dl:qh','dl:qc')},xgask:{...WAT,vt:tap('vt:0')},xshel:{...WAT,vt:tap('vt:0'),tl:[shut('iv:2'),shut('iv:3'),...tap('pt:c2'),()=>{}]},xbraz:{dt:tap('th:hi','th:ho'),px:tap('pt:c','pt:h'),hb:tap('th:ci','th:co','fl:c'),cl:tap('th:co','dl:disp'),tp:tap('th:co','th:tap'),hr:tap('th:htg'),xo:[shut('c')],pr:[shut('c'),()=>{}],fv:[shut('f'),()=>{}]}});
   const own=(sim,q)=>(BY[sim.id]||{})[q]||OWN[q]||[];
   for(const id of Object.keys(R.SIMS)){(document.querySelector(`[data-sim="${id}"]`)||document.getElementById('sim'+id[0].toUpperCase()+id.slice(1)))?.click();const sim=R.SIMS[id];
    const vis=sim.faults.filter(x=>!sim.hidden.includes(x[0])).map(x=>x[0]);const C=R.svc.C[id]||{};
