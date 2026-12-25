@@ -1,5 +1,5 @@
 """The Pneumatic Builder page. pneu.js holds the page; the files named in PARTS go in at its marker, in this order."""
-css=open('base.css').read()+open('pneu.css').read()
+css=open('base.css').read()+open('pneu.css').read()+open('board_page.css').read()
 body=open('pneu-body.html').read();js=open('pneu.js').read()
 PARTS=['rz.js','txv_art.js','rz_cards.js','board_kit.js','pneu_parts.js','pneu_sim.js','pneu_draw.js','pneu_sys.js','pneu_jobs.js','pneu_calls.js','pneu_cards.js','pneu_check.js']
 assert js.count('/*@PARTS@*/')==1 and js.startswith('(()=>{'), 'pneu.js marker missing'

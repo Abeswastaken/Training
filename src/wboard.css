@@ -34,6 +34,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lsA:#ff9d4d;--lsB:#74acff;--lsN:#7d888f;--lsOn:#8a5a16;--zn:#262d31;--znl:#414b51}}
 .lad .bg{fill:var(--paper)}
 .lad .hit{fill:transparent}
+.ly-lit path{fill:none;stroke:var(--brass);stroke-width:14;stroke-linecap:round;opacity:.38}
 .lb{fill:none;stroke-width:2.4;stroke-linecap:round}.lb.rail{stroke-width:4}
 .mbox{fill:none;stroke:var(--muted);stroke-width:1.4;stroke-dasharray:5 4}
 .lt{font:700 14px var(--display);fill:var(--ink)}.lt.rail{text-anchor:middle}.lt.sec{font-size:14px;letter-spacing:.05em;fill:var(--muted)}.lt.mid{text-anchor:middle}.lt.note{font:500 13px var(--body);fill:var(--muted)}.lt.num{text-anchor:middle;font-size:12px;fill:var(--paper)}
