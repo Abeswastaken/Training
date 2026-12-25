@@ -186,7 +186,7 @@ const lamp='la lamp {"v":120}',MIST=[
  ['a thermostat without C and batteries','pa panel1;x xfmr1;fu fuse;ts tstat {"batt":false};la lamp {"v":24}','pa.H x.H;pa.N x.N;x.R fu.1;fu.2 ts.R;ts.W la.1;la.2 x.C','note',/display stays blank/],
  ['a heater without air','pa panel;st strip','pa.L1 st.1;pa.L2 st.2','bad',/heats while no blower/],
  ['a relay that breaks its own coil','pa panel1;x xfmr1;fu fuse;re relay','pa.H x.H;pa.N x.N;x.R fu.1;fu.2 re.4;re.5 re.A;re.B x.C','bad',/chatters/],
- ['a compressor through a pressure switch','pa panel;di disc;hp hps;ca cap1;co comp','pa.L1 di.L1;pa.L2 di.L2;di.T1 hp.1;hp.2 co.C;di.T2 co.R;di.T2 ca.1;ca.2 co.S','bad',/go through it. That is too much for its contact/],
+ ['a compressor through a pressure switch','pa panel;di disc;hp hps;ca cap1;co comp','pa.L1 di.L1;pa.L2 di.L2;di.T1 hp.1;hp.2 co.C;di.T2 co.R;di.T2 ca.1;ca.2 co.S','bad',/goes through it. That is too much for its contact/],
  ['a compressor without its capacitor','pa panel;di disc;hp hps;co comp','pa.L1 di.L1;pa.L2 di.L2;di.T1 co.C;di.T2 co.R','bad',/overload opened.*C needs one leg/],
  ['nothing to disconnect it','pa panel;ca cap1;co comp','pa.L1 co.C;pa.L2 co.R;pa.L2 ca.1;ca.2 co.S','warn',/no disconnect/],
  ['a part without a wire',`pa panel1;${lamp};sw toggle`,'pa.H la.1;la.2 pa.N','warn',/no wires yet/]];

@@ -22,7 +22,7 @@
 .gl{fill:none;stroke-linejoin:round;stroke-linecap:round;stroke:transparent;stroke-width:15}.gl.lo{stroke-width:11}
 .gl.on{stroke:#ffb52e;opacity:.55}.gl.lo.on{stroke:#45b8e8;opacity:.5}
 .gl.lit{stroke:var(--brass);opacity:.75}
-.ly-glow,.ly-end,.ly-name,.ly-term,.ly-mark,.ly-probe,.ly-zone{pointer-events:none}
+.ly-glow,.ly-end,.ly-name,.ly-term,.ly-mark,.ly-probe,.ly-zone{pointer-events:none}.pb{pointer-events:auto;cursor:grab}.bWrap svg:active .pb{cursor:grabbing}
 .pt .r{fill:var(--paper);fill-opacity:.55;stroke-width:2.6;stroke:#b07a00}.pt .d{fill:#b07a00}
 .pt.on{opacity:0}.pt.me .r{fill:var(--brass);stroke:var(--brass);opacity:.45}.pt.me .d{fill:var(--brass)}.pt.fit,.pt.me{opacity:1}
 .gh{fill:none;stroke:var(--brass);stroke-width:4;stroke-dasharray:8 7;stroke-linecap:round}

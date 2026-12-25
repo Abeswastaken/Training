@@ -48,7 +48,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .bdw .stLine b{font-weight:600;color:#ffd98a}
 .bdw .reads b{font-size:18px}
 @media (min-width:1000px) and (max-width:1279px){.bdw .reads{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.bBar:has(#spots .btn:nth-child(4)) .bSp{order:3;width:100%}}
-@media (max-width:999px){.bdw .stLine{min-height:0;margin-top:8px}.bdw .reads{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:0 0 8px 8px;padding-bottom:8px}}
+@media (max-width:999px){.bdw .stLine{margin-top:8px}.bdw .reads{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:0 0 8px 8px;padding-bottom:8px}}
 @media (max-width:640px){.bdw .reads span{white-space:normal;overflow:visible;font-size:11px}.bdw .reads b{font-size:15px}.bdw .stLine{font-size:14.5px}}
 /* ---------- the panel ---------- */
 .side{min-width:0;display:flex;flex-direction:column;gap:12px}
@@ -90,6 +90,8 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .nb{list-style:none;margin:0;padding:0;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;max-height:260px;overflow:auto}
 .nb li{display:flex;flex-wrap:wrap;gap:0 10px;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--panel-edge);font-size:14px;line-height:1.4}.nb li:last-child{border-bottom:0}
 .nb span{color:var(--muted)}.nb b{font-weight:600}
+/* a notebook that keeps its height, so that the buttons under it stay where they are */
+.nbB{height:152px;overflow-y:auto;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;box-sizing:border-box}.nbB .nb{border:0;border-radius:0;max-height:none}.nbB .pnS{margin:0;padding:8px 10px}
 .ans{display:flex;flex-direction:column;gap:6px}
 .ansB.no{text-decoration:line-through;opacity:.65;cursor:default}.ansB.may{border-style:dashed}
 /* my board */

@@ -24,7 +24,8 @@
 .lead span{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .lead[aria-pressed="true"]{border-color:#1b1f22;box-shadow:0 0 0 2px #1b1f22}
 .mtr .bSeg{border-color:#1b1f22;background:#fffaf0;justify-self:start;align-self:center}.mtr .bSeg button{color:#1b1f22;min-height:36px}.mtr .bSeg button[aria-pressed="true"]{background:#1b1f22;color:#fff}
-.mtrS{font-size:14px;line-height:1.4;color:var(--ink)}.mtrS b{font-weight:600}
+/* two lines, whatever it says: nothing below it moves while a system runs */
+.mtrS{font-size:14px;line-height:1.4;min-height:2.8em;box-sizing:border-box;color:var(--ink)}.mtrS .mut{color:var(--muted)}.mtrS b{font-weight:600}
 /* beside the board */
 .side>.mtr{grid-template:"lcd knob" 46px "fn knob" 38px "leads leads" auto/minmax(0,1fr) 88px;row-gap:8px;position:sticky;top:8px;z-index:6}
 .side>.mtr .mtrK{width:88px;height:88px}
@@ -32,7 +33,7 @@
 /* under the board */
 .drawing>.mtr{border-radius:0;border-width:1.5px 0;grid-template:"lcd fn" auto "leads leads" auto/minmax(0,1.05fr) minmax(0,1.2fr)}
 .drawing>.mtr .mtrK{display:none}
-.drawing>.mtrS{padding:6px 10px;border-bottom:1px solid var(--panel-edge)}
+.drawing>.mtrS{padding:6px 10px;min-height:calc(2.8em + 13px);border-bottom:1px solid var(--panel-edge)}
 @media (min-width:700px){.drawing>.mtr{grid-template:"lcd knob fn leads" auto/240px 60px 260px minmax(0,1fr)}.drawing>.mtr .mtrK{display:block;width:56px;height:56px}}
 @media (max-width:640px){.mtr{gap:6px 7px;padding:7px 8px}.lcd{padding:3px 6px;gap:3px;height:42px}.lcd svg{height:28px}.lcdM{font-size:12px;min-width:24px}.lcdU{font-size:15px;min-width:22px}.mtrF{gap:4px}.mtrF button{padding:0 2px;font-size:14px}.lead{font-size:12.5px;padding-right:6px}}
 /* what to watch for, right under the board on a small screen */

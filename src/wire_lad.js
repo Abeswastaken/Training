@@ -51,9 +51,9 @@ function ladPlan(B,hid){
 
 function mkLView(svg){
  const NS="http://www.w3.org/2000/svg",el=(n,c,par)=>{const e=document.createElementNS(NS,n);if(c)e.setAttribute("class",c);if(par)par.appendChild(e);return e},set=(e,a,v)=>{v=""+v;if(e["_"+a]!==v){e["_"+a]=v;e.setAttribute(a,v)}};
- const V={B:null,hid:false,live:true,sel:null,marks:[],probes:{},clamp:null,lit:null,calm:true};svg.innerHTML="";const bg=el("rect","bg",svg),gH=el("g","ly-lit",svg),gB=el("g","ly-line",svg),gI=el("g","ly-item",svg),gP=el("g","ly-probe",svg);
+ const V={B:null,hid:false,live:true,sel:null,marks:[],probes:{},lift:null,clamp:null,lit:null,calm:true};svg.innerHTML="";const bg=el("rect","bg",svg),gH=el("g","ly-lit",svg),gB=el("g","ly-line",svg),gI=el("g","ly-item",svg),gP=el("g","ly-probe",svg);
  let P=null,items=[],bars=[],texts=[],spots=[],W=0,H=0,ve=-1,els=new Map(),color=new Map();
- V.use=B=>{V.B=B;V.sel=V.lit=null;V.marks=[];V.probes={};V.clamp=null;ve=-1;if(B)V.sync(true)};
+ V.use=B=>{V.B=B;V.sel=V.lit=null;V.marks=[];V.probes={};V.lift=V.clamp=null;ve=-1;if(B)V.sync(true)};
  /* a piece that joins two rows of one circuit gets a row of its own in between */
  const bridge=(e,put)=>{const w=e.t.w*LCOL,rows=n=>{const r=[];bars.forEach(b=>{if(b.n===n&&!b.v)r.push({y:b.y1,a:Math.min(b.x1,b.x2),b:Math.max(b.x1,b.x2)})});items.forEach(i=>{const st=i.e.sym==="start";if(i.u===n&&!(st&&i.rev))r.push({y:i.y,a:i.x-i.w/2,b:i.x-i.w/2});if(i.v===n&&!(st&&!i.rev))r.push({y:i.y,a:i.x+i.w/2,b:i.x+i.w/2})});return r},in_=r=>r.b-r.a>60?[r.a+20,r.b-20]:[r.a,r.b];let best=null;
   rows(e.u).forEach(p=>rows(e.v).forEach(q=>{const up=p.y<q.y?p:q,lo=up===p?q:p;if(Math.abs(lo.y-up.y-LROW)>2)return;const [ua,ub]=in_(up),[la,lb]=in_(lo);
@@ -125,7 +125,9 @@ function mkLView(svg){
  V.at=key=>{const [id,t]=key[0]==="~"?[]:key.split(":");if(!id)return null;for(const it of items){if(!it.e.p||it.e.p.id!==id)continue;if(real(it.e.p,tl(it))===t)return {x:it.x-it.w/2+(it.sec?0:4),y:it.y,d:1};if(real(it.e.p,tr(it))===t)return {x:it.x+it.w/2-(it.sec?0:4),y:it.y,d:1}}
   /* a terminal that no symbol shows: another one on the same joined point */
   const B=V.B,n=B.netAt(key);for(const it of items){if(!it.e.p)continue;for(const s of [0,1]){const k=keyOf(it,s);if(k&&B.netAt(k)===n)return {x:it.x+(s?1:-1)*(it.w/2-4),y:it.y,d:1}}}return null};
- const marks=()=>{let n="";["a","b"].forEach(k=>{const q=V.probes[k]&&V.at(V.probes[k]);if(!q)return;const red=k==="b",c=red?["#c9281b","#7c140b"]:["#23282b","#000"],a=red?58:122;n+=`<g class="pb" transform="translate(${q.x} ${q.y}) rotate(${a})"><path d="M0 0L6 -1.5H14V1.5H6Z" fill="#e8ecee" stroke="#4d555a" stroke-width=".7"/><path d="M14 -4.2H46Q56 -3.6 60 -2V2Q56 3.6 46 4.2H14Z" fill="${c[0]}" stroke="${c[1]}" stroke-width=".9"/></g>`});if(gP._s!==n){gP._s=n;gP.innerHTML=n}};
+ const stick={};V.leadAt=(x,y,tol)=>["b","a"].find(k=>stick[k]&&(BK.near([stick[k][1],stick[k][2]],x,y).d<Math.max(6,tol)||Math.hypot(stick[k][0].x-x,stick[k][0].y-y)<tol))||null;
+ V.tip=k=>({x:stick[k][0].x,y:stick[k][0].y,d:1});
+ const marks=()=>{let n="";["a","b"].forEach(k=>{const q=V.lift&&V.lift.k===k?V.lift:V.probes[k]&&V.at(V.probes[k]);stick[k]=null;if(!q)return;const red=k==="b",c=red?["#c9281b","#7c140b"]:["#23282b","#000"],a=red?58:122;stick[k]=[q,{x:q.x+14*Math.cos(a*Math.PI/180),y:q.y+14*Math.sin(a*Math.PI/180)},{x:q.x+60*Math.cos(a*Math.PI/180),y:q.y+60*Math.sin(a*Math.PI/180)}];n+=`<g class="pb" transform="translate(${q.x} ${q.y}) rotate(${a})"><path d="M0 0L6 -1.5H14V1.5H6Z" fill="#e8ecee" stroke="#4d555a" stroke-width=".7"/><path d="M14 -4.2H46Q56 -3.6 60 -2V2Q56 3.6 46 4.2H14Z" fill="${c[0]}" stroke="${c[1]}" stroke-width=".9"/></g>`});if(gP._s!==n){gP._s=n;gP.innerHTML=n}};
  /* the circuits one by one, for a small screen: [name,x,y,w,h] */
  V.spots=()=>spots.map((s,i)=>{const n=spots.filter(q=>q[0]===s[0]).length;return n>1?[`${s[0]}, ${["first","second","third","fourth"][spots.slice(0,i).filter(q=>q[0]===s[0]).length]}`,...s.slice(1)]:s});
  V.spin=()=>{};V.box=(m=12)=>({x:-m+8,y:-m,w:W+m,h:H+2*m});

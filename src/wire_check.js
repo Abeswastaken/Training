@@ -79,7 +79,7 @@ function boardCheck(B){
   if(!w.length){if(p.type!=="burner")add("warn",N(p)+"it has no wires yet.",p);return}
   if(got.has("v"+p.id))add("bad",N(p)+`${v(got.get("v"+p.id))} between its terminals. It is made for 24 V.`,p);
   if(got.has("d"+p.id))add("warn",N(p)+"its display stays blank. It has no batteries, so it needs C as well as R.",p);
-  if(got.has("i"+p.id))add("bad",N(p)+`${amp(got.get("i"+p.id))} go through it. That is too much for its contact. Let it switch the coil of a contactor.`,p);
+  if(got.has("i"+p.id))add("bad",N(p)+`${amp(got.get("i"+p.id))} goes through it. That is too much for its contact. Let it switch the coil of a contactor.`,p);
   if(!g||burnt.has(p.id))return;const r=g.v/g.m,ends2=g.t.filter(t=>B.isWired(p,t));
   if(r>1.25)add("bad",N(p)+`it gets ${v(g.v)}, but it is made for ${g.m} V.`,p);
   else if(g.v<3){if(trip&&ends2.length===2)return;if(ends2.length<2&&p.type!=="blower")add("bad",N(p)+`${ends2.length?`only its ${tName(p,ends2[0])} has a wire`:`nothing is on ${g.t.map(t=>tName(p,t)).join(" and ")}`}. Current needs a way in and a way back.`,p);else add("bad",N(p)+"it got no voltage in any test. Its circuit is open somewhere, on the way in or on the way back.",p)}

@@ -4,7 +4,7 @@
  V.paint()      readings have changed V.spin(dt)   what turns, and the marks that move along a wire with current, every frame
  V.hit(x,y,tol,o) what is at a spot: {k:"term",p,t,key} {k:"loose",w,key} {k:"part",p} {k:"wire",w,at} or null. o.terms: ends count first, o.free: only ends a wire can go on
  V.edit  show the ends you can join   V.hid    nothing that only a tool can tell   V.live  glow on what is live, marks on what carries current
- V.probes {a,b} two points the meter touches, V.clamp {w,x,y} the wire its jaw is around
+ V.probes {a,b} two points the meter touches, V.lift {k,x,y} a lead in the hand and where its tip is, V.clamp {w,x,y} the wire its jaw is around
  The group around a part stays the same when its picture changes, so a press on a part is never lost */
 const pts2len=pts=>{let s=0;for(let i=1;i<pts.length;i++)s+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);return s};
 /* cut the first u units off a line of points. Gives the new points and the way it runs there */
@@ -19,11 +19,11 @@ const fastOf=(p,t)=>LEADS[p.type]&&LEADS[p.type].test(t)?"n":SCREWS[p.type]&&SCR
 
 function mkWView(svg){
  const NS="http://www.w3.org/2000/svg",el=(n,c,par)=>{const e=document.createElementNS(NS,n);if(c)e.setAttribute("class",c);if(par)par.appendChild(e);return e},set=(e,a,v)=>{v=""+v;if(e["_"+a]!==v){e["_"+a]=v;e.setAttribute(a,v)}};
- const V={B:null,edit:false,hid:false,live:true,sel:null,from:null,ghost:null,marks:[],probes:{},clamp:null,only:null,lit:null,calm:!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)};
+ const V={B:null,edit:false,hid:false,live:true,sel:null,from:null,ghost:null,marks:[],probes:{},lift:null,clamp:null,only:null,lit:null,calm:!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)};
  svg.innerHTML=`<defs><pattern id="wbDots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="var(--line)" opacity=".55"/></pattern></defs>`;
  const bg=el("rect","bg",svg),dots=el("rect","dots",svg),LY={};["zone","glow","part","wire","end","name","term","mark","probe"].forEach(k=>LY[k]=el("g","ly-"+k,svg));dots.setAttribute("fill","url(#wbDots)");
  const R=BK.router(1600,1100);let pe=new Map(),we=new Map(),keys=new Map(),cls=new Map();V.res=new Map();
- V.use=B=>{V.B=B;Object.values(LY).forEach(g=>{g.textContent="";g._s=null});pe=new Map();we=new Map();keys=new Map();V.res=new Map();own=new Map();V.sel=V.from=V.ghost=V.lit=null;V.marks=[];V.probes={};V.clamp=null;if(B)V.sync(true)};
+ V.use=B=>{V.B=B;Object.values(LY).forEach(g=>{g.textContent="";g._s=null});pe=new Map();we=new Map();keys=new Map();V.res=new Map();own=new Map();V.sel=V.from=V.ghost=V.lit=null;V.marks=[];V.probes={};V.lift=V.clamp=null;if(B)V.sync(true)};
  /* where a part's name stands: a fixed place, which the wires keep clear of, or (null in the part's list) the first free spot around it once the wires lie */
  const boxOf=(p,l)=>{const w=p.label.length*6.4;return {x:p.x+l[0]-(l[2]==="start"?0:l[2]==="end"?w:w/2),y:p.y+l[1]-12,w,h:16}};
  const fixLab=p=>{const l=p.lab||T[p.type].lab;return !l||!p.label||l[2]===null?null:l};let own=new Map();
@@ -92,10 +92,13 @@ function mkWView(svg){
  /* where a point is: "p3:T1", or "~w7" for the loose end of a wire. d: the way out of there */
  V.at=key=>{const B=V.B;if(key[0]==="~"){const o=we.get(key.slice(1));if(!o||!o.free)return null;const w=o.w,n=o.show[w.off==="a"?1:o.show.length-2]||o.free,f=o.free,l=Math.hypot(f.x-n.x,f.y-n.y)||1;return {x:f.x+(f.x-n.x)/l*8,y:f.y+(f.y-n.y)/l*8,d:1}}
   const [id,t]=key.split(":"),p=B.byId(id);if(!p)return null;const q=termsOf(p).find(r=>r[0]===t);if(!q)return null;return {x:p.x+q[1],y:p.y+q[2],d:q[4]==="p"?3:tdir(p,q)}};
- const probe=(k,key)=>{const q=V.at(key);if(!q)return "";const red=k==="b",vb=V.view||{x:0,y:0,w:1000,h:700};/* the handle leans away from the part and stays inside the picture */
-  let a=q.d*90+(red?34:-34);if(q.d===0)a=red?62:20;if(q.d===2)a=red?118:160;if(q.d===3)a=red?-52:-128;if(q.d===1)a=red?56:124;const end=(b,l)=>({x:q.x+l*Math.cos(b*RAD),y:q.y+l*Math.sin(b*RAD)});let e=end(a,74);if(e.y<vb.y+4||e.y>vb.y+vb.h-4)a=-a;e=end(a,74);if(e.x<vb.x+4||e.x>vb.x+vb.w-4)a=180-a;e=end(a,74);
+ const probe=(k,key)=>{const up=V.lift&&V.lift.k===k,q=up?{x:V.lift.x,y:V.lift.y,d:V.lift.d}:V.at(key);stick[k]=null;if(!q)return "";const red=k==="b",vb=V.view||{x:0,y:0,w:1000,h:700};/* the handle leans away from the part and stays inside the picture */
+  let a=q.d*90+(red?34:-34);if(q.d===0)a=red?62:20;if(q.d===2)a=red?118:160;if(q.d===3)a=red?-52:-128;if(q.d===1)a=red?56:124;const end=(b,l)=>({x:q.x+l*Math.cos(b*RAD),y:q.y+l*Math.sin(b*RAD)});let e=end(a,74);if(e.y<vb.y+4||e.y>vb.y+vb.h-4)a=-a;e=end(a,74);if(e.x<vb.x+4||e.x>vb.x+vb.w-4)a=180-a;e=end(a,74);stick[k]=[q,end(a,18),e,q.d];
   const c=red?["#c9281b","#7c140b","#f0776a"]:["#23282b","#000","#7d868c"],by=vb.y+vb.h+6,bx=vb.x+vb.w/2+(red?26:-26),c1=end(a,140);
   return `<g class="pb"><path d="M${f1(e.x)} ${f1(e.y)}C${f1(c1.x)} ${f1(c1.y)} ${f1((bx+e.x)/2)} ${f1(by-40)} ${f1(bx)} ${f1(by)}" fill="none" stroke="${c[0]}" stroke-width="4" stroke-opacity=".42" stroke-linecap="round"/><g transform="translate(${f1(q.x)} ${f1(q.y)}) rotate(${f1(a)})"><path d="M0 0L6 -1.5H16V1.5H6Z" fill="#e8ecee" stroke="#4d555a" stroke-width=".7"/><rect x="15" y="-4.6" width="5" height="9.2" rx="1.6" fill="${c[0]}" stroke="${c[1]}" stroke-width=".8"/><path d="M20 -4.4H60Q72 -4 76 -2V2Q72 4 60 4.4H20Z" fill="${c[0]}" stroke="${c[1]}" stroke-width=".9"/><path d="M23 -2.2H60" stroke="${c[2]}" stroke-width="1.6" stroke-linecap="round"/></g><circle cx="${f1(q.x)}" cy="${f1(q.y)}" r="2" fill="#fff" stroke="${c[1]}" stroke-width=".8"/></g>`};
+ /* the lead under a point: its colored handle, or its tip */
+ const stick={};V.leadAt=(x,y,tol)=>["b","a"].find(k=>stick[k]&&V.probes[k]&&(BK.near([stick[k][1],stick[k][2]],x,y).d<Math.max(7,tol)||Math.hypot(stick[k][0].x-x,stick[k][0].y-y)<tol))||null;
+ V.tip=k=>({x:stick[k][0].x,y:stick[k][0].y,d:stick[k][3]});
  /* the jaw of the clamp around one wire */
  const jaw=k=>{const o=we.get(k.w);if(!o)return "";const n=BK.near(o.show,k.x,k.y),x=n.x,y=n.y;let flat=true;for(let i=1;i<o.show.length;i++){const a=o.show[i-1],b=o.show[i];if(Math.abs(BK.near([a,b],k.x,k.y).d-n.d)<.01){flat=Math.abs(a.y-b.y)<1;break}}
   return `<g class="pb" transform="translate(${f1(x)} ${f1(y)}) rotate(${flat?0:-90})"><path d="M-7 10Q-17 6 -17 -4Q-17 -17 0 -18Q17 -17 17 -4Q17 6 7 10" fill="none" stroke="#14181a" stroke-width="9" stroke-linecap="round"/><path d="M-7 10Q-17 6 -17 -4Q-17 -17 0 -18Q17 -17 17 -4Q17 6 7 10" fill="none" stroke="#e8b521" stroke-width="6" stroke-linecap="round"/><path d="M0 -22V-14" stroke="#14181a" stroke-width="1.6"/><path d="M-15 12H15L18 24V74H-18V24Z" fill="#e8b521" stroke="#14181a" stroke-width="1.6"/><path d="M-11 22H11V38H-11Z" fill="#b9d3bf" stroke="#14181a" stroke-width="1.2"/><circle cy="54" r="9" fill="#23282b"/><path d="M0 54V47" stroke="#fff" stroke-width="1.8"/></g>`};
