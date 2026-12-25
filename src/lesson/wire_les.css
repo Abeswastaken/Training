@@ -28,7 +28,7 @@
 .lsText .wbDo li.now{color:var(--ink)}.wbDo li.now i{background:var(--plate);color:var(--plate-ink);border-color:var(--plate)}
 .wbDo li.ok i{background:var(--ok);border-color:var(--ok);color:#fff}
 .lsCtl .lsRes{margin-top:9px}
-.wbBt{flex-wrap:wrap;margin:0 0 10px}.wbBt .btn,.wbOp .btn{text-transform:none;letter-spacing:.01em;font-size:15px}.wbBt .btn[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#fff}
+.wbBt{flex-wrap:wrap;margin:0 0 10px}.bdw>.wbBt{margin:8px 0 0}.bdw>.wbBt .btn{flex:1 1 auto;min-height:42px}.wbBt .btn,.wbOp .btn{text-transform:none;letter-spacing:.01em;font-size:15px}.wbBt .btn[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#fff}
 /* a task with a bench */
 .wbT{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:8px}.wbT>*{min-width:0}.wbO:empty,.wbP:empty{display:none}
 @media (min-width:900px){.wbT{grid-template:"l a" auto "l r" auto "l o" 1fr/minmax(0,1.75fr) minmax(300px,1fr);align-items:start}.wbT>.wbAsk{grid-area:a}.wbT>.wbL{grid-area:l;position:sticky;top:58px}.wbT>.wbR{grid-area:r}.wbT>.wbO{grid-area:o}.wbT>.wbR:not(:has(>:not(:empty):not([hidden]))){display:none}}

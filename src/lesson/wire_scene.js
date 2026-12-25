@@ -1,6 +1,6 @@
 /* ============ Drawings of their own in a wiring lesson, and the meters drawn big ============
  WL.scene(o)  a Learn step with one drawing in place of a bench: t, body, math, label (what the drawing is called), S() => its state, box(wide) => [w,h],
-              draw(S,W,wide) => what it shows, tap(p,S,W,u) a press on something made with WL.hot("p",…), u where in the drawing, note(S) the line under it,
+              draw(S,W,wide) => what it shows, tap(p,S,W,u) a press on something made with WL.hot("p",…), u where in the drawing, note(S) the line under it, keep:[2,3] its place is that many lines high on a desk and on a phone, so that nothing below it jumps while things run,
               frame(S,W,seconds,svg) while it can be seen, btns, press, todo and end as in WL.step. W.draw() draws it again, W.set({…}) changes the state and draws
  WL.draw(el,o) the same drawing by itself, at the top of el. Gives W {S, draw(), set({…}), tap(p,u), off()}. WL.scene, rounds with o.scene and WL.lab are made with it
  WL.hot(p,name,body,hit)  a part one can press: hit is [x,y,w,h] or a path
@@ -22,7 +22,7 @@ WL.word=(x,y,s,o={})=>`<text x="${x}" y="${y}" style="font:${o.w||600} ${o.z||15
 WL.scene=o=>({t:o.t,body:o.body,math:o.math,mathT:o.mathT,wb:1,own(el,ctl){const W=WL.draw(el,o);WL.side(W,o,ctl);return ()=>W.off()}});
 WL.draw=(el,o)=>{WL.defs();
  const root=document.createElement("div");root.className="bdw wbB wbSc";root.innerHTML=`<div class="drawing"><svg role="group" aria-label="${o.label}"></svg></div><p class="wbNote" role="status" hidden></p><p class="wbWatch" role="status" hidden></p>`;el.prepend(root);
- const svg=root.querySelector("svg");svg.innerHTML='<g></g><g></g>';const [ink,grips]=svg.children,nt=root.querySelector(".wbNote"),wt=root.querySelector(".wbWatch"),put=(e,s)=>{s=s||"";if(e._s!==s){e._s=s;e.innerHTML=s;e.hidden=!s}},no=()=>{};
+ const svg=root.querySelector("svg");svg.innerHTML='<g></g><g></g>';const [ink,grips]=svg.children,nt=root.querySelector(".wbNote"),wt=root.querySelector(".wbWatch"),put=(e,s)=>{s=s||"";if(e._s!==s){e._s=s;e.innerHTML=s;e.hidden=!s}},no=()=>{};if(o.keep)nt.style.minHeight=`calc(${o.keep[WL.wide()?0:1]*1.45}em + 20px)`;
  const W={S:o.S(),o,root,svg,zones:[root],seen:true,last:null,hear:no,watch:t=>put(wt,t),
   draw(){const a=svg.contains(document.activeElement)&&document.activeElement.dataset,f=a&&a.p?`[data-p="${a.p}"]`:"",[w,h]=o.box(WL.wide());svg.setAttribute("viewBox",`0 0 ${w} ${h}`);ink.innerHTML=o.draw(W.S,W,WL.wide());hold();if(o.note)put(nt,WX.nb(o.note(W.S,W)||""));if(W.redo)W.redo();if(f){const n=svg.querySelector(f);if(n)n.focus({preventScroll:true})}},
   set(q){Object.assign(W.S,q);W.draw()},tap(p,u){o.tap(p,W.S,W,u);W.draw();W.last={p};W.hear("tap",{p})},off(){WL.all=WL.all.filter(q=>q!==W);WL.eye.unobserve(root);root.remove()}};
