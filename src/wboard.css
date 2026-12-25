@@ -15,7 +15,7 @@
 .wi .h{stroke:var(--paper);stroke-linecap:butt;stroke-width:11}.wi.lo .h{stroke-width:8.5}
 .wi .o{stroke-width:7.2}.wi .c{stroke-width:5.2}.wi .s{stroke:#fff;stroke-width:1.2;opacity:.35;transform:translate(-1px,-1px)}.wi .f{stroke-width:2.2;stroke-dasharray:4 12;stroke:#fff;opacity:.95}
 .wi.lo .o{stroke-width:4.8}.wi.lo .c{stroke-width:3.2}.wi.lo .s{stroke-width:.8}.wi.lo .f{stroke-width:1.6;stroke-dasharray:3 11}
-.c-bk .o{stroke:#000}.c-bk .c{stroke:#23282b}.c-rd .o{stroke:#7c170d}.c-rd .c{stroke:#cf3526}.c-wh .o{stroke:#77736a}.c-wh .c{stroke:#f4f1e9}.c-wh .f,.c-ye .f{stroke:#2b2f33}
+.c-bk .o{stroke:var(--bk-rim)}.c-bk .c{stroke:#23282b}.c-rd .o{stroke:#7c170d}.c-rd .c{stroke:#cf3526}.c-wh .o{stroke:#77736a}.c-wh .c{stroke:#f4f1e9}.c-wh .f,.c-ye .f{stroke:#2b2f33}
 .c-gn .o{stroke:#14502a}.c-gn .c{stroke:#2c9147}.c-bl .o{stroke:#173f86}.c-bl .c{stroke:#2f6fd6}.c-ye .o{stroke:#7d6406}.c-ye .c{stroke:#ecc531}.c-or .o{stroke:#8c420a}.c-or .c{stroke:#e67a22}
 .c-pu .o{stroke:#42246c}.c-pu .c{stroke:#7a4fb0}.c-br .o{stroke:#472a10}.c-br .c{stroke:#84552b}.c-bw .o{stroke:#472a10}.c-bw .c{stroke:#84552b}.c-bw .s{stroke:#f1efe8;opacity:1;transform:none;stroke-dasharray:9 5}.c-gy .o{stroke:#4d555a}.c-gy .c{stroke:#8b9499}
 .wi.sel .o,.wi:hover .o{stroke:var(--brass)}

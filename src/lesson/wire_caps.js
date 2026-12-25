@@ -168,7 +168,7 @@ const running=WL.step({t:"Measure it while it runs",make:()=>unit(),h:340,fn:"a"
   ["Now the volts, from <b>C</b> to <b>HERM</b>.",W=>!W.alt&&!!W.got("v","ca.C","ca.HERM",r=>r.x>50),["v ca.C ca.HERM"]],
   ["55 µF, as printed.||Do the same on <b>Unit 2</b>.",W=>!!W.alt&&!!WL.amp(W,"ca.HERM","co.S")&&!!W.got("v","ca.C","ca.HERM",r=>r.x>50),["btn:b","a ca.HERM co.S","v ca.C ca.HERM"]],
   ["Only 35 µF are left.||And what does the compressor draw? Close the clamp around its <b>black</b> wire.",W=>!!W.alt&&!!WL.amp(W,"pa.L1","co.C"),["a pa.L1 co.C"]]],
- end:"16.4 A. In Unit 1 it takes 14.7 A for the same work. So a weak can makes the compressor draw more and run hotter, long before anything stands still. For the fan side use the µF meter: only 0.7 A flows there, and a small error of the clamp counts for a lot."});
+ end:"More than 16 A. In Unit 1 it takes 14.6 A for the same work. So a weak can makes the compressor draw more and run hotter, long before anything stands still. For the fan side use the µF meter: only 0.7 A flows there, and a small error of the clamp counts for a lot."});
 
 /* ---------- 6: a push ---------- */
 const FANP=`pa panel 10 40 Panel
@@ -225,7 +225,7 @@ const rig=(S,w)=>{const L=RIG(w),[mx,my,ms]=L.m,R=120*ms,on=S.on,q=on?rigAt(S):Z
  if(on)g+=flow(L1)+flow(L2)+(S.uF||hot?flow(`M${Sp[0]+6} ${Sp[1]}H${xn}V${y2}`):"")+(S.uF?flow(SR)+flow(UC):"")+(hot?flow(`M${xn} ${y2}H${ex-6}`)+flow(RC)+flow(CC):"");
  const node=(x,y)=>`<circle cx="${x}" cy="${y}" r="${w?5:3.8}" fill="url(#r_brassV)" stroke="#4c3407" stroke-width=".9"/>`;g+=node(L.l2,L.top)+(kit?node(L.l2,L.top-(w?14:9))+node(L.l1,C[1])+node(xn,y2):"");
  g+=`<g transform="translate(${mx} ${my}) scale(${ms})">${cutMotor({ang:S.ang||0,q:S.q||.7,f,cap:wS})}</g>`;
- g+=[[C,"C"],[Sp,"S"],[P,"R"]].map(([[X,Y],n])=>`<rect x="${X-3}" y="${Y-(w?5:4)}" width="${w?12:9}" height="${w?10:8}" rx="2" fill="url(#r_brassV)" stroke="#4c3407" stroke-width=".8"/>${T(X-(n==="S"?13:10)*(w?1:.75),Y+(w?5:4),n,w?15:12,"#fff")}`).join("");
+ g+=[[C,"C"],[Sp,"S"],[P,"R"]].map(([[X,Y],n])=>`<rect x="${X-3}" y="${Y-(w?5:4)}" width="${w?12:9}" height="${w?10:8}" rx="2" fill="url(#r_brassV)" stroke="#4c3407" stroke-width=".8"/>${T(X+(w?3:2),n==="R"?Y+(w?20:16):Y-(w?10:8),n,w?15:12.5)}`).join("");
  const pull=on?Math.min(1,q.va/OPENS):0,[gx,gy,gw,gh]=L.go;
  g+=WL.hot("go",on?"Start it again":"Start it",`<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" rx="7" fill="url(#r_whiteF)" stroke="#5c646a" stroke-width="1.2"/><circle cx="${gx+18}" cy="${gy+gh/2}" r="10" fill="#14181a"/><circle cx="${gx+18}" cy="${gy+gh/2}" r="8" fill="${on?"#46c574":"#2a7d49"}" stroke="#0d3a20" stroke-width="1"/><path d="M${gx+13} ${gy+gh/2-3}a6 6 0 0 1 9 -1" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>${T(gx+(gw+26)/2,gy+gh/2+6,"START",16,"#14181a")}`,[gx-6,gy-7,gw+12,gh+14]);
  g+=kit?potRelay(ex,ey,es,{pull,open:on&&q.drawn&&S.kit==="ok",weld:S.kit==="weld",arc:on&&S.kit==="ok"&&r.open!==null&&q.i*DT>r.open&&q.i*DT<r.open+.012})+art("scap",sx,sy,ss,{})+(S.kit==="weld"&&S.done&&r.runs?burst(sx+40*ss,sy+26*ss,ss):"")
@@ -279,7 +279,7 @@ const see=WL.lab({intro:"The first moment of a compressor, 25 times slower than 
   ["The same, with a start kit","152 µF instead of 55 make more than three times the pull. At about 80% of the speed the relay opens. From then on it runs as if the kit wasn't there: 8 A in the start winding.",S=>{S.dp=259;S.kit="ok";rigGo(S)}],
   ["The relay sticks","The compressor starts, so nobody notices at first. But 27 A stay in the start winding, and the start capacitor bursts. If it goes on like that, the winding burns.",S=>{S.dp=259;S.kit="weld";rigGo(S)}],
   ["A weak run capacitor","35 µF don't even start it with equal pressures. It would still run if it was running already.",S=>{S.uF=35;rigGo(S)}],
-  ["A kit hides the weak capacitor","It starts again, and everybody is happy. But look at the line later at work: 16.4 A instead of 14.7. So always measure the run capacitor before you put in a kit.",S=>{S.uF=35;S.kit="ok";rigGo(S)}],
+  ["A kit hides the weak capacitor","It starts again, and everybody is happy. But look at the line later at work: 16.4 A instead of 14.5. So always measure the run capacitor before you put in a kit.",S=>{S.uF=35;S.kit="ok";rigGo(S)}],
   ["The run capacitor is dead","The kit gets it going. But as soon as the relay opens, the start winding has no way left: 0 A. The run winding does it all alone, with 22 A on the line.",S=>{S.uF=0;S.kit="ok";rigGo(S)}],
   ["One size bigger can't hurt?","80 µF start it better, and then 12.5 A flow in a start winding that is made for 8 A. All day long. It gets hot and fails early.",S=>{S.uF=80;rigGo(S)}],
   ["The supply is weak","190 V are a fifth less. But the pull falls with the square of the volts, so more than a third of it is gone. It hums.",S=>{S.V=190;rigGo(S)}]]});
@@ -300,7 +300,7 @@ const judge=WL.rounds({n:4,name:"Can",q:"",scene:{label:"A dual run capacitor on
   return {S,kind:"opts",ask:"This can comes out of a unit that was switched off a minute ago. Is it still good? Read its label and measure both sides.",q:"What do you say?",opts:[["ok","Both sides are good"],["h","HERM is too weak"],["f","FAN is too weak"],["hf","Both are too weak"]],hint:"DC volts first. If there are any, press the resistor. Then µF from C to HERM, and from C to FAN. The label says how far off they may be.",
    tap(p,S){if(p.startsWith("d:"))S.dial=p.slice(2);else if(p.startsWith("t:")){S.red=p.slice(2);if(S.res)S.res=S.red}else if(p==="res")S.res=S.res?"":S.red;else if(p==="dial"){const D=["v","dc","o","c","a"];S.dial=D[(D.indexOf(S.dial)+1)%D.length]}if(S.dial==="c"&&!S.res&&S.q[side(S.red)]<10)S.got[S.red]=1},
    right:(v,W)=>{const g=W.S.got;return !g.HERM||!g.FAN?`Measure ${!g.HERM&&!g.FAN?"both sides":g.HERM?"the FAN side":"the HERM side"} in µF first.`:v===k||`${say(W.S,"HERM")}. ${say(W.S,"FAN")}.`},
-   way:()=>["tap:d:dc",...(S.q.h?["tap:res","wait 9","tap:res"]:[]),"tap:d:c","tap:t:FAN","tap:t:HERM",`css:[data-w="opt"][data-v="${k}"]`],why:W=>`${say(W.S,"HERM")}. ${say(W.S,"FAN")}. ${k==="ok"?"This one goes back in.":"One bad side is enough: the whole can gets changed."}`.replace("One bad side is enough: the",k==="hf"?"The":"One bad side is enough: the")}},
+   way:()=>["tap:d:dc",...(S.q.h?["tap:res","wait 9","tap:res"]:[]),"tap:d:c","tap:t:FAN","tap:t:HERM",`css:[data-w="opt"][data-v="${k}"]`],why:W=>`${say(W.S,"HERM")}. ${say(W.S,"FAN")}. ${k==="ok"?"This one goes back in.":k==="hf"?"The whole can gets changed.":"One bad side is enough: the whole can gets changed."}`}},
  end:"Volts, empty, µF, label. Always in this order."});
 
 /* what is left of the big side, worked out from amps and volts */
@@ -315,7 +315,7 @@ const work=WL.rounds({n:3,name:"Unit",h:360,fn:"a",
 const SHELF=[
  {o:[45,5,440],ask:"This can is swollen. Press the one on the shelf that may take its place.",ok:[45,5,440],no:[[45,5,370,"Same µF, but it stands only 370 V. The old one was made for 440."],[40,5,440,"40 µF are not 45. The compressor would run on a weak can from the first day."],[45,7.5,440,"The big side fits. But the fan needs 5 µF, not 7.5."]]},
  {o:[35,5,370],ask:"The next one. It was made for 370 V. What may go in?",ok:[35,5,440],no:[[30,5,370,"The volts fit, the big side doesn't: 30 µF instead of 35."],[35,7.5,370,"The fan side doesn't fit: 7.5 µF instead of 5."],[40,5,440,"Bigger isn't better: more µF push more amps through the start winding."]]},
- {o:[45,5,440],plate:[40,5,370],ask:"The fan was slow, and the compressor ran hot. Somebody has changed this can before. Look at the <b>plate of the unit</b> too.",ok:[40,5,440],no:[[45,5,440,"That's what somebody put in. The plate of the unit asks for 40 and 5 µF."],[45,5,370,"That's the size somebody put in. The plate of the unit asks for 40 and 5 µF."],[40,7.5,440,"40 is right, but the fan needs 5 µF, not 7.5."]]},
+ {o:[45,5,440],plate:[40,5,370],ask:"Swollen as well, and it looks much newer than the unit. Somebody has changed it before. Look at the <b>plate of the unit</b> too.",ok:[40,5,440],no:[[45,5,440,"That's what somebody put in. The plate of the unit asks for 40 and 5 µF."],[45,5,370,"That's the size somebody put in. The plate of the unit asks for 40 and 5 µF."],[40,7.5,440,"40 is right, but the fan needs 5 µF, not 7.5."]]},
  {o:[60,10,440],ask:"The last one. Press the can that fits.",ok:[60,10,440],no:[[60,5,440,"The fan side has only half of what it needs."],[60,10,370,"Same µF, but it stands only 370 V."],[50,10,440,"50 µF are not 60."]]}];
 const plate=(x,y,w,l,sw)=>`<rect x="${x}" y="${y}" width="${w}" height="66" rx="5" fill="url(#r_whiteF)" stroke="#5c646a" stroke-width="1.2"/>${[[7,7],[w-7,7],[7,59],[w-7,59]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="2.4" fill="#8b9399" stroke="#3a4146" stroke-width=".6"/>`).join("")}${T(x+w/2,y+19,"PLATE OF THE UNIT",sw?10:10.5,"#3b4449")}${T(x+w/2,y+38,`RUN CAP ${l[0]}/${l[1]} µF`,sw?13.5:15,"#1d2327")}${T(x+w/2,y+56,`${l[2]} V`,sw?13.5:15,"#1d2327")}`;
 const shelf=(S,w)=>{const s=w?.94:.72,x0=w?202:5,dx=w?139:112,y=w?126:210,os=w?1.12:.72;let g=can(w?8:36,w?20:8,os,{uh:S.o[0],uf:S.o[1],v:S.o[2],swell:true,big:!w})+T(w?92:92,w?322:214,"THE OLD ONE",w?14:12.5,"var(--muted)")+(S.plate?plate(w?16:216,w?336:70,w?152:180,S.plate,false):"");
@@ -346,5 +346,40 @@ ca.HERM co.S bl`,sol:["pa.L1 cf.BK bk","ca.C cf.WH wh","cf.BN c5.1 br","cf.BW c5
   ["Ten minutes at 95°F",B=>{const t=onRun(B,600),c=B.key("co").st,f=B.key("cf").st;return t?[false,t]:c.ol||f.ol?[false,`The ${c.ol?"compressor":"fan motor"} got too hot, and its overload opened.`]:Math.abs(c.w)>.5&&Math.abs(f.w)>.3?[true,"Both still run, and neither gets too warm."]:[false,"Not everything is running."]}]],
  hints:["Black goes to one leg, white to the other one.","L2 is already on the C terminal of the old can. That's a handy place for white.","Brown goes to one side of the new can, brown/white to the other side. It doesn't matter which."],
  done:"Brown/white is only there to make this easy: inside the motor it's joined to white. With a dual can you wouldn't need it. Then brown goes to FAN, white to C, and brown/white gets a wire nut."});
-window.LESSON={id:"wire-caps",sec:"Wiring board",secHref:"/wiring/",title:"Run and start capacitors",lead:"x",steps:[why,label,emptyIt,cold,running,push,kitStep],see,tryIntro:"x",tasks:[{t:"Good or bad?",intro:"x",mount:judge},{t:"What is left of it?",intro:"x",mount:work},{t:"Which can fits?",intro:"x",mount:fitCan},{t:"New motor, new can",intro:"x",mount:WL.job({J:NEWFAN,h:440,small:"pa 10 20,cf 280 10,c5 340 230,co 10 270,ca 190 260"})},{t:"Service call",intro:"x",mount:WL.call({from:["condC cap","condC wireK","condC seized","condD capF","condD wireF","condD fSeized"]})}],job:"",sources:[]};
+window.LESSON={id:"wire-caps",sec:"Wiring board",secHref:"/wiring/",title:"Run and start capacitors",lead:"Why a motor hums without one, how to empty and measure it, which one may take its place, and what a start kit does in a fifth of a second.",
+ steps:[why,label,emptyIt,cold,running,push,kitStep],see,
+ tryIntro:"Judge loose cans, work out the µF of units that run, pick the right new one, wire a new fan motor, and take a call.",
+ tasks:[{t:"Good or bad?",intro:"Four cans out of four units. Don't trust any of them to be empty.",mount:judge},
+  {t:"What is left of it?",intro:"Three units that have to stay on. The clamp and the volts are enough.",mount:work},
+  {t:"Which can fits?",intro:"Four old cans, and each time four new ones on the shelf. Only one of them fits.",mount:fitCan},
+  {t:"New motor, new can",intro:"A condenser fan motor with four leads gets a capacitor of its own. Wire it.",mount:WL.job({J:NEWFAN,h:440,small:"pa 10 20,cf 280 10,c5 340 230,co 10 270,ca 190 260"})},
+  {t:"Service call",intro:"A fan or a compressor that doesn't start, every time another one. Measure until you know, then name the cause.",mount:WL.call({from:["condC cap","condC wireK","condC seized","condD capF","condD wireF","condD fSeized"]})}],
+ job:`<h3>What the meter tells you</h3><div class="wbTs"><table class="wbTb"><tbody>
+<tr><th>C to HERM and C to FAN, DC volts, power off</th><td>0 V before you touch it. Anything else: empty it through a resistor first.</td></tr>
+<tr><th>C to HERM and C to FAN, µF, wires off</th><td>Within the % on the label: good. Below that: change the whole can.</td></tr>
+<tr><th>Amps to HERM and volts C to HERM, while it runs</th><td>2,652 × A ÷ V are the µF it still has.</td></tr>
+<tr><th>Start relay 1 to 2, Ω, power and wires off</th><td>Close to 0 Ω. OL: the contacts are burnt, and the start capacitor never gets in.</td></tr>
+<tr><th>Start relay 2 to 5, Ω, power and wires off</th><td>Many thousand ohms. OL: the coil is broken, and the start capacitor never gets out.</td></tr>
+<tr><th>Start relay 1 to 2, volts, while it runs</th><td>Volts between them: open, as it should be. 0 V: still closed. Switch it off.</td></tr></tbody></table></div>
+<h3>Changing a run capacitor</h3><ol><li>Power off. Prove it dead, from leg to leg and from each leg to ground.</li><li>Take a photo of the wires.</li><li>Read DC volts on both sides, and empty them through a resistor.</li><li>Pull the wires off and measure both sides in µF. Now you know if it was the capacitor.</li><li>The new one has the same µF on both sides, and the same volts or more.</li><li>Measure the new one too, before it goes in.</li><li>Strap it down, and push the wires on the way your photo shows.</li><li>Run it: amps of the compressor, amps of the fan, and µF from amps and volts.</li></ol>
+<h3>Mistakes that happen</h3><ul><li><b>Going by the looks.</b> Swollen or oily: it's bad. But a can that looks like new may be weak too.</li><li><b>A bigger one for more power.</b> It pushes more amps through the start winding, all day long. The winding gets hot and fails early.</li><li><b>A start kit to get it going again.</b> Measure the run capacitor first: a kit hides a weak one. It doesn't lower the starting amps either, it only makes the start shorter.</li><li><b>Any start kit will do.</b> The volts of the start winding differ by hundreds from one compressor to the next. With the wrong relay the start capacitor gets out too late, or never. Take the kit that the compressor's maker names.</li><li><b>A new fan motor on the old can.</b> A new motor gets a new capacitor.</li><li><b>A bare brown/white lead.</b> It's joined to white inside the motor, and live. If nothing hangs on it, it gets a wire nut.</li></ul>`,
+ sources:[["The Engineering Mindset: capacitors explained","https://theengineeringmindset.com/capacitors-explained/"],
+  ["HVAC School: 5 capacitor facts you should know","https://hvacrschool.com/5-capacitor-facts-know"],
+  ["ACHR News: capacitor facts (volts are a limit, the µF have to match)","https://www.achrnews.com/articles/141390-capacitor-facts-you-should-know"],
+  ["ACHR News: capacitors and single-phase compressors","https://www.achrnews.com/articles/91641-capacitors-and-single-phase-compressors"],
+  ["ACHR News: testing the run capacitor while the system runs (2,652 × A ÷ V)","https://www.achrnews.com/articles/135163-testing-the-run-capacitor-while-the-system-is-running"],
+  ["HVAC School: capacitor testing and replacement","https://www.hvacrschool.com/capacitor-testing-and-replacement-procedure"],
+  ["HVAC School: how do you discharge a capacitor? (20,000 Ω, 5 W)","https://hvacrschool.com/videos/how-do-you-discharge-a-capacitor/"],
+  ["Carrier 38TN service manual, page 6: 15,000 Ω, 2 W, ±10%, never power a swollen one","https://www.manualslib.com/manual/1131432/Carrier-38tn.html?page=6"],
+  ["Alabama Extension: start and run capacitors for electric motors","https://www.aces.edu/blog/topics/poultry/start-and-run-capacitors-for-electric-motors/"],
+  ["SUNY Maritime: single-phase motors, why one winding doesn't start","https://weh.maritime.edu/EN-3111/images/SinglePhaseMotorReview.pdf"],
+  ["HVAC School: start capacitors and inrush, facts and myths","https://hvacrschool.com/start-capacitor-and-inrush-facts-myths-part-3/"],
+  ["HVAC School: hard start kits and the potential relay","https://hvacrschool.com/potential-good-evil-hard-start-potential-relay/"],
+  ["ACHR News: troubleshooting potential relays","https://achrnews.com/articles/152630-troubleshooting-potential-relays"],
+  ["ACHR News: operating and troubleshooting potential relays","https://achrnews.com/articles/136685-operating-and-troubleshooting-potential-or-voltage-relays"],
+  ["ACHR News: mismatched start kits cause failures","https://www.achrnews.com/articles/120282-mismatched-kits-cause-failures"],
+  ["Patent US 7,804,270: hundreds of amperes from a charged start capacitor can weld the relay","https://patents.google.com/patent/US7804270B2/en"],
+  ["ACHR News: motor fundamentals (the pull falls with the square of the volts)","https://www.achrnews.com/articles/158881-terms-of-service-motor-fundamentals"],
+  ["HVAC School: 3-wire and 4-wire condenser fan motors","https://hvacrschool.com/3-wire-4-wire-condensing-fan-motor-connection/"],
+  ["ACHR News: replacing a condenser fan motor","https://www.achrnews.com/articles/153418-how-to-safely-and-accurately-replace-a-condenser-fan-motor"]]};
 })();
