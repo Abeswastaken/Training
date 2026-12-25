@@ -256,7 +256,7 @@ const printGone=WL.rounds({n:3,name:"Relay",h:300,fn:"o",views:false,on:mark,
 /* running units: which pole is burnt? */
 const SAYS=["Yearly service. The unit runs.","The case of this contactor has turned brown. The unit runs.","The faces of these contacts are black. The unit runs.","The compressor is louder than last year. The unit runs."];
 const poles=WL.rounds({n:4,name:"Unit",h:400,on:mark,q:"",
- make(i,used){if(!i){used.push(...mix(["b","n",WX.pick(["l","r"]),WX.pick(["l","r","n"])]),mix(SAYS))}const k=used[i],r=()=>WX.rnd(.09,.2),ok=()=>WX.rnd(.002,.005),L=k==="l"||k==="b",R=k==="r"||k==="b",cc={r1:L?r():ok(),r2:R?r():ok()};if(k==="b"){cc.r1=WX.rnd(.08,.11);cc.r2=cc.r1*WX.rnd(.85,1.15)}/* more than .25 Ω in all, and the compressor doesn't get off the ground */
+ make(i,used){if(!i){used.push(...mix(["b","n",WX.pick(["l","r"]),WX.pick(["l","r","n"])]),mix(SAYS))}const k=used[i],r=()=>WX.rnd(.09,.2),ok=()=>WX.rnd(.002,.005),L=k==="l"||k==="b",R=k==="r"||k==="b",cc={r1:L?r():ok(),r2:R?r():ok()};if(k==="b"){cc.r1=WX.rnd(.08,.095);cc.r2=cc.r1*WX.rnd(.88,1.12)}/* more than .21 Ω in all, and the compressor doesn't get off the ground */
   /* the board draws pits on both poles as soon as they have any ohms at all, so the picture gives nothing away */
   const B=unit(cc),V=(W,a)=>seen(W,"v","cc.L"+a,"cc.T"+a,true);
   return {B,kind:"opts",ask:used[4][i]+" Which contacts of this contactor are burnt?",q:"What do you say?",opts:[["l","The left pole"],["r","The right pole"],["b","Both poles"],["n","None, they are good"]],hint:"L1 to T1, then L2 to T2, while the unit runs.",
