@@ -1,7 +1,7 @@
 // Every lesson page: steps draw, See it responds, every task can be solved with real presses and can't be solved without its proof, no NaN, no phone overflow.
 // node ../tests/testlessons.js [part of a file name]   for example: node ../tests/testlessons.js ref-
 const {chromium}=require('playwright');const fs=require('fs');const want=process.argv[2]||'';
-(async()=>{const b=await chromium.launch();const fails=[];const ok=(c,m)=>{if(!c)fails.push(m)};let solved=0,goals=0,other=0;const unsolved=[];
+(async()=>{const b=await chromium.launch();const fails=[];const ok=(c,m)=>{if(!c)fails.push(m)};let solved=0,goals=0,other=0,own=0;const unsolved=[];
 const files=fs.readdirSync('.').filter(f=>/^full-lesson-.*\.html$/.test(f)&&f.includes(want));if(!want)ok(files.length>=10,'lesson count '+files.length);
 const BAD=/NaN|undefined|Infinity/;
 /* runs in the page: look for a way to reach a See it goal, using only values the controls can take */
@@ -35,7 +35,11 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
  const isOk=i=>p.evaluate(i=>document.getElementById('lsTk'+i).classList.contains('ok'),i);
  await p.addInitScript(()=>{localStorage.setItem('ls-disc','1')});await p.goto('file://'+process.cwd()+'/'+f);await p.waitForTimeout(250);
  const n=await p.evaluate(()=>__ls.L.steps.length);ok(n>=4&&n<=9,`${f}: ${n} steps`);
- for(let i=0;i<n;i++){await p.evaluate(i=>__ls.showStep(i),i);
+ /* lessons that work with the Wiring Board's bench: testwl.js presses everything in them. Here only what every page has to do */
+ const bench=await p.evaluate(()=>!!window.__wl);
+ if(bench){own++;const at=w=>p.evaluate(()=>document.body.innerText).then(t=>ok(!BAD.test(t)&&t.length>400,`${f} ${w}: ${(t.match(BAD)||['empty'])[0]}`));
+  for(let i=0;i<n;i++){await p.evaluate(i=>__ls.showStep(i),i);await p.waitForTimeout(60);await at(`step ${i+1}`)}for(const t of ['see','try'])if(await p.$(`[data-ltab="${t}"]`)){await p.click(`[data-ltab="${t}"]`);await p.waitForTimeout(120);await at(t)}}
+ else{for(let i=0;i<n;i++){await p.evaluate(i=>__ls.showStep(i),i);
   const look=()=>p.evaluate(()=>({svg:document.getElementById('lsSvg').innerHTML,txt:document.getElementById('lsStepB').innerText+document.getElementById('lsCtl').innerText}));
   const r=await look();ok(r.svg.length>200,`${f} step ${i+1} empty`);ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} NaN`);
   for(const c of await p.$$('#lsCtl input[type=range]'))for(const end of ['min','max']){await c.evaluate((e,k)=>{e.value=e[k];e.dispatchEvent(new Event('input',{bubbles:true}))},end);const r=await look();ok(!BAD.test(r.svg+r.txt),`${f} step ${i+1} slider at ${end}: NaN`)}
@@ -133,11 +137,11 @@ async function one(f){const p=await b.newPage({viewport:{width:1280,height:900}}
    for(const S of r.sol){for(const k of Object.keys(S).sort((a,b)=>(typeof S[b]==='boolean')-(typeof S[a]==='boolean')))await set(k,S[k]);if(r.log)await p.click('#seeLog')}
    await press(await p.$('#lsGoal .kgc'));const msg=await p.evaluate(()=>document.querySelector('#lsGoal .kgr').innerText);ok(!BAD.test(msg),`${nm} answer NaN`);await p.click('[data-ltab="try"]');
    ok(await isOk(t.i),`${nm}: works on paper but not with the controls: ${msg} ${JSON.stringify(r.sol).slice(0,200)} ${miss.join(', ')}`);miss=[];if(await isOk(t.i))solved++}
-  else{other++;const btn=(await p.$(sel+' .kgo'))||(await p.$(sel+' .btn.blue'));if(btn)await btn.click()}}
+  else{other++;const btn=(await p.$(sel+' .kgo'))||(await p.$(sel+' .btn.blue'));if(btn)await btn.click()}}}
  await p.click('[data-ltab="job"]');ok(await p.evaluate(()=>document.querySelectorAll('#lsJob .lsSrc a').length>=2),`${f} sources`);
  await p.setViewportSize({width:375,height:800});
  for(let i=0;i<n;i++){await p.evaluate(i=>{__ls.showTab('learn');__ls.showStep(i)},i);const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(o<=0,`${f} phone overflow step ${i+1}: ${o}`)}
  for(const t of ['see','try','job']){await p.evaluate(t=>__ls.showTab(t),t);const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(o<=0,`${f} phone overflow ${t} ${o}`)}
  ok(errs.length===0,`${f} errors: ${[...new Set(errs)].join(' | ')}`);await p.close()}
 const q=files.slice();await Promise.all(Array.from({length:Math.min(5,files.length)},async()=>{while(q.length){const f=q.shift();try{await one(f)}catch(e){ok(false,`${f}: stopped: ${e.message.split('\n')[0]} (${(e.stack.match(/testlessons\.js:(\d+)/)||[])[1]||''})`)}}}));
-console.log((fails.length?'FAIL\n'+fails.sort().join('\n'):`testlessons: all ${files.length} lessons passed`)+`\n${solved} tasks solved by the test, ${other} of a kind it can't solve, ${unsolved.length} goals it found no way to reach${unsolved.length?':\n '+unsolved.sort().join('\n '):''}`);await b.close();process.exit(fails.length?1:0)})();
+console.log((fails.length?'FAIL\n'+fails.sort().join('\n'):`testlessons: all ${files.length} lessons passed`)+`\n${solved} tasks solved by the test, ${other} of a kind it can't solve,${own?` ${own} lessons with a test of their own (testwl.js),`:''} ${unsolved.length} goals it found no way to reach${unsolved.length?':\n '+unsolved.sort().join('\n '):''}`);await b.close();process.exit(fails.length?1:0)})();

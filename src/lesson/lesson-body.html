@@ -17,14 +17,15 @@
 <section class="lsPanel" id="tab-learn">
   <div class="lsLearn">
     <div class="drawing"><div class="scroller"><svg id="lsSvg" viewBox="0 0 720 380" role="img" aria-label="Lesson drawing"></svg></div></div>
-    <div class="lsText">
+    <div id="lsOwn" hidden></div>
+    <div class="lsCol"><div id="lsDock"></div><div class="lsText">
       <div class="lsStepNo" id="lsStepNo"></div>
       <h2 id="lsStepT"></h2>
       <div id="lsStepB" class="lsText" style="border:0;padding:0;background:none"></div>
       <div class="lsCtl" id="lsCtl" hidden></div>
       <details id="lsMath" hidden><summary>The math</summary><div class="lsMathB" id="lsMathB"></div></details>
       <div class="lsNav"><button class="btn" id="lsBack">← Back</button><div class="lsDots" id="lsDots"></div><button class="btn blue" id="lsNext">Next →</button></div>
-    </div>
+    </div></div>
   </div>
 </section>
 <section class="lsPanel" id="tab-see" hidden><div id="lsSee"></div><div class="lsGoal" id="lsGoal" hidden></div></section>

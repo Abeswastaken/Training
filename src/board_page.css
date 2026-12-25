@@ -17,28 +17,28 @@
 /* above the board: the main air, spots to look at, zoom */
 .bBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 8px;border-bottom:1px solid var(--panel-edge);background:var(--panel)}
 .bBar .btn{min-height:36px}
-.bSp{display:flex;gap:4px;flex-wrap:wrap}#spots{display:contents}#speed{text-transform:none}
+.bSp{display:flex;gap:4px;flex-wrap:wrap}.bSp>span{display:contents}#speed{text-transform:none}
 .bR{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 .bZ{display:flex;gap:3px}.bZ .btn{min-width:38px;padding-inline:8px}
 .bBox{position:relative}
 .bWrap{overflow:auto;-webkit-overflow-scrolling:touch;background:var(--paper)}
 .bWrap svg{margin:0 auto;cursor:default}
-#board.edit{cursor:crosshair}
-.bWrap.pan,.bWrap.pan #board{cursor:grabbing}
+.bWrap svg.edit{cursor:crosshair}
+.bWrap.pan,.bWrap.pan svg{cursor:grabbing}
 @media (max-width:640px),(max-height:520px) and (max-width:999px){.bBar{gap:6px}.bSp{order:3;width:calc(100% + 16px);margin-inline:-8px;padding-inline:8px;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bSp::-webkit-scrollbar{display:none}.bSp .btn{flex:none}.bR{flex-wrap:nowrap}}
 /* on a phone two fingers zoom: without these two the bar takes a row less */
 @media (max-width:480px){.bZ{display:none}}
 .bdw .hint{padding:6px 10px 7px;font-size:13px;line-height:1.35;border-top:1px solid var(--panel-edge)}
-/* the board over the whole window */
+/* the board over the whole window: .big on the drawing and on the body */
 body.big{overflow:hidden}
-body.big .stage{z-index:30}
-body.big .drawing{position:fixed;inset:0;z-index:30;border:0;border-radius:0;display:flex;flex-direction:column}
-body.big .bBox{flex:1;min-height:0}body.big .bWrap{height:100%!important}
+.stage:has(.drawing.big){z-index:30}
+.drawing.big{position:fixed;inset:0;z-index:30;border:0;border-radius:0;display:flex;flex-direction:column}
+.drawing.big .bBox{flex:1;min-height:0}.drawing.big .bWrap{height:100%!important}
 body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-@media (min-width:1000px){body.big:has(#sheet:not([hidden])) .bBox{margin-right:410px}body.big .sheet.dock{top:62px;right:12px;bottom:auto;left:auto;width:390px;max-height:calc(100vh - 90px)}}
+@media (min-width:1000px){body.big:has(.sheet.dock:not([hidden])) .bBox{margin-right:410px}body.big .sheet.dock{top:62px;right:12px;bottom:auto;left:auto;width:390px;max-height:calc(100vh - 90px)}}
 /* a card over it takes its room from the board, so the part stays in sight */
-@media (max-width:699px){body.big:has(#sheet:not([hidden])) .bBox{margin-bottom:calc(var(--sh,50vh) - 24px)}}
-@media (min-width:700px) and (max-width:999px){body.big:has(#sheet:not([hidden])) .bBox{margin-right:432px}body.big .sheet.dock{max-height:calc(100vh - 124px)}}
+@media (max-width:699px){body.big:has(.sheet.dock:not([hidden])) .bBox{margin-bottom:calc(var(--sh,50vh) - 24px)}}
+@media (min-width:700px) and (max-width:999px){body.big:has(.sheet.dock:not([hidden])) .bBox{margin-right:432px}body.big .sheet.dock{max-height:calc(100vh - 124px)}}
 /* a short message at the bottom of the board */
 .bkSay{position:absolute;left:10px;right:10px;bottom:10px;margin:auto;width:fit-content;max-width:min(640px,calc(100% - 20px));box-sizing:border-box;display:flex;align-items:center;gap:10px;background:var(--plate);color:var(--plate-ink);border-radius:8px;border-left:5px solid var(--brass);padding:8px 8px 8px 12px;font-size:14.5px;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:3}
 .bkSay.bad{border-left-color:var(--bad)}.bkSay.ok{border-left-color:var(--ok)}
@@ -49,7 +49,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .bdw .stLine{display:block;font-size:15px;line-height:1.4;min-height:2.8em}
 .bdw .stLine b{font-weight:600;color:#ffd98a}
 .bdw .reads b{font-size:18px}
-@media (min-width:1000px) and (max-width:1279px){.bdw .reads{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.bBar:has(#spots .btn:nth-child(4)) .bSp{order:3;width:100%}}
+@media (min-width:1000px) and (max-width:1279px){.bdw .reads{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.bBar:has(.bSp>span .btn:nth-child(4)) .bSp{order:3;width:100%}}
 @media (max-width:999px){.bdw .stLine{margin-top:8px}.bdw .reads{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:0 0 8px 8px;padding-bottom:8px}}
 @media (max-width:640px){.bdw .reads span{white-space:normal;overflow:visible;font-size:11px}.bdw .reads b{font-size:15px}.bdw .stLine{font-size:14.5px}}
 /* ---------- the panel ---------- */
@@ -129,6 +129,6 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 @media print{
  header,.hxNav,.bBar,.hint,.strip,.stLine,.reads,.side,.modal,.bkSay{display:none!important}
  body,.wrap,.drawing,.bWrap{background:#fff!important;border:0!important;margin:0;padding:0;height:auto!important;overflow:visible!important;max-width:none}
- .layout{display:block}.stage{position:static}#board{width:100%!important;height:auto!important}
+ .layout{display:block}.stage{position:static}.bWrap svg{width:100%!important;height:auto!important}
  .ly-port,.ly-mark,.dots{display:none}
 }

@@ -341,7 +341,7 @@ const jZone=(B,n)=>{const k="t"+n,z=B.key("z"+n),o=B.key("z"+(3-n));jOn(B);["t1"
 function jobLoad(B,J){B.clear();mk(B,J.parts,J.given||"",JSON.parse(JSON.stringify(J.st||{})));B.wires.forEach(w=>{w.lock=true});B.zones=(J.zones||[]).map(z=>({...z}));B.env=newEnv(J.env||{});B.world=machine;jOn(B,false);return B}
 /* the learner's wires and settings on new parts */
 const jobFresh=(B,J)=>{const C=jobLoad(mkBoard(),J);C.wires=JSON.parse(JSON.stringify(B.wires));C.nid=B.nid;Object.keys(J.set||{}).forEach(k=>J.set[k].forEach(s=>{C.key(k).st[s]=B.key(k).st[s]}));C.changed();return C};
-JOBS.forEach(J=>{J.tests=J.tests.map(([t,f])=>({t,run:B=>f(jobFresh(B,J))}))});
+const jobMade=J=>{J.tests=J.tests.map(([t,f])=>({t,run:B=>f(jobFresh(B,J))}));return J};JOBS.forEach(jobMade);
 const jobEnds=(B,s)=>{const [a,b,c]=s.split(" "),[k,at]=a.split("."),[q,bt]=b.split(".");return [B.key(k),at,B.key(q),bt,c]},jobHas=(B,s)=>{const [a,at,b,bt]=jobEnds(B,s);return B.netOf(a,at)===B.netOf(b,bt)};
 /* the wires that are still missing: the next one, or all of them */
 function jobSolve(B,J,one){let w=null;for(const s of J.sol){if(jobHas(B,s))continue;const [a,at,b,bt,c]=jobEnds(B,s);w=B.join(a,at,b,bt,c);if(one)return w}return one?null:w}

@@ -1,5 +1,6 @@
 /* ============ Lesson page engine: Learn / See it / Try it / On the job ============
- A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math? (with mathT for another heading than "The math"), draw(st), vb? (or vb(st)), init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button, frame?(st,svg,seconds) runs before every repaint}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
+ A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math? (with mathT for another heading than "The math"), draw(st), vb? (or vb(st)), init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button, frame?(st,svg,seconds) runs before every repaint}
+   or, without draw, own(el,ctl,dock): the step fills el itself (ctl is the box under the text, dock the space above it) and gives back what to do when it closes], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
 (()=>{
 const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
@@ -32,19 +33,20 @@ if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-la
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
  ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
- ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"));if(L.see.intro)$("lsSee").insertAdjacentHTML("afterbegin",`<p class="lsIntro">${L.see.intro}</p>`)}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg").forEach(KLEG);
+ ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"));if(L.see.intro)$("lsSee").insertAdjacentHTML("afterbegin",`<p class="lsIntro">${L.see.intro}</p>`)}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg:not([data-b])").forEach(KLEG);
  if(t==="try"&&!$("lsTry").dataset.m){$("lsTry").dataset.m=1;mountTasks()}if(t==="job"&&!$("lsJob").dataset.m){$("lsJob").dataset.m=1;mountJob()}}
 let stepState={};
 /* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */
-function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=document.querySelector("#tab-learn .drawing").getBoundingClientRect(),nav=document.querySelector(".lsTabs").offsetHeight;if(d.top<nav-4)window.scrollBy({top:d.top-nav-8})}
+function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=($("lsOwn").hidden?document.querySelector("#tab-learn .drawing"):$("lsOwn")).getBoundingClientRect(),nav=document.querySelector(".lsTabs").offsetHeight;if(d.top<nav-4)window.scrollBy({top:d.top-nav-8})}
 function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",(typeof s.vb==="function"?s.vb(stepState):s.vb)||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
-function showStep(i){playStop();ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
+let stepOff=null;
+function showStep(i){playStop();if(stepOff){stepOff();stepOff=null}ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
  $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
  $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").firstElementChild.textContent=s.mathT||"The math";$("lsMath").open=false}
  $("lsCtl").innerHTML=s.ctl?s.ctl.html+(s.play?`<div class="btns"><button type="button" class="btn blue" id="lcPlay">▶ Run</button></div>`:""):"";$("lsCtl").hidden=!s.ctl;$("lsCtl").closest(".lsLearn").classList.toggle("ctl",!!(s.ctl||s.tap));ctlSync();
  $("lsBack").disabled=ST.step===0;$("lsNext").textContent=ST.step===L.steps.length-1?"Try it →":"Next →";
  $("lsDots").innerHTML=L.steps.map((_,k)=>`<button class="lsDot${k===ST.step?" on":""}${k<ST.step?" seen":""}" data-ldot="${k}" aria-label="Step ${k+1}"></button>`).join("");
- drawStep()}
+ $("lsSvg").closest(".drawing").hidden=!!s.own;$("lsOwn").hidden=!s.own;$("lsOwn").innerHTML=$("lsDock").innerHTML="";if(s.own){stepOff=s.own($("lsOwn"),$("lsCtl"),$("lsDock"))}else drawStep()}
 /* a step that can run by itself */
 let playT=0;function playStop(){clearInterval(playT);playT=0;const b=$("lcPlay");if(b)b.textContent="▶ Run"}
 function play(){const s=L.steps[ST.step],[k,by,ms]=s.play,r=s.ctl.rows.find(r=>r[0]===k);if(playT)return playStop();if(stepState[k]>=r[3])stepState[k]=r[2];$("lcPlay").textContent="⏸ Pause";
@@ -57,7 +59,7 @@ $("lsSvg").addEventListener("keydown",e=>{const s=L.steps&&L.steps[ST.step],p=e.
 /* a step with frame(st,svg,seconds) keeps its fans and dashes moving between redraws */
 if(L.steps&&L.steps.some(s=>s.frame)){let a=0;const go=t=>{requestAnimationFrame(go);const s=L.steps[ST.step],dt=Math.min(.1,(t-a)/1000);a=t;if(s.frame&&ST.tab==="learn")s.frame(stepState,$("lsSvg"),dt)};requestAnimationFrame(go)}
 /* drawings that have a phone layout and a wide one change over when the window does */
-matchMedia("(min-width:900px)").addEventListener("change",()=>{if(!L.tabs)drawStep()});
+matchMedia("(min-width:900px)").addEventListener("change",()=>{if(L.tabs)return;if(L.steps[ST.step].own)showStep(ST.step);else drawStep()});
 function mountTasks(){const el=$("lsTry");el.innerHTML=`<p class="lsIntro">${L.tryIntro||""}</p>`+L.tasks.map((t,i)=>`<div class="group lsTask" id="lsTask${i}"><h3><span class="lsTk${ST.done[i]?" ok":""}" id="lsTk${i}">${ST.done[i]?"✓":i+1}</span> ${t.t}</h3><p>${t.intro}</p><div class="lsTaskBody" id="lsTB${i}"></div></div>`).join("");
  L.tasks.forEach((t,i)=>t.mount($("lsTB"+i),ok=>{if(ok){ST.done[i]=true;save();$("lsTk"+i).textContent="✓";$("lsTk"+i).classList.add("ok");allDone()}}));
  el.insertAdjacentHTML("beforeend",`<div class="lsRes ok" id="lsAllD" hidden></div>`);allDone()}
@@ -78,7 +80,7 @@ const setHash=h=>{try{history.replaceState(null,"","#"+h)}catch(e){}};
 /* Phones: drawings fit the screen, so their words are small. Enlarge makes every drawing on the page wide enough to read, then you swipe it sideways. */
 let zoomed=false;try{zoomed=localStorage.getItem("ls-zoom")==="1"}catch(e){}
 function zoomBtns(){document.documentElement.classList.toggle("lsZoom",zoomed);
- document.querySelectorAll("#lsMain .drawing").forEach(d=>{if(!d.querySelector("svg"))return;const h=d.closest(".lsView")?d.closest(".lsSee").querySelector(".lsSide"):d;let b=h.querySelector(":scope>.zoomB");if(!b){b=document.createElement("button");b.className="zoomB";b.type="button";h.prepend(b)}b.textContent=zoomed?"Fit to screen":"Enlarge drawing";b.setAttribute("aria-pressed",zoomed)})}
+ document.querySelectorAll("#lsMain .drawing").forEach(d=>{if(!d.querySelector("svg")||d.querySelector(".bBar"))return;const h=d.closest(".lsView")?d.closest(".lsSee").querySelector(".lsSide"):d;let b=h.querySelector(":scope>.zoomB");if(!b){b=document.createElement("button");b.className="zoomB";b.type="button";h.prepend(b)}b.textContent=zoomed?"Fit to screen":"Enlarge drawing";b.setAttribute("aria-pressed",zoomed)})}
 document.addEventListener("click",e=>{if(!e.target.closest(".zoomB"))return;zoomed=!zoomed;try{localStorage.setItem("ls-zoom",zoomed?"1":"0")}catch(_){}zoomBtns()});
 new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&n.namespaceURI!=="http://www.w3.org/2000/svg"&&(n.matches(".drawing")||n.querySelector(".drawing")))))zoomBtns()}).observe($("lsMain"),{childList:true,subtree:true});
 zoomBtns();

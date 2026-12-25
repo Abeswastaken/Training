@@ -162,6 +162,16 @@ await split('broken wires','wires',(mine)=>{const W=__wr,{CAUSES,jK,mWire}=W;let
   const why=strip(W.textOf(C.why,i,B,c.g)),v=W.readOn(B,'v',{a:jK(B,a),b:jK(B,b)}),f=why.match(/The full (\d+) V/);clean(why,m);ok(f?Math.abs(v.x-(+f[1]===24?26.5:+f[1]))<=+f[1]*.12:v.x>=5,`${m}: ${v.n} V, the text says ${f?f[1]:'some'}`);
   W.doTo(B,{k:'power',v:false});B.tick(1);const w=mWire(B,a,b);W.doTo(B,{k:'off',w:w.id,e:'a'});B.tick(.2);const o=W.readOn(B,'o',{a:'~'+w.id,b:jK(B,b)});ok(o.x===Infinity||o.x>4e6,`${m}: the wire reads ${o.n} ${o.u}`)})});return n});
 
+/* ---------- the printed connection diagram: every part with its name and terminals, every wire with its letters, nothing on top of anything else ---------- */
+await split('connection diagram','boards',(mine)=>{const W=__wr,{T,SYS,JOBS,VB}=W;let n=0,x=0;
+ const L=[];Object.keys(SYS).forEach(k=>L.push([k,()=>{const B=W.mkBoard();W.loadSys(B,SYS[k]);return B}]));JOBS.forEach((J,i)=>L.push(['job '+(i+1),()=>{const B=W.mkBoard();W.jobLoad(B,J);W.jobSolve(B,J);return B}]));
+ Object.keys(T).forEach(t=>L.push(['part '+t,()=>{const B=W.mkBoard();B.add(t,100,100,'');return B}]));
+ L.forEach(([m,f])=>{if(!mine(x++))return;n++;const B=f();B.tick(.05);VB.use(B);VB.setPaper(1);VB.setPaper(0);const g=document.querySelector('#board .ly-sheet'),q=s=>[...g.querySelectorAll(s)];ok(!!g,m+': no diagram');if(!g)return;
+  ok(!/NaN|undefined|null/.test(g.innerHTML),m+': '+(g.innerHTML.match(/.{40}(NaN|undefined|null).{20}/)||[])[0]);ok(q('g[data-p]').length===B.parts.length,m+': parts missing');
+  B.parts.forEach(p=>{const e=g.querySelector(`g[data-p="${p.id}"]`),k=W.termsOf(p).filter(r=>r[4]!=='p').length;ok(e&&e.querySelectorAll('.tm').length===k,`${m}, ${p.type}: ${e?e.querySelectorAll('.tm').length:0} of ${k} terminals`);ok(q('.nm').length>=(p.type==='nut'?0:1),`${m}, ${p.type}: no name`)});
+  ok(q('.sw g[data-w]').length===B.wires.length,m+': wires missing');B.wires.forEach(w=>{const e=g.querySelector(`g[data-w="${w.id}"] .ln`),l=e&&e.getTotalLength();ok(!!e&&(l<90||g.querySelector(`.wl[data-w="${w.id}"]`)),`${m}: no letters on a wire of ${Math.round(l||0)}`)});
+  const t=q('text').filter(e=>e.textContent.trim()&&!e.classList.contains('zt')).map(e=>[e.textContent,e.getBoundingClientRect(),e.getAttribute('class')]);for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){const a=t[i][1],b=t[j][1],w=Math.min(a.right,b.right)-Math.max(a.left,b.left),h=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top),s=a.height/18;ok(!(w>3*s&&h>6*s),`${m}: "${t[i][0]}" on "${t[j][0]}"`)}});VB.setPaper(1);return n});
+
 /* ---------- boards of your own ---------- */
 /* what the check has to say about a board. Parts "key type {state}", wires "a.T b.T", then the kind and a pattern. warn: and nothing worse, note: whatever else it says */
 const lamp='la lamp {"v":120}',MIST=[

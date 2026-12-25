@@ -1,121 +1,159 @@
 /* ============ Lesson: Reading a wiring diagram ============ */
 (()=>{
-const C=WK.C;
-/* 24 V control circuit: R -> thermostat Y -> high-pressure switch -> low-pressure switch -> contactor coil -> C */
-const PX=[0,110,245,405,548,650],RY=272,VS=24,RSW=0.02,RCOIL=80;
-const model=S=>{const closed=[!!S.call,!S.hps,!S.lps];let open=closed.indexOf(false);const V=[0];
- let I=0;if(open<0){I=VS/(RCOIL+3*RSW);for(let k=1;k<=4;k++)V[k]=VS-I*RSW*(k-1);V[5]=0}
- else{for(let k=1;k<=5;k++)V[k]=k<=open+1?VS:0}
- const r=S.r||1,b=S.b||5,m=Math.abs(V[r]-V[b]);
- return {closed,open,V,I,pulled:open<0,m,r,b}};
-const OPEN=["thermostat (no call)","high-pressure switch","low-pressure switch"];
-/* the ladder: o.hide draws the two pressure switches as plain boxes (for a service call) */
-const scene=(R,S,o={})=>{const hot=WK.HOT,ink="var(--ink)";let s=WK.defs();
- /* line-voltage rung */
- const ly=78,on=R.pulled;
- s+=K.lbl(80,40,"LINE VOLTAGE 240 V",{a:"start",size:13,fill:"var(--muted)"});
- s+=WK.S.line(`M50 46 V112 M670 46 V112`,ink,3)+K.lbl(50,40,"L1",{size:13})+K.lbl(670,40,"L2",{size:13});
- const lc=on?hot:ink;
- s+=WK.S.line(`M50 ${ly} H158 M202 ${ly} H330 M390 ${ly} H518 M562 ${ly} H670`,lc,on?3:2.2);
- s+=WK.S.no(180,ly,{closed:on,lab:"CC",c:lc})+WK.S.no(540,ly,{closed:on,lab:"CC",c:lc})+WK.S.motor(360,ly,{t:"COMP",c:lc});
- if(on)s+=WK.flow(`M50 ${ly} H158 M202 ${ly} H330 M390 ${ly} H518 M562 ${ly} H670`,true,2.4);/* gaps at the symbols so the flow dashes do not cross the CC and COMP labels */
- s+=K.txt(360,ly+44,on?"contactor pulled in: compressor running":"contactor open: compressor off",{fill:on?hot:"var(--muted)"});
- s+=`<path d="M10 150 H710" stroke="var(--panel-edge)" stroke-dasharray="6 6"/>`;
- /* transformer and 24 V rails */
- s+=K.lbl(30,176,"LOW VOLTAGE 24 V",{a:"start",size:13,fill:"var(--muted)"});
- s+=WK.S.xfmr(360,186,{})+K.txt(430,182,"240 V primary",{a:"start"})+K.txt(430,218,"24 V secondary",{a:"start"});
- const Rc=R.V[1]>1?hot:ink;
- s+=WK.S.line(`M336 200 H70 V${RY} H${PX[1]}`,Rc,2.6)+WK.S.line(`M384 200 H${PX[5]} V${RY}`,ink,2.6)+K.lbl(62,236,"R",{a:"end",size:14})+K.lbl(PX[5]+10,236,"C",{a:"start",size:14});
- /* rung pieces between points, colored by the voltage at their left point */
- const seg=(a,b,k)=>WK.S.line(`M${a} ${RY} H${b}`,R.V[k]>1?hot:ink,2.6);
- const cx=[0,175,325,475,600];
- s+=seg(PX[1],cx[1]-22,1)+seg(cx[1]+22,PX[2],2)+seg(PX[2],cx[2]-22,2)+seg(cx[2]+22,PX[3],3)+seg(PX[3],cx[3]-22,3)+seg(cx[3]+22,PX[4],4)+seg(PX[4],cx[4]-26,4)+WK.S.line(`M${cx[4]+26} ${RY} H${PX[5]}`,ink,2.6);
- const col=k=>R.V[k]>1?hot:ink;
- s+=WK.S.no(cx[1],RY,{closed:R.closed[0],lab:"THERMOSTAT Y",c:col(1),lc:"var(--ink)"});
- if(o.hide){[2,3].forEach(k=>{s+=`<rect x="${cx[k]-22}" y="${RY-14}" width="44" height="28" rx="4" fill="var(--paper)" stroke="var(--muted)" stroke-width="2"/>`+K.lbl(cx[k],RY+5,k===2?"HPS":"LPS",{size:12})})}
- else s+=WK.S.ps(cx[2],RY,{open:!R.closed[1],lab:"HIGH PRESS.",c:col(2),lc:"var(--ink)"})+WK.S.ps(cx[3],RY,{open:!R.closed[2],lab:"LOW PRESS.",c:col(3),lc:"var(--ink)"});
- s+=WK.S.coil(cx[4],RY,{t:"CC",on:R.pulled,c:col(4)})+K.lbl(cx[4],RY-26,"CONTACTOR COIL",{size:12});
- if(R.pulled)s+=WK.flow(`M${PX[1]} ${RY} H${cx[1]-22} M${cx[1]+22} ${RY} H${cx[2]-22} M${cx[2]+22} ${RY} H${cx[3]-22} M${cx[3]+22} ${RY} H${cx[4]-26} M${cx[4]+26} ${RY} H${PX[5]}`,true,2.4);
- if(!o.noMeter){for(let k=1;k<=5;k++)s+=WK.pt(PX[k],RY+30,k,k===R.r||k===R.b);
-  /* meter and probe leads */
-  const mx=290,my=318;s+=`<rect x="${mx}" y="${my}" width="140" height="54" rx="8" fill="url(#wkY)" stroke="#8f6a0e"/><rect x="${mx+10}" y="${my+8}" width="120" height="38" rx="3" fill="url(#wkLcd)" stroke="#111"/>`+WK.t(mx+124,my+36,WK.fv(R.m),{mono:1,size:20,a:"end",fill:"#111"})+WK.t(mx+16,my+20,"V AC",{size:9,a:"start",fill:"#111"});
-  const lead=(k,c,x0)=>`<path d="M${x0} ${my} C${x0} ${my-14} ${PX[k]} ${RY+64} ${PX[k]} ${RY+42}" fill="none" stroke="${c}" stroke-width="3"/>`;
-  s+=lead(R.b,"#1b1f22",mx+100)+lead(R.r,"#c8322a",mx+40);
-  s+=K.txt(mx-12,my+32,"red on "+R.r+", black on "+R.b,{a:"end"})}
- return s};
-const steps=[
- {t:"Two voltages in one unit",body:`<p>Most HVAC equipment runs on two voltages at once.</p><ul><li><b>Line voltage</b> (120, 208 or 240 V) runs the big loads: compressor, fan motors, heat strips. Heavy wire, black and red for the hot legs.</li><li><b>Low voltage</b> (24 V) runs the controls: the thermostat, pressure switches, the contactor coil. Thin <b>18-gauge thermostat wire</b> from a <b>transformer</b> that steps 240 V down to 24 V.</li></ul><p>The 24 V circuit never touches the compressor. It only switches the <b>contactor coil</b>, and the contactor switches the 240 V.</p>`,
-  draw:()=>{let s=WK.defs()+`<path d="M410 20 V370" stroke="var(--panel-edge)" stroke-dasharray="6 6"/>`+K.lbl(40,28,"LINE VOLTAGE: 240 V",{a:"start",size:14,fill:WK.HOT})+K.lbl(430,28,"LOW VOLTAGE: 24 V",{a:"start",size:14,fill:WK.LV});
-   const cs=.85,cx=60,cy=96;const L1=WK.cpt(cx,cy,cs,"L1"),L2=WK.cpt(cx,cy,cs,"L2"),T1=WK.cpt(cx,cy,cs,"T1"),T2=WK.cpt(cx,cy,cs,"T2"),A1=WK.cpt(cx,cy,cs,"A1"),A2=WK.cpt(cx,cy,cs,"A2");
-   const ks=.78,kx=226,ky=70,KC=WK.kpp(kx,ky,ks,"C"),KR=WK.kpp(kx,ky,ks,"R");
-   s+=WK.comp(kx,ky,{s:ks});
-   s+=WK.w(`M${L1[0]} 44 V${L1[1]}`,C.blk,6)+WK.w(`M${L2[0]} 44 V${L2[1]}`,C.red,6);
-   s+=WK.w(`M${T1[0]} ${T1[1]} V272 H246 V${KC[1]} H${KC[0]}`,C.blk,6)+WK.w(`M${T2[0]} ${T2[1]} V256 H320 V${KR[1]} H${KR[0]}`,C.red,6);
-   s+=WK.contactor(cx,cy,{s:cs});
-   /* low voltage side */
-   const xs=.9,xx=452,xy=56;s+=WK.w(`M${xx+20} 44 V${xy+26}`,C.blk,3)+WK.w(`M${xx+80} 44 V${xy+26}`,C.red,3)+WK.xfmr(xx,xy,{s:xs});
-   const ts=.7,tx=470,ty=236;const TR=WK.tpt(tx,ty,ts,0),TC=WK.tpt(tx,ty,ts,1),TY=WK.tpt(tx,ty,ts,2);
-   const sy=xy+90*xs;
-   s+=WK.w(`M${xx+20} ${sy} V196 H${TR[0]} V${TR[1]}`,C.red,3)+WK.w(`M${xx+80} ${sy} V${TC[1]}`,C.blu,3);
-   s+=WK.w(`M${TY[0]} ${TY[1]} V346 H198 V${A2[1]} H${A2[0]}`,C.yel,3)+WK.w(`M${TC[0]} ${TC[1]} V362 H26 V${A1[1]} H${A1[0]}`,C.blu,3);
-   s+=WK.tstat(tx,ty,{s:ts,terms:["R","C","Y","W","G"]});
-   s+=K.txt(600,104,"transformer",{a:"start"})+K.txt(600,124,"240 V in, 24 V out",{a:"start"});
-   s+=K.txt(40,300,"heavy wire to",{a:"start"})+K.txt(40,318,"the compressor",{a:"start"})+K.txt(568,340,"thin thermostat wire",{a:"start"})+K.txt(226,326,"24 V runs only the contactor coil",{a:"start",fill:WK.LV});
-   return s}},
- {t:"Connection diagram vs schematic",body:`<p>The panel door usually has two drawings of the same wiring.</p><ul><li>The <b>connection diagram</b> (pictorial) shows parts roughly where they sit in the unit, with every wire and its color. Use it to find a wire.</li><li>The <b>schematic</b> (<b>ladder diagram</b>) strips out the layout. Power runs down two rails, L1 and L2, and each <b>rung</b> between them is one path for current. Use it to understand what turns on what.</li></ul><p><b>Solid lines</b> are factory wiring; <b>dashed lines</b> are field wiring the installer runs.</p>`,
-  draw:()=>{const left=WK.defs()+`<rect x="30" y="46" width="270" height="250" rx="6" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/>`+
-    `<rect x="52" y="70" width="80" height="96" rx="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/>`+K.lbl(92,92,"CONTACTOR",{size:11})+WK.S.dot(72,74)+WK.S.dot(112,74)+WK.S.dot(72,162)+WK.S.dot(112,162)+
-    `<rect x="190" y="70" width="70" height="80" rx="30" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/>`+K.lbl(225,96,"CAP",{size:11})+K.txt(205,138,"H")+K.txt(225,138,"C")+K.txt(245,138,"F")+
-    `<circle cx="100" cy="240" r="38" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/>`+K.lbl(100,236,"COMP",{size:11})+K.txt(100,262,"C S R")+
-    `<circle cx="234" cy="242" r="30" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/>`+K.lbl(234,247,"FAN",{size:11})+
-    WK.w("M72 162 V200 H86 V214",C.blk,2.4)+WK.w("M112 162 V186 H160 V150 H225",C.red,2.4)+WK.w("M205 150 V200 H100 V214",C.yel,2.4)+WK.w("M245 150 V212",C.brn,2.4)+
-    WK.w("M72 40 V74",C.blk,2.4)+WK.w("M112 40 V74",C.red,2.4)+`<path d="M60 40 H124" stroke="var(--ink)" stroke-dasharray="5 4"/>`+K.txt(130,43,"field wires",{a:"start"});
-   const right=WK.S.line("M50 46 V300 M280 46 V300",null,3)+K.lbl(50,40,"L1",{size:12})+K.lbl(280,40,"L2",{size:12})+
-    WK.S.line("M50 90 H84 M128 90 H136 M196 90 H280")+WK.S.no(106,90,{lab:"CC"})+WK.S.motor(166,90,{t:"COMP"})+
-    WK.S.line("M50 160 H84 M128 160 H136 M196 160 H280")+WK.S.no(106,160,{lab:"CC"})+WK.S.motor(166,160,{t:"FAN"})+
-    `<path d="M40 214 H290" stroke="var(--panel-edge)" stroke-dasharray="4 4"/>`+K.txt(165,232,"24 V control rung")+
-    WK.S.line("M50 270 H62 M106 270 H124 M168 270 H194 M246 270 H280")+WK.S.no(84,270,{lab:"Y"})+WK.S.ps(146,270,{lab:"HPS"})+WK.S.coil(220,270,{t:"CC"});
-   return K.cards([{t:"CONNECTION DIAGRAM",c:"var(--brass)",inner:left,note:"where the wires go"},{t:"SCHEMATIC (LADDER)",c:"var(--brass)",inner:right,note:"how it works, one rung per path"}],{h:340})}},
- {t:"The symbols",body:`<p>Every schematic uses the same small set of symbols. The legend on the diagram names each one.</p><ul><li><b>Normally open (NO)</b> contacts are open until something closes them. <b>Normally closed (NC)</b> contacts have a slash: closed until something opens them.</li><li>A <b>coil</b> is a circle with a label. Contacts with the same label (CC) belong to that coil and move when it is powered.</li><li>Contacts are always drawn in their <b>resting state</b>: power off, nothing pressed.</li></ul>`,
-  draw:()=>{const it=[["NO CONTACT","open at rest",(x,y)=>WK.S.no(x,y)],["NC CONTACT","closed at rest",(x,y)=>WK.S.nc(x,y)],["COIL","relay or contactor",(x,y)=>WK.S.coil(x,y,{t:"CR"})],["PRESSURE SWITCH","NC, opens on fault",(x,y)=>WK.S.ps(x,y)],
-    ["TRANSFORMER","240 V to 24 V",(x,y)=>WK.S.xfmr(x,y)],["MOTOR","compressor, fan",(x,y)=>WK.S.motor(x,y)],["CAPACITOR","run or start",(x,y)=>WK.S.cap(x,y)],["FUSE","3 A on the 24 V",(x,y)=>WK.S.fuse(x,y)],
-    ["OVERLOAD","opens on heat",(x,y)=>WK.S.ol(x,y)],["RESISTOR / HEATER","heat strip",(x,y)=>WK.S.res(x,y)],["SWITCH","disconnect, toggle",(x,y)=>WK.S.sw(x,y)],["GROUND","equipment ground",(x,y)=>WK.S.gnd(x,y)]];
-   let s="";it.forEach(([n,d,f],i)=>{const c=i%4,r=Math.floor(i/4),x=20+c*172,y=12+r*120;s+=`<rect x="${x}" y="${y}" width="160" height="110" rx="8" fill="var(--paper)" stroke="var(--panel-edge)"/>`+f(x+80,y+42)+K.lbl(x+80,y+84,n,{size:12})+K.txt(x+80,y+101,d)});return s}},
- {t:"Terminal letters and wire colors",body:`<p>Low-voltage terminals use the same letters on the thermostat, the furnace board and the outdoor unit.</p><ul><li><b>R</b>: 24 V hot from the transformer. <b>C</b>: common, the other side of the transformer.</li><li><b>Y</b>: cooling (compressor contactor). <b>G</b>: indoor fan. <b>W</b>: heat.</li><li><b>O/B</b>: heat pump reversing valve. O brands power it in cooling; B brands in heating.</li></ul><p>Wire colors usually match the letter, but they are a habit, not a rule. <b>Read the letter on the terminal</b>, not the color. On line voltage, black and red are hot legs, white is neutral, green or bare is ground.</p>`,
-  draw:()=>{let s=WK.defs();const tx=30,ty=40,L=["R","C","Y","W","G","O/B"],cols=[C.red,C.blu,C.yel,C.wht,C.grn,C.org];
-   L.forEach((l,i)=>{const [x,y]=WK.tpt(tx,ty,1,i);s+=WK.w(`M${x} ${y} V${210+i*2} Q${x} 250 ${150+i*8} 290 V340`,cols[i],3.4)});
-   s+=`<rect x="134" y="300" width="74" height="40" rx="8" fill="#d9d4c4" stroke="#8a8370"/>`+K.txt(171,364,"18/6 thermostat cable");
-   s+=WK.tstat(tx,ty,{terms:L});
-   const rows=[["R","24 V hot from the transformer",C.red],["C","common, back to the transformer",C.blu],["Y","cooling: compressor contactor",C.yel],["W","heat: burner or heat strips",C.wht],["G","indoor blower fan",C.grn],["O/B","reversing valve (heat pump)",C.org]];
-   rows.forEach(([l,d,c],i)=>{const y=60+i*44;s+=`<rect x="372" y="${y-16}" width="22" height="22" rx="4" fill="${c}" stroke="#555"/>`+K.lbl(408,y,l,{a:"start",size:16})+K.txt(460,y,d,{a:"start"})});
-   return s+K.txt(372,340,"colors are a habit: always read the letter",{a:"start",fill:"var(--bad)"})}},
- {t:"Following a circuit",body:`<p>To read a rung, start at the power side and follow it to the other side, through every switch, to the load.</p><ol><li>Find the load you care about (the <b>contactor coil</b>).</li><li>Trace back toward <b>R</b>: every switch in that line must be closed for the coil to get 24 V.</li><li>Number the points between parts. A meter on each point (black on C) tells you how far the 24 V gets.</li></ol><p>Here the thermostat is calling, both pressure switches are closed, and the coil has 24 V. The coil pulls in the contactor, and the contactor's contacts start the compressor on the line-voltage rung.</p>`,
-  draw:()=>{const S={call:1,hps:0,lps:0,r:4,b:5};return scene(model(S),S)}}];
-const see=K.see({init:{call:1,hps:0,lps:0,r:1,b:5},
- sliders:[["call","Thermostat",0,1,1,v=>v?"Calling for cooling":"Satisfied (off)"],["hps","High-pressure switch",0,1,1,v=>v?"Open (tripped)":"Closed"],["lps","Low-pressure switch",0,1,1,v=>v?"Open (tripped)":"Closed"],["r","Red probe on point",1,5,1,v=>"Point "+v],["b","Black probe on point",1,5,1,v=>"Point "+v]],
- model,draw:(R,S)=>scene(R,S),
- reads:R=>[["Meter",WK.fv(R.m)+" V AC"],["Coil current",R.I>0?(R.I).toFixed(2)+" A":"0 A"],["Contactor",R.pulled?"Pulled in":"Open",!R.pulled],["Compressor",R.pulled?"Running":"Off",!R.pulled],["Circuit open at",R.open<0?"nothing":OPEN[R.open],R.open>=0],["Coil",R.pulled?"24 V across it":"0 V across it"]],
- note:R=>R.open<0?"Every switch is closed, so the whole 24 V is dropped across the coil. Points 1 to 4 all read 24 V to C; point 5 is C.":`The ${OPEN[R.open]} is open. Points before it read 24 V to C, points after it read 0 V. Put the probes across the open switch and you read the full 24 V.`,
- log:[["Red",R=>R.r],["Black",R=>R.b],["Meter",R=>WK.fv(R.m)+" V"],["Contactor",R=>R.pulled?"in":"out"]],logHint:"Press Log reading after each probe move, like writing readings on a service ticket."});
-const tasks=[
- K.goal({t:"Read voltage across an open switch",intro:"With a cooling call, trip the <b>low-pressure switch</b> (leave the high-pressure switch closed). Put the probes on both sides of the open switch.",
-  check:(S,R)=>!S.call?"The thermostat needs to be calling.":S.hps?"Close the high-pressure switch so only one switch is open.":!S.lps?"Open the low-pressure switch.":!((R.r===3&&R.b===4)||(R.r===4&&R.b===3))?`Your probes are on ${R.r} and ${R.b}. Which two points sit on each side of the low-pressure switch?`:true,
-  ok:"24 V across an open switch. The switch is the only break in the loop, so the whole supply shows up across it. A closed switch would read near 0 V."}),
- K.goal({t:"Walk the circuit",intro:"Close everything with a cooling call. Leave the black probe on <b>point 5 (C)</b> and log a reading with the red probe on each point, 1 through 5.",
-  check:(S,R,L)=>{const got=new Set(L.filter(l=>l.R.pulled&&l.R.b===5).map(l=>l.R.r));const miss=[1,2,3,4,5].filter(k=>!got.has(k));return miss.length?`Still need a logged reading (contactor pulled in, black on 5) with red on point ${miss.join(", ")}.`:true},
-  ok:"24 V at 1, 2, 3 and 4, then 0 V at 5. The voltage is all used up across the one load, the coil. On a real call you'd walk it the same way until the 24 V disappears."}),
- K.caseTask({t:"Service call: outdoor unit won't start",intro:"The thermostat is calling for cooling. The indoor fan runs but the outdoor unit is silent and the contactor is not pulled in. Take readings with the black probe on C, then pick the cause.",
-  state:{call:1,hps:1,lps:0,r:1,b:5},model,draw:(R,S)=>scene(R,S,{hide:true,noMeter:false}),
-  reads:()=>[["Contactor","Open"],["Thermostat","Calling"]],
-  actions:[["Point 1 to C",()=>"Point 1 (R) to C: <b>24.0 V</b>. The transformer is fine."],["Point 2 to C",()=>"Point 2 (Y) to C: <b>24.0 V</b>. The thermostat is sending the call."],["Point 3 to C",()=>"Point 3 to C: <b>0.0 V</b>."],["Point 4 to C",()=>"Point 4 to C: <b>0.0 V</b>. The coil has nothing."]],
-  causes:[["xf","No 24 V from the transformer"],["ts","Thermostat not calling"],["hps","High-pressure switch open"],["lps","Low-pressure switch open"],["coil","Contactor coil open"]],ans:"hps",
-  why:"24 V at point 2 and 0 V at point 3 puts the break in the high-pressure switch. Next ask why it tripped: a dirty condenser coil, a dead condenser fan or overcharge. Don't jumper it out.",hint:"Find the last point with 24 V and the first with 0 V. The open part is between them."})];
-window.LESSON={id:"wire-read",sec:"Wiring Board",secHref:"/wiring/",title:"Reading a wiring diagram",lead:"Line voltage and 24 V controls, connection diagrams and ladder schematics, the symbols, the R C Y W G O/B letters, and how to follow a circuit point by point.",
- steps,see,tryIntro:"Two with the meter on the 24 V rung, then a call.",tasks,
- job:K.job({read:["The wiring diagram glued inside the panel door: it is for this exact unit. Find the legend first.","The schematic to understand the sequence; the connection diagram to find the actual wire and terminal.","Terminal letters on the board and thermostat, not wire colors."],
-  table:[["Terminal or wire","What it is","Normal reading"],["R to C","24 V transformer secondary","24 to 28 V AC"],["Y to C, calling for cooling","Call to the contactor coil","about 24 V"],["Y to C, not calling","No call","0 V"],["L1 to L2","Line voltage","208 to 240 V"],["L1 or L2 to ground","One leg of 120/240 V","about 120 V"]],tableT:"What you should read",
-  steps:["Read the sequence on the schematic: what has to close for the load to run?","Black probe on C (or L2 for line voltage). Red probe on each point, starting at the power side.","The voltage is there until the open part. The first point that reads 0 V is just past the problem.","Confirm by reading across the suspect part: an open switch reads full voltage across it."],stepsT:"Tracing a dead circuit",
-  safety:["Line voltage and 24 V often share the same panel. Treat every terminal as 240 V until you've proven otherwise.","Never jumper a safety switch (high or low pressure, limit) to make a unit run, except briefly as a test while you watch it."],
-  mistakes:["Trusting wire color instead of the terminal letter.","Reading the schematic with contacts in the wrong state: they're drawn at rest, power off.","Confusing C on a thermostat (24 V common) with C on a compressor or capacitor (common terminal of a motor or cap).","Using the connection diagram to understand the sequence; the ladder is far easier."]}),
- sources:[["The Engineering Mindset: Ground, Neutral and Hot wires (US/Can)","https://theengineeringmindset.com/ground-neutral-and-hot-wires-us-can/"],["HVAC School: How to Read AC Schematics and Diagrams Basics","https://hvacrschool.com/how-to-read-ac-schematics-and-diagrams-basics"],["Honeywell Home: How do I wire my thermostat? (terminal letters)","https://www.honeywellhome.com/us/en/support/how-do-i-wire-my-thermostat"]]};
+/* a small cooling unit, without its fans so that there is less to look at. Panel and thermostat are outside of it: their wires are run on the job */
+const UNIT=`pa panel 10 20 Panel
+ts tstat 10 300 Thermostat
+x xfmr 250 60 Transformer
+hp hps 480 100 High pressure switch
+cc cont 250 280 Contactor
+rc cap1 460 300 Run capacitor
+co comp 620 250 Compressor`,WIRES=`pa.L1 cc.L1 bk
+pa.L2 cc.L2 rd
+cc.L1 x.240 bk
+cc.L2 x.COM rd
+x.R ts.R rd
+x.C ts.C bl
+ts.Y hp.1 ye
+hp.2 cc.A2 ye
+cc.A1 x.C bl
+cc.T1 co.C bk
+cc.T2 rc.1 rd
+rc.1 co.R rd
+rc.2 co.S bl`,ZONE={x:210,y:14,w:600,h:450,t:"Cooling unit"},SMALL="pa 10 30,ts 240 40,x 30 262,hp 220 290,rc 330 262,cc 20 440,co 250 450",ZSMALL={x:-6,y:214,w:480,h:462,t:"Cooling unit",b:1};
+const unit=(st={},o={})=>()=>{const w=WL.wide(),B=WX.mk(WX.mkBoard(),UNIT,WIRES,{ts:{mode:"cool",sp:72},...st});WL.place(B,SMALL);B.env=WX.newEnv({hold:77});B.world=WX.machine;B.zones=[{...(w?ZONE:ZSMALL)}];if(o.f)o.f(B);B.run(o.run||8);B.simT=0;B.msgs=[];return B};
+const HV="pa.L1 cc.L1,pa.L2 cc.L2,cc.L1 x.240,cc.L2 x.COM,cc.T1 co.C,cc.T2 rc.1,rc.1 co.R,rc.2 co.S",LV="x.R ts.R,x.C ts.C,ts.Y hp.1,hp.2 cc.A2,cc.A1 x.C";
+const isTerm=(h,s)=>h&&h.k==="term"&&h.p.k+"."+h.t===s,isWire=(W,a,b)=>{const w=W.S.card&&W.S.card.w;return !!w&&w===WX.mWire(W.M.B,a,b)};
+const table=l=>`<table class="wbTb"><tbody>${l.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</tbody></table>`;
+/* follow a circuit from part to part: [part, wires that light up with it, what is said] */
+const TR=[[["ts","x.R ts.R","Right. In at R, through the contact that calls for cooling, out at Y."],["hp","ts.Y hp.1","Yes. The high pressure switch is closed as long as the pressure is all right."],["cc","hp.2 cc.A2","There is the load: the coil of the contactor. It does the pulling."],["x","cc.A1 x.C","And back to C. Now the circuit is closed."]],
+ [["cc","pa.L1 cc.L1","Yes. Into L1 and through the first pole to T1."],["co","cc.T1 co.C","Right. Into C, through the run winding, out at R."],["cc","rc.1 co.R,cc.T2 rc.1","From R by way of the capacitor's terminal to T2, and through the second pole to L2."],["pa","pa.L2 cc.L2","Back in the panel. The compressor gets the full 240 V."]]];
+const trace=(h,W)=>{if(!h)return false;const n=W.tr||0,all=TR.flat(),s=all[n];if(!s)return false;const p=h.p||null;if(!p){W.BN.say("Press a part, not a wire.");return true}
+ if(p.k===s[0]){if(n===TR[0].length)W.way=[];(W.way=W.way||[]).push(s[1]);W.tr=n+1;W.lit(W.way.join(","));W.BN.say(s[2],"ok")}
+ else W.BN.say(n===0?"Start at R of the transformer: where does the red wire go from there?":n===TR[0].length?"Start at L1 of the panel: where does the black wire go from there?":`Not yet. You are at the ${WX.esc(W.key(all[n-1][0]).label.toLowerCase())}. Which part comes next?`);return true};
+/* a relay with one contact of each kind */
+const RELAY=()=>{const w=WL.wide(),B=WX.mk(WX.mkBoard(),`pa panel1 10 30 Breaker
+x xfmr1 190 40 Transformer
+sw toggle 370 60 Switch
+re relay 510 40 Relay
+l1 lamp 720 20 Light 1
+l2 lamp 720 140 Light 2`,`pa.H x.H bk
+pa.N x.N wh
+x.R sw.1 rd
+sw.2 re.A ye
+re.B x.C bl
+x.R re.1 rd
+re.1 re.4 rd
+re.6 l1.1 or
+re.5 l2.1 pu
+l1.2 l2.2 bl
+l2.2 x.C bl`,{sw:{in:false},l1:{v:24},l2:{v:24}});WL.place(B,"pa 10 30,x 200 40,sw 20 250,re 150 230,l1 320 220,l2 320 340");B.env=WX.newEnv({});B.world=WX.machine;B.run(1);B.simT=0;B.msgs=[];return B};
+
+/* ---------- Try it, 1: the same part on another drawing ---------- */
+const sym=(k,n,a,b)=>`<svg class="wbSy" viewBox="-70 -40 140 76" role="img" aria-label="Ladder symbol">${`<path d="M-66 0H-22M22 0H66" stroke="var(--ink)" stroke-width="2.4" fill="none" stroke-linecap="round"/>`}${WX.ladSym(k,null,{t:k==="coil"?n:""})}<text x="0" y="-22" text-anchor="middle">${k==="coil"?"":n}</text><text x="-60" y="17">${a}</text><text x="60" y="17" text-anchor="end">${b}</text></svg>`;
+const byPart=(k,no)=>({h,lad})=>h.p&&h.p.k===k?true:h.p?`That's the ${WX.esc(h.p.label.toLowerCase())}. ${no||""}`:"Press a part.";
+const FIND=[
+ {v:"board",ask:()=>`The ladder diagram shows this coil:${sym("coil","CC","C1","C2")}Press the part it belongs to.`,r:byPart("cc","CC is the one whose coil pulls two contacts together."),why:"CC is the contactor. Its coil sits at the bottom, between C1 and C2.",way:"part:cc"},
+ {v:"board",ask:()=>`The ladder diagram shows this contact:${sym("no","CC","L1","T1")}Press the part it belongs to.`,r:byPart("cc","A contact and a coil with the same letters are one part."),why:"L1 and T1 of CC are one pole of the contactor. The coil with the same letters moves it.",way:"part:cc"},
+ {v:"board",ask:()=>`The ladder diagram shows this switch:${sym("pl","LPS","1","2")}Press the part it belongs to.`,r:byPart("lp","The bell under the arm means pressure, and the L stands for low."),why:"LPS is the low pressure switch. The bell under the arm stands for pressure.",way:"part:lp"},
+ {v:"board",ask:()=>`The ladder diagram shows this symbol:${sym("fuse","FU","1","2")}Press the part it belongs to.`,r:byPart("fu","A thin strip in a small box: it melts when too much current flows."),why:"FU is the fuse in the 24 V circuit.",way:"part:fu"},
+ {v:"board",ask:()=>`The ladder diagram shows this symbol:${sym("cap","CAP","C","HERM")}Press the part it belongs to.`,r:byPart("ca","Two plates that don't touch: they store charge."),why:"CAP is the run capacitor. Between C and HERM sits the compressor's half of it, between C and FAN the fan's half.",way:"part:ca"},
+ {v:"ladder",ask:()=>"Here is the ladder diagram. Press the piece that does the pulling when the contactor gets 24 V.",r:({h,lad})=>h.e&&h.e.p&&h.e.p.k==="cc"?h.e.sym==="coil"?true:"That's one of its contacts. It gets pulled. What pulls it?":"Look for the letters CC in the 24 V circuit.",why:"The circle with CC in it is the coil. In the 240 V circuit you find the two contacts that it pulls in.",way:"li:cc.coil"},
+ {v:"ladder",ask:()=>"Here is the ladder diagram. Press the contact that opens when the refrigerant has leaked out.",r:({h})=>h.p&&h.p.k==="lp"?true:h.p&&h.p.k==="hp"?"That one opens when the pressure gets too high.":"Without refrigerant the pressure is low. Which switch looks after that?",why:"LPS opens when the pressure falls too low. It sits in the 24 V circuit, so the contactor drops out and both motors stop.",way:"li:lp.pl"},
+ {v:"ladder",ask:()=>"Here is the ladder diagram. Press the contact in the thermostat that asks for cooling.",r:({h})=>h.e&&h.p.k==="ts"?h.e.sym==="tc"?true:"Right part, wrong contact. The one you need goes from R to Y.":"It's the first switch after the fuse.",why:"R to Y. The zigzag under the arm stands for temperature. The arm lies below, so the contact closes when it gets warmer.",way:"li:ts.tc"},
+ {v:"sheet",ask:()=>"Here is the connection diagram. A yellow wire starts at <b>Y</b> of the thermostat. Press the terminal at its other end.",r:({h})=>isTerm(h,"lp.2")?true:h.k==="term"?"Not that one. Start at Y and stay on the same line. Where it crosses another one, it only passes by.":"Press the small circle at the end of the line.",why:"It ends at terminal 2 of the low pressure switch. It is dashed because it's run on the job.",way:"term:lp.2"},
+ {v:"sheet",ask:()=>"Here is the connection diagram. A blue wire starts at <b>HERM</b> of the capacitor. Press the terminal at its other end.",r:({h})=>isTerm(h,"co.S")?true:h.k==="term"?"Not that one. Start at HERM and stay on the same line.":"Press the small circle at the end of the line.",why:"HERM feeds S, the compressor's start winding. HERM stands for hermetic compressor.",way:"term:co.S"},
+ {v:"sheet",ask:()=>"Here is the connection diagram. A brown wire starts at <b>FAN</b> of the capacitor. Press the terminal at its other end.",r:({h})=>isTerm(h,"fa.BN")?true:h.k==="term"?"Not that one. Start at FAN and stay on the same line.":"Press the small circle at the end of the line.",why:"It ends at the fan motor's brown lead, its start winding.",way:"term:fa.BN"},
+ {v:"sheet",ask:()=>"Here is the connection diagram. Press the wire that brings C from the transformer to the contactor's coil.",r:({h})=>h.k==="wire"&&h.w===WX.mWire(h.B,"cc.A2","x.C")?true:h.k==="wire"?"That one goes somewhere else. Look for a blue wire that starts at C of the transformer.":"Press the line itself.",why:"It is blue and dashed: it runs from the air handler indoors to the unit outside.",way:"wire:cc.A2 x.C"}];
+const find={name:"Find",n:6,meter:false,end:"The names, the symbols and the lines: you can go from one drawing to the other.",make(i,used,W){const kinds=["board","ladder","sheet"],v=kinds[i%3],l=FIND.filter(q=>q.v===v&&!used.includes(q)),q=WX.pick(l);used.push(q);return {B:i?null:WL.ready("cond"),kind:"press",ask:q.ask,why:q.why,right:(a,W)=>q.r({...a,h:{...a.h,B:W.M.B}}),way:()=>[q.way],start(W){W.BN.setView(q.v)}}}};
+
+/* ---------- Try it, 2: a wire that went back on the wrong terminal ---------- */
+/* [what happens now, what was put wrong: [wire, its new end], why] */
+const WRONG=[
+ ["The thermostat was changed yesterday. Since then it calls for cooling, and nothing starts.","ts.Y hp.1","ts.W hp.1","The yellow wire sat on W in place of Y. W calls for heat, so the call for cooling never got to the contactor."],
+ ["The thermostat was changed yesterday. Since then the compressor runs whenever the fan switch is on On, even in a cool house.","ts.Y hp.1","ts.G hp.1","The yellow wire sat on G in place of Y. G calls for the indoor fan. On a call for cooling the thermostat closes both, so at first it all seemed to work. But with the fan switch on On, G stays closed all day, and so did the contactor."],
+ ["The compressor was changed yesterday. Now it only hums, until its overload opens.","rc.2 co.S>rc.1 co.R","rc.2 co.R>rc.1 co.S","The wires on S and R were swapped. The start winding sat straight on the line, and the run winding got its current through the capacitor."],
+ ["The transformer was changed yesterday. Now R to C reads more than 30 V.","cc.L1 x.240","cc.L1 x.208","The black wire sat on 208 in place of 240. With 240 V on the 208 V tap, everything on the 24 V side gets about 15% too much."],
+ ["The contactor was changed yesterday. It pulls in, but the compressor doesn't make a sound.","cc.T1 co.C","cc.T2 co.C","The compressor's black wire sat on T2 in place of T1. Both of its ends were on the same leg, so there was no voltage between them."],
+ ["The capacitor was changed yesterday. Now the compressor only hums, until its overload opens.","cc.T2 rc.1","cc.T2 rc.2","The red wire from T2 sat on the other tab, together with the wire to S. So the start winding got the line straight, and the run winding only through the capacitor."]];
+const nets=B=>{const N=B.nets().net,m=new Map();B.parts.forEach(p=>WX.termsOf(p).forEach(q=>{const k=p.k+"."+q[0],n=N.get(WX.tkey(p.id,q[0]));if(!m.has(n))m.set(n,[]);m.get(n).push(k)}));const o={};m.forEach(l=>l.forEach(k=>{o[k]=l.slice().sort().join(" ")}));return o};
+const differ=(B,R)=>{const a=nets(B),b=nets(R);return Object.keys(b).filter(k=>a[k]!==b[k])};
+let sheet=null;
+const wrong={name:"Job",n:2,wire:true,settable:p=>p.k==="ts"?["mode","fan","sp"]:[],end:"The drawing on the door shows how it has to be. Compare it terminal by terminal, and trust the letter more than the color.",ref:()=>sheet,
+ make(i,used,W){const c=WX.pick(WRONG.filter(q=>!used.includes(q)));used.push(c);const off=B=>{WX.mains(B).forEach(p=>{p.st.on=false});B.changed()},R=unit({},{f:off})(),B=unit({},{f:B=>{const old=c[1].split(">"),nw=c[2].split(">"),l=old.map(s=>WX.mWire(B,...s.split(" "))),col=l.map(w=>w.c);l.forEach(w=>B.cut(w));nw.forEach((s,k)=>WX.wLine(B,s+" "+col[k]));off(B)}})();
+  sheet=R;return {B,kind:"check",ask:`${c[0]} The board shows how it is wired now. <b>Diagram</b> and <b>Ladder</b> show the sheet on the door: that's how it should be. Find the difference and put it right.`,why:c[3],
+   hint:W=>{const d=differ(W.M.B,R).filter(k=>!/\.(N|G)$/.test(k)),p=d.length?W.key(d[0].split(".")[0]):null;return p?`Compare what sits on the ${WX.esc(p.label.toLowerCase())}, on the board and on the diagram.`:"It all agrees now. Press Check."},
+   right:(v,W)=>{const d=differ(W.M.B,R);if(d.length)return "Not yet. The board and the diagram still don't agree. Go through the wires of one part after the other.";return true},
+   after(W){W.shut=true;W.BN.setTool("meter");W.BN.act({k:"power",v:true})},start(W){W.shut=false;W.BN.setView("board");W.BN.setTool("wire")},
+   way:()=>c[2].split(">").map(s=>"cut:"+s).concat(c[1].split(">").map(s=>"join:"+s),["btn:check"])}}};
+
+/* ---------- Try it, 3: what stops ---------- */
+const LOADS=[["co","The compressor"],["fa","The condenser fan"],["cc","The contactor's coil"],["ts","The thermostat's display"]];
+/* [what happens, how it is done to the board, what to say after it] */
+const EVENTS=[
+ ["The high pressure switch opens.",B=>{B.key("hp").st.fail=true},"It sits in line with the contactor's coil. No current through the coil, no contacts, so both motors stop. The display hangs between R and C and doesn't care."],
+ ["The refrigerant leaks out and the low pressure switch opens.",B=>{B.key("lp").st.fail=true},"All switches in line with the coil do the same: any one of them opens, and the contactor drops out."],
+ ["The 24 V fuse blows.",B=>{B.key("fu").st.blown=true},"It's the first thing after R. Everything on the 24 V side is behind it, the display too."],
+ ["Somebody pulls the disconnect of the outdoor unit.",B=>{B.key("di").st.on=false},"Both motors lose their 240 V. But the 24 V come from the air handler, on a breaker of its own: the coil still gets its voltage and stays pulled in."],
+ ["The breaker of the air handler trips.",B=>{B.key("pa").st.on2=false},"The transformer has no more power, so the whole 24 V side is dead. L1 and L2 of the contactor are still live."],
+ ["The room is cool enough, and the thermostat opens R to Y.",B=>{B.key("ts").st.sp=85},"That's how it is stopped every day: the coil loses its 24 V, and the contactor lets go of both motors."],
+ ["The black wire from T1 to the fan motor burns off.",B=>{WX.mWire(B,"cc.T1","fa.BK").open=true},"That wire feeds only the fan. The compressor has a wire of its own on T1 and runs on, but its pressure climbs without the fan."],
+ ["The red wire from the capacitor's C to the compressor's R burns off.",B=>{WX.mWire(B,"ca.C","co.R").open=true},"Without its run winding the compressor stops. The fan gets the other leg from C of the capacitor by a wire of its own."],
+ ["The red wire from T2 to the capacitor's C burns off.",B=>{WX.mWire(B,"cc.T2","ca.C").open=true},"C of the capacitor is a meeting point: both motors get their second leg from there. The coil is still pulled in."]];
+const stopped=e=>{const B=WL.ready("cond");e[1](B);B.changed();B.run(20);const s=new Set();if(Math.abs(B.key("co").st.w)<.5)s.add("co");if(Math.abs(B.key("fa").st.w)<.5)s.add("fa");if(B.v(B.key("cc"),"A1","A2")<12)s.add("cc");if(B.v(B.key("ts"),"R","C")<12)s.add("ts");return s};
+const stops={name:"Round",n:4,view:"ladder",meter:false,h:640,end:"Find the switch, look what is in line behind it, and you know what stops.",make(i,used){const e=WX.pick(EVENTS.filter(q=>!used.includes(q))),S=stopped(e);used.push(e);
+ return {B:WL.ready("cond"),kind:"multi",keep:i>0,q:"What stops?",ask:e[0]+" The unit was running. Choose everything that stops or goes dead.",opts:LOADS,why:e[2],
+  right:v=>{const miss=LOADS.filter(l=>S.has(l[0])&&!v.has(l[0])),much=LOADS.filter(l=>!S.has(l[0])&&v.has(l[0]));if(!miss.length&&!much.length)return true;return much.length?`${much[0][1]} ${much[0][0]==="cc"?"still gets its 24 V":much[0][0]==="ts"?"stays on":"runs on"}. Look on the ladder which way its current takes.`:v.size?"Something else stops as well. Look what sits behind it in the same circuit.":"Something does stop. Follow the circuit on the ladder."},
+  after(W){e[1](W.M.B);W.M.B.changed();W.BN.sync(false)},way:()=>[...S].map(k=>`css:[data-w="tick"][data-v="${k}"]`).concat("btn:check")}}};
+
+window.LESSON={id:"wire-read",sec:"Wiring board",secHref:"/wiring/",title:"Reading a wiring diagram",lead:"The sheet inside a unit's door has two drawings of the same wiring. Learn to go from the unit to the drawings and back, and to follow a circuit with a finger and with a meter.",
+steps:[
+ WL.step({t:"The sheet inside the door",body:`<p>Most units carry a sheet with their wiring, usually on the inside of the access panel or of the control box cover. One drawing on it is the <b>connection diagram</b>: every part as an outline, every terminal with its letter, every wire as a line. The parts sit about where they really are.</p><p>In the picture, the unit is on the left of the handle, and its drawing on the right.</p>`,
+  mathT:"Short names you will meet often",math:table([["CC, CONT","contactor"],["COMP","compressor"],["CAP","capacitor"],["HPS, LPS","high and low pressure switch"],["TRANS","transformer"],["TSTAT","thermostat"],["COND FAN, OFM","condenser fan, outdoor fan motor"],["FU","fuse"]])+`<p>They differ from maker to maker. The legend on the sheet tells what this one uses.</p>`,
+  make:unit(),wipe:.5,meter:false,
+  todo:[["Pull the round handle all the way to the left, and then to the right.",W=>W.wmin<.12&&W.wmax>.88,["wipe:0","wipe:1"]],["The drawing calls one part <b>CC</b>. Find it and press it.",WL.card("cc"),["part:cc"]],["Now find <b>HPS</b> and press it.",WL.card("hp"),["part:hp"]]],
+  end:"CC is the contactor, HPS the high pressure switch. The legend on the sheet explains the short names."}),
+ WL.step({t:"One wire, from end to end",body:`<p>A line is a wire. The letters on it are its color: BLK, RED, BLU, YEL. <b>Solid</b> lines were put in at the factory. <b>Dashed</b> lines are run on the job: from the panel, and to the thermostat. Thick lines carry line voltage, thin ones 24 V.</p><p>Where two lines cross, the wires only pass each other. They are joined at a terminal or at a dot. (A few old drawings leave the dot away and let a wire that only passes make a small jump.)</p><p>The color helps you to find a wire. What counts is the <b>letter on the terminal</b>: somebody may have used whatever wire was on the truck.</p>`,
+  make:unit(),view:"sheet",views:["board","sheet"],meter:false,
+  pick(h,W){if(h.k!=="term")return false;const ok=isTerm(h,"hp.1");W.U.marks=[{p:h.p.id,t:h.t,c:ok?"ok":""}];W.BN.paint(true);if(W.todo&&W.todo.i===0)W.BN.say(ok?"Right: terminal 1 of the high pressure switch.":"Not that one. Start at Y of the thermostat and stay on the line that says YEL.",ok?"ok":"");return true},
+  todo:[["A yellow wire starts at <b>Y</b> of the thermostat. Follow it and press the terminal at its other end.",W=>isTerm(W.last,"hp.1"),["term:hp.1"]],["Press any wire that is run on the job.",W=>!!(W.S.card&&W.S.card.w&&WX.shField(W.M.B,W.S.card.w)),["wire:x.R ts.R"]],["Two wires sit on <b>L1</b> of the contactor. Press the one that goes on to the transformer.",W=>isWire(W,"cc.L1","x.240"),["wire:cc.L1 x.240"]],["Press <b>Board</b> and see where that wire lies in the unit.",W=>W.S.view==="board",['css:[data-v="board"]']]],
+  end:"Every line on the sheet is a wire you can put your finger on. Many of them don't run from the panel to the part, but on from one terminal to the next."}),
+ WL.step({t:"The ladder: sorted by circuit",body:`<p>The second drawing is the <b>ladder diagram</b>, also called schematic. It has the same parts and leaves out where they are. The source is a rail on the left and a rail on the right. Every way from one to the other is a rung, with the switches first and the load at the end.</p><p>The connection diagram tells you <b>where a wire goes</b>. The ladder tells you <b>what makes a part run</b>.</p><p>One part can be in several places of the ladder. Pieces with the same letters belong together.</p>`,
+  make:unit({ts:{mode:"cool",sp:80}}),stack:true,row:true,cols:3.8,meter:false,pick:()=>false,
+  todo:[["Press the contactor in the upper picture. Count how often it lights up in the ladder.",WL.card("cc"),["part:cc"]],["In the ladder, press its <b>coil</b>: the circle with CC in it.",W=>!!(W.last&&W.last.lad&&W.last.e&&W.last.e.p&&W.last.e.p.k==="cc"&&W.last.e.sym==="coil"),["li:cc.coil"]],["Now press one of its <b>contacts</b>: two short bars with a gap.",W=>!!(W.last&&W.last.lad&&W.last.e&&W.last.e.p&&W.last.e.p.k==="cc"&&W.last.e.sym==="no"),["li:cc.no"]],["It's 77°F in the room. Press the thermostat and set it to 72°F. Watch both pictures.",W=>W.st("cc").in&&Math.abs(W.st("co").w)>.5,["part:ts",'css:[data-set="sp"][data-by="-1"]*8']]],
+  end:"The coil got its 24 V and pulled both contacts in, and the compressor runs. In the unit that's one part. On the ladder it's in three places and in two circuits."}),
+ WL.step({t:"Two circuits, two voltages",body:`<p>The <b>240 V circuit</b> does the work. Its wires are thick, and it can kill you. The <b>24 V circuit</b> only gives orders, over thin wire.</p><p>The two are never joined. They meet in just two parts. In the <b>transformer</b> a 240 V winding makes 24 V in a second one, through its iron core. In the <b>contactor</b> a 24 V coil pulls contacts together that carry 240 V.</p>`,
+  make:unit(),btns:W=>[["hv","240 V circuit",W.cir==="hv"],["lv","24 V circuit",W.cir==="lv"]],press(k,W){W.cir=W.cir===k?"":k;W["did"+k]=true;W.lit(W.cir?W.cir==="hv"?HV:LV:null)},
+  todo:[["Light up the 240 V circuit, and then the 24 V circuit.",W=>W.didhv&&W.didlv,["btn:hv","btn:lv"]],["Press the part that makes 24 V out of 240 V.",WL.card("x"),["part:x"]],["Press the part where 24 V switches 240 V.",WL.card("cc"),["part:cc"]],["Put one lead on R and the other one on C of the transformer.",WL.on("x.R","x.C"),["term:x.R","term:x.C"]]],
+  end:W=>`${Math.round(W.v("x","R","C"))} V. A “24 V” transformer gives a little more as long as it has little to feed.`}),
+ WL.step({t:"Follow a circuit",body:`<p>Why doesn't a part run? Follow its circuit: from one side of the source through every switch to the load, and from there back to the other side. Everything on that way has to be closed. The rest of the drawing you can forget.</p><p>Do it with your finger, first for the contactor's coil, then for the compressor. Look at any of the three pictures.</p>`,
+  make:unit(),meter:false,pick:trace,
+  todo:[["Start at <b>R</b> of the transformer. Press the parts the current goes through, one after the other, until you are back at the transformer.",W=>(W.tr||0)>=4,["part:ts","part:hp","part:cc","part:x"]],["Now the compressor. Start at <b>L1</b> of the panel, and go on until you are back at the panel.",W=>(W.tr||0)>=8,["part:cc","part:co","part:cc","part:pa"]]],
+  end:"Two circuits, and the contactor is in both of them. If the compressor stands still, one of the two is open somewhere."}),
+ WL.step({t:"Where does the voltage stop?",body:`<p>The thermostat calls, and nothing happens. The ladder tells you which switches have to be closed. The meter tells you which one isn't.</p><ul><li>Black lead on C, red lead on the way from R to the coil: <b>24 V up to the open switch, 0 V behind it</b>.</li><li>Both leads across a switch: <b>0 V when it's closed, 24 V when it's the one that is open</b>.</li></ul>`,
+  make:unit({hp:{fail:true}}),
+  todo:[["Black lead on <b>C</b> of the transformer, red lead on <b>Y</b> of the thermostat.",WL.on("x.C","ts.Y"),["term:x.C","term:ts.Y"]],["Now the red lead behind the high pressure switch: on its terminal <b>2</b>.",WL.on("x.C","hp.2"),['css:[data-lead="b"]',"term:hp.2"]],["One lead on each side of the switch: terminals <b>1</b> and <b>2</b>.",WL.on("hp.1","hp.2"),['css:[data-lead="a"]',"term:hp.1"]]],
+  end:"24 V across it: this switch is open. The unit has stood still for a while, so the pressure is low, and the switch should have closed again by itself, unless it has a reset button. If it has only just opened, look first for what drove the pressure up: a dirty condenser, a fan that stands still, too much refrigerant."}),
+ WL.step({t:"Drawn at rest",body:`<p>A drawing shows every contact <b>at rest</b>: no power, and nobody presses anything.</p><ul><li>Two bars with a gap: open at rest, <b>normally open</b>, NO.</li><li>The same with a slash through it: closed at rest, <b>normally closed</b>, NC.</li></ul><p>When the coil gets its voltage, all contacts of that relay change over at the same moment. This relay has one light on an NO contact, and one on an NC contact.</p>`,
+  make:RELAY,stack:true,row:true,cols:3.2,meter:false,
+  pick(h,W,lad){const p=h.p,i=W.todo?W.todo.i:9;if(!p||p.type!=="lamp"||i>2||i===1)return false;const on=p.st.l>.5;W.BN.say(on?`<b>${p.label}</b> is on.`:`<b>${p.label}</b> is dark. Its contact is ${p.k==="l1"?"open at rest":"open now"}.`,on?"ok":"");return true},
+  todo:[["The switch is off, so the relay is at rest. Which light is on? Press it.",W=>!!(W.last&&W.last.p&&W.last.p.k==="l2"&&W.st("l2").l>.5),["part:l2"]],["Switch it on.",W=>W.st("sw").in&&W.st("l1").l>.5,["knob:sw"]],["Which light is on now? Press it.",W=>!!(W.last&&W.last.p&&W.last.p.k==="l1"&&W.st("l1").l>.5),["part:l1"]]],
+  end:"The coil pulled, and both contacts changed over. On the paper it stays as it was. Always think of the drawing as the machine without power, and ask yourself what each coil will do."})
+],
+see:WL.see({k:"cond",view:"sheet",intro:"A whole air conditioner: the outdoor unit, the transformer in the air handler, the thermostat. It runs. Light up a circuit and look at it on the board, on the connection diagram and on the ladder. Then make something fail."}),
+tryIntro:"",
+tasks:[
+ {t:"Same part, other drawing",intro:"Six short questions on an air conditioner. Each time you get one drawing and have to find something on it.",mount:WL.rounds(find)},
+ {t:"One wire went back wrong",intro:"Somebody changed a part and mixed up a wire. The sheet on the door is right.",mount:WL.rounds(wrong)},
+ {t:"What stops?",intro:"One thing opens. Read on the ladder what goes with it. After your answer it really happens on the board.",mount:WL.rounds(stops)},
+ {t:"Service call: nothing starts",intro:"Use the ladder to see what has to be closed, and the meter to find out what isn't. An answer counts when your readings leave no other cause.",mount:WL.call({from:["condA hpsO","condA lpsO","condA wire24","condA tsY","condA xfO","condA coilO"],opts:["hpsO","lpsO","xfO","coilO","wire24","tsY","jam"]})}
+],
+job:`<h3>With the sheet in your hand</h3><ul>
+<li><b>Take two photos before you touch a wire:</b> one of the sheet, one of the wiring as it is now.</li>
+<li><b>Read the legend and the notes first.</b> The short names differ from maker to maker, and a star often marks something that not every unit has.</li>
+<li><b>Ladder first, connection diagram second.</b> The ladder tells you which points to measure. The connection diagram tells you where to find them in the unit.</li>
+<li><b>Don't trust a color.</b> In a 240 V circuit the white wire of a cable can be live. Look where the wire goes, and measure.</li>
+<li><b>If the unit and the sheet don't agree,</b> somebody has changed something: another part, a jumper, a kit. Follow the wires before you believe either of them.</li>
+<li><b>No sheet?</b> Write down the model number and look on the maker's website. Or draw your own ladder: the source, then the loads, then the switches in front of each.</li>
+<li><b>Put the sheet back.</b> The next one needs it too.</li></ul>`,
+sources:[["The Engineering Mindset: How relays work (coil, contacts, normally open and normally closed)","https://theengineeringmindset.com/how-relays-work/"],["The Engineering Mindset: Electrical transformer explained","https://theengineeringmindset.com/electrical-transformer-explained/"],["HVAC School: How to read AC schematics and diagrams (legend, solid and dashed lines)","https://hvacrschool.com/how-to-read-ac-schematics-and-diagrams-basics"],["Carrier: wiring diagrams 38A (connection diagram and ladder form on one label)","https://www.shareddocs.com/hvac/docs/1009/Public/0A/38A-1W.pdf"],["Contracting Business: Breaking down complicated schematics (drawn without power)","https://www.contractingbusiness.com/service/article/20859959/breaking-down-complicated-schematics"],["All About Circuits: Wires and connections (dots and crossing lines)","https://www.allaboutcircuits.com/textbook/reference/chpt-9/wires-and-connections/"],["Trane, 14.3 SEER2 heat pump J4HP5, installation manual (where the diagram is)","https://www.tranetechnologies.com/content/dam/common/oxbox/heat-pumps/doe_14-3_seer2_(j4hp5)/InstallationManual_J4HP5_14.3SEER2.pdf"],["EC&M: Electrical ladder drawing basics","https://ecmweb.com/basics/electrical-ladder-drawing-basics"],["ACHR News: Understanding wiring diagrams","https://www.achrnews.com/articles/88940-understanding-wiring-diagrams-is-a-necessity"]]};
 })();

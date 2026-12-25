@@ -1,12 +1,12 @@
 /* ---------- the board ---------- */
-#board{display:block;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#board .bg{fill:var(--paper)}
-#board .dots{display:none}
-#board.edit .dots{display:inline}
-#board .hit{fill:transparent}
-#board .hl{fill:none;stroke:transparent;stroke-width:3}
-#board .part:focus{outline:none}
-#board .part.sel>.hl{stroke:var(--brass)}
+.brd{display:block;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.brd .bg{fill:var(--paper)}
+.brd .dots{display:none}
+.brd.edit .dots{display:inline}
+.brd .hit{fill:transparent}
+.brd .hl{fill:none;stroke:transparent;stroke-width:3}
+.brd .part:focus{outline:none}
+.brd .part.sel>.hl{stroke:var(--brass)}
 .nm{font:600 13.5px var(--display);letter-spacing:.01em;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
 .zn rect{fill:var(--zn,#e9eef0);stroke:var(--znl,#b9c4c9);stroke-width:1.4}
 .zn text{font:700 13px var(--display);letter-spacing:.06em;text-transform:uppercase;fill:var(--muted)}
@@ -15,7 +15,7 @@
 .wi .h{stroke:var(--paper);stroke-linecap:butt;stroke-width:11}.wi.lo .h{stroke-width:8.5}
 .wi .o{stroke-width:7.2}.wi .c{stroke-width:5.2}.wi .s{stroke:#fff;stroke-width:1.2;opacity:.35;transform:translate(-1px,-1px)}.wi .f{stroke-width:2.2;stroke-dasharray:4 12;stroke:#fff;opacity:.95}
 .wi.lo .o{stroke-width:4.8}.wi.lo .c{stroke-width:3.2}.wi.lo .s{stroke-width:.8}.wi.lo .f{stroke-width:1.6;stroke-dasharray:3 11}
-.c-bk .o{stroke:#000}.c-bk .c{stroke:#23282b}.c-rd .o{stroke:#7c170d}.c-rd .c{stroke:#cf3526}.c-wh .o{stroke:#77736a}.c-wh .c{stroke:#f4f1e9}.c-wh .f,.c-ye .f{stroke:#2b2f33}
+.c-bk .o{stroke:var(--bk-rim)}.c-bk .c{stroke:#23282b}.c-rd .o{stroke:#7c170d}.c-rd .c{stroke:#cf3526}.c-wh .o{stroke:#77736a}.c-wh .c{stroke:#f4f1e9}.c-wh .f,.c-ye .f{stroke:#2b2f33}
 .c-gn .o{stroke:#14502a}.c-gn .c{stroke:#2c9147}.c-bl .o{stroke:#173f86}.c-bl .c{stroke:#2f6fd6}.c-ye .o{stroke:#7d6406}.c-ye .c{stroke:#ecc531}.c-or .o{stroke:#8c420a}.c-or .c{stroke:#e67a22}
 .c-pu .o{stroke:#42246c}.c-pu .c{stroke:#7a4fb0}.c-br .o{stroke:#472a10}.c-br .c{stroke:#84552b}.c-bw .o{stroke:#472a10}.c-bw .c{stroke:#84552b}.c-bw .s{stroke:#f1efe8;opacity:1;transform:none;stroke-dasharray:9 5}.c-gy .o{stroke:#4d555a}.c-gy .c{stroke:#8b9499}
 .wi.sel .o,.wi:hover .o{stroke:var(--brass)}
@@ -28,10 +28,20 @@
 .gh{fill:none;stroke:var(--brass);stroke-width:4;stroke-dasharray:8 7;stroke-linecap:round}
 .mk{fill:none;stroke:var(--brass);stroke-width:3.5;stroke-dasharray:9 6}.mk.bad{stroke:var(--bad)}.mk.ok{stroke:var(--ok)}
 .mkl{fill:none;stroke:var(--brass);stroke-width:14;opacity:.45;stroke-linejoin:round;stroke-linecap:round}.mkl.bad{stroke:var(--bad)}.mkl.ok{stroke:var(--ok)}
+/* ---------- the same board as the sheet in the door has it: the connection diagram ---------- */
+.ly-sheet{pointer-events:none}.ly-sheet .sbg{fill:var(--paper)}
+.ly-sheet .ot{fill:none;stroke:var(--ink);stroke-width:1.8}
+.ly-sheet .tm{fill:var(--paper);stroke:var(--ink);stroke-width:1.7}
+.ly-sheet .tl{font:600 11px var(--display);fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:2.5px;stroke-linejoin:round}
+.ly-sheet .zo{fill:none;stroke:var(--ink);stroke-width:1.3;stroke-dasharray:14 4 3 4}
+.ly-sheet .zt{font:700 12.5px var(--display);letter-spacing:.07em;text-transform:uppercase;fill:var(--ink)}
+.ly-sheet .ln{fill:none;stroke:var(--ink);stroke-width:2.3;stroke-linejoin:round}.swi.lo .ln{stroke-width:1.4}.swi.fd .ln{stroke-dasharray:8 5}
+.ly-sheet .hl{fill:none;stroke:transparent;stroke-width:3;stroke-linejoin:round}.swi .hl{stroke-width:13;opacity:.42}.swi.sel .hl,.swi.lit .hl,.sp .sel>.hl{stroke:var(--brass)}
+.ly-sheet .wl{font:700 11.5px var(--display);letter-spacing:.02em;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round}
 /* ---------- the same board as a ladder diagram ---------- */
 :root{--lsA:#c2560c;--lsB:#1f63c4;--lsN:#8a949a;--lsOn:#ffd79a}
-:root[data-theme="dark"]{--lsA:#ff9d4d;--lsB:#74acff;--lsN:#7d888f;--lsOn:#8a5a16;--zn:#262d31;--znl:#414b51}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lsA:#ff9d4d;--lsB:#74acff;--lsN:#7d888f;--lsOn:#8a5a16;--zn:#262d31;--znl:#414b51}}
+:root[data-theme="dark"]{--lead:#aab4b9;--leadW:#9aa5ab;--lsA:#ff9d4d;--lsB:#74acff;--lsN:#7d888f;--lsOn:#8a5a16;--zn:#262d31;--znl:#414b51}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lead:#aab4b9;--leadW:#9aa5ab;--lsA:#ff9d4d;--lsB:#74acff;--lsN:#7d888f;--lsOn:#8a5a16;--zn:#262d31;--znl:#414b51}}
 .lad .bg{fill:var(--paper)}
 .lad .hit{fill:transparent}
 .ly-lit path{fill:none;stroke:var(--brass);stroke-width:14;stroke-linecap:round;opacity:.38}

@@ -8,7 +8,7 @@ const aT=(x,y,s,z=13,a="middle",c="#1d2327",w=600)=>`<text x="${f1(x)}" y="${f1(
 const aO=(x,y,s,z=12,a="middle")=>`<text x="${f1(x)}" y="${f1(y)}" class="wOut" style="font:700 ${z}px var(--display),sans-serif;text-anchor:${a}">${s}</text>`;
 const aM=(x,y,s,z=12,a="middle",c="#1d2327",w=600)=>`<text x="${f1(x)}" y="${f1(y)}" style="font:${w} ${z}px var(--mono),monospace;text-anchor:${a};fill:${c}">${s}</text>`;
 /* insulation colors of the wires: [name, color, dark edge] */
-const WCOL={bk:["black","#23282b","#000000"],rd:["red","#cf3526","#7c170d"],wh:["white","#f1efe8","#8f8b80"],gn:["green","#2c9147","#14502a"],bl:["blue","#2f6fd6","#173f86"],ye:["yellow","#ecc531","#8f7206"],or:["orange","#e67a22","#8c420a"],pu:["purple","#7a4fb0","#42246c"],br:["brown","#84552b","#472a10"],bw:["brown with white stripe","#84552b","#472a10"],gy:["gray","#8b9499","#4d555a"]};
+const WCOL={bk:["black","#23282b","var(--bk-rim)"],rd:["red","#cf3526","#7c170d"],wh:["white","#f1efe8","#8f8b80"],gn:["green","#2c9147","#14502a"],bl:["blue","#2f6fd6","#173f86"],ye:["yellow","#ecc531","#8f7206"],or:["orange","#e67a22","#8c420a"],pu:["purple","#7a4fb0","#42246c"],br:["brown","#84552b","#472a10"],bw:["brown with white stripe","#84552b","#472a10"],gy:["gray","#8b9499","#4d555a"]};
 /* the way out of a terminal: 0 right, 1 down, 2 left, 3 up */
 const tdir=(p,q)=>{const t=T[p.type];return q[1]>=t.w?0:q[2]>=t.h?1:q[1]<=0?2:3};
 /* box lug with its clamping screw, at the edge of a part */
