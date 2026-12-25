@@ -451,7 +451,7 @@ try{const t=localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme")
 placeMeter();fromHash();requestAnimationFrame(loop);
 /* the real fonts change how high the header is */
 document.fonts&&document.fonts.ready.then(()=>{frame(spotNow());paint(true)});
-window.__wr={S,U,MT,VB,VL,ZB,ZL,T,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,loadSys,ready,jobLoad,jobSolve,callBoard,twinTest,callMend,boardRead,boardSlim,boardCheck,ladPlan,press,setMode,setLead,setClamp,setView,act,taskOpen,callOpen,callAnswer,ownAdd,setFault,readOn,readNow,live,get B(){return BD()}};
+window.__wr={S,U,MT,VB,VL,ZB,ZL,T,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,loadSys,ready,jobLoad,jobSolve,callBoard,twinTest,callMend,boardRead,boardSlim,boardCheck,ladPlan,press,setMode,setLead,setClamp,setView,act,taskOpen,callOpen,callAnswer,ownAdd,setFault,readOn,readNow,live,wLine,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,showR,tkey,termsOf,cx,get B(){return BD()}};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};

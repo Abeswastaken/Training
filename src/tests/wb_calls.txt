@@ -1,0 +1,130 @@
+condA hpsO | v hp.1 hp.2 27 | v cc.A1 cc.A2 0
+condA lpsO | v lp.1 lp.2 27
+condA xfO | v x.240 x.COM 240 | v x.R x.C 0 | off | o x.COM x.240 OL
+condA coilSh | see fu blown | off | pull hp.1 cc.A1 cc.A1 | o cc.A1 cc.A2 .6
+condA cabSh | see fu blown | off | pull hp.1 cc.A1 cc.A1 | o cc.A1 cc.A2 11 | back | pull ts.Y lp.2 lp.2 | o ~ x.C .1
+condA coilO | v cc.A1 cc.A2 27 | off | pull hp.1 cc.A1 cc.A1 | o cc.A1 cc.A2 OL
+condA jam | v cc.A1 cc.A2 26 | off | pull hp.1 cc.A1 cc.A1 | o cc.A1 cc.A2 11
+condA tsY | v ts.R ts.Y 27
+condB leg | v pa.L1 pa.G 120 | v pa.L2 pa.G 120 | v pa.L1 pa.L2 0
+condB blade | v di.L1 di.L2 240 | v di.L1 di.T1 240
+condB pole | v cc.L1 cc.L2 240 | v cc.L1 cc.T1 240 | v cc.A1 cc.A2 26.8
+condC cap | see co hums | off | pull ca.HERM co.S ca.HERM | c ca.HERM ca.C 11
+condC wStart | see co hums | off | o co.C co.R .5 | o co.S co.C OL | o co.S co.R OL
+condC wRun | off | o co.C co.S 2.1 | o co.R co.C 32 | pull cc.T1 fa.BK fa.BK | o co.R co.C OL | o co.R co.S OL
+condC seized | a cc.T1 co.C >100 | v co.C co.R 235 | a ca.HERM co.S >5 | off | pull ca.HERM co.S ca.HERM | c ca.HERM ca.C 55 | back | pull cc.T1 co.C co.C | keep | pull ca.C co.R co.R | keep | pull ca.HERM co.S co.S | o co.C co.R .5 | o co.C co.S 2.1 | o co.S co.R 2.6
+condD capF | see fa hums | do fa 0 | wait 3 | see fa turning | off | pull ca.FAN fa.BN ca.FAN | c ca.FAN ca.C 0
+condD fOpen | v fa.BK fa.WH 240 | see fa standing | off | pull cc.T1 fa.BK fa.BK | o fa.BK fa.WH OL | o fa.BK fa.BN OL
+condD fSeized | see fa hums | do fa 0 | wait 3 | see fa hums | see fa doesn't_move | off | pull ca.FAN fa.BN ca.FAN | c ca.FAN ca.C 5
+condD fStart | see fa hums | do fa 0 | wait 3 | see fa turning | off | pull ca.FAN fa.BN fa.BN | o fa.BN fa.BK OL | o fa.BN fa.WH OL | pull cc.T1 fa.BK fa.BK | o fa.BK fa.WH 32 | back | pull ca.FAN fa.BN ca.FAN | c ca.FAN ca.C 5
+condE weld | v cc.A1 cc.A2 0 | see cc pulled_in
+condE cabRY | v cc.A1 cc.A2 25.5 | off | pull ts.Y lp.2 ts.Y | on | v cc.A1 cc.A2 25.5 | see cc pulled_in
+condE tsStuck | v cc.A1 cc.A2 25.5 | off | pull ts.Y lp.2 ts.Y | on | v cc.A1 cc.A2 0 | see cc out
+condF cGr | off | pull cc.T1 co.C co.C | keep | pull ca.C co.R co.R | keep | pull ca.HERM co.S co.S | o co.S co.SH 3 | o co.C co.SH .9 | o co.R co.SH .4
+condF fGr | off | pull ca.C fa.WH fa.WH | o fa.WH fa.SH .4 | keep | pull cc.T1 fa.BK fa.BK | o co.C co.SH OL
+condF wSh | off | pull cc.T1 co.C co.C | keep | pull ca.C co.R co.R | o ~1 ~2 .1 | o co.C co.SH OL | o co.C co.R .5
+ahA seqO | v se.H1 se.H2 27 | off | pull ts.W se.H1 se.H1 | o se.H1 se.H2 OL
+ahA seqS | see fu blown | off | pull ts.W se.H1 se.H1 | o se.H1 se.H2 .6
+ahA xfO | v x.240 x.COM 240 | v x.R x.C 0 | off | o x.COM x.240 OL
+ahA cabWC | see fu blown | off | pull ts.W se.H1 se.H1 | o se.H1 se.H2 110 | o ~ x.C .1
+ahA flO | v fl.1 fl.2 27
+ahA tsW | v ts.R ts.W 27
+ahA leg | v pa.L1 pa.G 120 | v pa.L2 pa.G 120 | v pa.L1 pa.L2 0
+ahB el1 | v s1.1 s1.2 240 | off | pull se.M2 s1.1 s1.1 | o s1.1 s1.2 OL
+ahB el2 | v s2.1 s2.2 240 | off | pull se.M4 s2.1 s2.1 | o s2.1 s2.2 OL
+ahB seqB | v se.M3 se.M4 240 | v se.H1 se.H2 26.4
+ahC blO | wait 6 | see s1 glowing | v bl.BK bl.WH 240 | see bl standing | off | pull re.1 bl.BK bl.BK | o bl.WH bl.BK OL | o bl.WH bl.BU OL
+ahC re12 | wait 6 | see s1 glowing | v re.1 re.2 240 | set ts fan on | wait 4 | see bl turning
+ahC blCap | wait 6 | see bl hums | off | do bl 0 | see bl turns_freely | do bl 1 | c bl.K1 bl.K2 0
+ahC blSeized | wait 6 | see bl hums | off | do bl 0 | see bl doesn't_move | do bl 1 | c bl.K1 bl.K2 10
+ahD seqW | v se.H1 se.H2 0 | see s1 glowing | off | o se.M1 se.M2 0
+ahD reW | v re.A re.B 0 | see re out | v re.1 re.3 0
+ahD cabRG | v re.A re.B 26.4 | off | pull ts.G re.A ts.G | on | v re.A re.B 26.4
+ahD tsG | off | pull ts.G re.A ts.G | on | v re.A re.B 0 | see re out
+ahD fanOn | see ts fan_on | set ts fan auto | wait 4 | see re out
+furnA psF | see in turning | v ps.1 ps.2 27 | v li.1 li.2 0 | v ro.1 ro.2 0
+furnA limF | v li.1 li.2 27
+furnA roT | v ro.1 ro.2 27 | see ro popped
+furnA indM | v in.1 in.2 120 | see in standing | off | o in.1 in.2 OL
+furnA indK | v bd.IND bd.N 0
+furnB hsO | off | on | wait 28 | v hs.1 hs.2 120 | see hs dark | off | o hs.1 hs.2 OL
+furnB hsK | off | on | wait 28 | v bd.HSI bd.N 0 | see in turning | off | o hs.1 hs.2 60
+furnB gvO | off | on | wait 36.5 | see hs glowing | v gv.1 gv.2 26 | off | pull bd.MV gv.1 gv.1 | o gv.1 gv.2 OL
+furnB gvK | off | on | wait 36.5 | see hs glowing | v bd.PS bd.C 26 | v bd.MV bd.C 0 | off | pull bd.MV gv.1 gv.1 | o gv.1 gv.2 44
+furnB nogas | off | on | wait 36.5 | see hs glowing | v gv.1 gv.2 26 | see bu dark | off | pull bd.MV gv.1 gv.1 | o gv.1 gv.2 44
+furnC doF | v dr.1 dr.2 120
+furnC cabRC | v x.R x.C 27 | v bd.R bd.C 0 | v bd.S1 bd.R 27 | off | pull bd.R ts.R bd.R | o ~ bd.C .1
+furnC xfO | v x.H x.N 120 | v x.R x.C 0 | off | o x.H x.N OL
+furnC bdDead | v bd.L1 bd.N 120 | v bd.R bd.C 27 | v bd.W bd.C 27
+furnC brkL | v pa.H pa.N 0
+furnD blO | v bl.BU bl.WH 120 | see bl standing | off | pull bl.WH bd.N3 bl.WH | o bl.WH bl.BK OL | o bl.WH bl.BU OL
+furnD bdFan | v bd.HEAT bd.N 0 | set ts fan on | wait 2 | v bd.COOL bd.N 0 | off | pull bl.WH bd.N3 bl.WH | o bl.WH bl.BK 1.7
+furnD blCap | see bl hums | off | do bl 0 | see bl turns_freely | do bl 1 | c bl.K1 bl.K2 0
+furnD blSeized | see bl hums | off | do bl 0 | see bl doesn't_move | do bl 1 | c bl.K1 bl.K2 10
+hpA dftO | v df.1 df.2 26.6
+hpA bdDead | v bd.R bd.C 26 | v bd.T1 bd.T2 0 | do bd 0 | wait 3 | v bd.RV bd.C 0 | see fa turning
+hpA rvO | do bd 0 | wait 3 | v rv.1 rv.2 26 | see fa standing | off | pull bd.RV rv.1 rv.1 | o rv.1 rv.2 OL
+hpA fanK | v bd.DF1 bd.DF2 240 | see fa standing
+hpA fanM | v fa.BK fa.WH 240 | see fa standing | off | pull bd.DF2 fa.BK fa.BK | o fa.BK fa.WH OL | o fa.BK fa.BN OL
+hpB locO | v lp.1 lp.2 26.6
+hpB hpsF | v hp.1 hp.2 26.6
+hpB coilO | v cc.A1 cc.A2 26.6 | off | pull lp.1 cc.A2 cc.A2 | o cc.A1 cc.A2 OL
+hpB tsY | v ts.R ts.Y 26.6 | see ts heat
+hpB jam | v cc.A1 cc.A2 25.5 | off | pull lp.1 cc.A2 cc.A2 | o cc.A1 cc.A2 11
+hpC rvO | v rv.1 rv.2 26 | off | pull bd.RV rv.1 rv.1 | o rv.1 rv.2 OL
+hpC rvStuck | v rv.1 rv.2 26 | off | pull bd.RV rv.1 rv.1 | o rv.1 rv.2 14
+hpC tsO | v ts.R ts.O 26.6
+hpC bdO | v bd.O bd.C 26 | v bd.O bd.RV 26 | v bd.RV bd.C 0
+coolA btF | v bt.1 bt.2 240 | v lc.1 lc.2 240
+coolA soO | v so.1 so.2 240 | off | pull bt.2 so.1 so.1 | o so.1 so.2 OL
+coolA soStuck | v so.1 so.2 240 | off | pull bt.2 so.1 so.1 | o so.1 so.2 480
+coolA lpcF | v so.1 so.2 240 | v lc.1 lc.2 240
+coolA hpsF | v hp.1 hp.2 240
+coolA coilO | v cc.A1 cc.A2 240 | off | pull hp.2 cc.A2 cc.A2 | o cc.A1 cc.A2 OL
+coolB btStuck | v bt.1 bt.2 0 | v so.1 so.2 240
+coolB lpcStuck | v so.1 so.2 0 | v lc.1 lc.2 0
+coolB weld | v cc.A1 cc.A2 0 | v lc.1 lc.2 240 | see cc pulled_in
+coolB soLeak | v bt.1 bt.2 240 | v so.1 so.2 0
+frzA ckM | v ck.1 ck.N 240 | do ck 0 | wait 3 | a ck.3 dh.1 8.3
+frzA dhO | do ck 0 | wait 3 | v dh.1 dh.2 240 | a ck.3 dh.1 0 | off | pull ck.3 dh.1 dh.1 | o dh.1 dh.2 OL
+frzA ckH | do ck 0 | wait 3 | v ck.1 ck.3 240
+frzA dtOn | v dt.C dt.T 0 | v ck.1 ck.X 240
+frzB dtF | v dt.C dt.F 240
+frzB efO | v ef.1 ef.2 240 | off | pull ef.2 dt.F ef.2 | o ef.1 ef.2 OL
+frzB ckF | v ck.2 ck.4 240 | v so.1 so.2 0
+frzB efStuck | v ef.1 ef.2 240 | a ck.4 ef.1 >.5 | off | pull ef.2 dt.F ef.2 | o ef.1 ef.2 70
+frzC dtT | v dt.C dt.T 240
+frzC ckX | v ck.1 ck.X 240 | off | pull dt.T ck.X ck.X | o ck.1 ck.X OL
+hardA scD | off | pull pr.1 sc.1 sc.1 | c sc.1 sc.2 0 | o pr.1 pr.2 0 | keep | pull co.C pr.5 pr.5 | o pr.5 pr.2 9000
+hardA prCoil | off | pull pr.1 sc.1 sc.1 | c sc.1 sc.2 0 | keep | pull co.C pr.5 pr.5 | o pr.5 pr.2 OL
+hardA prO | off | pull pr.1 sc.1 pr.1 | o pr.1 pr.2 OL | c sc.1 sc.2 97
+hardA rcD | off | pull rc.2 co.S rc.2 | c rc.1 rc.2 5.5 | back | pull pr.1 sc.1 sc.1 | c sc.1 sc.2 97
+hardA stO | off | o co.C co.R .5 | pull rc.2 co.S co.S | keep | pull pr.2 co.S co.S | o co.S co.C OL | o co.S co.R OL
+hardA seized | on | wait 2 | a cc.T1 co.C >100 | a pr.1 sc.1 >5 | off | o pr.1 pr.2 0 | pull rc.2 co.S rc.2 | c rc.1 rc.2 55 | back | pull pr.1 sc.1 sc.1 | c sc.1 sc.2 97 | back | pull co.C pr.5 pr.5 | o co.C co.R .5 | o co.C co.S 2.1
+boilA zvO | v z1.Y1 z1.Y2 27 | see z1 tight | off | pull t1.W z1.Y1 z1.Y1 | o z1.Y1 z1.Y2 OL
+boilA zvEnd | see z1 loose | v z1.R1 z1.R2 27
+boilA t1W | v t1.R t1.W 27
+boilA zvStuck | v z1.Y1 z1.Y2 26 | see z1 tight | off | pull t1.W z1.Y1 z1.Y1 | o z1.Y1 z1.Y2 52
+boilB xfO | v x.H x.N 120 | v x.R x.C 0 | off | pull sw.2 x.H x.H | o x.H x.N OL
+boilB aqDead | v aq.L1 aq.L2 120 | see z1 loose | v aq.B1 aq.B2 0
+boilB swF | v sw.1 sw.2 120
+boilB puO | see bu lit | v aq.C1 aq.C2 120 | off | pull aq.C1 pu.1 pu.1 | o pu.1 pu.2 OL
+boilB gvO | v gv.1 gv.2 26 | off | pull aq.B1 gv.1 gv.1 | o gv.1 gv.2 OL
+boilB nogas | a aq.C1 pu.1 >.5 | v gv.1 gv.2 26 | see bu dark | off | pull aq.B1 gv.1 gv.1 | o gv.1 gv.2 44
+boilB aqC1 | see bu lit | v aq.L1 aq.C1 120 | v pu.1 pu.2 0
+boilC zvEndS | see z1 tight | see z2 tight | v aq.T1 aq.T2 0 | off | pull aq.T1 z1.R1 z1.R1 | on | wait 5 | v aq.C1 aq.C2 0
+boilC aqW | v aq.T1 aq.T2 27 | v aq.C1 aq.C2 120
+boilC t1S | see z1 loose | off | pull t1.W z1.Y1 t1.W | on | wait 9 | see z1 tight
+boilC cabRW | see z1 loose | off | pull t1.W z1.Y1 t1.W | on | wait 3 | v z1.Y1 z1.Y2 26
+sealA reH | v re.1 re.3 27
+sealA wireH | v re.1 re.3 0
+sealA wrongT | hold st | wait 1 | see re pulled_in | v re.2 re.B 26
+sealB spF | hold st | v sp.1 sp.2 27 | let st | off | o sp.1 sp.2 OL
+sealB stF | v st.3 st.4 27 | hold st | wait 1 | v st.3 st.4 27
+sealB coilO | hold st | wait 1 | v re.A re.B 27 | see re out | let st | off | pull st.4 re.A re.A | keep | pull re.A la.1 re.A | o re.A re.B OL
+sealB xfO | v x.H x.N 120 | v x.R x.C 0 | off | o x.H x.N OL
+sealB brkL | v pa.H pa.N 0
+sealC spStuck | hold sp | wait 1 | see re pulled_in | let sp | off | pull x.R sp.1 sp.1 | hold sp | o sp.1 sp.2 0
+sealC reW2 | hold sp | wait 1 | see re out | see la dark | wait 2 | see fa turning
+sealC reW | hold sp | wait 4 | see re out | see fa standing_still | let sp | wait 1 | see re pulled_in
+sealC cabSp | hold sp | wait 1 | see re pulled_in | let sp | wait 3 | off | pull x.R sp.1 sp.1 | hold sp | o sp.1 sp.2 OL

@@ -24,8 +24,13 @@ function readOn(B,fn,o){if(fn==="a"){const w=o.w&&B.wires.find(q=>q.id===o.w);if
  if(B.hot(a,b))return {n:"----",u:fn==="o"?"Ω":"µF",bad:"live"};
  if(fn==="o"){const x=B.ohms(a,b),[n,u]=ohmTxt(x);return {n,u,x}}
  const c=B.uf(a,b);return !c?{n:"---",u:"µF"}:c.uf==null?{n:"----",u:"µF",bad:c.why}:{n:num(c.uf),u:"µF",x:c.uf}}
-/* what every part looked like, for as long as it did. all: what could be seen for two seconds or more, ever: everything it showed */
-const seeAll=(B,m)=>B.parts.forEach(p=>{const v=T[p.type].vis?T[p.type].vis(p):"";let o=m.get(p.id);if(!o)m.set(p.id,o={all:[],ever:[]});if(o.v!==v){o.v=v;o.t=B.simT;if(!o.ever.includes(v))o.ever.push(v)}if(B.simT-o.t>=2&&!o.all.includes(v))o.all.push(v)});
+/* what every part looked like: for each of them the stretches of time {v what it showed, a from, b to} */
+const seeAll=(B,m)=>B.parts.forEach(p=>{const v=T[p.type].vis?T[p.type].vis(p):"";let l=m.get(p.id);if(!l)m.set(p.id,l=[]);const o=l[l.length-1];if(o)o.b=B.simT;if(!o||o.v!==v)l.push({v,a:B.simT,b:B.simT})});
+/* something x showed for about a second or more while y showed something else. L: what was done and read. Two boards run in different steps,
+ so one may be early or late against the other, the more so the longer nothing was done to it */
+const oddOne=(x,y,L,now)=>{const slack=t=>{const e=L.filter(q=>q.a&&q.t<=t+.01).pop();return .7+.06*(t-(e?e.t:0))},last=now-slack(now);
+ for(const s of x){if(!s.v)continue;const end=Math.min(s.b,last);let t=s.a;for(const q of y){if(q.v!==s.v||q.b+slack(q.b)<t)continue;if(Math.min(q.a-slack(q.a),end)-t>=.8)break;t=q.b+slack(q.b);if(t>=end)break}
+  if(end-t>=.8)return {v:s.v,a:t,b:end}}return null};
 
 /* ---------- the boards ---------- */
 const WARM=new Map();
@@ -44,18 +49,22 @@ const NEAR={v:[2.5,.06],a:[.15,.12],c:[.4,.04],o:[.3,.12]};
 const sameR=(r,q)=>{if((r.bad||"")!==(q.bad||""))return false;if(r.bad)return true;const a=r.x,b=q.x,big=v=>v>4e6;if(a===undefined||b===undefined)return a===b;if(big(a)||big(b))return big(a)===big(b);const [u,k]=NEAR[r.fn];return Math.abs(a-b)<=Math.max(u*(r.o.wrap||1),k*Math.max(a,b))};
 const showR=q=>q.bad==="live"?"live":q.bad==="par"||q.bad==="short"?"nothing the meter can read":`${q.n} ${q.u}`;
 /* one version of a cause, held against everything the learner did, read and saw. Gives null when it all fits, or the sentence that rules it out */
-function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,now=C.B.simT,see=GROUPS[C.c.g].see;let said=null,gi=0;
+function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,now=C.B.simT,see=GROUPS[C.c.g].see;let said=null,gi=0,did=0;
  const look=()=>{seeAll(B,saw);if(see&&!said&&gi<C.gauge.length&&B.simT>=C.gauge[gi].t-1e-6){const v=see(B),w=C.gauge[gi++].v,k=v.findIndex((q,n)=>Math.abs(q[1]-w[n])>Math.max(8,.18*Math.max(Math.abs(q[1]),Math.abs(w[n]))));
    if(k>=0)said=`${v[k][0]}: your gauge showed <b>${psg(w[k])}</b>. With that fault it would show <b>${psg(v[k][1])}</b>.`}},
-  to=t=>{while(B.simT<t-1e-6){B.tick(Math.min(1,t-B.simT));look()}};B.tick(.01);look();
- for(let n=0;n<L.length&&!said;n++){const e=L[n];if(e.a){to(e.t);doTo(B,e.a);continue}
+  to=t=>{while(B.simT<t-1e-6){B.tick(Math.min(B.simT-did<6?.4:1,t-B.simT));look()}};
+ /* a wire on the wrong terminal is something you see */
+ if(CAUSES[C.c.s][key].moves&&B.wires.some(w=>{const o=C.B.wires.find(q=>q.id===w.id);return o&&(o.a.t!==w.a.t||o.b.t!==w.b.t)}))return "You can see on the board that every wire sits on its right terminal.";
+ B.tick(.01);look();
+ for(let n=0;n<L.length&&!said;n++){const e=L[n];if(e.a){to(e.t);doTo(B,e.a);did=e.t;continue}
   /* a reading: the twin may be a second early or late, but not across something that was done, nor in the moment after it */
   const r=e.r,pa=L.slice(0,n).reverse().find(q=>q.a),prev=Math.min(e.t,pa?pa.t+.4:0),nx=L.slice(n+1).find(q=>q.a),end=nx?nx.t:now;let ok=false,last=null;
   for(const t of [Math.max(prev,e.t-1),e.t,Math.min(end,e.t+1)]){if(t<B.simT-1e-6)continue;to(t);const q=readOn(B,r.fn,r.o);if(t<=e.t+1e-6||!last)last=q;if(sameR(r,q)){ok=true;break}}
   if(!ok){if(!last)last=readOn(B,r.fn,r.o);if(!sameR(r,last))said=`${r.n}: you read <b>${r.s}</b>. With that fault it would read <b>${showR(last)}</b>.`}}
  if(!said)to(now);if(said)return said;
- for(const p of B.parts){const m=C.seen.get(p.id),t=saw.get(p.id);if(!m||!t)continue;const x=m.all.find(v=>v&&!t.ever.includes(v)),y=t.all.find(v=>v&&!m.ever.includes(v));
-  if(x)return `${p.label||T[p.type].name}: you see “${x}”. With that fault it would be “${t.all[t.all.length-1]||t.v}”.`;if(y&&now>8&&B.simT-t.t>4)return `${p.label||T[p.type].name}: with that fault you would see “${y}”.`}
+ for(const p of B.parts){const m=C.seen.get(p.id),t=saw.get(p.id);if(!m||!t)continue;const n=p.label||T[p.type].name,x=oddOne(m,t,L,now),y=x?null:oddOne(t,m,L,now);
+  if(x){const q=t.find(r=>r.b>=(x.a+x.b)/2)||t[t.length-1];return `${n}: ${x.b<now-1?"you saw":"you see"} “${x.v}”. With that fault ${q.v&&q.v!==x.v?`it would ${x.b<now-1?"have been":"be"} “${q.v}”`:"that wouldn't happen"}.`}
+  if(y)return `${n}: with that fault you would ${y.b<now-1?"have seen":"see"} “${y.v}”.`}
  return null}
 /* null: this cause fits everything so far. A cause with several versions is out only when all of them are */
 async function twinTest(C,key){let out=null;for(let i=0;i<vary(C.c.s,key);i++){const r=twinRun(C,key,i);if(!r)return null;out=out||r;await new Promise(q=>setTimeout(q,0))}return out}
@@ -196,7 +205,7 @@ furn:{
 },
 hp:{
  dftO:{t:"The coil thermostat doesn't close",f:has("df",{fail:true}),why:"The coil is far below freezing, so it should be closed. But the full 24 V stand across it. The board thinks that the coil is warm and never starts a defrost.",fix:"New coil thermostat. It has to sit tight on the pipe, under its insulation. Then short the test pins and melt the ice."},
- bdDead:{t:"The defrost board is dead",f:has("bd",{dead:true}),why:"It has 24 V between R and C, and the coil thermostat is closed. But even with the test pins shorted no 24 V come out at RV, and the fan keeps running.",fix:"New defrost board. Set its time to the same minutes as the old one."},
+ bdDead:{t:"The defrost board is dead",f:has("bd",{dead:true}),why:"It has 24 V between R and C. Between its two DFT terminals you read 0 V, so the coil thermostat is closed and its wires are good. But even with the test pins shorted no 24 V come out at RV, and the fan keeps running.",fix:"New defrost board. Set its time to the same minutes as the old one."},
  rvO:{t:"The reversing valve's coil is burnt open",f:has("rv",{open:true}),why:(i,B,g)=>g==="hpA"?"With the test pins shorted, the board sends 24 V to the valve and stops the fan. But the valve doesn't move, so no hot gas gets to the coil. With a wire off, its coil reads OL in place of about 14 Ω.":"It gets its 24 V. But with a wire off, its coil reads OL in place of about 14 Ω. Without the coil this valve stays in heating.",fix:"New coil. It slides on the valve's stem and doesn't open the refrigerant circuit. Never power it off the stem: it burns."},
  wireD:snap("A wire at the defrost board is broken","24 V",["bd.RV rv.1","rv.2 bd.C","bd.T1 df.1","bd.T2 df.2"],"",i=>i<2?"So the valve never gets its 24 V, and no hot gas comes to melt the ice.":"So the board never hears that the coil is cold."),
  fanK:{t:"The board's fan contact is burnt",f:has("bd",{fan:true}),why:"It heats, so the outdoor fan should run. But the full 240 V stand between DF1 and DF2 on the board. Without air the coil can only ice up.",fix:"New defrost board. Then short the test pins and melt the ice."},
@@ -268,9 +277,9 @@ boil:{
  cabRW:{t:"R and W touch in the cable of thermostat 1",f:rub("x.R t1.R","t1.W z1.Y1"),why:"Valve 1 is open. Pull the white wire off thermostat 1, and the valve still has its 24 V. So they don't come through the thermostat.",fix:"Find the worn spot, or pull a new cable."}
 },
 seal:{
- reH:{t:"The relay's holding contact is burnt",f:has("re",{nohold:true}),why:"At rest you read the full 24 V between 1 and 3 of the relay: R waits on one side, and C on the other through the coil. So both wires are good. But when the relay is in, 1 doesn't get to 3.",fix:"New relay."},
+ reH:{t:"The relay's holding contact is burnt",f:has("re",{nohold:true}),why:"At rest you read the full 24 V between 1 and 3 of the relay: R waits on one side, and C on the other through the coil. So both wires are good, and you can see that they sit on the right terminals. But when the relay is in, 1 doesn't get to 3.",fix:"New relay."},
  wireH:{...snap("A wire of the holding circuit is broken","",["sp.2 re.1","re.3 st.4"]),why:(i,B)=>`At rest there should be 24 V between 1 and 3 of the relay: R waits on one side, and C on the other through the coil. You read 0. The wire from ${wName2(B,["sp.2 re.1","re.3 st.4"][i])} reads OL with one end pulled off: it's broken inside.`},
- wrongT:{t:"A wire sits on the wrong terminal of the relay",f:B=>{const w=mWire(B,"sp.2","re.1");w[w.a.t==="1"&&B.byId(w.a.p).k==="re"?"a":"b"].t="2"},why:"The wire from Stop sits on 2 in place of 1. You can see it, and measure it too: with Start held there are 24 V between 2 and C, where nothing should be. 1 to 2 is the resting contact, and it opens when the relay pulls in. The holding circuit needs 1 to 3.",fix:"Move the wire from 2 to 1."},
+ wrongT:{t:"A wire sits on the wrong terminal of the relay",moves:true,f:B=>{const w=mWire(B,"sp.2","re.1");w[w.a.t==="1"&&B.byId(w.a.p).k==="re"?"a":"b"].t="2"},why:"The wire from Stop sits on 2 in place of 1. You can see it, and measure it too: with Start held there are 24 V between 2 and C, where nothing should be. 1 to 2 is the resting contact, and it opens when the relay pulls in. The holding circuit needs 1 to 3.",fix:"Move the wire from 2 to 1."},
  spF:{t:"The Stop button's contact is open",f:has("sp",{fail:true}),why:"Nobody presses it, but with Start held the full 24 V stand across it. With the power off it reads OL.",fix:"New contact block for the button."},
  stF:{t:"The Start button's contact doesn't close",f:has("st",{fail:true}),why:"The full 24 V stand across it, and they're still there while you hold it.",fix:"New contact block for the button."},
  coilO:{t:"The relay's coil is burnt open",f:has("re",{coil:"open"}),why:"With Start held, the coil gets the full 24 V and nothing pulls in. With all its wires off it reads OL in place of about 18 Ω. As long as the light is connected, you measure the light.",fix:"New relay with a 24 V coil."},

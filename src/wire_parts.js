@@ -125,7 +125,7 @@ boxstat:{name:"Box thermostat",short:"Box thermostat",cat:"Controls",w:100,h:110
  step(p,S){const s=p.st,t=S.env?S.env.box:38,on=s.in?t>s.sp:t>=s.sp+s.dif;if(on!==!!s.in){s.in=on;S.flip()}},vis:p=>`set to ${p.st.sp}`},
 lpc:{name:"Low pressure control",short:"Low pressure control",cat:"Controls",w:120,h:120,lab:[60,-8],terms:[["1",40,120,"1"],["2",80,120,"2"]],init:()=>({cin:20,cout:3,in:true}),set:[["cin","Cuts in at",[5,60,1,"psig"]],["cout","Cuts out at",[0,30,1,"psig"]]],
  el(p,c){c.sw("1","2",p.st.in&&!p.st.fail||p.st.stuck,{k:"c",sym:"pl",nm:"LPC"})},
- step(p,S,B){const s=p.st,q=S.env?S.env.ps:40,on=s.in?q>s.cout:q>=s.cin;if(on!==!!s.in){s.in=on;S.flip();B.say(on?`${p.label} closed at ${Math.round(q)} psig.`:`${p.label} opened at ${Math.round(q)} psig.`)}},vis:p=>`set to ${p.st.cin} and ${p.st.cout}`},
+ step(p,S,B){const s=p.st,q=S.env?S.env.ps:40,on=s.in?q>s.cout:q>=s.cin;if(on!==!!s.in){s.in=on;S.flip();B.say(on?`${p.label} closed at ${s.cin} psig.`:`${p.label} opened at ${s.cout} psig.`)}},vis:p=>`set to ${p.st.cin} and ${p.st.cout}`},
 
 /* ---------- relays ---------- */
 cont:{name:"Contactor, 2-pole",short:"Contactor",cat:"Relays",w:130,h:150,lab:[65,60,null],
