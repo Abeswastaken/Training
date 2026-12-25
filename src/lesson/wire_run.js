@@ -41,7 +41,9 @@ WL.bench=(host,o)=>{const p="wb"+(++WL.n)+"_",root=document.createElement("div")
  if(S.view==="sheet")BN.VB.setPaper(0);if(S.view==="ladder"||S.view==="both"){els.wrap.hidden=S.view==="ladder";els.wrapL.hidden=false;els.box.classList.toggle("two",S.view==="both")}
  W.lead=l=>{BN.U.probes={};if(l){const [a,b]=l.map(s=>s&&WX.jK(M.B,s));Object.assign(BN.U.probes,a?{a}:{},b?{b}:{});BN.MT.next=a&&!b?"b":b&&!a?"a":"b"}BN.meterShow();BN.paint(true)};
  /* the meter by itself: read("v","cc.L1","cc.L2") puts the leads there, read("a","cc.T1","co.C",turns) the clamp around that wire. Gives what it shows */
- W.read=(fn,p,q,n=1)=>{BN.MT.fn=fn;if(fn==="a"){const w=WX.mWire(M.B,p,q);BN.MT.wrap=n;BN.setClamp(w,BN.VB.mid(w.id))}else{W.lead([p,q]);BN.jot()}return BN.readNow()};
+ W.read=(fn,p,q,n=1)=>{BN.MT.fn=fn;if(fn==="a"){const w=WX.mWire(M.B,p,q);BN.MT.wrap=n;W.lead();BN.setClamp(w,BN.VB.mid(w.id))}else{BN.U.clamp=null;W.lead([p,q]);BN.jot()}
+  /* a phone moves there too */
+  if(!WL.wide()){const m=BN.U.clamp,l=m?[[m.x-150,m.y-90,m.x+150,m.y+150]]:[p,q].map(s=>{const P=M.B.key(s.split(".")[0]),t=WX.T[P.type];return [P.x-40,P.y-50,P.x+t.w+40,P.y+t.h+40]}),[x,y,X,Y]=[0,1,2,3].map(i=>Math[i<2?"min":"max"](...l.map(b=>b[i])));BN.ZB.show({x,y,w:X-x,h:Y-y},1.7)}return BN.readNow()};
  /* puts another board on the bench. keep: the same machine again, so the leads stay on */
  W.set=(B,q={})=>{M.B=B;M.reads=[];M.acts=[];M.undo=[];if(q.o)Object.assign(o,q.o);BN.hush();if(q.fn)BN.MT.fn=q.fn;BN.show({stay:q.keep});if(!q.keep)W.lead(q.leads);return W};
  W.got=(fn,P,Q,f)=>WX.mFind(M.B,M.reads,fn,P,Q,f)[0];W.key=k=>M.B.key(k);W.st=k=>M.B.key(k).st;W.v=(k,a,b)=>M.B.v(M.B.key(k),a,b);W.lit=s=>{BN.U.lit=s?new Set(WX.pathOf(M.B,s)):null;BN.paint(true)};

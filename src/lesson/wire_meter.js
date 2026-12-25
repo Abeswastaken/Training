@@ -225,7 +225,45 @@ const load=WL.step({t:"Volts count under load",make:SPL,h:340,
   ["Hardly any. Pull the <b>yellow</b> wire off the coil and measure from its loose end to the other side of the coil.",W=>!!W.M.reads.find(r=>r.x>20&&[r.A,r.B].some(m=>m.length===1&&m[0][0]==="~")),["pull ts.Y cc.A1 cc.A1","v ~ cc.A2"]],
   ["Put it back on. Now measure <b>along</b> the yellow wire: one lead on <b>Y</b> of the thermostat, one on the coil.",W=>!!W.got("v","ts.Y","cc.A1",r=>r.x>5),["back","v ts.Y cc.A1"]]],
  end:W=>`${Math.round((W.got("v","ts.Y","cc.A1",r=>r.x>5)||{x:19}).x)} V along one piece of wire. A good one has next to 0 V. Somewhere in it is a bad splice, so pull a new wire. It happens the other way round too: a wire that is connected to nothing can show 70 V, just because it lies next to a live one. As soon as something takes current from it, that's gone. A meter with a LoZ setting does that by itself.`});
+/* ---------- See it: the service sheet of a condensing unit, line by line ---------- */
+const UNITS=[
+ [B=>{},"Nothing is out of line. Keep this sheet: next year you see at once what has changed."],
+ [B=>{B.key("ca").st.kh=.7},"The HERM side has only 38.5 µF left, and a good one has at least 52. Look at the compressor too: 16 A, where unit 1 takes 14.7. A weak capacitor makes it draw more, run hotter and start harder. Put in a new one with the same µF."],
+ [B=>{B.key("cc").st.r1=.6},"The left pole eats 10 V, the right one nothing. At 17 A that makes about 170 W of heat, in a contact the size of a pea. Put in a new contactor."],
+ [B=>{B.key("fa").st.brg=true},"The fan takes 2.4 A, and its plate says 1.6. It gets its volts and its capacitor is good, so it's the motor itself. Switch it off and turn the blade by hand: these bearings are tight."],
+ [B=>{B.key("pa").st.low=.77},"Two lines are out, but there is only one cause: too few volts. The compressor has to do the same work with them, so it draws more amps. Measure at the main breaker too. If it's just as low there, call the power company. If not, a wire or a joint on the way eats it."]];
+/* k name, t what, n what is normal, ok when a number is good, fn dial, a b where, off the wire that comes off (its end last), how */
+const ROWS=[
+ {k:"line",t:"Line voltage",n:"187 to 253 V",ok:x=>x>=187&&x<=253,fn:"v",a:"cc.L1",b:"cc.L2",how:"While it runs, on L1 and L2 of the contactor. How many volts it may be is on the unit's plate."},
+ {k:"p1",t:"Lost in the left pole",n:"close to 0 V",ok:x=>x<1,fn:"v",a:"cc.L1",b:"cc.T1",how:"While it runs, from L1 to T1. Both leads are on the same leg, so every volt you read got lost in the contact."},
+ {k:"p2",t:"Lost in the right pole",n:"close to 0 V",ok:x=>x<1,fn:"v",a:"cc.L2",b:"cc.T2",how:"The same from L2 to T2. Compare the two poles."},
+ {k:"coil",t:"Coil of the contactor",n:"20 to 30 V",ok:x=>x>=20&&x<=30,fn:"v",a:"cc.A1",b:"cc.A2",how:"While it is pulled in, on C1 and C2."},
+ {k:"comp",t:"Compressor",n:"19.2 A at most",ok:x=>x>3&&x<=19.2,fn:"a",a:"cc.T1",b:"co.C",how:"Clamp around the wire to C. The plate says RLA 19.2 A, and at normal pressures it takes less."},
+ {k:"fan",t:"Condenser fan",n:"1.6 A at most",ok:x=>x>.5&&x<=1.6,fn:"a",a:"cc.T1",b:"fa.BK",how:"Clamp around its black wire. The plate of the motor says 1.6 A."},
+ {k:"herm",t:"Capacitor, HERM",n:"52 to 58 µF",ok:x=>x>=51.7&&x<=58.3,fn:"c",a:"ca.C",b:"ca.HERM",off:["ca.HERM","co.S","ca.HERM"],how:"Power off, capacitor discharged, the wire at HERM pulled off. The label says 55 µF, 6 % more or less."},
+ {k:"fanc",t:"Capacitor, FAN",n:"4.7 to 5.3 µF",ok:x=>x>=4.7&&x<=5.3,fn:"c",a:"ca.C",b:"ca.FAN",off:["ca.FAN","fa.BN","ca.FAN"],how:"The same with the wire at FAN. The label says 5 µF, 6 % more or less."},
+ {k:"gnd",t:"Compressor to ground",n:"OL",ok:x=>x===Infinity,fn:"o",a:"co.C",b:"co.SH",off:["cc.T1","co.C","co.C"],how:"Power off, the wire at C pulled off. One lead on C, the other one on bare metal of the shell. A number here means that a winding touches the shell."}];
+const sheet={intro:"Nine readings tell you how a condensing unit is doing. Press a line, and the meter goes there by itself. You can also take the reading by hand, it gets written down just the same. Four of the five units have something wrong.",
+ mount(el){el.innerHTML=`<div class="wbS"><div class="wbL"></div><div class="lsSide"><div class="wbD"></div><div class="wbC"></div></div></div>`;const box=el.querySelector(".wbC"),Y=WX.SYS.cond,got=UNITS.map(()=>({}));let u=0,cur=null,tm=0;
+ const fresh=()=>{const B=WL.ready("cond");UNITS[u][0](B);B.changed();B.run(4);B.msgs=[];return B},
+  W=WL.bench(el.querySelector(".wbL"),{B:fresh(),dock:el.querySelector(".wbD"),h:520,tell:B=>Y.tell(B),spots:()=>WL.wide()?null:Y.spots}),full=()=>ROWS.every(r=>got[u][r.k]);
+ /* does this reading belong on this line, and was it taken the right way */
+ const fits=(q,r)=>{const B=W.M.B,on=B.key("di").st.on&&B.key("cc").st.in&&WX.isOn(B);if(q.fn!==r.fn||q.bad||q.x===undefined||!r.off&&!on)return false;return r.fn==="a"?q.w===WX.mWire(B,r.a,r.b).id:!!mFindOne(B,q,r)},mFindOne=(B,q,r)=>WX.mFind(B,[q],r.fn,r.a,r.b)[0];
+ const val=(r,x)=>x===Infinity?"OL":`${x.toFixed(1)} ${{v:"V",a:"A",c:"µF",o:"Ω"}[r.fn]}`;
+ const pan=()=>{const g=got[u],i=ROWS.findIndex(r=>!g[r.k]);box.innerHTML=`<div class="bSeg shU" role="group" aria-label="Which unit">${UNITS.map((_,k)=>`<button type="button" data-u="${k}" aria-pressed="${k===u}">Unit ${k+1}</button>`).join("")}</div>
+  <div class="wbSh"><div class="shH" aria-hidden="true"><span>Service sheet</span><span>Normal</span><span>Unit ${u+1}</span></div>${ROWS.map(r=>{const q=g[r.k];return `<button type="button" class="shR${q?q.ok?" ok":" bad":""}" data-row="${r.k}" aria-pressed="${cur===r.k}"><span>${r.t}</span><span>${r.n}</span><b>${q?`${val(r,q.x)}<i aria-label="${q.ok?"good":"out of line"}">${q.ok?"✓":"!"}</i>`:""}</b></button>${cur===r.k?`<p class="wbWhy">${WX.nb(r.how)}</p>`:""}`}).join("")}</div>
+  ${full()?WL.res(ROWS.every(r=>g[r.k].ok)?"ok":"bad",UNITS[u][1]):""}<div class="btns">${full()?`<button type="button" class="btn sm" data-clear>Start this sheet again</button>`:`<button type="button" class="btn sm" data-all aria-pressed="${!!tm}">${tm?"Stop":"Read them all"}</button>`}</div>`;
+  /* on a phone the next line is right under the meter, so nobody has to scroll up and down */
+  const c=cur&&ROWS.find(r=>r.k===cur),q=c&&g[cur];W.watch(full()?`<b>Unit ${u+1}:</b> ${WX.nb(UNITS[u][1])}`:`${q?WX.nb(`<b>${c.t}: ${val(c,q.x)}</b>, ${q.ok?"good":"out of line"}. Normal: ${c.n}.`):""}<button type="button" class="btn sm" data-next="${ROWS[i].k}">${q?"Next":"Start"}: ${ROWS[i].t}</button>`)};
+ const take=q=>{ROWS.forEach(r=>{if(fits(q,r)){const x=r.fn==="a"?q.x/(q.o.wrap||1):q.x;got[u][r.k]={x,ok:r.ok(x)};cur=r.k}});pan()};
+ /* the reading by itself: the unit runs, or it is off with that one wire pulled */
+ const go=k=>{const r=ROWS.find(q=>q.k===k),B=fresh();if(r.off){B.key("di").st.on=false;const w=WX.mWire(B,r.off[0],r.off[1]);w.off=WX.tkey(w.a.p,w.a.t)===WX.jK(B,r.off[2])?"a":"b";B.changed();B.run(6);B.msgs=[]}W.BN.closeCard();W.set(B,{keep:true});cur=k;W.read(r.fn,r.a,r.b);pan()};
+ const stop=()=>{clearTimeout(tm);tm=0},run=()=>{const r=ROWS.find(q=>!got[u][q.k]);if(!r||!el.offsetParent){stop();return pan()}tm=setTimeout(run,1100);go(r.k)};
+ W.hear=(k,d)=>{if(k==="note")take(d)};
+ const press=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,was=tm;let f=null;if(d.u!==undefined){stop();u=+d.u;cur=null;W.set(fresh(),{fn:"v"});f=`[data-u="${u}"]`}else if(d.row||d.next){stop();go(d.row||d.next);f=`[data-row="${d.row||d.next}"]`}else if(d.all!==undefined){stop();if(!was)run();f="[data-all]"}else if(d.clear!==undefined){got[u]={};cur=null;f="[data-all]"}else return;
+  pan();const n=!d.next&&box.querySelector(f);if(n)n.focus({preventScroll:true});if(!WL.wide()&&!d.next&&(d.row||d.all!==undefined))W.root.scrollIntoView({block:"start",behavior:"smooth"})};
+ box.addEventListener("click",press);W.$("watch").addEventListener("click",press);pan();el._w=W}};
 window.LESSON={id:"wire-meter",sec:"Wiring board",secHref:"/wiring/",title:"Using a multimeter safely",
  lead:"What the dial and the jacks do, which meter belongs at which place, and how to prove that something is dead before you touch it.",
- steps:[diff,meter,cat,dead,ohms,clamp,load],see:WL.see({k:"cond",intro:""}),tryIntro:"",tasks:[],job:"",sources:[]};
+ steps:[diff,meter,cat,dead,ohms,clamp,load],see:sheet,tryIntro:"",tasks:[],job:"",sources:[]};
 })();
