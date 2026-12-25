@@ -177,7 +177,7 @@ dfb:{name:"Heat pump defrost board",short:"Defrost board",cat:"Controls",w:250,h
 /* ---------- loads ---------- */
 comp:{name:"Compressor, 3 tons",short:"Compressor",cat:"Loads",w:150,h:180,lab:[84,62,null],inner:["_c","_r","_s"],
  M:{rm:.483,xm:.448,r2:1.228,x2:.822,Xm:27.99,a:1.242,ra:2.105,xa:2.212,J:900,rub:300},
- terms:[["C",0,60,"C"],["S",0,100,"S"],["R",0,140,"R"],["SH",100,0,"","p"]],init:()=>({w:0,h:0}),
+ terms:[["C",0,60,"C"],["S",0,100,"S"],["R",0,140,"R"],["SH",100,0,"","p"]],init:()=>({w:0,h:0,scroll:false}),set:[["scroll","Kind",[false,true],v=>v?"Scroll":"Piston"]],
  el(p,c){const s=p.st,a=s.at||{C:"C",S:"S",R:"R"};c.sw(a.C,"_c",!s.ol&&s.wo!=="com",{k:"ol",sym:"ol",nm:"OL"});c.sw(a.R,"_r",s.wo!=="run",{k:"sr",sym:"wire"});c.sw(a.S,"_s",s.wo!=="start",{k:"ss",sym:"wire"});c.mot("_r","_c","_s",s.M||T.comp.M,s.w||0,{k:"m",sym:"mot",nm:"COMP"});c.z("SH","gnd",{r:.01,x:0});if(s.gr)c.z("_r","gnd",{r:s.gr,x:0,k:"gr"})},
  /* it has to push against the pressure difference from the first turn on */
  /* a scroll lets go of its pressure when it stops, so it starts with little load */

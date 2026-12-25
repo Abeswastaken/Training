@@ -162,6 +162,61 @@ await split('broken wires','wires',(mine)=>{const W=__wr,{CAUSES,jK,mWire}=W;let
   const why=strip(W.textOf(C.why,i,B,c.g)),v=W.readOn(B,'v',{a:jK(B,a),b:jK(B,b)}),f=why.match(/The full (\d+) V/);clean(why,m);ok(f?Math.abs(v.x-(+f[1]===24?26.5:+f[1]))<=+f[1]*.12:v.x>=5,`${m}: ${v.n} V, the text says ${f?f[1]:'some'}`);
   W.doTo(B,{k:'power',v:false});B.tick(1);const w=mWire(B,a,b);W.doTo(B,{k:'off',w:w.id,e:'a'});B.tick(.2);const o=W.readOn(B,'o',{a:'~'+w.id,b:jK(B,b)});ok(o.x===Infinity||o.x>4e6,`${m}: the wire reads ${o.n} ${o.u}`)})});return n});
 
+/* ---------- boards of your own ---------- */
+/* what the check has to say about a board. Parts "key type {state}", wires "a.T b.T", then the kind and a pattern. warn: and nothing worse, note: whatever else it says */
+const lamp='la lamp {"v":120}',MIST=[
+ ['a switch in the neutral',`pa panel1;sw toggle;${lamp}`,'pa.H la.1;la.2 sw.1;sw.2 pa.N','bad',/switches the neutral/],
+ ['a switch from the leg to N',`pa panel1;sw toggle;${lamp}`,'pa.H sw.1;sw.2 pa.N;sw.2 la.1;la.2 pa.N','bad',/tripped at once/],
+ ['a wire from the leg to N',`pa panel1;${lamp}`,'pa.H pa.N;pa.H la.1;la.2 pa.N','bad',/leg and N are joined by wire alone/],
+ ['L1 to L2','pa panel;st strip','pa.L1 pa.L2;pa.L1 st.1;pa.L2 st.2','bad',/L1 and L2 are joined by wire alone/],
+ ['two lights in series',`pa panel1;${lamp};lb lamp {"v":120}`,'pa.H la.1;la.2 lb.1;lb.2 pa.N','bad',/gets 60 V at most, but it is made for 120 V.*in series/],
+ ['a 24 V light on 120 V','pa panel1;la lamp {"v":24}','pa.H la.1;la.2 pa.N','bad',/light burned out.*24 V/],
+ ['a 120 V pump on 240 V','pa panel;pu pump','pa.L1 pu.1;pa.L2 pu.2','bad',/gets 240 V, but it is made for 120 V/],
+ ['a 240 V heater on one leg','pa panel;bl blower;st strip','pa.L1 st.1;st.2 pa.N;pa.L1 bl.BK;pa.L2 bl.WH','bad',/made for 240 V\. That is one leg to N/],
+ ['a light with one wire',`pa panel1;${lamp}`,'pa.H la.1','bad',/only its 1 has a wire/],
+ ['N on G',`pa panel1;${lamp}`,'pa.H la.1;la.2 pa.N;pa.N pa.G','bad',/only meet in the main panel/],
+ ['R to C','pa panel1;x xfmr1;la lamp {"v":24}','pa.H x.H;pa.N x.N;x.R x.C;x.R la.1;x.C la.2','bad',/R and C are joined by wire alone/],
+ ['C on N','pa panel1;x xfmr1;fu fuse;la lamp {"v":24}','pa.H x.H;pa.N x.N;x.R fu.1;fu.2 la.1;la.2 x.C;x.C pa.N','bad',/24 V side is joined to N/],
+ ['line voltage on R','pa panel1;x xfmr1;fu fuse;la lamp {"v":24}','pa.H x.H;pa.N x.N;x.R fu.1;fu.2 la.1;la.2 x.C;x.R pa.H','bad',/line voltage is joined/],
+ ['a 120 V transformer on 240 V','pa panel;x xfmr1;fu fuse;la lamp {"v":24}','pa.L1 x.H;pa.L2 x.N;x.R fu.1;fu.2 la.1;la.2 x.C','bad',/made for 120 V and got 240 V/],
+ ['no fuse','pa panel1;x xfmr1;la lamp {"v":24}','pa.H x.H;pa.N x.N;x.R la.1;la.2 x.C','warn',/no fuse on its 24 V side/],
+ ['a switch on the C side','pa panel1;x xfmr1;fu fuse;sw toggle;la lamp {"v":24}','pa.H x.H;pa.N x.N;x.R fu.1;fu.2 la.1;la.2 sw.1;sw.2 x.C','warn',/sits on the C side/],
+ ['a wire around a switch',`pa panel1;sw toggle;${lamp}`,'pa.H sw.1;sw.2 la.1;la.2 pa.N;sw.1 sw.2','warn',/a wire goes around it/],
+ ['a thermostat on 120 V',`pa panel1;ts tstat;${lamp}`,'pa.H ts.R;ts.W la.1;la.2 pa.N','bad',/It is made for 24 V/],
+ ['a thermostat without C and batteries','pa panel1;x xfmr1;fu fuse;ts tstat {"batt":false};la lamp {"v":24}','pa.H x.H;pa.N x.N;x.R fu.1;fu.2 ts.R;ts.W la.1;la.2 x.C','note',/display stays blank/],
+ ['a heater without air','pa panel;st strip','pa.L1 st.1;pa.L2 st.2','bad',/heats while no blower/],
+ ['a relay that breaks its own coil','pa panel1;x xfmr1;fu fuse;re relay','pa.H x.H;pa.N x.N;x.R fu.1;fu.2 re.4;re.5 re.A;re.B x.C','bad',/chatters/],
+ ['a compressor through a pressure switch','pa panel;di disc;hp hps;ca cap1;co comp','pa.L1 di.L1;pa.L2 di.L2;di.T1 hp.1;hp.2 co.C;di.T2 co.R;di.T2 ca.1;ca.2 co.S','bad',/go through it. That is too much for its contact/],
+ ['a compressor without its capacitor','pa panel;di disc;hp hps;co comp','pa.L1 di.L1;pa.L2 di.L2;di.T1 co.C;di.T2 co.R','bad',/overload opened.*C needs one leg/],
+ ['nothing to disconnect it','pa panel;ca cap1;co comp','pa.L1 co.C;pa.L2 co.R;pa.L2 ca.1;ca.2 co.S','warn',/no disconnect/],
+ ['a part without a wire',`pa panel1;${lamp};sw toggle`,'pa.H la.1;la.2 pa.N','warn',/no wires yet/]];
+/* the same with a ready system: what to cut, what to join, what to set */
+const MIS2=[['cond','cut ca.HERM co.S;cut cc.T1 co.C;join ca.HERM co.C;join cc.T1 co.S','bad',/between C and R, and it needs 240 V/],['cond','cut ca.HERM co.S;cut ca.C co.R;join ca.HERM co.R;join ca.C co.S','bad',/C needs one leg|between C and R/],['cond','cut hp.1 cc.A1;cut cc.A2 x.C;join cc.A1 cc.L1;join cc.A2 cc.L2','bad',/24 V coil burned out/],['cond','join lp.1 cc.A1','bad',/compressor runs on when it opens/],['cond','cut hp.1 cc.A1;join lp.1 cc.A1','warn',/High pressure switch: only its 2 has a wire/],
+ ['cond','cut fu.2 ts.R','bad',/got no voltage in any test/],['ah','cut pb.2b bl.WH','bad',/heats while no blower/],['cool','set co scroll','bad',/can't start again after a pump-down/],['furn','cut bd.HEAT bl.BU','warn',/high limit opened/],['cond','loose hp.1 cc.A1','note',/hangs loose/],['boil','cut aq.C1 pu.1;join sw.2 pu.1','warn',/runs although nothing calls/]];
+await split('check of your own board','boards',(mine,{MIST,MIS2})=>{const W=__wr;let n=0,x=0;const say=l=>l.map(q=>q[0]+' '+strip(q[1])).join(' | '),re=s=>new RegExp(s,'i'),
+  bads=l=>l.filter(q=>q[0]==='bad'),fine=/no fuse on its|no high pressure switch|There is no disconnect/,
+  /* what is saved and read again is the same board */
+  same=(B,m)=>{const C=W.boardRead(JSON.parse(W.boardSlim(B))),D=W.boardRead(JSON.parse(B.dump()));[C,D].forEach((E,i)=>{ok(E&&E.parts.length===B.parts.length&&E.wires.length===B.wires.length,`${m}: ${i?'a file':'a link'} loses parts or wires`);if(E)ok(say(W.boardCheck(E))===say(W.boardCheck(B)),`${m}: another board after ${i?'a file':'a link'}: ${say(W.boardCheck(E))}`)})};
+ Object.keys(W.SYS).forEach(k=>{if(!mine(x++))return;n++;const B=W.ready(k),l=W.boardCheck(B);l.forEach(q=>{clean(q[1],'check of '+k);ok(q[0]==='ok'||q[0]==='warn'&&fine.test(q[1]),`check of ${k}: ${q[0]} ${strip(q[1])}`)});same(B,k)});
+ W.JOBS.forEach((J,i)=>{if(!mine(x++))return;n++;const B=W.jobLoad(W.mkBoard(),J);W.jobSolve(B,J);const l=W.boardCheck(B);l.forEach(q=>{clean(q[1],'check of job '+(i+1));ok(q[0]==='ok'||q[0]==='warn'&&fine.test(q[1]),`check of job ${i+1}: ${q[0]} ${strip(q[1])}`)});same(B,'job '+(i+1))});
+ MIST.forEach(([m,ps,ws,kind,p])=>{if(!mine(x++))return;n++;const B=W.mkBoard();ps.split(';').forEach((s,i)=>{const q=s.match(/^(\w+) (\w+) ?(.*)$/),a=B.add(q[2],200*(i%6),200*Math.floor(i/6),undefined,q[3]?JSON.parse(q[3]):{});a.k=q[1]});ws.split(';').forEach(s=>W.wLine(B,s));const l=W.boardCheck(B);l.forEach(q=>clean(q[1],m));
+  ok(l.some(q=>q[0]===(kind==='note'?'warn':kind)&&re(p).test(strip(q[1]))),`${m}: no "${p}" in ${say(l)}`);if(kind==='warn')ok(!bads(l).length,`${m}: also ${say(bads(l))}`);l.forEach(q=>ok(!q[2]||B.byId(q[2]),m+': marks a part that is not there'))});
+ MIS2.forEach(([k,st,kind,p])=>{if(!mine(x++))return;n++;const B=W.ready(k),m=`${k}, ${st}`;st.split(';').forEach(s=>{const [op,a,b]=s.trim().split(' ');if(op==='join')W.wLine(B,a+' '+b);else if(op==='set'){B.key(a).st[b]=!B.key(a).st[b];B.changed()}else{const w=W.mWire(B,a,b);ok(w,`${m}: no wire ${a} ${b}`);if(op==='cut')B.cut(w);else{w.off='a';B.changed()}}});const l=W.boardCheck(B);l.forEach(q=>clean(q[1],m));
+  ok(l.some(q=>q[0]===(kind==='note'?'warn':kind)&&re(p).test(strip(q[1]))),`${m}: no "${p}" in ${say(l)}`);if(kind==='warn')ok(!bads(l).length,`${m}: also ${say(bads(l))}`)});
+ ok(W.boardCheck(W.mkBoard())[0][0]==='warn','an empty board');return n},{MIST:MIST.map(q=>[...q.slice(0,4),q[4].source]),MIS2:MIS2.map(q=>[...q.slice(0,3),q[3].source])});
+
+/* wb_old.json: the four ready boards of the page before this one, as that page saved them. And files that hold no board, or a damaged one */
+const OLD=JSON.parse(require('fs').readFileSync(__dirname+'/wb_old.json','utf8'));
+await run('saved boards',OLD=>{const W=__wr;let n=0;const need={cu:['comp','cfan'],furnace:['inducer','blower','gasv'],hp:['comp','cfan','rv','strip','blower'],walkin:['comp','cfan','sol']};
+ Object.keys(OLD).forEach(k=>{n++;const d=OLD[k],B=W.boardRead(d),m='old board '+k;if(!B)return ok(false,m+' is not read');ok(B.old,m+': not seen as old');ok(B.parts.length===d.parts.length&&B.wires.length===d.wires.length,`${m}: ${B.parts.length} of ${d.parts.length} parts, ${B.wires.length} of ${d.wires.length} wires`);
+  const l=W.boardCheck(B),t=l.map(q=>q[0]+' '+strip(q[1])).join(' | ');ok(!l.some(q=>q[0]==='bad'&&!/Heat strip relay.*too much for its contact/.test(strip(q[1]))),`${m}: ${t}`);
+  need[k].forEach(ty=>ok(l.some(q=>q[0]==='ok'&&B.ofType(ty).some(p=>q[1].includes(p.label))),`${m}: ${ty} is not among what works: ${t}`));
+  B.parts.forEach((p,i)=>B.parts.slice(i+1).forEach(q=>{const a=W.T[p.type],b=W.T[q.type];ok(p.x>=q.x+b.w||q.x>=p.x+a.w||p.y>=q.y+b.h||q.y>=p.y+a.h,`${m}: ${p.label} lies on ${q.label}`)}))});
+ [null,5,'x',[],{},{parts:3},{parts:[],wires:3},{v:1}].forEach(d=>ok(W.boardRead(d)===null,'not a board: '+JSON.stringify(d)));
+ const bad=W.boardRead({parts:[{id:'a',type:'panel',x:1e9,y:'q',label:'<img src=x onerror=1>',st:{amps:'<b>',v:7,on:{},zz:1}},{id:'b',type:'nope'},null,7,{id:'c',type:'lamp',x:NaN,st:{v:24.5}}],wires:[{a:{p:'a',t:'L1'},b:{p:'c',t:'1'},c:'"><b>',via:[{x:1,y:NaN},null]},{a:{p:'a',t:'L9'},b:{p:'c',t:'1'}},{a:{p:'a',t:'L1'},b:{p:'a',t:'L1'}},{a:{p:'z',t:'1'},b:{p:'c',t:'1'}},null,3]});
+ ok(bad&&bad.parts.length===2&&bad.wires.length===1,'a damaged board: '+(bad&&bad.dump()));if(bad){const p=bad.parts[0];ok(!/[<>"]/.test(p.label)&&p.st.amps===40&&p.st.v===240&&!('zz'in p.st)&&p.x<=1600&&p.y===0&&bad.parts[1].st.v===24&&bad.wires[0].c==='bk'&&!bad.wires[0].via,'a damaged board is not cleaned: '+bad.dump());W.boardCheck(bad)}
+ return n+' old boards'},OLD);
+
 const F=[...new Set((await Promise.all(PG.map(p=>p.evaluate(()=>window.F)))).flat())];
 await b.close();
 console.log(F.length||errs.length?'\nFAILED\n'+F.slice(0,60).join('\n')+(errs.length?'\nerrors: '+[...new Set(errs)].join(' | '):''):'\nall good');

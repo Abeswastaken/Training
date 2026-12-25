@@ -245,7 +245,7 @@ const anyLive=(B,k)=>{if(B.between(k,null)>8)return true;return B.parts.some(p=>
 
 /* ---------- my board ---------- */
 let saveT=0;const ownSave=()=>{if(S.own.guest)return;clearTimeout(saveT);saveT=setTimeout(()=>keep.set("wb-board",JSON.parse(S.own.B.dump())),400)};
-function ownOpen(){S.own.open=true;const d=keep.get("wb-board",null)||keep.get("wt-board",null),C=d&&boardRead(d);if(C)S.own.B=C;ownWorld(S.own.B)}
+function ownOpen(){S.own.open=true;const d=keep.get("wb-board",null)||keep.get("wt-board",null),C=d&&boardRead(d);if(C)S.own.B=C;ownWorld(S.own.B);if(C&&C.old)setTimeout(()=>say("Your board from the old page is here. "+C.note.join(" "),"ok"),60)}
 /* the machine around a board of your own */
 function ownWorld(B){B.world=machine;const box=B.parts.some(p=>["boxstat","efan","dheat","lpc","clock"].includes(p.type));if(!B.env)B.env=newEnv(box?{kind:"box",Tout:90}:{});else if(box&&!B.env.kind&&!B.ofType("tstat").length)B.env.kind="box";else if(!box)delete B.env.kind;if(!B.ofType("tstat").some(p=>p.st.zone!=null))delete B.env.zones}
 const snap10=v=>Math.round(v/10)*10;

@@ -49,7 +49,7 @@ function mkWView(svg){
  V.sync=all=>{const B=V.B;walls();cls=classes();const L=lines();L.forEach(l=>{const k=lkey(l);if(!all&&keys.get(l.id)===k&&V.res.has(l.id)&&R.free(V.res.get(l.id)))l.pts=V.res.get(l.id);keys.set(l.id,k)});
   V.res=R.route(L,all?3:1);V.L=L;let left=names();
   /* no room for a name: keep some free for it, and lay the wires once more */
-  if(all&&left.length){const r0=V.res,o0=own;own.forEach((l,id)=>R.box(boxOf(B.byId(id),l),15));left.forEach(q=>R.box(boxOf(q[0],q[1]),15));V.res=R.route(L,3);own=new Map([...own,...left.map(q=>[q[0].id,q[1]])]);if(names().length>=left.length){V.res=r0;own=o0}}
+  if(all&&left.length){const r0=V.res,o0=own;own.forEach((l,id)=>R.box(boxOf(B.byId(id),l),15));left.forEach(q=>{const r=boxOf(q[0],q[1]);R.box({x:r.x-5,y:r.y-5,w:r.w+10,h:r.h+10},30)});V.res=R.route(L,3);own=new Map([...own,...left.map(q=>[q[0].id,q[1]])]);if(names().length>=left.length){V.res=r0;own=o0}}
   const J=R.joints(L,V.res);
   const z=(B.zones||[]).map(q=>`<g class="zn ${q.k||""}"><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="10"/><text x="${q.x+11}" y="${q.y+17}">${q.t}</text></g>`).join("");if(LY.zone._s!==z){LY.zone._s=z;LY.zone.innerHTML=z}
   const ids=new Set(B.parts.map(p=>p.id));pe.forEach((o,id)=>{if(!ids.has(id)){o.g.remove();o.n.remove();pe.delete(id)}});
