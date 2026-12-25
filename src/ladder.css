@@ -1,0 +1,56 @@
+/* ============ LADDER BUILDER: what this page has besides board_page.css, wboard.css, lad_board.css and wiring.css ============ */
+.ldw .drawing{overflow:clip}
+.ldw .side>*{flex:none}
+.mtrF{grid-template-columns:repeat(3,1fr)}
+/* under the drawing on a small screen, and over the whole window: the steps, the parts that wait, the meter. They stay at the bottom of the window while the drawing scrolls behind them */
+.dock1{background:var(--paper)}
+.dock1>.mtr{border-radius:0;border-width:1.5px 0;grid-template:"lcd fn" auto "leads leads" auto/minmax(0,1.05fr) minmax(0,1.2fr)}
+.dock1>.mtr .mtrK{display:none}
+.dock1>.mtrS{padding:6px 10px;min-height:calc(2.8em + 13px)}
+@media (min-width:700px){.dock1>.mtr{grid-template:"lcd knob fn leads" auto/240px 60px 230px minmax(0,1fr)}.dock1>.mtr .mtrK{display:block;width:56px;height:56px}}
+@media (max-width:999px){.dock1{position:sticky;bottom:0;z-index:5;box-shadow:0 -4px 10px rgba(0,0,0,.14)}}
+.drawing.big .dock1{position:static;box-shadow:none}
+/* a drawing may be longer than the window: the panel and the line with the readings stay in sight while it scrolls */
+@media (min-width:1000px){
+ .ldw .stage{position:static}
+ .ldw .side{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;align-self:start}
+ .ldw .side>.mtr{top:0;z-index:6}
+ .ldw .strip{position:sticky;bottom:8px;z-index:4;box-shadow:0 -3px 12px rgba(0,0,0,.18)}
+ .ldw .stLine{min-height:1.4em}
+ /* up to four numbers stand beside the sentence, so that the line covers little of the drawing */
+ .ldw .strip:not(:has(.reads>:nth-child(5))){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 22px}
+ .ldw .strip:not(:has(.reads>:nth-child(5))) .reads{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(92px,auto);gap:6px 18px}
+}
+/* ---------- what happens, one line after the other ---------- */
+.sq{list-style:none;counter-reset:q;margin:0;padding:0;display:flex;flex-direction:column}
+.sq li{counter-increment:q;position:relative;padding:6px 8px 7px 40px;min-height:36px;box-sizing:border-box;border-radius:7px;font-size:14.5px;line-height:1.42;color:var(--ink);cursor:pointer}
+.sq li::before{content:counter(q);position:absolute;left:7px;top:5px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:700 13px/1 var(--display);background:var(--paper);color:var(--muted);z-index:1}
+.sq li:not(:last-child)::after{content:"";position:absolute;left:18.5px;top:28px;bottom:-6px;width:1.5px;background:var(--line)}
+.sq li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#fff}.sq li.done:not(:last-child)::after{background:var(--ok)}
+.sq li.next::before{border-color:var(--brass);border-width:2.5px;color:var(--ink)}
+.sq li:hover{background:var(--paper)}.sq li:focus-visible{outline:2.5px solid var(--brass);outline-offset:-2px}
+.sq li.at{background:var(--paper);box-shadow:inset 0 0 0 2px var(--brass)}
+/* the step that has just happened, over the meter on a small screen */
+.stpB{display:flex;align-items:center;gap:10px;padding:8px 10px;border-top:1px solid var(--panel-edge);border-left:5px solid var(--brass);font-size:14.5px;line-height:1.38}
+.stpB[hidden]{display:none}.stpB>span{flex:1;min-width:0}.stpB b{font-weight:600}.stpB .btn{flex:none;padding-inline:13px}
+/* ---------- the thermostat ---------- */
+.thm{display:grid;grid-template-columns:126px minmax(0,1fr);gap:10px 12px;align-items:center}
+.thP{width:100%;height:auto;display:block}
+.thB{display:flex;flex-direction:column;gap:7px;min-width:0}
+.thR{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:4px 7px;font-size:14px}
+.thR .opts{display:flex;flex-wrap:wrap;gap:5px}.thR .btn{text-transform:none;letter-spacing:.01em}
+.thS{display:flex;align-items:center;gap:4px}.thS b{font:500 17px var(--mono);min-width:50px;text-align:center}.thS .btn{min-width:40px}
+/* ---------- the top of a card: the symbol, and beside it the part ---------- */
+.cTop{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px;margin:0 0 9px}
+.cTop figure{margin:0;border:1px solid var(--panel-edge);border-radius:8px;background:var(--paper);padding:6px 6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;min-width:0}
+.cTop svg{width:100%;height:92px;display:block;overflow:visible}.cTop figure:first-child svg{height:78px;margin:auto}
+.cTop figcaption{font-size:12px;color:var(--muted);line-height:1.2;text-align:center}
+@media (max-width:999px){.cTop svg{height:74px}.cTop figure:first-child svg{height:62px}.cTop{grid-template-columns:96px minmax(0,1fr)}}
+/* the way to a load */
+.way{list-style:none;margin:5px 0 0;padding:0;font-size:14px;line-height:1.38}
+.sheet .way{padding:0;font-size:14px}
+.way li{position:relative;padding:4px 0 4px 15px;border-left:3px solid var(--line)}
+.way li.ok{border-left-color:var(--ok)}.way li.no{border-left-color:var(--bad)}
+.way b{font-weight:600}.way span{color:var(--muted)}
+.way .wp{padding:5px 0 5px 10px}.way .wp>span:first-child{font:600 12.5px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--brass)}
+.way .wo{display:block;font:600 12.5px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--brass);padding:3px 0 0 12px}

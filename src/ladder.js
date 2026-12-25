@@ -105,7 +105,7 @@ const sliders=l=>!l||!l.length?"":`<div class="group"><h3>${l.includes("room")||
 let slT=null;/* a slider that nobody touches follows the board */
 const slLive=()=>document.querySelectorAll("#pan [data-sl]").forEach(e=>{if(e===slT)return;const k=e.dataset.sl,v=SL[k][5](BD());if(Math.abs(+e.value-v)>=1){e.value=v;$("so-"+k).textContent=SLV(k,v)}});
 
-/*@MODES@*/
+/*@TABS@*/
 
 /* ---------- the panel on the right ---------- */
 const PAN={run:panRun,read:panRead,build:panBuild,calls:panCalls,own:panOwn},ASK={build:askBuild,read:askRead};

@@ -18,7 +18,7 @@
 .ldv .lt.wn{font-weight:600;font-size:11px;fill:var(--cold-t)}
 .ldv .li:focus{outline:none}.ldv .li:focus-visible>.hit{stroke:var(--brass);stroke-width:2.5}
 .ldv .li.sel>.hit{fill:var(--brass);fill-opacity:.17;stroke:var(--brass);stroke-width:2}
-.ldv .li.mk>.hit{fill:var(--brass);fill-opacity:.22}.ldv .li.mk.bad>.hit{fill:var(--bad)}.ldv .li.mk.ok>.hit{fill:var(--ok)}
+.ldv .li.mk{stroke:none;stroke-dasharray:none;stroke-width:1}.ldv .li.mk>.hit{fill:var(--brass);fill-opacity:.2;stroke:var(--brass);stroke-width:2.2}.ldv .li.mk.bad>.hit{fill:var(--bad);stroke:var(--bad)}.ldv .li.mk.ok>.hit{fill:var(--ok);stroke:var(--ok)}
 .ldv .mkl{stroke-width:11}.ldv .mkr{fill:var(--brass);fill-opacity:.13}
 .ldv .brkx{stroke:var(--bad);stroke-width:2.8;stroke-linecap:round;fill:none}.ldv .brkx.off{stroke:var(--ink)}
 /* what the pencil can do */

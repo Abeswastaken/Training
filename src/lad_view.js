@@ -27,10 +27,10 @@ function mkDView(svg){
  const cols=()=>V.B.doc.cols;
  /* widths: line numbers on the left, on the right the numbers of the lines where a coil's contacts are, and the real parts */
  V.measure=(w,h)=>{const B=V.B,d=B.doc;V.W=w;V.Hi=h;small=w<620;const xr=d?Math.max(0,...B.parts.filter(p=>T[p.type].coil).map(p=>xlist(p).map(q=>q[0]).join(", ").length)):0,pic=V.pics&&w>=720?w>=880?104:92:0,ml=small?30:46,mr=(xr?Math.max(small?26:36,xr*(small?5.6:6.2)+(small?12:20)):small?16:22)+pic,n=d?cols():6,P=clampv((w-ml-mr)/n,small?60:74,pic?122:112),
-  rows=d?dLines(d).n:5,lo=d&&d.rungs.some(g=>g.s==="lo"),head=small?66:74,sep=small?12:18,top=small?7:9,max=small?62:pic?74:68,L=h?clampv((h-top-26-14-(lo?head+sep:0))/(rows+(lo?.36:0)),57,max):max;
+  rows=d?dLines(d).n:5,lo=d&&d.rungs.some(g=>g.s==="lo"),head=small?42:48,sep=small?12:16,top=small?7:9,max=small?62:pic?74:68,L=h?clampv((h-top-26-14-(lo?head+sep:0))/(rows+(lo?.36:0)),57,max):max;
   M={P,L,x0:ml,top,mid:.54,head,sep,e:Math.min(26,P/2-3),mr,pic,gap:0};if(d)V.sync(true)};
  /* ---------- lay it out ---------- */
- V.sync=()=>{const B=V.B;if(!B||!B.doc)return;if(!M.P)return V.measure(V.W,V.Hi);G=docGeo(B,M);ve=B.ver;const d=B.doc,L=G.n;items=[];lines=[];reals=[];paths.clear();gW.textContent=gI.textContent=gT.textContent="";[gB,gS,gG,gE,gC,gP,gR].forEach(g=>{g._s=null;g.innerHTML=""});
+ V.sync=()=>{const B=V.B;if(!B||!B.doc)return;if(!M.P)return V.measure(V.W,V.Hi);G=docGeo(B,M);ve=B.ver;const d=B.doc,L=G.n;items=[];lines=[];reals=[];paths.clear();gW.textContent=gI.textContent="";gT._x=null;[gB,gS,gG,gT,gE,gC,gP,gR].forEach(g=>{g._s=null;g.innerHTML=""});
   B.parts.forEach(p=>{const c=G.cell.get(p.id);p._lo=!!c&&d.rungs[c.r].s==="lo"});
   B.wires.forEach(w=>{const q=G.path(w);if(!q||q.length<2)return;paths.set(w.id,q);const e=el("path","lb"+(w.rail?" rail":""),gW);e.setAttribute("d","M"+q.map(a=>`${f2(a.x)} ${f2(a.y)}`).join("L"));lines.push({w,e})});
   /* a rail that no line hangs on yet, and rows that have nothing on them */

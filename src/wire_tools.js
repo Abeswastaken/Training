@@ -5,7 +5,7 @@
  callBoard callMend twinTest callJudge   a service call. An answer counts when the learner's own readings and what could be seen leave no other cause.
    twinTest() finds that out: it takes a board with another cause, does the same things to it at the same times, and compares every reading */
 /* ---------- numbers with their units ---------- */
-const amp=x=>(x<.05?"0":x<10?x.toFixed(1):Math.round(x*10)/10)+" A",vlt=x=>(x<.5?"0":x<30?x.toFixed(1):Math.round(x))+" V",psg=x=>Math.round(x)+" psig",fdeg=x=>(Math.round(x)<0?"−":"")+Math.abs(Math.round(x))+"°F";
+const amp=x=>(x<.05?"0":x<10?x.toFixed(1):Math.round(x*10)/10)+" A",vlt=x=>(x<.5?"0":x<30?x.toFixed(1):Math.round(x))+" V",/* below 0 psig a gauge shows inches of mercury */psg=x=>x<-.5?Math.round(-x*2.036)+" inHg vac":Math.round(Math.max(0,x))+" psig",fdeg=x=>(Math.round(x)<0?"−":"")+Math.abs(Math.round(x))+"°F";
 const vN=x=>x.toFixed(1)+" V",oN=x=>x===Infinity?"OL":x.toFixed(1)+" Ω";
 
 /* ---------- what can be done to a board, and what a meter reads on it ---------- */

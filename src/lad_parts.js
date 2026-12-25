@@ -200,7 +200,7 @@ function ladWorld(B,dt){const e=B.env;if(!e)return;const L=LC(B),has=t=>L.by.has
  const run=turns(B,"comp"),cf=turns(B,"cfan"),bl=turns(B,"blower"),ef=turns(B,"efan"),lls=l("lls")[0],flow=!lls||lls.st.on||lls.st.leak,rv=l("rvv")[0],heatMode=!!rv&&!rv.st.on,air=has("efan")?ef:has("blower")?bl:true;
  if(has("comp")){const out=has("cfan")?cf:true;
   if(e.lost){go("ps",run?4:12,20);go("pd",run?40:12,20)}
-  else if(e.kind==="box"){go("ps",flow?psat(PT404,run?e.box-(air?12:40):e.box):run?-3:Math.min(e.ps+.4,8),flow?run?18:25:run?9:400);go("pd",psat(PT404,run?e.Tout+(out?25:75):e.Tout),run?25:90)}
+  else if(e.kind==="box"){go("ps",flow?psat(PT404,run?e.box-(air?12:40):e.box):run?-3:Math.min(e.ps+.4,8),flow?run?18:25:run?9:400);/* one step of time never runs past the pressure at which the switch opens */const q=l("lpc")[0];if(run&&!flow&&q&&!q.st.stuck&&isShut(q,B))e.ps=Math.max(e.ps,q.st.lo-.3);go("pd",psat(PT404,run?e.Tout+(out?25:75):e.Tout),run?25:90)}
   else{const Tc=heatMode?e.room+(air?28:75):e.Tout+(out?18:62),Te=heatMode?e.Tout-(cf?12:40):e.room-(air?36:78),rest=psat(PT410,(e.Tout+e.room)/2);go("pd",run?psat(PT410,Tc):rest,run?(out||heatMode&&air?14:60):32);go("ps",run?psat(PT410,Te):rest,run?(air?12:75):30)}}
  /* burners: they light when the gas valve opens and there is a pilot. An ignition control makes its own */
  const gv=l("gv")[0],ig=l("ign")[0],lit=!!gv&&gv.st.on&&e.gas&&(ig?ig.st.prov:e.pilot!==false);if(gv){if(lit!==!!e.flame){e.flame=lit;B.moved=true}gv.st.lit=lit}

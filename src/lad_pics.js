@@ -1,4 +1,4 @@
-return {T,WA,WROT,LA,LAS}})();
+return {T,WA,WROT,LA,LAS,WCOL}})(),{WCOL}=WP;
 /* ============ LADDER: the real part behind a symbol ============
  ladArt(p,B,quiet)     its picture {w,h,s}. A contact shows the part it sits in. quiet: only what you can see without a meter
  ladPic(p,B,w,h)       the same, made to fit into a box, for the column beside the drawing (lad_view.js)
