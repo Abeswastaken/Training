@@ -16,6 +16,7 @@
   mkView      another picture in place of the two: a drawing that lays itself out for the width there is (lad_view.js). With it come
     knob(p,u,V) is there something to switch or to push at this spot: the number of the way to flip it, or -1       grab(h,u,V) something that can be dragged from here: null, or {start() move(u) drop(u) cancel()}
     ptName(key) wName(w) wTitle(w)  what a point and a piece of line are called       mean(r,fn) what a reading says       look(p) what one sees of a part now       hint(two) the line under the meter
+    seeCard(el)  brings an open card into sight on a wide screen, when the page has a way of its own to do that
     cardTop(p) cardTab(p) cardOwn(p)  a picture over the text of a card, [key,name,html] in place of the list of its wires, what one may do to a part of one's own       tool(k) the tool has changed
   ref()       another board for the two diagrams: the way it should be wired, like the sheet on the door of a unit that somebody has mixed up. It has the same parts, and a press on a part or a terminal means that of the machine
   id stack    letters before the ids of a bench when a page has several; both pictures stand one under the other
@@ -209,7 +210,7 @@ function live(){news();strip();if(!$("mtr").hidden){lcd();jot(true)}cardLive();p
 
 /* ---------- cards ---------- */
 /* t: {p a part} | {w a wire} | {t title, html() a card of the page's own} */
-function openCard(t){U.from=U.ghost=null;S.card=t;U.sel=t.html?null:(t.p||t.w).id;paint();const el=$("sheet");el.hidden=false;card();if(wide()){const r=el.getBoundingClientRect();if(!isBig()&&(r.top<0||r.top>innerHeight-220))scrollBy({top:r.top-10,behavior:"smooth"})}else{el.scrollTop=0;document.body.style.setProperty("--sh",el.offsetHeight+"px");const b=t.p?VB.boxOf?VB.boxOf(t.p):{x:t.p.x,y:t.p.y,w:T[t.p.type].w,h:T[t.p.type].h}:null;if(b&&S.view!=="ladder")peek(b)}}
+function openCard(t){U.from=U.ghost=null;S.card=t;U.sel=t.html?null:(t.p||t.w).id;paint();const el=$("sheet");el.hidden=false;card();if(wide()){const r=el.getBoundingClientRect();if(H.seeCard)H.seeCard(el);else if(!isBig()&&(r.top<0||r.top>innerHeight-220))scrollBy({top:r.top-10,behavior:"smooth"})}else{el.scrollTop=0;document.body.style.setProperty("--sh",el.offsetHeight+"px");const b=t.p?VB.boxOf?VB.boxOf(t.p):{x:t.p.x,y:t.p.y,w:T[t.p.type].w,h:T[t.p.type].h}:null;if(b&&S.view!=="ladder")peek(b)}}
 /* on a phone the card covers the lower half: the board moves so that the part stays in sight */
 function peek(b){const W=VB.wrap,Z=ZB,r=$("board").getBoundingClientRect(),y=r.top+(b.y+b.h/2-Z.box.y)*Z.s,x=r.left+(b.x+b.w/2-Z.box.x)*Z.s,w=W.getBoundingClientRect();if(x<w.left+20||x>w.right-20)W.scrollLeft+=x-(w.left+w.right)/2;if(isBig()){if(y<w.top+40||y>w.bottom-40)W.scrollTop+=y-(w.top+w.bottom)/2;return}const top=innerHeight-$("sheet").offsetHeight;if(y+b.h/2*Z.s>top-10||y<40)window.scrollBy({top:y-Math.max(90,top*.45),behavior:"smooth"})}
 function closeCard(){if(S.card){S.card=null;U.sel=null;paint()}$("sheet").hidden=true;$("sheetB").innerHTML=""}
@@ -281,7 +282,7 @@ function clearDrag(){if(!dn)return;if(dn.drag==="grab"){const g=dn.gr;dn.gr=null
 VS.forEach(V=>{const svg=V===VB?$("board"):$("ladder"),wrap=V.wrap,Z=V.Z;
 svg.addEventListener("pointerdown",e=>{if(e.button||dn||H.busy())return;const u=Z.at(e.clientX,e.clientY),h=V.hit(u.x,u.y,tol(e,Z),hitOpt()),t=e.pointerType==="touch";
  if(V===VB&&h&&h.k==="part"&&T[h.p.type].hold&&!(H.knob&&tooled())&&knobOf(h.p,u,V)>=0){e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(_){}dn={id:e.pointerId,hold:true,V};holdOn(h.p);return}
- const ld=leadOn(V,u,tol(e,Z)*.8),gr=!ld&&H.grab?H.grab(h,u,V,t):null;dn={id:e.pointerId,x:e.clientX,y:e.clientY,u,h,V,ld,gr,t:e.pointerType,was:!!U.from,can:ld?"lead":gr?"grab":V===VL?t?null:"pan":wiring()&&h&&h.k==="term"?"line":h&&h.k==="part"&&H.own()?"part":wiring()&&h&&h.k==="wire"&&!h.w.lock?"bend":t?null:"pan"}});
+ const ld=leadOn(V,u,tol(e,Z)*.8),gr=!ld&&H.grab?H.grab(h,u,V,t):null;dn={id:e.pointerId,x:e.clientX,y:e.clientY,u,h,V,ld,gr,t:e.pointerType,was:!!U.from,can:ld?"lead":gr?"grab":V===VL||H.mkView?t?null:"pan":wiring()&&h&&h.k==="term"?"line":h&&h.k==="part"&&H.own()?"part":wiring()&&h&&h.k==="wire"&&!h.w.lock?"bend":t?null:"pan"}});
 svg.addEventListener("pointermove",e=>{if(!dn||e.pointerId!==dn.id){if(!dn&&U.from&&V===VB&&e.pointerType!=="touch"){U.ghost=Z.at(e.clientX,e.clientY);paint()}return}if(dn.hold)return;
  const u=Z.at(e.clientX,e.clientY);if(!dn.drag){if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)<6||!dn.can)return;dn.drag=dn.can;try{svg.setPointerCapture(e.pointerId)}catch(_){}
   if(dn.drag==="line"){setFrom(dn.h.p,dn.h.t,true);hush()}

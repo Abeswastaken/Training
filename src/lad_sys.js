@@ -1,6 +1,7 @@
 /* ============ LADDER BUILDER: ten ladders that run ============
  SYS[k]: n short name, h title, one what it is, v cols parts rungs st as ladMk (lad_doc.js) reads them, env the machine around it (ladWorld), pre seconds it has been running when you get there, sp how fast time runs
   seq   what happens, in order: [text, (B,e) => it has happened, keys of the parts it is about]. A line is ticked when it happens and the ones before it are
+  go    makes all of it happen, one after the other    re the line a new round begins with (0 when there is none), -1: only when the last round is over
   tries [button, what to watch, what it does to B, how fast time runs]
   tell  the sentence under the drawing, reads up to six numbers      sl sliders (SL), th there is a thermostat to work      pr the two points the meter is on at the start */
 const sK=(B,k)=>B.key(k).st,sIn=(B,k)=>{const p=B.key(k);return !!T[p.type].pulled(p.st)},sRun=(B,k)=>(sK(B,k).w||0)>.45,sV=(B,k)=>{const p=B.key(k);return p?B.v(p,"1","2"):0},sLit=(B,k)=>(sK(B,k).l||0)>.5,sShut=(B,k)=>isShut(B.key(k),B);
@@ -8,8 +9,6 @@ const sAmp=(B,k,e="m")=>{const p=B.key(k);return amp(B.iOf(p,e))},sPow=B=>isOn(B
 const ladFix=(B,k,o)=>{Object.assign(sK(B,k),o);B.changed()};
 /* somebody pushes a button for half a second */
 const ladTap=(B,k,t=.5)=>{sK(B,k).in=true;B.changed();B.after(t,()=>{sK(B,k).in=false;B.changed()})};
-/* a load is made well again */
-const seqOff=B=>!isOn(B);
 
 const SYS={
 ss:{n:"Stop and start",h:"A pump with STOP and START",v:120,cols:6,
@@ -29,7 +28,7 @@ l2 lamp STOPPED`,
  rungs:`sp st|ma mc oc
 m1 oh pu
 m2 l1
-m3 l2`,st:{l2:{c:"white"}},env:{kind:"flow"},pre:1,pr:["mc.1","mc.2"],
+m3 l2`,st:{l2:{c:"white"}},env:{kind:"flow"},pre:1,pr:["mc.1","mc.2"],re:1,go:B=>{B.after(1,()=>ladTap(B,"st",1.5));B.after(7,()=>ladTap(B,"sp",1.5))},
  seq:[["The power is on, nothing runs yet. STOPPED is lit through the <b>normally closed</b> contact of M.",B=>sLit(B,"l2"),"m3 l2"],
   ["You push START. Now there is a way from L1 to the coil of M.",B=>sK(B,"st").in||sIn(B,"mc"),"sp st mc oc"],
   ["M pulls in. Its contact beside START closes and holds the coil.",B=>sIn(B,"mc"),"ma mc"],
@@ -67,7 +66,7 @@ fr bl
 xf
 24:
 ty hp lp cc
-tg ir`,st:{ln:{amps:30}},env:{Tout:95,room:71},pre:60,sl:["room","out"],pr:["cc.1","cc.2"],
+tg ir`,st:{ln:{amps:30}},env:{Tout:95,room:71},pre:60,sl:["room","out"],pr:["cc.1","cc.2"],go:B=>{B.after(1,()=>{B.env.room=78;B.changed()});B.after(30,()=>{B.env.room=70;B.changed()})},
  seq:[["The room is warmer than the set point. The thermostat joins R to Y and R to G.",B=>sK(B,"th").y&&sK(B,"th").g,"ty tg"],
   ["24 V get through both pressure switches to the coil of CC.",B=>sV(B,"cc")>19,"ty hp lp cc"],
   ["CC pulls in and closes both its contacts in line 1. Compressor and outdoor fan start.",B=>sIn(B,"cc")&&sRun(B,"co")&&sRun(B,"cf"),"c1 co cf c2"],
@@ -101,7 +100,7 @@ ll lamp LOCKOUT`,
 xf
 24:
 ty (lx hp lp)|lr cc
-l1 ll`,st:{ll:{c:"amber"},th:{sp:68},ln:{amps:30}},env:{Tout:95,room:76},pre:45,sl:["out"],pr:["lr.1","lr.2"],
+l1 ll`,st:{ll:{c:"amber"},th:{sp:68},ln:{amps:30}},env:{Tout:95,room:76},pre:45,sl:["out"],pr:["lr.1","lr.2"],re:-1,go:B=>{B.after(3,()=>ladFix(B,"cf",{open:true}));B.after(200,()=>ladFix(B,"cf",{open:false}));B.after(230,()=>ladFix(B,"th",{mode:"off"}));B.after(233,()=>ladFix(B,"th",{mode:"cool"}))},
  seq:[["The thermostat calls. The 24 V take the easy way through LR's closed contact, HPS and LPS to the coil of CC.",B=>sK(B,"th").y&&sV(B,"cc")>19,"ty lx hp lp cc"],
   ["CC pulls in, the compressor runs. Both ends of the coil LR are at the same voltage, so LR gets nothing.",B=>sIn(B,"cc")&&sRun(B,"co")&&sV(B,"lr")<2,"cc c1 co c2 lr"],
   ["Now make the outdoor fan fail, with the button below. The pressure climbs until HPS opens.",B=>!sShut(B,"hp"),"cf hp"],
@@ -128,7 +127,7 @@ gv gv GAS VALVE`,
  rungs:`fs|fm bl
 li xf
 24:
-tw ro gv`,st:{th:{mode:"heat",sp:70}},env:{Tout:25,room:73,duct:73},pre:5,sp:10,sl:["room","out"],pr:["gv.1","gv.2"],
+tw ro gv`,st:{th:{mode:"heat",sp:70}},env:{Tout:25,room:73,duct:73},pre:5,sp:10,sl:["room","out"],pr:["gv.1","gv.2"],go:B=>{B.after(1,()=>{B.env.room=66;B.changed()});B.after(160,()=>{B.env.room=74;B.changed()})},
  seq:[["The room is cooler than the set point. The thermostat joins R to W.",B=>sK(B,"th").wh,"tw"],
   ["The gas valve gets its 24 V and opens. The burners light from the pilot.",B=>B.env.flame,"tw ro gv"],
   ["The blower waits. The furnace is still cold, and cold air would blow into the rooms.",B=>B.env.flame&&!sRun(B,"bl")&&B.env.duct>85,"fs bl"],
@@ -164,7 +163,7 @@ fs bl
 xf
 24:
 tw li ro ir
-i2 ps ig|(mv gv)`,st:{th:{mode:"heat",sp:70}},env:{Tout:20,room:73,duct:73},pre:5,sp:1,sl:["room","out"],pr:["ig.1","ig.2"],
+i2 ps ig|(mv gv)`,st:{th:{mode:"heat",sp:70}},env:{Tout:20,room:73,duct:73},pre:5,sp:1,sl:["room","out"],pr:["ig.1","ig.2"],go:B=>{B.after(1,()=>{B.env.room=66;B.changed()});B.after(160,()=>{B.env.room=74;B.changed()})},
  seq:[["The room is cooler than the set point: the thermostat joins R to W.",B=>sK(B,"th").wh,"tw"],
   ["LIMIT and ROLLOUT are closed, so the inducer relay IDR pulls in.",B=>sIn(B,"ir"),"tw li ro ir"],
   ["IDR's contact in line 1 starts the inducer. It clears old gas out of the furnace.",B=>sRun(B,"in"),"i1 in"],
@@ -202,7 +201,7 @@ c1 pu
 24:
 tt cr
 c2 lw hl ro op gv
-la ll`,st:{es:{in:true},ll:{c:"red"},th:{mode:"heat",sp:70}},env:{kind:"boil",Tout:20,room:73,water:158},pre:5,sp:10,sl:["room"],pr:["op.1","op.2"],
+la ll`,st:{es:{in:true},ll:{c:"red"},th:{mode:"heat",sp:70}},env:{kind:"boil",Tout:20,room:73,water:158},pre:5,sp:10,sl:["room"],pr:["op.1","op.2"],go:B=>{B.after(1,()=>{B.env.hold=66;B.changed()});B.after(1200,()=>{B.env.hold=75;B.changed()})},
  seq:[["A room gets cool. The thermostat closes, and the relay CR pulls in.",B=>sIn(B,"cr"),"tt cr"],
   ["CR's contact in line 2 starts the circulator.",B=>sRun(B,"pu"),"c1 pu"],
   ["Its other contact feeds the limits. All of them are closed, so the gas valve opens and the burner lights.",B=>B.env.flame,"c2 lw hl ro op gv"],
@@ -238,7 +237,7 @@ c2 no CC`,
 dn (bt so)|(fd ef)
 dd dh|(tt rs)
 lc hp cc
-c1 co|cf c2`,st:{hp:{hi:400,lo:300},lc:{hi:15,lo:2},ln:{amps:30}},env:{kind:"box",Tout:85,box:-7,coil:-15,ps:15,pd:220,frost:.35,min:60},pre:200,sp:60,sl:["box","out"],pr:["so.1","so.2"],
+c1 co|cf c2`,st:{hp:{hi:400,lo:300},lc:{hi:15,lo:2},ln:{amps:30}},env:{kind:"box",Tout:85,box:-7,coil:-15,ps:15,pd:220,frost:.35,min:60},pre:200,sp:60,sl:["box","out"],pr:["so.1","so.2"],re:-1,go:B=>{B.after(2,()=>{B.env.box=-4;B.changed()});B.after(400,()=>T.ck.go(B.key("ck"),null,B))},
  seq:[["The box is warmer than the set point. T'STAT closes, and the liquid line solenoid LLS opens.",B=>sK(B,"so").on,"dn bt so"],
   ["Refrigerant gets to the coil and the suction pressure rises. LPC closes, CC pulls in, the compressor runs.",B=>sRun(B,"co"),"lc hp cc c1 co c2"],
   ["Turn the clock to a defrost, or wait for it. Its closed contact opens: LLS shuts and the fan stops.",B=>sIn(B,"ck")&&!sK(B,"so").on&&!sRun(B,"ef"),"dn so ef"],
@@ -292,7 +291,7 @@ ty hp cc
 tg fr
 to|d1 rv
 tw|d3 hr
-c3 df td|(t1|d2 dr)`,st:{td:{s:3600},th:{mode:"heat",sp:70},ln:{amps:60}},env:{Tout:30,room:68,coil:24,frost:.5},pre:120,sp:300,sl:["room","out"],pr:["dr.1","dr.2"],
+c3 df td|(t1|d2 dr)`,st:{td:{s:3600},th:{mode:"heat",sp:70},ln:{amps:60}},env:{Tout:30,room:68,coil:24,frost:.5},pre:120,sp:300,sl:["room","out"],pr:["dr.1","dr.2"],re:-1,go:B=>{B.env.hold=68},
  seq:[["The room calls for heat: Y and G close. O stays open, so the reversing valve RV gets no voltage and stands in heating.",B=>sK(B,"th").y&&!sK(B,"rv").on,"ty tg to rv"],
   ["CC pulls in. Compressor and outdoor fan run, and so does the blower.",B=>sIn(B,"cc")&&sRun(B,"co")&&sRun(B,"of")&&sRun(B,"bl"),"cc c1 co of c2 fr bl"],
   ["The outdoor coil gets colder than 31°F. DFT closes, and the timer TD begins to count.",B=>sShut(B,"df")&&sIn(B,"td"),"c3 df td"],
@@ -300,7 +299,7 @@ c3 df td|(t1|d2 dr)`,st:{td:{s:3600},th:{mode:"heat",sp:70},ln:{amps:60}},env:{T
   ["DR gives voltage to RV: the hot gas goes to the outdoor coil. It also stops the outdoor fan and switches the electric heat on.",B=>sK(B,"rv").on&&!sRun(B,"of")&&sK(B,"st").on,"d1 rv dk of d3 hr h1 st"],
   ["The ice melts. When the coil has reached 55°F, DFT opens. DR and TD lose their voltage.",B=>!sShut(B,"df")&&!sIn(B,"dr"),"df dr td"],
   ["RV goes back, the outdoor fan starts, and the system heats again.",B=>!sK(B,"rv").on&&sRun(B,"of"),"rv of"]],
- tries:[["Go to the start of a defrost","TD has only seconds left. Watch lines 10 to 12, then see what DR's five contacts do.",B=>{sK(B,"td").t=3592;B.changed()},1],
+ tries:[["Go to the start of a defrost","TD has only seconds left. Watch lines 12 to 14, then see what DR's four contacts do.",B=>{sK(B,"td").t=3592;B.changed()},1],
   ["DFT stays closed","The coil is clear and warm, but nothing ends the defrost: the house is cooled in winter, with the electric heat working against it. A real board stops this after about 10 min.",B=>{ladFix(B,"df",{stuck:true});sK(B,"td").t=3590;B.changed()},10],
   ["DFT never closes","TD never counts, so there is no defrost. The coil turns into a block of ice.",B=>{ladFix(B,"df",{fail:true});B.env.frost=.9},300],
   ["Thermostat to COOL","O closes. RV gets its voltage from the thermostat instead of from DR.",B=>{B.env.Tout=90;B.env.room=78;ladFix(B,"th",{mode:"cool",sp:72})},10]],
@@ -335,7 +334,7 @@ u2 pump PUMP 2`,
 t1|f3 rs fr
 f4 al|(kc hn)|(sb|ka ak)
 m1 u1
-m2 u2`,st:{td:{s:15},al:{c:"red"}},env:{kind:"flow"},pre:1,pr:["fr.1","fr.2"],
+m2 u2`,st:{td:{s:15},al:{c:"red"}},env:{kind:"flow"},pre:1,pr:["fr.1","fr.2"],re:-1,go:B=>{B.after(1,()=>ladFix(B,"en",{in:true}));B.after(12,()=>ladFix(B,"u1",{slip:true}));B.after(40,()=>ladTap(B,"sb",.5));B.after(50,()=>ladFix(B,"u1",{slip:false}));B.after(52,()=>ladTap(B,"rs",.5))},
  seq:[["Switch ENABLE on. P1 pulls in through the closed contact of FR, and pump 1 starts.",B=>sK(B,"en").in&&sRun(B,"u1"),"en f1 p1 m1 u1"],
   ["At first no water moves, so TD counts. Then FLOW opens and TD goes back to zero.",B=>B.env.flow&&!sIn(B,"td"),"fn td"],
   ["Now break the coupling of pump 1, with the button below. Its motor still runs, but no water moves. FLOW closes and TD counts.",B=>sK(B,"u1").slip&&sIn(B,"td"),"u1 fn td"],
@@ -371,7 +370,7 @@ l2 lamp OFF`,
 de mc oc
 m1 fa
 m2 l1
-m3 l2`,st:{tc:{in:false},l2:{c:"white"},ho:{pos:"AUTO"},au:{pos:"AUTO"}},env:{kind:"vent",Tout:15,duct:70,lift:50},pre:2,sl:["out"],pr:["mc.1","mc.2"],
+m3 l2`,st:{tc:{in:false},l2:{c:"white"},ho:{pos:"AUTO"},au:{pos:"AUTO"}},env:{kind:"vent",Tout:15,duct:70,lift:50},pre:2,sl:["out"],pr:["mc.1","mc.2"],go:B=>{B.after(1,()=>ladFix(B,"tc",{in:true}));B.after(40,()=>ladFix(B,"tc",{in:false}))},
  seq:[["The selector stands on AUTO. Press CLOCK: the time clock closes.",B=>sShut(B,"au")&&sShut(B,"tc"),"au tc"],
   ["SMOKE and FREEZE are closed. The damper motor DM gets its voltage and opens the damper. That takes 15 s.",B=>sV(B,"dm")>90,"sd fz dm"],
   ["Only when the damper is all the way open does its end switch close. M pulls in.",B=>sIn(B,"dm")&&sIn(B,"mc"),"dm de mc"],

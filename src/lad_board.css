@@ -10,7 +10,7 @@
 /* marks that run along a line with current */
 .ldv .fl{fill:none;stroke:#fff6df;stroke-width:1.5;stroke-linecap:round;stroke-dasharray:3 13}
 .ldv .fl+.fl{stroke-width:2.2;stroke-dasharray:7 13}
-.ldv .lt{pointer-events:none}
+.ldv .lt{pointer-events:none}.ldv .hal{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
 .ldv .lt.rl{text-anchor:middle;font-size:15px}
 .ldv .lt.ln{text-anchor:end;font-weight:600;fill:var(--muted)}
 .ldv .lt.xr{font-weight:600;font-size:13px;fill:var(--muted)}

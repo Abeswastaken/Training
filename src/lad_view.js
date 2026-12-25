@@ -1,9 +1,9 @@
 /* ============ LADDER: the picture of a drawing ============
  V=mkDView(svg)    the same calls as the picture of a wiring board has (wire_draw.js), so the bench (wire_bench.js) can work with it
  V.use(B) V.sync() V.paint() V.spin(dt) V.hit(x,y,tol,o) V.at(point) V.box() V.setView(box)
- V.measure(w)      lays the drawing out for w pixels of width: the slots get as wide as there is room, small pictures of the real parts stand beside the lines when it is wide enough
+ V.measure(w,h)    lays the drawing out for w pixels of width: the slots get as wide as there is room, small pictures of the real parts stand beside the lines when it is wide enough. The lines move closer together when that makes them all fit into h
  V.hid             a paper drawing: black lines, every contact the way it is without power
- V.edit            slots can be filled. V.arm: something is in the hand, so every slot that can take it shows. V.hand {x,y}: where it hangs. V.over: the slot under it
+ V.edit            slots can be filled. V.arm: something is in the hand, so every slot that can take it shows. V.hand {x,y}: where it hangs. V.over: the slot under it. V.want: a slot that was chosen first
  V.marks [{p,c}|{w,c}|{r,k,c}]   things to point at: a part, a wire, a row
  Slots are {r,k,x}: rung, row (-1 or the number of a branch), slot. {r,k,x,par:1}: beside the part in that slot, in a new branch
  Lines are colored by the rail they are joined to through closed contacts, and marks move along lines that carry current */
@@ -12,21 +12,25 @@ const LOADS={coil:1,mot1:1,tm:1,lamp:1,sol:1,heat:1,xf:1,box:1};
 const voltOf=(p,t)=>p.type==="fu"||p.type==="xfmr"&&(t==="S1"||t==="C")?"l":p._lo?"l":"h";
 /* is a load doing what it is there for */
 const works=(p,B)=>{const s=p.st,t=T[p.type];if(t.mot)return s.w>.45;if(p.type==="lamp")return s.l>.5;if(t.pulled&&p.type!=="dmp"&&p.type!=="ign"&&p.type!=="ck")return p.type==="td"||p.type==="tdo"?!!s.in:t.pulled(s);if(s.on!==undefined)return !!s.on;const v=B.v(p,"1","2");return v>(s.v||24)*.6};
+/* something that turns, at an angle of a degrees: seen from the front it turns, a mark on a shaft seen from the side goes up and down and is hidden behind it half of the time */
+const ladTurn=(e,a)=>{const r=e.dataset.roll;if(!r)return e.setAttribute("transform",`rotate(${a.toFixed(1)})`);const b=(a+ +e.dataset.ph)*Math.PI/180;e.setAttribute("transform",`translate(0 ${(r*Math.sin(b)).toFixed(1)})`);e.setAttribute("opacity",Math.cos(b)>0?1:0)};
 /* text inside the circle of a coil: its name when it is short enough */
 const inCirc=p=>p.label.length<=4?p.label:({mcoil:"M",td:"TD",tdo:"TD",lock:"LR"})[p.type]||"CR";
 
 function mkDView(svg){
  const NS="http://www.w3.org/2000/svg",el=(n,c,par)=>{const e=document.createElementNS(NS,n);if(c)e.setAttribute("class",c);if(par)par.appendChild(e);return e},set=(e,a,v)=>{v=""+v;if(e["_"+a]!==v){e["_"+a]=v;e.setAttribute(a,v)}},html=(g,s)=>{if(g._s!==s){g._s=s;g.innerHTML=s}};
- const V={B:null,hid:false,live:true,sel:null,marks:[],probes:{},lift:null,clamp:null,lit:null,edit:false,arm:null,hand:null,over:null,nums:false,pics:true,calm:true,W:700};svg.innerHTML="";
+ const V={B:null,hid:false,live:true,sel:null,marks:[],probes:{},lift:null,clamp:null,lit:null,edit:false,arm:null,hand:null,over:null,want:null,nums:false,pics:true,calm:true,W:700};svg.innerHTML="";
  const bg=el("rect","bg",svg),gB=el("g","ly-band",svg),gS=el("g","ly-slot",svg),gG=el("g","ly-lit",svg),gW=el("g","ly-line",svg),gF=el("g","ly-flow",svg),gT=el("g","ly-text",svg),gI=el("g","ly-item",svg),gR=el("g","ly-real",svg),gE=el("g","ly-edit",svg),gC=el("g","ly-clamp",svg),gP=el("g","ly-probe",svg);
  const fa=el("path","fl",gF),fb=el("path","fl",gF);
  let G=null,ve=-1,items=[],lines=[],reals=[],color=new Map(),off=0,small=false,M={},turn=[];const paths=new Map(),stick={};V.res=paths;
- V.use=B=>{V.B=B;V.sel=V.lit=null;V.marks=[];V.probes={};V.lift=V.clamp=V.arm=V.hand=V.over=null;ve=-1;V.sync(true)};
+ V.use=B=>{V.B=B;V.sel=V.lit=null;V.marks=[];V.probes={};V.lift=V.clamp=V.arm=V.hand=V.over=V.want=null;ve=-1;V.sync(true)};
  const cols=()=>V.B.doc.cols;
  /* widths: line numbers on the left, on the right the numbers of the lines where a coil's contacts are, and the real parts */
- V.measure=w=>{const B=V.B;V.W=w;small=w<620;const coils=B.doc&&B.parts.some(p=>T[p.type].coil),pic=V.pics&&w>=720?92:0,ml=small?30:46,mr=(coils?small?40:58:small?16:22)+pic,n=B.doc?cols():6,P=clampv((w-ml-mr)/n,small?60:74,pic?122:112);M={P,L:small?62:pic?70:66,x0:ml,top:0,mid:small?.55:.54,head:small?66:74,sep:small?12:18,e:Math.min(26,P/2-3),mr,pic,gap:0};if(B.doc&&B===V.B)V.sync(true)};
+ V.measure=(w,h)=>{const B=V.B,d=B.doc;V.W=w;V.Hi=h;small=w<620;const xr=d?Math.max(0,...B.parts.filter(p=>T[p.type].coil).map(p=>xlist(p).map(q=>q[0]).join(", ").length)):0,pic=V.pics&&w>=720?w>=880?104:92:0,ml=small?30:46,mr=(xr?Math.max(small?26:36,xr*(small?5.6:6.2)+(small?12:20)):small?16:22)+pic,n=d?cols():6,P=clampv((w-ml-mr)/n,small?60:74,pic?122:112),
+  rows=d?dLines(d).n:5,lo=d&&d.rungs.some(g=>g.s==="lo"),head=small?66:74,sep=small?12:18,top=small?7:9,max=small?62:pic?74:68,L=h?clampv((h-top-26-14-(lo?head+sep:0))/(rows+(lo?.36:0)),57,max):max;
+  M={P,L,x0:ml,top,mid:.54,head,sep,e:Math.min(26,P/2-3),mr,pic,gap:0};if(d)V.sync(true)};
  /* ---------- lay it out ---------- */
- V.sync=()=>{const B=V.B;if(!B||!B.doc)return;if(!M.P)return V.measure(V.W);G=docGeo(B,M);ve=B.ver;const d=B.doc,L=G.n;items=[];lines=[];reals=[];paths.clear();gW.textContent=gI.textContent=gT.textContent="";[gB,gS,gG,gE,gC,gP,gR].forEach(g=>{g._s=null;g.innerHTML=""});
+ V.sync=()=>{const B=V.B;if(!B||!B.doc)return;if(!M.P)return V.measure(V.W,V.Hi);G=docGeo(B,M);ve=B.ver;const d=B.doc,L=G.n;items=[];lines=[];reals=[];paths.clear();gW.textContent=gI.textContent=gT.textContent="";[gB,gS,gG,gE,gC,gP,gR].forEach(g=>{g._s=null;g.innerHTML=""});
   B.parts.forEach(p=>{const c=G.cell.get(p.id);p._lo=!!c&&d.rungs[c.r].s==="lo"});
   B.wires.forEach(w=>{const q=G.path(w);if(!q||q.length<2)return;paths.set(w.id,q);const e=el("path","lb"+(w.rail?" rail":""),gW);e.setAttribute("d","M"+q.map(a=>`${f2(a.x)} ${f2(a.y)}`).join("L"));lines.push({w,e})});
   /* a rail that no line hangs on yet, and rows that have nothing on them */
@@ -48,7 +52,8 @@ function mkDView(svg){
   V.paint(true)};
  const f2=v=>Math.round(v*10)/10;
  /* the numbers right of a coil: the lines where its contacts are, normally closed ones underlined */
- const xref=()=>{const B=V.B,d=B.doc;let h="";G.cell.forEach((c,id)=>{const p=B.byId(id);if(!T[p.type].coil||LC(B).coil.get(p.label)!==p)return;const l=B.parts.filter(q=>q.label===p.label&&T[q.type].kind==="in"&&(T[q.type].on===relOn||/^(nc|tno|tnc)$/.test(q.type))&&G.cell.has(q.id)).map(q=>{const a=G.cell.get(q.id);return [G.n.of(a.r,a.k),/^(nc|tnc)$/.test(q.type)]}).sort((a,b)=>a[0]-b[0]);
+ const xlist=p=>{const B=V.B,L=dLines(B.doc),m=new Map();if(LC(B).coil.get(p.label)!==p)return [];B.parts.forEach(q=>{if(q.label!==p.label||T[q.type].kind!=="in"||!(T[q.type].on===relOn||/^(nc|tno|tnc)$/.test(q.type)))return;const a=dFind(B,q.id);if(a){const n=L.of(a.r,a.k),c=/^(nc|tnc)$/.test(q.type);m.set(n+(c?"c":""),[n,c])}});return [...m.values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1])};
+ const xref=()=>{const B=V.B;let h="";G.cell.forEach((c,id)=>{const p=B.byId(id);if(!T[p.type].coil)return;const l=xlist(p);
    if(l.length)h+=`<text class="lt xr" x="${G.x1+(small?7:11)}" y="${f2(c.y+4.5)}">${l.map(q=>q[1]?`<tspan text-decoration="underline">${q[0]}</tspan>`:q[0]).join(", ")}</text>`});return h};
  /* ---------- colors ---------- */
  const sides=()=>{const B=V.B;color=new Map();if(V.hid||!V.live||!B.V)return;const N=B.nets().net,adj=new Map(),put=(a,b)=>{if(!adj.has(a))adj.set(a,[]);adj.get(a).push(b)};B.els.forEach(e=>{if(e.t==="sw"&&e.on&&e.r<20){put(e.a,e.b);put(e.b,e.a)}else if(e.w&&e.r<20){put(e.a,e.b);put(e.b,e.a)}});
@@ -64,10 +69,10 @@ function mkDView(svg){
   if(kind==="line"){const s=p.st;return `<text class="lt brk${s.trip?" bad":""}" x="0" y="4">${B.doc.v} V${s.v===24?"":`, ${s.amps} A breaker`}${s.trip?": tripped":s.on?"":": off"}</text>`}
   if(kind==="fu"){const a=k("R"),b=k("2");return lsP(`M${-M.e} 0H-22`,a)+lsP(`M${M.e} 0H22`,b)+ladSym("fuse",paper?null:!(p.st.blown||p.st.fail),{a,b})+lsT(0,-12,"FU",12)+lsT(0,22,`${p.st.amps} A`,11,"var(--muted)","middle",600)}
   if(kind==="sec"){const a=k("S1"),b=k("C");return lsP(`M${-M.e} 0H-20`,a)+lsP(`M${M.e} 0H20`,b)+lsP("M-20 0"+lsHumps(4,5),"var(--ink)",2.6)+lsP("M-20 -10H20M-20 -14H20","var(--ink)",1.6)+lsT(0,22,"24 V",12,"var(--muted)")}
-  const a=k("1"),b=k("2"),sym=typeof t.sym==="function"?t.sym(p,B):t.sym,out=t.kind==="out",on=paper?null:out?works(p,B):isShut(p,B),lamp=p.type==="lamp"&&!paper&&p.st.l>.3,circ=/^(coil|mo)$/.test(sym),name=circ&&p.label.length<=4?"":p.label,sub=subOf(p);
+  const a=k("1"),b=k("2"),sym=typeof t.sym==="function"?t.sym(p,B):t.sym,out=t.kind==="out",on=paper?null:out?works(p,B):isShut(p,B),lamp=p.type==="lamp"&&!paper&&p.st.l>.3,circ=/^(coil|mo)$/.test(sym),name=circ&&p.label.length<=4||sym==="box"&&p.label==="IGN"?"":p.label,sub=subOf(p);
   let s=(M.e>22?lsP(`M${-M.e} 0H-22`,a)+lsP(`M${M.e} 0H22`,b):"")+ladSym(sym,on,{a,b,t:circ?inCirc(p):sym==="box"?"IGN":"",fill:lamp?COLL[p.st.c][1]:undefined});if(lamp)s=`<circle r="25" fill="${COLL[p.st.c][1]}" opacity="${f2(.28*p.st.l)}"/>`+s;
-  /* a wide thing next to a line keeps its text beside its foot, a round one under it */
-  const y0=sym==="mtr"?-23:tall[sym]?(sym==="sel"?-33:-27):-19,fs=small?12:12.5;if(name)s+=lsT(0,y0,esc(name),fs);if(sub)s+=out?lsT(0,29,esc(sub),11,"var(--muted)","middle",600):t.letter?lsT(9,21,esc(sub),12.5,"var(--ink)","start"):lsT(12,24,esc(sub),10.5,"var(--muted)","start",600);return s};
+  /* a contact has its number at its foot, a load has it over it, so that the lines can lie close together. The text keeps the lines of a branch off */
+  const y0=sym==="mtr"?-23:tall[sym]?(sym==="sel"?-33:-27):-20,fs=small?12:12.5,hal=q=>q.replace("<text ",'<text class="hal" ');if(name||sub&&out)s+=hal(lsT(0,y0,esc(name)+(sub&&out?`${name?" ":""}<tspan style="font-weight:600;font-size:11px;fill:var(--muted)">${esc(sub)}</tspan>`:""),fs));if(sub&&!out)s+=hal(t.letter?lsT(9,21,esc(sub),12.5,"var(--ink)","start"):lsT(12,24,esc(sub),10.5,"var(--muted)","start",600));return s};
  /* ---------- readings have changed ---------- */
  V.paint=()=>{const B=V.B;if(!B||!B.doc||!G)return;if(ve!==B.ver){const q=JSON.stringify(B.doc);if(q!==V._d||B.wires.length!==lines.filter(l=>l.w).length||lines.some(l=>l.w&&!B.wires.includes(l.w))){V._d=q;return V.sync()}ve=B.ver}V._d=V._d||JSON.stringify(B.doc);sides();
   lines.forEach(({w,j,e})=>set(e,"stroke",w?w.open&&!V.hid?"var(--lsN)":colOf(w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t)):"none"));lines.forEach(({j,e})=>{if(j)set(e,"fill",colOf(tkey(j.id,"1")))});
@@ -83,15 +88,16 @@ function mkDView(svg){
  const wireNums=()=>{const B=V.B,N=B.nets().net,num=new Map();let n=1,h="";const rn=[...G.cell.entries()].sort((a,b)=>a[1].y-b[1].y||a[1].x-b[1].x),seen=k=>{const i=N.get(k);if(i!=null&&!num.has(i))num.set(i,n++);return i};rn.forEach(([id])=>{["1","2"].forEach(t=>{const k=tkey(id,t),i=N.get(k),was=num.has(i);seen(k);if(!was){const c=G.cell.get(id);h+=`<text class="lt wn" x="${c.x+(t==="1"?-1:1)*(G.P/2-4)}" y="${c.y-5}" text-anchor="${t==="1"?"start":"end"}">${num.get(i)}</text>`}})});return h};
  /* marks that move along the lines with current, the way it runs from the left rail to the right one */
  const flow=()=>{const B=V.B;let a="",b="";if(!V.hid&&V.live&&B.V&&B.byId("ln").st.on){const I=B.currents();B.wires.forEach(w=>{const i=I.get(w.id),q=paths.get(w.id);if(!i||!q||cx.abs(i)<.004)return;const back=i[0]<0,l=(back?[...q].reverse():q).map(p=>`${f2(p.x)} ${f2(p.y)}`).join("L");if(cx.abs(i)<1)a+="M"+l;else b+="M"+l})}set(fa,"d",a||"M0 0");set(fb,"d",b||"M0 0")};
- V.spin=dt=>{if(!dt)return;off=(off+dt*46)%1200;const o=(-off).toFixed(1);fa.setAttribute("stroke-dashoffset",o);fb.setAttribute("stroke-dashoffset",o);turn.forEach(q=>{q.a=(q.a+dt*360*q.v())%360;q.e.setAttribute("transform",`rotate(${q.a.toFixed(1)})`)})};
+ V.spin=dt=>{if(!dt)return;off=(off+dt*46)%1200;const o=(-off).toFixed(1);fa.setAttribute("stroke-dashoffset",o);fb.setAttribute("stroke-dashoffset",o);turn.forEach(q=>{q.a=(q.a+dt*360*q.v())%360;ladTurn(q.e,q.a)})};
  /* the real part: only what you would see standing next to it */
- const real=()=>{if(!M.pic||typeof ladPic!=="function")return;reals.forEach(r=>{const s=ladPic(r.p,V.B,r.w,r.h);if(r.s===s.svg)return;r.s=s.svg;const old=turn.filter(q=>q.r===r).map(q=>q.a);turn=turn.filter(q=>q.r!==r);r.g.innerHTML=`<rect class="rpb" x="${r.x-3}" y="${r.y+1}" width="${r.w+6}" height="${r.h}" rx="7"/><g transform="translate(${f2(r.x)} ${f2(r.y+2)})">${s.svg}</g>`;[...r.g.querySelectorAll("[data-spin]")].forEach((e,i)=>turn.push({r,e,a:old[i]||0,v:()=>(r.p.st.w||0)*+e.dataset.spin}))})};
+ const real=()=>{if(!M.pic||typeof ladPic!=="function")return;reals.forEach(r=>{const s=ladPic(r.p,V.B,r.w,r.h,V.hid);if(r.s===s.svg)return;r.s=s.svg;const old=turn.filter(q=>q.r===r).map(q=>q.a);turn=turn.filter(q=>q.r!==r);r.g.innerHTML=`<rect class="rpb" x="${r.x-3}" y="${r.y+1}" width="${r.w+6}" height="${r.h}" rx="7"/><g transform="translate(${f2(r.x)} ${f2(r.y+2)})">${s.svg}</g>`;[...r.g.querySelectorAll("[data-spin]")].forEach((e,i)=>{turn.push({r,e,a:old[i]||0,v:()=>(r.p.st.w||0)*+e.dataset.spin});ladTurn(e,old[i]||0)})})};
  /* ---------- what the pencil shows ---------- */
  const slotsFor=()=>{const d=V.B.doc,l=[];d.rungs.forEach((g,r)=>dRows(d,r).forEach(k=>{const w=dRow(d,r,k);for(let x=w.f;x<w.t;x++){const id=w.c[x-w.f];if(!id)l.push({r,k,x});else l.push({r,k,x,par:1})}}));return l};
  const boxOf=s=>{const x=G.x(s.x+.5),y=G.y(s.r,s.k);return s.par?{x:x-G.P*.36,y:y+G.L*.27,w:G.P*.72,h:G.L*.34}:{x:x-G.P*.44,y:y-G.L*.42,w:G.P*.88,h:G.L*.84}};V.slotBox=boxOf;
  const same=(a,b)=>a&&b&&a.r===b.r&&a.k===b.k&&a.x===b.x&&!!a.par===!!b.par;
  const edit=()=>{let h="",e="";const d=V.B.doc;if(V.edit&&!V.hid){d.rungs.forEach((g,r)=>dRows(d,r).forEach(k=>{const w=dRow(d,r,k),y=G.y(r,k);for(let x=w.f;x<w.t;x++)if(!w.c[x-w.f]&&(dBlank(d,r,k)||V.arm))h+=`<circle class="sl" cx="${f2(G.x(x+.5))}" cy="${y}" r="3"/>`}));
    if(V.arm)slotsFor().forEach(s=>{const b=boxOf(s),on=same(s,V.over);if(s.par&&!on&&(V.over||V.hand)&&!(V.over&&V.over.r===s.r&&V.over.k===s.k&&V.over.x===s.x))return;if(s.par)h+=`<g class="slp${on?" on":""}"><path d="M${b.x} ${b.y-3}v${b.h*.55}h${b.w}v${-b.h*.55}"/><rect x="${b.x+b.w/2-19}" y="${b.y+b.h*.55-13}" width="38" height="20" rx="10"/><text x="${b.x+b.w/2}" y="${b.y+b.h*.55+1.5}">beside</text></g>`;else h+=`<rect class="slb${on?" on":""}" x="${f2(b.x)}" y="${f2(b.y)}" width="${f2(b.w)}" height="${f2(b.h)}" rx="9"/>`});else if(V.over&&!V.over.par){const b=boxOf(V.over);h+=`<rect class="slb hov" x="${f2(b.x)}" y="${f2(b.y)}" width="${f2(b.w)}" height="${f2(b.h)}" rx="9"/><path class="plus" d="M${f2(b.x+b.w/2-8)} ${f2(b.y+b.h/2)}h16m-8 -8v16"/>`}
+   if(V.want){const b=boxOf(V.want);h+=`<rect class="slb on" x="${f2(b.x)}" y="${f2(b.y)}" width="${f2(b.w)}" height="${f2(b.h)}" rx="9"/><path class="plus" d="M${f2(b.x+b.w/2-9)} ${f2(b.y+b.h/2)}h18m-9 -9v18"/>`}
    /* the two ends of the branch that is chosen */
    handles().forEach(q=>{e+=`<g class="bh"><circle cx="${f2(q.x)}" cy="${f2(q.y)}" r="${small?13:11}"/><path d="M${f2(q.x-6)} ${f2(q.y)}l4 -4m-4 4l4 4m-4 -4h12m0 0l-4 -4m4 4l-4 4"/></g>`})}
   if(V.hand&&V.arm&&T[V.arm.type]){const t=T[V.arm.type],p={type:V.arm.type,st:t.init(),label:V.arm.label||t.short,id:"hand"};e+=`<g class="hnd" transform="translate(${f2(V.hand.x)} ${f2(V.hand.y)})"><rect x="-40" y="-34" width="80" height="66" rx="10"/>${ladSym(typeof t.sym==="function"?t.sym(p,V.B):t.sym,null,{t:/^(coil|mo)$/.test(t.sym)?inCirc(p):t.sym==="box"?"IGN":""})}</g>`}html(gS,h);html(gE,e)};
