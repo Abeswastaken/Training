@@ -9,7 +9,7 @@
                    btns (W)=>[[key,text,on]] and press(key,W) buttons over the list, and the bench's own settings
  WL.see(o)         See it: a ready system k with circuits to follow and things to try
  The tasks are in wire_try.js */
-const WL={n:0,all:[],cur:null,wide:()=>matchMedia("(min-width:900px)").matches,calm:matchMedia("(prefers-reduced-motion:reduce)").matches};
+const WL=window.__wl={/* also for the tests */X:WX,n:0,all:[],cur:null,wide:()=>matchMedia("(min-width:900px)").matches,calm:matchMedia("(prefers-reduced-motion:reduce)").matches};
 /* another place for the parts of a board on a narrow screen: "key x y, key x y" */
 WL.place=(B,s)=>{if(s&&!WL.wide())s.split(",").forEach(q=>{const [k,x,y]=q.trim().split(/\s+/),p=B.key(k);p.x=+x;p.y=+y});return B};
 /* a ready system that has run for a while: a fresh copy of it is one clone away */
@@ -31,13 +31,13 @@ WL.bench=(host,o)=>{const p="wb"+(++WL.n)+"_",root=document.createElement("div")
  const S={view:o.stack?"both":o.view||"board",tool:o.wire?"wire":"meter",paused:false,speed:o.sp||1,card:null,ctab:null},M={B:o.B,reads:[],acts:[],undo:[],room:null},W={S,M,o,root,sheet:sh,zones:[root,sh],p,seen:true,w:0},say=(k,d)=>{if(o.on)o.on(k,d,W);if(W.hear)W.hear(k,d)};
  const h={at:()=>M,id:p,stack:o.stack,wide:WL.wide,joins:()=>!!o.wire&&!W.shut,meterOn:()=>o.meter!==false,ref:o.ref&&(()=>o.ref(W)),
   /* the most a picture may be high, so that board and meter fit on the screen together */
-  height:v=>{const lad=v===W.BN.VL,ih=innerHeight,no=o.meter===false;if(WL.wide())return o.stack?lad?260:Math.max(260,Math.min(460,ih-470)):Math.max(300,Math.min(o.h||480,ih-(no?220:310)));return o.stack?lad?340:Math.max(260,Math.min(420,ih*.5)):Math.max(280,Math.min(ih*(no?.66:.58),560))},
+  height:v=>{const lad=v===W.BN.VL,ih=innerHeight,no=o.meter===false;if(WL.wide()&&o.stack){const l=Math.min(360,W.BN.VL.box(16).h);return lad?l:Math.max(340,Math.min(460,ih-(no?300:400)-l))}if(WL.wide())return Math.max(300,Math.min(o.h||480,ih-(no?220:310)));return o.stack?lad?360:Math.max(260,Math.min(420,ih*.5)):Math.max(280,Math.min(ih*(no?.66:.58),560))},
   acted:a=>say("act",a),changed:()=>say("change"),tuned:d=>say("tune",d),noted:e=>say("note",e),live:()=>say("live"),viewed:()=>say("view"),panel:()=>say("panel"),busy:()=>!!W.busy,meter:r=>o.meterFn?o.meterFn(r,W):r,
   /* without a meter a press on a terminal is a press on its part */
   tap:(t,v,u)=>{if(o.tap&&o.tap(t,v===W.BN.VL,u,W))return true;if(o.meter===false&&!o.wire&&t&&(t.k==="term"||t.k==="loose")){if(t.p)W.BN.openCard({p:t.p});return true}return false}};
  ["tell","reads","quiet","settable","breaks","hit","spot","spots","notes"].forEach(k=>{if(o[k])h[k]=(...a)=>o[k](...a,W)});if(!o.reads)h.reads=()=>[];if(!o.tell)h.tell=()=>"";
  /* the bench asks for its height while it is being made */
- W.BN={};const BN=W.BN=WX.mkBench(k=>els[k]||null,S,h);W.U=BN.U;W.MT=BN.MT;W.$=k=>els[k];if(o.nm||!WL.wide())BN.VB.ns=o.nm||1.25;if(o.fn)BN.MT.fn=o.fn;if(o.cols)BN.VL.cols=o.cols;BN.VL.row=!!o.row&&WL.wide();
+ W.BN={};const BN=W.BN=WX.mkBench(k=>els[k]||null,S,h);W.U=BN.U;W.MT=BN.MT;W.$=k=>els[k];if(o.nm||!WL.wide())BN.VB.ns=o.nm||1.25;if(o.fn)BN.MT.fn=o.fn;if(o.cols)BN.VL.cols=o.cols;BN.VL.row=!!o.row&&WL.wide();if(o.stack&&!WL.wide())BN.VL.ts=1.22;
  if(S.view==="sheet")BN.VB.setPaper(0);if(S.view==="ladder"||S.view==="both"){els.wrap.hidden=S.view==="ladder";els.wrapL.hidden=false;els.box.classList.toggle("two",S.view==="both")}
  W.lead=l=>{BN.U.probes={};if(l){const [a,b]=l.map(s=>s&&WX.jK(M.B,s));Object.assign(BN.U.probes,a?{a}:{},b?{b}:{});BN.MT.next=a&&!b?"b":b&&!a?"a":"b"}BN.meterShow();BN.paint(true)};
  /* puts another board on the bench. keep: the same machine again, so the leads stay on */
@@ -51,7 +51,7 @@ WL.bench=(host,o)=>{const p="wb"+(++WL.n)+"_",root=document.createElement("div")
 /* only a bench that can be seen runs. One that had no width when it was made, in a tab that was shut, finds its size when it opens */
 WL.eye=new IntersectionObserver(l=>l.forEach(e=>{if(e.target._w)e.target._w.seen=e.isIntersecting}),{rootMargin:"60px"});
 WL.size=new ResizeObserver(l=>l.forEach(e=>{const W=e.target._w,w=e.target.clientWidth;if(!W||!w||Math.abs(w-W.w)<2)return;W.w=w;W.fit();W.BN.resize();if(W.wipeTo)W.wipeTo(W.wf)}));
-WL.go=()=>{if(WL.on)return;WL.on=true;let last=0;const loop=t=>{requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;if(!dt||document.hidden)return;WL.all.forEach(W=>{if(W.root.offsetParent&&(W.seen||W.BN.isBig()))W.BN.step(dt,t)})};requestAnimationFrame(loop);
+WL.go=()=>{if(WL.runs)return;WL.runs=true;let last=0;const loop=t=>{requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;if(!dt||document.hidden)return;WL.all.forEach(W=>{if(!W.root.offsetParent||!W.seen&&!W.BN.isBig())return;W.BN.step(dt,t);/* a thing to do can be done by time alone: a relay that pulls in, a card that opened */if(W.todo&&(W.tk=(W.tk||0)+dt)>.12){W.tk=0;W.todo.look()}})};requestAnimationFrame(loop);
  const at=e=>{const W=WL.all.find(q=>q.zones.some(z=>z.contains(e.target)));if(W)WL.cur=W;return W};
  document.addEventListener("click",e=>{const W=at(e);if(W)W.BN.click(e)});document.addEventListener("pointerdown",at);["input","change"].forEach(n=>document.addEventListener(n,e=>{const W=at(e);if(W)W.BN[n](e)}));
  document.addEventListener("keydown",e=>{if(WL.cur&&WL.cur.root.offsetParent)WL.cur.BN.keys(e)});document.fonts&&document.fonts.ready.then(()=>WL.all.forEach(W=>{if(W.root.offsetParent)W.BN.resize()}))};
@@ -71,7 +71,7 @@ WL.card=k=>W=>!!(W.S.card&&W.S.card.p&&W.S.card.p.k===k);
 /* the leads rest on these two points now, whichever way round */
 WL.on=(a,b)=>W=>{const {a:x,b:y}=W.U.probes;if(!x||!y||W.MT.fn==="a")return false;const N=W.M.B.nets().net,at=s=>N.get(WX.jK(W.M.B,s)),p=N.get(x),q=N.get(y),A=at(a),B=at(b);return p===A&&q===B||p===B&&q===A};
 /* ---------- Learn ---------- */
-WL.step=o=>({t:o.t,body:o.body,math:o.math,mathT:o.mathT,wb:1,own(el,ctl,dock){const W=WL.bench(el,{...o,B:o.make(),dock,tap:o.pick?(h,lad,u,W)=>{if(!h)return false;const r=o.pick(h,W,lad);W.last=h;W.hear("tap",h);return r}:o.tap});this.W=W;W.hear=()=>{};
+WL.step=o=>({t:o.t,body:o.body,math:o.math,mathT:o.mathT,wb:1,own(el,ctl,dock){const W=WL.bench(el,{...o,B:o.make(),dock,tap:o.pick?(h,lad,u,W)=>{if(!h)return false;const q={...h,lad},r=o.pick(h,W,lad);W.last=q;W.hear("tap",q);return r}:o.tap});this.W=W;W.hear=()=>{};
  if(o.btns){ctl.hidden=false;ctl.innerHTML=`<div class="btns wbBt"></div><div class="wbTd"></div>`;const box=ctl.firstChild,draw=()=>{box.innerHTML=o.btns(W).map(([k,t,on])=>`<button type="button" class="btn sm" data-w="${k}"${on===undefined?"":` aria-pressed="${!!on}"`}>${t}</button>`).join("")};draw();W.redo=draw;
   box.addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;o.press(b.dataset.w,W);draw();const n=box.querySelector(`[data-w="${b.dataset.w}"]`);if(n)n.focus({preventScroll:true});W.hear("btn",b.dataset.w)})}
  if(o.start)o.start(W);if(o.todo){ctl.hidden=false;WL.todo(ctl.querySelector(".wbTd")||ctl,W,o.todo,o.end)}return ()=>W.off()}});

@@ -30,7 +30,7 @@
 .wbBt{flex-wrap:wrap;margin:0 0 10px}.wbBt .btn,.wbOp .btn{text-transform:none;letter-spacing:.01em;font-size:15px}.wbBt .btn[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#fff}
 /* a task with a bench */
 .wbT{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:8px}.wbT>*{min-width:0}.wbO:empty,.wbP:empty{display:none}
-@media (min-width:900px){.wbT{grid-template:"a a" auto "l r" auto "l o" 1fr/minmax(0,1.7fr) minmax(300px,1fr);align-items:start}.wbAsk{grid-area:a}.wbL{grid-area:l}.wbR{grid-area:r}.wbO{grid-area:o}}
+@media (min-width:900px){.wbT{grid-template:"l a" auto "l r" auto "l o" 1fr/minmax(0,1.75fr) minmax(300px,1fr);align-items:start}.wbT>.wbAsk{grid-area:a}.wbT>.wbL{grid-area:l;position:sticky;top:58px}.wbT>.wbR{grid-area:r}.wbT>.wbO{grid-area:o}.wbT>.wbR:not(:has(>:not(:empty):not([hidden]))){display:none}}
 .wbAsk{background:var(--paper);border:1px solid var(--panel-edge);border-left:5px solid var(--brass);border-radius:0 8px 8px 0;padding:10px 13px;font-size:16px;line-height:1.5;display:flex;flex-direction:column;gap:6px}
 .wbN{font:600 13px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--brass);display:flex;align-items:center;gap:10px}
 .wbPip{display:inline-flex;gap:5px}.wbPip i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--line);box-sizing:border-box}.wbPip i.ok{background:var(--ok);border-color:var(--ok)}.wbPip i.now{border-color:var(--brass);border-width:3px}
@@ -42,7 +42,10 @@
 .ansB.ok{border-color:var(--ok);border-width:2px}.wbP .ans{display:flex;flex-direction:column;gap:7px}
 @media (min-width:900px){.wbP .nbB{height:128px}}
 /* See it */
-.wbS{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.wbS>*{min-width:0}.wbS .lsSide{display:flex;flex-direction:column;gap:12px}.wbD:not(:has(>:not([hidden]))){display:none}.wbTr{display:flex;flex-direction:column;gap:7px}
-@media (min-width:900px){.wbS{grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);align-items:start}}
+.wbS{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:10px}.wbS>*{min-width:0}.wbS .lsSide{display:flex;flex-direction:column;gap:12px}.wbD:not(:has(>:not([hidden]))){display:none}.wbTr{display:flex;flex-direction:column;gap:7px}
+@media (min-width:900px){.wbS{grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);align-items:start}.wbS>.wbL{position:sticky;top:58px}}
 /* the handle that pulls the drawing over the unit */
 .wipe{cursor:ew-resize;outline:none}.wipe .wl{stroke:var(--brass);stroke-width:3;fill:none;pointer-events:none}.wk{touch-action:none}.wipe .wh{fill:transparent}.wipe .wc{fill:var(--brass);stroke:var(--paper);stroke-width:3}.wipe .wa{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.wipe:focus-visible .wc{stroke:var(--ink)}
+/* small tables under a step, and a ladder symbol in a question */
+.wbTb{border-collapse:collapse;font-size:15px}.wbTb th{text-align:left;font:600 14px var(--mono);padding:3px 16px 3px 0;white-space:nowrap}.wbTb td{padding:3px 0}
+.wbSy{display:block;width:150px;height:82px;margin:4px 0;background:var(--panel);border-radius:6px}.wbSy text{font:600 12px var(--display);fill:var(--ink)}
