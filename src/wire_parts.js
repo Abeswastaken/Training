@@ -20,6 +20,8 @@ const roomAt=(p,e)=>!e?75:p.st.zone!=null&&e.zones?e.zones[p.st.zone]:e.room;
 /* is one of these motors turning */
 const turning=(B,t)=>B.parts.some(p=>p.type===t&&Math.abs(p.st.w||0)>.45);
 
+/* what a breaker says when it trips. x: how many times its own amps went through it */
+const brkTxt=(w,x)=>x>9?`Bang. ${w} breaker tripped at once: something is shorted.`:x>4?`${w} breaker tripped within seconds: far too much current.`:`${w} breaker tripped. It carried too much current for too long.`;
 const LOADK={comp:1,cfan:1,blower:1};
 const T={
 /* ---------- power ---------- */
@@ -28,20 +30,20 @@ panel:{name:"Breaker panel, 240 V",short:"Panel",cat:"Power",w:140,h:150,lab:[70
  init:()=>({on:true,amps:40,v:240,h:0}),set:[["amps","Breaker",[15,20,25,30,35,40,50,60],"A"],["v","Voltage between L1 and L2",[240,230,208],"V"]],
  /* 208 V comes from two legs of a three-phase service, each 120 V to neutral */
  el(p,c){const s=p.st,leg=s.v===208?120:s.v/2;c.src("_a","gnd",s.low?leg*s.low:leg,0,.028,.018);c.src("_b","gnd",s.low?leg*s.low:leg,s.v===208?120:180,.028,.018);c.sw("_a","L1",s.on&&s.lost!=="L1",{k:"b1",sym:"brk"});c.sw("_b","L2",s.on&&s.lost!=="L2",{k:"b2",sym:"brk"});c.z("N","gnd",{r:.01,x:0});c.z("G","gnd",{r:.005,x:0})},
- step(p,S,B){const s=p.st;if(!s.on)return;const i=Math.max(S.i(p,"b1"),S.i(p,"b2")),x=i/s.amps;s.h=heatUp(s.h||0,x,S.dt,60);if(x>9||s.h>1.35){s.on=false;s.trip=true;s.h=0;S.flip();B.say(x>9?"Bang. The breaker tripped at once: something is shorted.":"The breaker tripped. It carried too much current for too long.","bad")}},
+ step(p,S,B){const s=p.st;if(!s.on)return;const i=Math.max(S.i(p,"b1"),S.i(p,"b2")),x=i/s.amps;s.h=heatUp(s.h||0,x,S.dt,60);if(x>9||s.h>1.35){s.on=false;s.trip=true;s.h=0;S.flip();B.say(brkTxt("The",x),"bad")}},
  vis:p=>p.st.trip?"tripped":p.st.on?"on":"off",flip:p=>{const s=p.st;s.on=!s.on;s.trip=false;s.h=0}},
 panel2:{name:"Breaker panel, two breakers",short:"Panel",cat:"Power",w:190,h:150,lab:[95,-8],inner:["_a","_b"],
  terms:[["L1",20,150,"L1"],["L2",50,150,"L2"],["L3",90,150,"L1"],["L4",120,150,"L2"],["N",150,150,"N"],["G",174,150,"G"]],
  init:()=>({on:true,on2:true,amps:40,amps2:15,v:240,h:0,h2:0}),set:[["amps","Left breaker",[15,20,25,30,35,40,50,60],"A"],["amps2","Right breaker",[15,20,25,30],"A"],["v","Voltage between L1 and L2",[240,230,208],"V"]],
  el(p,c){const s=p.st,leg=s.v===208?120:s.v/2;c.src("_a","gnd",s.low?leg*s.low:leg,0,.028,.018);c.src("_b","gnd",s.low?leg*s.low:leg,s.v===208?120:180,.028,.018);[["_a","L1","on"],["_b","L2","on"],["_a","L3","on2"],["_b","L4","on2"]].forEach(([a,b,k],i)=>c.sw(a,b,s[k]&&s.lost!==b,{k:"b"+(i+1),sym:"brk"}));c.z("N","gnd",{r:.01,x:0});c.z("G","gnd",{r:.005,x:0})},
- step(p,S,B){const s=p.st;[["on","amps","h","trip",1],["on2","amps2","h2","trip2",3]].forEach(([on,am,h,tr,n])=>{if(!s[on])return;const x=Math.max(S.i(p,"b"+n),S.i(p,"b"+(n+1)))/s[am];s[h]=heatUp(s[h]||0,x,S.dt,60);if(x>9||s[h]>1.35){s[on]=false;s[tr]=true;s[h]=0;S.flip();B.say(x>9?`Bang. The ${s[am]} A breaker tripped at once: something is shorted.`:`The ${s[am]} A breaker tripped. It carried too much current for too long.`,"bad")}})},
+ step(p,S,B){const s=p.st;[["on","amps","h","trip",1],["on2","amps2","h2","trip2",3]].forEach(([on,am,h,tr,n])=>{if(!s[on])return;const x=Math.max(S.i(p,"b"+n),S.i(p,"b"+(n+1)))/s[am];s[h]=heatUp(s[h]||0,x,S.dt,60);if(x>9||s[h]>1.35){s[on]=false;s[tr]=true;s[h]=0;S.flip();B.say(brkTxt(`The ${s[am]} A`,x),"bad")}})},
  vis:p=>[["on","trip","amps"],["on2","trip2","amps2"]].map(([a,b,c])=>`${p.st[c]} A ${p.st[b]?"tripped":p.st[a]?"on":"off"}`).join(", "),
  flips:p=>[["on","trip","h","amps"],["on2","trip2","h2","amps2"]].map(([a,b,h,c])=>[`${p.st[a]?"Switch off":"Switch on"} the ${p.st[c]} A breaker`,q=>{q.st[a]=!q.st[a];q.st[b]=false;q.st[h]=0}])},
 panel1:{name:"Breaker, 120 V",short:"Breaker",cat:"Power",w:120,h:130,lab:[60,-8],inner:["_a"],
  terms:[["H",20,130,"L1"],["N",60,130,"N"],["G",100,130,"G"]],
  init:()=>({on:true,amps:15,h:0}),set:[["amps","Breaker",[15,20],"A"]],
  el(p,c){const s=p.st;c.src("_a","gnd",s.low?120*s.low:120,0,.05,.02);c.sw("_a","H",s.on&&!s.lost,{k:"b1",sym:"brk"});c.z("N","gnd",{r:.02,x:0});c.z("G","gnd",{r:.005,x:0})},
- step(p,S,B){const s=p.st;if(!s.on)return;const x=S.i(p,"b1")/s.amps;s.h=heatUp(s.h||0,x,S.dt,60);if(x>9||s.h>1.35){s.on=false;s.trip=true;s.h=0;S.flip();B.say(x>9?"Bang. The breaker tripped at once: something is shorted.":"The breaker tripped. It carried too much current for too long.","bad")}},
+ step(p,S,B){const s=p.st;if(!s.on)return;const x=S.i(p,"b1")/s.amps;s.h=heatUp(s.h||0,x,S.dt,60);if(x>9||s.h>1.35){s.on=false;s.trip=true;s.h=0;S.flip();B.say(brkTxt("The",x),"bad")}},
  vis:p=>p.st.trip?"tripped":p.st.on?"on":"off",flip:p=>{const s=p.st;s.on=!s.on;s.trip=false;s.h=0}},
 disc:{name:"Disconnect, pull-out",short:"Disconnect",cat:"Power",w:100,h:130,lab:[50,-8,null],
  terms:[["L1",30,0,"L1"],["L2",70,0,"L2"],["T1",30,130,"T1"],["T2",70,130,"T2"]],init:()=>({on:true}),
@@ -92,9 +94,9 @@ tstathp:{name:"Heat pump thermostat",short:"Thermostat",cat:"Controls",w:180,h:1
   if(!s.dis||s.dead){s.y=s.g=s.o=s.wh=false}else{const cl=s.mode==="cool",ht=s.mode==="heat",em=s.mode==="em heat",c=cl&&(s.y?t>s.sp-.4:t>=s.sp+.6),h=(ht||em)&&((s.y||s.wh)?t<s.sp+.4:t<=s.sp-.6);s.y=c||(ht&&h);s.o=cl;s.wh=(em&&h)||(ht&&h&&t<s.sp-2.5);s.g=s.fan==="on"||c||h}
   if(k()!==was)S.flip()},
  vis:p=>tsVis(p)},
-hps:{name:"High pressure switch",short:"HPS",cat:"Safeties",w:80,h:60,lab:[40,-8],terms:[["1",0,30,"1"],["2",80,30,"2"]],init:()=>({}),
+hps:{name:"High pressure switch",short:"HPS",cat:"Safeties",w:80,h:60,lab:[40,-8],terms:[["1",0,30,"1"],["2",80,30,"2"]],init:()=>({hi:610,re:420}),
  el(p,c){c.sw("1","2",!(p.st.open||p.st.fail),{k:"c",sym:"ph",nm:"HPS"})},
- step(p,S,B){const s=p.st,q=S.env?S.env.pd:200;if(!s.open&&q>=610){s.open=true;S.flip();B.say(`${p.label} opened at 610 psig.`,"warn")}else if(s.open&&q<=420){s.open=false;S.flip();B.say(`${p.label} closed again at 420 psig.`)}},vis:()=>""},
+ step(p,S,B){const s=p.st,q=S.env?S.env.pd:200;if(!s.open&&q>=s.hi){s.open=true;S.flip();B.say(`${p.label} opened at ${s.hi} psig.`,"warn")}else if(s.open&&q<=s.re){s.open=false;S.flip();B.say(`${p.label} closed again at ${s.re} psig.`)}},vis:()=>""},
 lps:{name:"Low pressure switch",short:"LPS",cat:"Safeties",w:80,h:60,lab:[40,-8],terms:[["1",0,30,"1"],["2",80,30,"2"]],init:()=>({lo:50,hi:95}),
  el(p,c){c.sw("1","2",!(p.st.open||p.st.fail),{k:"c",sym:"pl",nm:"LPS"})},
  step(p,S,B){const s=p.st,q=S.env?S.env.ps:200;if(!s.open&&q<=s.lo){s.open=true;S.flip();B.say(`${p.label} opened at ${s.lo} psig.`,"warn")}else if(s.open&&q>=s.hi){s.open=false;S.flip();B.say(`${p.label} closed again at ${s.hi} psig.`)}},vis:()=>""},
@@ -127,11 +129,11 @@ lpc:{name:"Low pressure control",short:"Low pressure control",cat:"Controls",w:1
 
 /* ---------- relays ---------- */
 cont:{name:"Contactor, 2-pole",short:"Contactor",cat:"Relays",w:130,h:150,lab:[65,60,null],
- terms:[["L1",35,0,"L1"],["L2",95,0,"L2"],["T1",35,150,"T1"],["T2",95,150,"T2"],["A1",0,100,"C1"],["A2",130,100,"C2"]],init:()=>({v:24}),set:[["v","Coil",[24,120,240],"V"]],
+ terms:[["L1",35,0,"L1"],["L2",95,0,"L2"],["T1",35,150,"T1"],["T2",95,150,"T2"],["A1",0,100,"C1"],["A2",130,100,"C2"]],init:()=>({v:24,shunt:false}),set:[["v","Coil",[24,120,240],"V"],["shunt","Poles",[false,true],v=>v?"One, and a bar":"Two"]],
  el(p,c){const s=p.st,on=s.in||s.weld||s.push,q=(s.v/24)**2;c.sw("L1","T1",on&&s.r1!=="open",{r:+s.r1||.002,k:"p1",sym:"no",nm:"CC"});c.sw("L2","T2",(on||s.shunt)&&s.r2!=="open",{r:+s.r2||.002,k:"p2",sym:s.shunt?"wire":"no",nm:"CC"});
   if(s.coil!=="open")c.z("A1","A2",s.coil==="short"?{r:.6*q,x:0,k:"coil",sym:"coil",nm:"CC"}:{r:(s.in?18:11)*q,x:(s.in?126.7:26.6)*q,dc:11*q,k:"coil",sym:"coil",nm:"CC"})},
- step(p,S,B){const s=p.st,v=S.v(p,"A1","A2")*24/s.v;s.vc=v;if(s.jam){if(s.in){s.in=false;S.flip()}}else if(s.coil!=="open")pullIn(p,S,B,v,18,11);else if(s.in){s.in=false;S.flip()}
-  if(s.coil!=="open"&&v>38){s.hc=(s.hc||0)+S.dt*(v/38)**2;if(s.hc>1.2){s.coil="open";s.burnt=true;S.flip();B.say(`Smoke. The contactor's ${s.v} V coil burned out.`,"bad")}}},
+ step(p,S,B){const s=p.st,v=S.v(p,"A1","A2")*24/s.v;s.vc=v;if(s.jam){if(s.in){s.in=false;S.flip()}}else if(!s.coil)pullIn(p,S,B,v,18,11);else if(s.in){s.in=false;S.flip()}
+  if(s.coil!=="open"&&(v>38||s.coil==="short"&&s.v>24&&v>12)){s.hc=(s.hc||0)+S.dt*(v/38)**2*(s.coil==="short"?4:1);if(s.hc>1.2){s.coil="open";s.burnt=true;S.flip();B.say(`Smoke. The contactor's ${s.v} V coil burned out.`,"bad")}}},
  vis:p=>(p.st.in||p.st.weld||p.st.push?"pulled in":"out")+(p.st.burnt?", coil burnt":"")+(p.st.pit||+p.st.r1||+p.st.r2||p.st.r1==="open"||p.st.r2==="open"?", contacts pitted":""),
  do:[["Push it in with an insulated tool",p=>{p.st.push=true},p=>!p.st.in&&!p.st.push],["Let go",p=>{p.st.push=false},p=>p.st.push]]},
 relay:{name:"Fan relay, 90-340 type",short:"Fan relay",cat:"Relays",w:120,h:130,lab:[60,-8],
@@ -181,7 +183,7 @@ comp:{name:"Compressor, 3 tons",short:"Compressor",cat:"Loads",w:150,h:180,lab:[
  /* a scroll lets go of its pressure when it stops, so it starts with little load */
  load:(e,s)=>w=>{const f=(880+9.7*Math.max(0,(e?e.pd-e.ps:150)-25))*(s&&s.scroll?.3+.7*w*w:1);return w<0?-f:f},
  step(p,S,B){const s=p.st,e=S.e(p,"m"),I=cx.abs(cx.add(e.I,e.I2));s.i=I;if(!s.ol)spinUp(p,S,B,e,T.comp.load(S.env,s));else if(s.w){s.w=0;B.moved=true}
-  s.hum=I>50&&Math.abs(s.w)<.2;s.h=s.ol?s.h*Math.exp(-S.dt/600):heatUp(s.h||0,I/27,S.dt,100);
+  s.hum=I>3&&Math.abs(s.w)<.2;s.h=s.ol?s.h*Math.exp(-S.dt/600):heatUp(s.h||0,I/27,S.dt,100);
   if(!s.ol&&s.h>1.3){s.ol=true;s.w=0;S.flip();B.say("The compressor's overload opened: it drew too much current and got hot.","warn")}else if(s.ol&&s.h<.4){s.ol=false;S.flip();B.say("The compressor has cooled down and its overload closed again.")}},
  vis:p=>p.st.hum?"hums, but doesn't start":Math.abs(p.st.w)>.5?"running":p.st.ol?"silent, and its shell is hot":"silent"},
 cfan:{name:"Condenser fan motor, 1/4 hp",short:"Condenser fan",cat:"Loads",w:150,h:150,lab:[75,60,null],inner:["_c","_r","_s"],

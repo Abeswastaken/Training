@@ -195,7 +195,7 @@ pb.1a bt.1 bk
 bt.2 so.1 pu
 so.2 pb.2a rd
 pb.1b ef.1 bk
-ef.2 pb.2b rd`,{cc:{v:240},so:{v:240},ef:{v:240},bt:{sp:36,dif:4},co:{scroll:true}})},
+ef.2 pb.2b rd`,{cc:{v:240},so:{v:240},ef:{v:240},bt:{sp:36,dif:4},co:{scroll:true},hp:{hi:425,re:325}})},
 frz:{n:"Freezer defrost",h:"Walk-in freezer with a defrost clock",
  env:{kind:"box",unit:true,Tout:75,box:-2,coil:-15,ps:15,pd:200,frost:.6,min:595},zones:[{x:400,y:20,w:580,h:560,t:"Freezer box",k:"cold"}],
  f:B=>mk(B,`pa panel 20 40 Panel
@@ -355,7 +355,7 @@ Object.assign(SYS.ah,{sp:10,pre:200,job:6,pr:["s1.1","s1.2"],
 
 Object.assign(SYS.furn,{sp:10,pre:0,pr:["bd.PS","bd.C"],
  one:"The board runs the heat in order: inducer, pressure switch, igniter, gas, flame, blower. Each step has to prove itself before the next one starts.",
- tell:B=>{const s=B.key("bd").st,q=s.q,m={idle:"The board waits for a call. ",draft:s.code==="ps open"?"The inducer runs, but <b>no 24 V comes back at PS</b>. The board won't open the gas valve. ":s.code==="limit or ps open"?"<b>No 24 V comes back at PS</b>, so the board has shut the gas valve. ":"The inducer starts. The board waits for the pressure switch. ",purge:"The inducer clears out the heat exchanger for 15 s. ",warm:"The igniter heats up. ",trial:"<b>Gas on.</b> The board looks for a flame. ",retry:"No flame. The board waits a minute and tries again. ",lock:"Three tries without a flame: the board has <b>locked out</b>. ",heat:"The burners are lit. ",post:"The gas is off. The inducer clears out the rest. "}[q];
+ tell:B=>{const s=B.key("bd").st,q=s.q,m={idle:s.code==="ps closed"?"The thermostat calls, but the <b>pressure switch is closed already</b> with the inducer off. The board doesn't trust it and doesn't start. ":"The board waits for a call. ",draft:s.code==="ps open"?`${pw(B,"in")?"The inducer runs, but":"The inducer stands still, and"} <b>no 24 V comes back at PS</b>. The board won't open the gas valve. `:s.code==="limit or ps open"?"<b>No 24 V comes back at PS</b>, so the board has shut the gas valve. ":"The inducer starts. The board waits for the pressure switch. ",purge:"The inducer clears out the heat exchanger for 15 s. ",warm:A1(B,"hs","h")>.5?"The igniter heats up. ":"The board waits for the igniter, but <b>it stays dark</b>. ",trial:"<b>Gas on.</b> The board looks for a flame. ",retry:"No flame. The board waits a minute and tries again. ",lock:"Three tries without a flame: the board has <b>locked out</b>. ",heat:"The burners are lit. ",post:"The gas is off. The inducer clears out the rest. "}[q];
    return s.on?m+(pw(B,"bl")?"The blower runs. ":q==="heat"?"The blower comes on 30 s after the flame. ":""):s.blown?"The board is dead: its <b>3 A fuse</b> is blown.":"The board has no power."},
  reads:B=>[["Board",B.key("bd").st.on?{idle:"waiting",draft:"draft",purge:"purge",warm:"igniter",trial:"gas on",retry:"wait",lock:"locked out",heat:"heating",post:"post-purge"}[B.key("bd").st.q]:"dead"],["Igniter",amp(A1(B,"hs","h"))],["Gas valve",vlt(B.v(B.key("gv"),"1","2"))],["Blower",amp(A1(B,"bl","ol"))],["Air at the limit",fdeg(B.env.tx)],["Room",fdeg(B.env.room)]],
  path:[["Safety string","24 V leaves the board at LS and has to come back at PS: through the limit, the rollout switch and the pressure switch. If one is open, the board can't open the gas valve.","bd.LS li.1,li.2 ro.1,ro.2 ps.1,ps.2 bd.PS"],
@@ -371,7 +371,7 @@ Object.assign(SYS.furn,{sp:10,pre:0,pr:["bd.PS","bd.C"],
 
 Object.assign(SYS.hp,{sp:10,pre:300,pr:["rv.1","rv.2"],
  one:"In winter the outdoor coil is the cold one, and it frosts. The board counts the minutes with a cold coil, then turns the heat pump around for a while to melt the ice.",
- tell:B=>{const s=B.key("bd").st,t=B.key("ts").st;return `${s.d?`<b>Defrost.</b> The reversing valve has 24 V, the outdoor fan is off and the strips keep the house warm. `:t.y?`${t.mode==="cool"?"Cooling, with the reversing valve energized. ":`Heating. ${B.key("df").st.cold?`The coil is cold: <b>${Math.floor(s.t)} of ${s.int} min</b> until the next defrost. `:""}`}`:"No call. "}${compTxt(B)}${B.key("sq").st.a?"The strips help.":""}`},
+ tell:B=>{const s=B.key("bd").st,t=B.key("ts").st;return `${B.v(B.key("bd"),"R","C")<17?"The board has <b>no 24 V</b>, so nothing is controlled. ":s.d?`<b>Defrost.</b> The reversing valve has 24 V, the outdoor fan is off and the strips keep the house warm. `:t.y?`${t.mode==="cool"?"Cooling, with the reversing valve energized. ":`Heating. ${B.key("df").st.cold?`The coil is cold: <b>${Math.floor(s.t)} of ${s.int} min</b> until the next defrost. `:""}`}`:"No call. "}${compTxt(B)}${B.key("sq").st.a?"The strips help.":""}`},
  reads:B=>[["Outdoor coil",fdeg(B.env.coil)],["Frost",Math.round(B.env.frost*100)+"%"],["Compressor",amp(amps2(B,"co"))],["Reversing valve",vlt(B.v(B.key("rv"),"1","2"))],["W2 to the strips",vlt(B.v(B.key("sq"),"H1","H2"))],["Room",fdeg(B.env.room)]],
  path:[["Compressor call","Y goes to the board and comes out at CC. It runs through the high pressure and the loss of charge switch to the contactor's coil.","ts.Y bd.Y,bd.CC hp.1,hp.2 lp.2,lp.1 cc.A2,cc.A1 bd.C"],
   ["Reversing valve","O calls for cooling. The board passes it on to the valve, and in a defrost it puts 24 V there by itself.","ts.O bd.O,bd.RV rv.1,rv.2 bd.C"],
@@ -387,7 +387,7 @@ Object.assign(SYS.hp,{sp:10,pre:300,pr:["rv.1","rv.2"],
 
 Object.assign(SYS.cool,{sp:10,pre:600,job:9,pr:["so.1","so.2"],
  one:"The box thermostat never talks to the compressor. It only opens and closes a valve in the liquid line. The compressor pumps the low side down, and the low pressure control stops it.",
- tell:B=>{const t=B.key("bt").st,l=B.key("lc").st;return `The box is at <b>${fdeg(B.env.box)}</b>. ${B.key("so").st.on?"The solenoid valve is open and liquid flows. ":"The solenoid valve is shut. "}${compTxt(B)}${!l.in?`Suction is ${psg(B.env.ps)}, and the low pressure control waits for ${l.cin}.`:!B.key("so").st.on&&pw(B,"co")?"It pumps the low side down.":""}`},
+ tell:B=>{const t=B.key("bt").st,l=B.key("lc").st;return `The box is at <b>${fdeg(B.env.box)}</b>. ${B.key("so").st.on?"The solenoid valve is open and liquid flows. ":"The solenoid valve is shut. "}${compTxt(B)}${!l.in?`Suction is ${psg(B.env.ps)}, and the low pressure control waits for ${l.cin}.`:!B.key("so").st.on&&pw(B,"co")?`It pumps the low side down: ${psg(B.env.ps)}, and the control opens at ${l.cout}.`:""}`},
  reads:B=>[["Box",fdeg(B.env.box)],["Suction",psg(B.env.ps)],["Head",psg(B.env.pd)],["Solenoid coil",vlt(B.v(B.key("so"),"1","2"))],["Contactor coil",vlt(B.v(B.key("cc"),"A1","A2"))],["Compressor",amp(amps2(B,"co"))]],
  path:[["Box thermostat and valve","This is all the thermostat does: L1 through its contact to the solenoid valve, and back to L2.","pb.1a bt.1,bt.2 so.1,so.2 pb.2a"],
   ["Evaporator fan","It runs all the time, straight from the junction box.","pb.1b ef.1,ef.2 pb.2b"],
@@ -401,7 +401,7 @@ Object.assign(SYS.cool,{sp:10,pre:600,job:9,pr:["so.1","so.2"],
 
 Object.assign(SYS.frz,{sp:60,pre:120,job:11,pr:["ck.3","ck.N"],
  one:"Four times a day the clock stops the cooling and turns on a heater. A switch on the coil ends the defrost and keeps the fan off until the coil is cold again.",
- tell:B=>{const s=B.key("ck").st,d=B.key("dt").st;return `It's <b>${minTxt(B.env.min)}</b>. ${s.d?`<b>Defrost</b>, ${Math.floor(s.t)} min so far. The heater ${B.key("dh").st.on?"glows":"stays cold"}. `:`Refrigeration. ${B.key("so").st.on?"The solenoid valve is open. ":"The box is cold enough. "}`}${d.warm?"The coil is warm: the DTFD switch has turned over. ":""}${pw(B,"ef")?"The fan turns.":s.d?"The fan is off.":"The fan waits for a cold coil."}`},
+ tell:B=>{const s=B.key("ck").st,d=B.key("dt").st,b=B.key("bt").st;if(B.v(B.key("ck"),"1","N")<150)return "The clock has <b>no power</b>: no time passes and nothing runs.";return `It's <b>${minTxt(B.env.min)}</b>. ${s.d?`<b>Defrost</b>, ${Math.floor(s.t)} min so far. The heater ${B.key("dh").st.on?"glows":"stays cold"}. `:`Refrigeration. ${B.key("so").st.on?"The solenoid valve is open. ":B.env.box<=b.sp+b.dif?"The box is cold enough. ":"The box is too warm, but the solenoid valve is <b>shut</b>. "}`}${d.warm?"The coil is warm: the DTFD switch has turned over. ":""}${pw(B,"ef")?"The fan turns.":s.d?"The fan is off.":B.env.coil>31?"The fan waits for a cold coil.":"The fan stands still."}`},
  reads:B=>[["Clock",minTxt(B.env.min)],["Box",fdeg(B.env.box)],["Coil",fdeg(B.env.coil)],["Frost",Math.round(B.env.frost*100)+"%"],["Defrost heater",amp(A1(B,"dh","h"))],["Fan",amp(A1(B,"ef","m"))]],
  path:[["Refrigeration","Clock contact 2 to 4 feeds the box thermostat with the solenoid valve, and the fan. The fan's other leg runs through C and F of the DTFD switch.","ck.4 bt.1,bt.2 so.1,so.2 ck.N,ck.4 ef.1,ef.2 dt.F,dt.C ck.N"],
   ["Defrost heater","Clock contact 1 to 3 feeds the heater. While 3 is live, 4 is dead: never cooling and heating at the same time.","ck.3 dh.1,dh.2 dt.C,dt.C ck.N"],
@@ -412,9 +412,11 @@ Object.assign(SYS.frz,{sp:60,pre:120,job:11,pr:["ck.3","ck.N"],
   ["Stop the clock's motor","The time stands still and no defrost ever comes. First you see thick ice, then a warm box.",B=>{B.key("ck").st.dead=true;B.env.frost=.85},60]],
  spots:[["Clock",140,300,280,300],["Freezer box",400,20,580,560]],foc:0,sl:["box","frost"]});
 
+/* the start capacitor is out of the circuit */
+const prOut=r=>r.fail||r.in&&!r.weld;
 Object.assign(SYS.hard,{sp:1,pre:60,job:8,pr:["pr.5","pr.2"],
  one:"A big capacitor gives the start winding extra current for a fraction of a second. The potential relay feels the voltage that the winding itself makes and takes the capacitor out.",
- tell:B=>{const r=B.key("pr").st,c=B.key("sc").st;return `${compTxt(B)}${c.burst?"The <b>start capacitor has burst</b>. ":""}${B.key("cc").st.in?`The relay's coil sees <b>${vlt(B.v(B.key("pr"),"5","2"))}</b>, so its contact is <b>${r.in&&!r.weld?"open":"closed"}</b> and the start capacitor is ${r.in&&!r.weld?"out":"in"}.`:"At rest the relay's contact is closed: the start capacitor is ready for the next start."}`},
+ tell:B=>{const r=B.key("pr").st,c=B.key("sc").st;return `${compTxt(B)}${c.burst?"The <b>start capacitor has burst</b>. ":""}${B.v(B.key("pr"),"5","2")>20?`The relay's coil sees <b>${vlt(B.v(B.key("pr"),"5","2"))}</b>. Its contact is <b>${prOut(r)?"open":"closed"}</b>: the start capacitor is ${prOut(r)?"out":"in"}.`:`At rest the relay's contact is ${r.fail?"open, and it should be closed":c.burst?"closed":"closed: the start capacitor is ready for the next start"}.`}`},
  reads:B=>[["Compressor",amp(amps2(B,"co"))],["Start winding",amp((e=>e?cx.abs(e.I2):0)(B.el(B.key("co"),"m")))],["Relay coil 5 to 2",vlt(B.v(B.key("pr"),"5","2"))],["Start capacitor",amp(A1(B,"sc","h"))],["Suction",psg(B.env.ps)],["Head",psg(B.env.pd)]],
  path:[["Run circuit","The usual one: C gets one leg, R the other, S gets it through the run capacitor.","cc.T1 co.C,cc.T2 rc.1,rc.1 co.R,rc.2 co.S"],
   ["Start capacitor","It lies next to the run capacitor, from R to S, but only through the relay's contact 1 to 2.","pr.1 sc.1,sc.2 co.R,pr.2 co.S"],
@@ -428,7 +430,7 @@ Object.assign(SYS.hard,{sp:1,pre:60,job:8,pr:["pr.5","pr.2"],
 
 Object.assign(SYS.boil,{sp:10,pre:240,job:10,pr:["aq.T1","aq.T2"],
  one:"A thermostat only opens its own valve. When the valve is open, a switch in it starts the boiler and the pump. So the pump never pushes against a shut valve.",
- tell:B=>{const z=["z1","z2"].map(k=>B.key(k).st),a=B.key("aq").st;return `Zone 1: ${z[0].pos>.9?"valve open":z[0].pos>.05?"valve moving":"valve shut"}, end switch ${z[0].end&&!z[0].endfail?"<b>closed</b>":"open"}. Zone 2: ${z[1].pos>.9?"valve open":z[1].pos>.05?"valve moving":"valve shut"}, end switch ${z[1].end&&!z[1].endfail?"<b>closed</b>":"open"}. ${a.in?`The boiler control is pulled in: ${pw(B,"pu")?"the pump runs":"the pump stands still"}${B.key("gv").st.on?" and the burners are lit.":a.hl?", the burners wait for the water to cool down.":"."}`:"The boiler and the pump are off."}`},
+ tell:B=>{const z=["z1","z2"].map(k=>B.key(k).st),a=B.key("aq").st;return `Zone 1: ${z[0].pos>.9?"valve open":z[0].pos>.05?"valve moving":"valve shut"}, end switch ${z[0].end&&!z[0].endfail?"<b>closed</b>":"open"}. Zone 2: ${z[1].pos>.9?"valve open":z[1].pos>.05?"valve moving":"valve shut"}, end switch ${z[1].end&&!z[1].endfail?"<b>closed</b>":"open"}. ${a.in?`The boiler control is pulled in: ${pw(B,"pu")?"the pump runs":"the pump stands still"}${B.key("gv").st.on?" and the burners are lit.":a.hl?", the burners wait for the water to cool down.":", the burners stay dark."}`:"The boiler and the pump are off."}`},
  reads:B=>[["Boiler water",fdeg(B.env.boil)],["Zone 1",fdeg(B.env.zones[0])],["Zone 2",fdeg(B.env.zones[1])],["Valve 1 motor",vlt(B.v(B.key("z1"),"Y1","Y2"))],["T to T",vlt(B.v(B.key("aq"),"T1","T2"))],["Pump",amp(A1(B,"pu","m"))]],
  path:[["Zone valve motors","The 40 VA transformer feeds both thermostats. Each one sends 24 V to the yellow wires of its own valve.","x.R t1.R,x.R t2.R,t1.W z1.Y1,z1.Y2 x.C,t2.W z2.Y1,z2.Y2 z1.Y2"],
   ["End switches","The red wires lie next to each other across T and T. Either valve can start the boiler. This 24 V comes from inside the boiler control: keep it away from the other transformer.","aq.T1 z1.R1,z1.R1 z2.R1,aq.T2 z1.R2,z1.R2 z2.R2"],
@@ -443,7 +445,7 @@ Object.assign(SYS.boil,{sp:10,pre:240,job:10,pr:["aq.T1","aq.T2"],
 
 Object.assign(SYS.seal,{sp:1,pre:1,job:7,pr:["re.1","re.3"],
  one:"You press Start for a moment. The relay then holds itself in through its own contact, until Stop opens the circuit or the power fails.",
- tell:B=>{const s=B.key("re").st;return s.in?`The relay is <b>pulled in</b>${B.key("st").st.in?" and Start is pressed":s.weld===0?"":" and holds itself in through contact 1 to 3"}. ${pw(B,"fa")?"The fan runs.":"The fan starts."}`:"The relay is <b>out</b>. Press Start on the board."},
+ tell:B=>{const s=B.key("re").st;return s.in?`The relay is <b>pulled in</b>${B.key("st").st.in?" and Start is pressed":s.weld===0?"":" and holds itself in through contact 1 to 3"}. ${pw(B,"fa")?"The fan runs.":B.key("fa").st.w>.02?"The fan starts.":"The fan stands still."}`:"The relay is <b>out</b>. Press Start on the board."},
  reads:B=>[["Relay coil",vlt(B.v(B.key("re"),"A","B"))],["Across Start",vlt(B.v(B.key("st"),"3","4"))],["Across Stop",vlt(B.v(B.key("sp"),"1","2"))],["Fan",amp(A1(B,"fa","m"))]],
  path:[["Start","From R through Stop, which is closed at rest, and through Start to the relay's coil, and back to C.","x.R sp.1,sp.2 st.3,st.4 re.A,re.B x.C"],
   ["Holding itself in","Contact 1 to 3 lies next to Start. Once the relay is in, the coil gets its 24 V through its own contact and Start can let go.","x.R sp.1,sp.2 re.1,re.3 st.4,st.4 re.A,re.B x.C"],

@@ -245,7 +245,7 @@ cc cont 280 540 Contactor
 ca cap 540 520 Run capacitor
 fa cfan 800 320 Condenser fan
 co comp 810 520 Compressor`,env:{kind:"box",Tout:90,box:41,ps:30,pd:240,coil:30},zones:[{x:230,y:20,w:750,h:250,t:"Walk-in box",k:"cold"},{x:230,y:300,w:750,h:420,t:"Condensing unit"}],
- st:{cc:{v:240},so:{v:240},ef:{v:240},bt:{sp:36,dif:4},co:{scroll:true}},
+ st:{cc:{v:240},so:{v:240},ef:{v:240},bt:{sp:36,dif:4},co:{scroll:true},hp:{hi:425,re:325}},
  given:`pa.L1 di.L1 bk
 pa.L2 di.L2 rd
 pa.L1 pb.1 bk
