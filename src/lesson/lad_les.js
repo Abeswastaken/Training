@@ -11,7 +11,7 @@
  strip in a step: {T,lanes}, the same lanes right under the drawing, filled in while one works the machine
  LL.symbols(o)   See it: every symbol there is, and the part it stands for
  LL.volt(o)      See it: a ladder with all its volts written on it, k which one, tries what can be done to it
- LL.tab(rows)    a small table, the first row is its head. With a 1 behind it words stand in it instead of numbers */
+ LL.tab(rows)    a small table, the first row is its head. With a 1 behind it words stand in it instead of numbers, with a 2 its first column holds only a short number */
 const LL={};
 LL.B=Y=>WX.loadSys(WX.mkBoard(),{v:24,cols:5,...Y}).settle(Y.pre===undefined?1:Y.pre);
 /* the two rails a line lies between: hot and ret are points of them */
@@ -41,7 +41,7 @@ LL.mid=(W,key)=>{const B=W.M.B,N=B.nets().net,n=N.get(key);for(let r=0;r<B.doc.r
 LL.step=o=>{const r=typeof o.map==="number"?o.map:null,q=o.strip,st=o.start;return WL.step({near:r!==null||!!q,...(r!==null?{under:W=>!o.mapIf||o.mapIf(W)?LL.map(W,r):""}:{}),...(q?{under:W=>LL.strip(W,q)}:{}),...o,...(q?{each(W){LL.note(W,q);if(o.each)o.each(W)}}:{}),start(W){if(o.hop)W.BN.VB.tagF=()=>LL.crumbs(W,o.hop);if(o.volts)W.BN.VB.tagF=()=>LL.volts(W);if(W.M.B.doc.rungs.length<3){W.BN.VB.low=W.M.B.doc.rungs.length>1?8:26;W.BN.frame()}if(st)st(W);W.BN.paint(true)}})};
 
 LL.volt=o=>WL.see({paths:[],...o,start(W){W.BN.VB.tagF=()=>LL.volts(W)}});
-LL.tab=(l,words)=>`<div class="wbTs${words?"":" ltN"}"><table class="wbTb">${l.map((r,i)=>`<tr>${r.map((c,j)=>i?j||!words?`<td>${c}</td>`:`<th>${c}</th>`:`<td class="hd">${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+LL.tab=(l,words)=>`<div class="wbTs${words?words===2?" ltS":"":" ltN"}"><table class="wbTb">${l.map((r,i)=>`<tr>${r.map((c,j)=>i?j||!words?`<td>${c}</td>`:`<th>${c}</th>`:`<td class="hd">${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
 
 /* ---------- the questions of the reading practice ---------- */
 LL.svg=q=>`<svg viewBox="${q.box}" aria-hidden="true">${q.svg}</svg>`;

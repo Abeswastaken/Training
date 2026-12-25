@@ -21,7 +21,7 @@
 .ltm input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:100%;background:none;border:0}.ltm input[type=range]::-moz-range-thumb{width:34px;height:100%;background:none;border:0}
 .ltm input[type=range]:focus-visible{outline:2.5px solid var(--brass);outline-offset:-2px;border-radius:6px}
 .ltmB{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 9px;border-top:1px solid var(--panel-edge)}.ltmB .btn{text-transform:none;letter-spacing:.01em}.ltmB span{font-size:15px;line-height:1.4;flex:1 1 260px;min-width:0}
-.ltN .wbTb td{font:600 15px var(--mono);white-space:nowrap}.wbTs .wbTb td.hd{font:600 13.5px var(--display);letter-spacing:.05em;color:var(--brass);border-top:0}
+.ltN .wbTb td{font:600 15px var(--mono);white-space:nowrap}.ltS .wbTb th{min-width:0;white-space:nowrap}.wbTs .wbTb td.hd{font:600 13.5px var(--display);letter-spacing:.05em;color:var(--brass);border-top:0}
 /* a table that fills in as one tries */
 .ltt{border-collapse:collapse;font-size:15px;margin:2px 0}.ltt th{font:600 13.5px var(--display);letter-spacing:.04em;padding:4px 10px;text-align:center;color:var(--muted)}.ltt td{padding:4px 10px;text-align:center;border-top:1px solid var(--panel-edge);font:600 14px var(--mono);min-width:44px}.ltt tr.now td{background:color-mix(in srgb,var(--brass) 18%,transparent)}.ltt td.on{color:var(--ok-t)}.ltt td:empty::after{content:"·";color:var(--line)}
 .lttG{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 16px;padding:8px 10px}.lttG h4{margin:0 0 2px;font:700 14px var(--display);letter-spacing:.04em}
