@@ -55,7 +55,7 @@ function docGeo(B,o){const d=B.doc,{P,L}=o,x0=o.x0,x1=x0+d.cols*P,G={x0,x1,P,L,x
  G.H=y-o.sep;G.y=(r,k)=>G.row.get(r+":"+k);
  G.cell=new Map();d.rungs.forEach((g,r)=>dRows(d,r).forEach(k=>{const w=dRow(d,r,k);w.c.forEach((id,i)=>{if(id)G.cell.set(id,{x:G.x(w.f+i+.5),y:G.y(r,k),r,k,i:w.f+i})})}));
  const xm=(x0+x1)/2;/* the 24 V side of the transformer: its winding in the middle, the fuse beside it */
- G.at=(p,t)=>{if(p.type==="line")return {x:t==="G"?x0+P*.62:t===railNames(d.v)[0]?x0:x1,y:G.sec.hi.head};if(p.type==="fu")return {x:x0+P*.95+(t==="R"?-o.e:o.e),y:G.sec.lo.head};if(p.type==="xfmr"&&(t==="S1"||t==="C"))return {x:xm+(t==="S1"?-o.e:o.e),y:G.sec.lo?G.sec.lo.head:0};
+ G.at=(p,t)=>{if(p.type==="line")return t==="G"?{x:x0+P*.62,y:G.sec.hi.head-15}:{x:t===railNames(d.v)[0]?x0:x1,y:G.sec.hi.head};if(p.type==="fu")return {x:x0+P*.95+(t==="R"?-o.e:o.e),y:G.sec.lo.head};if(p.type==="xfmr"&&(t==="S1"||t==="C"))return {x:xm+(t==="S1"?-o.e:o.e),y:G.sec.lo?G.sec.lo.head:0};
   if(p.type==="jn"){const a=p.at;return {x:a.side==="L"?x0:a.side==="R"?x1:G.x(a.x),y:G.y(a.r,a.k)}}const c=G.cell.get(p.id);return c?{x:c.x+(t==="1"?-o.e:o.e),y:c.y}:null};
  G.path=w=>{const a=G.at(B.byId(w.a.p),w.a.t),b=G.at(B.byId(w.b.p),w.b.t);if(!a||!b)return null;const y=w.y==="head"?a.y:w.rail?null:G.y(...w.y),q=y==null?[a,{x:w.rail==="L"?x0:x1,y:a.y},{x:w.rail==="L"?x0:x1,y:b.y},b]:[a,{x:a.x,y},{x:b.x,y},b];return q.filter((p,i)=>!i||Math.abs(p.x-q[i-1].x)>.1||Math.abs(p.y-q[i-1].y)>.1)};
  return G}

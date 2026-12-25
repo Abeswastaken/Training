@@ -54,6 +54,9 @@
 .way b{font-weight:600}.way span{color:var(--muted)}
 .way .wp{padding:5px 0 5px 10px}.way .wp>span:first-child{font:600 12.5px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--brass)}
 .way .wo{display:block;font:600 12.5px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--brass);padding:3px 0 0 12px}
+@media (max-width:640px){.wN{display:none}}
+/* ---------- service calls ---------- */
+.ldw .pnH+.cust{margin-top:8px}.ldw .cust+.pnP{margin-top:9px}#ask .btns{margin-top:11px}
 /* ---------- reading practice ---------- */
 .ldw.asking #power,.ldw.asking #nums{display:none}
 .rdK{font:600 13px var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--brass);margin:0}

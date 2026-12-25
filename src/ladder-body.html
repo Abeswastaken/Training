@@ -19,10 +19,10 @@
     <div class="drawing" id="drawing">
       <div class="bBar" id="bar" role="toolbar" aria-label="Drawing">
         <span class="bSeg" id="tools" role="group" aria-label="Draw the ladder, or let it run" hidden><button data-tool="wire" aria-pressed="true">Draw</button><button data-tool="meter" aria-pressed="false">Run</button></span>
-        <button class="btn sm red" id="power" aria-pressed="false">Power off</button>
+        <button class="btn sm red" id="power" aria-pressed="false">Power off</button><button class="btn sm" id="pull" data-a="pullW" aria-pressed="false">Pull a wire</button>
         <span class="bSp"><span id="spots"></span></span>
         <span class="bR">
-          <button class="btn sm" id="nums" aria-pressed="false">Wire numbers</button><button class="btn sm" id="undo" hidden>Undo</button><button class="btn sm" id="big" aria-pressed="false">Enlarge</button>
+          <button class="btn sm" id="nums" aria-pressed="false" aria-label="Wire numbers"><span class="wN">Wire </span>numbers</button><button class="btn sm" id="undo" hidden>Undo</button><button class="btn sm" id="big" aria-pressed="false">Enlarge</button>
           <span class="bZ"><button class="btn sm" id="zOut" aria-label="Smaller">−</button><button class="btn sm" id="zIn" aria-label="Larger">+</button></span>
         </span>
       </div>

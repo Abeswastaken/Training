@@ -57,7 +57,7 @@ const WARM=new Map();
 function callBoard(c,key,i=0){const id=[c.g,key,i].join();if(!WARM.has(id)){const G=GROUPS[c.g],B=mkBoard();loadSys(B,SYS[G.s]);if(G.set)G.set(B);if(key)CAUSES[G.s][key].f(B,i);B.changed();B.idle=5;B.run(G.pre);B.idle=1;B.simT=0;B.msgs=[];WARM.set(id,B)}
  const C=WARM.get(id).clone();C.simT=0;C.idle=1;return C}
 /* the same system in good order, just switched on */
-function callMend(c){const G=GROUPS[c.g],B=mkBoard();loadSys(B,SYS[G.s]);if(G.set)G.set(B);if(G.mend)G.mend(B,c);B.changed();return B}
+function callMend(c){const G=GROUPS[c.g],B=mkBoard();loadSys(B,SYS[G.s]);if(G.set)G.set(B);if(G.mend)G.mend(B,c);B.changed();if(G.warm){B.run(G.warm);B.simT=0;B.msgs=[]}return B}
 const vary=(s,k)=>CAUSES[s][k].n||1,textOf=(x,i,B,g)=>typeof x==="function"?x(i,B,g):x;
 /* what the gauges showed, every few seconds */
 const gaugeAt=C=>{const G=GROUPS[C.c.g],t=C.B.simT,l=C.gauge;if(G.see&&(!l.length||t-l[l.length-1].t>=5))l.push({t,v:G.see(C.B).map(q=>q[1])})};

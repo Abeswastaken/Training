@@ -134,7 +134,9 @@ const fileOut=(name,type,data)=>{const a=document.createElement("a");a.download=
 async function fileIn(f){let C=null;try{C=ladRead(JSON.parse(await f.text()))}catch(e){}if(!C){say("This file doesn't hold a ladder this page can read.","bad");return}ownFrom(C);say("The ladder from your file is open. "+C.note.join(" "),"ok")}
 async function copyLink(){const u=location.origin+location.pathname+"#own="+await BK.pack(JSON.stringify(ladSlim(S.own.B)));try{await navigator.clipboard.writeText(u);say(`The link is copied. It holds the whole ladder (${nfmt(u.length)} characters).`,"ok")}catch(e){await BK.ask({t:"Copy this link",text:u,yes:"Done",no:"Close"})}}
 /* a part that a finding speaks of: marked, and in sight */
-function markP(id){const p=BD().byId(id),b=p&&VB.boxOf(p);U.marks=[{p:id,c:""}];paint(true);if(b){const y=$("board").getBoundingClientRect().top+(b.y+b.h/2)*ZB.s;if(y<60||y>innerHeight-(wide()?110:190))scrollBy({top:y-innerHeight*.35,behavior:"smooth"})}}
+function markP(id){U.marks=[{p:id,c:""}];paint(true);seeMark(U.marks[0])}
+/* it scrolls into sight if it isn't */
+function seeMark(m){if(!m)return;const p=m.p&&BD().byId(m.p),b=p&&VB.boxOf(p),q=m.w&&VB.res.get(m.w),v=b?b.y+b.h/2:q?(q[0].y+q[q.length-1].y)/2:null;if(v==null)return;const y=$("board").getBoundingClientRect().top+(v-ZB.box.y)*ZB.s;if(y<60||y>innerHeight-(wide()?150:240))scrollBy({top:y-innerHeight*.35,behavior:"smooth"})}
 Object.assign(ACT,{
  hold(d,b){PEN.take(armOf(b));if(U.arm)seePaper()},free(){PEN.free()},addP(d,b){PEN.take(armOf(b));if(U.arm)seePaper()},aboutP(){const p=chosenP();if(p)openCard({p})},
  parts(){openCard({key:"pal",t:U.want?"Which part goes there?":"Add a part",html:palHtml});const w=U.want&&VB.slotBox(U.want);if(w){const y=$("board").getBoundingClientRect().top+(w.y+w.h/2)*ZB.s,top=innerHeight-$("sheet").offsetHeight;if(y>top-40||y<50)scrollBy({top:y-Math.max(90,top*.5),behavior:"smooth"})}},
@@ -151,4 +153,36 @@ Object.assign(ACT,{
   /* where a browser doesn't say that it is done */setTimeout(back,4000)});addEventListener("afterprint",back)}
 
 /* ---------- service calls ---------- */
-function panCalls(){return ""}function callsIdle(){}
+const callG=()=>GROUPS[S.calls.c.g],HOWR="Choose Volts or Ohms on the meter and tap two points on the lines. For Amps tap one line.";
+/* until a call comes in, a ladder in good order stands there */
+function callsIdle(){const C=S.calls,k=C.sys||"ss";Object.assign(C,{B:ready(k),c:null,done:false,sp:SYS[k].sp||1});C.B.tick(.01);callShow();nav();hash()}
+function callShow(){const C=S.calls;speedTo(C.sp);show();if(C.c&&C.done&&!C.fixed){U.marks=sitsAt(C);paint(true)}}
+/* the next one: not solved yet as long as there are any, and about something else than the last one */
+function callNext(){const C=S.calls,all=CALLS.filter(c=>!C.sys||c.s===C.sys),left=all.filter(c=>!SOLVED.has(c.id)),l=left.length?left:all,far=l.filter(c=>!C.c||c.g!==C.c.g),o=far.length?far:l,k=mPick([...new Set(o.map(c=>c.s))]);return mPick(o.filter(c=>c.s===k))}
+/* vi: which version of the cause. Whatever can be seen is written down after every small step of time, so that it can be held against other causes later */
+function callOpen(c,vi=Math.floor(Math.random()*vary(c.s,c.a))){const G=GROUPS[c.g],B=callBoard(c,c.a,vi),C=S.calls;Object.assign(C,{c,vi,B,acts:[],reads:[],seen:new Map(),gauge:[],out:{},ans:null,done:false,own:false,fixed:false,hint:false,sp:G.sp||1,opts:mix(G.cause)});
+ B.each=()=>{seeAll(B,C.seen);gaugeAt(C);return false};MT.fn="v";MT.wrap=1;pause(false);callShow();nav();if(!wide())$("ask").scrollIntoView({block:"start",behavior:"smooth"})}
+/* what your instruments show */
+const callG1=()=>{const G=callG();return G.see?`${G.tool||"Your gauges"}: ${G.see(BD()).map(([n,v,f])=>`${low1st(n)} <b>${(f||psg)(v)}</b>`).join(", ")}.`:""};
+function askCall(){const C=S.calls;return C.c?`<h2 class="pnH">${SYS[C.c.s].n}</h2><blockquote class="cust">${esc(C.c.c)}</blockquote><p class="pnP">${callG().at}</p>`
+ :`<h2 class="pnH">Service calls</h2><p class="pnP">Something is wrong with one of these machines. You hear what the customer says, and you see what runs. The drawing only shows how it should be, so the meter has to tell you the rest. An answer counts when your own readings leave no other cause.</p><div class="btns"><button class="btn go" data-a="call">Take a call</button></div>`}
+const HOWTO=["Look first. What runs, what is pulled in, which lamps are lit? Everything that works tells you which lines are fine.","Find the line that should do what is missing, and see to it that it should be working right now.",
+ "Measure volts across one thing after the other in that line. The full volts across a switch, a contact or a wire mean that it is open and the rest of the line is fine. 0 V mean that it is closed, or that the voltage doesn't even get there.","A coil or a motor that gets its full volts and does nothing is bad itself, or something holds it.","Prove it with the power off: pull one wire off the part, so that nothing else is measured along with it, and read its ohms."];
+function panCalls(){const C=S.calls,c=C.c;if(!c){const n=CALLS.filter(q=>SOLVED.has(q.id)).length;return `<div class="group ask">${askCall()}</div><p class="pnS">${n?`${n} of ${CALLS.length} solved.`:`${CALLS.length} calls wait. Pick a ladder above, or take whatever comes in. The first ladders are the easiest.`}</p>
+ <div class="group"><h3>How to go about it</h3><ol class="hints">${HOWTO.map(s=>`<li>${s}</li>`).join("")}</ol></div>`}
+ const W=CAUSES[c.s],T1=k=>textOf(W[c.a][k],C.vi,C.B,c.g);
+ return `<div class="group ask">${askCall()}</div>
+ ${C.done?`<div class="resG" id="cause"><b>${C.own?"Solved":"The answer"}</b><p><b>${W[c.a].t}.</b></p><p>${T1("why")}</p><p>${T1("fix")}</p>${C.fixed?`<p><b>Repaired.</b> ${callG().ok}</p>`:""}<div class="btns">${C.fixed?"":`<button class="btn go" data-a="mend">Repair it</button>`}<button class="btn${C.fixed?" go":""}" data-a="call">Next call</button></div></div>`:""}
+ <div class="group"><h3>What you measured</h3>${readList(C.reads,HOWR)}</div>
+ ${C.done?"":`<div class="group" id="cause"><h3>What is the cause?</h3><div class="ans">${C.opts.map(o=>{const r=C.out[o];return `<button class="ansB${r?" "+r[0]:""}" data-a="ans" data-v="${o}"${r&&r[0]==="no"?" disabled":""}>${W[o].t}</button>${r&&C.ans===o?`<p class="ansW">${r[1]}</p>`:""}`}).join("")}</div>
+  ${C.hint?`<p class="ansW" id="hintC">${callG().h}</p>`:""}<div class="btns">${C.hint?"":`<button class="btn sm" data-a="callHint">Hint</button>`}<button class="btn sm" data-a="giveup">I give up, show me</button></div></div>`}
+ ${thPanel()}`}
+/* over the meter on a small screen */
+function callBar(){const C=S.calls;if(!C.c)return "";const w=(s,a,t)=>`<span>${s}</span><button class="btn sm go" data-a="${a}">${t}</button>`;return !C.done?w(callG1()||"Do you know what it is?","toCause","Answer"):C.fixed?w(`<b>Repaired.</b> ${callG().ok}`,"call","Next call"):w(`<b>${CAUSES[C.c.s][C.c.a].t}.</b>`,"mend","Repair it")}
+/* what to point at once the answer is out: pieces of wire that are broken, loose or touch, and parts */
+function sitsAt(C){const W=CAUSES[C.c.s][C.c.a],B=C.B,l=B.wires.filter(w=>w.open||w.bad||w.sh).flatMap(w=>w.sh?[w.id,w.sh]:[w.id]).map(w=>({w,c:""}));return l.concat((W.m||W.f.k||"").split(" ").map(k=>k&&B.key(k)).filter(Boolean).map(p=>({p:p.id,c:""})))}
+async function callAnswer(o){const C=S.calls;if(C.busy)return;C.ans=o;C.busy=true;C.out[o]=["may","Holding it against your readings…"];panel();await new Promise(r=>setTimeout(r,40));const r=await callJudge(C,o);C.busy=false;if(r.ok)return callDone(true);C.out[o]=r.no?["no",r.no]:["may",r.may];panel()}
+/* the answer is out: from now on the drawing shows what the machine does */
+function callDone(own){const C=S.calls;C.done=true;C.own=own;C.B.each=null;if(own){SOLVED.add(C.c.id);keep.set("ld-calls",[...SOLVED])}nav();closeCard();show({stay:true});U.marks=sitsAt(C);paint(true);if(wide())seeMark(U.marks[0]);else $("cause").scrollIntoView({block:"start",behavior:"smooth"})}
+Object.assign(ACT,{call(){callOpen(callNext())},ans(d){callAnswer(d.v)},giveup(){callDone(false)},callHint(){S.calls.hint=true;panel();const e=$("hintC");if(e)e.scrollIntoView({block:"nearest",behavior:"smooth"})},toCause(){$("cause").scrollIntoView({block:"start",behavior:"smooth"})},
+ mend(){const C=S.calls;C.B=callMend(C.c);C.fixed=true;speedTo(C.sp);pause(false);show({stay:true});if(!wide())$("drawing").scrollIntoView({block:"start",behavior:"smooth"})}});

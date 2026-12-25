@@ -4,6 +4,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lsM:#d9a640}}
 .ldv{display:block;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ldv .ly-band,.ldv .ly-text,.ldv .ly-flow,.ldv .ly-clamp,.ldv .ly-lit,.ldv .ly-slot,.ldv .ly-edit{pointer-events:none}
+.ldv.pull{cursor:grab}
 .ldv .lb{stroke-width:2.4;stroke-linejoin:round}.ldv .lb.rail{stroke-width:4}
 .ldv .dead{stroke:var(--line);opacity:.55}
 .ldv .blank{fill:none;stroke:var(--line);stroke-width:1.8;stroke-dasharray:3 6;stroke-linecap:round;opacity:.8}

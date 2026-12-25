@@ -46,18 +46,18 @@ tIn("ol","Overload contact","OL","Safeties","nc",{init:()=>({h:0}),on:p=>!p.st.t
 tIn("olh","Overload heater","OL","Loads","ol",{init:()=>({fla:7.2}),series:1,el(p,c){c.sw("1","2",!p.st.open,{r:.05,k:"h",sym:"ol",nm:p.label})},set:[["fla","Set to",[1,30,.1,"A"]]],on:p=>!p.st.open,
  vis:p=>`its dial stands at ${p.st.fla} A`});
 
-/* buttons and switches for a hand */
-tIn("pbno","Push button, normally open","START","Switches","pbno",{on:p=>!!p.st.in,hold:true});
-tIn("pbnc","Push button, normally closed","STOP","Switches","pbnc",{on:p=>!p.st.in,hold:true});
-tIn("sw","Switch","SW","Switches","tog",{init:()=>({in:false}),on:p=>!!p.st.in,flip:p=>{p.st.in=!p.st.in},vis:p=>p.st.in?"on":"off"});
+/* buttons and switches for a hand. seen: their position can be seen from outside, whatever their contacts do */
+tIn("pbno","Push button, normally open","START","Switches","pbno",{on:p=>!!p.st.in,hold:true,seen:true});
+tIn("pbnc","Push button, normally closed","STOP","Switches","pbnc",{on:p=>!p.st.in,hold:true,seen:true});
+tIn("sw","Switch","SW","Switches","tog",{seen:true,init:()=>({in:false}),on:p=>!!p.st.in,flip:p=>{p.st.in=!p.st.in},vis:p=>p.st.in?"on":"off"});
 /* a selector has one contact for each position. They share the knob: turning one turns all with the same name */
-const selT=(type,at,list,name,short)=>tIn(type,name,short,"Switches","sel",{init:()=>({pos:list[list.length>2?1:0]}),at,list,on:p=>p.st.pos===at,sub:()=>at,flips:p=>list.map(q=>[p.st.pos===q?`It is on ${q}`:`Turn it to ${q}`,(r,B)=>T[type].turn(r,q,B)]),
+const selT=(type,at,list,name,short)=>tIn(type,name,short,"Switches","sel",{seen:true,init:()=>({pos:list[list.length>2?1:0]}),at,list,on:p=>p.st.pos===at,sub:()=>at,flips:p=>list.map(q=>[p.st.pos===q?`It is on ${q}`:`Turn it to ${q}`,(r,B)=>T[type].turn(r,q,B)]),
  turn(p,q,B){B.parts.forEach(r=>{if(r.label===p.label&&T[r.type].list===list)r.st.pos=q})},vis:p=>`on ${p.st.pos}`});
 const HOA=["HAND","OFF","AUTO"],RJ=["RUN","JOG"];
 selT("hand","HAND",HOA,"Hand-off-auto switch, HAND contact","HOA");selT("auto","AUTO",HOA,"Hand-off-auto switch, AUTO contact","HOA");
 selT("srun","RUN",RJ,"Run-jog switch, RUN contact","SEL");selT("sjog","JOG",RJ,"Run-jog switch, JOG contact","SEL");
-tIn("tclk","Time clock contact","CLOCK","Switches","tclk",{init:()=>({in:true}),on:p=>!!p.st.in,flip:p=>{p.st.in=!p.st.in},vis:p=>p.st.in?"on":"off"});
-tIn("door","Door switch","DOOR","Switches","ls",{init:()=>({in:true}),on:p=>!!p.st.in,flip:p=>{p.st.in=!p.st.in},vis:p=>p.st.in?"the door holds it in":"the door is open"});
+tIn("tclk","Time clock contact","CLOCK","Switches","tclk",{seen:true,init:()=>({in:true}),on:p=>!!p.st.in,flip:p=>{p.st.in=!p.st.in},vis:p=>p.st.in?"on":"off"});
+tIn("door","Door switch","DOOR","Switches","ls",{seen:true,init:()=>({in:true}),on:p=>!!p.st.in,flip:p=>{p.st.in=!p.st.in},vis:p=>p.st.in?"the door holds it in":"the door is open"});
 
 /* the contacts of the thermostat: they all belong to one thermostat (type tstat), which has no line of its own */
 const thC=(type,k,l,name,sym)=>tIn(type,name,"TSTAT","Thermostat",sym,{on:(p,B)=>{const h=LC(B).th;return !!h&&!!h.st[k]},sub:()=>l,letter:l,noname:1});

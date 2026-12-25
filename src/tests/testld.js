@@ -1,7 +1,7 @@
 /* Ladder Builder, the page itself, with real presses (100 ms, while everything moves) and real touches: the ready ladders and what they do when their parts are pressed,
    the reading practice, all drawing jobs drawn by hand, service calls from start to end, my own ladder with file, link and undo, a phone.
    Run from src/dist: node ../tests/testld.js [part [which]]   parts: run read build own call phone   (exits 1 on any failure) */
-const {chromium}=require('playwright');
+const {chromium}=require('playwright'),fs=require('fs');
 const only=process.argv[2],one=process.argv[3],url='file://'+process.cwd()+'/fullladder.html',fails=[],ok=(c,m)=>{if(!c)fails.push(m);return c};
 (async()=>{const b=await chromium.launch();
 const open=async(hash,o={})=>{const hs=hash.slice(0,16),ctx=await b.newContext({viewport:{width:o.w||1440,height:o.h||900},hasTouch:!!o.touch,acceptDownloads:true}),p=await ctx.newPage();
@@ -15,7 +15,7 @@ const open=async(hash,o={})=>{const hs=hash.slice(0,16),ctx=await b.newContext({
  p.xy=async u=>{await still();let q=await at(u);const l=await low();if(q[1]<50||q[1]>l-24){await p.evaluate(([y,l])=>scrollBy(0,y-l*.5),[q[1],l]);await p.waitForTimeout(60);q=await at(u)}return q};
  p.press=async([x,y],ms=100)=>{if(cdp){await T('touchStart',[[x,y]]);await p.waitForTimeout(ms);await T('touchEnd',[])}else{await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(ms);await p.mouse.up()}await p.waitForTimeout(90)};
  p.drag=async(a,z)=>{const n=8,q=i=>[a[0]+(z[0]-a[0])*i/n,a[1]+(z[1]-a[1])*i/n];if(cdp){await T('touchStart',[a]);for(let i=1;i<=n;i++){await T('touchMove',[q(i)]);await p.waitForTimeout(16)}await T('touchEnd',[])}else{await p.mouse.move(...a);await p.mouse.down();for(let i=1;i<=n;i++){await p.mouse.move(...q(i));await p.waitForTimeout(16)}await p.mouse.up()}await p.waitForTimeout(380)};
- p.btn=async(sel,ms=100)=>{const e=await p.$(sel);if(!ok(e,`${hs}: no button ${sel}`))return false;await e.scrollIntoViewIfNeeded();await still();const r=await e.boundingBox();if(!ok(r,`${hs}: hidden button ${sel}`))return false;await p.press([r.x+r.width/2,r.y+r.height/2],ms);return true};
+ p.btn=async(sel,ms=100)=>{let e=null;for(const q of await p.$$(sel))if(!e&&await q.isVisible())e=q;if(!ok(e,`${hs}: no button ${sel}`))return false;await e.scrollIntoViewIfNeeded();await still();const r=await e.boundingBox();if(!ok(r,`${hs}: hidden button ${sel}`))return false;await p.press([r.x+r.width/2,r.y+r.height/2],ms);return true};
  p.txt=sel=>p.evaluate(s=>{const e=document.querySelector(s);return e&&!e.hidden?e.innerText.replace(/\u00a0/g,' '):''},sel);
  p.until=async(f,m,ms=9000,arg=null)=>{try{await p.waitForFunction(f,arg,{timeout:ms,polling:100});return true}catch(e){fails.push(m);return false}};
  /* the middle of a part, and of an empty place */
@@ -98,6 +98,64 @@ part('phone',async()=>{const p=await open('own',{w:390,h:844,touch:true}),n='my 
  await p.press(await p.xy(await p.part(await p.evaluate(()=>__ld.B.parts.find(q=>q.type==='mcoil').id))));await p.btn('#tray [data-a="aboutP"]');await p.fill('#sheet [data-name]','P1');await p.waitForTimeout(80);ok(/mcoil P1, no P1, ol OL, no P1/.test(await labels(p)),`${n}: the contacts don't follow their coil: ${await labels(p)}`);await p.btn('#sheetX');
  await p.btn('#tools [data-tool="meter"]');await p.press(await p.xy(await p.part(await p.evaluate(()=>__ld.B.parts.find(q=>q.type==='pbno').id))),300);await p.waitForTimeout(1500);ok(await p.evaluate(()=>__ld.B.parts.find(q=>q.type==='pump').st.w>.5),`${n}: the pump doesn't run after START`);
  ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${n}: the page is wider than the screen`);await p.context().close();return 'my ladder drawn and run with a finger'});
+
+/* ---------- service calls: the steps of ld_calls.txt done by hand, then the answer, the repair and the machine that runs again ---------- */
+/* two of every group, all of them with ALL=1. Which version of a cause: the one of its line, otherwise in turns */
+const CL=fs.readFileSync(__dirname+'/ld_calls.txt','utf8').trim().split('\n').map((l,i)=>{const [h,...st]=l.split('|').map(s=>s.trim()),[g,a,v]=h.split(' ');return {g,a,v:v===undefined?undefined:+v,st,i,n:h}});
+/* what the names of points mean on the drawing that lies there now. at: the piece of wire that is broken in this version */
+const inPage=()=>{const W=__ld,near=(l,d)=>{for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],s=Math.hypot(b.x-a.x,b.y-a.y);if(d<=s)return {x:a.x+(b.x-a.x)*d/s,y:a.y+(b.y-a.y)*d/s};d-=s}return l[l.length-1]};
+ const H=window.__H={at:'',sub:q=>q.replace('@',H.at),loose:()=>W.B.wires.filter(w=>w.off).pop(),
+  ends(q){const B=W.B,w=W.pieceAt(B,q),a=W.tkey(w.a.p,w.a.t),b=W.tkey(w.b.p,w.b.t);return (q[0]==='|'||W.jK(B,q)===b)?[b,a,'b','a',w]:[a,b,'a','b',w]},
+  key(q){const B=W.B,id=k=>B.key(k).id;if(q==='~')return '~'+H.loose().id;if(q==='gnd')return 'ln:G';if(/^(L1|L2|N)$/.test(q))return 'ln:'+q;if(q==='R')return 'fu:R';if(q==='C')return id('xf')+':C';if(q==='@far')return H.ends(H.at)[1];if(q[0]==='>')return H.ends(H.sub(q.slice(1)))[1];q=H.sub(q);if(q[0]==='|')return H.ends(q)[0];return q==='xf.S1'?id('xf')+':S1':W.jK(B,q)},
+  /* where to press for a point, for the end of a piece of wire, for its middle */
+  pt(q){const key=H.key(q),u=W.VB.at(key);return {key,x:u.x,y:u.y}},end(q){const e=H.ends(H.sub(q)),l=W.VB.res.get(e[4].id),r=e[2]==='b'?[...l].reverse():l,n=r.slice(1).reduce((s,b,i)=>s+Math.hypot(b.x-r[i].x,b.y-r[i].y),0);return {id:e[4].id,e:e[2],...near(r,Math.min(16,n*.3))}},mid(q){const w=H.ends(H.sub(q))[4];return {id:w.id,...W.VB.mid(w.id)}},
+  go(s){const B=W.B;for(let t=0;t<s-1e-6;t+=.25)B.tick(.25)},vis(k){const p=k==='fu'?W.B.byId('fu'):W.B.key(k);return W.T[p.type].vis(p)},see:()=>W.GROUPS[W.S.calls.c.g].see(W.B).map(q=>q[1]),
+  fits(w,v,op){return w==='OL'?v===Infinity||v>4e6:w[0]==='>'?v>+w.slice(1):w[0]==='<'?v<+w.slice(1):v!==undefined&&Math.abs(v-w)<=Math.max({v:1.5,a:.15,o:.12}[op],{v:.05,a:.07,o:.07}[op]*w)},
+  /* waits, as fast as it can count, until something is there. Gives the seconds it took */
+  when(q){const mx=+q[q.length-1],t0=W.B.simT,ok=()=>q[1]==='see'?H.vis(q[2]).includes(q[3].replace(/_/g,' ')):q[1]==='gauge'?H.fits(q[3],H.see()[+q[2]],'v'):H.fits(q[4],W.readOn(W.B,q[1],{a:H.key(q[2]),b:H.key(q[3])}).x,q[1]);while(!ok()&&W.B.simT<t0+mx)H.go(.5);return ok()?W.B.simT-t0:-1}}};
+/* one step of such a line, with the mouse or a finger */
+const hands=(p,n)=>{let hold=0;const part=async k=>p.press(await p.xy(await p.part(await p.evaluate(k=>__ld.B.key(k).id,k)))),fn=async f=>{if(await p.evaluate(()=>__ld.MT.fn)!==f)await p.btn(`#mtr [data-fn="${f}"]`)},st=(k,s)=>p.evaluate(([k,s])=>__ld.B.key(k).st[s],[k,s]),power=on=>p.evaluate(on=>__ld.B.byId('ln').st.on===on,on),shut=async()=>{if(await p.evaluate(()=>!document.getElementById('sheet').hidden))await p.btn('#sheetX')};
+ const read=()=>p.evaluate(()=>{const r=__ld.S.calls.reads.slice(-1)[0];return r&&{x:r.x===Infinity?'OL':r.x,s:r.s,n:r.n}}),num=r=>r&&r.x==='OL'?Infinity:r&&r.x,fits=(w,v,op)=>p.evaluate(([w,v,op])=>__H.fits(w,v==='OL'?Infinity:v,op),[w,v===Infinity?'OL':v,op]);
+ return async x=>{const q=x.split(/\s+/),op=q[0];
+  if(op==='off'||op==='on'){await p.btn('#power');ok(await power(op==='on'),`${n}: the power doesn't go ${op}`);await p.evaluate(()=>__H.go(.6))}
+  else if(op==='wait')await p.evaluate(s=>__H.go(s),+q[1]);
+  else if(op==='pull'){if(await p.evaluate(()=>!!__H.loose()))await p.btn('#pull');await p.btn('#pull');const e=await p.evaluate(q=>__H.end(q),q[1]);await p.press(await p.xy(e));const o=await p.evaluate(id=>__ld.B.wires.find(w=>w.id===id).off,e.id);ok(o===e.e,`${n}: "${x}" takes off ${o||'nothing'} (${await p.txt('#say')})`)}
+  else if(op==='back'){await p.btn('#pull');ok(await p.evaluate(()=>!__H.loose()),`${n}: the wire doesn't go back`)}
+  else if(op==='do'){await part(q[1]);await p.btn(`#sheet [data-a="doP"][data-i="${q[2]}"]`);await shut();await p.evaluate(()=>__H.go(.6))}
+  else if(op==='flip'){const a=await p.evaluate(k=>__H.vis(k),q[1]);await part(q[1]);ok(await p.evaluate(k=>__H.vis(k),q[1])!==a,`${n}: a press on ${q[1]} doesn't switch it`)}
+  else if(op==='set'){for(let i=0;i<30&&await p.evaluate(()=>__ld.LC(__ld.B).th.st.sp)!==+q[3];i++)await p.btn(`#pan [data-a="thStep"][data-v="${await p.evaluate(()=>__ld.LC(__ld.B).th.st.sp)<+q[3]?1:-1}"]`);ok(await p.evaluate(()=>__ld.LC(__ld.B).th.st.sp)===+q[3],`${n}: the thermostat can't be set to ${q[3]}`)}
+  else if(op==='hold'){/* in turns: from the offer that comes when it is held for a while, and from its card */if(hold++%2){await p.press(await p.xy(await p.part(await p.evaluate(k=>__ld.B.key(k).id,q[1]))),40);await p.waitForTimeout(500);await p.evaluate(k=>__ld.openCard({p:__ld.B.key(k)}),q[1]);await p.btn('#sheet [data-a="keepP"]');await shut()}
+   else{await p.press(await p.xy(await p.part(await p.evaluate(k=>__ld.B.key(k).id,q[1]))),1600);ok(/can stay pressed/.test(await p.txt('#say')),`${n}: nobody offers to keep ${q[1]} pressed: ${await p.txt('#say')}`);await p.btn('#say button')}ok(await st(q[1],'in'),`${n}: ${q[1]} doesn't stay pressed`);await p.evaluate(()=>__H.go(.6))}
+  else if(op==='let'){await part(q[1]);await p.waitForTimeout(450);ok(!await st(q[1],'in'),`${n}: ${q[1]} doesn't come out again`)}
+  else if(op==='tap'){await part(q[1]);await p.waitForTimeout(450)}
+  else if(op==='see'){const v=await p.evaluate(k=>__H.vis(k),q[1]);ok(v.includes(q[2].replace(/_/g,' ')),`${n}: "${x}" looks like "${v}"`)}
+  else if(op==='gauge'){const v=(await p.evaluate(()=>__H.see()))[+q[1]],w=q[2];ok(w[0]==='>'?v>+w.slice(1):w[0]==='<'?v<+w.slice(1):Math.abs(v-w)<=.03+.03*w,`${n}: "${x}" shows ${v}`)}
+  else if(op==='when'){const t=await p.evaluate(q=>__H.when(q),q);ok(t>=0,`${n}: "${x}" doesn't happen`)}
+  else if(op==='a'){await fn('a');const w=await p.evaluate(q=>__H.mid(q),q[1]);await p.press(await p.xy(w));ok(await p.evaluate(id=>__ld.U.clamp&&__ld.U.clamp.w===id,w.id),`${n}: "${x}": the clamp sits on another line`);const r=await read();ok(r&&await fits(q[2],num(r),'a'),`${n}: "${x}" reads ${r&&r.s}`)}
+  else{await fn(op);let w=q[3];await p.btn('[data-lead="a"]');for(const [k,s] of [['a',q[1]],['b',q[2]]]){const u=await p.evaluate(q=>__H.pt(q),s);await p.press(await p.xy(u));const g=await p.evaluate(k=>__ld.U.probes[k],k);ok(g===u.key||await p.evaluate(([a,b])=>{const N=__ld.B.nets().net;return N.get(a)===N.get(b)&&N.get(a)!=null},[g,u.key]),`${n}: "${x}": the ${k==='a'?'black':'red'} lead lands on ${g}, not on ${u.key}`)}
+   if(w==='full')w=await p.evaluate(q=>{const W=__ld,k=__H.key(q),p=W.B.byId(k.split(':')[0]),f=p&&(p.type==='jn'?p.at:W.dFind(W.B,p.id));return String(p&&p.type==='fu'||f&&W.B.doc.rungs[f.r].s==='lo'?26.5:W.B.doc.v)},q[1]);const r=await read();ok(r&&await fits(w,num(r),op),`${n}: "${x}" reads ${r&&r.s} (${r&&r.n})`)}}};
+async function doCall(p,c,o={}){const s=await p.evaluate(g=>__ld.GROUPS[g].s,c.g),nv=await p.evaluate(([s,a])=>__ld.vary(s,a),[s,c.a]),vi=c.v===undefined?c.i%nv:c.v,n=`${c.n}${c.v===undefined&&nv>1?' '+vi:''}${p.fing?' (phone)':''}`;
+ await p.evaluate(([g,a,vi])=>{__ld.callOpen(__ld.CALLS.find(c=>c.g===g&&c.a===a),vi);const C=__ld.CAUSES[__ld.GROUPS[g].s][a];__H.at=(C.l||C.wl||[])[vi]||''},[c.g,c.a,vi]);await p.waitForTimeout(500);
+ /* the drawing is on paper while one looks for the fault: nothing on it may tell */
+ ok(await p.evaluate(()=>__ld.U.hid&&!document.querySelector('#board .brkx')&&!__ld.U.marks.length),`${n}: the drawing gives it away`);
+ const sight=await p.evaluate(([s,a])=>!!__ld.CAUSES[s][a].sight,[s,c.a]),ans=async a=>{await p.btn(`[data-a="ans"][data-v="${a}"]`);await p.until(()=>!__ld.S.calls.busy,`${n}: the check doesn't end`,30000)},is=()=>p.evaluate(()=>[__ld.S.calls.done,__ld.S.calls.own]);
+ if(!sight){await ans(c.a);ok(!(await is())[0]&&/haven't measured/.test(await p.txt('.ansW')),`${n}: it counts without a reading`)}
+ if(o.hint){await p.btn('[data-a="callHint"]');ok((await p.txt('#hintC')).length>40,`${n}: no hint`)}
+ const h=hands(p,n);await p.evaluate(()=>__H.go(2.5));for(const x of c.st)await h(x);await p.waitForTimeout(500);if(o.pic)await p.screenshot({path:o.pic+'before.png'});
+ await ans(c.a);const d=await is();ok(d[0]&&d[1],`${n}: the proven cause doesn't count: ${await p.txt('.ansW')}`);if(!d[0]){await p.btn('[data-a="giveup"]')}await p.waitForTimeout(350);if(o.pic)await p.screenshot({path:o.pic+'after.png'});
+ const t=await p.txt('.resG');ok(t.length>80&&!/undefined|NaN|\[object/.test(t),`${n}: the answer says: ${t}`);ok(await p.evaluate(()=>!__ld.U.hid),`${n}: the drawing stays on paper after the answer`);
+ await p.btn('[data-a="mend"]');await p.waitForTimeout(300);ok(await p.evaluate(()=>__ld.S.calls.fixed&&!__ld.B.wires.some(w=>w.open||w.bad||w.sh||w.off)),`${n}: the repair does nothing`);ok(/Repaired/.test(await p.txt(p.fing?'#stp':'.resG')),`${n}: nobody says that it is repaired`)}
+const calls=(l,o)=>async()=>{const p=await open('calls',o||{});await p.evaluate(inPage);let k=0;for(const c of l){await doCall(p,c,k<2?{hint:true}:{});k++}
+ ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'service calls: the page is wider than the screen');const n=await p.evaluate(()=>JSON.parse(localStorage.getItem('ld-calls')).length);ok(n===new Set(l.map(c=>c.g+c.a)).size,`service calls: ${n} of ${l.length} are remembered as solved`);await p.context().close();return `${l.length} calls solved by hand${p.fing?' on a phone':''}`};
+{let l=one?CL.filter(c=>c.n===one||c.g===one||c.g.slice(0,2)===one):CL;if(!one&&!process.env.ALL){const n={};l=l.filter(c=>{n[c.g]=(n[c.g]||0)+1;return n[c.g]===1||n[c.g]===3})}const k=one?1:process.env.ALL?12:4;for(let i=0;i<k;i++){const q=l.filter((_,j)=>j%k===i);if(q.length)part('call',calls(q))}
+ if(!one)part('phone',calls(['ssB coilO','acD leg','loA wireS','boC opS','hpB d3F','lpB kaF'].map(n=>CL.find(c=>c.n===n)),{w:390,h:844,touch:true}))}
+/* around the calls: taking one, a wrong answer, giving up, leaving, coming back */
+if(!one||one==='page')part('call',async()=>{const n='service calls',p=await open('calls/ac');await p.evaluate(inPage);ok(/calls wait/.test(await p.txt('#pan')),`${n}: no word about how many there are`);await p.btn('[data-a="call"]');await p.waitForTimeout(400);ok(await p.evaluate(()=>__ld.S.calls.c&&__ld.S.calls.c.s==='ac'),`${n}: a call for another ladder comes in`);
+ await p.evaluate(()=>{__ld.callOpen(__ld.CALLS.find(c=>c.g==='acA'&&c.a==='hpF'),0);__H.at=''});await p.waitForTimeout(400);const h=hands(p,n);await h('v hp.1 hp.2 27');await p.btn('[data-a="ans"][data-v="ccO"]');await p.until(()=>!__ld.S.calls.busy,`${n}: the check doesn't end`);ok(/can't be that/.test(await p.txt('.ansW'))&&await p.evaluate(()=>document.querySelector('[data-v="ccO"]').disabled),`${n}: a wrong answer isn't refused: ${await p.txt('.ansW')}`);
+ await p.btn('#modes [data-m="run"]');await p.waitForTimeout(250);ok(await p.evaluate(()=>!__ld.U.hid),`${n}: the ladders that run stay on paper`);await p.btn('#modes [data-m="calls"]');await p.waitForTimeout(250);ok(await p.evaluate(()=>__ld.U.hid&&__ld.S.calls.reads.length===1&&__ld.S.calls.c.a==='hpF'),`${n}: the call is gone after a look at another tab`);
+ await p.btn('#nav [data-i="ss"]');await p.waitForTimeout(200);await p.btn('.bkAsk [data-v="0"]');await p.waitForTimeout(200);ok(await p.evaluate(()=>__ld.S.calls.c&&__ld.S.calls.c.a==='hpF'),`${n}: the call is gone although one stays`);
+ await p.btn('[data-a="giveup"]');await p.waitForTimeout(300);ok(/The answer/.test(await p.txt('.resG'))&&await p.evaluate(()=>!localStorage.getItem('ld-calls')&&__ld.U.marks.length===1),`${n}: giving up counts as solved, or shows nothing`);await p.btn('[data-a="mend"]');await p.waitForTimeout(200);await p.btn('[data-a="call"]');await p.waitForTimeout(400);ok(await p.evaluate(()=>__ld.S.calls.c.a!=='hpF'&&!__ld.S.calls.done&&__ld.S.calls.c.s==='ac'),`${n}: no other call comes after the repair`);
+ await p.btn('#nav [data-i="ss"]');await p.waitForTimeout(250);ok(await p.evaluate(()=>!__ld.S.calls.c&&location.hash==='#calls/ss'),`${n}: another ladder can't be chosen`);await p.context().close();return 'taken, wrong, left, given up, repaired, next'});
 
 const t0=Date.now(),out=[];let next=0;
 await Promise.all([0,1,2].map(async()=>{while(next<PARTS.length){const i=next++,[n,f]=PARTS[i];try{out[i]=n+': '+await f()}catch(e){fails.push(`${n}: ${process.env.STACK?e.stack:e.message.split('\n').slice(0,3).join(' ')}`);out[i]=n+': stopped'}}}));

@@ -2,7 +2,7 @@
  V=mkDView(svg)    the same calls as the picture of a wiring board has (wire_draw.js), so the bench (wire_bench.js) can work with it
  V.use(B) V.sync() V.paint() V.spin(dt) V.hit(x,y,tol,o) V.at(point) V.box() V.setView(box)
  V.measure(w,h)    lays the drawing out for w pixels of width: the slots get as wide as there is room, small pictures of the real parts stand beside the lines when it is wide enough. The lines move closer together when that makes them all fit into h
- V.hid             a paper drawing: black lines, every contact the way it is without power
+ V.hid             a paper drawing: black lines, every contact the way it is without power. Only what a hand has set can be seen (seen in lad_parts.js), unless V.rest: then nothing has been touched
  V.edit            slots can be filled. V.arm: something is in the hand, so every slot that can take it shows. V.hand {x,y}: where it hangs. V.over: the slot under it. V.want: a slot that was chosen first
  V.marks [{p,c}|{w,c}|{r,k,c}]   things to point at: a part, a wire, a row
  Slots are {r,k,x}: rung, row (-1 or the number of a branch), slot. {r,k,x,par:1}: beside the part in that slot, in a new branch
@@ -48,7 +48,7 @@ function mkDView(svg){
   G.cell.forEach((c,id)=>it(B.byId(id),"cell",c.x,c.y,G.P,G.L));const ln=B.byId("ln"),fu=B.byId("fu"),xf=B.parts.find(p=>p.type==="xfmr");if(ln)it(ln,"line",(G.x0+G.x1)/2,hi.head-7,small?150:190,26);
   if(lo&&fu){const q=G.at(fu,"R");it(fu,"fu",q.x+M.e,q.y,G.P,G.L*.9)}if(lo&&xf){const q=G.at(xf,"S1");it(xf,"sec",q.x+M.e,q.y,G.P,G.L*.9)}
   /* the real parts beside their lines, one for each load */
-  if(M.pic&&typeof ladPic==="function"){const by=new Map();G.cell.forEach((c,id)=>{const p=B.byId(id);if(T[p.type].kind!=="out")return;const k=Math.round(c.y);if(!by.has(k)||c.x>by.get(k).x)by.set(k,{p,x:c.x,y:c.y})});by.forEach(q=>{const g=el("g","rp",gR);g.dataset.p=q.p.id;reals.push({p:q.p,g,x:G.x1+M.mr-M.pic+4,y:q.y-G.L*.52,w:M.pic-10,h:G.L-4})})}
+  if(M.pic&&typeof ladPic==="function"){const by=new Map();G.cell.forEach((c,id)=>{const p=B.byId(id);if(T[p.type].kind!=="out")return;const k=Math.round(c.y);if(!by.has(k)||c.x>by.get(k).x)by.set(k,{p,x:c.x,y:c.y})});by.forEach(q=>{const g=el("g","rp",gR);g.dataset.p=q.p.id;reals.push({p:q.p,g,x:G.x1+M.mr-M.pic+4,y:q.y-G.L*.52+3,w:M.pic-10,h:G.L-10})})}
   V.paint(true)};
  const f2=v=>Math.round(v*10)/10;
  /* the numbers right of a coil: the lines where its contacts are, normally closed ones underlined */
@@ -66,15 +66,15 @@ function mkDView(svg){
  const subOf=p=>{const t=T[p.type],s=p.st;if(!V.hid&&V.live&&(p.type==="td"&&s.in&&!s.out||p.type==="tdo"&&!s.in&&s.out)&&s.s<900)return `${Math.min(s.s,s.t).toFixed(0)} of ${secTxt(s.s)}`;if(!V.hid&&V.live&&p.type==="td"&&s.in&&!s.out)return `${Math.floor(s.t/60)} of ${secTxt(s.s)}`;return t.sub?t.sub(p,V.B)||"":""};
  const tall={pbno:1,pbnc:1,sel:1};
  const draw=it=>{const {p,kind}=it,t=T[p.type],B=V.B,k=q=>colOf(tkey(p.id,q)),paper=V.hid||!V.live,w2=G.P/2;
-  if(kind==="line"){const s=p.st;return `<text class="lt brk${s.trip?" bad":""}" x="0" y="4">${B.doc.v} V${s.v===24?"":`, ${s.amps} A breaker`}${s.trip?": tripped":s.on||!V.live?"":": off"}</text>`}
+  if(kind==="line"){const s=p.st,q=G.at(p,"G");/* the point where a lead reaches ground */return `${B.doc.v===24||V.edit||V.rest||!(V.live||V.hid)?"":`<g transform="translate(${f2(q.x-it.x)} ${f2(q.y-it.y)})"><path d="M0 0V5M-8 5H8M-5 8.5H5M-2 12H2" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round"/><text class="lt brk" x="12" y="12" style="text-anchor:start">ground</text></g>`}<text class="lt brk${s.trip?" bad":""}" x="0" y="4">${B.doc.v} V${s.v===24?"":`, ${s.amps} A breaker`}${s.trip?": tripped":s.on||!V.live?"":": off"}</text>`}
   if(kind==="fu"){const a=k("R"),b=k("2");return lsP(`M${-M.e} 0H-22`,a)+lsP(`M${M.e} 0H22`,b)+ladSym("fuse",paper?null:!(p.st.blown||p.st.fail),{a,b})+lsT(0,-12,"FU",12)+lsT(0,22,`${p.st.amps} A`,11,"var(--muted)","middle",600)}
   if(kind==="sec"){const a=k("S1"),b=k("C");return lsP(`M${-M.e} 0H-20`,a)+lsP(`M${M.e} 0H20`,b)+lsP("M-20 0"+lsHumps(4,5),"var(--ink)",2.6)+lsP("M-20 -10H20M-20 -14H20","var(--ink)",1.6)+lsT(0,22,"24 V",12,"var(--muted)")}
-  const a=k("1"),b=k("2"),sym=typeof t.sym==="function"?t.sym(p,B):t.sym,out=t.kind==="out",on=paper?null:out?works(p,B):isShut(p,B),lamp=p.type==="lamp"&&!paper&&p.st.l>.3,circ=/^(coil|mo)$/.test(sym),name=circ&&p.label.length<=4||sym==="box"&&p.label==="IGN"?"":t.letter?`${p.label} ${t.letter}`:p.label,sub=t.letter?"":subOf(p);
+  const a=k("1"),b=k("2"),sym=typeof t.sym==="function"?t.sym(p,B):t.sym,out=t.kind==="out",on=paper?V.hid&&!V.rest&&t.seen?t.on(p,B):null:out?works(p,B):isShut(p,B),lamp=p.type==="lamp"&&!paper&&p.st.l>.3,circ=/^(coil|mo)$/.test(sym),name=circ&&p.label.length<=4||sym==="box"&&p.label==="IGN"?"":t.letter?`${p.label} ${t.letter}`:p.label,sub=t.letter?"":subOf(p);
   let s=(M.e>22?lsP(`M${-M.e} 0H-22`,a)+lsP(`M${M.e} 0H22`,b):"")+ladSym(sym,on,{a,b,t:circ?inCirc(p):sym==="box"?"IGN":"",fill:lamp?COLL[p.st.c][1]:undefined});if(lamp)s=`<circle r="25" fill="${COLL[p.st.c][1]}" opacity="${f2(.28*p.st.l)}"/>`+s;
   /* a contact has its number at its foot, a load has it over it, so that the lines can lie close together. The text keeps the lines of a branch off */
   const y0=sym==="mtr"?-23:tall[sym]?(sym==="sel"?-33:-27):-20,fs=small?12:12.5,hal=q=>q.replace("<text ",'<text class="hal" ');if(name||sub&&out)s+=hal(lsT(0,y0,esc(name)+(sub&&out?`${name?" ":""}<tspan style="font-weight:600;font-size:11px;fill:var(--muted)">${esc(sub)}</tspan>`:""),fs));if(sub&&!out)s+=hal(lsT(12,24,esc(sub),10.5,"var(--muted)","start",600));return s};
  /* ---------- readings have changed ---------- */
- V.paint=()=>{const B=V.B;if(!B||!B.doc||!G)return;if(ve!==B.ver){const q=JSON.stringify(B.doc);if(q!==V._d||B.wires.length!==lines.filter(l=>l.w).length||lines.some(l=>l.w&&!B.wires.includes(l.w))){V._d=q;return V.sync()}ve=B.ver}V._d=V._d||JSON.stringify(B.doc);sides();
+ V.paint=()=>{const B=V.B;if(!B||!B.doc||!G)return;svg.classList.toggle("pull",!!V.pull);if(ve!==B.ver){const q=JSON.stringify(B.doc);if(q!==V._d||B.wires.length!==lines.filter(l=>l.w).length||lines.some(l=>l.w&&!B.wires.includes(l.w))){V._d=q;return V.sync()}ve=B.ver}V._d=V._d||JSON.stringify(B.doc);sides();
   lines.forEach(({w,j,e})=>set(e,"stroke",w?w.open&&!V.hid?"var(--lsN)":colOf(w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t)):"none"));lines.forEach(({j,e})=>{if(j)set(e,"fill",colOf(tkey(j.id,"1")))});
   items.forEach(it=>{const s=draw(it);if(it.s!==s){it.s=s;it.bd.innerHTML=s}it.g.classList.toggle("sel",V.sel===it.p.id);const m=V.marks.find(q=>q.p===it.p.id);it.g.classList.toggle("mk",!!m);["bad","ok","q","miss"].forEach(c=>it.g.classList.toggle(c,!!m&&m.c===c))});
   /* wires that are broken or pulled off, as far as you can see that */
