@@ -2,6 +2,7 @@
  GROUPS[g]  what a customer can call about: s system, say the call, at what you find when you get there, set(B) the weather and settings of all its boards,
             pre seconds it has been like that, sp how fast time runs, cause the causes it can have
  CAUSES[s][key]  t the answer, f(B,i) what it does to a healthy board, n how many versions of it there are (another wire, the other pole), why, fix
+            moves the wires of this one sit on other terminals: that can be seen,
             see(B) numbers on the gauges that are connected, mend(B) what gets the repaired system going
  CALLS      every cause of every group is one call: {id,g,s,a,c}
  An answer counts when the learner's own readings and what could be seen leave no other cause. twinTest() finds that out: it takes a board with

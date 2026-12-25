@@ -35,9 +35,9 @@ const roomFor=(B,finish)=>{const C=B.clone();finish(C);VB.use(C);return VB.box(1
 const around=(a,b)=>{if(!b)return a;const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);return {x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y}};
 /* all of it on a wide screen as long as it can be read, a readable piece of it on a small one. spot: [x,y,w,h] of the board */
 function frame(spot){const H=boardH();shown().forEach(v=>{const z=v.Z,w=v.wrap,lad=v===VL,b=lad?v.box(16):S.mode==="own"?ownBox():around(v.box(18),M().room);w.style.height="";z.setBox(b);
-  const fw=w.clientWidth/b.w,f=z.fitScale(),low=lad?Math.min(fw,1):wide()||isBig()?Math.min(fw,.7):.6,sp=lad?null:spot;
+  const fw=w.clientWidth/b.w,f=z.fitScale(),low=lad?wide()||isBig()?Math.min(fw,1):.85:wide()||isBig()?Math.min(fw,.7):.6,sp=lad?null:spot;
   if(f>=low){w.style.height=Math.round(isBig()?H:Math.min(H,b.h*f))+"px";z.toFit()}
-  else{const s=lad?wide()||isBig()?low:Math.max(.72,Math.min(1,fw)):wide()?low:sp?Math.min(1.05,Math.max(.62,w.clientWidth/sp[2])):.7,all=b.h*s;
+  else{const s=lad?wide()||isBig()?low:Math.max(.85,Math.min(1,fw)):wide()?low:sp?Math.min(1.05,Math.max(.62,w.clientWidth/sp[2])):.7,all=b.h*s;
    /* a board that is only a little too high shows whole, so a finger on it scrolls the page */
    w.style.height=Math.round(isBig()?H:all<H*1.2?all:wide()||!sp?H:Math.min(H,Math.max(330,sp[3]*s)))+"px";
    if(sp)z.show({x:sp[0],y:sp[1],w:sp[2],h:sp[3]},s);else{z.zoom(s);w.scrollLeft=w.scrollTop=0}}
