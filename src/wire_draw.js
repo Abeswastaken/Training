@@ -25,7 +25,7 @@ function mkWView(svg){
  const R=BK.router(1600,1100);let pe=new Map(),we=new Map(),keys=new Map(),cls=new Map();V.res=new Map();
  V.use=B=>{V.B=B;Object.values(LY).forEach(g=>{g.textContent="";g._s=null});pe=new Map();we=new Map();keys=new Map();V.res=new Map();V.sel=V.from=V.ghost=V.lit=null;V.marks=[];V.probes={};V.clamp=null;if(B)V.sync(true)};
  const nameBox=p=>{const l=T[p.type].lab;if(!l||!p.label||l[2]===null)return null;const w=p.label.length*6.6,q=p.lab||l;return {x:p.x+q[0]-w/2,y:p.y+q[1]-12,w,h:16}};V.nameBox=nameBox;
- const walls=()=>{R.clear();V.B.parts.forEach(p=>{const t=T[p.type];R.box({x:p.x,y:p.y,w:t.w,h:t.h});const n=nameBox(p);if(n)R.box(n,4)});(V.B.zones||[]).forEach(z=>{R.box({x:z.x+4,y:z.y+2,w:Math.min(z.w-8,z.t.length*8.5+16),h:18},4)})};
+ const walls=()=>{R.clear();V.B.parts.forEach(p=>{const t=T[p.type];R.box({x:p.x,y:p.y,w:t.w,h:t.h});const n=nameBox(p);if(n)R.box(n,15)});(V.B.zones||[]).forEach(z=>{R.box({x:z.x+4,y:z.y+2,w:Math.min(z.w-8,z.t.length*8.5+16),h:18},15)})};
  const lines=()=>{const B=V.B;return B.wires.map((w,i)=>{const pa=B.byId(w.a.p),pb=B.byId(w.b.p),qa=B.def(pa,w.a.t),qb=B.def(pb,w.b.t);return {id:w.id,net:i+1,k:"elec",a:{x:pa.x+qa[1],y:pa.y+qa[2],d:tdir(pa,qa)},b:{x:pb.x+qb[1],y:pb.y+qb[2],d:tdir(pb,qb)},via:w.via}})};
  const lkey=l=>[l.a.x,l.a.y,l.a.d,l.b.x,l.b.y,l.b.d,(l.via||[]).map(v=>v.x+","+v.y).join(";")].join();
  /* 24 V or line voltage, for every joined point: from the parts that are only one or the other, then on through switches that can be either */
@@ -59,9 +59,9 @@ function mkWView(svg){
     :f==="t"?`<g transform="translate(${q.x} ${q.y}) rotate(${a})"><path d="M-9 -5H5Q9 -4.6 12 -3V3Q9 4.6 5 5H-9Q-11 5 -11 3V-3Q-11 -5 -9 -5Z" fill="${o.low?"#c94a5e":"#3f78c8"}" fill-opacity=".88" stroke="${o.low?"#6d1524":"#173f86"}" stroke-width=".8"/><path d="M-8 -3H4" stroke="#fff" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/></g>`
     :f==="n"?`<g transform="translate(${q.x} ${q.y}) rotate(${a-90})"><path d="M-6 6L-4 -7Q0 -10 4 -7L6 6Q0 9 -6 6Z" fill="url(#r_yelV)" stroke="#6a4a00" stroke-width=".8"/><path d="M-2.8 -5v11M0 -6v12M2.8 -5v11" stroke="#8f6a06" stroke-width=".8"/></g>`:""}).join("")};
  /* how live a point is: volts to its own circuit's return for 24 V, volts to ground for line voltage */
- let cRef=[];const refs=()=>{const B=V.B;cRef=[];B.parts.forEach(p=>{const t=p.type==="xfmr"||p.type==="xfmr1"?"C":p.type==="aqua"?"_c":p.type==="ifc"?"C":null;if(t)cRef.push([B.netOf(p,t),B.phasor(tkey(p.id,t))])})};
- V.liveAt=(key,low)=>{const B=V.B,v=B.phasor(key);if(!v)return 0;if(!low)return cx.abs(v);let b=1e9;cRef.forEach(([,r])=>{if(r)b=Math.min(b,cx.abs(cx.sub(v,r)))});return b>1e8?cx.abs(v):b};
- V.paint=force=>{const B=V.B;if(!B)return;const e=B.env||{},v={hid:V.hid,room:e.room,min:e.min,fire:e.flame||e.fire,blink:(performance.now()/420|0)%4===0};svg.classList.toggle("edit",!!V.edit);
+ let cRef=[];const refs=()=>{cRef=V.B.parts.flatMap(p=>{const t=p.type==="xfmr"||p.type==="xfmr1"?"C":p.type==="aqua"?"_c":null;return t?[tkey(p.id,t)]:[]})};
+ V.liveAt=(key,low)=>{const B=V.B;return low&&cRef.length?Math.max(...cRef.map(r=>B.between(key,r))):B.between(key,null)};
+ V.paint=force=>{const B=V.B;if(!B)return;const e=B.env||{},v={hid:V.hid,room:e.room,zones:e.zones,min:e.min,fire:e.flame||e.fire,blink:(performance.now()/420|0)%4===0};svg.classList.toggle("edit",!!V.edit);
   B.parts.forEach(p=>{const o=pe.get(p.id);if(!o)return;const s=WA[p.type](p,v);if(s!==o.s){o.s=s;o.bd.innerHTML=s}
    const r=WROT[p.type]?WROT[p.type](p):null,rk=r?r.map(q=>q[3]).join("|"):"";if(rk!==o.r){o.r=rk;o.rt.innerHTML=r?r.map(q=>`<g transform="translate(${q[0]} ${q[1]}) scale(1 ${q[2]})"><g>${q[3]}</g></g>`).join(""):""}o.sp=r?r.map(q=>q[4]):[];o.g.classList.toggle("sel",V.sel===p.id)});
   refs();const show=V.live&&!V.hid;B.wires.forEach(w=>{const o=we.get(w.id);if(!o)return;o.g.classList.toggle("sel",V.sel===w.id);const lit=V.lit&&V.lit.has(w.id);o.gl.classList.toggle("lit",!!lit);let on=false,i=0;

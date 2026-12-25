@@ -3,6 +3,7 @@
  B=mkBoard()                         one board: its parts, its wires, and the machine they run (B.env: temperatures and pressures)
  B.add(type,x,y,label,state)         puts a part down.  B.join(part,terminal,part,terminal,color,via) runs a wire
  B.tick(seconds)                     lets time pass.  B.run(seconds) the same for a longer time
+ B.after(seconds,f)                  does f(B) when that much time has passed
  B.volts(P,Q) B.ohms(P,Q) B.uf(P,Q)  what a meter reads between two points. A point is "partId:TERMINAL", or "~wireId" for a wire end that hangs loose
  B.amps(wire)                        what a clamp meter reads around one wire
  B.changed()                         call it after a change to parts or wires: who is joined to whom is worked out again
@@ -49,7 +50,7 @@ const MOT={
   return (im*im+ia*ia)*(zf[0]-zb[0])+2*im*ia*(zf[0]+zb[0])*Math.sin(Math.atan2(Ia[1],Ia[0])-Math.atan2(Im[1],Im[0]))}};
 
 function mkBoard(){
- const B={parts:[],wires:[],nid:1,ver:1,simT:0,env:null,net:null,V:null,els:[],I:new Map(),msgs:[],meter:null};
+ const B={parts:[],wires:[],nid:1,ver:1,simT:0,env:null,net:null,V:null,els:[],I:new Map(),msgs:[],todo:[],meter:null};
  let cache={},hash=null,dc=null;
  const def=(p,t)=>termsOf(p).find(q=>q[0]===t);
  B.changed=()=>{B.ver++;cache={};hash=null;dc=null};
@@ -66,9 +67,9 @@ function mkBoard(){
  B.wired=()=>cache.wired||(cache.wired=new Set(B.wires.flatMap(w=>[w.off==="a"?"":tkey(w.a.p,w.a.t),w.off==="b"?"":tkey(w.b.p,w.b.t)])));
  B.isWired=(p,t)=>B.wired().has(tkey(p.id,t));
  B.dump=()=>JSON.stringify({parts:B.parts,wires:B.wires,nid:B.nid,env:B.env});
- B.load=s=>{const d=typeof s==="string"?JSON.parse(s):s;B.parts=d.parts;B.wires=d.wires;B.nid=d.nid;B.env=d.env||null;B.simT=0;B.msgs=[];B.changed()};
- B.clear=()=>{B.parts=[];B.wires=[];B.env=null;B.simT=0;B.msgs=[];B.meter=null;B.changed()};
- B.clone=()=>{const C=mkBoard();C.load(B.dump());C.simT=B.simT;return C};
+ B.load=s=>{const d=typeof s==="string"?JSON.parse(s):s;B.parts=d.parts;B.wires=d.wires;B.nid=d.nid;B.env=d.env||null;B.simT=0;B.msgs=[];B.todo=[];B.busy=.1;B.changed()};
+ B.clear=()=>{B.parts=[];B.wires=[];B.env=null;B.simT=0;B.msgs=[];B.todo=[];B.meter=null;B.changed()};
+ B.clone=()=>{const C=mkBoard();C.load(B.dump());C.simT=B.simT;C.world=B.world;C.zones=B.zones;C.todo=B.todo.slice();return C};
  B.say=(s,kind)=>{B.msgs.push([s,kind||""]);if(B.msgs.length>40)B.msgs.shift()};
 
  /* ---------- who is joined to whom ---------- */
@@ -104,7 +105,10 @@ function mkBoard(){
    E.forEach((e,i)=>{const y=Y[i];if(!y)return;st(e.a,e.b,e.a,e.b,y[0]);if(y.length>1){st(e.a,e.b,e.c,e.d,y[1]);st(e.c,e.d,e.a,e.b,y[2]);st(e.c,e.d,e.c,e.d,y[3])}
     if(e.t==="src"){const j=cx.mul(y[0],[e.v*Math.cos(e.deg*RAD),e.v*Math.sin(e.deg*RAD)]);if(e.a>=0){br[e.a]+=j[0];bi[e.a]+=j[1]}if(e.b>=0){br[e.b]-=j[0];bi[e.b]-=j[1]}}});
    if(M){const a=N.net.get(M.a),b=N.net.get(M.b);if(a!=null&&b!=null&&a!==b)st(a,b,a,b,[1e-7,0])}
-   csolve(n,Ar,Ai,br,bi);B.V=[br,bi];B.solves=(B.solves||0)+1}
+   csolve(n,Ar,Ai,br,bi);B.V=[br,bi];B.solves=(B.solves||0)+1;
+   /* islands: points that hang together through anything that conducts. n is the earth. Between two islands there is no voltage a meter could show */
+   const isl=B.isl=Array.from({length:n+1},(_,i)=>i),f=i=>{while(isl[i]!==i)i=isl[i]=isl[isl[i]];return i},tie=(a,b)=>{isl[f(a<0?n:a)]=f(b<0?n:b)};
+   E.forEach((e,i)=>{if(!Y[i])return;if(e.t!=="xf"||cx.abs(Y[i][0])>1e-8)tie(e.a,e.b);if(Y[i].length>1&&cx.abs(Y[i][3])>1e-8)tie(e.c,e.d)});for(let i=0;i<=n;i++)isl[i]=f(i)}
   const vv=i=>i<0?[0,0]:[B.V[0][i],B.V[1][i]];
   E.forEach((e,i)=>{const y=Y[i];e.V=cx.sub(vv(e.a),vv(e.b));if(!y){e.I=[0,0];if(e.c!=null)e.I2=[0,0];return}
    if(y.length>1){e.V2=cx.sub(vv(e.c),vv(e.d));e.I=cx.add(cx.mul(y[0],e.V),cx.mul(y[1],e.V2));e.I2=cx.add(cx.mul(y[2],e.V),cx.mul(y[3],e.V2))}
@@ -112,7 +116,9 @@ function mkBoard(){
   B.I=null;return B};
  const vat=k=>{const i=k==null?-1:B.nets().net.get(k);return i==null?null:i<0?[0,0]:[B.V[0][i],B.V[1][i]]};
  /* volts between two terminals of the same part, as step() and the drawings need them */
- B.v=(p,a,b)=>{if(!B.V)return 0;const x=vat(tkey(p.id,a)),y=b==null?[0,0]:vat(tkey(p.id,b));return x&&y?cx.abs(cx.sub(x,y)):0};
+ B.v=(p,a,b)=>B.V?B.between(tkey(p.id,a),b==null?null:tkey(p.id,b)):0;
+ /* volts between two points (null: the earth), 0 when nothing joins them */
+ B.between=(P,Q)=>{const N=B.nets(),i=P==null?N.n:N.net.get(P),j=Q==null?N.n:N.net.get(Q);if(i==null||j==null||!B.isl||B.isl[i]!==B.isl[j])return 0;return cx.abs(cx.sub(vat(P),vat(Q)))};
  B.phasor=k=>vat(k);
  B.el=(p,k)=>B.els.find(e=>e.p===p&&e.k===k);
  B.iOf=(p,k)=>{const e=B.el(p,k);return e?cx.abs(e.I):0};
@@ -150,13 +156,15 @@ function mkBoard(){
   const m=id.size,A=new Float64Array(m*m),Z=new Float64Array(m*m),r=new Float64Array(m),s=new Float64Array(m);id.forEach((i,nd)=>{if(nd===b){A[i*m+i]=1;return}adj.get(nd).forEach(([j,g])=>{A[i*m+i]+=g;A[i*m+id.get(j)]-=g})});r[0]=1;csolve(m,A,Z,r,s);return {uf:1/r[0]}};
 
  /* ---------- time ---------- */
- const step1=dt=>{B.solve();let again=false;
+ const step1=dt=>{B.solve();let again=false;B.slow=false;/* a part that moves slowly asks for steps of a tenth of a second */
   const S={dt,env:B.env,v:(p,a,b)=>B.v(p,a,b),e:(p,k)=>B.el(p,k),i:(p,k)=>B.iOf(p,k),flip:()=>{again=true}};
   B.parts.forEach(p=>{const t=T[p.type];if(t.step)t.step(p,S,B)});
-  if(B.world)B.world(B,dt);B.simT+=dt;return again};
+  if(B.world)B.world(B,dt);B.simT+=dt;
+  if(B.todo.length){const l=B.todo.filter(q=>q.t<=B.simT+1e-6);if(l.length){B.todo=B.todo.filter(q=>!l.includes(q));l.forEach(q=>q.f(B));again=true}}return again};
+ B.after=(s,f)=>{B.todo.push({t:B.simT+s,f})};
  /* motors that change speed and contacts that move need short steps. When everything stands still a step can be a second long */
  B.busy=0;
- B.tick=dt=>{let left=dt,n=0;while(left>1e-9&&n++<4000){const h=Math.min(left,B.busy>0?.012:B.slow?.1:1);const b=B.busy;B.moved=false;const again=step1(h);B.busy=again||B.moved?.05:Math.max(0,b-h);left-=h}B.solve()};
+ B.tick=dt=>{let left=dt,n=0;while(left>1e-9&&n++<4000){let h=Math.min(left,B.busy>0?.012:B.slow?.1:B.idle||1);B.todo.forEach(q=>{h=Math.min(h,Math.max(.001,q.t-B.simT))});const b=B.busy;B.moved=false;const again=step1(h);B.busy=again||B.moved?.05:Math.max(0,b-h);left-=h}B.solve()};
  B.run=s=>{for(let i=0;i<s;i+=5)B.tick(Math.min(5,s-i))};
  return B}
 

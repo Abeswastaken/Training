@@ -5,21 +5,25 @@
  series, two between the same two points are in parallel, until each circuit is one piece between its rails. What does not fold that way
  gets a row of its own with numbered points. Contacts and wires that are broken are drawn whole during a service call, as a paper diagram has them */
 const LAD_W={mot:1.7,start:1.7,cap:1,box:1.05,gap:.8,tap:.8,fuse:.85},LCOL=88,LROW=64,LRAIL=26;
+const LROOT={relay:"FR",cont:"CC",zv:"ZV",efan:"EVAP FAN",toggle:"SW",tstat:"TSTAT",lamp:"LIGHT",sol:"LLS",strip:"HEAT",xfmr:"TRANS",xfmr1:"TRANS",aqua:"TRANS",potrel:"PR",seq:"SEQ"};
 const LOADS={coil:1,mot1:1,tm:1,zv:1,lamp:1,sol:1,heat:1,run:1,mot:1,start:1,xf:1,box:1,cap:1};
 
 function ladPlan(B,hid){
  const N0=B.nets().net,id=new Map();let n=0;const key=(p,t)=>tkey(p.id,t),at=k=>{if(!id.has(k))id.set(k,n++);return id.get(k)};
  B.parts.forEach(p=>{termsOf(p).forEach(q=>at(key(p,q[0])));(T[p.type].inner||[]).forEach(t=>at(key(p,t)))});at("gnd");
  const par=Array.from({length:n},(_,i)=>i),f=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i},join=(a,b)=>{par[f(a)]=f(b)};
- const E=[],src=[];
+ const E=[],src=[],cnt={},num=new Map();
+ /* two relays are FR1 and FR2 on the diagram. p.sy: a part's own short name */
+ B.parts.forEach(p=>{const r=LROOT[p.type];if(r&&!p.sy){cnt[r]=(cnt[r]||0)+1;num.set(p.id,cnt[r])}});
+ const nameOf=(p,s)=>{const r=LROOT[p.type];if(!r||!s)return s||"";return s.replace(r,p.sy||(cnt[r]>1?r+(/^[A-Z]{2}$/.test(r)?"":" ")+num.get(p.id):r))};
  B.wires.forEach(w=>{const a=at(tkey(w.a.p,w.a.t)),b=at(tkey(w.b.p,w.b.t));if(w.off||w.open&&!hid)E.push({sym:"gap",w,a,b,nm:w.off?"wire off":"broken",o:900});else join(a,b)});
  /* the parts as they are made, not as they are right now: a burnt coil is still on the diagram */
  B.parts.forEach((p,i)=>{const t=T[p.type];if(!t.el)return;const st=t.init();(t.set||[]).forEach(s=>{if(p.st[s[0]]!==undefined)st[s[0]]=p.st[s[0]]});const q={...p,st},K=k=>k==="gnd"?at("gnd"):at(key(p,k));let j=0;
-  const put=(a,b,o={},x)=>{if(!o.sym||o.sym==="wire"||o.sym==="brk"){if(o.sym==="wire")join(K(a),K(b));return}E.push({p,k:o.k,sym:o.sym,nm:o.nm||"",ta:a,tb:b,a:K(a),b:K(b),o:i*10+j++,...x})};
+  const put=(a,b,o={},x)=>{if(!o.sym||o.sym==="wire"||o.sym==="brk"){if(o.sym==="wire")join(K(a),K(b));return}E.push({p,k:o.k,sym:o.sym,nm:nameOf(p,o.nm),ta:a,tb:b,a:K(a),b:K(b),o:i*10+j++,...x})};
   t.el(q,{z:put,sw:(a,b,on,o)=>{if(o&&o.sym==="ol"){join(K(a),K(b));return}put(a,b,o)},cap:(a,b,uf,o)=>put(a,b,o),dc(){},src(){},
-   xf:(a,b,c,d,nn,r,x,m,o)=>{if(o.sym==="tap"){E.push({p,k:o.k,sym:"tap",nm:o.nm,ta:a,tb:c,a:K(a),b:K(c),o:i*10+j++});return}if(o.sym!=="xf")return;const tap=p.type==="xfmr"&&!B.isWired(p,"240")&&B.isWired(p,"208")?"208":a;E.push({p,k:o.k,sym:"xf",nm:o.nm,ta:tap,tb:b,a:K(tap),b:K(b),o:5000+i});src.push({p,l:K(c),r:K(d),tl:c,tr:d,v:24,ln:p.type==="aqua"?"":"R",rn:p.type==="aqua"?"":"C"})},
+   xf:(a,b,c,d,nn,r,x,m,o)=>{if(o.sym==="tap"){E.push({p,k:o.k,sym:"tap",nm:o.nm,ta:a,tb:c,a:K(a),b:K(c),o:i*10+j++});return}if(o.sym!=="xf")return;const tap=p.type==="xfmr"&&!B.isWired(p,"240")&&B.isWired(p,"208")?"208":a;E.push({p,k:o.k,sym:"xf",nm:nameOf(p,o.nm),ta:tap,tb:b,a:K(tap),b:K(b),o:5000+i});src.push({p,l:K(c),r:K(d),tl:c,tr:d,v:24,ln:p.type==="aqua"?"":"R",rn:p.type==="aqua"?"":"C"})},
    mot:(run,com,start,M,w,o)=>{E.push({p,k:o.k,sym:"mot",nm:o.nm,ta:run,tb:com,a:K(run),b:K(com),o:i*10+j++});E.push({p,k:o.k,sym:"start",nm:"",ta:start,tb:com,a:K(start),b:K(com),o:i*10+j++})}});
-  if(p.type==="panel")src.unshift({p,l:K("L1"),r:K("L2"),n:K("N"),tl:"L1",tr:"L2",v:p.st.v,ln:"L1",rn:"L2"});if(p.type==="panel2")src.unshift({p,l:K("L1"),r:K("L2"),n:K("N"),tl:"L1",tr:"L2",v:p.st.v,ln:"L1",rn:"L2",t:p.st.amps+" A breaker"},{p,l:K("L3"),r:K("L4"),n:K("N"),tl:"L3",tr:"L4",v:p.st.v,ln:"L1",rn:"L2",t:p.st.amps2+" A breaker"});if(p.type==="panel1")src.unshift({p,l:K("H"),r:K("N"),tl:"H",tr:"N",v:120,ln:"L1",rn:"N"})});
+  if(p.type==="panel")src.unshift({p,l:K("L1"),r:K("L2"),n:K("N"),tl:"L1",tr:"L2",v:p.st.v,ln:"L1",rn:"L2"});if(p.type==="panel2")src.unshift({p,l:K("L1"),r:K("L2"),n:K("N"),tl:"L1",tr:"L2",v:p.st.v,ln:"L1",rn:"L2",tt:p.st.amps+" A breaker"},{p,l:K("L3"),r:K("L4"),n:K("N"),tl:"L3",tr:"L4",v:p.st.v,ln:"L1",rn:"L2",tt:p.st.amps2+" A breaker"});if(p.type==="panel1")src.unshift({p,l:K("H"),r:K("N"),tl:"H",tr:"N",v:120,ln:"L1",rn:"N"})});
  E.forEach(e=>{e.a=f(e.a);e.b=f(e.b)});src.forEach(s=>{s.l=f(s.l);s.r=f(s.r);if(s.n!=null)s.n=f(s.n)});
  const rail=new Set(src.flatMap(s=>[s.l,s.r,s.n]).filter(x=>x!=null)),short=E.filter(e=>e.a===e.b);
  let G=E.filter(e=>e.a!==e.b).map(e=>({u:e.a,v:e.b,t:{leaf:e,w:LAD_W[e.sym]||1,h:1,o:e.o,load:!!LOADS[e.sym]}}));const seen=new Set(),drop=new Set(),extra=[];
@@ -27,7 +31,7 @@ function ladPlan(B,hid){
  const ser=(a,b)=>{const c=[...(a.ser?a.c:[a]),...(b.ser?b.c:[b])];return {ser:1,c,w:c.reduce((s,q)=>s+q.w,0),h:Math.max(...c.map(q=>q.h)),o:order(c),load:c.some(q=>q.load)}};
  /* a start winding stays right under its run winding, whatever hangs on it */
  const order=c=>{const m=c.flatMap(leaves).find(l=>l.sym==="start");return m?m.o:Math.min(...c.map(q=>q.o))};
- const para=(a,b)=>{const c=[...(a.par?a.c:[a]),...(b.par?b.c:[b])].sort((x,y)=>x.o-y.o);return {par:1,c,w:Math.max(...c.map(q=>q.w)),h:c.reduce((s,q)=>s+q.h,0),o:Math.min(...c.map(q=>q.o)),load:c.some(q=>q.load)}};
+ const para=(a,b)=>{const st=q=>leaves(q).some(l=>l.sym==="start")?0:1,c=[...(a.par?a.c:[a]),...(b.par?b.c:[b])],s0=c.some(q=>leaves(q).some(l=>l.sym==="mot"));c.sort((x,y)=>(s0?0:st(x)-st(y))||x.o-y.o);const m=s0?null:c.find(q=>!st(q));return {par:1,c,w:Math.max(...c.map(q=>q.w)),h:c.reduce((s,q)=>s+q.h,0),o:m?m.o:Math.min(...c.map(q=>q.o)),load:c.some(q=>q.load)}};
  const leaves=t=>t.leaf?[t.leaf]:t.c.flatMap(leaves);
  const fold=()=>{for(let go=true;go;){go=false;const deg=new Map(),by=new Map();G.forEach(e=>{[e.u,e.v].forEach(x=>{if(!deg.has(x))deg.set(x,[]);deg.get(x).push(e)})});
    /* loose ends */
@@ -43,26 +47,34 @@ function ladPlan(B,hid){
  G.forEach(e=>extra.push(e));/* between rails that don't belong together */
  const shown=new Set();const mark=t=>leaves(t).forEach(l=>{if(l.p)shown.add(l.p.id)});secs.forEach(s=>mark(s.t));extra.forEach(e=>mark(e.t));
  const idle=B.parts.filter(p=>!shown.has(p.id)&&!["panel","panel1","panel2","pblk","tb","nut"].includes(p.type)&&(T[p.type].terms||[]).some(q=>B.wires.some(w=>w.a.p===p.id&&w.a.t===q[0]||w.b.p===p.id&&w.b.t===q[0])));
- return {secs,extra,idle,short,node:(p,t)=>f(at(key(p,t))),f:k=>f(at(k))}}
+ return {secs,extra,idle,short,flip,node:(p,t)=>f(at(key(p,t))),f:k=>f(at(k))}}
 
 function mkLView(svg){
  const NS="http://www.w3.org/2000/svg",el=(n,c,par)=>{const e=document.createElementNS(NS,n);if(c)e.setAttribute("class",c);if(par)par.appendChild(e);return e},set=(e,a,v)=>{v=""+v;if(e["_"+a]!==v){e["_"+a]=v;e.setAttribute(a,v)}};
  const V={B:null,hid:false,live:true,sel:null,marks:[],probes:{},clamp:null,calm:true};svg.innerHTML="";const bg=el("rect","bg",svg),gB=el("g","ly-line",svg),gI=el("g","ly-item",svg),gP=el("g","ly-probe",svg);
  let P=null,items=[],bars=[],texts=[],W=0,H=0,ve=-1,els=new Map(),color=new Map();
  V.use=B=>{V.B=B;V.sel=null;V.marks=[];V.probes={};V.clamp=null;ve=-1;if(B)V.sync(true)};
+ /* a piece that joins two rows of one circuit gets a row of its own in between */
+ const bridge=(e,put)=>{const w=e.t.w*LCOL,rows=n=>{const r=[];bars.forEach(b=>{if(b.n===n&&!b.v)r.push({y:b.y1,a:Math.min(b.x1,b.x2),b:Math.max(b.x1,b.x2)})});items.forEach(i=>{const st=i.e.sym==="start";if(i.u===n&&!(st&&i.rev))r.push({y:i.y,a:i.x-i.w/2,b:i.x-i.w/2});if(i.v===n&&!(st&&!i.rev))r.push({y:i.y,a:i.x+i.w/2,b:i.x+i.w/2})});return r},in_=r=>r.b-r.a>60?[r.a+20,r.b-20]:[r.a,r.b];let best=null;
+  rows(e.u).forEach(p=>rows(e.v).forEach(q=>{const up=p.y<q.y?p:q,lo=up===p?q:p;if(Math.abs(lo.y-up.y-LROW)>2)return;const [ua,ub]=in_(up),[la,lb]=in_(lo);
+   [[ua,Math.max(la,ua+w)],[Math.max(ua,la+w),la]].forEach(([xu,xl])=>{if(xu>ub+.5||xl>lb+.5)return;const c=Math.abs(xu-xl)+(xu+xl)*.01;if(!best||c<best.c)best={c,up:up.y,lo:lo.y,xu,xl,a:up===p}})}));
+  if(!best)return false;const {up,lo,xu,xl,a}=best,cut=up+LROW/2-1,sh=v=>v>cut?v+LROW:v;items.forEach(i=>i.y=sh(i.y));bars.forEach(b=>{b.y1=sh(b.y1);b.y2=sh(b.y2)});texts.forEach(t=>t.y=sh(t.y));
+  const nu=a?e.u:e.v,nl=a?e.v:e.u,left=xu<xl,l2=lo+LROW,ym=up+LROW,cutBar=(x,yy)=>{const b=bars.find(b=>!b.v&&b.y1===yy&&b.x1<x-.5&&b.x2>x+.5);if(b){bars.push({...b,x1:x});b.x2=x}};cutBar(xu,up);cutBar(xl,l2);
+  bars.push({n:nu,x1:xu,x2:xu,y1:up,y2:ym,v:1},{n:nl,x1:xl,x2:xl,y1:ym,y2:l2,v:1});const uLeft=left===a;put(uLeft?e.t:P.flip(e.t),Math.min(xu,xl),Math.max(xu,xl),ym-LROW/2,left?nu:nl,left?nl:nu);return true};
  /* ---------- where everything goes ---------- */
  const lay=()=>{const B=V.B;P=ladPlan(B,V.hid);items=[];bars=[];texts=[];const cols=Math.max(5.6,...P.secs.map(s=>s.t.w)),XL=LRAIL+30,XR=XL+cols*LCOL;let y=0;
   const put=(t,x0,x1,y0,u,v)=>{/* gives nothing, fills items and bars. u and v are the points at its two ends */
    const h=t.h*LROW;
    if(t.leaf){const w=t.w*LCOL,e=t.leaf,load=e.sym==="mot"||e.sym==="start"?!t.rev:LOADS[e.sym],x=load?x1-w:x0;items.push({e,rev:!!t.rev,x:x+w/2,y:y0+LROW/2,w,u,v});if(load&&x-x0>1)bars.push({n:u,x1:x0,x2:x,y1:y0+LROW/2,y2:y0+LROW/2});if(!load&&x1-(x+w)>1)bars.push({n:v,x1:x+w,x2:x1,y1:y0+LROW/2,y2:y0+LROW/2});return}
-   if(t.par){let yy=y0;t.c.forEach(c=>{put(c,x0,x1,yy,u,v);yy+=c.h*LROW});const y1=y0+LROW/2,low=side=>{let q=y0,m=y1;t.c.forEach(c=>{const l=edge(c,side);if(!(l.leaf.sym==="start"&&!!l.rev===(side===0)))m=q+LROW/2;q+=c.h*LROW});return m};bars.push({n:u,x1:x0,x2:x0,y1,y2:low(0),v:1});bars.push({n:v,x1:x1,x2:x1,y1,y2:low(1),v:1});return}
+   if(t.par){let yy=y0;t.c.forEach(c=>{put(c,x0,x1,yy,u,v);yy+=c.h*LROW});const y1=y0+LROW/2,low=side=>{let q=y0,m=y1;t.c.forEach(c=>{if(!inside(c,side))m=q+LROW/2;q+=c.h*LROW});return m};bars.push({n:u,x1:x0,x2:x0,y1,y2:low(0),v:1});bars.push({n:v,x1:x1,x2:x1,y1,y2:low(1),v:1});return}
    /* in series: what is left over goes in front of the first piece with a load in it */
    const slack=x1-x0-t.w*LCOL,st0=t.c[0].leaf&&t.c[0].leaf.sym==="start"&&t.c[0].rev,li=st0?1:t.c.findIndex(c=>c.load);let x=x0,a=u;t.c.forEach((c,i)=>{let w=c.w*LCOL;if(i===(li<0?t.c.length-1:li))w+=slack;const b=i===t.c.length-1?v:mid(c,t.c[i+1]);put(c,x,x+w,y0,a,b);x+=w;a=b})};
-  const ends=t=>t.leaf?(t.rev?[t.leaf.b,t.leaf.a]:[t.leaf.a,t.leaf.b]):t.ser?[ends(t.c[0])[0],ends(t.c[t.c.length-1])[1]]:ends(t.c[0]);const mid=(a,b)=>ends(a)[1],edge=(t,s)=>t.leaf?t:t.ser?edge(t.c[s?t.c.length-1:0],s):edge(t.c[0],s);
-  P.secs.forEach((s,i)=>{const h=s.t.h*LROW,low=s.v===24,y0=y+(low?74:44);texts.push({k:"sec mid",x:(XL+XR)/2,y:y+(low?14:26),s:low?(s.p.type==="aqua"?"24 V from inside the boiler control":"24 V"):`${s.v} V`+(s.t?", "+s.t:"")});
+  const ends=t=>t.leaf?(t.rev?[t.leaf.b,t.leaf.a]:[t.leaf.a,t.leaf.b]):t.ser?[ends(t.c[0])[0],ends(t.c[t.c.length-1])[1]]:ends(t.c[0]);const mid=(a,b)=>ends(a)[1],/* does this side of a piece begin inside a motor, behind its overload? */inside=(t,s)=>t.leaf?t.leaf.sym==="start"&&!!t.rev===(s===0):t.ser?inside(t.c[s?t.c.length-1:0],s):t.c.every(c=>inside(c,s));
+  P.secs.forEach((s,i)=>{const h=s.t.h*LROW,low=s.v===24,y0=y+(low?74:44);texts.push({k:"sec mid",x:(XL+XR)/2,y:y+(low?14:26),s:low?(s.p.type==="aqua"?"24 V from inside the boiler control":"24 V"):`${s.v} V`+(s.tt?", "+s.tt:"")});
    if(low)items.push({e:{p:s.p,k:"t",sym:"sec",nm:T[s.p.type].short,ta:s.tl,tb:s.tr},x:(XL+XR)/2,y:y+46,w:60,u:s.l,v:s.r,sec:1}),bars.push({n:s.l,x1:XL,x2:(XL+XR)/2-30,y1:y+46,y2:y+46}),bars.push({n:s.r,x1:(XL+XR)/2+30,x2:XR,y1:y+46,y2:y+46});
    const yt=low?y+46:y0-6,yb=y0+h-LROW/2+ (s.t.par?0:0);bars.push({n:s.l,x1:XL,x2:XL,y1:yt,y2:Math.max(yb,y0+LROW/2),v:1,rail:1});bars.push({n:s.r,x1:XR,x2:XR,y1:yt,y2:Math.max(yb,y0+LROW/2),v:1,rail:1});
    texts.push({k:"rail",x:XL,y:yt-7,s:s.ln});texts.push({k:"rail",x:XR,y:yt-7,s:s.rn});put(s.t,XL,XR,y0,s.l,s.r);y=y0+h+14});
+  P.extra=P.extra.filter(e=>{if(!bridge(e,put))return true;y+=LROW;return false});
   if(P.extra.length){texts.push({k:"sec",x:XL-LRAIL,y:y+17,s:"Between numbered points"});y+=30;const num=new Map(),nn=k=>{if(!num.has(k))num.set(k,num.size+1);return num.get(k)};
    P.extra.forEach(e=>{const w=e.t.w*LCOL;put(e.t,XL+40,XL+40+w,y,e.u,e.v);[[XL+40,e.u],[XL+40+w,e.v]].forEach(([x,k])=>texts.push({k:"num",x,y:y+LROW/2,s:nn(k),n:k}));y+=e.t.h*LROW});
    num.forEach((q,k)=>{const b=bars.find(z=>z.n===k&&!z.rail&&z.y1<y-P.extra.reduce((s,e)=>s+e.t.h*LROW,0));if(b)texts.push({k:"num",x:b.x1,y:b.y1,s:q,n:k})})}
@@ -92,7 +104,7 @@ function mkLView(svg){
  const isOn=it=>{const B=V.B,e=it.e;if(!e.p)return false;if(e.sym==="mot"||e.sym==="start")return Math.abs(e.p.st.w||0)>.3;const x=B.els.find(q=>q.p===e.p&&q.k===e.k);if(!x)return LOADS[e.sym]?false:false;if(x.t==="sw")return x.on;const v=cx.abs(x.V),nom=voltOf(e.p,e.ta==="H1"||e.ta==="A"||e.ta==="A1"?e.ta:real(e.p,e.ta)||e.ta)==="l"?24:e.sym==="heat"||e.sym==="mot1"||e.sym==="lamp"||e.sym==="sol"||e.sym==="coil"?(e.p.st.v||(["inducer","hsi","pump"].includes(e.p.type)?120:240)):240;return v>nom*.6};
  V.paint=()=>{const B=V.B;if(!B||!P)return;if(ve!==B.ver)return V.sync();sides();const nc=new Map(),cn=n=>{if(!nc.has(n))nc.set(n,nodeCol(n));return nc.get(n)};bars.forEach(b=>set(b.el,"stroke",cn(b.n)));gB.querySelectorAll(".ld").forEach(d=>set(d,"fill",cn(d._n)));
   const letters=(it,w)=>{const m={comp:{_c:"C",_r:"R",s:"S"},cfan:{_c:"BK",_r:"WH",s:"BN"},blower:{_c:"WH",_m:"",s:""}}[it.e.p.type];return !m?"":lsT(-w+11,15,m[tl(it)],10.5,"var(--muted)","start",600)+lsT(w-11,15,m[tr(it)],10.5,"var(--muted)","end",600)+lsT(it.rev?w-11:-w+11,LROW+15,m.s,10.5,"var(--muted)",it.rev?"end":"start",600)};
-  const L=(e,t,x,an)=>{const q=e.p&&t&&t[0]!=="_"?termsOf(e.p).find(r=>r[0]===t):null;return q&&q[3]&&q[3]!=="coil"?lsT(x,e.sym==="xf"?26:15,/^(black|white|brown|brn\/wht|blue|red)$/.test(q[3])?q[0]:q[3]==="yellow"?"YEL":q[3],10.5,"var(--muted)",an,600):""};
+  const L=(e,t,x,an)=>{const q=e.p&&t&&t[0]!=="_"?termsOf(e.p).find(r=>r[0]===t):null;return q&&q[3]&&q[3]!=="coil"?lsT(x,e.sym==="xf"||e.sym==="sol"||e.sym==="box"?26:15,/^(black|white|brown|brn\/wht|blue|red)$/.test(q[3])?q[0]:q[3]==="yellow"?"YEL":q[3],10.5,"var(--muted)",an,600):""};
   items.forEach(it=>{const e=it.e,w=it.w/2,a=e.p?colOf(tkey(e.p.id,tl(it))):cn(it.u),b=e.p?colOf(tkey(e.p.id,tr(it))):cn(it.v),on=V.hid||!V.live?null:isOn(it),load=LOADS[e.sym],nm=e.p?e.nm:e.nm;let s="";
    if(it.sec){s=lsP(`M-30 0H-20`,a)+lsP("M30 0H20",b)+lsP("M-20 0"+lsHumps(4,5),"var(--ink)",2.6)+lsP("M-20 -10H20M-20 -14H20","var(--ink)",1.6)}
    else if(e.sym==="mot"){/* overload, then the two windings. The part's common terminal is on the side of the overload */
@@ -102,7 +114,7 @@ function mkLView(svg){
    else s=(w>22?lsP(`M${-w} 0H-22`,a)+lsP(`M${w} 0H22`,b):"")+ladSym(e.sym,on,{a,b,t:e.sym==="coil"?e.nm:e.sym==="box"?"":""});
    /* names above, terminal letters below */
    const title=it.sec?`${nm}, 24 V side`:e.sym==="mot"?`${nm}`:e.sym==="start"?"":e.sym==="coil"?"":nm;
-   s+=(title?lsT(e.sym==="mot"?0:0,e.sym==="mot"?-28:it.sec?22:-19,title,12,"var(--ink)"):"")+(e.sym==="mot"||e.sym==="start"||it.sec?"":L(e,tl(it),-w+5,"start")+L(e,tr(it),w-5,"end"));
+   s+=(title?lsT(e.sym==="mot"?0:0,e.sym==="mot"?-28:it.sec?22:/^pb/.test(e.sym)?-27:-19,title,12,"var(--ink)"):"")+(e.sym==="mot"||e.sym==="start"||it.sec?"":L(e,tl(it),-w+5,"start")+L(e,tr(it),w-5,"end"));
    if(it.s!==s){it.s=s;it.bd.innerHTML=s}it.g.classList.toggle("sel",!!(e.p&&V.sel===e.p.id));it.g.classList.toggle("mk",V.marks.some(m=>e.p&&m.p===e.p.id))});
   /* the start winding begins behind the overload, inside the box: its line to the outside is left away */
   marks()};
