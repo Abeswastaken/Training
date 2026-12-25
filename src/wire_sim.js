@@ -91,7 +91,7 @@ function mkBoard(){
     xf:(a,b,c,d,n,r,x,m,o)=>{const e=put("xf",a,b,{n,r,x,m,...o});e.tc=c;e.td=d;e.kc=K(p,c);e.kd=K(p,d);e.c=at(e.kc);e.d=at(e.kd);return e},
     mot:(run,com,st,M,w,o)=>{const e=put("mot",run,com,{M,w,...o});e.tc=st;e.kc=K(p,st);e.c=at(e.kc);e.kd=e.kb;e.d=e.b;return e},dc:(a,b,r,o)=>put("dc",a,b,{r,...o})},B)});
   /* two wires that touch where their insulation is worn. Both ends of a wire are one point, so any end that is still on will do */
-  B.wires.forEach(w=>{const q=w.sh&&B.wires.find(x=>x.id===w.sh);if(!q)return;const f=x=>x.off==="a"?"~"+x.id:tkey(x.a.p,x.a.t),ka=f(w),kb=f(q);E.push({t:"z",w,sh:1,ka,kb,a:N.get(ka),b:N.get(kb),r:.4,x:0})});
+  B.wires.forEach(w=>{const q=w.sh&&B.wires.find(x=>x.id===w.sh);if(!q)return;const f=x=>x.off==="a"?"~"+x.id:tkey(x.a.p,x.a.t),ka=f(w),kb=f(q);E.push({t:"z",w,sh:1,ka,kb,a:N.get(ka),b:N.get(kb),r:.1,x:0})});
   B.wires.forEach(w=>{if(!w.bad||w.open)return;const ka=w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t),kb=w.off==="b"?"~"+w.id:tkey(w.b.p,w.b.t);E.push({t:"z",w,ka,kb,a:N.get(ka),b:N.get(kb),r:w.bad,x:0})});
   return E};
  /* element to its admittance: one port [y], or two ports [y11,y12,y21,y22] */
@@ -152,7 +152,7 @@ function mkBoard(){
   id.forEach((i,nd)=>{if(nd===b){A[i*m+i]=1;return}(adj.get(nd)||[]).forEach(([j,g])=>{A[i*m+i]+=g;A[i*m+id.get(j)]-=g})});r[0]=1;
   csolve(m,A,Z,r,s);const o=r[0];return o>4e7?Infinity:o};
  /* a capacitance range reads right only on a capacitor with nothing else across it */
- B.uf=(P,Q)=>{const N=B.nets(),a=N.net.get(P),b=N.net.get(Q);if(a==null||b==null)return null;if(a===b)return {uf:null,why:"short"};const ohm=B.ohms(P,Q);if(ohm!=null&&ohm<1e5)return {uf:null,why:"par"};
+ B.uf=(P,Q)=>{const N=B.nets(),a=N.net.get(P),b=N.net.get(Q);if(a==null||b==null)return null;if(a===b)return {uf:null,why:"short"};const ohm=B.ohms(P,Q);if(ohm!=null&&ohm<1e4)return {uf:null,why:"par"};/* the resistor across a start capacitor, 15,000 Ω, doesn't bother it */
   const C=collect().filter(e=>e.t==="cap"&&e.uf>0);const adj=new Map();C.forEach(e=>{[[e.a,e.b],[e.b,e.a]].forEach(([i,j])=>{if(!adj.has(i))adj.set(i,[]);adj.get(i).push([j,e.uf])})});if(!adj.has(a)||!adj.has(b))return {uf:0};
   const id=new Map([[a,0]]),q=[a];while(q.length){const i=q.pop();(adj.get(i)||[]).forEach(([j])=>{if(!id.has(j)){id.set(j,id.size);q.push(j)}})}if(!id.has(b))return {uf:0};
   const m=id.size,A=new Float64Array(m*m),Z=new Float64Array(m*m),r=new Float64Array(m),s=new Float64Array(m);id.forEach((i,nd)=>{if(nd===b){A[i*m+i]=1;return}adj.get(nd).forEach(([j,g])=>{A[i*m+i]+=g;A[i*m+id.get(j)]-=g})});r[0]=1;csolve(m,A,Z,r,s);return {uf:1/r[0]}};

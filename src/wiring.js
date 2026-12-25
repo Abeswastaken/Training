@@ -70,7 +70,6 @@ function bar(){const B=BD(),k=sysNow(),l=S.view==="ladder"?VL.spots():k?SYS[k].s
  $("vBoth").hidden=!(isBig()&&innerWidth>=1200);document.querySelectorAll("#views button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.view));$("power").hidden=!mains(B).length;powerLabel()}
 
 /* ---------- power ---------- */
-const mains=B=>B.parts.filter(p=>/^panel/.test(p.type)),isOn=B=>mains(B).some(p=>p.st.on||p.st.on2);
 let pwWas=null;function powerLabel(){const on=isOn(BD());if(on===pwWas)return;pwWas=on;const b=$("power");b.textContent=on?"Power off":"Power on";b.setAttribute("aria-pressed",!on);b.classList.toggle("red",on)}
 /* volts to ground at a point, or at either end of a wire: more than 30 V is nothing to put your fingers on */
 const danger=(...keys)=>Math.max(0,...keys.map(k=>BD().between(k,null)));
@@ -78,12 +77,6 @@ const wEnds=w=>[w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t),w.off==="b"?"~"+w.id:tkey
 function dead(...keys){const v=danger(...keys);if(v<30)return true;say(`This is live: <b>${Math.round(v)} V</b> to ground. Switch the power off before you touch it.`,"bad",{t:"Power off",f:()=>act({k:"power",v:false})});return false}
 
 /* ---------- what a learner does to a board ---------- */
-/* one thing done to a board. Boards with another cause get the same during a service call */
-function doTo(B,a){const p=a.p&&B.byId(a.p),w=a.w&&B.wires.find(x=>x.id===a.w);switch(a.k){
- case "power":mains(B).forEach(q=>{const s=q.st;s.on=a.v;if(q.type==="panel2")s.on2=a.v;if(a.v){s.trip=s.trip2=false;s.h=s.h2=0}});break;
- case "flip":if(p){const t=T[p.type];if(t.flips)t.flips(p)[a.i||0][1](p);else t.flip(p)}break;
- case "in":if(p)p.st.in=a.v;break;case "do":if(p)T[p.type].do[a.i][1](p,B);break;case "set":if(p)p.st[a.s]=a.v;break;
- case "off":if(w)w.off=a.e;break;case "on":if(w)delete w.off;break}B.changed();B.busy=.05}
 function act(a){const B=BD();if(calling())S.calls.acts.push({t:B.simT,a});if(S.mode==="own"&&a.k!=="in")ownSave();doTo(B,a);if(S.paused&&a.k!=="set")pause(false);if(a.k==="off"||a.k==="on"){leadsOff();sync(false)}paint(true);powerLabel();live()}
 
 /* ---------- modes ---------- */
@@ -175,21 +168,23 @@ function taskDone(own){const m=S.meter,t=m.t;m.done=true;U.hid=false;if(own){MET
 /* ---------- service calls ---------- */
 const callPool=()=>{const l=CALLS.filter(c=>!S.calls.sys||c.s===S.calls.sys),n=l.filter(c=>!SOLVED.has(c.id)),o=(n.length?n:l).filter(c=>c!==S.calls.c);return o.length?o:l};
 function callsIdle(){const k=S.calls.sys||"cond";Object.assign(S.calls,{B:ready(k),c:null});S.calls.B.tick(.01);speedTo(SYS[k].sp||1);nav();show()}
-function callOpen(c){const C=S.calls;C.busy=true;$("pan").innerHTML=`<div class="group"><p class="pnP">On the way to the job…</p></div>`;setTimeout(()=>{const B=callBoard(c,c.a);Object.assign(C,{busy:false,c,B,t0:B.simT,acts:[],reads:[],seen:new Map(),out:{},twins:{},done:false,ans:null,fixed:false,opts:GROUPS[c.g].cause.slice().sort(()=>Math.random()-.5)});C.sp=GROUPS[c.g].sp||1;MT.fn="v";MT.wrap=1;speedTo(C.sp);pause(false);nav();show()},60)}
+function callOpen(c){const C=S.calls;C.busy=true;$("pan").innerHTML=`<div class="group"><p class="pnP">On the way to the job…</p></div>`;setTimeout(()=>{const vi=Math.floor(Math.random()*vary(c.s,c.a)),B=callBoard(c,c.a,vi);Object.assign(C,{busy:false,c,vi,B,acts:[],reads:[],seen:new Map(),gauge:[],out:{},done:false,ans:null,fixed:false,opts:GROUPS[c.g].cause.slice().sort(()=>Math.random()-.5)});C.sp=GROUPS[c.g].sp||1;MT.fn="v";MT.wrap=1;speedTo(C.sp);pause(false);nav();show()},60)}
 const readList=l=>l.length?`<ol class="nb">${l.slice(-30).reverse().map(r=>`<li><span>${r.n}</span><b>${r.s}</b></li>`).join("")}</ol>`:`<p class="pnS">Nothing yet. Choose Volts, Ohms, Amps or µF on the meter and ${touch()?"tap":"click"} two terminals.</p>`;
 function panCalls(){const C=S.calls,c=C.c;if(!c)return `<div class="group"><h2 class="pnH">Service calls</h2><p class="pnP">Something is wrong with one of these systems. You get what the customer says, the board, and a meter. Find the cause. An answer only counts when your own readings leave no other cause standing.</p></div>
   <div class="btns"><button class="btn go" data-a="call">Take a call</button></div><p class="pnS">${SOLVED.size?`${CALLS.filter(q=>SOLVED.has(q.id)).length} of ${CALLS.length} solved.`:`${CALLS.length} calls. Pick a system above, or take whatever comes in.`}</p>`;
- const G=GROUPS[c.g],W=CAUSES[c.s];
+ const W=CAUSES[c.s],T1=k=>textOf(W[c.a][k],C.vi,C.B,c.g);
  return `<div class="group"><h2 class="pnH">${C.done?C.own?"Solved":"The answer":"A call: "+SYS[c.s].n}</h2><blockquote class="cust">${esc(c.c)}</blockquote></div>
- ${C.done?`<div class="resG"><b>${W[c.a].t}</b><p>${W[c.a].why}</p><p>${W[c.a].fix}</p><div class="btns">${C.fixed?"":`<button class="btn go" data-a="mend">Repair it</button>`}<button class="btn${C.fixed?" go":""}" data-a="call">Next call</button></div>${C.fixed?`<p class="pnS">Repaired and started. Watch the board.</p>`:""}</div>`:""}
+ ${C.done?`<div class="resG"><b>${W[c.a].t}</b><p>${T1("why")}</p><p>${T1("fix")}</p><div class="btns">${C.fixed?"":`<button class="btn go" data-a="mend">Repair it</button>`}<button class="btn${C.fixed?" go":""}" data-a="call">Next call</button></div>${C.fixed?`<p class="pnS">Repaired and started. Watch the board.</p>`:""}</div>`:""}
  <div class="group"><h3>What you measured</h3>${readList(C.reads)}</div>
  ${C.done?"":`<div class="group"><h3>What is the cause?</h3><div class="ans">${C.opts.map(o=>{const r=C.out[o];return `<button class="ansB${r?" "+r[0]:""}" data-a="ans" data-v="${o}"${r&&r[0]==="no"?" disabled":""}>${W[o].t}</button>${r&&C.ans===o?`<p class="ansW">${r[1]}</p>`:""}`}).join("")}</div></div><div class="btns"><button class="btn sm" data-a="giveup">I give up, show me</button></div>`}`}
 /* the learner's readings are held against a board for each cause. The answer counts when they fit no other one */
-async function callAnswer(o){const C=S.calls,c=C.c,W=CAUSES[c.s];if(C.busy)return;C.busy=true;C.ans=o;C.out[o]=["may","Checking it against your readings…"];panel();await new Promise(r=>setTimeout(r,40));const left=[];let ruled=null;
- for(const k of C.opts){const r=await twinTest(C,k);if(S.calls!==C||C.c!==c)return;if(!r)left.push(k);else if(k===o)ruled=r}C.busy=false;
- if(ruled){C.out[o]=["no",`It can't be that. ${ruled}`];return panel()}
- if(left.length===1&&left[0]===o)return callDone(true);
- const oth=left.filter(k=>k!==o);C.out[o]=["may",`${C.reads.length?"Your readings fit it, but they also fit":"You haven't measured anything yet. It could just as well be"} ${orList(oth.slice(0,3).map(k=>`<b>${low1st(W[k].t)}</b>`))}${oth.length>3?" and more":""}. What reading would tell them apart?`];panel()}
+async function callAnswer(o){const C=S.calls,c=C.c,W=CAUSES[c.s];if(C.busy)return;C.ans=o;if(!C.reads.length&&!W[o].sight){C.out[o]=["may","It could be, but you haven't measured anything yet. Which reading would prove it?"];return panel()}
+ C.busy=true;C.out[o]=["may","Checking it against your readings…"];panel();await new Promise(r=>setTimeout(r,40));
+ /* the cause that is really there always fits. The others have to be ruled out, the chosen one first */
+ const out=o===c.a?null:await twinTest(C,o),oth=[];if(!out)for(const k of C.opts)if(k!==o&&(k===c.a||!await twinTest(C,k)))oth.push(k);C.busy=false;
+ if(out){C.out[o]=["no",`It can't be that. ${out}`];return panel()}
+ if(!oth.length)return callDone(true);
+ C.out[o]=["may",`What you have so far fits it, but it also fits this: ${orList(oth.slice(0,3).map(k=>`<b>${low1st(W[k].t)}</b>`))}${oth.length>3?" and more":""}. What reading would tell them apart?`];panel()}
 const orList=l=>l.length<2?l.join(""):l.slice(0,-1).join(", ")+" or "+l[l.length-1],low1st=s=>/^[A-Z][a-z]/.test(s)?s[0].toLowerCase()+s.slice(1):s;
 function callDone(own){const C=S.calls;C.done=true;C.own=own;if(own){SOLVED.add(C.c.id);keep.set("wb-calls",[...SOLVED])}U.hid=false;sync(false);nav();closeCard();hintLine();bar();panel();strip(true);paint(true);if(!wide())$("pan").scrollIntoView({block:"start",behavior:"smooth"})}
 
@@ -201,15 +196,6 @@ const pName=p=>esc(p.label||T[p.type].short||T[p.type].name);
 const ptName=key=>{const B=BD();if(key[0]==="~"){const w=B.wires.find(x=>x.id===key.slice(1));return w?`loose end of the ${WCOL[w.c][0]} wire`:"?"}const [id,t]=key.split(":"),p=B.byId(id);return p?`${pName(p)} ${tName(p,t)}`:"?"};
 /* leads and clamp come off when what they sat on is gone */
 function leadsOff(){const B=BD(),N=B.nets().net;["a","b"].forEach(k=>{if(U.probes[k]&&!N.has(U.probes[k])){delete U.probes[k];MT.next=k}});if(U.clamp&&!B.wires.some(w=>w.id===U.clamp.w))U.clamp=null}
-const num=(x,d=1)=>x.toFixed(d);
-const ohmTxt=o=>o==null?["---","Ω"]:o===Infinity?["OL","MΩ"]:o<99.95?[num(o),"Ω"]:o<999.5?[num(o,0),"Ω"]:o<99950?[num(o/1e3,o<9995?2:1),"kΩ"]:o<999500?[num(o/1e3,0),"kΩ"]:[num(o/1e6,2),"MΩ"];
-/* one reading on a board: {n: digits, u: unit, x: the bare number, bad: what keeps it from reading} */
-function readOn(B,fn,o){if(fn==="a"){const w=o.w&&B.wires.find(q=>q.id===o.w);if(!w)return {n:"---",u:"A"};const x=B.amps(w)*(o.wrap||1);return {n:num(x),u:"A",x}}
- const {a,b}=o;if(!a||!b)return {n:"---",u:{v:"V",o:"Ω",c:"µF"}[fn]};
- if(fn==="v"){const x=B.volts(a,b);return x==null?{n:"---",u:"V"}:{n:num(x),u:"V",x}}
- if(B.hot(a,b))return {n:"----",u:fn==="o"?"Ω":"µF",bad:"live"};
- if(fn==="o"){const x=B.ohms(a,b),[n,u]=ohmTxt(x);return {n,u,x}}
- const c=B.uf(a,b);return !c?{n:"---",u:"µF"}:c.uf==null?{n:"----",u:"µF",bad:c.why}:{n:num(c.uf),u:"µF",x:c.uf}}
 const target=()=>MT.fn==="a"?{w:U.clamp&&U.clamp.w,wrap:MT.wrap}:{a:U.probes.a,b:U.probes.b};
 /* in the meter practice a meter may be dead, and its clamp is off by a few tenths of an amp */
 const readNow=()=>{const r=readOn(BD(),MT.fn,target()),t=testing()&&S.meter.t;if(!t||r.x===undefined)return r;if(t.deadMeter)return {...r,n:"0.0",u:r.u==="V"?"V":r.u,x:0};if(t.clampErr&&r.u==="A"){const x=Math.max(0,r.x+t.clampErr);return {n:num(x),u:"A",x}}return r};
@@ -224,7 +210,7 @@ let lcdWas="";function lcd(){const r=readNow(),s=[r.n,r.u,MT.fn,r.bad].join("|")
 const KNOB_A={v:-66,o:-22,a:22,c:66};
 function meterShow(){const on=!wiring();$("mtr").hidden=!on;$("mtrS").hidden=!on||!$("mtrS")._s;document.querySelectorAll("#mtr [data-fn]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fn===MT.fn));
  $("knob").innerHTML=`<circle r="31" fill="#14181a"/><circle r="29" fill="url(#r_blackF)"/>${[-66,-22,22,66].map(a=>`<path d="M0 -27V-23" transform="rotate(${a})" stroke="#e8ecee" stroke-width="2"/>`).join("")}<g transform="rotate(${KNOB_A[MT.fn]})"><circle r="19" fill="#2b3136" stroke="#0b0d0f" stroke-width="1.5"/><path d="M-7 -17Q0 -21 7 -17V15Q0 20 -7 15Z" fill="#3d454b" stroke="#0b0d0f" stroke-width="1"/><path d="M0 -17V-6" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`;
- const chip=(k,n)=>`<button class="lead ${k==="a"?"bk":"rd"}" data-lead="${k}" aria-pressed="${MT.next===k}"><i></i><span>${U.probes[k]?ptName(U.probes[k]):`${n}: ${touch()?"tap":"click"} a terminal`}</span></button>`;
+ const chip=(k,n)=>`<button class="lead ${k==="a"?"bk":"rd"}" data-lead="${k}" aria-pressed="${MT.next===k}"><i></i><span>${U.probes[k]?ptName(U.probes[k]):`${n} lead`}</span></button>`;
  const w=U.clamp&&BD().wires.find(x=>x.id===U.clamp.w);
  $("leads").innerHTML=MT.fn==="a"?`<div class="lead cl"><i></i><span>${w?wName(w):`Clamp: ${touch()?"tap":"click"} a wire`}</span></div><span class="bSeg"><button data-wrap="1" aria-pressed="${MT.wrap===1}">1 turn</button><button data-wrap="10" aria-pressed="${MT.wrap===10}">10 turns</button></span>`:chip("a","Black")+chip("b","Red");lcdWas="";if(on)lcd()}
 const wName=w=>{const B=BD(),a=B.byId(w.a.p),b=B.byId(w.b.p);return `${cap1st(WCOL[w.c][0])} wire, ${pName(a)} ${tName(a,w.a.t)} to ${pName(b)} ${tName(b,w.b.t)}`};
@@ -304,15 +290,13 @@ const readsAuto=B=>{const o=[];const s=mains(B)[0];if(s){const v=s.type==="panel
  B.parts.filter(p=>p.type==="cont"||p.type==="relay").slice(0,2).forEach(p=>o.push([pName(p)+" coil",vlt(p.type==="cont"?B.v(p,"A1","A2"):B.v(p,"A","B"))]));B.parts.forEach(p=>{const i=p.type==="comp"||p.type==="cfan"?ampsOf(B,p):p.type==="blower"?B.iOf(p,"ol"):["efan","pump","inducer"].includes(p.type)?B.iOf(p,"m"):["strip","dheat","lamp"].includes(p.type)?B.iOf(p,"h"):null;if(i!=null)o.push([pName(p),amp(i)])});return o.slice(0,6)};
 const ampsOf=(B,p)=>{const e=B.el(p,"m");return e?cx.abs(cx.add(e.I,e.I2||[0,0])):0};
 const readsNow=()=>{const B=BD(),m=S.mode;if(calling()||testing())return (M().reads||[]).slice(wide()?-4:-3).map(r=>[r.n,r.s]);if(m==="meter"){const t=S.meter.t;return t.reads?t.reads(B):readsAuto(B)}return sysNow()?SYS[sysNow()].reads(B):m==="build"&&JOBS[S.build.i].reads?JOBS[S.build.i].reads(B):readsAuto(B)};
-const tellNow=()=>{const B=BD(),m=S.mode;if(calling()){const e=B.env,q=GROUPS[S.calls.c.g].at;return `<span class="custT">“${esc(S.calls.c.c)}” </span>${q?q(B):e&&e.kind==="box"?`The box is at <b>${fdeg(e.box)}</b>.`:e&&e.Tout!=null&&S.calls.c.s!=="hard"&&S.calls.c.s!=="seal"?`It's <b>${fdeg(e.Tout)}</b> outside.`:""}`}
+const tellNow=()=>{const B=BD(),m=S.mode;if(calling()){const G=GROUPS[S.calls.c.g];return `<span class="custT">“${esc(S.calls.c.c)}” </span>${G.at}${G.see?` Your gauges: ${G.see(B).map(([n,v])=>`${n.toLowerCase()} <b>${psg(v)}</b>`).join(", ")}.`:""}`}
  if(m==="meter")return S.meter.t.tell?S.meter.t.tell(B):isOn(B)?"The power is on.":"The power is <b>off</b>.";if(m!=="build"&&sysNow())return SYS[sysNow()].tell(B);if(m==="build"){const J=JOBS[S.build.i];return isOn(B)&&J.tell?J.tell(B):tellAuto(B)}
  if(!B.parts.length)return "The board is empty. Put a breaker panel and some parts on it, or start from a ready system.";return tellAuto(B)};
 let rK="";const put=(el,s)=>{if(el&&el._s!==s){el._s=s;el.innerHTML=s}};
 function strip(force){put($("tell"),tellNow());const r=readsNow(),k=r.map(q=>q[0]).join("|"),el=$("reads");el.hidden=!r.length;if(force||k!==rK){rK=k;el.innerHTML=r.map(q=>`<div><span>${q[0]}</span><b></b></div>`).join("");el.style.setProperty("--rc",Math.min(6,Math.max(3,r.length)))}[...el.children].forEach((d,i)=>put(d.lastChild,r[i][1]))}
-/* what a service call can hold against another cause: what every part looked like, for as long as it did */
-const seeAll=(B,m)=>B.parts.forEach(p=>{const v=T[p.type].vis?T[p.type].vis(p):"";let o=m.get(p.id);if(!o)m.set(p.id,o={});if(o.v!==v){o.v=v;o.t=B.simT}if(!o.all)o.all=[];if(B.simT-o.t>=2&&!o.all.includes(v))o.all.push(v)});
 /* what changes by itself: the strip, the meter, the numbers on an open card */
-function live(){news();strip();if(!$("mtr").hidden){lcd();jot(true)}cardLive();powerLabel();slLive();if(calling())seeAll(BD(),S.calls.seen)}
+function live(){news();strip();if(!$("mtr").hidden){lcd();jot(true)}cardLive();powerLabel();slLive();if(calling()){const C=S.calls;seeAll(BD(),C.seen);gaugeAt(C)}}
 
 /* ---------- cards ---------- */
 function openCard(t){U.from=U.ghost=null;S.card=t;U.sel=(t.p||t.w).id;paint();const el=$("sheet");el.hidden=false;card();if(wide()){const r=el.getBoundingClientRect();if(!isBig()&&(r.top<0||r.top>innerHeight-220))scrollBy({top:r.top-10,behavior:"smooth"})}else{el.scrollTop=0;document.body.style.setProperty("--sh",el.offsetHeight+"px");const b=t.p?{x:t.p.x,y:t.p.y,w:T[t.p.type].w,h:T[t.p.type].h}:null;if(b&&S.view==="board")peek(b)}}
@@ -427,7 +411,7 @@ const ACT={
  call(){const l=callPool();callOpen(l[Math.floor(Math.random()*l.length)])},ans(d){callAnswer(d.v)},giveup(){callDone(false)},mend(){const C=S.calls;C.B=callMend(C.c);C.fixed=true;speedTo(SYS[C.c.s].sp||1);pause(false);show({stay:true});if(!wide())$("drawing").scrollIntoView({block:"start",behavior:"smooth"})},
  tab(d){S.own.tab=d.v;if(d.v!=="check"&&U.marks.length){U.marks=[];paint()}panel()},cat(d){S.own.cat=+d.i;panel()},add(d,b){if(skipAdd===b)return;ownAdd(d.v)},lint,mark(d){const p=d.p&&BD().byId(d.p),w=d.w&&BD().wires.find(x=>x.id===d.w);if(p){U.marks=[{p:p.id,c:""}];openCard({p});if(!ZB.isFit)ZB.show({x:p.x-120,y:p.y-100,w:T[p.type].w+240,h:T[p.type].h+200},ZB.s)}else if(w){U.marks=[{w:w.id,c:""}];openCard({w})}},
  link:copyLink,save(){fileOut("wiring-board.json","application/json",S.own.B.dump())},open(){$("file").click()},empty(){ownStart()},start(d){ownStart(d.v)},keepit(){S.own.guest=false;ownSave();panel();say("Saved. This is your board now.","ok")},mine(){S.own.guest=false;S.own.undo=[];S.own.B=mkBoard();ownOpen();show()},
- lead(d){const k=tkey(S.card.p.id,d.t);setLead(k,d.v)},from(d){const p=S.card.p;setFrom(p,d.t)},flipP(d){flipP(S.card.p,+d.i);card()},pushP(){const p=S.card.p;holdOn(p);setTimeout(holdOff,500)},doP(d){act({k:"do",p:S.card.p.id,i:+d.i});card()},
+ lead(d){const k=tkey(S.card.p.id,d.t);setLead(k,d.v)},from(d){const p=S.card.p;setFrom(p,d.t)},flipP(d){flipP(S.card.p,+d.i);card()},pushP(){const p=S.card.p;holdOn(p);setTimeout(holdOff,500)},doP(d){const p=S.card.p,q=T[p.type].do[+d.i];if(q[3]&&!dead(...termsOf(p).map(r=>tkey(p.id,r[0]))))return;act({k:"do",p:p.id,i:+d.i});card()},
  fault(d){const p=S.card.p;if(S.mode==="own")undoPut();setFault(p,+d.i);if(S.mode==="own")ownSave();sync(false);paint(true);live();card()},
  cut(){cutWire(S.card.w)},color(d){undoPut();S.card.w.c=d.v;redraw();card()},straight(){undoPut();delete S.card.w.via;redraw();card()},wOff(d){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"off",w:w.id,e:d.v});card()},wOn(){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"on",w:w.id});card()},
  wBad(d){const w=S.card.w;if(S.mode==="own")undoPut();delete w.open;delete w.bad;if(d.i==="1")w.open=true;if(d.i==="2")w.bad=2.5;BD().changed();if(S.mode==="own")ownSave();sync(false);paint(true);live();card()}};
