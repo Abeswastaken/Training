@@ -6,7 +6,7 @@
                    ref a second board for the diagrams: the way it should be wired, and the hooks of mkBench: tell reads quiet settable breaks tap hit spot spots meterFn. on(kind,data,W) hears what happens: act change note live view wipe
                    gives W {BN, S, M, U, set(B,o) another board, got(fn,P,Q,f) the newest reading between two points, off() }
  WL.step(o)        a Learn step with a bench: t, body, make() => the board, todo [[what to do, (W)=>true when it's done, how a test does it]], end what it shows, pick(h,W,ladder) a press the step takes for itself,
-                   btns (W)=>[[key,text,on]] and press(key,W) buttons over the list, and the bench's own settings
+                   btns (W)=>[[key,text,on]] and press(key,W) buttons over the list (key "-" is a word between them), under(W) a picture under the meter that follows what happens, and the bench's own settings
  WL.see(o)         See it: a ready system k with circuits to follow and things to try
  The tasks are in wire_try.js */
 const WL=window.__wl={/* also for the tests */X:WX,n:0,all:[],cur:null,wide:()=>matchMedia("(min-width:900px)").matches,calm:matchMedia("(prefers-reduced-motion:reduce)").matches};
@@ -51,7 +51,7 @@ WL.bench=(host,o)=>{const p="wb"+(++WL.n)+"_",root=document.createElement("div")
 /* only a bench that can be seen runs. One that had no width when it was made, in a tab that was shut, finds its size when it opens */
 WL.eye=new IntersectionObserver(l=>l.forEach(e=>{if(e.target._w)e.target._w.seen=e.isIntersecting}),{rootMargin:"60px"});
 WL.size=new ResizeObserver(l=>l.forEach(e=>{const W=e.target._w,w=e.target.clientWidth;if(!W||!w||Math.abs(w-W.w)<2)return;W.w=w;W.fit();W.BN.resize();if(W.wipeTo)W.wipeTo(W.wf)}));
-WL.go=()=>{if(WL.runs)return;WL.runs=true;let last=0;const loop=t=>{requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;if(!dt||document.hidden)return;WL.all.forEach(W=>{if(!W.root.offsetParent||!W.seen&&!W.BN.isBig())return;W.BN.step(dt,t);/* a thing to do can be done by time alone: a relay that pulls in, a card that opened */if(W.todo&&(W.tk=(W.tk||0)+dt)>.12){W.tk=0;W.todo.look()}})};requestAnimationFrame(loop);
+WL.go=()=>{if(WL.runs)return;WL.runs=true;let last=0;const loop=t=>{requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;if(!dt||document.hidden)return;WL.all.forEach(W=>{if(!W.root.offsetParent||!W.seen&&!W.BN.isBig())return;W.BN.step(dt,t);/* a thing to do can be done by time alone: a relay that pulls in, a card that opened */if((W.todo||W.under)&&(W.tk=(W.tk||0)+dt)>.12){W.tk=0;if(W.under)W.under();if(W.todo)W.todo.look()}})};requestAnimationFrame(loop);
  const at=e=>{const W=WL.all.find(q=>q.zones.some(z=>z.contains(e.target)));if(W)WL.cur=W;return W};
  document.addEventListener("click",e=>{const W=at(e);if(W)W.BN.click(e)});document.addEventListener("pointerdown",at);["input","change"].forEach(n=>document.addEventListener(n,e=>{const W=at(e);if(W)W.BN[n](e)}));
  document.addEventListener("keydown",e=>{if(WL.cur&&WL.cur.root.offsetParent)WL.cur.BN.keys(e)});document.fonts&&document.fonts.ready.then(()=>WL.all.forEach(W=>{if(W.root.offsetParent)W.BN.resize()}))};
@@ -72,9 +72,12 @@ WL.card=k=>W=>!!(W.S.card&&W.S.card.p&&W.S.card.p.k===k);
 WL.on=(a,b)=>W=>{const {a:x,b:y}=W.U.probes;if(!x||!y||W.MT.fn==="a")return false;const N=W.M.B.nets().net,at=s=>N.get(WX.jK(W.M.B,s)),p=N.get(x),q=N.get(y),A=at(a),B=at(b);return p===A&&q===B||p===B&&q===A};
 /* ---------- Learn ---------- */
 WL.step=o=>({t:o.t,body:o.body,math:o.math,mathT:o.mathT,wb:1,own(el,ctl,dock){const W=WL.bench(el,{...o,B:o.make(),dock,tap:o.pick?(h,lad,u,W)=>{if(!h)return false;const q={...h,lad},r=o.pick(h,W,lad);W.last=q;W.hear("tap",q);return r}:o.tap});this.W=W;W.hear=()=>{};
- if(o.btns){ctl.hidden=false;ctl.innerHTML=`<div class="btns wbBt"></div><div class="wbTd"></div>`;const box=ctl.firstChild,draw=()=>{box.innerHTML=o.btns(W).map(([k,t,on])=>`<button type="button" class="btn sm" data-w="${k}"${on===undefined?"":` aria-pressed="${!!on}"`}>${t}</button>`).join("")};draw();W.redo=draw;
+ if(o.under){const e=document.createElement("div");e.className="wbUn";W.$("drawing").after(e);W.under=()=>{const h=o.under(W);if(e._h!==h){e._h=h;e.innerHTML=h}}}
+ WL.side(W,o,ctl);if(W.under)W.under();return ()=>W.off()}});
+/* beside a step: its buttons o.btns(W) => [[key,text,on]] with o.press(key,W), and the list of things to do. Both are left out when the step has none */
+WL.side=(W,o,ctl)=>{if(o.btns){ctl.hidden=false;ctl.innerHTML=`<div class="btns wbBt"></div><div class="wbTd"></div>`;const box=ctl.firstChild,draw=()=>{box.innerHTML=o.btns(W).map(([k,t,on])=>k==="-"?`<span class="wbBh">${t}</span>`:`<button type="button" class="btn sm" data-w="${k}"${on===undefined?"":` aria-pressed="${!!on}"`}>${t}</button>`).join("")};draw();W.redo=draw;
   box.addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;o.press(b.dataset.w,W);draw();const n=box.querySelector(`[data-w="${b.dataset.w}"]`);if(n)n.focus({preventScroll:true});W.hear("btn",b.dataset.w)})}
- if(o.start)o.start(W);if(o.todo){ctl.hidden=false;WL.todo(ctl.querySelector(".wbTd")||ctl,W,o.todo,o.end)}return ()=>W.off()}});
+ if(o.start)o.start(W);if(o.todo){ctl.hidden=false;WL.todo(ctl.querySelector(".wbTd")||ctl,W,o.todo,o.end)}};
 /* ---------- See it: a ready system, its circuits, and things that can go wrong with it ---------- */
 WL.see=o=>({intro:o.intro,mount(el){const Y=WX.SYS[o.k];el.innerHTML=`<div class="wbS"><div class="wbL"></div><div class="lsSide"><div class="wbD"></div><div class="wbC"></div></div></div>`;const box=el.querySelector(".wbC");let path=-1,trial=-1;
  const paths=(o.paths||Y.path.map((_,i)=>i)).map(i=>Y.path[i]),tries=(o.tries||Y.tries.map((_,i)=>i)).map(i=>typeof i==="number"?Y.tries[i]:i),foc=Y.spots&&Y.spots[Y.foc||0];

@@ -49,3 +49,9 @@
 /* small tables under a step, and a ladder symbol in a question */
 .wbTb{border-collapse:collapse;font-size:15px}.wbTb th{text-align:left;font:600 14px var(--mono);padding:3px 16px 3px 0;white-space:nowrap}.wbTb td{padding:3px 0}
 .wbSy{display:block;width:150px;height:82px;margin:4px 0;background:var(--panel);border-radius:6px}.wbSy text{font:600 12px var(--display);fill:var(--ink)}
+/* a step with a drawing of its own */
+.wbSc .drawing svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.wbSc .part{outline:none}.wbSc .part:focus-visible>.hl{stroke:var(--brass);stroke-width:3}
+@media (hover:none){.wbSc .part:hover>.hl{stroke:none}}
+.wbNote{margin:8px 0 0;font-size:15.5px;line-height:1.45;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;padding:9px 12px}
+.wbBt:empty{display:none}
