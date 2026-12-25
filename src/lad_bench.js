@@ -86,7 +86,7 @@ function ladHooks(h){const BN=()=>h.bn(),B=()=>h.at().B,U=()=>BN().U,V=()=>BN().
   canLess(){const d=B().doc;return d.cols>4&&d.rungs.every(g=>{const x=DOC.gap(d,g)-1;return x>=0&&!g.c[x]&&g.b.every(w=>w.t<=x||w.f>x||!w.c[Math.max(0,x-w.f)]&&w.t-w.f>1)})}};
  /* ---------- a wire comes off its terminal, so that a part can be measured alone ---------- */
  const loose=()=>B().wires.filter(w=>w.off),lineN=()=>touch()?"Tap":"Click",
-  pullBtn=()=>{const e=document.getElementById("pull");if(!e)return;const n=loose().length;e.hidden=drawing()||!!(h.handsOff&&h.handsOff());e.textContent=U().pull?"Cancel":n?"Put it back":"Pull a wire";e.setAttribute("aria-pressed",!!U().pull)},
+  pullBtn=()=>{const e=BN().$&&BN().$("pull");if(!e)return;const n=loose().length;e.hidden=drawing()||!!(h.handsOff&&h.handsOff());e.textContent=U().pull?"Cancel":n?"Put it back":"Pull a wire";e.setAttribute("aria-pressed",!!U().pull)},
   /* what to do now stands in the line under the drawing, which nothing covers, and it stands out while it counts */
   pullOn=on=>{U().pull=on;BN().paint(true);BN().hintLine();const e=BN().$("hint");if(e)e.classList.toggle("now",on);pullBtn()},
   pullTip=()=>`${lineN()} the line that should come off, close to the part that you want to free.`,
