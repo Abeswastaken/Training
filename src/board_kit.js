@@ -104,10 +104,10 @@ BK.zoomer=(wrap,svg,o={})=>{const Z={s:1,box:{x:0,y:0,w:100,h:100},fit:1};const 
  return Z};
 
 /* ---------- messages and questions ---------- */
-/* BK.say(text, "ok"|"bad"|"", {button, do}): a bar at the bottom of the board that goes away by itself */
-BK.sayAt=null;let bkSayT=0;
-BK.say=(s,kind="",act)=>{const el=BK.sayAt;if(!el)return;clearTimeout(bkSayT);el.className="bkSay "+kind;el.innerHTML=`<span></span>`+(act?`<button class="btn sm" type="button"></button>`:"")+`<button class="x" type="button" aria-label="Close this message">✕</button>`;
- el.firstChild.innerHTML=s;if(act){const b=el.children[1];b.textContent=act.t;b.onclick=()=>{el.hidden=true;act.f()}}el.lastChild.onclick=()=>{el.hidden=true};el.hidden=false;bkSayT=setTimeout(()=>{el.hidden=true},Math.max(5000,s.length*85))};
+/* BK.say(text, "ok"|"bad"|"", {t: button, f: do}, element): a bar at the bottom of the board that goes away by itself. BK.sayAt: where it goes when a page has one board */
+BK.sayAt=null;
+BK.say=(s,kind="",act,el=BK.sayAt)=>{if(!el)return;clearTimeout(el._t);el.className="bkSay "+kind;el.innerHTML=`<span></span>`+(act?`<button class="btn sm" type="button"></button>`:"")+`<button class="x" type="button" aria-label="Close this message">✕</button>`;
+ el.firstChild.innerHTML=s;if(act){const b=el.children[1];b.textContent=act.t;b.onclick=()=>{el.hidden=true;act.f()}}el.lastChild.onclick=()=>{el.hidden=true};el.hidden=false;el._t=setTimeout(()=>{el.hidden=true},Math.max(5000,s.length*85))};
 BK.hush=()=>{if(BK.sayAt)BK.sayAt.hidden=true};
 /* await BK.ask({t: heading, p: text, yes: "Start empty", no: "Keep it", text: "value" for a line to type in}) gives true or false, or the text or null */
 BK.ask=o=>new Promise(res=>{const back=document.activeElement,m=document.createElement("div");m.className="modal bkAsk";m.innerHTML=`<div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="bkT"><h2 id="bkT"></h2><p></p>${o.text!=null?`<input id="bkI" type="text" maxlength="40" aria-labelledby="bkT">`:""}<div class="modalRow"><button class="btn" type="button" data-v="0"></button><button class="btn" type="button" data-v="1" aria-pressed="true"></button></div></div>`;

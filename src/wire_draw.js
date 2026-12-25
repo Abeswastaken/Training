@@ -17,11 +17,12 @@ const LEADS={xfmr:/COM|208|240/,xfmr1:/H|N/,cfan:/./,blower:/./,inducer:/./,hsi:
 const SCREWS={panel:/./,panel1:/./,panel2:/./,pblk:/^[12]$/,disc:/./,fdisc:/./,xfmr:/^[RC]$/,xfmr1:/^[RC]$/,tstat:/./,tstathp:/./,boxstat:/./,lpc:/./,clock:/./,aqua:/./,tb:/./,cont:/^[LT]/};
 const fastOf=(p,t)=>LEADS[p.type]&&LEADS[p.type].test(t)?"n":SCREWS[p.type]&&SCREWS[p.type].test(t)?"s":p.type==="nut"?"":"t";
 
+let dotN=0;
 function mkWView(svg){
  const NS="http://www.w3.org/2000/svg",el=(n,c,par)=>{const e=document.createElementNS(NS,n);if(c)e.setAttribute("class",c);if(par)par.appendChild(e);return e},set=(e,a,v)=>{v=""+v;if(e["_"+a]!==v){e["_"+a]=v;e.setAttribute(a,v)}};
  const V={B:null,edit:false,hid:false,live:true,sel:null,from:null,ghost:null,marks:[],probes:{},lift:null,clamp:null,only:null,lit:null,calm:!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)};
- svg.innerHTML=`<defs><pattern id="wbDots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="var(--line)" opacity=".55"/></pattern></defs>`;
- const bg=el("rect","bg",svg),dots=el("rect","dots",svg),LY={};["zone","glow","part","wire","end","name","term","mark","probe"].forEach(k=>LY[k]=el("g","ly-"+k,svg));dots.setAttribute("fill","url(#wbDots)");
+ const dotId="wbDots"+ ++dotN;svg.innerHTML=`<defs><pattern id="${dotId}" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="var(--line)" opacity=".55"/></pattern></defs>`;
+ const bg=el("rect","bg",svg),dots=el("rect","dots",svg),LY={};["zone","glow","part","wire","end","name","term","mark","probe"].forEach(k=>LY[k]=el("g","ly-"+k,svg));dots.setAttribute("fill",`url(#${dotId})`);
  const R=BK.router(1600,1100);let pe=new Map(),we=new Map(),keys=new Map(),cls=new Map();V.res=new Map();
  V.use=B=>{V.B=B;Object.values(LY).forEach(g=>{g.textContent="";g._s=null});pe=new Map();we=new Map();keys=new Map();V.res=new Map();own=new Map();V.sel=V.from=V.ghost=V.lit=null;V.marks=[];V.probes={};V.lift=V.clamp=null;if(B)V.sync(true)};
  /* where a part's name stands: a fixed place, which the wires keep clear of, or (null in the part's list) the first free spot around it once the wires lie */

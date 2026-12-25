@@ -32,7 +32,7 @@ function frame(spot){const b=S.mode==="own"?ownBox():around(V.box(18),M().room);
   if(spot)Z.show({x:spot[0],y:spot[1],w:spot[2],h:spot[3]},s);else{Z.zoom(s);wrap.scrollLeft=wrap.scrollTop=0}}
  V.setView(b)}
 /* the board over the whole window, and back */
-function big(on){document.body.classList.toggle("big",on);$("big").setAttribute("aria-pressed",on);$("big").textContent=on?"Back to the page":"Enlarge";frame()}
+function big(on){document.body.classList.toggle("big",on);$("drawing").classList.toggle("big",on);$("big").setAttribute("aria-pressed",on);$("big").textContent=on?"Back to the page":"Enlarge";frame()}
 /* a line that was added may run outside of what shows */
 function grow(){if(S.mode==="own")return ownFit();const b=V.box(18),z=Z.box,x=Math.min(b.x,z.x),y=Math.min(b.y,z.y),w=Math.max(b.x+b.w,z.x+z.w)-x,h=Math.max(b.y+b.h,z.y+z.h)-y;if(w<=z.w&&h<=z.h)return;
  const fit=Z.isFit;Z.setBox({x,y,w,h});V.setView(Z.box);if(fit)Z.toFit();else{wrap.scrollLeft+=(z.x-x)*Z.s;wrap.scrollTop+=(z.y-y)*Z.s}}

@@ -1,12 +1,12 @@
 /* ---------- the board ---------- */
-#board{display:block;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#board .bg{fill:var(--paper)}
-#board .dots{display:none}
-#board.edit .dots{display:inline}
-#board .hit{fill:transparent}
-#board .hl{fill:none;stroke:transparent;stroke-width:3}
-#board .part:focus{outline:none}
-#board .part.sel>.hl{stroke:var(--brass)}
+.brd{display:block;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.brd .bg{fill:var(--paper)}
+.brd .dots{display:none}
+.brd.edit .dots{display:inline}
+.brd .hit{fill:transparent}
+.brd .hl{fill:none;stroke:transparent;stroke-width:3}
+.brd .part:focus{outline:none}
+.brd .part.sel>.hl{stroke:var(--brass)}
 .nm{font:600 13.5px var(--display);letter-spacing:.01em;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
 .zn rect{fill:var(--zn,#e9eef0);stroke:var(--znl,#b9c4c9);stroke-width:1.4}
 .zn text{font:700 13px var(--display);letter-spacing:.06em;text-transform:uppercase;fill:var(--muted)}
