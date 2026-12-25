@@ -56,7 +56,7 @@ ca.HERM co.S bl
 ca.FAN fa.BN br`,CONDZ=[{x:230,y:260,w:750,h:430,t:"Outdoor unit"}];
 
 const MTASKS=[
-{n:"Is it dead?",h:"Is it safe to touch?",
+{n:"Is it off?",h:"Is it safe to touch?",
  how:"First measure at a point that has to be live, so you know that the meter works. Then measure where you want to work: from leg to leg, and from each leg to ground. Then go back to the live point once more. A meter can also fail while you work.",
  make(){const v=mPick(["dead","dead","1","2","12"]),dm=Math.random()<.3;
   const B=mBoard(`pa panel 10 40 Panel
@@ -94,7 +94,7 @@ rc.2 co.S bl`,{di:{on:false,w1:v.includes("1"),w2:v.includes("2")}},{env:{hold:7
    right:a=>a===v||`Your readings say something else. ${v==="cc"?"The 24 V get further than that.":"Look for the last point with 24 V."}`,
    why:v==="cc"?"24 V reach the coil from A1 to A2, and it doesn't pull in. So the whole circuit in front of it is good, and the contactor is bad.":`In front of ${names[v].toLowerCase()} there are about 26 V, behind it 0 V. ${v==="lp"?"Before you blame the switch, look at the pressures: usually the refrigerant is gone.":v==="hp"?"Before you blame the switch, look for a dirty coil or a fan that doesn't turn.":v==="fu"?"Don't just put in a new one. Find out why it blew.":"The display says cool, but its contact between R and Y stays open."}`}}},
 
-{n:"Coil or voltage?",h:"The contactor doesn't pull in. Is it the contactor?",
+{n:"Coil or call?",h:"The contactor doesn't pull in. Is it the contactor?",
  how:"Measure at the coil first, with a call for cooling. 0 V: the coil is innocent, look in front of it. About 24 V and it doesn't pull in: switch off, pull one wire off the coil and measure its ohms. This kind has about 11 Ω. OL means burnt open. With both wires on you would measure the transformer next to it.",
  make(){const v=mPick(["volt","open","jam"]),B=mBoard(COND24,CW24,{pa:{amps:15},ts:{mode:"cool",sp:70}},{zones:CZ24,run:3,f:C=>{if(v==="volt")C.key(mPick(["hp","lp"])).st.fail=true;else if(v==="open")C.key("cc").st.coil="open";else C.key("cc").st.jam=true}});
   const alone=mAlone(B,"cc");return {B,fn:"v",spot:[240,290,360,340],kind:"opts",q:"What is wrong?",ask:"The thermostat calls for cooling, but the contactor doesn't pull in.",opts:[["volt","The coil gets no voltage"],["open","The coil is burnt open"],["jam","The coil is good, but the contactor is stuck"]],
@@ -117,7 +117,7 @@ di.T2 dh.2 rd`,{pa:{amps:20},di:{amps:15,b1:v.includes("1"),b2:v.includes("2")},
    right:a=>a===v||"That doesn't fit your readings.",
    why:v==="0"?"Both fuses are good, and 240 V arrive at the heater. So the heater itself is burnt open.":v==="12"?"Both are blown. Look for the short before you put in new ones.":`The ${v==="1"?"left":"right"} fuse is blown. From its bottom end to ground you still read 120 V: that voltage comes from the other leg, back through the heater. That's why you measure crosswise.`}}},
 
-{n:"Find C, S and R",h:"Find C, S and R of a compressor",
+{n:"C, S, R",h:"Find C, S and R of a compressor",
  how:"Measure between all three pairs. The biggest reading is from S to R, because the meter goes through both windings. The terminal that is left over is C. From C, the smaller reading leads to R (thick wire, few turns), the bigger one to S. Check: C to R plus C to S gives R to S.",
  make(){const k=["C","S","R"],o=k.slice().sort(()=>Math.random()-.5),at={C:o[0],S:o[1],R:o[2]},mix={C:"1",S:"2",R:"3"},M={...T.comp.M,rm:mRnd(.5,1.6),ra:mRnd(2.2,5)},B=mBoard(`co comp 60 40 Compressor`,"",{co:{at,mix,M}},{});
   const real=Object.fromEntries(k.map(q=>[at[q],q])),l=(a,b)=>B.ohms(jK(B,"co."+at[a]),jK(B,"co."+at[b]));
@@ -140,7 +140,7 @@ ca.HERM co.S bl`,{co:v==="ol"?{ol:true,h:1.2}:v==="gnd"?{gr:mRnd(2,60)}:v==="ok"
    right:a=>a===v||"That doesn't fit your readings.",
    why:v==="ok"?`C to R ${oN(o("C","R"))}, C to S ${oN(o("C","S"))}, R to S ${oN(o("R","S"))}, and OL to the shell. Nothing is wrong with the windings. Look at the capacitor, the contactor and the pressures before you condemn a compressor.`:v==="ol"?`R to S still reads ${oN(o("R","S"))}, so both windings are whole. Only the way to C is open, and the shell is hot. That's the overload. Let it cool down, which can take hours, and find out why it got hot.`:v==="gnd"?`From a terminal to the shell you read ${oN(o("C","g"))}. It should be OL. This compressor trips the breaker, and it's finished.`:`R to S and C to ${v==="start"?"S":"R"} read OL, while C to ${v==="start"?"R":"S"} still shows ${oN(o("C",v==="start"?"R":"S"))}. The ${v} winding is burnt open.`}}},
 
-{n:"Run capacitor",h:"Check a dual run capacitor",
+{n:"Capacitor",h:"Check a dual run capacitor",
  how:"Power off, and discharge the capacitor. Note where the wires go, then pull them off: with the wires on, the meter reads the motors too. Measure from C to HERM and from C to FAN. Each side has to be within the percentage on the label, here 6 % up or down.",
  make(){const uh=mPick([35,40,45,50,55]),uf=mPick([5,7.5]),v=mPick(["ok","h","f","hf"]),bad=()=>mRnd(.55,.88),good=()=>mRnd(.96,1.03),kh=v.includes("h")?bad():good(),kf=v.includes("f")?bad():good();
   const B=mBoard(CONDP,CONDW,{pa:{on:false},ca:{uh,uf,kh,kf}},{zones:CONDZ}),a=uh*kh,b=uf*kf,lim=u=>`${(u*.94).toFixed(1)} to ${(u*1.06).toFixed(1)} µF`;
@@ -149,7 +149,7 @@ ca.HERM co.S bl`,{co:v==="ol"?{ol:true,h:1.2}:v==="gnd"?{gr:mRnd(2,60)}:v==="ok"
    right:q=>q===v||`Work out the limits. ${uh} µF at 6 % may have ${lim(uh)}, ${uf} µF may have ${lim(uf)}.`,
    why:`HERM reads ${a.toFixed(1)} µF and may have ${lim(uh)}. FAN reads ${b.toFixed(1)} µF and may have ${lim(uf)}. ${v==="ok"?"Both are good.":v==="hf"?"Both are too low.":`Only the ${v==="h"?"HERM":"FAN"} side is too low, but it's one can: replace all of it.`}`}}},
 
-{n:"µF while it runs",h:"Measure a capacitor while it runs",
+{n:"µF running",h:"Measure a capacitor while it runs",
  how:"Clamp the wire at HERM: that current all flows through the capacitor. Measure the voltage from HERM to C. Then µF = 2,652 × amps ÷ volts. The number comes from 60 Hz. The good thing about it: you test the capacitor under load, and nothing has to come off.",
  make(){const uh=mPick([45,50,55,60]),k=Math.random()<.5?mRnd(.97,1.03):mRnd(.6,.85),B=mBoard(CONDP,CONDW,{ca:{nolab:true}},{zones:CONDZ,run:140,then:C=>{Object.assign(C.key("ca").st,{uh,kh:k})}}),u=uh*k;
   return {B,fn:"a",spot:[430,430,440,260],kind:"num",unit:"µF",q:"How many µF does the HERM side have?",ask:"The unit is running, and the label on the capacitor can't be read any more. Find out how many µF its HERM side still has, without switching off.",
@@ -157,7 +157,7 @@ ca.HERM co.S bl`,{co:v==="ol"?{ol:true,h:1.2}:v==="gnd"?{gr:mRnd(2,60)}:v==="ok"
    right(x){if(Math.abs(x-u)<=u*.06)return true;return x<1?"µF = 2,652 × amps ÷ volts. Did you leave out the 2,652?":"That's not it. µF = 2,652 × amps ÷ volts, with the amps of the wire at HERM and the volts from HERM to C."},
    get why(){const i=B.amps(mWire(B,"ca.HERM","co.S")),v=B.between(jK(B,"ca.HERM"),jK(B,"ca.C"));return `2,652 × ${i.toFixed(1)} A ÷ ${Math.round(v)} V = ${(2652*i/v).toFixed(1)} µF. ${k<.9?`The unit's data plate asks for ${uh} µF, so this one is too weak.`:`The unit's data plate asks for ${uh} µF, so this one is good.`} Don't wonder about the ${Math.round(v)} V: the motor makes more voltage across its capacitor than the 240 V of the line.`}}}},
 
-{n:"Small currents",h:"How much does the 24 V circuit take?",
+{n:"Small amps",h:"How much does the 24 V circuit take?",
  how:"A clamp meter may be off by half an amp. With 15 A that doesn't matter, with 0.8 A it does. Wind the wire ten times through the jaw: the meter reads ten times the current, and its error stays the same. Divide by 10. Then VA = volts × amps.",
  make(){const n=mPick([["re","gv"],["re","cc"],["re","gv","cc"],["z1","re"],["z1","cc","re"]]),err=mPick([-.4,-.3,.3,.4]),P={re:["re relay 440 60 Fan relay","re.A","re.B"],gv:["gv gasv 440 260 Gas valve","gv.1","gv.2"],cc:["cc cont 640 180 Contactor","cc.A1","cc.A2"],z1:["z1 zv 440 260 Zone valve","z1.Y1","z1.Y2"]};
   const B=mBoard(`pa panel1 20 60 Breaker
@@ -171,7 +171,7 @@ ${P[k][2]} ${i?P[n[i-1]][2]:"x.C"} bl`).join("\n"),{},{run:30}),I=()=>cx.abs(B.e
    right(x){const s=V()*I();if(Math.abs(x-s)<=s*.12)return true;return Math.abs(x-s*10)<s*1.5?"You forgot to divide by 10.":Math.abs(x-I())<.15?"Those are the amps. VA = volts × amps.":"That's not it. Take the wire at R, ten turns, divide by 10, then multiply by the volts from R to C."},
    get why(){return `Together they draw ${I().toFixed(2)} A at ${vN(V())}: ${(I()*V()).toFixed(0)} VA. ${I()*V()<38?"The 40 VA transformer can do that.":"That's all a 40 VA transformer can give."}`}}}},
 
-{n:"Burnt contacts",h:"Is the contactor worn?",
+{n:"Contacts",h:"Is the contactor worn?",
  how:"With the contactor in and the motors running, measure across each pole: L1 to T1, then L2 to T2. A good contact drops next to nothing, because both sides are the same point. Several volts across a closed contact mean that it's burnt and gets hot. There is no fixed limit: compare the two poles. This only works under load.",
  make(){const v=mPick(["1","2","12","0"]),q=()=>+mRnd(.09,.24).toFixed(3),B=mBoard(CONDP,CONDW,{},{zones:CONDZ,run:200,then:C=>{const s=C.key("cc").st;if(v.includes("1"))s.r1=q();if(v.includes("2"))s.r2=q()}}),d=n=>B.between(jK(B,"cc.L"+n),jK(B,"cc.T"+n));
   return {B,fn:"v",spot:[230,430,320,260],kind:"opts",q:"Which contact is burnt?",ask:"This unit runs, but the contactor is getting old. Find out whether its contacts are still good, without taking anything apart.",opts:[["1","The left one, L1 to T1"],["2","The right one, L2 to T2"],["12","Both"],["0","None, both are good"]],
@@ -185,7 +185,7 @@ ${P[k][2]} ${i?P[n[i-1]][2]:"x.C"} bl`).join("\n"),{},{run:30}),I=()=>cx.abs(B.e
    need(r){return mFind(B,r,"v",W[i][0],W[i][1],q=>q.on&&q.x>3).length?"":"Your readings don't show that yet. Measure along a wire: one lead at each end of it, while the thermostat calls."},right:a=>a===String(i)||"That wire is good: there is hardly any voltage from one end to the other.",
    get why(){return `${vN(B.between(jK(B,W[i][0]),jK(B,W[i][1])))} are lost along this one wire, and only ${vN(B.v(B.key("cc"),"A1","A2"))} are left for the coil. Make a new splice.`}}}},
 
-{n:"Find the short",h:"What blows the fuse?",
+{n:"Find a short",h:"What blows the fuse?",
  how:"Leave the power off and look for the short in ohms, from the Y side to C. Pull the loads off one after the other. When the short is gone, you've just pulled off the bad one. Measure that one alone to make sure. If the short stays with all loads off, it's in the cable.",
  make(){const v=mPick(["cc","re","wire"]),B=mBoard(`pa panel1 20 60 Breaker
 x xfmr1 220 70 Transformer

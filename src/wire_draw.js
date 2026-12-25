@@ -23,9 +23,20 @@ function mkWView(svg){
  svg.innerHTML=`<defs><pattern id="wbDots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="var(--line)" opacity=".55"/></pattern></defs>`;
  const bg=el("rect","bg",svg),dots=el("rect","dots",svg),LY={};["zone","glow","part","wire","end","name","term","mark","probe"].forEach(k=>LY[k]=el("g","ly-"+k,svg));dots.setAttribute("fill","url(#wbDots)");
  const R=BK.router(1600,1100);let pe=new Map(),we=new Map(),keys=new Map(),cls=new Map();V.res=new Map();
- V.use=B=>{V.B=B;Object.values(LY).forEach(g=>{g.textContent="";g._s=null});pe=new Map();we=new Map();keys=new Map();V.res=new Map();V.sel=V.from=V.ghost=V.lit=null;V.marks=[];V.probes={};V.clamp=null;if(B)V.sync(true)};
- const nameBox=p=>{const l=T[p.type].lab;if(!l||!p.label||l[2]===null)return null;const w=p.label.length*6.6,q=p.lab||l;return {x:p.x+q[0]-w/2,y:p.y+q[1]-12,w,h:16}};V.nameBox=nameBox;
- const walls=()=>{R.clear();V.B.parts.forEach(p=>{const t=T[p.type];R.box({x:p.x,y:p.y,w:t.w,h:t.h});const n=nameBox(p);if(n)R.box(n,15)});(V.B.zones||[]).forEach(z=>{R.box({x:z.x+4,y:z.y+2,w:Math.min(z.w-8,z.t.length*8.5+16),h:18},15)})};
+ V.use=B=>{V.B=B;Object.values(LY).forEach(g=>{g.textContent="";g._s=null});pe=new Map();we=new Map();keys=new Map();V.res=new Map();own=new Map();V.sel=V.from=V.ghost=V.lit=null;V.marks=[];V.probes={};V.clamp=null;if(B)V.sync(true)};
+ /* where a part's name stands: a fixed place, which the wires keep clear of, or (null in the part's list) the first free spot around it once the wires lie */
+ const boxOf=(p,l)=>{const w=p.label.length*6.4;return {x:p.x+l[0]-(l[2]==="start"?0:l[2]==="end"?w:w/2),y:p.y+l[1]-12,w,h:16}};
+ const fixLab=p=>{const l=p.lab||T[p.type].lab;return !l||!p.label||l[2]===null?null:l};let own=new Map();
+ const nameBox=p=>{const l=fixLab(p)||own.get(p.id);return l?boxOf(p,l):null};V.nameBox=nameBox;
+ const meets=(r,a,b,m)=>Math.max(a.x,b.x)>r.x-m&&Math.min(a.x,b.x)<r.x+r.w+m&&Math.max(a.y,b.y)>r.y-m&&Math.min(a.y,b.y)<r.y+r.h+m;
+ /* gives the parts that found no free spot, each with the spot that the fewest wires cross */
+ const names=()=>{const was=own,B=V.B,bx=[],ln=[],left=[];own=new Map();B.parts.forEach(p=>{const t=T[p.type],l=fixLab(p);bx.push({x:p.x,y:p.y,w:t.w,h:t.h},...termsOf(p).filter(q=>q[4]!=="p").map(q=>({x:p.x+q[1]-11,y:p.y+q[2]-11,w:22,h:22})));if(l)bx.push(boxOf(p,l))});
+  (B.zones||[]).forEach(z=>{const a={x:z.x,y:z.y},b={x:z.x+z.w,y:z.y},c={x:z.x+z.w,y:z.y+z.h},d={x:z.x,y:z.y+z.h};bx.push({x:z.x+4,y:z.y+2,w:Math.min(z.w-8,z.t.length*8.5+16),h:18},...[[a,b],[b,c],[c,d],[d,a]].map(q=>({x:Math.min(q[0].x,q[1].x)-3,y:Math.min(q[0].y,q[1].y)-3,w:Math.abs(q[1].x-q[0].x)+6,h:Math.abs(q[1].y-q[0].y)+6})))});
+  V.res.forEach(q=>{for(let i=1;i<q.length;i++)ln.push([q[i-1],q[i]])});
+  B.parts.forEach(p=>{const t=T[p.type];if(!t.lab||!p.label||fixLab(p))return;const w=t.w,h=t.h,at=[[w/2,-8],[w/2,h+17],[0,-8,"start"],[w,-8,"end"],[0,h+17,"start"],[w,h+17,"end"]];if(was.has(p.id))at.unshift(was.get(p.id));[13,9].forEach(d=>[.5,.3,.7,.12,.9].forEach(k=>at.push([w+d,h*k+5,"start"],[-d,h*k+5,"end"])));
+   let l=null,n=99;for(const q of at){const r=boxOf(p,q);if(bx.some(b=>b.x<r.x+r.w+2&&b.x+b.w>r.x-2&&b.y<r.y+r.h&&b.y+b.h>r.y))continue;const c=ln.filter(s=>meets(r,s[0],s[1],5)).length;if(c<n){n=c;l=q;if(!c)break}}
+   if(l&&!n){own.set(p.id,l);bx.push(boxOf(p,l))}else if(l)left.push([p,l])});return left};
+ const walls=()=>{R.clear();V.B.parts.forEach(p=>{const t=T[p.type];R.box({x:p.x,y:p.y,w:t.w,h:t.h});const l=fixLab(p)||own.get(p.id);if(l)R.box(boxOf(p,l),15)});(V.B.zones||[]).forEach(z=>{R.box({x:z.x+4,y:z.y+2,w:Math.min(z.w-8,z.t.length*8.5+16),h:18},15)})};
  const lines=()=>{const B=V.B;return B.wires.map((w,i)=>{const pa=B.byId(w.a.p),pb=B.byId(w.b.p),qa=B.def(pa,w.a.t),qb=B.def(pb,w.b.t);return {id:w.id,net:i+1,k:"elec",a:{x:pa.x+qa[1],y:pa.y+qa[2],d:tdir(pa,qa)},b:{x:pb.x+qb[1],y:pb.y+qb[2],d:tdir(pb,qb)},via:w.via}})};
  const lkey=l=>[l.a.x,l.a.y,l.a.d,l.b.x,l.b.y,l.b.d,(l.via||[]).map(v=>v.x+","+v.y).join(";")].join();
  /* 24 V or line voltage, for every joined point: from the parts that are only one or the other, then on through switches that can be either */
@@ -36,14 +47,17 @@ function mkWView(svg){
  V.isLow=w=>{const B=V.B,N=B.nets().net;return (cls.get(N.get(tkey(w.a.p,w.a.t)))||cls.get(N.get(tkey(w.b.p,w.b.t))))==="l"};
 
  V.sync=all=>{const B=V.B;walls();cls=classes();const L=lines();L.forEach(l=>{const k=lkey(l);if(!all&&keys.get(l.id)===k&&V.res.has(l.id)&&R.free(V.res.get(l.id)))l.pts=V.res.get(l.id);keys.set(l.id,k)});
-  V.res=R.route(L,all?3:1);V.L=L;const J=R.joints(L,V.res);
+  V.res=R.route(L,all?3:1);V.L=L;let left=names();
+  /* no room for a name: keep some free for it, and lay the wires once more */
+  if(all&&left.length){const r0=V.res,o0=own;own.forEach((l,id)=>R.box(boxOf(B.byId(id),l),15));left.forEach(q=>R.box(boxOf(q[0],q[1]),15));V.res=R.route(L,3);own=new Map([...own,...left.map(q=>[q[0].id,q[1]])]);if(names().length>=left.length){V.res=r0;own=o0}}
+  const J=R.joints(L,V.res);
   const z=(B.zones||[]).map(q=>`<g class="zn ${q.k||""}"><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="10"/><text x="${q.x+11}" y="${q.y+17}">${q.t}</text></g>`).join("");if(LY.zone._s!==z){LY.zone._s=z;LY.zone.innerHTML=z}
   const ids=new Set(B.parts.map(p=>p.id));pe.forEach((o,id)=>{if(!ids.has(id)){o.g.remove();o.n.remove();pe.delete(id)}});
   B.parts.forEach(p=>{const t=T[p.type];let o=pe.get(p.id);if(!o){const g=el("g","part",LY.part);g.dataset.p=p.id;g.setAttribute("tabindex","0");g.setAttribute("role","button");
      const hit=el("rect","hit",g);set(hit,"x",-3);set(hit,"y",-3);set(hit,"width",t.w+6);set(hit,"height",t.h+6);const bd=el("g","bd",g),rt=el("g","rt",g),hl=el("rect","hl",g);set(hl,"x",-5);set(hl,"y",-5);set(hl,"width",t.w+10);set(hl,"height",t.h+10);set(hl,"rx",7);
      o={g,bd,rt,hl,n:el("text","nm",LY.name),a:[],s:null,r:null};pe.set(p.id,o)}
    set(o.g,"transform",`translate(${p.x} ${p.y})`);set(o.g,"aria-label",p.label||t.name);
-   const l=nameBox(p)?(p.lab||t.lab):null;o.n.style.display=l?"":"none";if(l){set(o.n,"x",p.x+l[0]);set(o.n,"y",p.y+l[1]);if(o.n.textContent!==p.label)o.n.textContent=p.label}});
+   const l=fixLab(p)||own.get(p.id);o.n.style.display=l?"":"none";if(l){set(o.n,"x",p.x+l[0]);set(o.n,"y",p.y+l[1]);o.n.style.textAnchor=l[2]||"middle";if(o.n.textContent!==p.label)o.n.textContent=p.label}});
   const wid=new Set(B.wires.map(w=>w.id));we.forEach((o,id)=>{if(!wid.has(id)){o.g.remove();o.gl.remove();o.e.remove();we.delete(id)}});
   L.forEach(l=>{const w=B.wires.find(x=>x.id===l.id);let o=we.get(l.id);if(!o){const g=el("g","wi",LY.wire);g.dataset.w=l.id;o={g,gl:el("path","gl",LY.glow),e:el("g","we",LY.end),h:[],off:0};["o","c","s","f"].forEach(c=>o[c]=el("path",c,g));we.set(l.id,o)}
    LY.wire.appendChild(o.g);const low=V.isLow(w);o.g.setAttribute("class","wi "+(low?"lo ":"hi ")+"c-"+w.c+(we._sel===w.id?" sel":""));o.gl.setAttribute("class","gl "+(low?"lo":"hi"));o.low=low;o.w=w;

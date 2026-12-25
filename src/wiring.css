@@ -52,3 +52,6 @@
 .ldB{display:flex;gap:4px}.ldB .btn{min-width:38px;padding:0;display:grid;place-items:center}.ldB i{width:15px;height:15px;border-radius:50%;background:#1d2225;border:1.5px solid #6b747a}.ldB i.rd{background:#c9281b;border-color:#6d120a}
 .ftD{margin-top:9px}.ftD summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
 .sheet .btns .btn{text-transform:none;letter-spacing:.01em}
+.cTabs{margin:12px 0 0}.cTabs button{text-transform:none;letter-spacing:.01em;font-size:15px;padding:6px 7px;flex:1 1 auto}
+.cTab h4:first-child{margin-top:11px}.cTab>.setR:first-child,.cTab>.opts:first-child{margin-top:11px}.cTab p+h4{margin-top:11px}
+.wOut{fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:2.4px;stroke-linejoin:round}

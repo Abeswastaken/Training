@@ -1,9 +1,9 @@
 /* ============ WIRING BOARD: the ready systems ============
  mk(B,parts,wires)  puts parts and wires on a board
   parts: "key type x y label" in one line each, wires: "a.T b.T color" (a and b are keys, a third pair of numbers x,y is a point it runs through)
- SYS[k]: n name, one sentence, f(B) the board, zones, env, tell(B) the line under it, reads(B) the numbers, foc the piece a phone shows first, tries [button, what to watch, what it does] */
+ SYS[k]: n name (b shorter, for the service calls), one sentence, f(B) the board, zones, env, tell(B) the line under it, reads(B) the numbers, foc the piece a phone shows first, tries [button, what to watch, what it does] */
 const wLine=(B,s)=>{const q=s.trim().split(/\s+/),[a,at]=q[0].split("."),[b,bt]=q[1].split("."),pa=B.key(a),pb=B.key(b);if(!pa||!pb)throw new Error("no part for wire "+s);return B.join(pa,at,pb,bt,q[2]||"bk",q.length>3?q.slice(3).map(v=>v.split(",").map(Number)):undefined)};
-function mk(B,parts,wires,st={}){parts.trim().split("\n").forEach(l=>{const m=l.trim().match(/^(\S+) (\S+) (-?\d+) (-?\d+)(?: (.*))?$/);if(!m)throw new Error("bad part line: "+l);const o={...st[m[1]]},sy=o.sy;delete o.sy;const p=B.add(m[2],+m[3],+m[4],m[5],o);p.k=m[1];if(sy)p.sy=sy});wires.trim().split("\n").forEach(l=>{if(l.trim())wLine(B,l)});return B}
+function mk(B,parts,wires,st={}){parts.trim().split("\n").forEach(l=>{const m=l.trim().match(/^(\S+) (\S+) (-?\d+) (-?\d+)(?: (.*))?$/);if(!m)throw new Error("bad part line: "+l);const o={...st[m[1]]},{sy,lab}=o;delete o.sy;delete o.lab;const p=B.add(m[2],+m[3],+m[4],m[5],o);p.k=m[1];if(sy)p.sy=sy;if(lab)p.lab=lab});wires.trim().split("\n").forEach(l=>{if(l.trim())wLine(B,l)});return B}
 
 const SYS={
 cond:{n:"Air conditioner",h:"Air conditioner, outdoor unit",
@@ -38,7 +38,7 @@ x.C ts.C bl
 ts.Y lp.2 ye
 lp.1 hp.2 ye
 hp.1 cc.A1 ye
-cc.A2 x.C bl`)},
+cc.A2 x.C bl`,{cc:{lab:[139,46,"start"]}})},
 ah:{n:"Air handler",h:"Air handler with electric heat",
  env:{Tout:35,room:66},zones:[{x:210,y:20,w:780,h:680,t:"Air handler",k:"in"}],
  f:B=>mk(B,`pa panel 20 40 Panel
@@ -112,7 +112,7 @@ li.2 ro.1 or
 ro.2 ps.1 or
 ps.2 bd.PS or
 bd.MV gv.1 ye
-bd.MC gv.2 bl`,{ts:{mode:"heat",sp:70},bl:{v:120}})},
+bd.MC gv.2 bl`,{x:{lab:[60,-14]},ts:{mode:"heat",sp:70},bl:{v:120}})},
 hp:{n:"Heat pump",h:"Heat pump, outdoor unit",
  env:{Tout:34,room:67,frost:.5,pd:120,ps:110},zones:[{x:10,y:230,w:310,h:550,t:"Indoors",k:"in"},{x:340,y:20,w:680,h:760,t:"Outdoor unit"}],
  f:B=>mk(B,`pa panel2 20 30 Panel
@@ -160,7 +160,7 @@ bd.RV rv.1 or
 rv.2 bd.C bl
 bd.T1 df.1 bk
 bd.T2 df.2 bk`,{ts:{mode:"heat",sp:70},lp:{lo:23,hi:55}})},
-cool:{n:"Walk-in cooler",h:"Walk-in cooler with pump-down",
+cool:{n:"Walk-in cooler",b:"Walk-in",h:"Walk-in cooler with pump-down",
  env:{kind:"box",Tout:90,box:41,ps:30,pd:240,coil:30},zones:[{x:230,y:20,w:750,h:250,t:"Walk-in box",k:"cold"},{x:230,y:300,w:750,h:420,t:"Condensing unit"}],
  f:B=>mk(B,`pa panel 20 40 Panel
 di disc 40 330 Disconnect
@@ -195,8 +195,8 @@ pb.1a bt.1 bk
 bt.2 so.1 pu
 so.2 pb.2a rd
 pb.1b ef.1 bk
-ef.2 pb.2b rd`,{cc:{v:240},so:{v:240},ef:{v:240},bt:{sp:36,dif:4},co:{scroll:true},hp:{hi:425,re:325}})},
-frz:{n:"Freezer defrost",h:"Walk-in freezer with a defrost clock",
+ef.2 pb.2b rd`,{cc:{v:240,lab:[139,46,"start"]},so:{v:240},ef:{v:240},bt:{sp:36,dif:4},co:{scroll:true},hp:{hi:425,re:325}})},
+frz:{n:"Freezer defrost",b:"Freezer",h:"Walk-in freezer with a defrost clock",
  env:{kind:"box",unit:true,Tout:75,box:-2,coil:-15,ps:15,pd:200,frost:.6,min:595},zones:[{x:400,y:20,w:580,h:560,t:"Freezer box",k:"cold"}],
  f:B=>mk(B,`pa panel 20 40 Panel
 ck clock 160 330 Defrost clock
@@ -216,8 +216,8 @@ dt.C ck.N rd
 dt.T ck.X br
 ck.3 dh.1 or
 dh.2 dt.C rd`,{pa:{amps:20},so:{v:240},ef:{v:240},bt:{sp:-10,dif:4,in:true}})},
-hard:{n:"Hard start kit",h:"Compressor with a start capacitor and a potential relay",
- env:{hold:77},zones:[{x:230,y:20,w:750,h:560,t:"Condensing unit"}],
+hard:{n:"Hard start kit",b:"Hard start",h:"Compressor with a start capacitor and a potential relay",
+ env:{hold:77},zones:[{x:230,y:0,w:750,h:560,t:"Condensing unit"}],
  f:B=>mk(B,`pa panel 20 40 Panel
 di disc 40 300 Disconnect
 x xfmr 260 60 Transformer
@@ -243,8 +243,8 @@ rc.2 co.S bl
 co.C pr.5 bk
 pr.2 co.S bl
 pr.1 sc.1 or
-sc.2 co.R rd`)},
-boil:{n:"Boiler, two zones",h:"Hot water boiler with two zone valves",
+sc.2 co.R rd`,{cc:{lab:[137,130,"start"]}})},
+boil:{n:"Boiler, two zones",b:"Boiler",h:"Hot water boiler with two zone valves",
  env:{Tout:20,boil:150,zones:[66,71]},zones:[{x:170,y:20,w:820,h:320,t:"At the boiler",k:"in"},{x:170,y:370,w:600,h:290,t:"Zone piping",k:"in"}],
  f:B=>mk(B,`pa panel1 20 30 Breaker
 sw toggle 200 90 Emergency switch
@@ -299,7 +299,7 @@ re.A la.1 ye
 la.2 re.B bl
 pa.H re.4 bk
 re.6 fa.1 bk
-fa.2 pa.N wh`,{la:{v:24},re:{sy:"CR"},fa:{v:120,sy:"EXH FAN"}})}
+fa.2 pa.N wh`,{la:{v:24},re:{sy:"CR"},fa:{v:120,sy:"EXH FAN"},x:{lab:[60,-14]}})}
 };
 /* a fresh board of a system */
 function loadSys(B,y){B.clear();y.f(B);B.zones=(y.zones||[]).map(z=>({...z}));B.env=newEnv(y.env);B.world=machine;return B}

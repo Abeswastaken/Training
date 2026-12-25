@@ -80,7 +80,7 @@ function dead(...keys){const v=danger(...keys);if(v<30)return true;say(`This is 
 function act(a){const B=BD();if(calling())S.calls.acts.push({t:B.simT,a});if(S.mode==="own"&&a.k!=="in")ownSave();doTo(B,a);if(S.paused&&a.k!=="set")pause(false);if(a.k==="off"||a.k==="on"){leadsOff();sync(false)}paint(true);powerLabel();live()}
 
 /* ---------- modes ---------- */
-function setMode(m,arg){if(S.calls.busy)return;BK.hush();S.mode=m;document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));watchLine();
+function setMode(m,arg){if(S.calls.busy)return;BK.hush();S.mode=m;S.ctab=null;document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));watchLine();
  if(m==="run")runLoad(SYS[arg]?arg:S.run.k||"cond");else if(m==="build"){const i=arg!=null&&JOBS[arg-1]?arg-1:S.build.i>=0?S.build.i:Math.max(0,JOBS.findIndex((_,i)=>!DONE.has(i)));speedTo(1);if(i===S.build.i)nav(),show();else jobOpen(i)}
  else if(m==="meter"){const i=arg!=null&&MTASKS[arg-1]?arg-1:S.meter.i>=0?S.meter.i:Math.max(0,MTASKS.findIndex((_,i)=>!METERED.has(i)));if(i===S.meter.i)nav(),speedTo(S.meter.t.sp||1),show();else taskOpen(i)}
  else if(m==="calls"){nav();if(S.calls.c){speedTo(calling()?S.calls.sp||10:10);show()}else callsIdle()}
@@ -97,7 +97,7 @@ async function fromHash(){const h=decodeURIComponent(location.hash.slice(1)),[m,
 function nav(){const m=S.mode,n=$("nav"),b=(i,s,on)=>`<button data-a="pick" data-i="${i}" aria-pressed="${on}">${s}</button>`,ck=on=>on?'<i class="ck" aria-label="done">✓</i>':"";
  n.hidden=m==="own";
  n.innerHTML=m==="run"?Object.keys(SYS).map(k=>b(k,SYS[k].n,k===S.run.k)).join(""):m==="build"?JOBS.map((J,i)=>b(i,`${i+1} ${J.n}`+ck(DONE.has(i)),i===S.build.i)).join(""):m==="meter"?MTASKS.map((q,i)=>b(i,`${i+1} ${q.n}`+ck(METERED.has(i)),i===S.meter.i)).join("")
-  :m==="calls"?[["","Any system"],...Object.keys(SYS).filter(k=>CALLS.some(c=>c.s===k)).map(k=>[k,SYS[k].n])].map(([k,s])=>{const l=CALLS.filter(c=>!k||c.s===k),d=l.filter(c=>SOLVED.has(c.id)).length;return b(k,`${s} <small>${d}/${l.length}</small>`,S.calls.sys===k)}).join(""):"";
+  :m==="calls"?[["","Any system"],...Object.keys(SYS).filter(k=>CALLS.some(c=>c.s===k)).map(k=>[k,SYS[k].b||SYS[k].n])].map(([k,s])=>{const l=CALLS.filter(c=>!k||c.s===k),d=l.filter(c=>SOLVED.has(c.id)).length;return b(k,`${s} <small>${d}/${l.length}</small>`,S.calls.sys===k)}).join(""):"";
  const on=n.querySelector('[aria-pressed="true"]');if(on&&!wide()){const r=on.getBoundingClientRect(),w=n.getBoundingClientRect();if(r.left<w.left+10||r.right>w.right-10)n.scrollLeft+=r.left-w.left-24}}
 
 /* ---------- ready systems ---------- */
@@ -279,7 +279,7 @@ async function copyLink(){const u=location.origin+location.pathname+"#own="+awai
 /* ---------- the panel on the right ---------- */
 const PAN={run:panRun,build:panBuild,meter:panMeter,calls:panCalls,own:panOwn};
 function panel(){const f=document.activeElement,P=$("pan"),inP=f&&P.contains(f),id=inP&&f.id?f.id:null,ds=inP&&f.dataset.a?`[data-a="${f.dataset.a}"]${f.dataset.i!=null?`[data-i="${f.dataset.i}"]`:""}${f.dataset.v!=null?`[data-v="${f.dataset.v}"]`:""}`:null;
- P.innerHTML=PAN[S.mode]();P.dataset.m=S.mode;const ak=ASK[S.mode];$("ask").hidden=!ak;$("ask").innerHTML=ak?ak():"";const b=id?$(id):ds?P.querySelector(ds):null;if(b)b.focus({preventScroll:true})}
+ P.innerHTML=nb(PAN[S.mode]());P.dataset.m=S.mode;const ak=ASK[S.mode];$("ask").hidden=!ak;$("ask").innerHTML=ak?nb(ak()):"";const b=id?$(id):ds?P.querySelector(ds):null;if(b)b.focus({preventScroll:true})}
 
 /* ---------- the line and the numbers under the board ---------- */
 /* a board nobody described: what its relays, motors and loads do */
@@ -293,7 +293,9 @@ const readsNow=()=>{const B=BD(),m=S.mode;if(calling()||testing())return (M().re
 const tellNow=()=>{const B=BD(),m=S.mode;if(calling()){const G=GROUPS[S.calls.c.g];return `<span class="custT">“${esc(S.calls.c.c)}” </span>${G.at}${G.see?` Your gauges: ${G.see(B).map(([n,v])=>`${n.toLowerCase()} <b>${psg(v)}</b>`).join(", ")}.`:""}`}
  if(m==="meter")return S.meter.t.tell?S.meter.t.tell(B):isOn(B)?"The power is on.":"The power is <b>off</b>.";if(m!=="build"&&sysNow())return SYS[sysNow()].tell(B);if(m==="build"){const J=JOBS[S.build.i];return isOn(B)&&J.tell?J.tell(B):tellAuto(B)}
  if(!B.parts.length)return "The board is empty. Put a breaker panel and some parts on it, or start from a ready system.";return tellAuto(B)};
-let rK="";const put=(el,s)=>{if(el&&el._s!==s){el._s=s;el.innerHTML=s}};
+/* a number stays on the line of its unit: only in the text, never inside a tag */
+const nb=h=>h.replace(/(^|>)[^<]+/g,t=>t.replace(/(\d) (?=(?:V|A|Ω|kΩ|MΩ|ohms?|µF|mA|µA|W|kW|VA|psi|°F|s|min|hp)(?![A-Za-z]))/g,"$1\u00a0"));
+let rK="";const put=(el,s)=>{if(el&&el._s!==s){el._s=s;el.innerHTML=nb(s)}};
 function strip(force){put($("tell"),tellNow());const r=readsNow(),k=r.map(q=>q[0]).join("|"),el=$("reads");el.hidden=!r.length;if(force||k!==rK){rK=k;el.innerHTML=r.map(q=>`<div><span>${q[0]}</span><b></b></div>`).join("");el.style.setProperty("--rc",Math.min(6,Math.max(3,r.length)))}[...el.children].forEach((d,i)=>put(d.lastChild,r[i][1]))}
 /* what changes by itself: the strip, the meter, the numbers on an open card */
 function live(){news();strip();if(!$("mtr").hidden){lcd();jot(true)}cardLive();powerLabel();slLive();if(calling()){const C=S.calls;seeAll(BD(),C.seen);gaugeAt(C)}}
@@ -317,7 +319,7 @@ const goesTo=(p,t)=>{const B=BD(),l=B.wiresAt(p,t).filter(w=>!(w.off==="a"&&w.a.
 const isF=(p,f)=>Object.keys(f[1]).every(k=>p.st[k]===f[1][k]),everyF=p=>(CARD[p.type]||{}).faults||[],faultsOf=p=>everyF(p).filter(f=>!f[2]||isF(p,f)||f[2].split(" ").some(t=>BD().wiresAt(p,t).length)),faultNow=p=>faultsOf(p).findIndex(f=>isF(p,f));
 function setFault(p,i){const h=T[p.type].init(),F=faultsOf(p);everyF(p).forEach(f=>Object.keys(f[1]).forEach(k=>{if(k in h)p.st[k]=h[k];else delete p.st[k]}));["burnt","trip","trip2","swell","burst"].forEach(k=>delete p.st[k]);if(p.st.ol){p.st.ol=false;p.st.h=0}if(i>=0)Object.assign(p.st,F[i][1]);BD().changed()}
 /* something the board itself has burnt out: a new one, with the same settings */
-const gone=p=>p.st.burnt||p.st.burst||p.type==="lamp"&&p.st.open;
+const gone=p=>p.st.burnt||p.st.burst||(p.type==="lamp"||p.type==="hsi")&&p.st.open;
 function renew(p){const h=T[p.type].init();(T[p.type].set||[]).forEach(s=>{if(s[0]in p.st)h[s[0]]=p.st[s[0]]});p.st=h;BD().changed()}
 const lookTxt=p=>{const v=T[p.type].vis?T[p.type].vis(p):"";return v?`Now: ${v}.`:""};
 function card(){const c=S.card;if(!c)return;if(c.w)return wireCard(c.w);const p=c.p,t=T[p.type],C=CARD[p.type]||{},m=S.mode,quiet=calling()||testing(),can=settable(p);$("sheetT").textContent=p.label||t.name;
@@ -326,12 +328,14 @@ function card(){const c=S.card;if(!c)return;if(c.w)return wireCard(c.w);const p=
  const set=(t.set||[]).filter(s=>can===null||can.includes(s[0])),F=faultsOf(p),fi=F.length?faultNow(p):-1,say1=k=>typeof C[k]==="function"?C[k](p):C[k],src=(say1("src")||[]).map(k=>WSRC[k]).filter(Boolean),
   about=[["w","How it works"],["y","On the meter"],["f","What goes wrong"]].map(([k,h])=>C[k]?`<h4>${h}</h4><p>${say1(k)}</p>`:"").join("")+`${src.length?`<details class="srcs"><summary>Sources</summary><ul>${src.map(q=>`<li><a href="${q[1]}" target="_blank" rel="noopener">${esc(q[0])}</a></li>`).join("")}</ul></details>`:""}`;
  const ops=(t.flips?t.flips(p).map((q,i)=>`<button class="btn sm" data-a="flipP" data-i="${i}">${q[0]}</button>`):t.flip?[`<button class="btn sm" data-a="flipP" data-i="0">${FLIPT[p.type]?FLIPT[p.type][p.st.on===undefined?p.st.in?1:0:p.st.on?1:0]:"Switch it"}</button>`]:[]).concat(t.hold?[`<button class="btn sm" data-a="pushP">Press it</button>`]:[]).concat((t.do||[]).map((q,i)=>q[2]&&!q[2](p)?"":`<button class="btn sm" data-a="doP" data-i="${i}">${q[0]}</button>`)).concat(!quiet&&gone(p)?[`<button class="btn sm" data-a="newP">Put in a new one</button>`]:[]).join("");
- $("sheetB").innerHTML=`<p>${say1("s")||esc(t.name)+"."}</p><p id="cLook" class="cLook"></p>${ops?`<div class="btns" id="cOps">${ops}</div>`:""}
- ${rows?ts.length>8?`<details class="ftD"><summary>${ts.length} terminals</summary><ul class="ft">${rows}</ul></details>`:`<ul class="ft">${rows}</ul>`:""}
- ${set.length?`<h4>Settings</h4>${set.map(s=>setRow(p,s)).join("")}`:""}
- ${m==="own"?`<div class="setR"><label for="cName">Name</label><input id="cName" maxlength="40" value="${esc(p.label)}"></div><div class="btns"><button class="btn sm" data-a="copy">One more of these</button><button class="btn sm danger" data-a="drop">Take it off the board</button></div>`:""}
- ${(m==="run"||m==="own")&&F.length?`<h4>Break it</h4><div class="opts col">${[["Works as it should"],...F].map((f,i)=>`<button class="btn sm" data-a="fault" data-i="${i-1}" aria-pressed="${fi===i-1}">${f[0]}</button>`).join("")}</div>`:""}
- ${quiet?`<details class="srcs"><summary>How it works</summary>${about}</details>`:about}`;c.ops=ops;cardLive()}
+ const now=set.length&&DIAL.test(p.type)?set.map(s=>setRow(p,s)).join(""):"",own=(set.length&&!now?set.map(s=>setRow(p,s)).join(""):"")+(m==="own"?`<div class="setR"><label for="cName">Name</label><input id="cName" maxlength="40" value="${esc(p.label)}"></div>`:""),
+  brk=(m==="run"||m==="own")&&F.length?`${own?"<h4>Break it</h4>":""}<div class="opts col">${[["Works as it should"],...F].map((f,i)=>`<button class="btn sm" data-a="fault" data-i="${i-1}" aria-pressed="${fi===i-1}">${f[0]}</button>`).join("")}</div>`:"",
+  tabs=[["how","How it works",about],["wires","Wires",rows?`<ul class="ft">${rows}</ul>`:""],["change",!brk?"Change it":own?"Change or break it":"Break it",own+brk]].filter(q=>q[2]),want=S.ctab||(quiet||wr?"wires":"how"),tab=tabs.find(q=>q[0]===want)||tabs[0];
+ $("sheetB").innerHTML=nb(`<p>${say1("s")||esc(t.name)+"."}</p><p id="cLook" class="cLook"></p>${ops?`<div class="btns" id="cOps">${ops}</div>`:""}${now}
+ ${m==="own"?`<div class="btns"><button class="btn sm" data-a="copy">One more of these</button><button class="btn sm danger" data-a="drop">Take it off the board</button></div>`:""}
+ ${tabs.length>1?`<div class="tabs cTabs" role="tablist">${tabs.map(q=>`<button role="tab" data-a="ctab" data-v="${q[0]}" aria-selected="${q===tab}">${q[1]}</button>`).join("")}</div>`:""}<div class="cTab">${tab?tab[2]:""}</div>`);cardLive()}
+/* parts with a knob or a dial: it stays at the top of the card */
+const DIAL=/^(tstat|tstathp|boxstat|lpc|aqua)$/;
 const FLIPT={panel:["Switch the breaker on","Switch the breaker off"],panel1:["Switch the breaker on","Switch the breaker off"],disc:["Push it in","Pull it out"],fdisc:["Switch it on","Switch it off"],door:["Put the door back on","Take the door off"],toggle:["Switch it on","Switch it off"]};
 /* a wire: where it goes, pull it off at one end, put it back, and on a board of your own its color */
 function wireCard(w){const B=BD(),a=B.byId(w.a.p),b=B.byId(w.b.p);if(!a||!b||!B.wires.includes(w))return closeCard();$("sheetT").textContent=cap1st(WCOL[w.c][0])+" wire";const m=S.mode,ed=wiring()&&!w.lock,own=m==="own",end=(k,p,t)=>`<li><span class="ftN">${pName(p)} ${tName(p,t)}</span>${w.off===k?`<b>pulled off</b>`:""}${w.off?w.off===k?`<button class="btn sm" data-a="wOn">Put it back</button>`:"":wiring()?"":`<button class="btn sm" data-a="wOff" data-v="${k}">Pull it off</button>`}</li>`;
@@ -418,6 +422,7 @@ const ACT={
  tab(d){S.own.tab=d.v;if(d.v!=="check"&&U.marks.length){U.marks=[];paint()}panel()},cat(d){S.own.cat=+d.i;panel()},add(d,b){if(skipAdd===b)return;ownAdd(d.v)},lint,mark(d){const p=d.p&&BD().byId(d.p),w=d.w&&BD().wires.find(x=>x.id===d.w);if(p){U.marks=[{p:p.id,c:""}];openCard({p});if(!ZB.isFit)ZB.show({x:p.x-120,y:p.y-100,w:T[p.type].w+240,h:T[p.type].h+200},ZB.s)}else if(w){U.marks=[{w:w.id,c:""}];openCard({w})}},
  link:copyLink,save(){fileOut("wiring-board.json","application/json",S.own.B.dump())},open(){$("file").click()},empty(){ownStart()},start(d){ownStart(d.v)},keepit(){S.own.guest=false;ownSave();panel();say("Saved. This is your board now.","ok")},mine(){S.own.guest=false;S.own.undo=[];S.own.B=mkBoard();ownOpen();show()},
  lead(d){const k=tkey(S.card.p.id,d.t);setLead(k,d.v)},from(d){const p=S.card.p;setFrom(p,d.t)},flipP(d){flipP(S.card.p,+d.i);card()},pushP(){const p=S.card.p;holdOn(p);setTimeout(holdOff,500)},doP(d){const p=S.card.p,q=T[p.type].do[+d.i];if(q[3]&&!dead(...termsOf(p).map(r=>tkey(p.id,r[0]))))return;act({k:"do",p:p.id,i:+d.i});card()},
+ ctab(d){S.ctab=d.v;card();const b=$("sheetB").querySelector('[data-a="ctab"][aria-selected="true"]');if(b)b.focus({preventScroll:true})},
  newP(){const p=S.card.p;if(S.mode==="own")undoPut();renew(p);if(S.mode==="own")ownSave();sync(false);paint(true);live();card()},
  fault(d){const p=S.card.p;if(S.mode==="own")undoPut();setFault(p,+d.i);if(S.mode==="own")ownSave();sync(false);paint(true);live();card()},
  cut(){cutWire(S.card.w)},color(d){undoPut();S.card.w.c=d.v;redraw();card()},straight(){undoPut();delete S.card.w.via;redraw();card()},wOff(d){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"off",w:w.id,e:d.v});card()},wOn(){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"on",w:w.id});card()},
@@ -451,7 +456,7 @@ try{const t=localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme")
 placeMeter();fromHash();requestAnimationFrame(loop);
 /* the real fonts change how high the header is */
 document.fonts&&document.fonts.ready.then(()=>{frame(spotNow());paint(true)});
-window.__wr={S,U,MT,VB,VL,ZB,ZL,T,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,loadSys,ready,jobLoad,jobSolve,callBoard,twinTest,callMend,boardRead,boardSlim,boardCheck,ladPlan,press,setMode,setLead,setClamp,setView,act,taskOpen,callOpen,callAnswer,ownAdd,setFault,readOn,readNow,live,wLine,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,showR,tkey,termsOf,cx,get B(){return BD()}};
+window.__wr={S,U,MT,VB,VL,ZB,ZL,T,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,loadSys,ready,jobLoad,jobSolve,callBoard,twinTest,callMend,boardRead,boardSlim,boardCheck,ladPlan,press,setMode,setLead,setClamp,setView,act,taskOpen,callOpen,callAnswer,ownAdd,setFault,readOn,readNow,live,openCard,wLine,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,showR,tkey,termsOf,cx,get B(){return BD()}};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};

@@ -129,7 +129,7 @@ lpc:{name:"Low pressure control",short:"Low pressure control",cat:"Controls",w:1
 
 /* ---------- relays ---------- */
 cont:{name:"Contactor, 2-pole",short:"Contactor",cat:"Relays",w:130,h:150,lab:[65,60,null],
- terms:[["L1",35,0,"L1"],["L2",95,0,"L2"],["T1",35,150,"T1"],["T2",95,150,"T2"],["A1",0,100,"C1"],["A2",130,100,"C2"]],init:()=>({v:24,shunt:false}),set:[["v","Coil",[24,120,240],"V"],["shunt","Poles",[false,true],v=>v?"One, and a bar":"Two"]],
+ terms:[["L1",35,0,"L1"],["L2",95,0,"L2"],["T1",35,150,"T1"],["T2",95,150,"T2"],["A1",0,100,"C1"],["A2",130,100,"C2"]],init:()=>({v:24,shunt:false}),set:[["v","Coil",[24,120,240],"V"],["shunt","Poles",[false,true],v=>v?"One + bar":"Two"]],
  el(p,c){const s=p.st,on=s.in||s.weld||s.push,q=(s.v/24)**2;c.sw("L1","T1",on&&s.r1!=="open",{r:+s.r1||.002,k:"p1",sym:"no",nm:"CC"});c.sw("L2","T2",(on||s.shunt)&&s.r2!=="open",{r:+s.r2||.002,k:"p2",sym:s.shunt?"wire":"no",nm:"CC"});
   if(s.coil!=="open")c.z("A1","A2",s.coil==="short"?{r:.6*q,x:0,k:"coil",sym:"coil",nm:"CC"}:{r:(s.in?18:11)*q,x:(s.in?126.7:26.6)*q,dc:11*q,k:"coil",sym:"coil",nm:"CC"})},
  step(p,S,B){const s=p.st,v=S.v(p,"A1","A2")*24/s.v;s.vc=v;if(s.jam){if(s.in){s.in=false;S.flip()}}else if(!s.coil)pullIn(p,S,B,v,18,11);else if(s.in){s.in=false;S.flip()}

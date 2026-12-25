@@ -16,7 +16,7 @@ la lamp 560 120 Light`,st:{la:{v:120},sw:{in:false}},given:"",
  hints:["The current needs a way there and a way back: out at the breaker's hot terminal, through the light, home to N.","The switch goes into the hot wire. From the breaker to the switch, from the switch to the light.","From the light's other terminal a white wire goes straight to N."],
  done:"The switch opens the hot wire, so a dark light is also a dead one. With the switch in the neutral the light would go dark too, but it would stay live and could shock you while you change the bulb."},
 
-{n:"Series and parallel",h:"Two switches, two lights",
+{n:"Series, parallel",h:"Two switches, two lights",
  ask:"Both 24 V lights come on together, but only when the switch is on <b>and</b> the door is shut. Each light has to get the full 24 V.",
  parts:`pa panel1 20 40 Breaker
 x xfmr1 200 50 Transformer
@@ -35,7 +35,7 @@ x.R fu.1 rd`,
  hints:["Switches that all have to be closed lie in one line, one behind the other: in series.","Loads lie side by side: each one has its own way from the switched wire to C. That is parallel.","Fuse, switch, door switch, then on to one terminal of both lights. The other terminals of both lights go to C."],
  done:"Safeties are wired like these two switches: any one of them opens, and everything stops. Loads are wired like these two lights: each one gets the full voltage, and if one burns out the other stays on."},
 
-{n:"Contactor coil",h:"The 24 V circuit of an air conditioner",
+{n:"Contactor",h:"The 24 V circuit of an air conditioner",
  ask:"Feed the transformer from the 240 V panel and pull in the contactor when the thermostat calls for cooling. The fuse protects the 24 V side. Either pressure switch must stop it. The thermostat has no batteries, so it needs R and C.",
  parts:`pa panel 10 40 Panel
 x xfmr 270 70 Transformer
@@ -62,7 +62,7 @@ x xfmr 260 60 Transformer
 sw toggle 440 110 Cooling call
 cc cont 270 300 Contactor
 rc cap1 490 330 Run capacitor
-co comp 690 330 Compressor`,env:{hold:77},zones:[{x:230,y:20,w:640,h:560,t:"Condensing unit"}],st:{sw:{in:false}},
+co comp 690 330 Compressor`,env:{hold:77},zones:[{x:230,y:0,w:640,h:580,t:"Condensing unit"}],st:{sw:{in:false},cc:{lab:[137,130,"start"]}},
  given:`pa.L1 di.L1 bk
 pa.L2 di.L2 rd
 cc.L1 x.240 bk
@@ -77,7 +77,7 @@ cc.A1 x.C bl`,
  hints:["From the disconnect both legs go to L1 and L2 of the contactor. What leaves at T1 and T2 is dead as soon as the contactor drops out.","C is where both windings meet. It gets one leg straight from T1.","R gets the other leg straight from T2. S gets the same leg, but through the capacitor: T2 to one side of it, the other side to S."],
  done:"The capacitor shifts the current in the start winding, and only two currents that are out of step can turn a motor. Without it the compressor hums at locked rotor current. This is the first thing to check when a compressor only hums."},
 
-{n:"Dual capacitor",h:"Two motors on one capacitor",
+{n:"Two motors",h:"Two motors on one capacitor",
  ask:"The compressor and the condenser fan share a dual run capacitor. FAN is the small 5 µF side, HERM the big 55 µF side, C belongs to both. Wire the two motors.",
  parts:`pa panel 10 40 Panel
 di disc 30 290 Disconnect
@@ -104,7 +104,7 @@ cc.A1 x.C bl`,
  hints:["Compressor first: T1 to C. T2 to the C terminal of the capacitor, and from there to R. HERM to S.","The C terminal of the capacitor is not the common of the compressor. It is simply the leg that both motors share.","Fan: black to T1, white to C of the capacitor, brown to FAN."],
  done:"The C on the capacitor and the C on the compressor have nothing to do with each other: they are on opposite legs. Mixing them up is a classic. And a dual capacitor is really two in one can, so one side can die while the other one still works."},
 
-{n:"Thermostat cable",h:"Connect a thermostat and the outdoor unit",
+{n:"Thermostat",h:"Connect a thermostat and the outdoor unit",
  ask:"The furnace is wired inside. Run the thermostat cable to its board, and the two wires to the outdoor contactor, through the low pressure switch. The thermostat has no batteries.",
  parts:`pa panel1 20 30 Breaker
 ts tstat 10 440 Thermostat
@@ -117,7 +117,7 @@ li limit 400 550 Limit
 ps psw 530 520 Pressure switch
 gv gasv 680 520 Gas valve
 lp lps 940 210 Low pressure switch
-cc cont 920 370 Contactor`,env:{Tout:85,room:72},zones:[{x:180,y:20,w:710,h:640,t:"Furnace",k:"in"},{x:910,y:150,w:180,h:400,t:"Outdoor unit"}],st:{bl:{v:120},ts:{batt:false}},
+cc cont 920 370 Contactor`,env:{Tout:85,room:72},zones:[{x:180,y:20,w:710,h:640,t:"Furnace",k:"in"},{x:910,y:150,w:180,h:400,t:"Outdoor unit"}],st:{bl:{v:120},ts:{batt:false},x:{lab:[60,-14]},cc:{lab:[65,-17]}},
  set:{ts:["mode","fan","sp"]},
  given:`pa.H bd.L1 bk
 pa.N bd.N wh
@@ -187,7 +187,7 @@ x xfmr1 210 70 Transformer
 sp stop 380 80 Stop
 st start 540 80 Start
 re relay 400 250 Relay
-fa efan 740 120 Exhaust fan`,zones:[{x:180,y:20,w:480,h:400,t:"Control panel",k:"in"}],env:{},st:{re:{sy:"CR"},fa:{v:120,sy:"EXH FAN"}},
+fa efan 740 120 Exhaust fan`,zones:[{x:180,y:20,w:480,h:400,t:"Control panel",k:"in"}],env:{},st:{x:{lab:[60,-14]},re:{sy:"CR"},fa:{v:120,sy:"EXH FAN"}},
  given:`pa.H x.H bk
 pa.N x.N wh`,
  sol:["x.R sp.1 rd","sp.2 st.3 rd","st.4 re.A ye","re.B x.C bl","sp.2 re.1 rd","re.3 st.4 ye","pa.H re.4 bk","re.6 fa.1 bk","fa.2 pa.N wh"],
@@ -200,7 +200,7 @@ pa.N x.N wh`,
  hints:["First only this: R, Stop, Start, coil, C. It runs as long as you hold Start.","Now the holding contact: 1 to 3 lies next to the Start button. 1 goes to the wire between Stop and Start, 3 to the other side of Start.","The fan hangs on the relay's second contact: hot to 4, 6 to the fan, the fan to neutral."],
  done:"You find this seal-in circuit in every motor starter with a start and a stop button. It also gives you protection for free: after a power failure nothing starts by itself."},
 
-{n:"Hard start kit",h:"Add a start capacitor and a potential relay",
+{n:"Hard start",h:"Add a start capacitor and a potential relay",
  ask:"This compressor has trouble starting. Add the start capacitor and the potential relay to a unit that is already wired. The capacitor helps for the start only, then the relay has to take it out.",
  parts:`pa panel 20 40 Panel
 di disc 40 300 Disconnect
@@ -210,7 +210,7 @@ cc cont 270 300 Contactor
 rc cap1 480 330 Run capacitor
 pr potrel 590 90 Potential relay
 sc scap 730 90 Start capacitor
-co comp 790 330 Compressor`,env:{hold:77},zones:[{x:230,y:20,w:750,h:560,t:"Condensing unit"}],st:{sw:{in:false}},
+co comp 790 330 Compressor`,env:{hold:77},zones:[{x:230,y:0,w:750,h:580,t:"Condensing unit"}],st:{sw:{in:false},cc:{lab:[137,130,"start"]}},
  given:`pa.L1 di.L1 bk
 pa.L2 di.L2 rd
 di.T1 cc.L1 bk
@@ -245,7 +245,7 @@ cc cont 280 540 Contactor
 ca cap 540 520 Run capacitor
 fa cfan 800 320 Condenser fan
 co comp 810 520 Compressor`,env:{kind:"box",Tout:90,box:41,ps:30,pd:240,coil:30},zones:[{x:230,y:20,w:750,h:250,t:"Walk-in box",k:"cold"},{x:230,y:300,w:750,h:420,t:"Condensing unit"}],
- st:{cc:{v:240},so:{v:240},ef:{v:240},bt:{sp:36,dif:4},co:{scroll:true},hp:{hi:425,re:325}},
+ st:{cc:{v:240,lab:[139,46,"start"]},so:{v:240},ef:{v:240},bt:{sp:36,dif:4},co:{scroll:true},hp:{hi:425,re:325}},
  given:`pa.L1 di.L1 bk
 pa.L2 di.L2 rd
 pa.L1 pb.1 bk
@@ -299,7 +299,7 @@ pa.N x.N wh`,
  hints:["Yellow wires are the valve's motor. Transformer R to the thermostat, W to one yellow wire, the other yellow wire back to C.","Red wires are the end switch, a dry contact. They go to T T of the boiler control and nowhere else.","The end switches lie side by side: one red wire of each valve to T, the other red wire of each valve to the other T."],
  done:"The end switch proves that the valve is really open before the pump starts. When one zone stays cold, ask two things: do the yellow wires get 24 V, and do the red wires close?"},
 
-{n:"Defrost clock",h:"Defrost clock for a walk-in freezer",
+{n:"Defrost",h:"Defrost clock for a walk-in freezer",
  ask:"Wire the clock so that 4 feeds the box thermostat with the solenoid valve, and the fan. 3 feeds the heater. The DTFD switch keeps the fan off while the coil is warm, and ends the defrost through X.",
  parts:`pa panel 20 40 Panel
 ck clock 160 330 Defrost clock
