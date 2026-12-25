@@ -1,7 +1,7 @@
 """The Wiring Board page. wiring.js holds the page; the files named in PARTS go in at its marker, in this order."""
 css=open('base.css').read()+open('board_page.css').read()+open('wboard.css').read()+open('wiring.css').read()
 body=open('wiring-body.html').read();js=open('wiring.js').read()
-PARTS=['rz.js','txv_art.js','rz_cards.js','real.js','board_kit.js','wire_sim.js','wire_parts.js','lad_sym.js','wire_art.js','wire_draw.js','wire_lad.js','wire_sys.js','wire_jobs.js','wire_tasks.js','wire_calls.js','wire_cards.js','wire_check.js','wire_bench.js']
+PARTS=['rz.js','txv_art.js','rz_cards.js','real.js','board_kit.js','wire_sim.js','wire_parts.js','lad_sym.js','wire_art.js','wire_draw.js','wire_sheet.js','wire_lad.js','wire_sys.js','wire_jobs.js','wire_tasks.js','wire_calls.js','wire_cards.js','wire_check.js','wire_bench.js']
 assert js.count('/*@PARTS@*/')==1 and js.startswith('(()=>{'), 'wiring.js marker missing'
 js=js.replace('/*@PARTS@*/','\n'.join(open(f).read() for f in PARTS)+'\nrzEnsureDefs();rEnsure();\n',1)
 hd='''<title>Wiring Board FB-Enable</title>

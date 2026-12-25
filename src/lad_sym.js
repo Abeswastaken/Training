@@ -1,6 +1,6 @@
 /* ============ LADDER SYMBOLS: one set for every page ============
  ladSym(kind,on,o) gives a symbol around 0,0 with its wire ends at -22 and 22.
-  on: the contact is closed, or the load works. null: no power shown, the way a paper diagram has it
+  on: the contact is closed, or the load works. null: the way a paper diagram has it, with no power. Limits and pressure switches are closed there, as in a unit that is charged and has cooled down
   o.a o.b colors of the left and the right side, o.t text in it (a coil, a motor), o.fill color of a load that works
  An arm that lies above its contact opens on a rise, an arm below it closes on a rise. So the arm goes up when temperature or pressure go up */
 const LSW=2.4;
@@ -35,4 +35,5 @@ const LSYM={
  tap:(on,o)=>lsP("M-22 0H-12",o.a)+lsP("M22 0H12",o.b)+lsP("M-12 0"+lsHumps(3,4),"var(--ink)",2.2),
  box:(on,o)=>lsP("M-22 0H-22",o.a)+`<rect x="-22" y="-10" width="44" height="20" rx="3" fill="${on?o.fill||"var(--lsOn)":"var(--paper)"}" stroke="${o.c||"var(--ink)"}" stroke-width="1.8"/>`+lsT(0,4,o.t||"",11,o.c)
 };
-const ladSym=(k,on,o={})=>(LSYM[k]||LSYM.box)(on,Object.assign({a:"var(--ink)",b:"var(--ink)"},o));
+const LREST={ph:1,pl:1,tl:1,fl:1,th2:1};
+const ladSym=(k,on,o={})=>(LSYM[k]||LSYM.box)(on===null&&LREST[k]?true:on,Object.assign({a:"var(--ink)",b:"var(--ink)"},o));

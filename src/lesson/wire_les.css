@@ -29,16 +29,20 @@
 .lsCtl .lsRes{margin-top:9px}
 .wbBt{flex-wrap:wrap;margin:0 0 10px}.wbBt .btn,.wbOp .btn{text-transform:none;letter-spacing:.01em;font-size:15px}.wbBt .btn[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#fff}
 /* a task with a bench */
-.wbT{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:8px}.wbT>*{min-width:0}
-@media (min-width:900px){.wbT{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-items:start}}
-.wbAsk{grid-column:1/-1;background:var(--paper);border:1px solid var(--panel-edge);border-left:5px solid var(--brass);border-radius:0 8px 8px 0;padding:9px 12px;font-size:16px;line-height:1.45}
-.wbAsk .wbN{font:600 13px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--brass);display:flex;align-items:center;gap:9px;margin-bottom:3px}
-.wbPip{display:inline-flex;gap:4px}.wbPip i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--line)}.wbPip i.ok{background:var(--ok);border-color:var(--ok)}
-.wbP{display:flex;flex-direction:column;gap:12px}.wbP h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0}.wbP p{margin:0;font-size:15px;line-height:1.45}
-.wbP .lsRes{margin:0}.wbP .btns{flex-wrap:wrap}
-.lsTask .wbP .cust{font-size:15px}
-@media (min-width:900px){.lsTask .wbP>.nbB{height:128px}}
+.wbT{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:8px}.wbT>*{min-width:0}.wbO:empty,.wbP:empty{display:none}
+@media (min-width:900px){.wbT{grid-template:"a a" auto "l r" auto "l o" 1fr/minmax(0,1.7fr) minmax(300px,1fr);align-items:start}.wbAsk{grid-area:a}.wbL{grid-area:l}.wbR{grid-area:r}.wbO{grid-area:o}}
+.wbAsk{background:var(--paper);border:1px solid var(--panel-edge);border-left:5px solid var(--brass);border-radius:0 8px 8px 0;padding:10px 13px;font-size:16px;line-height:1.5;display:flex;flex-direction:column;gap:6px}
+.wbN{font:600 13px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--brass);display:flex;align-items:center;gap:10px}
+.wbPip{display:inline-flex;gap:5px}.wbPip i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--line);box-sizing:border-box}.wbPip i.ok{background:var(--ok);border-color:var(--ok)}.wbPip i.now{border-color:var(--brass);border-width:3px}
+.wbP,.wbO,.wbC{display:flex;flex-direction:column;gap:10px}.wbP h3,.wbC h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:4px 0 -2px}
+.wbWhy,.lsTask .wbWhy{margin:0;font-size:14.5px;line-height:1.45;padding:2px 4px 2px 12px;border-left:3px solid var(--brass)}.wbP .ansW,.lsTask .ansW{margin:0 0 4px;font-size:14.5px;line-height:1.45;padding:2px 4px 2px 12px;border-left:3px solid var(--brass)}
+.wbO .lsRes,.wbP .lsRes{margin:0}.wbT .btns{flex-wrap:wrap;margin:0}.wbT .btn,.wbS .btn{text-transform:none;letter-spacing:.01em}
+.wbAsk .cust{background:none;padding:0 0 0 12px;font-size:16px}
+.ansB.tick{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;align-items:center}.ansB.tick::before{content:"";width:18px;height:18px;border:2px solid var(--line);border-radius:4px;display:grid;place-items:center;font:700 14px/1 var(--body);color:#fff;box-sizing:border-box}.ansB.tick[aria-pressed="true"]::before{content:"✓";background:var(--brass);border-color:var(--brass)}
+.ansB.ok{border-color:var(--ok);border-width:2px}.wbP .ans{display:flex;flex-direction:column;gap:7px}
+@media (min-width:900px){.wbP .nbB{height:128px}}
 /* See it */
-.wbS{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.wbS>*{min-width:0}
-@media (min-width:900px){.wbS{grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);align-items:start}.wbS>.wbB{position:sticky;top:60px}}
-.wbS .lsSide h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0}
+.wbS{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.wbS>*{min-width:0}.wbS .lsSide{display:flex;flex-direction:column;gap:12px}.wbD:not(:has(>:not([hidden]))){display:none}.wbTr{display:flex;flex-direction:column;gap:7px}
+@media (min-width:900px){.wbS{grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);align-items:start}}
+/* the handle that pulls the drawing over the unit */
+.wipe{cursor:ew-resize;outline:none}.wipe .wl{stroke:var(--brass);stroke-width:3;fill:none;pointer-events:none}.wk{touch-action:none}.wipe .wh{fill:transparent}.wipe .wc{fill:var(--brass);stroke:var(--paper);stroke-width:3}.wipe .wa{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.wipe:focus-visible .wc{stroke:var(--ink)}

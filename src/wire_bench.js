@@ -2,7 +2,7 @@
  BN=mkBench($,S,h) turns a board into something to work on: the picture of the board and its ladder diagram, the meter with two leads and a clamp, wires to run and to pull off,
  the card of a part. The Wiring Board page has one bench, a lesson one in every place where there is something to do.
  $(name)  gives the elements of this bench: board wrap ladder wrapL box say bar power views tools spots undo big mtr lcd knob leads mtrS hint tell reads sheet sheetT sheetB sheetX
- S        its state, which the page may use as well: view "board" | "ladder" | "both", tool "wire" | "meter", paused, speed, card, ctab
+ S        its state, which the page may use as well: view "board" | "sheet" the connection diagram | "ladder" | "both", tool "wire" | "meter", paused, speed, card, ctab
  h        what the page decides. at() has to be there, the others have a default:
   at()        what is on the bench: {B the board, reads [] readings written down, acts [] everything that was done, log [] what happened, undo [], room the space a board will need}
   joins() own() breaks()   wires can be joined, parts can be moved and taken away, faults can be put in
@@ -105,14 +105,16 @@ function frame(spot){shown().forEach(v=>{const mh=boardH(v);const z=v.Z,w=v.wrap
    w.style.height=Math.round(isBig()?mh:all<mh*1.2?all:wide()||!sp?mh:Math.min(mh,Math.max(330,sp[3]*s)))+"px";
    if(sp)z.show({x:sp[0],y:sp[1],w:sp[2],h:sp[3]},s);else{z.zoom(s);w.scrollLeft=w.scrollTop=0}}
   v.setView(b)})}
-function setView(k){if(k==="both"&&!H.stack&&!(isBig()&&innerWidth>=1200))k="board";S.view=k;VB.wrap.hidden=k==="ladder";VL.wrap.hidden=k==="board";$("box").classList.toggle("two",k==="both");closeCard();frame(k==="board"?H.spot():null);paint(true);bar();hintLine();H.viewed()}
+function setView(k){if(k==="both"&&!H.stack&&!(isBig()&&innerWidth>=1200))k="board";const was=S.view,flat=v=>v==="board"||v==="sheet";S.view=k;VB.wrap.hidden=k==="ladder";VL.wrap.hidden=flat(k);$("box").classList.toggle("two",k==="both");VB.setPaper(k==="sheet"?0:1);
+ /* the board and its connection diagram lie on top of each other: the zoom and an open card stay */
+ if(!(flat(k)&&flat(was))){closeCard();frame(flat(k)?H.spot():null)}paint(true);bar();hintLine();H.viewed()}
 /* the board over the whole window, and back */
 function big(on){document.body.classList.toggle("big",on);$("drawing").classList.toggle("big",on);$("big").setAttribute("aria-pressed",on);$("big").textContent=on?"Back to the page":"Enlarge";H.place();if(!on&&S.view==="both")return setView("board");frame(on?null:H.spot());bar()}
 /* a wire that was added may run outside of what shows */
 function grow(){if(H.own())return H.fit();const b=VB.box(18),z=ZB.box,x=Math.min(b.x,z.x),y=Math.min(b.y,z.y),w=Math.max(b.x+b.w,z.x+z.w)-x,h=Math.max(b.y+b.h,z.y+z.h)-y;if(w<=z.w&&h<=z.h)return;
  const fit=ZB.isFit;ZB.setBox({x,y,w,h});VB.setView(ZB.box);if(fit)ZB.toFit();else{VB.wrap.scrollLeft+=(z.x-x)*ZB.s;VB.wrap.scrollTop+=(z.y-y)*ZB.s}}
 /* parts or wires have changed */
-function redraw(){leadsOff();sync(false);if(S.view!=="ladder")grow();if(S.view!=="board"){const s=ZL.s;ZL.setBox(VL.box(16));VL.setView(ZL.box);if(ZL.isFit)ZL.toFit();else ZL.zoom(s)}H.changed();live()}
+function redraw(){leadsOff();sync(false);if(S.view!=="ladder")grow();if(!VL.wrap.hidden){const s=ZL.s;ZL.setBox(VL.box(16));VL.setView(ZL.box);if(ZL.isFit)ZL.toFit();else ZL.zoom(s)}H.changed();live()}
 function letGo(){if(dn){clearDrag();dn=null}}
 
 /* ---------- show the board that is on the bench ---------- */
@@ -196,7 +198,7 @@ function news(){const B=BD(),L=M().log;let n=0;while(B.msgs.length){const [s,k]=
 function live(){news();strip();if(!$("mtr").hidden){lcd();jot(true)}cardLive();powerLabel();H.live()}
 
 /* ---------- cards ---------- */
-function openCard(t){U.from=U.ghost=null;S.card=t;U.sel=(t.p||t.w).id;paint();const el=$("sheet");el.hidden=false;card();if(wide()){const r=el.getBoundingClientRect();if(!isBig()&&(r.top<0||r.top>innerHeight-220))scrollBy({top:r.top-10,behavior:"smooth"})}else{el.scrollTop=0;document.body.style.setProperty("--sh",el.offsetHeight+"px");const b=t.p?{x:t.p.x,y:t.p.y,w:T[t.p.type].w,h:T[t.p.type].h}:null;if(b&&S.view==="board")peek(b)}}
+function openCard(t){U.from=U.ghost=null;S.card=t;U.sel=(t.p||t.w).id;paint();const el=$("sheet");el.hidden=false;card();if(wide()){const r=el.getBoundingClientRect();if(!isBig()&&(r.top<0||r.top>innerHeight-220))scrollBy({top:r.top-10,behavior:"smooth"})}else{el.scrollTop=0;document.body.style.setProperty("--sh",el.offsetHeight+"px");const b=t.p?{x:t.p.x,y:t.p.y,w:T[t.p.type].w,h:T[t.p.type].h}:null;if(b&&S.view!=="ladder")peek(b)}}
 /* on a phone the card covers the lower half: the board moves so that the part stays in sight */
 function peek(b){const W=VB.wrap,Z=ZB,r=$("board").getBoundingClientRect(),y=r.top+(b.y+b.h/2-Z.box.y)*Z.s,x=r.left+(b.x+b.w/2-Z.box.x)*Z.s,w=W.getBoundingClientRect();if(x<w.left+20||x>w.right-20)W.scrollLeft+=x-(w.left+w.right)/2;if(isBig()){if(y<w.top+40||y>w.bottom-40)W.scrollTop+=y-(w.top+w.bottom)/2;return}const top=innerHeight-$("sheet").offsetHeight;if(y+b.h/2*Z.s>top-10||y<40)window.scrollBy({top:y-Math.max(90,top*.45),behavior:"smooth"})}
 function closeCard(){if(S.card){S.card=null;U.sel=null;paint()}$("sheet").hidden=true;$("sheetB").innerHTML=""}

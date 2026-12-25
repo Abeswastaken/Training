@@ -56,3 +56,5 @@
 .cTabs{margin:12px 0 0}.cTabs button{text-transform:none;letter-spacing:.01em;font-size:15px;padding:6px 7px;flex:1 1 auto}
 .cTab h4:first-child{margin-top:11px}.cTab>.setR:first-child,.cTab>.opts:first-child{margin-top:11px}.cTab p+h4{margin-top:11px}
 .wOut{fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:2.4px;stroke-linejoin:round}
+/* three pictures to choose from on a narrow phone: the bar still fits into one row */
+@media (max-width:460px){.bBar{padding-inline:6px}.bBar>.btn,.bBar .bR .btn{padding-inline:9px}.bSeg button{padding:0 8px;font-size:14.5px}}

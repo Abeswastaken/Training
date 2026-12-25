@@ -38,11 +38,12 @@ function setMode(m,arg){if(S.calls.busy)return;hush();S.mode=m;S.ctab=null;docum
  else if(m==="calls"){nav();if(S.calls.c){speedTo(calling()?S.calls.sp||10:10);show()}else callsIdle()}
  else{nav();speedTo(1);if(!S.own.open)ownOpen();show()}hash()}
 const speedTo=v=>{S.speed=v;$("speed").value=String(v)};
-let hashOwn=false;function hash(){const m=S.mode,h=m==="run"?"run/"+S.run.k:m==="build"?"build/"+(S.build.i+1):m==="meter"?"meter/"+(S.meter.i+1):m;hashOwn=true;history.replaceState(null,"","#"+h+(S.view==="ladder"?"/ladder":""));hashOwn=false}
+let hashOwn=false;function hash(){const m=S.mode,h=m==="run"?"run/"+S.run.k:m==="build"?"build/"+(S.build.i+1):m==="meter"?"meter/"+(S.meter.i+1):m;hashOwn=true;history.replaceState(null,"","#"+h+({ladder:"/ladder",sheet:"/diagram"}[S.view]||""));hashOwn=false}
 async function fromHash(){const h=decodeURIComponent(location.hash.slice(1)),[m,a,v]=h.split("/");
  if(h.startsWith("own=")){try{const C=boardRead(JSON.parse(await BK.unpack(h.slice(4))));if(C){const old=keep.get("wb-board",null);S.own.open=true;S.own.B=C;ownWorld(C);S.own.guest=!!(old&&old.parts&&old.parts.length);setMode("own");
    say(S.own.guest?"This is a board from a link. Your own board is still saved, and stays saved until you press <b>Keep this board</b>.":"This is a board from a link.","");return}}catch(e){}setMode("own");say("That link doesn't hold a board this page can read.","bad");return}
  if(v==="ladder"||a==="ladder"){S.view="ladder";VB.wrap.hidden=true;VL.wrap.hidden=false}
+ if(v==="diagram"||a==="diagram"){S.view="sheet";VB.setPaper(0)}
  if(["run","build","meter","calls","own"].includes(m))setMode(m,a);else setMode("run")}
 
 /* the row of buttons under the title */

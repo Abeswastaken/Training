@@ -51,7 +51,7 @@ function ladPlan(B,hid){
 
 function mkLView(svg){
  const NS="http://www.w3.org/2000/svg",el=(n,c,par)=>{const e=document.createElementNS(NS,n);if(c)e.setAttribute("class",c);if(par)par.appendChild(e);return e},set=(e,a,v)=>{v=""+v;if(e["_"+a]!==v){e["_"+a]=v;e.setAttribute(a,v)}};
- const V={B:null,hid:false,live:true,sel:null,marks:[],probes:{},lift:null,clamp:null,lit:null,calm:true};svg.innerHTML="";const bg=el("rect","bg",svg),gH=el("g","ly-lit",svg),gB=el("g","ly-line",svg),gI=el("g","ly-item",svg),gP=el("g","ly-probe",svg);
+ const V={B:null,hid:false,live:true,sel:null,marks:[],probes:{},lift:null,clamp:null,lit:null,calm:true,/* the fewest columns between two rails, and the circuits side by side instead of one under the other */cols:5.6,row:false};svg.innerHTML="";const bg=el("rect","bg",svg),gH=el("g","ly-lit",svg),gB=el("g","ly-line",svg),gI=el("g","ly-item",svg),gP=el("g","ly-probe",svg);
  let P=null,items=[],bars=[],texts=[],spots=[],W=0,H=0,ve=-1,els=new Map(),color=new Map();
  V.use=B=>{V.B=B;V.sel=V.lit=null;V.marks=[];V.probes={};V.lift=V.clamp=null;ve=-1;if(B)V.sync(true)};
  /* a piece that joins two rows of one circuit gets a row of its own in between */
@@ -62,7 +62,7 @@ function mkLView(svg){
   const nu=a?e.u:e.v,nl=a?e.v:e.u,left=xu<xl,l2=lo+LROW,ym=up+LROW,cutBar=(x,yy)=>{const b=bars.find(b=>!b.v&&b.y1===yy&&b.x1<x-.5&&b.x2>x+.5);if(b){bars.push({...b,x1:x});b.x2=x}};cutBar(xu,up);cutBar(xl,l2);
   bars.push({n:nu,x1:xu,x2:xu,y1:up,y2:ym,v:1},{n:nl,x1:xl,x2:xl,y1:ym,y2:l2,v:1});const uLeft=left===a;put(uLeft?e.t:P.flip(e.t),Math.min(xu,xl),Math.max(xu,xl),ym-LROW/2,left?nu:nl,left?nl:nu);return true};
  /* ---------- where everything goes ---------- */
- const lay=()=>{const B=V.B;P=ladPlan(B,V.hid);items=[];bars=[];texts=[];spots=[];const cols=Math.max(5.6,...P.secs.map(s=>s.t.w)),XL=LRAIL+30,XR=XL+cols*LCOL;let y=0;
+ const lay=()=>{const B=V.B;P=ladPlan(B,V.hid);items=[];bars=[];texts=[];spots=[];const cols=Math.max(V.cols,...P.secs.map(s=>s.t.w)),XL=LRAIL+30,XR=XL+cols*LCOL;let y=0,yLow=0,xEnd=XR;
   const put=(t,x0,x1,y0,u,v)=>{/* gives nothing, fills items and bars. u and v are the points at its two ends */
    const h=t.h*LROW;
    if(t.leaf){const w=t.w*LCOL,e=t.leaf,load=e.sym==="mot"||e.sym==="start"?!t.rev:LOADS[e.sym],x=load?x1-w:x0;items.push({e,rev:!!t.rev,x:x+w/2,y:y0+LROW/2,w,u,v});if(load&&x-x0>1)bars.push({n:u,x1:x0,x2:x,y1:y0+LROW/2,y2:y0+LROW/2});if(!load&&x1-(x+w)>1)bars.push({n:v,x1:x+w,x2:x1,y1:y0+LROW/2,y2:y0+LROW/2});return}
@@ -70,17 +70,18 @@ function mkLView(svg){
    /* in series: what is left over goes in front of the first piece with a load in it */
    const slack=x1-x0-t.w*LCOL,st0=t.c[0].leaf&&t.c[0].leaf.sym==="start"&&t.c[0].rev,li=st0?1:t.c.findIndex(c=>c.load);let x=x0,a=u;t.c.forEach((c,i)=>{let w=c.w*LCOL;if(i===(li<0?t.c.length-1:li))w+=slack;const b=i===t.c.length-1?v:mid(c,t.c[i+1]);put(c,x,x+w,y0,a,b);x+=w;a=b})};
   const ends=t=>t.leaf?(t.rev?[t.leaf.b,t.leaf.a]:[t.leaf.a,t.leaf.b]):t.ser?[ends(t.c[0])[0],ends(t.c[t.c.length-1])[1]]:ends(t.c[0]);const mid=(a,b)=>ends(a)[1],/* does this side of a piece begin inside a motor, behind its overload? */inside=(t,s)=>t.leaf?t.leaf.sym==="start"&&!!t.rev===(s===0):t.ser?inside(t.c[s?t.c.length-1:0],s):t.c.every(c=>inside(c,s));
-  P.secs.forEach((s,i)=>{const h=s.t.h*LROW,low=s.v===24,y0=y+(low?74:44);texts.push({k:"sec mid",x:(XL+XR)/2,y:y+(low?14:26),s:low?(s.p.type==="aqua"?"24 V from inside the boiler control":"24 V"):`${s.v} V`+(s.tt?", "+s.tt:"")});
+  const section=(s,XL,XR)=>{const h=s.t.h*LROW,low=s.v===24,y0=y+(low?74:44);texts.push({k:"sec mid",x:(XL+XR)/2,y:y+(low?14:26),s:low?(s.p.type==="aqua"?"24 V from inside the boiler control":"24 V"):`${s.v} V`+(s.tt?", "+s.tt:"")});
    if(low)items.push({e:{p:s.p,k:"t",sym:"sec",nm:T[s.p.type].short,ta:s.tl,tb:s.tr},x:(XL+XR)/2,y:y+46,w:60,u:s.l,v:s.r,sec:1}),bars.push({n:s.l,x1:XL,x2:(XL+XR)/2-30,y1:y+46,y2:y+46}),bars.push({n:s.r,x1:(XL+XR)/2+30,x2:XR,y1:y+46,y2:y+46});
    const yt=low?y+46:y0-6,yb=y0+h-LROW/2+ (s.t.par?0:0);bars.push({n:s.l,x1:XL,x2:XL,y1:yt,y2:Math.max(yb,y0+LROW/2),v:1,rail:1});bars.push({n:s.r,x1:XR,x2:XR,y1:yt,y2:Math.max(yb,y0+LROW/2),v:1,rail:1});
-   texts.push({k:"rail",x:XL,y:yt-7,s:s.ln});texts.push({k:"rail",x:XR,y:yt-7,s:s.rn});put(s.t,XL,XR,y0,s.l,s.r);spots.push([low?"24 V":`${s.v} V`,XL-34,y-6,XR-XL+68,y0+h+10-y]);y=y0+h+14});
+   texts.push({k:"rail",x:XL,y:yt-7,s:s.ln});texts.push({k:"rail",x:XR,y:yt-7,s:s.rn});put(s.t,XL,XR,y0,s.l,s.r);spots.push([low?"24 V":`${s.v} V`,XL-34,y-6,XR-XL+68,y0+h+10-y]);y=y0+h+14};
+  P.secs.forEach((s,i)=>{const dx=V.row?i*(XR-XL+LRAIL+46):0;if(V.row)y=0;section(s,XL+dx,XR+dx);yLow=Math.max(yLow,y);xEnd=XR+dx});y=yLow;
   P.extra=P.extra.filter(e=>{if(!bridge(e,put))return true;y+=LROW;return false});
   if(P.extra.length){texts.push({k:"sec",x:XL-LRAIL,y:y+17,s:"Between numbered points"});y+=30;const num=new Map(),nn=k=>{if(!num.has(k))num.set(k,num.size+1);return num.get(k)};
    P.extra.forEach(e=>{const w=e.t.w*LCOL;put(e.t,XL+40,XL+40+w,y,e.u,e.v);[[XL+40,e.u],[XL+40+w,e.v]].forEach(([x,k])=>texts.push({k:"num",x,y:y+LROW/2,s:nn(k),n:k}));y+=e.t.h*LROW});
    num.forEach((q,k)=>{const b=bars.find(z=>z.n===k&&!z.rail&&z.y1<y-P.extra.reduce((s,e)=>s+e.t.h*LROW,0));if(b)texts.push({k:"num",x:b.x1,y:b.y1,s:q,n:k})})}
   if(P.idle.length){texts.push({k:"note",x:XL-LRAIL,y:y+18,s:"Not in a complete circuit: "+P.idle.map(p=>p.label||T[p.type].short).join(", ")});y+=28}
   if(!P.secs.length&&!P.extra.length){texts.push({k:"note",x:XL-LRAIL,y:y+22,s:P.idle.length?"No complete circuit yet.":"Nothing is wired yet."});y+=40}
-  W=XR+LRAIL+30;H=y+8};
+  W=xEnd+LRAIL+30;H=y+8};
  /* the two ends of an item as points a meter can touch */
  const tl=it=>it.rev?it.e.tb:it.e.ta,tr=it=>it.rev?it.e.ta:it.e.tb;
  const real=(p,t)=>{if(t&&t[0]!=="_")return t;/* a point inside a part: the terminal it belongs to */const m={comp:{_r:"R",_c:"C",_s:"S"},cfan:{_r:"WH",_c:"BK",_s:"BN"},blower:{_m:"BK",_c:"WH"},aqua:{_t:"T1",_c:"B2"},strip:{}}[p.type];return m&&m[t]||null};
@@ -127,13 +128,13 @@ function mkLView(svg){
   const B=V.B,n=B.netAt(key);for(const it of items){if(!it.e.p)continue;for(const s of [0,1]){const k=keyOf(it,s);if(k&&B.netAt(k)===n)return {x:it.x+(s?1:-1)*(it.w/2-4),y:it.y,d:1}}}return null};
  const stick={};V.leadAt=(x,y,tol)=>["b","a"].find(k=>stick[k]&&(BK.near([stick[k][1],stick[k][2]],x,y).d<Math.max(6,tol)||Math.hypot(stick[k][0].x-x,stick[k][0].y-y)<tol))||null;
  V.tip=k=>({x:stick[k][0].x,y:stick[k][0].y,d:1});
- const marks=()=>{let n="";["a","b"].forEach(k=>{const q=V.lift&&V.lift.k===k?V.lift:V.probes[k]&&V.at(V.probes[k]);stick[k]=null;if(!q)return;const red=k==="b",c=red?["#c9281b","#7c140b"]:["#23282b","#000"],a=red?58:122;stick[k]=[q,{x:q.x+14*Math.cos(a*Math.PI/180),y:q.y+14*Math.sin(a*Math.PI/180)},{x:q.x+60*Math.cos(a*Math.PI/180),y:q.y+60*Math.sin(a*Math.PI/180)}];n+=`<g class="pb" transform="translate(${q.x} ${q.y}) rotate(${a})"><path d="M0 0L6 -1.5H14V1.5H6Z" fill="#e8ecee" stroke="#4d555a" stroke-width=".7"/><path d="M14 -4.2H46Q56 -3.6 60 -2V2Q56 3.6 46 4.2H14Z" fill="${c[0]}" stroke="${c[1]}" stroke-width=".9"/></g>`});if(gP._s!==n){gP._s=n;gP.innerHTML=n}};
+ const marks=()=>{let n="";["a","b"].forEach(k=>{const q=V.lift&&V.lift.k===k?V.lift:V.probes[k]&&V.at(V.probes[k]);stick[k]=null;if(!q)return;const red=k==="b",c=red?["#c9281b","#7c140b"]:["#23282b","var(--lead,#000)"],a=red?58:122;stick[k]=[q,{x:q.x+14*Math.cos(a*Math.PI/180),y:q.y+14*Math.sin(a*Math.PI/180)},{x:q.x+60*Math.cos(a*Math.PI/180),y:q.y+60*Math.sin(a*Math.PI/180)}];n+=`<g class="pb" transform="translate(${q.x} ${q.y}) rotate(${a})"><path d="M0 0L6 -1.5H14V1.5H6Z" fill="#e8ecee" stroke="#4d555a" stroke-width=".7"/><path d="M14 -4.2H46Q56 -3.6 60 -2V2Q56 3.6 46 4.2H14Z" fill="${c[0]}" stroke="${c[1]}" stroke-width=".9"/></g>`});if(gP._s!==n){gP._s=n;gP.innerHTML=n}};
  /* the circuits one by one, for a small screen: [name,x,y,w,h] */
  V.spots=()=>spots.map((s,i)=>{const n=spots.filter(q=>q[0]===s[0]).length;return n>1?[`${s[0]}, ${["first","second","third","fourth"][spots.slice(0,i).filter(q=>q[0]===s[0]).length]}`,...s.slice(1)]:s});
  V.spin=()=>{};V.box=(m=12)=>({x:-m+8,y:-m,w:W+m,h:H+2*m});
  V.setView=b=>{V.view=b;set(bg,"x",b.x-400);set(bg,"y",b.y-400);set(bg,"width",b.w+800);set(bg,"height",b.h+800)};
  V.hit=(x,y,tol,o={})=>{if(o.terms){let best=null,bd=tol*1.5;items.forEach(it=>[0,1].forEach(s=>{const k=keyOf(it,s);if(!k)return;const d=Math.hypot(it.x+(s?1:-1)*(it.w/2-4)-x,it.y-y);if(d<bd){bd=d;const [id,t]=k.split(":");best={k:"term",p:V.B.byId(id),t,key:k}}}));if(best)return best}
-  let h=null;items.forEach(it=>{if(Math.abs(x-it.x)<it.w/2-4&&Math.abs(y-it.y)<30)h=it.e.w?{k:"wire",w:it.e.w,at:{x,y,f:.5}}:{k:"part",p:it.e.p}});return h};
+  let h=null;items.forEach(it=>{if(Math.abs(x-it.x)<it.w/2-4&&Math.abs(y-it.y)<30)h=it.e.w?{k:"wire",w:it.e.w,at:{x,y,f:.5}}:{k:"part",p:it.e.p,e:it.e}});return h};
  V.partEl=id=>{const it=items.find(i=>i.e.p&&i.e.p.id===id);return it&&it.g};V.wireEl=()=>null;
  V.plan=()=>P;V.items=()=>items;
  return V}

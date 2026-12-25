@@ -163,7 +163,7 @@ dtfd:{name:"Defrost termination and fan delay switch",short:"DTFD switch",cat:"C
  el(p,c){const s=p.st;c.sw("C","T",(s.warm||s.wst)&&!s.fail,{k:"t",sym:"th2",nm:"DTFD"});c.sw("C","F",!s.warm&&!s.nofan,{k:"f",sym:"tc2",nm:"DTFD"})},
  step(p,S){const s=p.st,t=S.env?S.env.coil:0,w=s.warm?t>30:t>=55;if(w!==!!s.warm){s.warm=w;S.flip()}},vis:()=>""},
 dft:{name:"Defrost thermostat on the coil",short:"Coil thermostat",cat:"Controls",w:80,h:60,lab:[40,-8],terms:[["1",0,30,"1"],["2",80,30,"2"]],init:()=>({}),
- el(p,c){c.sw("1","2",(p.st.cold||p.st.stuck)&&!p.st.fail,{k:"c",sym:"tc",nm:"DFT"})},
+ el(p,c){c.sw("1","2",(p.st.cold||p.st.stuck)&&!p.st.fail,{k:"c",sym:"tc2",nm:"DFT"})},
  step(p,S){const s=p.st,t=S.env?S.env.coil:60,w=s.cold?t<60:t<=32;if(w!==!!s.cold){s.cold=w;S.flip()}},vis:()=>""},
 dfb:{name:"Heat pump defrost board",short:"Defrost board",cat:"Controls",w:250,h:140,lab:[125,60,null],
  terms:[["R",20,140,"R"],["C",50,140,"C"],["Y",80,140,"Y"],["O",110,140,"O"],["W2",140,140,"W2"],["T1",190,140,"DFT"],["T2",220,140,"DFT"],["CC",60,0,"CC"],["RV",110,0,"RV"],["DF1",170,0,"DF1"],["DF2",210,0,"DF2"]],

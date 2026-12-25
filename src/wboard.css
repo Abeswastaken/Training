@@ -28,10 +28,20 @@
 .gh{fill:none;stroke:var(--brass);stroke-width:4;stroke-dasharray:8 7;stroke-linecap:round}
 .mk{fill:none;stroke:var(--brass);stroke-width:3.5;stroke-dasharray:9 6}.mk.bad{stroke:var(--bad)}.mk.ok{stroke:var(--ok)}
 .mkl{fill:none;stroke:var(--brass);stroke-width:14;opacity:.45;stroke-linejoin:round;stroke-linecap:round}.mkl.bad{stroke:var(--bad)}.mkl.ok{stroke:var(--ok)}
+/* ---------- the same board as the sheet in the door has it: the connection diagram ---------- */
+.ly-sheet{pointer-events:none}.ly-sheet .sbg{fill:var(--paper)}
+.ly-sheet .ot{fill:none;stroke:var(--ink);stroke-width:1.8}
+.ly-sheet .tm{fill:var(--paper);stroke:var(--ink);stroke-width:1.7}
+.ly-sheet .tl{font:600 11px var(--display);fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:2.5px;stroke-linejoin:round}
+.ly-sheet .zo{fill:none;stroke:var(--ink);stroke-width:1.3;stroke-dasharray:14 4 3 4}
+.ly-sheet .zt{font:700 12.5px var(--display);letter-spacing:.07em;text-transform:uppercase;fill:var(--ink)}
+.ly-sheet .ln{fill:none;stroke:var(--ink);stroke-width:2.3;stroke-linejoin:round}.swi.lo .ln{stroke-width:1.4}.swi.fd .ln{stroke-dasharray:8 5}
+.ly-sheet .hl{fill:none;stroke:transparent;stroke-width:3;stroke-linejoin:round}.swi .hl{stroke-width:13;opacity:.42}.swi.sel .hl,.swi.lit .hl,.sp .sel>.hl{stroke:var(--brass)}
+.ly-sheet .wl{font:700 11.5px var(--display);letter-spacing:.02em;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round}
 /* ---------- the same board as a ladder diagram ---------- */
 :root{--lsA:#c2560c;--lsB:#1f63c4;--lsN:#8a949a;--lsOn:#ffd79a}
-:root[data-theme="dark"]{--lsA:#ff9d4d;--lsB:#74acff;--lsN:#7d888f;--lsOn:#8a5a16;--zn:#262d31;--znl:#414b51}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lsA:#ff9d4d;--lsB:#74acff;--lsN:#7d888f;--lsOn:#8a5a16;--zn:#262d31;--znl:#414b51}}
+:root[data-theme="dark"]{--lead:#aab4b9;--leadW:#9aa5ab;--lsA:#ff9d4d;--lsB:#74acff;--lsN:#7d888f;--lsOn:#8a5a16;--zn:#262d31;--znl:#414b51}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lead:#aab4b9;--leadW:#9aa5ab;--lsA:#ff9d4d;--lsB:#74acff;--lsN:#7d888f;--lsOn:#8a5a16;--zn:#262d31;--znl:#414b51}}
 .lad .bg{fill:var(--paper)}
 .lad .hit{fill:transparent}
 .ly-lit path{fill:none;stroke:var(--brass);stroke-width:14;stroke-linecap:round;opacity:.38}
