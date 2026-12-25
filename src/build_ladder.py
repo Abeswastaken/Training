@@ -3,7 +3,7 @@ The pictures of the real parts are those of the Wiring Board, in a scope of thei
 css=''.join(open(f).read() for f in ['base.css','board_page.css','wboard.css','lad_board.css','wiring.css','ladder.css'])
 body=open('ladder-body.html').read();js=open('ladder.js').read()
 PARTS=['rz.js','txv_art.js','rz_cards.js','real.js','board_kit.js','wire_sim.js','lad_sym.js','lad_parts.js','lad_doc.js','lad_view.js','lad_pre.js','wire_parts.js','wire_art.js','lad_art.js','lad_pics.js',
- 'wire_tools.js','lad_sys.js','lad_jobs.js','lad_quiz.js','lad_calls.js','lad_cards.js','lad_check.js','wire_bench.js','lad_bench.js']
+ 'wire_tools.js','lad_sys.js','lad_jobs.js','lad_quiz.js','lad_calls.js','wire_src.js','lad_cards.js','lad_check.js','wire_bench.js','lad_bench.js']
 assert js.count('/*@PARTS@*/')==1 and js.count('/*@TABS@*/')==1 and js.startswith('(()=>{'), 'ladder.js marker missing'
 js=js.replace('/*@PARTS@*/','\n'.join(open(f).read() for f in PARTS)+'\nrzEnsureDefs();rEnsure();\n',1).replace('/*@TABS@*/',open('ladder_tabs.js').read(),1)
 hd='''<title>Ladder Builder FB-Enable</title>
