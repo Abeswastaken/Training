@@ -7,6 +7,7 @@
  While U.pull is on, the next line that is pressed comes off, at the end that is nearer (button #pull, action pullW).
  While the tool "wire" (Draw) is on, the drawing is paper: no power, nothing moves. The tool "meter" (Run) switches the power on.
  PEN  what the pencil holds: BN.U.arm {type,label,id} a part in the hand, BN.U.over the place it would go to, BN.U.want a place that was pressed first */
+/* what the list of readings says as long as it is empty */const HOWR="Choose Volts or Ohms on the meter and tap two points on the lines. For Amps tap one line.";
 
 /* ---------- names ---------- */
 const lNm=p=>esc(p.type==="line"?"the breaker":T[p.type].letter?`${p.label||"thermostat"} ${T[p.type].letter}`:T[p.type].list?`${p.label} ${T[p.type].at}`:p.label||T[p.type].short);

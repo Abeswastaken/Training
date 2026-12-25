@@ -153,7 +153,7 @@ Object.assign(ACT,{
   /* where a browser doesn't say that it is done */setTimeout(back,4000)});addEventListener("afterprint",back)}
 
 /* ---------- service calls ---------- */
-const callG=()=>GROUPS[S.calls.c.g],HOWR="Choose Volts or Ohms on the meter and tap two points on the lines. For Amps tap one line.";
+const callG=()=>GROUPS[S.calls.c.g];
 /* until a call comes in, a ladder in good order stands there */
 function callsIdle(){const C=S.calls,k=C.sys||"ss";Object.assign(C,{B:ready(k),c:null,done:false,sp:SYS[k].sp||1});C.B.tick(.01);callShow();nav();hash()}
 function callShow(){const C=S.calls;speedTo(C.sp);show();if(C.c&&C.done&&!C.fixed){U.marks=sitsAt(C);paint(true)}}

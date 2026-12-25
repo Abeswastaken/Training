@@ -4,7 +4,7 @@
                or scene: a drawing of its own in place of the bench (box, draw, note as in WL.scene). Then R.S is its state, and a press on it gives right({p})
    R: B the board (left out: the one that is there), ask, kind, right(answer,W) => true or a sentence about what is wrong, why the explanation after it, start(W), after(W), fn, leads, keep, hint, way(W) what a test does
       in a scene also tap(p,S,W) what a press on the drawing does when it isn't the answer
-   kind  press  a press on the board or on a diagram is the answer: right gets {h what was hit, lad on the ladder diagram}
+   kind  press  a press on the board or on a diagram is the answer: right gets {h what was hit, lad on the ladder diagram}. With R.probe only a press on a part is one, points and lines are there for the meter
          lead   where the leads are is the answer: right is asked each time a reading comes in
          opts   one of R.opts [[key,text]]       multi  any number of them, then Check: right gets a Set of keys
          mark   parts on the drawing that are chosen by pressing them, then Check: right gets a Set of their ids. can: the Set of ids that may be chosen, tip: what to say to a press on any other part
@@ -12,7 +12,7 @@
          num    a number with R.unit             check  only a Check button
          R.mark ids of parts the question points at, R.hold what to say when somebody presses the drawing before the answer is given: without it such a press does what it always does
  WL.job(o)     something to wire: J a job as in wire_jobs.js, small its places on a phone
- WL.call(o)    a service call: from ["group cause", ...] another one each time, opts the causes to choose from (all of the group) */
+ WL.call(o)    a service call: from ["group cause", ...] another one each time, opts the causes to choose from (all of the group), pull: with the button that takes off the end of a line (on a ladder) */
 WL.room=el=>{el.innerHTML=`<div class="wbT"><div class="wbAsk"></div><div class="wbL"></div><div class="wbR"><div class="wbD"></div><div class="wbP"></div></div><div class="wbO" aria-live="polite"></div></div>`;const q=s=>el.querySelector(s);return {ask:q(".wbAsk"),left:q(".wbL"),dock:q(".wbD"),pan:q(".wbP"),out:q(".wbO"),
  /* the start of the task is in sight again */
  top(){const r=q(".wbAsk").getBoundingClientRect(),nav=document.querySelector(".lsTabs"),h=nav?nav.offsetHeight:0;if(r.top<h||r.top>innerHeight-160)scrollBy({top:r.top-h-10,behavior:"smooth"})}}};
@@ -35,7 +35,7 @@ WL.rounds=o=>(el,done)=>{const F=WL.room(el),n=o.n||5,used=[];let i=-1,R=null,W=
  const next=()=>{i++;if(i>=n){i=n-1;F.pan.innerHTML="";out(WL.res("ok",tx(o.end)||`All ${n} right.`)+WL.btns([["again","Again, with others",""]]));F.out.querySelector("button").focus({preventScroll:true});return done(true)}
   R=o.make(i,used,W);st={done:false,miss:0,sel:new Set(),seq:[],v:"",hint:false};
   if(o.scene){if(!W)W=WL.draw(F.left,{...o.scene,S:()=>R.S,tap:(p,S,q)=>{if(st.done)return;if(R.kind==="press")answer({p});else if(R.tap)R.tap(p,S,q)}});else{W.S=R.S;W.draw()}if(R.start)R.start(W);head();pan();out();if(i)F.top();return}
-  if(!W)W=WL.bench(F.left,{...o,...R.bench,B:R.B,dock:F.dock,fn:R.fn||o.fn,leads:R.leads||o.leads,tap:(h,lad)=>{if(st.done)return false;if(R.kind==="press"){if(h)answer({h,lad});return true}
+  if(!W)W=WL.bench(F.left,{...o,...R.bench,B:R.B,dock:F.dock,fn:R.fn||o.fn,leads:R.leads||o.leads,tap:(h,lad)=>{if(st.done)return false;if(R.kind==="press"){if(R.probe&&(!h||h.k!=="part"))return false;if(h)answer({h,lad});return true}
     if(R.kind==="mark"){const p=h&&h.p;if(p&&R.can.has(p.id)){W.BN.hush();if(st.sel.has(p.id))st.sel.delete(p.id);else st.sel.add(p.id);marks()}else if(p&&R.tip)W.BN.say(R.tip);return true}
     if(R.hold){if(h)W.BN.say(R.hold);return true}return false},on:(k,d)=>{if(k==="note"&&R&&!st.done&&R.kind==="lead")answer(null,true);if(o.on)o.on(k,d,W,st)}});
   else if(R.B&&R.B!==W.M.B)W.set(R.B,{fn:R.fn||o.fn,leads:R.leads||o.leads,keep:R.keep});
@@ -59,10 +59,10 @@ WL.job=o=>(el,done)=>{const J=o.J,F=WL.room(el);let W=null,hint=0,shown=false;co
   else if(k==="test"){const all=await W.BN.runTests(J.tests,F.out,b);if(all===null)return;const own=!shown;F.out.insertAdjacentHTML("beforeend",all?WL.res("ok",`<b>${own?"It works.":"It works. Now start over and do it without looking."}</b> ${J.done}`):WL.res("bad","Not yet. The lines that failed say what happened."));F.out.lastElementChild.scrollIntoView({block:"nearest",behavior:"smooth"});if(all&&own)done(true)}});open()};
 /* ---------- a service call ---------- */
 WL.call=o=>(el,done)=>{const F=WL.room(el),from=o.from.map(s=>{const [g,a]=s.split(" "),c=WX.CALLS.find(q=>q.g===g&&q.a===a);if(!c)throw new Error("no call "+s);return c});let W=null,last=null;const C=()=>W?W.M:{};el._t={get W(){return W},get C(){return W.M},call:true,from:o.from,go(i,v){open(from[i],v)}};
- const pan=()=>{const m=C(),X=WX.CAUSES[m.c.s];F.pan.innerHTML=`<h3>What you measured</h3>${WX.readList(m.reads)}${m.done?"":`<h3>What is the cause?</h3><div class="ans">${m.opts.map(k=>{const r=m.out[k];return `<button type="button" class="ansB${r?" "+r[0]:""}" data-w="ans" data-v="${k}"${r&&r[0]==="no"?" disabled":""}>${X[k].t}</button>${r&&m.ans===k?`<p class="ansW">${WX.nb(r[1])}</p>`:""}`}).join("")}</div>${WL.btns([["giveup","I give up, show me","sm"]])}`}`};
+ const pan=()=>{const m=C(),X=WX.CAUSES[m.c.s];F.pan.innerHTML=`<h3>What you measured</h3>${WX.readList(m.reads,WX.HOWR)}${m.done?"":`<h3>What is the cause?</h3><div class="ans">${m.opts.map(k=>{const r=m.out[k];return `<button type="button" class="ansB${r?" "+r[0]:""}" data-w="ans" data-v="${k}"${r&&r[0]==="no"?" disabled":""}>${X[k].t}</button>${r&&m.ans===k?`<p class="ansW">${WX.nb(r[1])}</p>`:""}`}).join("")}</div>${WL.btns([["giveup","I give up, show me","sm"]])}`}`};
  const open=(which,v)=>{const l=from.filter(c=>c!==last),c=last=which||WX.pick(l.length?l:from),G=WX.GROUPS[c.g],vi=v===undefined?Math.floor(Math.random()*WX.vary(c.s,c.a)):v,B=WX.callBoard(c,c.a,vi),m={c,vi,seen:new Map(),gauge:[],opts:(o.opts||G.cause).slice().sort(()=>Math.random()-.5),out:{},done:false,fixed:false,ans:null};B.tick(.01);
-  if(!W)W=WL.bench(F.left,{h:o.h,view:o.view,B,dock:F.dock,sp:G.sp,quiet:(w)=>!w||!w.M.done,settable:p=>C().done?null:/^tstat/.test(p.type)?["mode","fan","sp"]:[],spot:()=>{const Y=WX.SYS[c.s];return Y.spots?Y.spots[Y.foc||0].slice(1):null},spots:()=>WL.wide()?null:WX.SYS[c.s].spots||null,
-   reads:b=>{const g=C().c&&WX.GROUPS[C().c.g];return g&&g.see?g.see(b).map(([k,v,f])=>[k,(f||WX.psg)(v)]):[]},on:k=>{const q=C();if(!q||!q.c||q.done)return;if(k==="live"){WX.seeAll(q.B,q.seen);WX.gaugeAt(q)}else if(k==="note"){const h=F.pan.querySelector(".nbB");if(h)h.outerHTML=WX.readList(q.reads)}}});
+  if(!W)W=WL.bench(F.left,{h:o.h,view:o.view,pull:o.pull,B,dock:F.dock,sp:G.sp,quiet:(w)=>!w||!w.M.done,settable:p=>C().done?null:/^tstat/.test(p.type)?["mode","fan","sp"]:[],spot:()=>{const Y=WX.SYS[c.s];return Y.spots?Y.spots[Y.foc||0].slice(1):null},spots:()=>WL.wide()?null:WX.SYS[c.s].spots||null,
+   reads:b=>{const g=C().c&&WX.GROUPS[C().c.g];return g&&g.see?g.see(b).map(([k,v,f])=>[k,(f||WX.psg)(v)]):[]},on:k=>{const q=C();if(!q||!q.c||q.done)return;if(k==="live"){WX.seeAll(q.B,q.seen);WX.gaugeAt(q)}else if(k==="note"){const h=F.pan.querySelector(".nbB");if(h)h.outerHTML=WX.readList(q.reads,WX.HOWR)}}});
   else{C().done=false;W.S.speed=G.sp||1;W.set(B,{fn:"v"})}
   Object.assign(C(),m);F.ask.innerHTML=`<blockquote class="cust">“${WX.esc(c.c)}”</blockquote><div>${WX.nb(G.at)}</div>`;F.out.innerHTML="";W.BN.strip(true);pan()};
  const solved=own=>{const m=C(),X=WX.CAUSES[m.c.s][m.c.a],t=k=>WX.textOf(X[k],m.vi,m.B,m.c.g);m.done=true;const N=W.BN;N.U.hid=false;N.sync(false);N.closeCard();N.meterShow();N.bar();N.strip(true);N.paint(true);pan();
