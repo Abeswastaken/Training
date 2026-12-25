@@ -64,7 +64,7 @@ const magnet=WL.scene({t:"A magnet works the switch",label:"A contactor cut open
  end:"Between 11 and 18 V it stays the way it is. So a 24 V circuit that has got weak can hold a contactor for hours. But after the next break it doesn't pull it in any more. That's why you measure the volts at the coil, and don't just look if it's in."});
 
 /* ---------- the unit of steps 2, 6 and 7. cc the state of its contactor ---------- */
-const board=(parts,wires,st,small,env,t=1)=>{const B=WX.mk(WX.mkBoard(),parts,wires,st);WL.place(B,small);B.env=WX.newEnv(env||{});B.world=WX.machine;B.idle=5;B.run(t);B.idle=1;B.simT=0;B.msgs=[];return B};
+const board=WL.board;
 const unit=(cc={},o={})=>board(`pa panel 10 60 Panel
 x xfmr 210 20 Transformer
 sw toggle 390 40 Cooling call
@@ -86,7 +86,7 @@ const mark=(k,e,W)=>{if(k==="note"&&e){const c=W.M.B.parts.find(p=>/^(cont|relay
 const isIn=W=>{const c=W.M.B.parts.find(p=>/^(cont|relay|relx)$/.test(p.type));return !!(c.st.in||c.st.weld)};
 /* the newest reading between two points with the contactor in or out. Leads that still rest there count too */
 const seen=(W,fn,a,b,on,f)=>W.got(fn,a,b,r=>r.in===on&&(!f||f(r)))||(W.MT.fn===fn&&isIn(W)===on&&WL.on(a,b)(W)&&(r=>r.x!==undefined&&(!f||f(r))?r:null)(W.BN.readNow()));
-const amp=(W,a,b,f)=>{const w=WX.mWire(W.M.B,a,b);return [...W.M.reads].reverse().find(r=>r.fn==="a"&&r.w===w.id&&r.x!==undefined&&(!f||f(r)))},amps=r=>r.x/(r.o.wrap||1);
+const amp=WL.amp,amps=WL.amps;
 const two=WL.step({t:"Two circuits that never touch",make:()=>unit(),h:400,on:mark,
  body:"<p>There are two separate circuits in this one part. Only magnetism gets from one to the other:</p><ul><li>Thin wires bring 24 V from the thermostat to the coil, at <b>C1</b> and <b>C2</b>. Many makers call them A1 and A2.</li><li>Thick wires go in at <b>L1</b> and <b>L2</b> (line) and out at <b>T1</b> and <b>T2</b> (load).</li></ul><p>That's why a thin thermostat cable is enough for a big compressor.</p>",
  todo:[["The unit runs. Turn the dial to <b>Amps</b> and put the clamp around the <b>yellow</b> wire to the coil.",W=>!!amp(W,"sw.2","cc.A2",r=>r.in),["a sw.2 cc.A2"]],

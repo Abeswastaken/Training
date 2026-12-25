@@ -12,6 +12,8 @@
 const WL=window.__wl={/* also for the tests */X:WX,n:0,all:[],cur:null,wide:()=>matchMedia("(min-width:900px)").matches,calm:matchMedia("(prefers-reduced-motion:reduce)").matches};
 /* another place for the parts of a board on a narrow screen: "key x y, key x y" */
 WL.place=(B,s)=>{if(s&&!WL.wide())s.split(",").forEach(q=>{const [k,x,y]=q.trim().split(/\s+/),p=B.key(k);p.x=+x;p.y=+y});return B};
+/* a small unit of a lesson's own: parts and wires as in WX.mk, their states, places for a phone, the air around it, and how many seconds it has run already */
+WL.board=(parts,wires,st,small,env,t=1)=>{const B=WX.mk(WX.mkBoard(),parts,wires,st);WL.place(B,small);B.env=WX.newEnv(env||{});B.world=WX.machine;B.idle=5;B.run(t);B.idle=1;B.simT=0;B.msgs=[];return B};
 /* a ready system that has run for a while: a fresh copy of it is one clone away */
 WL.READY={};WL.ready=k=>(WL.READY[k]||(WL.READY[k]=(()=>{const Y=WX.SYS[k],B=WX.mkBoard();WX.loadSys(B,Y);B.idle=5;B.run(Y.pre||0);B.idle=1;B.simT=0;B.msgs=[];return B})())).clone();
 WL.VIEWS=[["board","Board"],["sheet","Diagram"],["ladder","Ladder"]];
@@ -55,7 +57,7 @@ WL.bench=(host,o)=>{const p="wb"+(++WL.n)+"_",root=document.createElement("div")
 /* only a bench that can be seen runs. One that had no width when it was made, in a tab that was shut, finds its size when it opens */
 WL.eye=new IntersectionObserver(l=>l.forEach(e=>{if(e.target._w)e.target._w.seen=e.isIntersecting}),{rootMargin:"60px"});
 WL.size=new ResizeObserver(l=>l.forEach(e=>{const W=e.target._w,w=e.target.clientWidth;if(!W||!w||Math.abs(w-W.w)<2)return;W.w=w;W.fit();W.BN.resize();if(W.wipeTo)W.wipeTo(W.wf)}));
-WL.go=()=>{if(WL.runs)return;WL.runs=true;let last=0;const loop=t=>{requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;if(!dt||document.hidden)return;WL.all.forEach(W=>{if(!W.root.offsetParent||!W.seen&&!W.BN.isBig())return;W.BN.step(dt,t);/* a thing to do can be done by time alone: a relay that pulls in, a card that opened */if((W.todo||W.under)&&(W.tk=(W.tk||0)+dt)>.12){W.tk=0;if(W.under)W.under();if(W.todo)W.todo.look()}})};requestAnimationFrame(loop);
+WL.go=()=>{if(WL.runs)return;WL.runs=true;let last=0;const loop=t=>{requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;if(!dt||document.hidden)return;WL.all.forEach(W=>{if(!W.root.offsetParent||!W.seen&&!W.BN.isBig())return;W.BN.step(dt,t);/* a thing to do can be done by time alone: a relay that pulls in, a card that opened */if((W.todo||W.under||W.o.each)&&(W.tk=(W.tk||0)+dt)>.12){W.tk=0;if(W.o.each)W.o.each(W);if(W.under)W.under();if(W.todo)W.todo.look()}})};requestAnimationFrame(loop);
  const at=e=>{const W=WL.all.find(q=>q.zones.some(z=>z.contains(e.target)));if(W)WL.cur=W;return W};
  document.addEventListener("click",e=>{const W=at(e);if(W)W.BN.click(e)});document.addEventListener("pointerdown",at);["input","change"].forEach(n=>document.addEventListener(n,e=>{const W=at(e);if(W)W.BN[n](e)}));
  document.addEventListener("keydown",e=>{if(WL.cur&&WL.cur.root.offsetParent)WL.cur.BN.keys(e)});document.fonts&&document.fonts.ready.then(()=>WL.all.forEach(W=>{if(W.root.offsetParent)W.BN.resize()}))};
@@ -70,6 +72,8 @@ WL.wipe=(W,f,say)=>{const V=W.BN.VB,svg=W.$("board"),g=document.createElementNS(
 /* ---------- a list of things to do, ticked off one after the other ---------- */
 WL.todo=(el,W,list,end)=>{let i=0;const fin=()=>typeof end==="function"?end(W):end,/* "what the line before has shown || what to do": the first half appears when it's time for it */tx=k=>{const [a,b]=list[k][0].split("||");return b?(k<=i?a.trim()+" ":"")+b.trim():a},out=()=>{el.innerHTML=`<h3>Do this</h3><ol class="wbDo">${list.map((l,k)=>`<li class="${k<i?"ok":k===i?"now":""}"><i aria-hidden="true">${k<i?"✓":k+1}</i><span>${tx(k)}</span></li>`).join("")}</ol>${i===list.length&&end?`<p class="lsRes ok">${fin()}</p>`:""}`;W.watch(i<list.length?`<b>Do this:</b> ${tx(i)}`:end?`<b>✓</b> ${fin()}`:"")};
  const look=()=>{let n=i;while(i<list.length&&list[i][1](W)){i++;W.last=null}if(i!==n)out()};W.todo={get i(){return i},list,look};const old=W.hear;W.hear=(k,d)=>{if(old)old(k,d);if(k==="tap")W.last=d;look()};out();look()};
+/* the newest reading of the clamp around the wire between these two terminals, and its amps */
+WL.amp=(W,a,b,f)=>{const w=WX.mWire(W.M.B,a,b);return [...W.M.reads].reverse().find(r=>r.fn==="a"&&r.w===w.id&&r.x!==undefined&&(!f||f(r)))};WL.amps=r=>r.x/(r.o.wrap||1);
 /* the card of this part is open */
 WL.card=k=>W=>!!(W.S.card&&W.S.card.p&&W.S.card.p.k===k);
 /* the leads rest on these two points now, whichever way round */
