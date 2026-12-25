@@ -100,7 +100,12 @@
 .sheet #find{margin:2px 0 9px}.sheet .cats{margin-bottom:9px}
 .ldw .palB{touch-action:pan-y;min-height:92px}.ldw .palB svg{height:52px}.sheet .pal{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 .palG{width:92px;height:78px;box-sizing:border-box;padding:6px;background:var(--paper);border:2px solid var(--brass);border-radius:10px;box-shadow:0 6px 12px rgba(0,0,0,.3)}.palG svg{width:100%;height:100%;overflow:visible}
-@media print{.dock1,#ask,.palG{display:none!important}.ldw .drawing{box-shadow:none}}
+@media print{:root,:root[data-theme]{--paper:#fff}.dock1,#ask,.palG{display:none!important}.ldw .drawing{box-shadow:none}}
 .trC small{font:500 12px var(--body);letter-spacing:0;color:var(--muted)}
-#trayP:empty{display:none}
+#trayP:empty,.ldw .hint:empty{display:none}
+#trayP>.trH{min-height:42px}
+/* the box of the chosen part under a wide drawing: its name and what can be done with it in one row, its settings in the next */
+@media (min-width:1000px){.ldw.paper .dock1{position:sticky;bottom:0;z-index:5}.dock1>.tray:has(.pkB){padding:9px 11px 11px;box-shadow:0 -3px 8px rgba(0,0,0,.08)}
+ .tray .pkB{display:flex;flex-wrap:wrap;align-items:center;gap:9px 20px}.tray .pkH{flex:1 1 250px}.tray .pkB>.btns{margin:0;order:1}.tray .pkB>.pnS{margin:0;order:1;flex:1 1 260px}
+ .tray .pkB .setR{order:2;margin:0;display:flex;align-items:center;gap:9px;font-size:14.5px}.tray .setR>span,.tray .setR>label{white-space:nowrap;color:var(--muted)}.tray .setR .opts{flex-wrap:wrap}.tray .setR .opts .btn{flex:0 0 auto}.tray .opts.brE .btn{flex:0 0 38px}.tray .setR input:not([type=range]){width:150px}.tray .setR select{width:auto}}
 .ldw .bSp:not(:has(button)){display:none}

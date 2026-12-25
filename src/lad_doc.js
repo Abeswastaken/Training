@@ -103,10 +103,12 @@ const DOC={
  take(B,id){const d=B.doc,q=dFind(B,id);if(!q)return null;DOC.set(d,q,0);return q},
  /* a branch next to slot x of a row, from gap f to gap t. Gives its number */
  branch(d,r,k,f,t){d.rungs[r].b.push({f,t,p:k,c:Array(t-f).fill(0)});return d.rungs[r].b.length-1},
- /* how far an end of a branch can go: inside the row it hangs on, around what hangs on itself, never halfway across a neighbor */
- range(d,r,k,side){const b=d.rungs[r].b,w=b[k],up=dRow(d,r,w.p),l=[],ok=(f,t)=>{if(f<up.f||t>up.t||f>=t)return false;for(let x=w.f;x<w.t;x++)if((x<f||x>=t)&&w.c[x-w.f])return false;if(b.some(q=>q.p===k&&(q.f<f||q.t>t)))return false;return !b.some((q,i)=>i!==k&&q.p===w.p&&(q.f<f&&q.t>f&&q.t<t||q.f>f&&q.f<t&&q.t>t))};
+ /* the row that branch k hangs on when it goes from f to t: the one it hangs on now, or, when it grows past the end of that one and the other two ends lie together, the row above it. null: it can't go there */
+ hang(d,r,k,f,t){let p=d.rungs[r].b[k].p;for(;;){const up=dRow(d,r,p);if(f>=up.f&&t<=up.t)return p;if(p<0||(t>up.t?f!==up.f:t!==up.t))return null;p=up.p}},
+ /* how far an end of a branch can go: around what hangs on itself, never halfway across a neighbor */
+ range(d,r,k,side){const b=d.rungs[r].b,w=b[k],l=[],ok=(f,t)=>{const p=f<t?DOC.hang(d,r,k,f,t):null;if(p===null)return false;for(let x=w.f;x<w.t;x++)if((x<f||x>=t)&&w.c[x-w.f])return false;if(b.some(q=>q.p===k&&(q.f<f||q.t>t)))return false;return !b.some((q,i)=>i!==k&&q.p===p&&(q.f<f&&q.t>f&&q.t<t||q.f>f&&q.f<t&&q.t>t))};
   for(let x=0;x<=d.cols;x++)if(side==="f"?ok(x,w.t):ok(w.f,x))l.push(x);return l},
- end(d,r,k,side,x){const w=d.rungs[r].b[k];if(!DOC.range(d,r,k,side).includes(x))return false;const f=side==="f"?x:w.f,t=side==="t"?x:w.t,c=[];for(let i=f;i<t;i++)c.push(i>=w.f&&i<w.t?w.c[i-w.f]:0);Object.assign(w,{f,t,c});return true},
+ end(d,r,k,side,x){const w=d.rungs[r].b[k];if(!DOC.range(d,r,k,side).includes(x))return false;const f=side==="f"?x:w.f,t=side==="t"?x:w.t,c=[];for(let i=f;i<t;i++)c.push(i>=w.f&&i<w.t?w.c[i-w.f]:0);Object.assign(w,{p:DOC.hang(d,r,k,f,t),f,t,c});return true},
  /* one slot more or less in every line. Less only when the slot before the loads is empty everywhere */
  wider(d){d.rungs.forEach(g=>{const x=DOC.gap(d,g);g.c.splice(x,0,0);g.b.forEach(w=>{if(w.f>=x&&w.f>0){w.f++;w.t++}else if(w.t>x||w.t===d.cols){w.c.splice(Math.max(0,x-w.f),0,0);w.t++}})});d.cols++},
  /* the place in a line where a new slot does the least harm: in front of what lies at the right rail */

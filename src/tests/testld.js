@@ -46,18 +46,58 @@ async function drawIt(p,name,sol,given){const put=mkPut(p,name),cnt={hi:0,lo:0};
   const num=new Map([[-1,-1]]);for(let j=0;j<g.b.length;j++){const w=g.b[j],up=w.p<0?{f:0,c:g.c}:g.b[w.p];
    /* beside a part of the row it hangs on, then its ends, then the rest */
    const x0=[...Array(w.t-w.f)].map((_,n)=>w.f+n).find(x=>up.c[x-up.f]),first=w.c.findIndex(Boolean)+w.f,id=w.c[first-w.f];if(!ok(x0!==undefined,`${name}: a branch around nothing`))continue;
-   await put(id,{r,k:num.get(w.p),x:x0},true);const q=await p.where(id);if(!q||q.k<0)return;num.set(j,q.k);
+   /* where one lies under it already, the new one goes beside that one: the same two points */
+   const k=await p.evaluate(([r,k,x])=>{const W=__ld,l=W.VB.slots(),d=W.B.doc;while(!l.some(s=>s.par&&s.r===r&&s.k===k&&s.x===x)){const n=d.rungs[r].b.findIndex(q=>q.p===k&&q.f<=x&&q.t>x&&q.c[x-q.f]);if(n<0)return null;k=n}return k},[r,num.get(w.p),x0]);if(!ok(k!==null,`${name}: no place beside the part at ${x0} of line ${r}`))return;
+   await put(id,{r,k,x:x0},true);const q=await p.where(id);if(!q||q.k<0)return;num.set(j,q.k);
    await pullEnd(p,name,id,r,q.k,'f',w.f);await pullEnd(p,name,id,r,q.k,'t',w.t);
    if(first!==x0)await put(id,{r,k:q.k,x:first});for(let x=first+1;x<w.t;x++)if(w.c[x-w.f])await put(w.c[x-w.f],{r,k:q.k,x})}}}
 const NJ=15;
 async function doJob(p,i){const name=`job ${i+1}`,sol=await p.evaluate(i=>{const W=__ld,C=W.jobLoad(W.mkBoard(),W.JOBS[i],true);return C.doc.rungs.filter(g=>g.c.some(Boolean)||g.b.length)},i),given=await p.evaluate(()=>__ld.B.parts.filter(q=>q.given).map(q=>q.id));
  if(await p.evaluate(i=>!!__ld.JOBS[i].fix,i)){/* one to put right: all that may be moved comes off and is drawn again */
-  const ids=await p.evaluate(()=>__ld.B.parts.filter(q=>!q.given&&__ld.T[q.type].cat&&q.type!=='fu'&&__ld.dFind(__ld.B,q.id)).map(q=>q.id));for(const id of ids){await p.press(await p.xy(await p.part(id)));await p.btn((p.fing?'#tray':'#trayP')+' [data-a="penOff"]')}
+  const ids=await p.evaluate(()=>__ld.B.parts.filter(q=>!q.given&&__ld.T[q.type].cat&&q.type!=='fu'&&__ld.dFind(__ld.B,q.id)).map(q=>q.id));for(const id of ids){await p.press(await p.xy(await p.part(id)));await p.btn('#tray [data-a="penOff"]')}
   ok((await p.$$('.trC')).length===ids.length,`${name}: not all parts came off`)}
  await drawIt(p,name,sol,given);ok(!(await p.$('.trC')),`${name}: parts are left over`);
  await p.btn(p.fing?'#tray [data-a="test"]':'#pan [data-a="test"]');await p.until(()=>document.querySelector('#out .resG,#out .resB'),`${name}: the tests don't end`,30000);const t=await p.txt('#out');ok(/It works/.test(t),`${name}: drawn right, but: ${t.replace(/\n+/g,' | ').slice(0,700)}`);
  ok(await p.evaluate(i=>JSON.parse(localStorage.getItem('ld-done')||'[]').includes(i),i),`${name}: not ticked`);if(process.env.PIC)await p.screenshot({path:`${process.env.PIC}job${i+1}${p.fing?'p':''}.png`})}
 for(let h=0;h<3;h++)part('build',async()=>{const p=await open('build/'+(h+1));let n=0;for(let i=h;i<NJ;i+=3){if(one&&+one!==i+1)continue;await p.btn(`#nav [data-i="${i}"]`);await p.waitForTimeout(150);await doJob(p,i);n++}await p.context().close();return `${n} jobs drawn by hand`});
+for(const l of [[2,5,9],[3,11,13]])part('phone',async()=>{const p=await open('build/'+(l[0]+1),{w:390,h:844,touch:true});for(const i of l){if(one&&+one!==i+1)continue;await p.btn(`#nav [data-i="${i}"]`);await p.waitForTimeout(400);await doJob(p,i)}await p.context().close();return `jobs ${l.map(i=>i+1)} drawn with a finger`});
+
+/* ---------- my own ladder ---------- */
+const OLD='{"v":2,"rungs":[{"n":8,"cells":[{"id":"e3","k":"pbnc","st":{}},{"id":"e4","k":"pbno","st":{}},null,{"id":"e5","k":"ol","st":{},"tag":"MTR1"},null,null,null,{"id":"e1","k":"mcoil","st":{},"tag":"M1"}],"br":[{"from":1,"to":1,"cells":[null,{"id":"e6","k":"no","st":{},"tag":"M1"}]}]},{"n":8,"cells":[{"id":"e7","k":"no","st":{},"tag":"M1"},null,null,null,null,null,null,{"id":"e2","k":"motor","st":{},"tag":"MTR1"}],"br":[]}]}';
+const labels=p=>p.evaluate(()=>__ld.B.parts.filter(q=>__ld.T[q.type].cat&&q.type!=='fu').map(q=>q.type+' '+q.label).join(', ')),slim=p=>p.evaluate(()=>JSON.stringify(__ld.ladSlim(__ld.S.own.B)));
+/* type, place, [beside], the kind it stands under in the list or a word to look for */
+const STARTER=[['pbnc',0,0,0,0],['pbno',0,1,0,'start'],['mcoil',0,4,0,2],['no',0,1,1,3],['ol',0,5,0,7],['no',1,0,0,3],['olh',1,1,0,'overload'],['pump',1,5,0,4]];
+async function ownDraw(p,name){const list=p.fing?'#sheet':'#pan';
+ for(const [t,r,x,par,where] of STARTER){const place=async()=>p.press(await p.xy(await p.slot({r,k:-1,x},par)));
+  if(p.fing){if(par){await p.press(await p.xy(await p.part(await p.evaluate(([r,x])=>__ld.B.doc.rungs[r].c[x],[r,x]))));await p.btn('#tray [data-a="penBeside"]')}else await place();if(!ok(await p.$('#sheet #find'),`${name}: a tap on an empty place doesn't open the list`))return}
+  if(typeof where==='number')await p.btn(`${list} #cats [data-i="${where}"]`);else{await p.fill(`${list} #find`,where);await p.waitForTimeout(80)}
+  if(!await p.btn(`${list} .palB[data-v="${t}"]`))return;if(!p.fing)await place();if(typeof where!=='number'&&!p.fing)await p.fill(`${list} #find`,'');
+  ok(await p.evaluate(([t,r,x])=>{const W=__ld;return W.B.parts.some(q=>{const f=q.type===t&&W.dFind(W.B,q.id);return f&&f.r===r&&f.x===x})},[t,r,x]),`${name}: ${t} is not at line ${r}, place ${x}`)}
+ const l=await labels(p);ok(l==='pbnc STOP, pbno START, mcoil M, no M, ol OL, no M, olh OL, pump PUMP',`${name}: the names are ${l}`)}
+part('own',async()=>{const p=await open('own'),n='my ladder';ok(/paper is empty/.test(await p.txt('#tell')),`${n}: no word about the empty paper`);
+ await p.fill('#find','xyzq');await p.waitForTimeout(60);ok(/No part is called that/.test(await p.txt('#palL')),`${n}: a search for nonsense says nothing`);await p.fill('#find','');await ownDraw(p,n);
+ /* the coil gets a name: its contacts go along */
+ await p.press(await p.xy(await p.part(await p.evaluate(()=>__ld.B.parts.find(q=>q.type==='mcoil').id))));await p.fill('#tray [data-name]','P1');await p.waitForTimeout(80);ok(/mcoil P1, no P1, ol OL, no P1/.test(await labels(p)),`${n}: the contacts don't follow their coil: ${await labels(p)}`);
+ /* it runs */
+ await p.btn('#tools [data-tool="meter"]');const on=()=>p.evaluate(()=>__ld.B.parts.find(q=>q.type==='pump').st.w>.5),push=async t=>p.press(await p.xy(await p.part(await p.evaluate(t=>__ld.B.parts.find(q=>q.type===t).id,t))),300);
+ await push('pbno');await p.waitForTimeout(1500);ok(await on(),`${n}: the pump doesn't run after START`);await push('pbnc');await p.waitForTimeout(3500);ok(!await on(),`${n}: the pump runs on after STOP`);
+ await p.btn('#tools [data-tool="wire"]');await p.btn('#pan [data-a="tab"][data-v="check"]');await p.btn('#pan [data-a="lint"]');await p.until(()=>/checks out|right|look/i.test(document.getElementById('out').innerText),`${n}: the checker doesn't end`);ok(/Everything checks out/.test(await p.txt('#out')),`${n}: the checker finds something in a good ladder: ${await p.txt('#out')}`);
+ /* the holding contact goes away, and comes back */
+ const good=await slim(p),hold=await p.evaluate(()=>__ld.B.parts.find(q=>q.type==='no'&&__ld.dFind(__ld.B,q.id).k>=0).id);await p.press(await p.xy(await p.part(hold)));await p.btn('#tray [data-a="penOff"]');ok(await slim(p)!==good,`${n}: a part can't be taken off`);await p.btn('#undo');ok(await slim(p)===good,`${n}: Undo doesn't bring back a part`);
+ /* a line goes down and up again. Its number is pressed */
+ const num=await p.evaluate(()=>{const G=__ld.VB.geo();return {x:G.x0-20,y:G.y(0,-1)}});await p.press(await p.xy(num));ok(await p.$('#sheet [data-a="penLine"]'),`${n}: a line number opens nothing`);await p.btn('#sheet [data-a="penLine"][data-v="down"]');ok((await p.where(hold)).r===1,`${n}: the line didn't move`);await p.btn('#undo');
+ /* a link, a file, empty paper, and back */
+ await p.btn('#pan [data-a="tab"][data-v="file"]');await p.btn('#pan [data-a="link"]');await p.waitForTimeout(200);const link=await p.evaluate(()=>{const e=document.getElementById('bkI');return e&&e.value});ok(link&&/#own=/.test(link),`${n}: no link to copy`);await p.btn('.bkAsk [data-v="1"]');
+ const [d]=await Promise.all([p.waitForEvent('download',{timeout:6000}),p.btn('#pan [data-a="save"]')]),file=await d.path();
+ await p.btn('#pan [data-a="empty"]');await p.waitForTimeout(150);await p.btn('.bkAsk [data-v="1"]');await p.waitForTimeout(300);ok(!await labels(p),`${n}: the paper isn't empty`);await p.btn('#undo');ok(await slim(p)===good,`${n}: Undo doesn't bring back the ladder`);
+ await p.btn('#pan [data-a="tab"][data-v="file"]');await p.btn('#pan [data-a="start"][data-v="hp"]');await p.waitForTimeout(150);await p.btn('.bkAsk [data-v="1"]');await p.waitForTimeout(300);await p.btn('#pan [data-a="tab"][data-v="file"]');await p.setInputFiles('#file',{name:'ladder.json',mimeType:'application/json',buffer:require('fs').readFileSync(file)});await p.waitForTimeout(500);ok(await slim(p)===good,`${n}: the file doesn't bring back the ladder`);
+ await p.waitForTimeout(600);ok(await p.evaluate(g=>localStorage.getItem('ld-board')===g,good),`${n}: it isn't saved by itself`);await p.context().close();
+ if(link){const q=await open(link.split('#')[1],{ls:['ld-board',good.replace('PUMP','MINE')]});ok(await slim(q)===good,`${n}: the link brings another ladder`);await q.btn('#pan [data-a="tab"][data-v="file"]');await q.btn('#pan [data-a="mine"]');await q.waitForTimeout(200);ok(/pump MINE/.test(await labels(q)),`${n}: a ladder from a link takes the place of the saved one`);await q.context().close()}
+ const o=await open('own',{ls:['ld-board',OLD]});ok(/from the old page/.test(await o.txt('#say'))&&/mcoil M1/.test(await labels(o)),`${n}: a ladder from the old page: ${await o.txt('#say')} | ${await labels(o)}`);await o.context().close();return 'drawn, named, run, checked, saved, sent as a link'});
+part('phone',async()=>{const p=await open('own',{w:390,h:844,touch:true}),n='my ladder on a phone';await ownDraw(p,n);
+ await p.press(await p.xy(await p.part(await p.evaluate(()=>__ld.B.parts.find(q=>q.type==='mcoil').id))));await p.btn('#tray [data-a="aboutP"]');await p.fill('#sheet [data-name]','P1');await p.waitForTimeout(80);ok(/mcoil P1, no P1, ol OL, no P1/.test(await labels(p)),`${n}: the contacts don't follow their coil: ${await labels(p)}`);await p.btn('#sheetX');
+ await p.btn('#tools [data-tool="meter"]');await p.press(await p.xy(await p.part(await p.evaluate(()=>__ld.B.parts.find(q=>q.type==='pbno').id))),300);await p.waitForTimeout(1500);ok(await p.evaluate(()=>__ld.B.parts.find(q=>q.type==='pump').st.w>.5),`${n}: the pump doesn't run after START`);
+ ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${n}: the page is wider than the screen`);await p.context().close();return 'my ladder drawn and run with a finger'});
 
 const t0=Date.now(),out=[];let next=0;
 await Promise.all([0,1,2].map(async()=>{while(next<PARTS.length){const i=next++,[n,f]=PARTS[i];try{out[i]=n+': '+await f()}catch(e){fails.push(`${n}: ${process.env.STACK?e.stack:e.message.split('\n').slice(0,3).join(' ')}`);out[i]=n+': stopped'}}}));

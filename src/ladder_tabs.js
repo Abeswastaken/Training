@@ -38,7 +38,7 @@ Object.assign(ACT,{rdNext(){rdNew();const a=wide()?$("drawing"):$("ask"),y=a.get
  rdRun(){setMode("run",S.read.R.sys)}});
 
 /* ---------- drawing: the parts that wait, the one in the hand, the one that is chosen ----------
- On a wide screen this stands in the panel beside the drawing (#trayP), on a small one, and over the whole window, right under it (#tray) */
+ On a wide screen the parts stand in the panel beside the drawing (#trayP), where nothing moves them, and the chosen one has its box right under the drawing (#tray). On a small one, and over the whole window, all of it is in #tray */
 const roomy=()=>wide()&&!isBig(),tapW=()=>touch()?"Tap":"Click";
 const symP=(p,c="")=>`<svg${c?` class="${c}"`:""} viewBox="-33 -34 66 64" aria-hidden="true">${ladSymOf(p,BD(),null)}</svg>`;
 const waiting=B=>B.parts.filter(p=>T[p.type].cat&&p.type!=="fu"&&!dFind(B,p.id)),onPaper=B=>B.parts.filter(p=>T[p.type].cat&&p.type!=="fu"&&dFind(B,p.id));
@@ -46,20 +46,22 @@ const chosenP=()=>{const p=U.sel&&BD().byId(U.sel);return p&&T[p.type].cat&&dFin
 const btnA=(a,s,c="")=>`<button class="btn sm${c}" data-a="${a}">${s}</button>`,trH=(s,b="")=>`<div class="trH"><p>${s}</p>${b}</div>`;
 /* the box is written again only when it says something else, and never while somebody types in it or holds one of its parts */
 function fill(e,h){if(!e||e._s===h||pd||e.contains(document.activeElement)&&/INPUT/.test(document.activeElement.tagName))return;const l=e.querySelector(".trL"),x=l?l.scrollLeft:0;e._s=h;e.innerHTML=nb(h);const n=e.querySelector(".trL");if(n)n.scrollLeft=x}
-function tray(){const here=roomy(),h=drawing()?S.mode==="build"?trJob(here):trOwn(here):"";$("tray").hidden=here||!h;fill(here?$("trayP"):$("tray"),h);$("drawing").closest(".ldw").classList.toggle("paper",drawing())}
+function tray(){const here=roomy(),h=drawing()?S.mode==="build"?trJob(here):trOwn(here):"",p=here&&h&&!U.arm&&!U.want?chosenP():null,u=here?p?pickBox(p):"":h;$("tray").hidden=!u;fill($("tray"),u);if(here)fill($("trayP"),h);document.querySelectorAll(".palB").forEach(b=>b.setAttribute("aria-pressed",!!U.arm&&U.arm.key==="new-"+b.dataset.v));$("drawing").closest(".ldw").classList.toggle("paper",drawing())}
 /* a part was pressed on the drawing: its box says what can be done to it */
-function picked(p){closeCard();hush();U.sel=p?p.id:null;paint(true);tray();if(p&&roomy()){const e=$("trayP");if(e)e.scrollIntoView({block:"nearest"})}return true}
+function picked(p){closeCard();hush();U.sel=p?p.id:null;paint(true);tray();if(p&&roomy())clear(p);return true}
+/* the box under a tall drawing lies over its lower lines: the part it speaks of must stay in sight */
+function clear(p){const b=VB.boxOf(p);if(!b)return;const y=$("board").getBoundingClientRect().top+(b.y+b.h-ZB.box.y)*ZB.s,top=$("dock").getBoundingClientRect().top;if(y>top-6)scrollBy({top:y-top+16,behavior:"smooth"})}
 const armP=()=>U.arm&&(U.arm.id?BD().byId(U.arm.id):{type:U.arm.type,st:T[U.arm.type].init(),label:U.arm.label||T[U.arm.type].short,id:"arm"});
 /* what can be done to the chosen part. Beside a wide drawing there is room for all of it, under a small one there is a card */
 function pickBox(p){const can=settable(p),set=(T[p.type].set||[]).filter(s=>can===null||can.includes(s[0]));return `<div class="pkB"><div class="pkH">${symP(p)}<p><b>${lNm(p)}</b>, line ${lineOf(BD(),p.id)}<span>${T[p.type].name}</span></p>${btnA("aboutP","About it")}</div>${S.mode==="build"&&p.given?`<p class="pnS">It was there from the start and stays where it is.</p>`:LH.ownBox(p)}${set.map(s=>setRow(p,s)).join("")}</div>`}
-const pickRow=p=>trH(`<b>${lNm(p)}</b>${S.mode==="build"&&p.given?" stays where it is.":""}`,(S.mode==="build"&&p.given?"":btnA("penMove","Move it")+btnA("penOff","Take it off"))+btnA("aboutP",S.mode==="own"?"More":"About it"));
+const pickRow=p=>trH(`<b>${lNm(p)}</b>${S.mode==="build"&&p.given?" stays where it is.":""}`,(S.mode==="build"&&p.given?"":(S.mode==="own"?btnA("penBeside","Beside it"):"")+btnA("penMove",S.mode==="own"?"Move":"Move it")+btnA("penOff",S.mode==="own"?"Take off":"Take it off"))+btnA("aboutP",S.mode==="own"?"More":"About it"));
 /* the parts of a job that aren't on the paper yet. Two of them may have the same name: a coil and its contact */
 const kindW=p=>BD().parts.some(q=>q!==p&&q.label===p.label&&!T[p.type].letter&&!T[p.type].list)?T[p.type].coil?"coil":p.type==="olh"?"heater":"contact":"";
 const chip=p=>`<button class="trC" data-drag data-a="hold" data-p="${p.id}" aria-pressed="${!!U.arm&&U.arm.id===p.id}" aria-label="${lNm(p)}: ${T[p.type].name}">${symP(p)}<span>${lNm(p)}${kindW(p)?` <small>${kindW(p)}</small>`:""}</span></button>`;
-function trJob(here){const B=BD(),l=waiting(B),a=armP(),p=chosenP();
- return (a?trH(`Now ${tapW().toLowerCase()} the place for <b>${lNm(a)}</b>.`,btnA("free","Cancel")):p?here?pickBox(p):pickRow(p):U.want?trH("Which one goes there?",btnA("free","Cancel")):l.length?trH(`<b>Parts to place.</b> ${tapW()} one, then its place on the drawing${here?", or drag it there":""}.`):trH("All parts are on the paper.",here?"":btnA("test","Test it"," go")))+(l.length?`<div class="trL">${l.map(chip).join("")}</div>`:"")}
+function trJob(here){const B=BD(),l=waiting(B),a=armP(),p=chosenP(),all=()=>trH("All parts are on the paper.",here?"":btnA("test","Test it"," go"));
+ return (a?trH(`Now ${tapW().toLowerCase()} the place for <b>${lNm(a)}</b>.`,btnA("free","Cancel")):p&&!here?pickRow(p)+(l.length?"":all()):U.want?trH("Which one goes there?",btnA("free","Cancel")):l.length?trH(`<b>Parts to place.</b> ${tapW()} one, then its place on the drawing${here?", or drag it there":""}.`):all())+(l.length?`<div class="trL">${l.map(chip).join("")}</div>`:"")}
 /* of my ladder: every part there is stands in a list */
-function trOwn(here){const a=armP(),p=chosenP();return a?trH(`Now ${tapW().toLowerCase()} the place for <b>${lNm(a)}</b>.`,btnA("free","Cancel")):p?here?pickBox(p):pickRow(p):U.want?trH("Which part goes there?",btnA("free","Cancel")+(here?"":btnA("parts","Choose"," go"))):here?trH(`${tapW()} a part, then the place it goes to. Or drag it there.`):trH(`Tap an empty place on a line, or`,btnA("parts","+ Add a part"," go"))}
+function trOwn(here){const a=armP(),p=chosenP();return a?trH(`Now ${tapW().toLowerCase()} the place for <b>${lNm(a)}</b>.`,btnA("free","Cancel")):p&&!here?pickRow(p):U.want?trH("Which part goes there?",btnA("free","Cancel")+(here?"":btnA("parts","Choose"," go"))):here?trH(`${tapW()} a part, then the place it goes to. Or drag it there.`):trH(`Tap an empty place on a line, or`,btnA("parts","+ Add a part"," go"))}
 /* under a small screen's drawing lies the list: with a part in the hand as much of the drawing as possible should stand above it */
 function seePaper(){if(roomy()||isBig())return;const r=VB.wrap.getBoundingClientRect(),low=innerHeight-$("dock").offsetHeight,by=Math.min(r.bottom-low,r.top-8);if(r.bottom>low&&by>4)scrollBy({top:by,behavior:"smooth"})}
 /* what is dragged from a list */
@@ -97,12 +99,14 @@ function ownFrom(C){const O=S.own,was=O.open&&!O.guest?O.B.dump():null;Object.as
 async function ownStart(k){if(!ownBlank()&&!await BK.ask({t:k?`Start from ${SYS[k].n}?`:"Start with empty paper?",p:"What you have drawn goes away. Undo brings it back.",yes:"Yes, start",no:"Keep my ladder"}))return;ownFrom(k?freshLad(k):blankLad(S.own.B.doc.v))}
 /* the name of a new part. A contact belongs to a coil: to the last one that has no such contact yet. One that was drawn before its coil gets the name of the coil when that comes. Everything else has a name of its own */
 const MATE=[[/^(no|nc)$/,/^(coil|mcoil|lock|ck)$/],[/^(tno|tnc)$/,/^tdo?$/],[/^es$/,/^dmp$/],[/^ol$/,/^olh$/]],TWIN={hand:"auto",auto:"hand",srun:"sjog",sjog:"srun"};
-function newPart(p,B){const t=T[p.type],all=onPaper(B).filter(q=>q!==p),has=n=>all.some(q=>q.label===n),own=s=>{if(!has(s))return s;const b=s.replace(/ ?\d+$/,""),g=/ /.test(b)||b.length>4?" ":"";let i=2;while(has(b+g+i))i++;return b+g+i};if(t.cat==="Thermostat"){p.label=t.short;return}
+function newPart(p,B){const t=T[p.type],all=onPaper(B).filter(q=>q!==p),has=n=>all.some(q=>q.label===n&&!q.auto),own=s=>{if(!has(s))return s;const b=s.replace(/ ?\d+$/,""),g=/ /.test(b)||b.length>4?" ":"";let i=2;while(has(b+g+i))i++;return b+g+i};if(t.cat==="Thermostat"){p.label=t.short;return}
  const m=MATE.find(q=>q[0].test(p.type)),c=MATE.find(q=>q[1].test(p.type));
  if(m){const l=all.filter(q=>m[1].test(q.type)).sort((a,b)=>B.parts.indexOf(b)-B.parts.indexOf(a)),n=q=>all.filter(r=>r.type===p.type&&r.label===q.label).length;if(l.length){const f=l.find(q=>!n(q))||l[0];p.label=f.label}else p.auto=1;return}
  if(c){const lone=all.filter(q=>c[0].test(q.type)&&!all.some(r=>c[1].test(r.type)&&r.label===q.label)),named=lone.find(q=>!q.auto);p.label=named?named.label:own(t.short);lone.filter(q=>q.auto).forEach(q=>{q.label=p.label;delete q.auto});return}
  const w=TWIN[p.type],o=w&&all.filter(q=>q.type===w).find(q=>!all.some(r=>r.type===p.type&&r.label===q.label));if(o){p.label=o.label;p.st.pos=o.st.pos;return}
  p.label=own(p.label||t.short)}
+/* a name is typed into the line el. The contacts of a coil go along with it, and so does the contact of an overload heater */
+function named(p,v,el){const B=BD();if(!el._w){undoPut();const c=MATE.find(q=>q[1].test(p.type)),l=onPaper(B).filter(q=>q!==p&&q.label===p.label);el._w=c&&!l.some(q=>c[1].test(q.type))?l.filter(q=>c[0].test(q.type)):[]}[p,...el._w].forEach(q=>{q.label=v;delete q.auto});docWire(B);redraw()}
 /* the list of all parts, by what they do, or by a word */
 const CATS=["Switches","Thermostat","Coils","Contacts","Motors","Loads","Controls","Safeties","Power"],catOf=t=>t==="olh"?"Safeties":T[t].cat,TYPES=Object.keys(T).filter(t=>CATS.includes(catOf(t))&&t!=="fu").sort((a,b)=>CATS.indexOf(catOf(a))-CATS.indexOf(catOf(b)));
 const ALSO={no:"relay contact holding seal-in auxiliary",nc:"relay contact interlock",tno:"timer delay",tnc:"timer delay",coil:"relay control relay",mcoil:"magnetic starter contactor",lock:"relay high impedance reset",td:"time delay timer on delay",tdo:"time delay timer off delay",sw:"toggle on off",pbno:"button start",pbnc:"button stop",hand:"HOA selector",auto:"HOA selector",srun:"selector",sjog:"selector",strip:"electric heater element",dheat:"heater",cch:"heater sump",sd:"fire smoke",fzs:"freeze stat low limit",op:"aquastat",hl:"aquastat",fsw:"fan limit control",aps:"pressure switch airflow",xfmr:"transformer 24 volts class 2",lls:"solenoid pump down",gv:"gas solenoid",rvv:"heat pump solenoid",lamp:"light pilot",horn:"alarm bell buzzer",exh:"fan exhaust supply",door:"limit switch",es:"limit switch damper",dmp:"damper actuator"};
@@ -123,8 +127,8 @@ function panOwn(){const O=S.own,draw=drawing(),tab=O.tab;
   <div class="btns"><button class="btn sm" data-a="link">Copy a link</button><button class="btn sm" data-a="save">Save as a file</button><button class="btn sm" data-a="open">Open a file</button><button class="btn sm" data-a="print">Print it</button><input type="file" id="file" accept=".json,application/json" hidden></div>
   <div class="group"><h3>Start from</h3><div class="cats"><button class="btn sm" data-a="empty">Empty paper</button>${Object.keys(SYS).map(k=>`<button class="btn sm" data-a="start" data-v="${k}">${SYS[k].n}</button>`).join("")}</div></div>`}`}
 /* what the checker finds. It runs copies, so it takes a moment */
-function lint(){const O=S.own;PEN.free();if(ownBlank()){O.out=`<p class="resB">There is nothing on the paper yet.</p>`;return panel()}O.out=`<p class="pnS">Running a copy of it…</p>`;panel();const B=O.B;setTimeout(()=>{if(S.own.B!==B||!O.out)return;const l=ladCheck(B),n=l.filter(q=>q[0]==="bad").length;
- O.out=`<p class="${n?"resB":"resO"}">${n?n===1?"One thing isn't right.":`${n} things aren't right.`:l.some(q=>q[0]==="warn")?"It works. Have a look at these.":"Everything checks out."}</p><ul class="tst">${l.map(([k,s,p])=>`<li class="${k}"${p?` data-a="mark" data-p="${p}" tabindex="0" role="button"`:""}><span>${s}</span></li>`).join("")}</ul>`;
+function lint(){const O=S.own;PEN.free();if(ownBlank()){O.out=`<p class="resB">There is nothing on the paper yet.</p>`;return panel()}O.out=`<p class="pnS">Running a copy of it…</p>`;panel();const B=O.B;setTimeout(()=>{if(S.own.B!==B||!O.out)return;const l=ladCheck(B),n=l.filter(q=>q[0]==="bad").length,m=l.filter(q=>q[0]==="warn").length;
+ O.out=`<p class="${n?"resB":"resO"}">${n?n===1?"One thing isn't right.":`${n} things aren't right.`:m?`It works. Have a look at ${m===1?"this":"these"}.`:"Everything checks out."}</p><ul class="tst">${l.map(([k,s,p])=>`<li class="${k}"${p?` data-a="mark" data-p="${p}" tabindex="0" role="button"`:""}><span>${s}</span></li>`).join("")}</ul>`;
  if(S.mode==="own"){U.marks=l.filter(q=>q[2]&&q[0]!=="ok").map(q=>({p:q[2],c:q[0]==="bad"?"bad":""}));paint(true);panel()}},40)}
 const fileOut=(name,type,data)=>{const a=document.createElement("a");a.download=name;a.href=URL.createObjectURL(new Blob([data],{type}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 async function fileIn(f){let C=null;try{C=ladRead(JSON.parse(await f.text()))}catch(e){}if(!C){say("This file doesn't hold a ladder this page can read.","bad");return}ownFrom(C);say("The ladder from your file is open. "+C.note.join(" "),"ok")}
@@ -132,7 +136,7 @@ async function copyLink(){const u=location.origin+location.pathname+"#own="+awai
 /* a part that a finding speaks of: marked, and in sight */
 function markP(id){const p=BD().byId(id),b=p&&VB.boxOf(p);U.marks=[{p:id,c:""}];paint(true);if(b){const y=$("board").getBoundingClientRect().top+(b.y+b.h/2)*ZB.s;if(y<60||y>innerHeight-(wide()?110:190))scrollBy({top:y-innerHeight*.35,behavior:"smooth"})}}
 Object.assign(ACT,{
- hold(d,b){PEN.take(armOf(b));if(U.arm)seePaper()},free(){PEN.free()},addP(d,b){PEN.take(armOf(b));palNow();if(U.arm)seePaper()},aboutP(){const p=chosenP();if(p)openCard({p})},
+ hold(d,b){PEN.take(armOf(b));if(U.arm)seePaper()},free(){PEN.free()},addP(d,b){PEN.take(armOf(b));if(U.arm)seePaper()},aboutP(){const p=chosenP();if(p)openCard({p})},
  parts(){openCard({key:"pal",t:U.want?"Which part goes there?":"Add a part",html:palHtml});const w=U.want&&VB.slotBox(U.want);if(w){const y=$("board").getBoundingClientRect().top+(w.y+w.h/2)*ZB.s,top=innerHeight-$("sheet").offsetHeight;if(y>top-40||y<50)scrollBy({top:y-Math.max(90,top*.5),behavior:"smooth"})}},
  cat(d){S.own.cat=+d.i;S.own.find="";const f=$("find");if(f)f.value="";palNow()},tab(d){S.own.tab=d.v;panel()},
  test(){if(!drawing())BN.setTool("wire");jobTest()},runit(){BN.setTool("meter");$("drawing").scrollIntoView({block:"nearest",behavior:"smooth"})},
@@ -142,7 +146,9 @@ Object.assign(ACT,{
  lint(){lint()},mark(d){markP(d.p)},link(){copyLink()},save(){fileOut("ladder.json","application/json",JSON.stringify(ladSlim(S.own.B)))},open(){$("file").click()},print(){window.print()},empty(){ownStart("")},start(d){ownStart(d.v)},
  keepit(){const O=S.own,d=keep.get("ld-board",null),C=d&&ladRead(d);O.guest=false;if(C)O.undo.unshift(C.dump());ownSave();panel();bar();say("This is your ladder now."+(C?" Undo brings back the one you had.":""),"ok")},mine(){ownOpen();S.tool="wire";U.live=false;show()}});
 /* on paper every line is black, whatever the page looks like */
-{let was=null;addEventListener("beforeprint",()=>{const r=document.documentElement;was=[r.dataset.theme,U.sel,U.marks,wide()];r.dataset.theme="light";Object.assign(U,{live:false,sel:null,marks:[]});paint(true)});addEventListener("afterprint",()=>{if(!was)return;const r=document.documentElement;if(was[0])r.dataset.theme=was[0];else delete r.dataset.theme;Object.assign(U,{live:!drawing(),sel:was[1],marks:was[2]});was=null;paint(true)})}
+{let was=null;const back=()=>{if(!was)return;const w=was,r=document.documentElement;was=null;if(w.th)r.dataset.theme=w.th;else delete r.dataset.theme;w.m.B=w.B;BN.use(w.B,true);Object.assign(U,w.u);frame();paint(true)};
+ addEventListener("beforeprint",()=>{if(was)return;const r=document.documentElement,m=M(),B=m.B,{live,sel,marks,edit}=U;was={th:r.dataset.theme,m,B,u:{live,sel,marks,edit}};const C=B.clone(),g=C.doc.rungs.filter((_,i)=>!dBlank(C.doc,i,-1));if(g.length){C.doc.rungs=g;docWire(C)}m.B=C;r.dataset.theme="light";Object.assign(U,{live:false,edit:false});BN.use(C,true);frame();
+  /* where a browser doesn't say that it is done */setTimeout(back,4000)});addEventListener("afterprint",back)}
 
 /* ---------- service calls ---------- */
 function panCalls(){return ""}function callsIdle(){}

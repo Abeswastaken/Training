@@ -15,9 +15,9 @@ const calling=()=>S.mode==="calls"&&S.calls.c&&!S.calls.done,asking=()=>S.mode==
 
 /* ---------- the bench ---------- */
 let BN=null;
-const LH=ladHooks({at:M,bn:()=>BN,joins,wide,draws:joins,own:()=>S.mode==="own",breaks:()=>S.mode==="run"||joins()&&S.tool!=="wire",pick:picked,quiet:()=>!!calling()||!!asking(),notes:()=>!!calling(),busy:()=>S.calls.busy,
+const LH=ladHooks({at:M,bn:()=>BN,joins,wide,draws:joins,own:()=>S.mode==="own",noList:()=>S.mode==="own"&&!roomy(),named,breaks:()=>S.mode==="run"||joins()&&S.tool!=="wire",pick:picked,quiet:()=>!!calling()||!!asking(),notes:()=>!!calling(),busy:()=>S.calls.busy,
  handsOff:()=>!!asking(),hit:()=>asking()?{}:null,meterOn:()=>S.mode!=="read"||S.read.done&&(wide()||!!S.read.R.leads),hintNow:()=>asking()?S.read.R.can?`${touch()?"Tap":"Click"} a part on the drawing to choose it.`:" ":"",settable,given:p=>S.mode==="build"&&!!p.given,newPart,placed,tell:tellNow,reads:readsNow,panel,place,tap:tapNow,
- acted(a){if(S.mode==="run"&&a.k!=="set")S.run.play=null;if(S.mode==="own"&&a.k!=="in"&&a.k!=="power")ownSave()},changed(){if(S.mode==="own"){ownWorld(S.own.B);ownSave()}stale()},tuned(){if(S.mode==="build")stale();tray();thLive()},tool(k){M().tool=k;if(S.mode==="build"&&k!=="wire")jobRun();if(S.mode==="own"&&S.own.tab!=="parts"&&k==="wire")S.own.tab="parts";panel()},
+ acted(a){if(S.mode==="run"&&a.k!=="set")S.run.play=null;if(S.mode==="own"&&a.k!=="in"&&a.k!=="power")ownSave()},changed(){if(S.mode==="own"){ownWorld(S.own.B);ownSave()}stale()},tuned(){if(S.mode==="build")stale();tray();thLive()},tool(k){M().tool=k;if(S.mode==="build"&&k!=="wire")jobRun();if(S.mode==="own")S.own.tab="parts";panel()},
  noted(){const P=$("pan"),h=P.dataset.m===S.mode&&[...P.querySelectorAll("h3")].find(q=>q.textContent==="What you measured");if(h)h.nextElementSibling.outerHTML=readList(M().reads)},
  logged(){if($("log")){$("logG").hidden=false;$("log").innerHTML=logRows()}},live(){if(drawing())tray();slLive();thLive();topLive();if(calling()){const C=S.calls;seeAll(BD(),C.seen);gaugeAt(C)}},
  seeCard(el){const s=$("side");if(s.contains(el))s.scrollTop=0},
@@ -147,7 +147,7 @@ Object.assign(ACT,{
 document.addEventListener("click",e=>{const g=e.target.closest("[data-drag]");if(g&&skip===g)return;if(BN.click(e))return;const m=e.target.closest("#modes button");if(m)return setMode(m.dataset.m);const id=e.target.id;if(id==="run")pause(!S.paused);
  if(id==="nums"){U.nums=!U.nums;e.target.setAttribute("aria-pressed",U.nums);paint(true)}
  if(id==="theme"){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}}});
-document.addEventListener("input",e=>{const t=e.target,k=t.dataset.sl;if(t.id==="find")return ownFind(t.value);if(t.dataset.name!==undefined&&!S.card&&chosenP()){const p=chosenP();p.label=t.value.replace(/[<>&"]/g,"").slice(0,14);delete p.auto;docWire(BD());redraw();return}if(!k)return void BN.input(e);slT=t;SL[k][6](BD(),+t.value);BD().changed();const o=$("so-"+k);if(o)o.textContent=SLV(k,+t.value);if(S.mode==="own")ownSave();paint(true)});
+document.addEventListener("input",e=>{const t=e.target,k=t.dataset.sl;if(t.id==="find")return ownFind(t.value);if(t.dataset.name!==undefined&&!S.card&&chosenP())return named(chosenP(),t.value.replace(/[<>&"]/g,""),t);if(!k)return void BN.input(e);slT=t;SL[k][6](BD(),+t.value);BD().changed();const o=$("so-"+k);if(o)o.textContent=SLV(k,+t.value);if(S.mode==="own")ownSave();paint(true)});
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.sl)slT=null;else if(t.id==="speed"){S.speed=+t.value;t.blur()}else if(t.id==="file"&&t.files[0]){fileIn(t.files[0]);t.value=""}else BN.change(e)});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest){const b=e.target.closest('li[data-a]');if(b){e.preventDefault();ACT[b.dataset.a](b.dataset,b)}}if(LH.keys(e))return;/* what is undone is what was drawn, so only the pencil can undo */if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!drawing())return;BN.keys(e)});
 $("board").addEventListener("pointermove",e=>LH.hover(e));$("board").addEventListener("pointerleave",()=>LH.leave());
@@ -162,7 +162,7 @@ try{const t=localStorage.getItem("hvac-theme");if(t)document.documentElement.dat
 place();fromHash().then(()=>requestAnimationFrame(loop));
 /* the real fonts change how high the header is */
 document.fonts&&document.fonts.ready.then(()=>{frame();paint(true);nav()});
-window.__ld={SIT,ORD,LEVEL,STOPS,LOSES,rdBoard,lostBy,openIt,hasV,loadsOf,contsOf,vOpt,whyNot,chain,BN,S,U,MT,VB,ZB,LH,PEN,T,SYS,JOBS,ROUNDS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,ladMk,loadSys,ready,DOC,docWire,docRoom,docPut,dFind,dRow,dRows,lineOf,wayOf,isShut,callBoard,twinTest,callMend,callJudge,press,setMode,setLead,setClamp,act,seqPlay,runTry,readOn,live,openCard,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,tkey,cx,termsOf,LC,lPt,lWire,lMean,works,ladArt,get B(){return BD()}};
+window.__ld={SIT,ORD,LEVEL,STOPS,LOSES,rdBoard,lostBy,openIt,hasV,loadsOf,contsOf,vOpt,whyNot,chain,BN,S,U,MT,VB,ZB,LH,PEN,T,SYS,JOBS,ROUNDS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,ladMk,loadSys,ready,DOC,docWire,docRoom,docPut,dFind,dRow,dRows,lineOf,wayOf,isShut,callBoard,twinTest,callMend,callJudge,jobLoad,ladSlim,ladRead,ladCheck,press,setMode,setLead,setClamp,act,seqPlay,runTry,readOn,live,openCard,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,tkey,cx,termsOf,LC,lPt,lWire,lMean,works,ladArt,get B(){return BD()}};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};

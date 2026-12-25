@@ -2,7 +2,7 @@
  ladHooks(h)   what mkBench (wire_bench.js) has to know when a ladder drawing lies on it: how points and pieces of line are called, what a reading says, what a press does, what a card shows, and the pencil.
                h gives the bench's own hooks and, besides those:
   bn()        the bench, once it is there                      draws() lines can be drawn here, own() with any part there is (otherwise with those of the task, which wait beside it)
-  given(p)    a part of the task that has to stay where it is   newPart(p,B) names a new part     placed() something was put, moved or taken away, or the pencil holds something else
+  given(p)    a part of the task that has to stay where it is   newPart(p,B) names a new part     noList() the list of parts opens only when a place is chosen     placed() something was put, moved or taken away, or the pencil holds something else
   pick(p)     a part was chosen while drawing, null: nothing is chosen any more. Without it, or when it gives false, the card of the part opens
  While the tool "wire" (Draw) is on, the drawing is paper: no power, nothing moves. The tool "meter" (Run) switches the power on.
  PEN  what the pencil holds: BN.U.arm {type,label,id} a part in the hand, BN.U.over the place it would go to, BN.U.want a place that was pressed first */
@@ -73,7 +73,7 @@ function ladHooks(h){const BN=()=>h.bn(),B=()=>h.at().B,U=()=>BN().U,V=()=>BN().
  const choose=p=>{if(!(h.pick&&h.pick(p)))BN().openCard({p})},cur=()=>{const c=BN().S.card;return c&&c.p||B().byId(U().sel)};
  const PEN={drawing,
   /* a part into the hand: with a place chosen before, it goes there at once */
-  take(a){const u=U();if(u.want){const s=u.want;u.want=null;PEN.put(a,s);return}u.arm=u.arm&&u.arm.key===a.key?null:a;u.hand=u.over=null;BN().closeCard();BN().hush();BN().paint(true);BN().hintLine();if(h.placed)h.placed(null)},
+  take(a){const u=U();if(u.want){const s=u.want;u.want=null;PEN.put(a,s);return}u.arm=u.arm&&u.arm.key===a.key?null:a;u.hand=u.over=null;if(u.sel!==a.id)u.sel=null;BN().closeCard();BN().hush();BN().paint(true);BN().hintLine();if(h.placed)h.placed(null)},
   free(){const u=U();if(!u.arm&&!u.want)return;u.arm=u.hand=u.over=u.want=null;BN().paint(true);BN().hintLine();if(h.placed)h.placed(null)},
   put(a,s){const b=B(),u=U();BN().undoPut();u.sel=null;let p=a.id&&b.byId(a.id);const fresh=!p;if(fresh){p=b.add(a.type,0,0,a.label||T[a.type].short);if(own()&&h.newPart)h.newPart(p,b)}if(!docPut(b,p,s)){if(fresh)b.parts=b.parts.filter(q=>q!==p);h.at().undo.pop();return null}
    /* in the hand stays only what there is more of */
@@ -85,6 +85,8 @@ function ladHooks(h){const BN=()=>h.bn(),B=()=>h.at().B,U=()=>BN().U,V=()=>BN().
   canLess(){const d=B().doc;return d.cols>4&&d.rungs.every(g=>{const x=DOC.gap(d,g)-1;return x>=0&&!g.c[x]&&g.b.every(w=>w.t<=x||w.f>x||!w.c[Math.max(0,x-w.f)]&&w.t-w.f>1)})}};
  const ACTS={penLine(d){const r=+d.r,b=B();if(d.v==="up"||d.v==="down"){PEN.change(q=>DOC.swap(q,r,d.v==="up"?-1:1));BN().closeCard()}else if(d.v==="above"){PEN.change(q=>{const i=DOC.rung(q,q.rungs[r].s,r);q.rungs[i].c.fill(0)});BN().closeCard()}else if(d.v==="gone"){PEN.change(()=>{if(own())DOC.drop(b,r);else b.doc.rungs.splice(r,1)});BN().closeCard()}else if(d.v==="wider"){PEN.change(q=>DOC.wider(q));BN().frame()}else if(PEN.canLess()){PEN.change(q=>{q.rungs.forEach(g=>{const x=DOC.gap(q,g)-1;g.c.splice(x,1);g.b.forEach(w=>{if(w.f>x){w.f--;w.t--}else if(w.t>x){w.c.splice(x-w.f,1);w.t--}})});q.cols--});BN().frame()}},
   penOff(){PEN.off(cur())},penEnd(d){const p=cur(),q=dFind(B(),p.id);if(!q||q.k<0)return;const w=dRow(B().doc,q.r,q.k),x=w[d.v]+ +d.i;PEN.change(c=>DOC.end(c,q.r,q.k,d.v,x));BN().card()},
+  /* the place is chosen first: right under a part, in parallel with it */
+  penBeside(){const q=dFind(B(),cur().id),u=U();Object.assign(u,{arm:null,sel:null,want:{...q,par:1}});BN().closeCard();BN().paint(true);BN().hintLine();if(h.placed)h.placed(null,true)},
   penMove(){const p=cur();PEN.take({key:p.id,id:p.id,type:p.type,label:p.label})},
   penVolts(d){const b=B(),v=+d.v;if(b.doc.v===v)return;PEN.change(q=>{q.v=v});b.parts.forEach(p=>fitVolts(b,p));docWire(b);BN().redraw();BN().card();if(h.placed)h.placed(null)},
   penCopy(){const p=cur();PEN.take({key:"copy",type:p.type,label:p.label});BN().say("Now choose the place for it.","",{t:"Cancel",f:PEN.free})},
@@ -100,7 +102,7 @@ function ladHooks(h){const BN=()=>h.bn(),B=()=>h.at().B,U=()=>BN().U,V=()=>BN().
   hit:()=>drawing()?{}:h.hit?h.hit():null,
   ptName:k=>lPt(B(),k),wName:w=>cap1st(lWire(B(),w)),wTitle:w=>cap1st(lWire(B(),w)),
   mean:(r,fn)=>lMean(B(),r,fn,U(),BN().MT),look:p=>lLook(B(),p,calm(),drawing()),
-  hint(two){const own1=h.hintNow&&h.hintNow();if(own1)return own1;const tap=touch()?"Tap":"Click",u=U(),am=BN().MT.fn==="a",z=touch()?" Two fingers zoom.":"";if(drawing())return u.arm?`${tap} an empty place on a line. “Beside” under a part sets it in parallel with that part.`:u.want?"Now choose the part that goes there.":`${tap} a part in the list, then the place it goes to. ${tap} a part on the drawing to change it, ${touch()?"hold and drag it once it is chosen":"or drag it"} to move it. ${tap} a line number to move the line.`;
+  hint(two){const own1=h.hintNow&&h.hintNow();if(own1)return own1;const tap=touch()?"Tap":"Click",u=U(),am=BN().MT.fn==="a",z=touch()?" Two fingers zoom.":"";if(drawing())return u.arm?`${tap} an empty place on a line. “Beside” under a part sets it in parallel with that part.`:u.want?"Now choose the part that goes there.":h.noList&&h.noList()?"":`${tap} a part in the list, then the place it goes to. ${tap} a part on the drawing to change it${touch()?". Once it is chosen, you can drag it":", or drag it to move it"}. ${tap} a line number to move the line.`;
    if(h.meterOn&&!h.meterOn())return `${tap} a push button or a switch to work it, any other part to look at it.${z}`;return `${two||am?"":`${tap} two points on the lines to measure between them. `}${am?`${tap} a line to put the clamp around it. `:""}${tap} a push button or a switch to work it, any other part to look at it.${z}`},
   /* a press on a button, a switch or a selector works it */
   knob(p,u,v){const t=T[p.type],q=v.boxOf(p);if(h.handsOff&&h.handsOff())return -1;if(!q||drawing()||p.type==="line"||Math.abs(u.x-q.x-q.w/2)>34)return -1;if(t.hold||t.flip)return 0;if(t.list){const l=t.list,i=l.indexOf(t.at);return p.st.pos===t.at?l.length===3?1:1-i:i}return -1},
@@ -109,15 +111,15 @@ function ladHooks(h){const BN=()=>h.bn(),B=()=>h.at().B,U=()=>BN().U,V=()=>BN().
    if(!t||t.k!=="part"||!dFind(b,t.p.id)||fing&&x.sel!==t.p.id||h.given&&h.given(t.p))return null;const p=t.p;
    return {start(w){BN().closeCard();x.arm={type:p.type,label:p.label,id:p.id};this.move(w)},move(w){x.hand={x:w.x,y:w.y-(fing?34:0)};x.over=v.slotAt(x.hand.x,x.hand.y,true);BN().paint(true)},
     drop(){const s=x.over,at=x.hand;x.arm=x.hand=x.over=null;if(s){BN().undoPut();if(docPut(b,p,s))done(p);else{h.at().undo.pop();BN().paint(true)}}else{const c=v.box();if(at&&(at.x<c.x-6||at.x>c.x+c.w+6||at.y<c.y-6||at.y>c.y+c.h+6))PEN.off(p);else BN().paint(true)}},cancel(){x.arm=x.hand=x.over=null;BN().paint(true)}}},
-  tool(k){const on=k!=="wire";U().live=on;Object.assign(U(),{arm:null,hand:null,over:null,want:null});BN().act({k:"power",v:on});if(h.tool)h.tool(k)},
+  tool(k){const on=k!=="wire";U().live=on;Object.assign(U(),{arm:null,hand:null,over:null,want:null,sel:null});BN().act({k:"power",v:on});if(h.tool)h.tool(k)},
   cardTab:p=>wayTab(B(),p,!calm()&&!drawing()),cardTop:p=>typeof ladTop==="function"?ladTop(p,B(),calm()||drawing()):"",
-  cardOwn:p=>drawing()?ownBox(p):""};
+  cardOwn:p=>drawing()?ownBox(p):"",still:drawing};
  const voltRow=()=>`<div class="setR"><span>Volts between the rails</span><div class="opts">${[24,120,240].map(v=>`<button class="btn sm" data-a="penVolts" data-v="${v}" aria-pressed="${B().doc.v===v}">${v} V</button>`).join("")}</div></div>`;
  const ownBox=p=>{if(p.type==="line")return own()?voltRow():"";const q=dFind(B(),p.id),b=B(),t=T[p.type],w=q&&q.k>=0?dRow(b.doc,q.r,q.k):null,fixed=h.given&&h.given(p);let o="";
    if(own()&&q&&!t.noname){const who=/^(no|nc|tno|tnc|es)$/.test(p.type)?[...LC(b).coil.values()].filter(c=>p.type!=="es"||c.type==="dmp").map(c=>c.label):p.type==="ol"?[...LC(b).olh.keys()]:[];
-    o+=`${who.length?`<div class="setR"><span>Belongs to</span><div class="opts">${[...new Set(who)].map(n=>`<button class="btn sm" data-a="penName" data-v="${esc(n)}" aria-pressed="${n===p.label}">${esc(n)}</button>`).join("")}</div></div>`:""}<div class="setR"><label for="${BN().H.id}cName">Name</label><input id="${BN().H.id}cName" data-name maxlength="14" value="${esc(p.label)}"></div>`}
+    const l=[...new Set(who)];o+=`${l.length>1||l.length&&l[0]!==p.label?`<div class="setR"><span>Belongs to</span><div class="opts">${l.map(n=>`<button class="btn sm" data-a="penName" data-v="${esc(n)}" aria-pressed="${n===p.label}">${esc(n)}</button>`).join("")}</div></div>`:""}<div class="setR"><label for="${BN().H.id}cName">Name</label><input id="${BN().H.id}cName" data-name maxlength="14" value="${esc(p.label)}"></div>`}
    if(w)o+=`<div class="setR"><span>The branch it is on</span><div class="opts brE">${[["f",-1,"◀","Left end farther left"],["f",1,"▶","Left end farther right"],["t",-1,"◀","Right end farther left"],["t",1,"▶","Right end farther right"]].map(([s,i,c,n],j)=>`${j===0?"<span>left end</span>":j===2?"<span>right end</span>":""}<button class="btn sm" data-a="penEnd" data-v="${s}" data-i="${i}" aria-label="${n}"${DOC.range(b.doc,q.r,q.k,s).includes(w[s]+i)?"":" disabled"}>${c}</button>`).join("")}</div></div>`;
-   if(q&&!fixed)o+=`<div class="btns"><button class="btn sm" data-a="penMove">Move it</button>${own()?`<button class="btn sm" data-a="penCopy">One more of these</button>`:""}<button class="btn sm danger" data-a="penOff">Take it off</button></div>`;return o};
+   if(q&&!fixed)o+=`<div class="btns"><button class="btn sm" data-a="penMove">Move it</button>${own()?`<button class="btn sm" data-a="penBeside">Put one beside it</button><button class="btn sm" data-a="penCopy">One more of these</button>`:""}<button class="btn sm danger" data-a="penOff">Take it off</button></div>`;return o};
  return {hooks,PEN,ACTS,ownBox,voltRow,cur,
   /* a pointer without a button down over the drawing: the place under it shows */
   hover(e){const b=BN();if(!drawing()||e.pointerType==="touch"||e.buttons)return;const u=b.ZB.at(e.clientX,e.clientY),x=b.U,s=V().slotAt(u.x,u.y,!!x.arm);x.hand=x.arm?u:null;const k=s?JSON.stringify(s):"";if(x._o===k&&!x.arm)return;x._o=k;x.over=s;b.paint(true)},
