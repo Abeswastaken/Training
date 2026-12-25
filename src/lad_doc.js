@@ -26,7 +26,7 @@ function docWire(B){const d=B.doc,old=new Map(B.wires.map(w=>[w.id,w])),J=[],W=[
  let P=B.parts.filter(p=>p.type!=="jn");const have=t=>P.find(p=>p.type===t);
  /* what comes along with a drawing */
  const bring=(id,type,label,want)=>{const p=P.find(q=>q.id===id);if(want&&!p){const n={id,type,x:0,y:0,st:T[type].init(),label,k:id};P.push(n);return n}if(!want&&p)P=P.filter(q=>q!==p);return want?p:null};
- const ln=bring("ln","line","Breaker",true),xf=have("xfmr"),lo=d.rungs.some(g=>g.s==="lo"),fu=bring("fu","fu","FU",!!xf&&lo);bring("th","tstat","Thermostat",P.some(p=>T[p.type].cat==="Thermostat"));
+ const ln=bring("ln","line","Breaker",true),xf=P.find(p=>p.type==="xfmr"&&dFind(B,p.id)),lo=d.rungs.some(g=>g.s==="lo"),fu=bring("fu","fu","FU",!!xf&&lo);bring("th","tstat","Thermostat",P.some(p=>T[p.type].cat==="Thermostat"&&dFind(B,p.id)));
  const [la,lb]=railNames(d.v);ln.st.v=d.v;ln.tm=[[la,0,0,la],[lb,0,0,lb]].concat(d.v===24?[]:[["G",0,0,"ground"]]);if(xf)xf.st.v=d.v;
  const byId=new Map(P.map(p=>[p.id,p])),jn=(id,at,nm)=>{const p={id,type:"jn",x:0,y:0,st:{},label:"",at,nm};J.push(p);return p};
  const tie=(a,b,y,rail)=>{const id=`${a.p.id}.${a.t}-${b.p.id}.${b.t}`,w={id,a:{p:a.p.id,t:a.t},b:{p:b.p.id,t:b.t},c:"bk",y,rail},o=old.get(id);if(o)["off","open","bad","sh"].forEach(k=>{if(o[k])w[k]=o[k]});W.push(w);return w};

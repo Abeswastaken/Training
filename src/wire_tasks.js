@@ -6,16 +6,7 @@
   why             the explanation, with the values of this exercise
   deadMeter       the meter shows 0 V everywhere, clampErr amps the clamp is off by
  A reading: {fn, o, x the number, A and B the terminals each lead was joined to, w the wire in the clamp, on: the power was on} */
-const mPick=l=>l[Math.floor(Math.random()*l.length)],mRnd=(a,b)=>a+Math.random()*(b-a),/* bare metal and the bars in the panel are ground */
-mIs=(B,m,k)=>k==="gnd"?m.some(q=>{const [id,t]=q.split(":"),p=B.byId(id);return p&&(t==="SH"||/^panel/.test(p.type)&&/^[GN]$/.test(t))}):m.includes(k);
 const mBoard=(parts,wires,st,o={})=>{const B=mkBoard();mk(B,parts,wires,st);B.env=newEnv(o.env||{});B.world=machine;B.zones=(o.zones||[]).map(z=>({...z}));if(o.f)o.f(B);B.run(o.run||1);/* what fails while it runs */if(o.then){o.then(B);B.changed();B.run(60)}B.simT=0;B.msgs=[];return B};
-/* the readings between two points, newest first. A point is "key.TERMINAL" or "gnd" */
-const mFind=(B,reads,fn,P,Q,f)=>{const p=P==="gnd"?P:jK(B,P),q=Q==="gnd"?Q:jK(B,Q);return reads.filter(r=>r.fn===fn&&r.x!==undefined&&(mIs(B,r.A,p)&&mIs(B,r.B,q)||mIs(B,r.A,q)&&mIs(B,r.B,p))&&(!f||f(r))).reverse()};
-/* nothing else hung on one of the two points, so the ohms are those of the part alone */
-const mAlone=(B,k)=>r=>{const id=B.key(k).id+":";return [r.A,r.B].some(m=>m.every(q=>q.startsWith(id)||q[0]==="~"&&m.length===1))};
-const mUnplug=(B,l)=>l.split(",").forEach(s=>{const [a,b,e]=s.trim().split(/\s+/),w=mWire(B,a,b);if(w)w.off=e});
-const mWire=(B,a,b)=>{const p=jK(B,a),q=jK(B,b);return B.wires.find(w=>{const x=tkey(w.a.p,w.a.t),y=tkey(w.b.p,w.b.t);return x===p&&y===q||x===q&&y===p})};
-const vN=x=>x.toFixed(1)+" V",oN=x=>x===Infinity?"OL":x.toFixed(1)+" Ω";
 const COND24=`pa panel 10 40 Panel
 x xfmr 270 70 Transformer
 fu fuse 440 130 Fuse
