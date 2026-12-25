@@ -290,10 +290,12 @@ fr coil FR`,rungs:"m1 u1\nm2 u2",sol:"m1 u1\nm2 u2\nen (f1 p1)|(f2 p2)|(fn td)\n
 /* ---------- a job on the bench ---------- */
 const jobKeys=s=>(s||"").replace(/24:/g,"").match(/[^\s()|]+/g)||[],jobGiven=J=>jobKeys(J.fix?J.keep:J.rungs);
 /* its board at the start. solved: with one right drawing on it */
-function jobLoad(B,J,solved){ladMk(B,{v:J.v,cols:J.cols},J.parts,solved?J.sol:J.rungs,JSON.parse(JSON.stringify(J.st||{})));jobGiven(J).forEach(k=>{B.key(k).given=true});B.env=newEnv(J.env||{});B.world=ladWorld;docRoom(B);docWire(B);jOn(B,false);return B}
+function jobLoad(B,J,solved){ladMk(B,{v:J.v,cols:J.cols},J.parts,solved?J.sol:J.rungs,JSON.parse(JSON.stringify(J.st||{})));jobGiven(J).forEach(k=>{B.key(k).given=true});B.env=newEnv(J.env||{});B.world=ladWorld;if(J.v===240)B.doc.only="lo";docRoom(B);docWire(B);jOn(B,false);return B}
 /* the learner's drawing and settings on new parts */
 const jobFresh=(B,J)=>{const C=jobLoad(mkBoard(),J);C.doc=JSON.parse(JSON.stringify(B.doc));C.parts.forEach(p=>{const q=B.byId(p.id);if(q&&q.st.v!==undefined)p.st.v=q.st.v});Object.keys(J.set||{}).forEach(k=>J.set[k].forEach(s=>{C.key(k).st[s]=B.key(k).st[s]}));docWire(C);return C};
 JOBS.forEach(J=>{J.tests=[...J.tests,jDraw(J)].map(([t,f])=>({t,run:B=>f(jobFresh(B,J))}))});
 /* "Show me": the right drawing with its first n parts besides those that were given. Gives the last one of them, null when there are no more */
+/* the parts as they are before anything has happened to them, on the drawing as it is */
+function jobRest(B,J){const C=jobFresh(B,J);B.parts.forEach(p=>{const q=C.byId(p.id);if(q)p.st=q.st});B.env=C.env;B.simT=0;B.todo=[];B.msgs=[];B.changed()}
 function jobStage(B,J,n){const fix=jobGiven(J),l=jobKeys(J.sol).filter(k=>!fix.includes(k));if(n>l.length)return null;const C=jobLoad(mkBoard(),J,true),d=B.doc=C.doc,on=new Set([...fix,...l.slice(0,n)].map(k=>B.key(k).id));
  d.rungs.forEach((g,r)=>{[g,...g.b].forEach(w=>{w.c=w.c.map(id=>on.has(id)?id:0)});DOC.tidy(d,r)});d.rungs=d.rungs.filter((g,r)=>!dBlank(d,r,-1));C.parts.forEach(p=>{const q=B.byId(p.id);if(q&&p.st.v!==undefined)q.st.v=p.st.v});docRoom(B);docWire(B);return n?B.key(l[n-1]):null}

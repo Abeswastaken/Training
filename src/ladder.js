@@ -15,11 +15,11 @@ const calling=()=>S.mode==="calls"&&S.calls.c&&!S.calls.done,asking=()=>S.mode==
 
 /* ---------- the bench ---------- */
 let BN=null;
-const LH=ladHooks({at:M,bn:()=>BN,joins,wide,draws:joins,own:()=>S.mode==="own",breaks:()=>S.mode==="run"||S.mode==="own"&&S.tool!=="wire",quiet:()=>!!calling()||!!asking(),notes:()=>!!calling(),busy:()=>S.calls.busy,
+const LH=ladHooks({at:M,bn:()=>BN,joins,wide,draws:joins,own:()=>S.mode==="own",breaks:()=>S.mode==="run"||joins()&&S.tool!=="wire",pick:picked,quiet:()=>!!calling()||!!asking(),notes:()=>!!calling(),busy:()=>S.calls.busy,
  handsOff:()=>!!asking(),hit:()=>asking()?{}:null,meterOn:()=>S.mode!=="read"||S.read.done&&(wide()||!!S.read.R.leads),hintNow:()=>asking()?S.read.R.can?`${touch()?"Tap":"Click"} a part on the drawing to choose it.`:" ":"",settable,given:p=>S.mode==="build"&&!!p.given,newPart,placed,tell:tellNow,reads:readsNow,panel,place,tap:tapNow,
- acted(a){if(S.mode==="run"&&a.k!=="set")S.run.play=null;if(S.mode==="own"&&a.k!=="in"&&a.k!=="power")ownSave()},changed(){if(S.mode==="own")ownSave();else stale()},tuned(done){if(S.mode==="build")done?panel():stale();thLive()},tool(){tray();if(S.mode==="own")panel()},
+ acted(a){if(S.mode==="run"&&a.k!=="set")S.run.play=null;if(S.mode==="own"&&a.k!=="in"&&a.k!=="power")ownSave()},changed(){if(S.mode==="own"){ownWorld(S.own.B);ownSave()}stale()},tuned(){if(S.mode==="build")stale();tray();thLive()},tool(k){M().tool=k;if(S.mode==="build"&&k!=="wire")jobRun();if(S.mode==="own"&&S.own.tab!=="parts"&&k==="wire")S.own.tab="parts";panel()},
  noted(){const P=$("pan"),h=P.dataset.m===S.mode&&[...P.querySelectorAll("h3")].find(q=>q.textContent==="What you measured");if(h)h.nextElementSibling.outerHTML=readList(M().reads)},
- logged(){if($("log")){$("logG").hidden=false;$("log").innerHTML=logRows()}},live(){slLive();thLive();topLive();if(calling()){const C=S.calls;seeAll(BD(),C.seen);gaugeAt(C)}},
+ logged(){if($("log")){$("logG").hidden=false;$("log").innerHTML=logRows()}},live(){if(drawing())tray();slLive();thLive();topLive();if(calling()){const C=S.calls;seeAll(BD(),C.seen);gaugeAt(C)}},
  seeCard(el){const s=$("side");if(s.contains(el))s.scrollTop=0},
  paused(on){$("run").textContent=on?"Go on":"Pause";$("run").setAttribute("aria-pressed",on);if(!on)S.run.wait=0}});
 BN=mkBench($,S,LH.hooks);
@@ -27,20 +27,20 @@ const {U,MT,VB,ZB,ACT,paint,sync,frame,isBig,redraw,show,hintLine,bar,act,meterS
 /* on a wide screen the meter lies beside the drawing, on a small one at the bottom of the window, over the drawing */
 function place(){const m=$("mtr"),t=$("mtrS"),side=$("side"),dock=$("dock"),out=wide()&&!isBig();if(out){if(m.parentNode!==side)side.prepend(m,t)}else if(m.parentNode===side)dock.append(m,t)}
 /* a test result counts only for the drawing it was made with */
-function stale(){BN.stopTests();if(S.mode!=="build"||!M().out)return;M().out=null;const o=$("out");if(o)o.innerHTML="";$("pan").querySelectorAll('[data-a="test"]').forEach(b=>{b.disabled=false})}
+function stale(){BN.stopTests();if(!joins())return;$("pan").querySelectorAll('[data-a="test"]').forEach(b=>{b.disabled=false});if(S.mode==="own")U.marks=[];if(!M().out&&!$("out"))return;M().out=null;const o=$("out");if(o)o.innerHTML=""}
 /* a press that the page takes for itself */
 function tapNow(h){return asking()?rdTap(h):false}
 
 /* ---------- modes ---------- */
-function setMode(m,arg){if(S.calls.busy)return;hush();S.mode=m;U.rest=false;S.ctab=null;U.marks=[];U.nums=false;document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
+function setMode(m,arg){if(S.calls.busy)return;hush();S.mode=m;if(joins())S.tool=M().tool||"wire";U.live=!drawing();U.rest=false;S.ctab=null;U.marks=[];U.nums=false;document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
  if(m==="run")runLoad(SYS[arg]?arg:S.run.k||"ss");else if(m==="read"){speedTo(1);if(arg!=null&&RD(arg))S.read.k=arg;if(S.read.R&&(!S.read.k||S.read.R.k===S.read.k))nav(),rdShow();else rdNew()}
  else if(m==="build"){const i=arg!=null&&JOBS[arg-1]?arg-1:S.build.i>=0?S.build.i:Math.max(0,JOBS.findIndex((_,i)=>!DONE.has(i)));speedTo(1);if(i===S.build.i)nav(),show();else jobOpen(i)}
  else if(m==="calls"){nav();if(S.calls.c){speedTo(calling()?S.calls.sp||10:10);show()}else callsIdle()}
- else{nav();speedTo(1);if(!S.own.open)ownOpen();show()}tray();stp();hash()}
+ else{nav();speedTo(1);if(!S.own.open)ownOpen();show()}if(!joins())$("tray").hidden=true;$("drawing").closest(".ldw").classList.toggle("paper",drawing());stp();hash()}
 const speedTo=v=>{S.speed=v;$("speed").value=String(v)};
 let hashOwn=false;function hash(){const m=S.mode,h=m==="run"?"run/"+S.run.k:m==="build"?"build/"+(S.build.i+1):m==="read"&&S.read.k?"read/"+S.read.k:m;hashOwn=true;history.replaceState(null,"","#"+h);hashOwn=false}
 async function fromHash(){const h=decodeURIComponent(location.hash.slice(1)),[m,a]=h.split("/");
- if(h.startsWith("own=")){try{const C=ladRead(JSON.parse(await BK.unpack(h.slice(4))));if(C){const old=keep.get("ld-board",null);S.own.open=true;S.own.B=C;ownWorld(C);S.own.guest=!!(old&&(old.parts||old.rungs));setMode("own");
+ if(h.startsWith("own=")){try{const C=ladRead(JSON.parse(await BK.unpack(h.slice(4))));if(C){const old=keep.get("ld-board",null);S.own.open=true;S.own.B=C;ownWorld(C);S.own.guest=!!(old&&(old.p||old.rungs));setMode("own");
    say(S.own.guest?"This is a ladder from a link. Your own is still saved, and stays saved until you press <b>Keep this ladder</b>.":"This is a ladder from a link.","");return}}catch(e){}setMode("own");say("That link doesn't hold a ladder this page can read.","bad");return}
  if(["run","read","build","calls","own"].includes(m))setMode(m,a);else setMode("run")}
 
@@ -110,7 +110,7 @@ const slLive=()=>document.querySelectorAll("#pan [data-sl]").forEach(e=>{if(e===
 /* ---------- the panel on the right ---------- */
 const PAN={run:panRun,read:panRead,build:panBuild,calls:panCalls,own:panOwn},ASK={build:askBuild,read:askRead};
 function panel(){const f=document.activeElement,P=$("pan"),inP=f&&P.contains(f),id=inP&&f.id?f.id:null,sel=inP&&f.selectionStart!=null?[f.selectionStart,f.selectionEnd]:null,ds=inP&&f.dataset.a?`[data-a="${f.dataset.a}"]${f.dataset.i!=null?`[data-i="${f.dataset.i}"]`:""}${f.dataset.v!=null?`[data-v="${f.dataset.v}"]`:""}`:null;
- P.innerHTML=nb(PAN[S.mode]());P.dataset.m=S.mode;const ak=ASK[S.mode],t=ak?nb(ak()):"";$("drawing").closest(".ldw").classList.toggle("asking",!!asking());$("ask").hidden=!t;$("ask").innerHTML=t;if(S.mode==="run"){seqBar();sqLive()}tray();stp();const b=id?$(id):ds?P.querySelector(ds):null;if(b){b.focus({preventScroll:true});if(sel&&b.setSelectionRange)try{b.setSelectionRange(...sel)}catch(e){}}}
+ P.innerHTML=nb(PAN[S.mode]());P.dataset.m=S.mode;const ak=ASK[S.mode],t=ak?nb(ak()):"";$("drawing").closest(".ldw").classList.toggle("asking",!!asking());$("ask").hidden=!t;$("ask").innerHTML=t;if(S.mode==="run"){seqBar();sqLive()}if(joins())tray();stp();const b=id?$(id):ds?P.querySelector(ds):null;if(b){b.focus({preventScroll:true});if(sel&&b.setSelectionRange)try{b.setSelectionRange(...sel)}catch(e){}}}
 
 /* ---------- the line and the numbers under the drawing ---------- */
 const ladTell=B=>{if(drawing())return S.mode==="own"&&!B.parts.some(p=>dFind(B,p.id))?"The paper is empty. Choose a part, then the place it goes to.":"This is the drawing on paper: no power, everything at rest. Press <b>Run</b> to switch the power on.";if(!isOn(B))return "The power is <b>off</b>.";
@@ -121,11 +121,18 @@ function tellNow(){const B=BD(),m=S.mode;if(calling()){const G=GROUPS[S.calls.c.
  if(m==="run")return SYS[S.run.k].tell(B);if(m==="calls")return SYS[(S.calls.c||{s:S.calls.sys||"ss"}).s].tell(B);if(m==="read")return S.read.done?ladTell(B):"This is the drawing on paper: no power, everything at rest.";return ladTell(B)}
 
 /* ---------- a part dragged from a list onto the drawing ---------- */
+/* a finger that slides along the list scrolls it, one that pulls across it takes the part along. The picture of the part hangs over a finger, so that it can be seen, and right at a mouse */
 let pd=null,skip=null;
-addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest("[data-drag]");if(!b||e.button||pd)return;pd={b,x:e.clientX,y:e.clientY,id:e.pointerId,f:e.pointerType==="touch"};});
-addEventListener("pointermove",e=>{if(!pd||e.pointerId!==pd.id)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y;if(!pd.on){if(Math.hypot(dx,dy)<9)return;if(pd.f&&Math.abs(dx)>Math.abs(dy)){pd=null;return}pd.on=true;const a=armOf(pd.b);if(!a){pd=null;return}closeCard();hush();U.want=null;U.arm=a}
- const y=e.clientY-(pd.f?46:0),r=VB.wrap.getBoundingClientRect(),u=ZB.at(e.clientX,y);U.hand=u;U.over=e.clientX>r.left&&e.clientX<r.right&&y>r.top&&y<r.bottom?VB.slotAt(u.x,u.y,true):null;paint(true)});
-const pdEnd=ok=>e=>{if(!pd||e.pointerId!==pd.id)return;const d=pd;pd=null;if(!d.on)return;skip=d.b;setTimeout(()=>{skip=null},60);const a=U.arm,s=U.over;U.arm=U.hand=U.over=null;if(ok&&a&&s)PEN.put(a,s);else{paint(true);tray()}};
+const ghost=(a,x,y)=>{let g=document.querySelector(".palG");if(!a){if(g)g.remove();return}if(!g){g=document.createElement("div");g.className="palG";g.innerHTML=symP(armP());document.body.append(g)}g.style.left=x+"px";g.style.top=y+"px"};
+/* where the drawing can be seen: what is stuck to the bottom of the window lies over it */
+const overWrap=(x,y)=>{const r=VB.wrap.getBoundingClientRect(),k=$("dock"),low=k.offsetHeight&&!roomy()?Math.min(r.bottom,k.getBoundingClientRect().top):r.bottom;return x>r.left&&x<r.right&&y>r.top&&y<low};
+function pdMove(){const d=pd,y=d.cy-(d.f?46:0),on=overWrap(d.cx,y),u=ZB.at(d.cx,y);U.hand=on?u:null;U.over=on?VB.slotAt(u.x,u.y,true):null;ghost(on?null:U.arm,d.cx,y);paint(true)}
+/* near the upper or lower edge of what can be seen the page moves along. The list lies at the lower edge, so the part has to have been away from there first */
+function pdEdge(){if(!pd||!pd.on)return;const y=pd.cy-(pd.f?46:0),low=roomy()?innerHeight:$("dock").getBoundingClientRect().top,r=VB.wrap.getBoundingClientRect();if(y<low-60)pd.off=true;const by=y<44&&r.top<0?-7:pd.off&&y>low-34&&y<low+30&&r.bottom>low?7:0;if(by&&!isBig()){scrollBy(0,by);pdMove()}requestAnimationFrame(pdEdge)}
+addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest("[data-drag]");if(!b||e.button||pd)return;pd={b,x:e.clientX,y:e.clientY,id:e.pointerId,f:e.pointerType==="touch"}});
+addEventListener("pointermove",e=>{if(!pd||e.pointerId!==pd.id)return;const dx=Math.abs(e.clientX-pd.x),dy=Math.abs(e.clientY-pd.y);if(!pd.on){if(Math.hypot(dx,dy)<9)return;if(pd.f&&(roomy()?dy>dx:dx>dy)){pd=null;return}const a=armOf(pd.b);if(!a){pd=null;return}pd.on=true;closeCard();hush();U.want=U.sel=null;U.arm=a;requestAnimationFrame(pdEdge)}
+ pd.cx=e.clientX;pd.cy=e.clientY;pdMove()});
+const pdEnd=ok=>e=>{if(!pd||e.pointerId!==pd.id)return;const d=pd;pd=null;if(!d.on)return;skip=d.b;setTimeout(()=>{skip=null},60);ghost();const a=U.arm,s=U.over;U.arm=U.hand=U.over=null;if(ok&&a&&s)PEN.put(a,s);else{paint(true);tray()}};
 addEventListener("pointerup",pdEnd(true));addEventListener("pointercancel",pdEnd(false));
 
 /* ---------- buttons ---------- */
@@ -135,26 +142,26 @@ Object.assign(ACT,{
  mode(d){setMode(d.m,d.i)},try(d){runTry(+d.i)},back(){runLoad(S.run.k)},job(d){setMode("build",+d.i+1)},
  seqStep(){seqPlay("step")},seqRun(){seqPlay("run")},seqStop,seqNext(){const R=S.run;if(R.i>=SYS[R.k].seq.length)return seqStop();R.wait=0;U.marks=[];pause(false);paint(true)},
  sq(d){const R=S.run,i=+d.i;if(R.play)R.play=null;R.at=R.at===i?-1:i;U.marks=seqMarks(R.at);paint(true);sqLive();seqBar();stp();const m=U.marks[0],p=m&&BD().byId(m.p),b=p&&VB.boxOf(p);if(b){const y=$("board").getBoundingClientRect().top+(b.y+b.h/2)*ZB.s;if(y<70||y>innerHeight-(wide()?150:260))scrollBy({top:y-innerHeight*.35,behavior:"smooth"})}},
- th(d){BN.setTo(thOf(),d.k,d.v,true);thLive()},thStep(d){const p=thOf();BN.setTo(p,"sp",clampv(p.st.sp+ +d.v,45,90),true);thLive()},
- async take(){const k=S.run.k;if(!S.own.open)ownOpen();if(!ownBlank()&&!await BK.ask({t:"Take this ladder to my ladder?",p:"What you have drawn there goes away. Undo brings it back.",yes:"Take it there",no:"Keep my ladder"}))return;ownFrom(ready(k));say("This is your own copy. Press <b>Draw</b> to change it.","ok")}});
+ th(d){BN.setTo(thOf(),d.k,d.v);thLive()},thStep(d){const p=thOf();BN.setTo(p,"sp",clampv(p.st.sp+ +d.v,45,90));thLive()},
+ async take(){const k=S.run.k;if(!S.own.open)ownOpen();if(!ownBlank()&&!await BK.ask({t:"Take this ladder to my ladder?",p:"What you have drawn there goes away. Undo brings it back.",yes:"Take it there",no:"Keep my ladder"}))return;ownFrom(freshLad(k));say("This is your own copy. Change it as you like.","ok")}});
 document.addEventListener("click",e=>{const g=e.target.closest("[data-drag]");if(g&&skip===g)return;if(BN.click(e))return;const m=e.target.closest("#modes button");if(m)return setMode(m.dataset.m);const id=e.target.id;if(id==="run")pause(!S.paused);
  if(id==="nums"){U.nums=!U.nums;e.target.setAttribute("aria-pressed",U.nums);paint(true)}
  if(id==="theme"){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("hvac-theme",r.dataset.theme)}catch(e){}}});
-document.addEventListener("input",e=>{const t=e.target,k=t.dataset.sl;if(t.id==="find")return ownFind(t.value);if(!k)return void BN.input(e);slT=t;SL[k][6](BD(),+t.value);BD().changed();const o=$("so-"+k);if(o)o.textContent=SLV(k,+t.value);if(S.mode==="own")ownSave();paint(true)});
-document.addEventListener("change",e=>{const t=e.target;if(t.dataset.sl)slT=null;else if(t.id==="speed"){S.speed=+t.value;t.blur()}else if(t.id==="file"&&t.files[0]){fileIn(t.files[0]);t.value=""}else if(t.dataset.ch)chosen(t);else BN.change(e)});
-document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest){const b=e.target.closest('li[data-a]');if(b){e.preventDefault();ACT[b.dataset.a](b.dataset,b)}}if(LH.keys(e))return;BN.keys(e)});
+document.addEventListener("input",e=>{const t=e.target,k=t.dataset.sl;if(t.id==="find")return ownFind(t.value);if(t.dataset.name!==undefined&&!S.card&&chosenP()){const p=chosenP();p.label=t.value.replace(/[<>&"]/g,"").slice(0,14);delete p.auto;docWire(BD());redraw();return}if(!k)return void BN.input(e);slT=t;SL[k][6](BD(),+t.value);BD().changed();const o=$("so-"+k);if(o)o.textContent=SLV(k,+t.value);if(S.mode==="own")ownSave();paint(true)});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.sl)slT=null;else if(t.id==="speed"){S.speed=+t.value;t.blur()}else if(t.id==="file"&&t.files[0]){fileIn(t.files[0]);t.value=""}else BN.change(e)});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest){const b=e.target.closest('li[data-a]');if(b){e.preventDefault();ACT[b.dataset.a](b.dataset,b)}}if(LH.keys(e))return;/* what is undone is what was drawn, so only the pencil can undo */if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!drawing())return;BN.keys(e)});
 $("board").addEventListener("pointermove",e=>LH.hover(e));$("board").addEventListener("pointerleave",()=>LH.leave());
 
 /* ---------- time ---------- */
 let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;if(!dt||document.hidden)return;const R=S.run,hold=asking()||S.mode==="run"&&R.play&&R.wait>performance.now();
  if(S.mode==="run"&&R.play&&R.end&&!hold){R.end=false;seqStop()}BN.step(hold?0:dt,t);if(S.mode==="run"&&R.new){sqLive();stp();seqBar();paint(true)}}
-let rw=innerWidth;addEventListener("resize",()=>{const w=innerWidth;if(w===rw&&!wide())return;const over=(w>=1000)!==(rw>=1000);rw=w;BN.resize();if(over)panel();tray();stp()});
+let rw=innerWidth;addEventListener("resize",()=>{const w=innerWidth;if(w===rw&&!wide())return;const over=(w>=1000)!==(rw>=1000);rw=w;BN.resize();if(over)panel();if(joins())tray();stp()});
 addEventListener("hashchange",()=>{if(!hashOwn)fromHash()});
 try{const t=localStorage.getItem("hvac-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
 /* a ladder in a link takes a moment to unpack: things start to move when it is there */
 place();fromHash().then(()=>requestAnimationFrame(loop));
 /* the real fonts change how high the header is */
-document.fonts&&document.fonts.ready.then(()=>{frame();paint(true)});
+document.fonts&&document.fonts.ready.then(()=>{frame();paint(true);nav()});
 window.__ld={SIT,ORD,LEVEL,STOPS,LOSES,rdBoard,lostBy,openIt,hasV,loadsOf,contsOf,vOpt,whyNot,chain,BN,S,U,MT,VB,ZB,LH,PEN,T,SYS,JOBS,ROUNDS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,ladMk,loadSys,ready,DOC,docWire,docRoom,docPut,dFind,dRow,dRows,lineOf,wayOf,isShut,callBoard,twinTest,callMend,callJudge,press,setMode,setLead,setClamp,act,seqPlay,runTry,readOn,live,openCard,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,tkey,cx,termsOf,LC,lPt,lWire,lMean,works,ladArt,get B(){return BD()}};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

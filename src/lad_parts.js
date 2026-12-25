@@ -39,7 +39,7 @@ const late=(p,B)=>{const c=B&&coilFor(p,B);return c&&c.type==="tdo"};
 tIn("tno","Timed contact, normally open","TD","Contacts",(p,B)=>late(p,B)?"tnoD":"tnoU",{on:timOn,sub:(p,B)=>{const c=coilFor(p,B);return c&&c.st.s?secTxt(c.st.s):""}});
 tIn("tnc","Timed contact, normally closed","TD","Contacts",(p,B)=>late(p,B)?"tncD":"tncU",{on:(p,B)=>!timOn(p,B),sub:(p,B)=>{const c=coilFor(p,B);return c&&c.st.s?secTxt(c.st.s):""}});
 tIn("es","End switch of a damper or a valve","DM","Contacts","es",{on:relOn,sub:()=>"opens it"});
-tIn("ol","Overload contact","OL","Safeties","ol",{init:()=>({h:0}),on:p=>!p.st.trip,
+tIn("ol","Overload contact","OL","Safeties","nc",{init:()=>({h:0}),on:p=>!p.st.trip,
  /* its heater lies in the motor's line: x is how many times the motor's own amps go through it. Class 20: a stalled motor trips it in about 15 s */
  step(p,S,B){const s=p.st,q=LC(B).olh.get(p.label),m=q?null:B.parts.find(r=>r.label===s.mot&&T[r.type].mot)||B.parts.find(r=>T[r.type].mot);if(s.trip)return;const fla=q?q.st.fla||7.2:m?motFla(m):0,i=q?S.i(q,"h"):m?S.i(m,"m"):0;s.h=fla?heatUp(s.h||0,i/fla,S.dt,270):0;if(s.h>1.35){s.trip=true;s.h=0;S.flip();B.say(`${p.label} tripped: the motor drew too much current for too long.`,"warn")}},
  vis:p=>p.st.trip?"its reset button has popped out":"its reset button is in",do:[["Push the reset button",p=>{p.st.trip=false;p.st.h=0},p=>p.st.trip]]});

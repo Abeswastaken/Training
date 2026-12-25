@@ -75,3 +75,32 @@
 .rdOk b:first-child{color:var(--ok-t)}.rdNo b:first-child{color:var(--warn-t)}
 .rdH{list-style:none;margin:0;padding:0}.rdH li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;align-items:center;padding:7px 6px;border-top:1px solid var(--panel-edge);cursor:pointer;font-size:14.5px;line-height:1.35}.rdH li:first-child{border-top:0}@media(hover:hover){.rdH li:hover{background:var(--paper)}}.rdH li:focus-visible{outline:2.5px solid var(--brass);outline-offset:-2px}
 .rdH b{font-weight:600}.rdH span{grid-column:1;color:var(--muted);font-size:14px}.rdH i{grid-column:2;grid-row:1/3;display:flex;gap:4px}.rdH u{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--line);box-sizing:border-box}.rdH u.on{background:var(--ok);border-color:var(--ok)}
+/* ---------- drawing: the parts that wait, and the one that is chosen ---------- */
+.ldw.paper #power,.ldw:not(.paper) #undo{display:none}
+.trH{display:flex;align-items:center;gap:6px 8px;min-height:38px}
+.trH p{flex:1;min-width:0;margin:0;font-size:14.5px;line-height:1.35;color:var(--ink)}.trH b{font-weight:600}
+.trH .btn{flex:none;text-transform:none;letter-spacing:.01em;font-size:15px}
+.trL{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}
+.trC{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;box-sizing:border-box;width:82px;min-height:78px;padding:4px 4px 6px;background:var(--paper);border:1.5px solid var(--panel-edge);border-radius:8px;color:var(--ink);font:600 13px/1.15 var(--display);letter-spacing:.01em;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.trC svg{width:70px;height:46px;overflow:visible;pointer-events:none}
+@media(hover:hover){.trC:hover{border-color:var(--brass)}}
+.trC[aria-pressed="true"],.palB[aria-pressed="true"]{border-color:var(--brass);box-shadow:inset 0 0 0 1.5px var(--brass);background:color-mix(in srgb,var(--brass) 14%,var(--paper))}
+#trayP{background:var(--bg);border:1px solid var(--panel-edge);border-radius:8px;padding:8px 10px 10px}
+.pkH{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:4px 10px;align-items:center}.pkH svg{width:62px;height:52px;overflow:visible;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;box-sizing:border-box;padding:3px}
+.pkH p{margin:0;font-size:15px;line-height:1.35}.pkH b{font-weight:600}.pkH span{display:block;font-size:13px;color:var(--muted)}.pkH .btn,.pkB .btns .btn{text-transform:none;letter-spacing:.01em}
+.pkB .setR{margin:8px 0 0}.pkB .btns{margin-top:9px}.pkB .pnS{margin-top:8px}
+.brE{align-items:center}.brE span{font-size:13.5px;color:var(--muted)}.brE span:not(:first-child){margin-left:8px}.opts.brE .btn{flex:0 0 40px;padding:0}
+/* under the drawing on a small screen: one line of buttons, one row of parts that slides sideways */
+.dock1>.tray{padding:7px 10px 9px;border-top:1px solid var(--panel-edge);background:var(--panel)}.dock1>.tray[hidden]{display:none}
+.dock1 .trL{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-inline:-10px;padding-inline:10px;touch-action:pan-x}.dock1 .trL::-webkit-scrollbar{display:none}
+.dock1 .trC{flex:none;width:76px;min-height:72px;touch-action:pan-x}.dock1 .trC svg{height:42px}
+@media (max-width:640px){.trH p{font-size:14px}.dock1 .trH .btn{padding-inline:9px;font-size:14.5px}}
+#find{font:500 15.5px var(--body);color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:7px;padding:8px 11px;min-height:40px;width:100%;box-sizing:border-box}
+#find::placeholder{color:var(--muted)}
+.sheet #find{margin:2px 0 9px}.sheet .cats{margin-bottom:9px}
+.ldw .palB{touch-action:pan-y;min-height:92px}.ldw .palB svg{height:52px}.sheet .pal{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.palG{width:92px;height:78px;box-sizing:border-box;padding:6px;background:var(--paper);border:2px solid var(--brass);border-radius:10px;box-shadow:0 6px 12px rgba(0,0,0,.3)}.palG svg{width:100%;height:100%;overflow:visible}
+@media print{.dock1,#ask,.palG{display:none!important}.ldw .drawing{box-shadow:none}}
+.trC small{font:500 12px var(--body);letter-spacing:0;color:var(--muted)}
+#trayP:empty{display:none}
+.ldw .bSp:not(:has(button)){display:none}

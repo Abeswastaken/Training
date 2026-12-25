@@ -2,7 +2,8 @@
  ladHooks(h)   what mkBench (wire_bench.js) has to know when a ladder drawing lies on it: how points and pieces of line are called, what a reading says, what a press does, what a card shows, and the pencil.
                h gives the bench's own hooks and, besides those:
   bn()        the bench, once it is there                      draws() lines can be drawn here, own() with any part there is (otherwise with those of the task, which wait beside it)
-  given(p)    a part of the task that has to stay where it is   newPart(type) the name for a new part     placed() something was put, moved or taken away
+  given(p)    a part of the task that has to stay where it is   newPart(p,B) names a new part     placed() something was put, moved or taken away, or the pencil holds something else
+  pick(p)     a part was chosen while drawing, null: nothing is chosen any more. Without it, or when it gives false, the card of the part opens
  While the tool "wire" (Draw) is on, the drawing is paper: no power, nothing moves. The tool "meter" (Run) switches the power on.
  PEN  what the pencil holds: BN.U.arm {type,label,id} a part in the hand, BN.U.over the place it would go to, BN.U.want a place that was pressed first */
 
@@ -58,8 +59,8 @@ function lLook(B,p,quiet,paper){if(paper)return "";const t=T[p.type],s=p.st,e=B.
  if(t.kind==="in"){const x=t.x&&t.u?t.x(e,B,p):null;return `Now: ${isShut(p,B)?"closed":"open"}${v?`, ${v}`:""}.${x!=null&&isFinite(x)&&typeof x==="number"?` It senses ${t.u(x)}.`:""}`}return v?`Now: ${v}.`:""}
 
 /* ---------- the pencil ---------- */
-/* a drawing always has an empty line at its end, and lines for 24 V as soon as there is a transformer */
-function docRoom(B,keepLo){const d=B.doc,xf=B.parts.some(p=>p.type==="xfmr"&&dFind(B,p.id)),last=s=>d.rungs.map((g,i)=>i).filter(i=>d.rungs[i].s===s).pop();let i=last("hi");if(i===undefined||!dBlank(d,i,-1))DOC.rung(d,"hi");
+/* a drawing always has an empty line at its end, and lines for 24 V as soon as there is a transformer. doc.only "lo": the side over the transformer is finished, new parts go to the other one */
+function docRoom(B,keepLo){const d=B.doc,xf=B.parts.some(p=>p.type==="xfmr"&&dFind(B,p.id)),last=s=>d.rungs.map((g,i)=>i).filter(i=>d.rungs[i].s===s).pop();let i=last("hi");if(d.only!=="lo"&&(i===undefined||!dBlank(d,i,-1)))DOC.rung(d,"hi");
  i=last("lo");if(xf&&(i===undefined||!dBlank(d,i,-1)))DOC.rung(d,"lo");/* without a transformer empty 24 V lines go away again */if(!xf&&!keepLo)for(let r=d.rungs.length-1;r>=0;r--)if(d.rungs[r].s==="lo"&&dBlank(d,r,-1))d.rungs.splice(r,1);return B}
 /* a coil or a light gets the volts of the line it is put on */
 const fitVolts=(B,p)=>{const q=dFind(B,p.id),t=T[p.type];if(!q||p.st.v===undefined||p.type==="xfmr")return;const v=B.doc.rungs[q.r].s==="lo"?24:B.doc.v,s=(t.set||[]).find(r=>r[0]==="v");if(!s||s[2].includes(v))p.st.v=v};
@@ -67,26 +68,30 @@ const fitVolts=(B,p)=>{const q=dFind(B,p.id),t=T[p.type];if(!q||p.st.v===undefin
 function docPut(B,p,s){const d=B.doc;if(s.par){const i=dFind(B,p.id);if(i&&i.r===s.r&&i.k===s.k&&i.x===s.x)return false;const n=DOC.branch(d,s.r,s.k,s.x,s.x+1);if(i)DOC.set(d,i,0);DOC.set(d,{r:s.r,k:n,x:s.x},p.id);if(i)DOC.tidy(d,i.r)}else{if(dAt(d,s.r,s.k,s.x))return false;const i=dFind(B,p.id);DOC.set(d,s,p.id);if(i){dRow(d,i.r,i.k).c[i.x-dRow(d,i.r,i.k).f]=0;DOC.tidy(d,i.r)}}fitVolts(B,p);return true}
 
 function ladHooks(h){const BN=()=>h.bn(),B=()=>h.at().B,U=()=>BN().U,V=()=>BN().VB,drawing=()=>!!h.draws&&h.draws()&&BN().S.tool==="wire",own=()=>!!(h.own&&h.own()),calm=()=>!!(h.quiet&&h.quiet());
- const done=(p,msg)=>{const b=B();docRoom(b,h.at().lo);docWire(b);BN().redraw();if(h.placed)h.placed(p);BN().bar();if(msg)BN().say(msg[0],msg[1]||"",msg[2])};
+ const done=(p,msg)=>{const b=B();docRoom(b,h.at().lo);docWire(b);BN().redraw();BN().hintLine();if(h.placed)h.placed(p);BN().bar();if(msg)BN().say(msg[0],msg[1]||"",msg[2])};
+ /* a part that is chosen while drawing: the page shows what can be done to it, or its card opens */
+ const choose=p=>{if(!(h.pick&&h.pick(p)))BN().openCard({p})},cur=()=>{const c=BN().S.card;return c&&c.p||B().byId(U().sel)};
  const PEN={drawing,
   /* a part into the hand: with a place chosen before, it goes there at once */
   take(a){const u=U();if(u.want){const s=u.want;u.want=null;PEN.put(a,s);return}u.arm=u.arm&&u.arm.key===a.key?null:a;u.hand=u.over=null;BN().closeCard();BN().hush();BN().paint(true);BN().hintLine();if(h.placed)h.placed(null)},
   free(){const u=U();if(!u.arm&&!u.want)return;u.arm=u.hand=u.over=u.want=null;BN().paint(true);BN().hintLine();if(h.placed)h.placed(null)},
-  put(a,s){const b=B(),u=U();BN().undoPut();let p=a.id&&b.byId(a.id);const fresh=!p;if(fresh){p=b.add(a.type,0,0,a.label||T[a.type].short);if(own()&&h.newPart)h.newPart(p,b)}if(!docPut(b,p,s)){if(fresh)b.parts=b.parts.filter(q=>q!==p);h.at().undo.pop();return null}
+  put(a,s){const b=B(),u=U();BN().undoPut();u.sel=null;let p=a.id&&b.byId(a.id);const fresh=!p;if(fresh){p=b.add(a.type,0,0,a.label||T[a.type].short);if(own()&&h.newPart)h.newPart(p,b)}if(!docPut(b,p,s)){if(fresh)b.parts=b.parts.filter(q=>q!==p);h.at().undo.pop();return null}
    /* in the hand stays only what there is more of */
-   u.arm=u.hand=u.over=u.want=null;done(p);if(own()&&fresh)BN().openCard({p});return p},
-  off(p){const b=B(),n=lNm(p);BN().undoPut();const q=DOC.take(b,p.id);if(q)DOC.tidy(b.doc,q.r);if(own())b.parts=b.parts.filter(r=>r!==p);BN().closeCard();done(null,[`<b>${n}</b> is off the drawing.`,"",{t:"Undo",f:()=>BN().undo()}])},
+   u.arm=u.hand=u.over=u.want=null;done(p);if(own()&&fresh||s.par)choose(p);return p},
+  off(p){const b=B(),n=lNm(p);BN().undoPut();const q=DOC.take(b,p.id);if(q)DOC.tidy(b.doc,q.r);if(own())b.parts=b.parts.filter(r=>r!==p);U().sel=null;BN().closeCard();done(null,[`<b>${n}</b> is off the drawing.`,"",{t:"Undo",f:()=>BN().undo()}])},
   change(f){BN().undoPut();if(f(B().doc)===false){h.at().undo.pop();return false}done(null);return true},
   /* the lines of a drawing: up, down, one more, one less */
   line(r){const b=B(),d=b.doc,n=dLines(d).base[r],one=dRows(d,r).flatMap(k=>dRow(d,r,k).c).filter(Boolean).length;BN().openCard({key:"line"+r,t:`Line ${n}`,html:()=>`<p>${one?`There ${one===1?"is one part":`are ${one} parts`} on it.`:"Nothing on it yet."}</p><div class="opts col">${[["up","Move it up",d.rungs[r-1]&&d.rungs[r-1].s===d.rungs[r].s&&!dBlank(d,r,-1)],["down","Move it down",d.rungs[r+1]&&d.rungs[r+1].s===d.rungs[r].s&&!dBlank(d,r+1,-1)&&!dBlank(d,r,-1)],["above","A new line above it",true],["gone",one?"Take it away with everything on it":"Take it away",own()||!one]].filter(q=>q[2]).map(q=>`<button class="btn sm${q[0]==="gone"?" danger":""}" data-a="penLine" data-r="${r}" data-v="${q[0]}">${q[1]}</button>`).join("")}</div><h4>All lines</h4><div class="opts"><button class="btn sm" data-a="penLine" data-r="${r}" data-v="wider"${d.cols>11?" disabled":""}>One place more</button><button class="btn sm" data-a="penLine" data-r="${r}" data-v="less"${PEN.canLess()?"":" disabled"}>One place less</button></div>`})},
   canLess(){const d=B().doc;return d.cols>4&&d.rungs.every(g=>{const x=DOC.gap(d,g)-1;return x>=0&&!g.c[x]&&g.b.every(w=>w.t<=x||w.f>x||!w.c[Math.max(0,x-w.f)]&&w.t-w.f>1)})}};
  const ACTS={penLine(d){const r=+d.r,b=B();if(d.v==="up"||d.v==="down"){PEN.change(q=>DOC.swap(q,r,d.v==="up"?-1:1));BN().closeCard()}else if(d.v==="above"){PEN.change(q=>{const i=DOC.rung(q,q.rungs[r].s,r);q.rungs[i].c.fill(0)});BN().closeCard()}else if(d.v==="gone"){PEN.change(()=>{if(own())DOC.drop(b,r);else b.doc.rungs.splice(r,1)});BN().closeCard()}else if(d.v==="wider"){PEN.change(q=>DOC.wider(q));BN().frame()}else if(PEN.canLess()){PEN.change(q=>{q.rungs.forEach(g=>{const x=DOC.gap(q,g)-1;g.c.splice(x,1);g.b.forEach(w=>{if(w.f>x){w.f--;w.t--}else if(w.t>x){w.c.splice(x-w.f,1);w.t--}})});q.cols--});BN().frame()}},
-  penOff(){PEN.off(BN().S.card.p)},penEnd(d){const p=BN().S.card.p,q=dFind(B(),p.id);if(!q||q.k<0)return;const w=dRow(B().doc,q.r,q.k),x=w[d.v]+ +d.i;PEN.change(c=>DOC.end(c,q.r,q.k,d.v,x));BN().card()},
-  penCopy(){const p=BN().S.card.p;PEN.take({key:"copy",type:p.type,label:p.label});BN().say("Now choose the place for it.","",{t:"Cancel",f:PEN.free})},
-  penName(d){const p=BN().S.card.p;BN().undoPut();p.label=d.v;docWire(B());BN().redraw();BN().card();if(h.placed)h.placed(p)}};
+  penOff(){PEN.off(cur())},penEnd(d){const p=cur(),q=dFind(B(),p.id);if(!q||q.k<0)return;const w=dRow(B().doc,q.r,q.k),x=w[d.v]+ +d.i;PEN.change(c=>DOC.end(c,q.r,q.k,d.v,x));BN().card()},
+  penMove(){const p=cur();PEN.take({key:p.id,id:p.id,type:p.type,label:p.label})},
+  penVolts(d){const b=B(),v=+d.v;if(b.doc.v===v)return;PEN.change(q=>{q.v=v});b.parts.forEach(p=>fitVolts(b,p));docWire(b);BN().redraw();BN().card();if(h.placed)h.placed(null)},
+  penCopy(){const p=cur();PEN.take({key:"copy",type:p.type,label:p.label});BN().say("Now choose the place for it.","",{t:"Cancel",f:PEN.free})},
+  penName(d){const p=cur();BN().undoPut();p.label=d.v;delete p.auto;docWire(B());BN().redraw();BN().card();if(h.placed)h.placed(p)}};
  /* what a press does while the pencil is in the hand. true: that was it */
  const tapDraw=(t,v,u)=>{const b=B(),x=U(),s=v.slotAt(u.x,u.y,!!x.arm);if(x.arm){if(s)PEN.put(x.arm,s);else if(t&&t.k==="part"){BN().say("This place is taken. Choose an empty one, or <b>beside</b> under a part to set it in parallel.")}else PEN.free();return true}
-  if(t&&t.k==="part"&&dFind(b,t.p.id)){x.want=null;BN().openCard({p:t.p});return true}if(t&&t.k==="part"){BN().openCard({p:t.p});return true}
+  if(t&&t.k==="part"){x.want=null;if(dFind(b,t.p.id))choose(t.p);else BN().openCard({p:t.p});return true}if(x.sel){x.sel=null;if(h.pick)h.pick(null)}
   const r=v.lineAt(u.x,u.y);if(r!=null){PEN.line(r);return true}
   if(s){x.want=x.want&&x.want.r===s.r&&x.want.k===s.k&&x.want.x===s.x?null:s;BN().closeCard();BN().paint(true);BN().hintLine();if(h.placed)h.placed(null,x.want);return true}
   if(x.want)PEN.free();else BN().closeCard();return true};
@@ -106,12 +111,14 @@ function ladHooks(h){const BN=()=>h.bn(),B=()=>h.at().B,U=()=>BN().U,V=()=>BN().
     drop(){const s=x.over,at=x.hand;x.arm=x.hand=x.over=null;if(s){BN().undoPut();if(docPut(b,p,s))done(p);else{h.at().undo.pop();BN().paint(true)}}else{const c=v.box();if(at&&(at.x<c.x-6||at.x>c.x+c.w+6||at.y<c.y-6||at.y>c.y+c.h+6))PEN.off(p);else BN().paint(true)}},cancel(){x.arm=x.hand=x.over=null;BN().paint(true)}}},
   tool(k){const on=k!=="wire";U().live=on;Object.assign(U(),{arm:null,hand:null,over:null,want:null});BN().act({k:"power",v:on});if(h.tool)h.tool(k)},
   cardTab:p=>wayTab(B(),p,!calm()&&!drawing()),cardTop:p=>typeof ladTop==="function"?ladTop(p,B(),calm()||drawing()):"",
-  cardOwn(p){if(!drawing())return "";const q=dFind(B(),p.id),b=B(),t=T[p.type],w=q&&q.k>=0?dRow(b.doc,q.r,q.k):null,fixed=h.given&&h.given(p);let o="";
+  cardOwn:p=>drawing()?ownBox(p):""};
+ const voltRow=()=>`<div class="setR"><span>Volts between the rails</span><div class="opts">${[24,120,240].map(v=>`<button class="btn sm" data-a="penVolts" data-v="${v}" aria-pressed="${B().doc.v===v}">${v} V</button>`).join("")}</div></div>`;
+ const ownBox=p=>{if(p.type==="line")return own()?voltRow():"";const q=dFind(B(),p.id),b=B(),t=T[p.type],w=q&&q.k>=0?dRow(b.doc,q.r,q.k):null,fixed=h.given&&h.given(p);let o="";
    if(own()&&q&&!t.noname){const who=/^(no|nc|tno|tnc|es)$/.test(p.type)?[...LC(b).coil.values()].filter(c=>p.type!=="es"||c.type==="dmp").map(c=>c.label):p.type==="ol"?[...LC(b).olh.keys()]:[];
     o+=`${who.length?`<div class="setR"><span>Belongs to</span><div class="opts">${[...new Set(who)].map(n=>`<button class="btn sm" data-a="penName" data-v="${esc(n)}" aria-pressed="${n===p.label}">${esc(n)}</button>`).join("")}</div></div>`:""}<div class="setR"><label for="${BN().H.id}cName">Name</label><input id="${BN().H.id}cName" data-name maxlength="14" value="${esc(p.label)}"></div>`}
    if(w)o+=`<div class="setR"><span>The branch it is on</span><div class="opts brE">${[["f",-1,"◀","Left end farther left"],["f",1,"▶","Left end farther right"],["t",-1,"◀","Right end farther left"],["t",1,"▶","Right end farther right"]].map(([s,i,c,n],j)=>`${j===0?"<span>left end</span>":j===2?"<span>right end</span>":""}<button class="btn sm" data-a="penEnd" data-v="${s}" data-i="${i}" aria-label="${n}"${DOC.range(b.doc,q.r,q.k,s).includes(w[s]+i)?"":" disabled"}>${c}</button>`).join("")}</div></div>`;
-   if(q&&!fixed)o+=`<div class="btns">${own()?`<button class="btn sm" data-a="penCopy">One more of these</button>`:""}<button class="btn sm danger" data-a="penOff">Take it off the drawing</button></div>`;return o}};
- return {hooks,PEN,ACTS,
+   if(q&&!fixed)o+=`<div class="btns"><button class="btn sm" data-a="penMove">Move it</button>${own()?`<button class="btn sm" data-a="penCopy">One more of these</button>`:""}<button class="btn sm danger" data-a="penOff">Take it off</button></div>`;return o};
+ return {hooks,PEN,ACTS,ownBox,voltRow,cur,
   /* a pointer without a button down over the drawing: the place under it shows */
   hover(e){const b=BN();if(!drawing()||e.pointerType==="touch"||e.buttons)return;const u=b.ZB.at(e.clientX,e.clientY),x=b.U,s=V().slotAt(u.x,u.y,!!x.arm);x.hand=x.arm?u:null;const k=s?JSON.stringify(s):"";if(x._o===k&&!x.arm)return;x._o=k;x.over=s;b.paint(true)},
   leave(){const x=U();if(x.over||x.hand){x.over=x.hand=null;x._o="";BN().paint(true)}},
