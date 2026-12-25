@@ -1,0 +1,134 @@
+/* ============ BOARD PAGE: the page around a board with parts and lines (Pneumatic Builder, Wiring Board) ============
+   The board itself is styled in pneu.css and wboard.css, the zoom, the messages and the questions come from board_kit.js */
+.bdw{max-width:1680px}
+@media (min-width:1000px){.bdw .layout{grid-template-columns:minmax(0,1fr) minmax(330px,390px);gap:14px}}
+@media (min-width:1500px){.bdw .layout{grid-template-columns:minmax(0,1fr) 430px}}
+.hxNav{display:flex;flex-wrap:wrap;gap:8px 8px;align-items:flex-end}
+.hxGr{display:flex;gap:5px;align-items:flex-end;position:relative;flex:none;padding-top:17px;margin-right:10px}
+.hxGr>span{position:absolute;top:0;left:1px;font:600 12.5px var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--brass);white-space:nowrap}
+.hxNav button{font-family:var(--display);font-size:15px;font-weight:600;letter-spacing:.03em;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);padding:5px 11px;min-height:38px;cursor:pointer;box-shadow:0 2px 0 var(--panel-edge);white-space:nowrap}
+.hxNav button:hover{border-color:var(--brass)}
+.hxNav button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate);box-shadow:inset 0 -3px 0 var(--brass)}
+.hxNav small{font:500 13px var(--body);color:var(--muted);margin-left:3px;letter-spacing:0}.hxNav [aria-pressed="true"] small{color:inherit;opacity:.75}
+.ck{font:700 13px var(--body);color:var(--ok-t);margin-left:6px}
+[aria-pressed="true"]>.ck{color:#6fe09b}
+@media (max-width:999px){.hxNav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:none;margin-inline:-12px;padding-inline:12px}.hxNav::-webkit-scrollbar{display:none}}
+@media (max-width:640px){header .seg{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;width:calc(100% + 24px);margin-inline:-12px;padding:0 12px 3px}header .seg::-webkit-scrollbar{display:none}header .seg button{flex:none;font-size:15px;padding-inline:11px}}
+/* above the board: the main air, spots to look at, zoom */
+.bBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 8px;border-bottom:1px solid var(--panel-edge);background:var(--panel)}
+.bBar .btn{min-height:36px}
+.bSp{display:flex;gap:4px;flex-wrap:wrap}#spots{display:contents}#speed{text-transform:none}
+.bR{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.bZ{display:flex;gap:3px}.bZ .btn{min-width:38px;padding-inline:8px}
+.bBox{position:relative}
+.bWrap{overflow:auto;-webkit-overflow-scrolling:touch;background:var(--paper)}
+.bWrap svg{margin:0 auto;cursor:default}
+#board.edit{cursor:crosshair}
+.bWrap.pan,.bWrap.pan #board{cursor:grabbing}
+@media (max-width:640px),(max-height:520px) and (max-width:999px){.bBar{gap:6px}.bSp{order:3;width:calc(100% + 16px);margin-inline:-8px;padding-inline:8px;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bSp::-webkit-scrollbar{display:none}.bSp .btn{flex:none}.bR{flex-wrap:nowrap}}
+/* on a phone two fingers zoom: without these two the bar takes a row less */
+@media (max-width:480px){.bZ{display:none}}
+.bdw .hint{padding:6px 10px 7px;font-size:13px;line-height:1.35;border-top:1px solid var(--panel-edge)}
+/* the board over the whole window */
+body.big{overflow:hidden}
+body.big .stage{z-index:30}
+body.big .drawing{position:fixed;inset:0;z-index:30;border:0;border-radius:0;display:flex;flex-direction:column}
+body.big .bBox{flex:1;min-height:0}body.big .bWrap{height:100%!important}
+body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+@media (min-width:1000px){body.big:has(#sheet:not([hidden])) .bBox{margin-right:410px}body.big .sheet.dock{top:62px;right:12px;bottom:auto;left:auto;width:390px;max-height:calc(100vh - 90px)}}
+/* a card over it takes its room from the board, so the part stays in sight */
+@media (max-width:699px){body.big:has(#sheet:not([hidden])) .bBox{margin-bottom:calc(var(--sh,50vh) - 24px)}}
+@media (min-width:700px) and (max-width:999px){body.big:has(#sheet:not([hidden])) .bBox{margin-right:432px}body.big .sheet.dock{max-height:calc(100vh - 124px)}}
+/* a short message at the bottom of the board */
+.bkSay{position:absolute;left:10px;right:10px;bottom:10px;margin:auto;width:fit-content;max-width:min(640px,calc(100% - 20px));box-sizing:border-box;display:flex;align-items:center;gap:10px;background:var(--plate);color:var(--plate-ink);border-radius:8px;border-left:5px solid var(--brass);padding:8px 8px 8px 12px;font-size:14.5px;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:3}
+.bkSay.bad{border-left-color:var(--bad)}.bkSay.ok{border-left-color:var(--ok)}
+.bkSay .x{border:0;background:transparent;color:inherit;font-size:15px;min-width:36px;min-height:36px;cursor:pointer;border-radius:6px;flex:none;opacity:.8}
+.bkSay .btn{flex:none}
+@media (max-width:999px){.bkSay{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:35;max-width:none}}
+/* the line under the board */
+.bdw .stLine{display:block;font-size:15px;line-height:1.4;min-height:2.8em}
+.bdw .stLine b{font-weight:600;color:#ffd98a}
+.bdw .reads b{font-size:18px}
+@media (min-width:1000px) and (max-width:1279px){.bdw .reads{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.bBar:has(#spots .btn:nth-child(4)) .bSp{order:3;width:100%}}
+@media (max-width:999px){.bdw .stLine{margin-top:8px}.bdw .reads{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:0 0 8px 8px;padding-bottom:8px}}
+@media (max-width:640px){.bdw .reads span{white-space:normal;overflow:visible;font-size:11px}.bdw .reads b{font-size:15px}.bdw .stLine{font-size:14.5px}}
+/* ---------- the panel ---------- */
+.side{min-width:0;display:flex;flex-direction:column;gap:12px}
+#pan{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:14px}
+.pnH{font-family:var(--display);font-size:21px;line-height:1.15;letter-spacing:.02em;margin:0}
+#pan .pnP{font-size:15px;line-height:1.45;color:var(--ink);margin:0}
+.pnS,#pan .pnS{font-size:13px;line-height:1.4;color:var(--muted);margin:0}
+.tries{display:flex;flex-direction:column;gap:6px}
+.tryB,.ansB{font:500 15px/1.3 var(--body);text-align:left;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);padding:9px 12px;min-height:44px;cursor:pointer;box-shadow:0 2px 0 var(--panel-edge)}
+.tryB:hover,.ansB:hover:not(:disabled){border-color:var(--brass)}
+.tryB[aria-pressed="true"]{border-color:var(--brass);border-left-width:6px;padding-left:8px}
+#pan .tryW,#pan .ansW{font-size:14.5px;line-height:1.45;color:var(--ink);margin:0 0 4px;padding:2px 4px 2px 13px;border-left:3px solid var(--brass)}
+.btn.go{background:var(--brass);border-color:var(--brass);color:#fff}
+:root[data-theme="dark"] .btn.go{color:#1b1406}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.go{color:#1b1406}}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.go:hover:not(:disabled){filter:brightness(1.08)}
+/* tests, hints and results */
+.tst{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tst li{background:var(--paper);border:1px solid var(--panel-edge);border-left:5px solid var(--line);border-radius:6px;padding:7px 10px;font-size:14.5px;line-height:1.4}
+.tst li>b{display:block}.tst li b{font-weight:600}
+.tst li.ok{border-left-color:var(--ok)}.tst li.bad{border-left-color:var(--bad)}.tst li.warn{border-left-color:var(--warn)}.tst li.run{border-left-color:var(--brass)}
+.tst li.ok>b::before{content:"✓ ";color:var(--ok-t)}.tst li.bad>b::before{content:"✕ ";color:var(--bad-t)}.tst li.wait{opacity:.6}
+.tst li[data-a]{cursor:pointer}.tst li[data-a]:hover{border-color:var(--brass)}
+#out{display:flex;flex-direction:column;gap:10px}#out:empty{display:none}
+.hints{margin:0;padding-left:22px;font-size:14.5px;line-height:1.45;display:flex;flex-direction:column;gap:6px}
+.resG{background:var(--paper);border:1.5px solid var(--ok);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.resG>b{font:700 18px var(--display);letter-spacing:.02em;color:var(--ok-t)}
+#pan .resG p{margin:0;font-size:14.5px;line-height:1.45;color:var(--ink)}
+#pan .resB{margin:0;font-size:14.5px;font-weight:600;color:var(--bad-t)}#pan .resO{margin:0;font-size:14.5px;font-weight:600;color:var(--ok-t)}
+.opt2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.opt2 .btn{text-transform:none;letter-spacing:.01em;font-size:15px}
+.tblW{overflow-x:auto}
+/* the task, and on a service call the complaint: on a phone they stand with the board, on a wide screen in the panel */
+#ask{display:none;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:10px 12px;margin-bottom:10px}#ask .pnP{font-size:15px;line-height:1.42;margin:5px 0 0}
+@media (min-width:1000px){.custT{display:none}}
+@media (max-width:999px){#ask:not([hidden]){display:block}#pan .ask,#pan .cust{display:none}}
+@media (orientation:landscape) and (max-height:520px) and (min-width:600px) and (max-width:999px){#ask:not([hidden]){display:none}#pan .ask,#pan .cust{display:block}}
+.cust{margin:0;padding:8px 12px;border-left:4px solid var(--brass);background:var(--paper);border-radius:0 7px 7px 0;font-size:15px;line-height:1.45}
+.nb{list-style:none;margin:0;padding:0;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;max-height:260px;overflow:auto}
+.nb li{display:flex;flex-wrap:wrap;gap:0 10px;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--panel-edge);font-size:14px;line-height:1.4}.nb li:last-child{border-bottom:0}
+.nb span{color:var(--muted)}.nb b{font-weight:600}
+/* a notebook that keeps its height, so that the buttons under it stay where they are */
+.nbB{height:112px;overflow-y:auto;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;box-sizing:border-box}.nbB .nb{border:0;border-radius:0;max-height:none}.nbB .pnS{margin:0;padding:8px 10px}
+.ans{display:flex;flex-direction:column;gap:6px}
+.ansB.no{text-decoration:line-through;opacity:.65;cursor:default}.ansB.may{border-style:dashed}
+/* my board */
+.cats{display:flex;flex-wrap:wrap;gap:5px}.cats .btn{text-transform:none;letter-spacing:.01em;font-size:15px}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px}
+.palB{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:7px 5px 6px;cursor:pointer;color:var(--ink);font:500 13px/1.2 var(--body);min-height:104px;touch-action:manipulation}
+.palB:hover{border-color:var(--brass)}
+.palB svg{width:100%;height:66px;pointer-events:none;overflow:visible}
+.palG{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%);opacity:.85}
+/* ---------- the card of a part ---------- */
+@media (min-width:1000px){.sheet.dock{position:relative;left:auto;right:auto;bottom:auto;width:auto;max-height:none;box-shadow:none}}
+@media (max-width:999px){.sheet.dock{max-height:56vh}}
+.sheet.dock h2{text-transform:none;letter-spacing:.01em;min-height:32px;line-height:1.2;padding-top:3px;box-sizing:border-box}
+.cLook{font-weight:600}.sheet .cLook{margin-top:7px}
+.cLook:empty{display:none}
+.sheet .ft li:last-child{border-bottom:0}
+.sheet .ft{list-style:none;margin:9px 0 0;padding:0;border-top:1px solid var(--panel-edge)}
+.ft li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--panel-edge);min-height:36px;font-size:14px;line-height:1.3}
+.ftL{min-width:30px;font:700 14px var(--display);text-align:center;border-radius:5px;padding:2px 5px;background:var(--panel);color:var(--ink)}
+.ftL:empty{display:none}.ftL:empty+.ftN{grid-column:1/3}
+.ft b{font:500 13.5px var(--mono);white-space:nowrap;text-align:right}
+.setR{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;margin:7px 0;font-size:14.5px}
+.setR .opts,.setR select,.setR .stp,.setR input:not([type=range]){grid-column:1/-1}
+.setR.num output{font:500 14px var(--mono)}
+.setR select,.setR input:not([type=range]){font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--panel-edge);border-radius:6px;padding:7px 8px;min-height:38px;width:100%;box-sizing:border-box}
+.stp{display:grid;grid-template-columns:40px 1fr 40px;gap:8px;align-items:center}.stp input{width:100%;accent-color:var(--brass);height:30px;margin:0}.stp .btn{padding:0;font-size:18px}
+.opts{display:flex;flex-wrap:wrap;gap:5px}.opts .btn{text-transform:none;letter-spacing:.01em;font-size:15px;flex:1 1 auto}
+.opts.col{flex-direction:column}.opts.col .btn{text-align:left}
+.setP{background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;padding:8px 10px}.setP>b{font-size:14.5px}
+.sheet .btns{margin-top:10px}.sheet .btn.sm.danger{text-align:center}
+.sheet .srcs{margin-top:12px}
+.sheet h4{margin-top:14px}
+@media print{
+ header,.hxNav,.bBar,.hint,.strip,.stLine,.reads,.side,.modal,.bkSay{display:none!important}
+ body,.wrap,.drawing,.bWrap{background:#fff!important;border:0!important;margin:0;padding:0;height:auto!important;overflow:visible!important;max-width:none}
+ .layout{display:block}.stage{position:static}#board{width:100%!important;height:auto!important}
+ .ly-port,.ly-mark,.dots{display:none}
+}

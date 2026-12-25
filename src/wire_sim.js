@@ -1,0 +1,186 @@
+/* ============ WIRING BOARD: the electricity on one board. No page code in here, so a test can run on a copy ============
+ Everything is worked out the way a circuit works: every terminal has a voltage, every wire a current, and the parts react to them.
+ B=mkBoard()                         one board: its parts, its wires, and the machine they run (B.env: temperatures and pressures)
+ B.add(type,x,y,label,state)         puts a part down.  B.join(part,terminal,part,terminal,color,via) runs a wire
+ B.tick(seconds)                     lets time pass.  B.run(seconds) the same for a longer time
+ B.after(seconds,f)                  does f(B) when that much time has passed
+ B.volts(P,Q) B.ohms(P,Q) B.uf(P,Q)  what a meter reads between two points. A point is "partId:TERMINAL", or "~wireId" for a wire end that hangs loose
+ B.amps(wire)                        what a clamp meter reads around one wire
+ B.changed()                         call it after a change to parts or wires: who is joined to whom is worked out again
+ Wires: {id,a:{p,t},b:{p,t},c:color,via:[{x,y}],off:"a"|"b" pulled off at that end,open:true broken inside,bad: ohms of a bad splice,sh: id of the wire it is chafed against,lock:true can't be taken away}
+
+ A part tells what it is made of in T[type].el(p,c). The names are its terminals, "_x" is a point inside it:
+  c.z(a,b,{r,x,dc,...})     a load: ohms and reactance on AC, ohms on DC (left out: the same as r, null: open)
+  c.sw(a,b,closed,{r,...})  a contact
+  c.cap(a,b,uF)             a capacitor
+  c.src(a,b,V,deg,r,x)      a source
+  c.xf(a,b,x,y,n,r,x,m)     a transformer: a-b to x-y with n turns out for one turn in, r and x of the windings, m what it takes with no load (siemens)
+  c.mot(run,com,start,M,w)  a motor with two windings, turning at w of its magnetic field (0 to 1)
+  c.dc(a,b,ohms)            something only an ohmmeter sees
+ What else is written on an element (sym, nm, k) is for the ladder diagram and for step(). */
+const tkey=(p,t)=>(p.id||p)+":"+t,RAD=Math.PI/180,W60=2*Math.PI*60,RON=.004;
+const clampv=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- complex numbers as [real, imaginary] ---------- */
+const cx={add:(a,b)=>[a[0]+b[0],a[1]+b[1]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1]],mul:(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],div:(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]},abs:a=>Math.hypot(a[0],a[1]),sc:(a,k)=>[a[0]*k,a[1]*k],inv:a=>{const d=a[0]*a[0]+a[1]*a[1];return [a[0]/d,-a[1]/d]}};
+
+/* n equations with complex numbers, solved by elimination. A board has fewer than 120 joined points */
+function csolve(n,Ar,Ai,br,bi){
+ for(let c=0;c<n;c++){let pv=c,pm=-1;for(let r=c;r<n;r++){const m=Math.abs(Ar[r*n+c])+Math.abs(Ai[r*n+c]);if(m>pm){pm=m;pv=r}}
+  if(pm<1e-16){Ar[c*n+c]=1;continue}
+  if(pv!==c){for(let k=c;k<n;k++){let t=Ar[c*n+k];Ar[c*n+k]=Ar[pv*n+k];Ar[pv*n+k]=t;t=Ai[c*n+k];Ai[c*n+k]=Ai[pv*n+k];Ai[pv*n+k]=t}let t=br[c];br[c]=br[pv];br[pv]=t;t=bi[c];bi[c]=bi[pv];bi[pv]=t}
+  const dr=Ar[c*n+c],di=Ai[c*n+c],dd=dr*dr+di*di;
+  for(let r=c+1;r<n;r++){const ar=Ar[r*n+c],ai=Ai[r*n+c];if(!ar&&!ai)continue;const fr=(ar*dr+ai*di)/dd,fi=(ai*dr-ar*di)/dd;
+   for(let k=c+1;k<n;k++){const xr=Ar[c*n+k],xi=Ai[c*n+k];if(!xr&&!xi)continue;Ar[r*n+k]-=fr*xr-fi*xi;Ai[r*n+k]-=fr*xi+fi*xr}
+   br[r]-=fr*br[c]-fi*bi[c];bi[r]-=fr*bi[c]+fi*br[c]}}
+ for(let r=n-1;r>=0;r--){let sr=br[r],si=bi[r];for(let k=r+1;k<n;k++){sr-=Ar[r*n+k]*br[k]-Ai[r*n+k]*bi[k];si-=Ar[r*n+k]*bi[k]+Ai[r*n+k]*br[k]}
+  const dr=Ar[r*n+r],di=Ai[r*n+r],dd=dr*dr+di*di;br[r]=(sr*dr+si*di)/dd;bi[r]=(si*dr-sr*di)/dd}}
+
+/* ---------- a motor with two windings ----------
+ M: rm xm main winding, ra xa start winding, a start turns for one main turn, r2 x2 rotor and Xm magnetizing seen from the main winding (ohms),
+    J how heavy it is (watts of torque times seconds until it is up to speed), rub watts of torque it takes to break loose
+ The field of one winding swings back and forth: that is two fields that turn against each other. Standing still they pull equally hard, so
+ without the start winding there is no torque, only a hum. */
+const MOT={
+ zfb(M,w){const f=s=>{const a=[0,M.Xm/2],b=[M.r2/2/Math.max(s,1e-5),M.x2/2];return cx.div(cx.mul(a,b),cx.add(a,b))};return [f(1-w),f(1+w)]},
+ y(M,w){const [zf,zb]=MOT.zfb(M,w),s=cx.add(zf,zb),d=cx.sub(zf,zb),z11=cx.add([M.rm,M.xm],s),z12=cx.mul([0,-M.a],d),z21=cx.mul([0,M.a],d),z22=cx.add([M.ra,M.xa],cx.sc(s,M.a*M.a)),
+  D=cx.sub(cx.mul(z11,z22),cx.mul(z12,z21));return [cx.div(z22,D),cx.sc(cx.div(z12,D),-1),cx.sc(cx.div(z21,D),-1),cx.div(z11,D)]},
+ /* torque in watts at full field speed, from the voltages across the two windings */
+ tq(M,w,Vm,Va){const [y11,y12,y21,y22]=MOT.y(M,w),Im=cx.add(cx.mul(y11,Vm),cx.mul(y12,Va)),Ia=cx.add(cx.mul(y21,Vm),cx.mul(y22,Va)),[zf,zb]=MOT.zfb(M,w),im=cx.abs(Im),ia=M.a*cx.abs(Ia);
+  return (im*im+ia*ia)*(zf[0]-zb[0])+2*im*ia*(zf[0]+zb[0])*Math.sin(Math.atan2(Ia[1],Ia[0])-Math.atan2(Im[1],Im[0]))}};
+
+function mkBoard(){
+ const B={parts:[],wires:[],nid:1,ver:1,simT:0,env:null,net:null,V:null,els:[],I:new Map(),msgs:[],todo:[],meter:null};
+ let cache={},hash=null,dc=null;
+ const def=(p,t)=>termsOf(p).find(q=>q[0]===t);
+ B.changed=()=>{B.ver++;cache={};hash=null;dc=null};
+ B.byId=id=>cache.ids?cache.ids.get(id):(cache.ids=new Map(B.parts.map(p=>[p.id,p]))).get(id);
+ B.key=k=>B.parts.find(p=>p.k===k);
+ B.ofType=t=>B.parts.filter(p=>p.type===t);
+ B.def=def;
+ B.pos=(p,t)=>{const q=def(p,t);return q?{x:p.x+q[1],y:p.y+q[2]}:null};
+ B.add=(type,x,y,label,st)=>{const t=T[type],n=B.ofType(type).length+1,p={id:"p"+(B.nid++),type,x,y,st:Object.assign(t.init?t.init():{},st||{}),label:label!=null?label:t.short+(n>1?" "+n:"")};B.parts.push(p);B.changed();return p};
+ B.drop=p=>{B.wires=B.wires.filter(w=>w.a.p!==p.id&&w.b.p!==p.id);B.parts=B.parts.filter(q=>q!==p);B.changed()};
+ B.join=(a,at,b,bt,c="bk",via)=>{if(!def(a,at)||!def(b,bt))throw new Error("no terminal "+a.type+"."+at+" or "+b.type+"."+bt);const w={id:"w"+(B.nid++),a:{p:a.id,t:at},b:{p:b.id,t:bt},c};if(via)w.via=via.map(v=>Array.isArray(v)?{x:v[0],y:v[1]}:v);B.wires.push(w);B.changed();return w};
+ B.cut=w=>{B.wires=B.wires.filter(x=>x!==w);B.changed()};
+ B.wiresAt=(p,t)=>B.wires.filter(w=>w.a.p===p.id&&w.a.t===t||w.b.p===p.id&&w.b.t===t);
+ B.wired=()=>cache.wired||(cache.wired=new Set(B.wires.flatMap(w=>[w.off==="a"?"":tkey(w.a.p,w.a.t),w.off==="b"?"":tkey(w.b.p,w.b.t)])));
+ B.isWired=(p,t)=>B.wired().has(tkey(p.id,t));
+ B.dump=()=>JSON.stringify({parts:B.parts,wires:B.wires,nid:B.nid,env:B.env});
+ B.load=s=>{const d=typeof s==="string"?JSON.parse(s):s;B.parts=d.parts;B.wires=d.wires;B.nid=d.nid;B.env=d.env||null;B.simT=0;B.msgs=[];B.todo=[];B.busy=.1;B.changed()};
+ B.clear=()=>{B.parts=[];B.wires=[];B.env=null;B.simT=0;B.msgs=[];B.todo=[];B.meter=null;B.changed()};
+ B.clone=()=>{const C=mkBoard();C.load(B.dump());C.simT=B.simT;C.world=B.world;C.zones=B.zones;C.todo=B.todo.slice();return C};
+ B.say=(s,kind)=>{B.msgs.push([s,kind||""]);if(B.msgs.length>40)B.msgs.shift()};
+
+ /* ---------- who is joined to whom ---------- */
+ B.nets=()=>{if(cache.nets)return cache.nets;const idx=new Map();let n=1;
+  B.parts.forEach(p=>{termsOf(p).forEach(q=>idx.set(tkey(p.id,q[0]),n++));(T[p.type].inner||[]).forEach(k=>idx.set(tkey(p.id,k),n++))});
+  B.wires.forEach(w=>{if(w.off)idx.set("~"+w.id,n++)});
+  const par=Array.from({length:n},(_,i)=>i),f=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i};
+  B.wires.forEach(w=>{if(w.open||w.bad)return;const a=idx.get(w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t)),b=idx.get(w.off==="b"?"~"+w.id:tkey(w.b.p,w.b.t));if(a&&b)par[f(a)]=f(b)});
+  const map=new Map(),net=new Map();let m=0;idx.forEach((v,k)=>{const r=f(v);if(!map.has(r))map.set(r,m++);net.set(k,map.get(r))});
+  const members=Array.from({length:m},()=>[]);net.forEach((v,k)=>members[v].push(k));
+  return cache.nets={net,n:m,members}};
+ B.netOf=(p,t)=>B.nets().net.get(tkey(p.id,t));
+ B.netAt=k=>B.nets().net.get(k);
+
+ /* ---------- what every part is made of right now ---------- */
+ const collect=(gnd)=>{const N=B.nets().net,E=[];const K=(p,t)=>t==="gnd"?null:tkey(p.id,t),at=k=>k===null?-1:N.get(k);
+  B.parts.forEach(p=>{const t=T[p.type];if(!t.el)return;const put=(k,a,b,o)=>{const e=Object.assign({t:k,p,ta:a,tb:b,ka:K(p,a),kb:K(p,b)},o);e.a=at(e.ka);e.b=at(e.kb);if(e.a===undefined||e.b===undefined)throw new Error(p.type+": no point "+a+" or "+b);E.push(e);return e};
+   t.el(p,{z:(a,b,o)=>put("z",a,b,o),sw:(a,b,on,o)=>put("sw",a,b,{on:!!on,r:RON,...o}),cap:(a,b,uf,o)=>put("cap",a,b,{uf,...o}),src:(a,b,v,deg,r,x,o)=>put("src",a,b,{v,deg,r,x,...o}),
+    xf:(a,b,c,d,n,r,x,m,o)=>{const e=put("xf",a,b,{n,r,x,m,...o});e.tc=c;e.td=d;e.kc=K(p,c);e.kd=K(p,d);e.c=at(e.kc);e.d=at(e.kd);return e},
+    mot:(run,com,st,M,w,o)=>{const e=put("mot",run,com,{M,w,...o});e.tc=st;e.kc=K(p,st);e.c=at(e.kc);e.kd=e.kb;e.d=e.b;return e},dc:(a,b,r,o)=>put("dc",a,b,{r,...o})},B)});
+  /* two wires that touch where their insulation is worn. Both ends of a wire are one point, so any end that is still on will do */
+  B.wires.forEach(w=>{const q=w.sh&&B.wires.find(x=>x.id===w.sh);if(!q)return;const f=x=>x.off==="a"?"~"+x.id:tkey(x.a.p,x.a.t),ka=f(w),kb=f(q);E.push({t:"z",w,sh:1,ka,kb,a:N.get(ka),b:N.get(kb),r:.1,x:0})});
+  B.wires.forEach(w=>{if(!w.bad||w.open)return;const ka=w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t),kb=w.off==="b"?"~"+w.id:tkey(w.b.p,w.b.t);E.push({t:"z",w,ka,kb,a:N.get(ka),b:N.get(kb),r:w.bad,x:0})});
+  return E};
+ /* element to its admittance: one port [y], or two ports [y11,y12,y21,y22] */
+ const admit=e=>{if(e.t==="z")return [cx.inv([Math.max(e.r,1e-4),e.x||0])];if(e.t==="sw")return e.on?[[1/e.r,0]]:null;if(e.t==="cap")return e.uf>0?[[1e-7,W60*e.uf*1e-6]]:null;if(e.t==="src")return [cx.inv([e.r,e.x])];
+  if(e.t==="xf"){const y=cx.inv([e.r,e.x]);return [cx.add(cx.sc(y,e.n*e.n),[e.m*.25,-e.m]),cx.sc(y,-e.n),cx.sc(y,-e.n),y]}
+  if(e.t==="mot")return MOT.y(e.M,e.w);return null};
+ /* volts at every joined point, amps through every element. Point -1 is the earth */
+ B.solve=()=>{const E=collect(),N=B.nets(),n=N.n;let h=n+"|"+B.ver;const Y=E.map(e=>{const y=admit(e);if(y)for(const q of y)h+=","+q[0].toPrecision(7)+q[1].toPrecision(7);else h+="-";if(e.t==="src")h+=e.v+"@"+e.deg;return y});
+  const M=B.meter;if(M)h+=M.a+M.b;B.els=E;
+  if(h!==hash){hash=h;dc=null;const Ar=new Float64Array(n*n),Ai=new Float64Array(n*n),br=new Float64Array(n),bi=new Float64Array(n);
+   const st=(a,b,c,d,y)=>{/* current into a, out of b, from the volts c minus d */const f=(i,j,s)=>{if(i<0||j<0)return;Ar[i*n+j]+=s*y[0];Ai[i*n+j]+=s*y[1]};f(a,c,1);f(a,d,-1);f(b,c,-1);f(b,d,1)};
+   for(let i=0;i<n;i++)Ar[i*n+i]+=1e-10;/* no point floats without any path at all */
+   E.forEach((e,i)=>{const y=Y[i];if(!y)return;st(e.a,e.b,e.a,e.b,y[0]);if(y.length>1){st(e.a,e.b,e.c,e.d,y[1]);st(e.c,e.d,e.a,e.b,y[2]);st(e.c,e.d,e.c,e.d,y[3])}
+    if(e.t==="src"){const j=cx.mul(y[0],[e.v*Math.cos(e.deg*RAD),e.v*Math.sin(e.deg*RAD)]);if(e.a>=0){br[e.a]+=j[0];bi[e.a]+=j[1]}if(e.b>=0){br[e.b]-=j[0];bi[e.b]-=j[1]}}});
+   if(M){const a=N.net.get(M.a),b=N.net.get(M.b);if(a!=null&&b!=null&&a!==b)st(a,b,a,b,[1e-7,0])}
+   csolve(n,Ar,Ai,br,bi);B.V=[br,bi];B.solves=(B.solves||0)+1;
+   /* islands: points that hang together through anything that conducts. n is the earth. Between two islands there is no voltage a meter could show */
+   const isl=B.isl=Array.from({length:n+1},(_,i)=>i),f=i=>{while(isl[i]!==i)i=isl[i]=isl[isl[i]];return i},tie=(a,b)=>{isl[f(a<0?n:a)]=f(b<0?n:b)};
+   E.forEach((e,i)=>{if(!Y[i])return;if(e.t!=="xf"||cx.abs(Y[i][0])>1e-8)tie(e.a,e.b);if(Y[i].length>1&&cx.abs(Y[i][3])>1e-8)tie(e.c,e.d)});for(let i=0;i<=n;i++)isl[i]=f(i)}
+  const vv=i=>i<0?[0,0]:[B.V[0][i],B.V[1][i]];
+  E.forEach((e,i)=>{const y=Y[i];e.V=cx.sub(vv(e.a),vv(e.b));if(!y){e.I=[0,0];if(e.c!=null)e.I2=[0,0];return}
+   if(y.length>1){e.V2=cx.sub(vv(e.c),vv(e.d));e.I=cx.add(cx.mul(y[0],e.V),cx.mul(y[1],e.V2));e.I2=cx.add(cx.mul(y[2],e.V),cx.mul(y[3],e.V2))}
+   else if(e.t==="src")e.I=cx.mul(y[0],cx.sub(e.V,[e.v*Math.cos(e.deg*RAD),e.v*Math.sin(e.deg*RAD)]));else e.I=cx.mul(y[0],e.V)});
+  B.I=null;return B};
+ const vat=k=>{const i=k==null?-1:B.nets().net.get(k);return i==null?null:i<0?[0,0]:[B.V[0][i],B.V[1][i]]};
+ /* volts between two terminals of the same part, as step() and the drawings need them */
+ B.v=(p,a,b)=>B.V?B.between(tkey(p.id,a),b==null?null:tkey(p.id,b)):0;
+ /* volts between two points (null: the earth), 0 when nothing joins them */
+ B.between=(P,Q)=>{const N=B.nets(),i=P==null?N.n:N.net.get(P),j=Q==null?N.n:N.net.get(Q);if(i==null||j==null||!B.isl||B.isl[i]!==B.isl[j])return 0;return cx.abs(cx.sub(vat(P),vat(Q)))};
+ B.phasor=k=>vat(k);
+ B.el=(p,k)=>B.els.find(e=>e.p===p&&e.k===k);
+ B.iOf=(p,k)=>{const e=B.el(p,k);return e?cx.abs(e.I):0};
+
+ /* ---------- amps in every wire: what goes in at the terminals has to come out at the others ---------- */
+ B.currents=()=>{if(B.I)return B.I;const N=B.nets(),inj=new Map(),add=(k,i,s)=>{if(k==null)return;const q=inj.get(k)||[0,0];q[0]+=s*i[0];q[1]+=s*i[1];inj.set(k,q)};
+  B.els.forEach(e=>{if(e.t==="dc")return;add(e.ka,e.I,1);add(e.kb,e.I,-1);if(e.I2){add(e.kc,e.I2,1);add(e.kd,e.I2,-1)}});
+  const out=new Map(),by=new Map();B.wires.forEach(w=>{if(w.open){out.set(w.id,[0,0]);return}if(w.bad){const e=B.els.find(q=>q.w===w&&!q.sh);out.set(w.id,e?e.I:[0,0]);return}
+   const ka=w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t),kb=w.off==="b"?"~"+w.id:tkey(w.b.p,w.b.t),n=N.net.get(ka);if(!by.has(n))by.set(n,[]);by.get(n).push([w,ka,kb])});
+  by.forEach(ws=>{const ks=[...new Set(ws.flatMap(q=>[q[1],q[2]]))],m=ks.length;if(!ks.some(k=>{const i=inj.get(k);return i&&cx.abs(i)>1e-7}))return ws.forEach(q=>out.set(q[0].id,[0,0]));
+   const id=new Map(ks.map((k,i)=>[k,i])),A=new Float64Array(m*m),Z=new Float64Array(m*m),r=new Float64Array(m),s=new Float64Array(m);A[0]=1;
+   ws.forEach(([,a,b])=>{const i=id.get(a),j=id.get(b);if(i===j)return;if(i){A[i*m+i]++;A[i*m+j]--}if(j){A[j*m+j]++;A[j*m+i]--}});
+   ks.forEach((k,i)=>{if(!i)return;const q=inj.get(k)||[0,0];r[i]=-q[0];s[i]=-q[1];if(!A[i*m+i])A[i*m+i]=1});
+   csolve(m,A,Z,r,s);ws.forEach(([w,a,b])=>{const i=id.get(a),j=id.get(b);out.set(w.id,[r[i]-r[j],s[i]-s[j]])})});
+  return B.I=out};
+ B.amps=w=>cx.abs(B.currents().get(w.id)||[0,0]);
+
+ /* ---------- the meter ---------- */
+ B.volts=(P,Q)=>{const keep=B.meter;B.meter={a:P,b:Q};B.solve();const a=vat(P),b=vat(Q),v=a&&b?cx.abs(cx.sub(a,b)):null;B.meter=keep;hash=null;B.solve();return v==null?null:v<.12?0:v};
+ /* is either point still connected to something live? An ohmmeter there would be destroyed */
+ B.hot=(P,Q)=>{const a=vat(P),b=vat(Q);if(!a||!b)return false;return cx.abs(a)>1||cx.abs(b)>1||cx.abs(cx.sub(a,b))>.3};
+ const dcNet=()=>{if(dc)return dc;const E=collect(),G=[];E.forEach(e=>{const g=(a,b,r)=>{if(r!=null&&isFinite(r)&&a!==b)G.push([a,b,1/Math.max(r,1e-3)])};
+   if(e.t==="z")g(e.a,e.b,e.dc===undefined?e.r:e.dc);else if(e.t==="sw"){if(e.on)g(e.a,e.b,Math.max(e.r,.004))}else if(e.t==="dc")g(e.a,e.b,e.r);else if(e.t==="xf"){if(e.dc!==null){g(e.a,e.b,(e.dc||[])[0]);g(e.c,e.d,(e.dc||[])[1])}}else if(e.t==="mot"&&e.dc!==null){g(e.a,e.b,e.M.rm);g(e.c,e.d,e.M.ra)}});return dc=G};
+ B.ohms=(P,Q)=>{const N=B.nets(),n=N.n,a=N.net.get(P),b=N.net.get(Q);if(a==null||b==null)return null;if(a===b)return 0;const G=dcNet();
+  /* only what hangs together with the first probe */
+  const adj=new Map(),put=(i,j,g)=>{if(!adj.has(i))adj.set(i,[]);adj.get(i).push([j,g])};G.forEach(([i,j,g])=>{put(i,j,g);put(j,i,g)});
+  const id=new Map([[a,0]]),q=[a];while(q.length){const i=q.pop();(adj.get(i)||[]).forEach(([j])=>{if(!id.has(j)){id.set(j,id.size);q.push(j)}})}if(!id.has(b))return Infinity;
+  const m=id.size,A=new Float64Array(m*m),Z=new Float64Array(m*m),r=new Float64Array(m),s=new Float64Array(m);
+  id.forEach((i,nd)=>{if(nd===b){A[i*m+i]=1;return}(adj.get(nd)||[]).forEach(([j,g])=>{A[i*m+i]+=g;A[i*m+id.get(j)]-=g})});r[0]=1;
+  csolve(m,A,Z,r,s);const o=r[0];return o>4e7?Infinity:o};
+ /* a capacitance range reads right only on a capacitor with nothing else across it */
+ B.uf=(P,Q)=>{const N=B.nets(),a=N.net.get(P),b=N.net.get(Q);if(a==null||b==null)return null;if(a===b)return {uf:null,why:"short"};const ohm=B.ohms(P,Q);if(ohm!=null&&ohm<1e4)return {uf:null,why:"par"};/* the resistor across a start capacitor, 15,000 Ω, doesn't bother it */
+  const C=collect().filter(e=>e.t==="cap"&&e.uf>0);const adj=new Map();C.forEach(e=>{[[e.a,e.b],[e.b,e.a]].forEach(([i,j])=>{if(!adj.has(i))adj.set(i,[]);adj.get(i).push([j,e.uf])})});if(!adj.has(a)||!adj.has(b))return {uf:0};
+  const id=new Map([[a,0]]),q=[a];while(q.length){const i=q.pop();(adj.get(i)||[]).forEach(([j])=>{if(!id.has(j)){id.set(j,id.size);q.push(j)}})}if(!id.has(b))return {uf:0};
+  const m=id.size,A=new Float64Array(m*m),Z=new Float64Array(m*m),r=new Float64Array(m),s=new Float64Array(m);id.forEach((i,nd)=>{if(nd===b){A[i*m+i]=1;return}adj.get(nd).forEach(([j,g])=>{A[i*m+i]+=g;A[i*m+id.get(j)]-=g})});r[0]=1;csolve(m,A,Z,r,s);return {uf:1/r[0]}};
+
+ /* ---------- time ---------- */
+ const step1=dt=>{B.solve();let again=false;B.slow=false;/* a part that moves slowly asks for steps of a tenth of a second */
+  const S={dt,env:B.env,v:(p,a,b)=>B.v(p,a,b),e:(p,k)=>B.el(p,k),i:(p,k)=>B.iOf(p,k),flip:()=>{again=true}};
+  B.parts.forEach(p=>{const t=T[p.type];if(t.step)t.step(p,S,B)});
+  if(B.world)B.world(B,dt);B.simT+=dt;
+  if(B.todo.length){const l=B.todo.filter(q=>q.t<=B.simT+1e-6);if(l.length){B.todo=B.todo.filter(q=>!l.includes(q));l.forEach(q=>q.f(B));again=true}}return again};
+ B.after=(s,f)=>{B.todo.push({t:B.simT+s,f})};
+ /* motors that change speed and contacts that move need short steps. When everything stands still a step can be a second long */
+ B.busy=0;
+ B.tick=dt=>{let left=dt,n=0;while(left>1e-9&&n++<4000){let h=Math.min(left,B.busy>0?.012:B.slow?.1:B.idle||1);B.todo.forEach(q=>{h=Math.min(h,Math.max(.001,q.t-B.simT))});const b=B.busy;B.moved=false;const again=step1(h);B.busy=again||B.moved?.05:Math.max(0,b-h);left-=h}B.solve()};
+ B.run=s=>{for(let i=0;i<s;i+=5)B.tick(Math.min(5,s-i))};
+ return B}
+
+/* ---------- what most parts do ---------- */
+/* a motor speeds up or slows down. load(w): watts of torque that hold it back. Gives true while it is still changing */
+const spinUp=(p,S,B,e,load)=>{const s=p.st,M=e.M,h=S.dt;let w=s.w||0;const Vm=e.V,Va=e.V2,on=cx.abs(e.I)+cx.abs(e.I2)>1e-3;
+ if(s.stuck){if(w){s.w=0;B.moved=true}return}
+ if(!on){if(w){const n=w-Math.sign(w)*Math.min(Math.abs(w),h*(Math.abs(load(w))+(M.rub||0)*.5+1)/M.J*(M.coast||1));s.w=Math.abs(n)<.004?0:n;if(Math.abs(s.w-w)>1e-4)B.moved=true}return}
+ const T0=MOT.tq(M,w,Vm,Va),L0=load(w);
+ if(!w&&Math.abs(T0)<=(M.rub||0)+Math.max(0,load(0)))return;
+ const d=1e-3,k=(MOT.tq(M,clampv(w+d,-1,1),Vm,Va)-load(w+d)-T0+L0)/d;/* how the pull changes with speed: makes a long step safe */
+ let n=w+h*(T0-L0-(w?0:0))/M.J/Math.max(1,1-h*k/M.J);n=clampv(n,-.9995,.9995);if(Math.abs(n)<.003&&Math.abs(T0)<(M.rub||0)+Math.max(0,load(0)))n=0;
+ if(Math.abs(n-w)>2e-5){s.w=n;if(Math.abs(n-w)>4e-4)B.moved=true}};
+/* a coil that pulls contacts in. pick and drop in volts */
+const pullIn=(p,S,B,v,pick,drop,key="in")=>{const s=p.st;s.tf=(s.tf||0)+S.dt;const want=s[key]?v>=drop:v>=pick;if(want===!!s[key]||s.tf<.024)return false;s[key]=want;s.nf=(s.nf||0)+1;s.tf=0;S.flip();return true};
+/* heat that builds up with the square of the current: fuses, breakers, overloads, windings. x: amps over the rated amps, tau: seconds */
+const heatUp=(h,x,dt,tau)=>{const g=x*x;return g+(h-g)*Math.exp(-dt/tau)};

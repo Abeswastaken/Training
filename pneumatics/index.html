@@ -323,11 +323,23 @@ details .group{gap:10px}
 @keyframes pnWarm{50%{opacity:.35}}
 .warmair{animation:pnWarm 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.hiss path,.warmair{animation:none}}
-
-/* ---------- the page around it ---------- */
-.pnw{max-width:1680px}
-@media (min-width:1000px){.pnw .layout{grid-template-columns:minmax(0,1fr) minmax(330px,390px);gap:14px}}
-@media (min-width:1500px){.pnw .layout{grid-template-columns:minmax(0,1fr) 430px}}
+/* the last hour */
+.trend{display:flex;flex-direction:column;gap:9px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;padding:8px 10px}
+.tr1{display:grid;grid-template:"n h c" 1fr "v l c" 1fr/104px auto minmax(0,1fr);gap:0 6px;font-size:13px;line-height:1.25;align-items:center}
+.tr1 span{grid-area:n;color:var(--muted);align-self:end}.tr1 b{grid-area:v;font:500 14.5px var(--mono);align-self:start}
+.tr1 svg{grid-area:c;width:100%;height:40px;display:block;overflow:visible}
+.tr1 i{font:400 11px var(--mono);color:var(--muted);min-width:52px;text-align:right}.tr1 i:nth-of-type(1){grid-area:h;align-self:start}.tr1 i:nth-of-type(2){grid-area:l;align-self:end}
+.tln{fill:none;stroke:#1d7f8c;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.tax{stroke:var(--panel-edge);stroke-width:1;vector-effect:non-scaling-stroke}
+.tmk{stroke:var(--brass);stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+.trx{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding-left:168px}
+.hissw{animation:pnHiss .5s linear infinite}
+@media (prefers-reduced-motion:reduce){.hissw{animation:none}}
+/* ============ BOARD PAGE: the page around a board with parts and lines (Pneumatic Builder, Wiring Board) ============
+   The board itself is styled in pneu.css and wboard.css, the zoom, the messages and the questions come from board_kit.js */
+.bdw{max-width:1680px}
+@media (min-width:1000px){.bdw .layout{grid-template-columns:minmax(0,1fr) minmax(330px,390px);gap:14px}}
+@media (min-width:1500px){.bdw .layout{grid-template-columns:minmax(0,1fr) 430px}}
 .hxNav{display:flex;flex-wrap:wrap;gap:8px 8px;align-items:flex-end}
 .hxGr{display:flex;gap:5px;align-items:flex-end;position:relative;flex:none;padding-top:17px;margin-right:10px}
 .hxGr>span{position:absolute;top:0;left:1px;font:600 12.5px var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--brass);white-space:nowrap}
@@ -351,7 +363,9 @@ details .group{gap:10px}
 #board.edit{cursor:crosshair}
 .bWrap.pan,.bWrap.pan #board{cursor:grabbing}
 @media (max-width:640px),(max-height:520px) and (max-width:999px){.bBar{gap:6px}.bSp{order:3;width:calc(100% + 16px);margin-inline:-8px;padding-inline:8px;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bSp::-webkit-scrollbar{display:none}.bSp .btn{flex:none}.bR{flex-wrap:nowrap}}
-.pnw .hint{padding:6px 10px 7px;font-size:13px;line-height:1.35;border-top:1px solid var(--panel-edge)}
+/* on a phone two fingers zoom: without these two the bar takes a row less */
+@media (max-width:480px){.bZ{display:none}}
+.bdw .hint{padding:6px 10px 7px;font-size:13px;line-height:1.35;border-top:1px solid var(--panel-edge)}
 /* the board over the whole window */
 body.big{overflow:hidden}
 body.big .stage{z-index:30}
@@ -369,12 +383,12 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .bkSay .btn{flex:none}
 @media (max-width:999px){.bkSay{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:35;max-width:none}}
 /* the line under the board */
-.pnw .stLine{display:block;font-size:15px;line-height:1.4;min-height:2.8em}
-.pnw .stLine b{font-weight:600;color:#ffd98a}
-.pnw .reads b{font-size:18px}
-@media (min-width:1000px) and (max-width:1279px){.pnw .reads{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.bBar:has(#spots .btn:nth-child(4)) .bSp{order:3;width:100%}}
-@media (max-width:999px){.pnw .stLine{min-height:0;margin-top:8px}.pnw .reads{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:0 0 8px 8px;padding-bottom:8px}}
-@media (max-width:640px){.pnw .reads span{white-space:normal;overflow:visible;font-size:11px}.pnw .reads b{font-size:15px}.pnw .stLine{font-size:14.5px}}
+.bdw .stLine{display:block;font-size:15px;line-height:1.4;min-height:2.8em}
+.bdw .stLine b{font-weight:600;color:#ffd98a}
+.bdw .reads b{font-size:18px}
+@media (min-width:1000px) and (max-width:1279px){.bdw .reads{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.bBar:has(#spots .btn:nth-child(4)) .bSp{order:3;width:100%}}
+@media (max-width:999px){.bdw .stLine{margin-top:8px}.bdw .reads{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:0 0 8px 8px;padding-bottom:8px}}
+@media (max-width:640px){.bdw .reads span{white-space:normal;overflow:visible;font-size:11px}.bdw .reads b{font-size:15px}.bdw .stLine{font-size:14.5px}}
 /* ---------- the panel ---------- */
 .side{min-width:0;display:flex;flex-direction:column;gap:12px}
 #pan{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:14px}
@@ -391,16 +405,6 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.go{color:#1b1406}}
 .btn:disabled{opacity:.5;cursor:default}
 .btn.go:hover:not(:disabled){filter:brightness(1.08)}
-/* the last hour */
-.trend{display:flex;flex-direction:column;gap:9px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;padding:8px 10px}
-.tr1{display:grid;grid-template:"n h c" 1fr "v l c" 1fr/104px auto minmax(0,1fr);gap:0 6px;font-size:13px;line-height:1.25;align-items:center}
-.tr1 span{grid-area:n;color:var(--muted);align-self:end}.tr1 b{grid-area:v;font:500 14.5px var(--mono);align-self:start}
-.tr1 svg{grid-area:c;width:100%;height:40px;display:block;overflow:visible}
-.tr1 i{font:400 11px var(--mono);color:var(--muted);min-width:52px;text-align:right}.tr1 i:nth-of-type(1){grid-area:h;align-self:start}.tr1 i:nth-of-type(2){grid-area:l;align-self:end}
-.tln{fill:none;stroke:#1d7f8c;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-.tax{stroke:var(--panel-edge);stroke-width:1;vector-effect:non-scaling-stroke}
-.tmk{stroke:var(--brass);stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
-.trx{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding-left:168px}
 /* tests, hints and results */
 .tst{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .tst li{background:var(--paper);border:1px solid var(--panel-edge);border-left:5px solid var(--line);border-radius:6px;padding:7px 10px;font-size:14.5px;line-height:1.4}
@@ -425,6 +429,8 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .nb{list-style:none;margin:0;padding:0;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;max-height:260px;overflow:auto}
 .nb li{display:flex;flex-wrap:wrap;gap:0 10px;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--panel-edge);font-size:14px;line-height:1.4}.nb li:last-child{border-bottom:0}
 .nb span{color:var(--muted)}.nb b{font-weight:600}
+/* a notebook that keeps its height, so that the buttons under it stay where they are */
+.nbB{height:112px;overflow-y:auto;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;box-sizing:border-box}.nbB .nb{border:0;border-radius:0;max-height:none}.nbB .pnS{margin:0;padding:8px 10px}
 .ans{display:flex;flex-direction:column;gap:6px}
 .ansB.no{text-decoration:line-through;opacity:.65;cursor:default}.ansB.may{border-style:dashed}
 /* my board */
@@ -457,8 +463,6 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .sheet .btns{margin-top:10px}.sheet .btn.sm.danger{text-align:center}
 .sheet .srcs{margin-top:12px}
 .sheet h4{margin-top:14px}
-.hissw{animation:pnHiss .5s linear infinite}
-@media (prefers-reduced-motion:reduce){.hissw{animation:none}}
 @media print{
  header,.hxNav,.bBar,.hint,.strip,.stLine,.reads,.side,.modal,.bkSay{display:none!important}
  body,.wrap,.drawing,.bWrap{background:#fff!important;border:0!important;margin:0;padding:0;height:auto!important;overflow:visible!important;max-width:none}
@@ -471,7 +475,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 <body>
 <nav class="crumb" aria-label="Breadcrumb"><a href="/">← All trainers</a><span aria-hidden="true">/</span><span>Pneumatic Builder</span></nav>
 
-<div class="wrap pnw">
+<div class="wrap bdw">
 <header>
   <h1>Pneumatic Builder </h1>
   <div class="seg" id="modes" role="group" aria-label="Part of this page">
@@ -2642,7 +2646,8 @@ let last=0,pt=0,lt=0;function loop(t){requestAnimationFrame(loop);const dt=Math.
 let rw=innerWidth;addEventListener("resize",()=>{const w=innerWidth;if(w===rw&&!wide())return;rw=w;if(Z.isFit||wide())frame()});
 addEventListener("hashchange",()=>{if(!hashOwn)fromHash()});
 try{const t=localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
-fromHash();requestAnimationFrame(loop);
+/* a board in a link takes a moment to unpack: things start to move when it is there */
+fromHash().then(()=>requestAnimationFrame(loop));
 /* the real fonts change how high the header is */
 document.fonts&&document.fonts.ready.then(()=>{if(Z.isFit||wide())frame();V.paint(true)});
 window.__pn={S,V,Z,T,SYS,JOBS,CALLS,FIGS,WHY,CARD,PSRC,BK,simText:[mkBoard,xmtrAir,relay].join("\n"),mkBoard,loadSys,jobLoad,figBuild,drillTests,callLoad,callProved,press,setMode,jobSolve,drillSolve,callOpen,callAnswer,callMend,boardRead,boardCheck,ownAdd,setTo,get B(){return BD()}};
