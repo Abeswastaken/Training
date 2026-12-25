@@ -80,7 +80,7 @@ steps:[
   todo:[["CC only buzzes and doesn't pull in. Measure across the coil <b>CC</b>.",WL.on("cc.1","cc.2"),["term:cc.1","term:cc.2"]],["That is too little. || All three contacts are closed. Measure across each of them until you find where the rest of the 24 V stays.",W=>!!W.got("v","hp.1","hp.2",r=>r.x>3),['css:[data-lead="a"]',"term:hp.1","term:hp.2"]],["Which contact has to be replaced? Press it.",W=>!!(W.last&&W.last.p&&W.last.p.k==="hp"),["part:hp"]]],
   end:"A good closed contact shows next to nothing, even with current through it. This one keeps volts back, and it does so only while current flows. That's why you look for it with the circuit running."})
 ],
-see:LL.volt({k:"ac",intro:"An air conditioner with every voltage written on it. In the upper lines the numbers are volts to L2, in the lower ones volts to C. Break something and look where the numbers change: that is what your meter would find, point by point.",tries:[
+see:LL.volt({k:"ac",begin:B=>{B.env.room=78},intro:"An air conditioner with every voltage written on it. In the upper lines the numbers are volts to L2, in the lower ones volts to C. Break something and look where the numbers change: that is what your meter would find, point by point.",tries:[
  ["Everything works","From R to the coil of CC it says the same number, because every contact in line 6 is closed. Behind the coil it says 0.",()=>{}],
  ["HPS opens","The number stops at HPS. CC lets go, and in line 1 the 240 V end at its open contacts.",B=>WX.ladFix(B,"hp",{fail:true})],
  ["The thermostat is satisfied","0 already behind the thermostat, in both lines. The rest of the line is all right: nobody calls.",B=>WX.ladFix(B,"th",{sp:85})],

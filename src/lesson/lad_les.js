@@ -44,10 +44,12 @@ LL.tab=(l,words)=>`<div class="wbTs${words?"":" ltN"}"><table class="wbTb">${l.m
 
 /* ---------- the questions of the reading practice ---------- */
 LL.svg=q=>`<svg viewBox="${q.box}" aria-hidden="true">${q.svg}</svg>`;
-LL.asR=q=>{const txt=v=>q.why(v||new Set()).filter(Boolean).join("<br>"),R={B:q.B,mark:q.mark||[],tip:q.tip,ask:`${q.big?`<div class="lqB">${LL.svg(q.big)}<div>`:""}${q.s?`<div>${q.s}</div>`:""}<div><b>${q.q}</b></div>${q.big?"</div></div>":""}`,why:()=>txt(R.sel),
+/* the questions say Tap, with a mouse one clicks */
+LL.say=s=>WL.tap()==="Tap"||!s?s:s.replace(/\bTap\b/g,"Click").replace(/\btap\b/g,"click");
+LL.asR=q=>{const txt=v=>q.why(v||new Set()).filter(Boolean).join("<br>"),R={B:q.B,mark:q.mark||[],tip:LL.say(q.tip),ask:`${q.big?`<div class="lqB">${LL.svg(q.big)}<div>`:""}${q.s?`<div>${q.s}</div>`:""}<div><b>${LL.say(q.q)}</b></div>${q.big?"</div></div>":""}`,why:()=>txt(R.sel),
   start(W){W.ask=true;W.U.rest=true;W.BN.show({stay:true})},after(W){W.ask=false;W.U.rest=false;W.BN.show({stay:true});if(q.after)q.B.after(1.5,()=>q.after(q.B))}};
  const nm=id=>`<b>${WX.lNm(q.B.byId(id))}</b>`;
- if(q.can&&q.one)Object.assign(R,{kind:"press",right:v=>{const p=v.h&&v.h.p;return p&&q.right.has(p.id)?true:p&&!q.can.has(p.id)?q.tip:"Not that one."},way:()=>["pid:"+[...q.right][0]]});
+ if(q.can&&q.one)Object.assign(R,{kind:"press",right:v=>{const p=v.h&&v.h.p;return p&&q.right.has(p.id)?true:p&&!q.can.has(p.id)?R.tip:"Not that one."},way:()=>["pid:"+[...q.right][0]]});
  else if(q.can)Object.assign(R,{kind:"mark",can:q.can,right(s){R.sel=s;const miss=[...q.right].filter(p=>!s.has(p)).length,bad=[...s].filter(p=>!q.right.has(p));if(!s.size)return `${WL.tap()} the parts on the drawing first, then press Check.`;return !miss&&!bad.length?true:`${q.right.size-miss} of ${q.right.size} found${bad.length?`, but ${bad.map(nm).join(" and ")} ${bad.length>1?"don't":"doesn't"} belong there`:""}.`},way:()=>[...q.right].map(id=>"pid:"+id).concat("btn:check")});
  else if(q.list)Object.assign(R,{kind:"order",hold:"First put the lines in their order.",opts:LL.mix(q.list.map((s,i)=>[String(i),s])),order:q.list.map((_,i)=>String(i)),right:()=>true,way:()=>q.list.map((_,i)=>`css:[data-w="ord"][data-v="${i}"]`)});
  else Object.assign(R,{kind:"opts",hold:"First choose one of the answers.",opts:q.opts.map((o,i)=>[String(i),`${o.svg?LL.svg(o):""}${o.t?`<span>${o.t}</span>`:""}`]),right:v=>+v===q.ok});return R};

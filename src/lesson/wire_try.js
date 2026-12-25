@@ -35,7 +35,7 @@ WL.rounds=o=>(el,done)=>{const F=WL.room(el),n=o.n||5,used=[];let i=-1,R=null,W=
  const next=()=>{i++;if(i>=n){i=n-1;F.pan.innerHTML="";out(WL.res("ok",tx(o.end)||`All ${n} right.`)+WL.btns([["again","Again, with others",""]]));F.out.querySelector("button").focus({preventScroll:true});return done(true)}
   R=o.make(i,used,W);st={done:false,miss:0,sel:new Set(),seq:[],v:"",hint:false};
   if(o.scene){if(!W)W=WL.draw(F.left,{...o.scene,S:()=>R.S,tap:(p,S,q)=>{if(st.done)return;if(R.kind==="press")answer({p});else if(R.tap)R.tap(p,S,q)}});else{W.S=R.S;W.draw()}if(R.start)R.start(W);head();pan();out();if(i)F.top();return}
-  if(!W)W=WL.bench(F.left,{...o,...R.bench,B:R.B,dock:F.dock,fn:R.fn||o.fn,leads:R.leads||o.leads,tap:(h,lad)=>{if(st.done)return false;if(R.kind==="press"){if(R.probe&&(!h||h.k!=="part"))return false;if(h)answer({h,lad});return true}
+  if(!W)W=WL.bench(F.left,{/* as long as nobody may touch it, the line under the drawing doesn't say what one can do there */...(o.handsOff?{hintNow:W=>o.handsOff(W)?" ":""}:{}),...o,...R.bench,B:R.B,dock:F.dock,fn:R.fn||o.fn,leads:R.leads||o.leads,tap:(h,lad)=>{if(st.done)return false;if(R.kind==="press"){if(R.probe&&(!h||h.k!=="part"))return false;if(h)answer({h,lad});return true}
     if(R.kind==="mark"){const p=h&&h.p;if(p&&R.can.has(p.id)){W.BN.hush();if(st.sel.has(p.id))st.sel.delete(p.id);else st.sel.add(p.id);marks()}else if(p&&R.tip)W.BN.say(R.tip);return true}
     if(R.hold){if(h)W.BN.say(R.hold);return true}return false},on:(k,d)=>{if(k==="note"&&R&&!st.done&&R.kind==="lead")answer(null,true);if(o.on)o.on(k,d,W,st)}});
   else if(R.B&&R.B!==W.M.B)W.set(R.B,{fn:R.fn||o.fn,leads:R.leads||o.leads,keep:R.keep});

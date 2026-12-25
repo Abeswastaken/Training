@@ -5,7 +5,7 @@
  S        its state, which the page may use as well: view "board" | "sheet" the connection diagram | "ladder" | "both", tool "wire" | "meter", paused, speed, card, ctab
  h        what the page decides. at() has to be there, the others have a default:
   at()        what is on the bench: {B the board, reads [] readings written down, acts [] everything that was done, log [] what happened, undo [], room the space a board will need}
-  joins() own() breaks()   wires can be joined, parts can be moved and taken away, faults can be put in
+  joins() own() breaks()   wires can be joined, parts can be moved and taken away, faults can be put in     power() there is a button for the power
   quiet()     a test: the meter's number stands without an explanation, nothing is lit up that only a tool can tell       notes() readings are written down now
   settable(p) the settings that may be changed: null for all of them, or a list of their keys
   spot() spots()  the piece of the board a small screen shows first, the pieces to jump to (null: no such buttons)      box() fit() the space of a board of your own, and what to do when it grows
@@ -82,7 +82,7 @@ const snap10=v=>Math.round(v/10)*10;
 /* the benches of this page. The one that was used last gets the keys */
 const BENCHES=[];
 function mkBench($,S,h){
-const H={joins:()=>false,own:()=>false,breaks:()=>false,quiet:()=>false,notes:()=>!!h.at().reads,settable:()=>null,spot:()=>null,spots:()=>null,box:null,wide:()=>innerWidth>=1000,busy:()=>false,tell:tellAuto,reads:readsAuto,meter:r=>r,meterOn:()=>true,tap:()=>false,hit:()=>null,id:""};
+const H={joins:()=>false,own:()=>false,power:()=>true,breaks:()=>false,quiet:()=>false,notes:()=>!!h.at().reads,settable:()=>null,spot:()=>null,spots:()=>null,box:null,wide:()=>innerWidth>=1000,busy:()=>false,tell:tellAuto,reads:readsAuto,meter:r=>r,meterOn:()=>true,tap:()=>false,hit:()=>null,id:""};
 ["acted","changed","tuned","noted","logged","viewed","panel","place","live","paused","bar","tool"].forEach(k=>{H[k]=()=>{}});Object.assign(H,h);
 const U={sel:null,from:null,ghost:null,marks:[],probes:{},lift:null,clamp:null,lit:null,edit:false,hid:false,live:true},MT={fn:"v",next:"a",wrap:1};
 const VB=h.mkView?h.mkView($("board")):mkWView($("board")),VL=h.mkView?null:mkLView($("ladder")),VS=VL?[VB,VL]:[VB],M=()=>H.at(),BD=()=>M().B,wide=()=>H.wide();
@@ -134,7 +134,7 @@ function hintLine(){if(!$("hint"))return;if(H.hint){$("hint").innerHTML=H.hint(!
   :`${meas}${tap} ${am?"a part":"a wire or a part"} to look at it${H.breaks()?", change it or break it":""}, a handle to switch it.`)+z}
 function bar(){const B=BD(),k=H.spots(),l=S.view==="ladder"?VL.spots():k||[];$("spots").innerHTML=l.length>1||k?`<button class="btn sm" data-a="spot">Whole ${S.view==="ladder"?"diagram":"board"}</button>`+l.map((z,i)=>`<button class="btn sm" data-a="spot" data-i="${i}">${z[0]}</button>`).join(""):"";
  $("undo").hidden=!joins();$("undo").disabled=!(M().undo||[]).length;$("tools").hidden=!joins();$("tools").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===S.tool));
- if($("views")){$("vBoth").hidden=!(isBig()&&innerWidth>=1200);$("views").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.view))}H.bar();$("power").hidden=!mains(B).length;powerLabel()}
+ if($("views")){$("vBoth").hidden=!(isBig()&&innerWidth>=1200);$("views").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.view))}H.bar();$("power").hidden=!mains(B).length||!H.power();powerLabel()}
 
 /* ---------- power ---------- */
 let pwWas=null;function powerLabel(){const on=isOn(BD());if(on===pwWas)return;pwWas=on;const b=$("power");b.textContent=on?"Power off":"Power on";b.setAttribute("aria-pressed",!on);b.classList.toggle("red",on)}
