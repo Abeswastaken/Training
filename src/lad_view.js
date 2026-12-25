@@ -5,6 +5,8 @@
  V.hid             a paper drawing: black lines, every contact the way it is without power. Only what a hand has set can be seen (seen in lad_parts.js), unless V.rest: then nothing has been touched
  V.edit            slots can be filled. V.arm: something is in the hand, so every slot that can take it shows. V.hand {x,y}: where it hangs. V.over: the slot under it. V.want: a slot that was chosen first
  V.marks [{p,c}|{w,c}|{r,k,c}]   things to point at: a part, a wire, a row
+ V.tagF          gives words that stand at spots of the drawing: [{x,y,t,c}]
+ V.side(point)   which rail it is joined to through closed contacts: "A" the left one, "B" the right one, "S" both, "M" neither, but at a voltage in between, "N" neither
  Slots are {r,k,x}: rung, row (-1 or the number of a branch), slot. {r,k,x,par:1}: beside the part in that slot, in a new branch
  Lines are colored by the rail they are joined to through closed contacts, and marks move along lines that carry current */
 const LOADS={coil:1,mot1:1,tm:1,lamp:1,sol:1,heat:1,xf:1,box:1};
@@ -20,7 +22,7 @@ const inCirc=p=>p.label.length<=4?p.label:({mcoil:"M",td:"TD",tdo:"TD",lock:"LR"
 function mkDView(svg){
  const NS="http://www.w3.org/2000/svg",el=(n,c,par)=>{const e=document.createElementNS(NS,n);if(c)e.setAttribute("class",c);if(par)par.appendChild(e);return e},set=(e,a,v)=>{v=""+v;if(e["_"+a]!==v){e["_"+a]=v;e.setAttribute(a,v)}},html=(g,s)=>{if(g._s!==s){g._s=s;g.innerHTML=s}};
  const V={B:null,hid:false,live:true,sel:null,marks:[],probes:{},lift:null,clamp:null,lit:null,edit:false,arm:null,hand:null,over:null,want:null,nums:false,pics:true,calm:true,W:700};svg.innerHTML="";
- const bg=el("rect","bg",svg),gB=el("g","ly-band",svg),gS=el("g","ly-slot",svg),gG=el("g","ly-lit",svg),gW=el("g","ly-line",svg),gF=el("g","ly-flow",svg),gT=el("g","ly-text",svg),gI=el("g","ly-item",svg),gR=el("g","ly-real",svg),gE=el("g","ly-edit",svg),gC=el("g","ly-clamp",svg),gP=el("g","ly-probe",svg);
+ const bg=el("rect","bg",svg),gB=el("g","ly-band",svg),gS=el("g","ly-slot",svg),gG=el("g","ly-lit",svg),gW=el("g","ly-line",svg),gF=el("g","ly-flow",svg),gT=el("g","ly-text",svg),gI=el("g","ly-item",svg),gR=el("g","ly-real",svg),gE=el("g","ly-edit",svg),gC=el("g","ly-clamp",svg),gN=el("g","ly-tag",svg),gP=el("g","ly-probe",svg);
  const fa=el("path","fl",gF),fb=el("path","fl",gF);
  let G=null,ve=-1,items=[],lines=[],reals=[],color=new Map(),off=0,small=false,M={},turn=[];const paths=new Map(),stick={};V.res=paths;
  V.use=B=>{V.B=B;V.sel=V.lit=null;V.marks=[];V.probes={};V.lift=V.clamp=V.arm=V.hand=V.over=V.want=null;ve=-1;V.sync(true)};
@@ -56,12 +58,14 @@ function mkDView(svg){
  const xref=()=>{const B=V.B;let h="";G.cell.forEach((c,id)=>{const p=B.byId(id);if(!T[p.type].coil)return;const l=xlist(p);
    if(l.length)h+=`<text class="lt xr" x="${G.x1+(small?7:11)}" y="${f2(c.y+4.5)}">${l.map(q=>q[1]?`<tspan text-decoration="underline">${q[0]}</tspan>`:q[0]).join(", ")}</text>`});return h};
  /* ---------- colors ---------- */
- const sides=()=>{const B=V.B;color=new Map();if(V.hid||!V.live||!B.V)return;const N=B.nets().net,adj=new Map(),put=(a,b)=>{if(!adj.has(a))adj.set(a,[]);adj.get(a).push(b)};B.els.forEach(e=>{if(e.t==="sw"&&e.on&&e.r<20){put(e.a,e.b);put(e.b,e.a)}else if(e.w&&e.r<20){put(e.a,e.b);put(e.b,e.a)}});
+ const sides=all=>{const B=V.B;color=new Map();if((V.hid||!V.live)&&!all||!B.V)return;const N=B.nets().net,adj=new Map(),put=(a,b)=>{if(!adj.has(a))adj.set(a,[]);adj.get(a).push(b)};B.els.forEach(e=>{if(e.t==="sw"&&e.on&&e.r<20){put(e.a,e.b);put(e.b,e.a)}else if(e.w&&e.r<20){put(e.a,e.b);put(e.b,e.a)}});
   const go=(k,c)=>{const s=N.get(k);if(s==null)return;const q=[s],seen=new Set(q);while(q.length){const x=q.pop();color.set(x,color.has(x)&&color.get(x)!==c?"S":c);(adj.get(x)||[]).forEach(y=>{if(!seen.has(y)){seen.add(y);q.push(y)}})}};
   const v=B.doc.v,[a,b]=railNames(v);if(B.byId("ln").st.on&&B.between("ln:"+a,"ln:"+b)>v*.25){go("ln:"+a,"A");go("ln:"+b,"B")}const xf=B.parts.find(p=>p.type==="xfmr"),fu=B.byId("fu");if(xf&&fu&&B.between(xf.id+":S1",xf.id+":C")>8){go(xf.id+":S1","A");go(xf.id+":C","B")}};
  const COL={A:"var(--lsA)",B:"var(--lsB)",S:"var(--bad)",M:"var(--lsM)"};
- const colOf=k=>{if(V.hid||!V.live)return "var(--ink)";const B=V.B,n=B.nets().net.get(k);if(n==null)return "var(--lsN)";if(!color.has(n)){/* joined to neither rail: is it at a voltage in between? */let c="N";const p=B.byId(k.split(":")[0]),lo=p&&(p._lo||p.type==="jn"&&B.doc.rungs[p.at.r].s==="lo"),xf=lo&&B.parts.find(q=>q.type==="xfmr"),[a,b]=lo?xf?[xf.id+":S1",xf.id+":C"]:[null,null]:railNames(B.doc.v).map(q=>"ln:"+q);
-   if(a){const v=B.between(a,b),x=B.between(a,k),y=B.between(k,b);if(v>8&&x>v*.12&&y>v*.12)c="M"}color.set(n,c)}return COL[color.get(n)]||"var(--lsN)"};
+ V.side=k=>{if(V.hid||!V.live)sides(true);const s=side(k);return s};
+ const side=k=>{const B=V.B,n=B.nets().net.get(k);if(n==null)return "N";if(!color.has(n)){/* joined to neither rail: is it at a voltage in between? */let c="N";const p=B.byId(k.split(":")[0]),lo=p&&(p._lo||p.type==="jn"&&B.doc.rungs[p.at.r].s==="lo"),xf=lo&&B.parts.find(q=>q.type==="xfmr"),[a,b]=lo?xf?[xf.id+":S1",xf.id+":C"]:[null,null]:railNames(B.doc.v).map(q=>"ln:"+q);
+   if(a){const v=B.between(a,b),x=B.between(a,k),y=B.between(k,b);if(v>8&&x>v*.12&&y>v*.12)c="M"}color.set(n,c)}return color.get(n)};
+ const colOf=k=>V.hid||!V.live?"var(--ink)":COL[side(k)]||"var(--lsN)";
  /* what the small text under a symbol says while it runs */
  const subOf=p=>{const t=T[p.type],s=p.st;if(!V.hid&&V.live&&(p.type==="td"&&s.in&&!s.out||p.type==="tdo"&&!s.in&&s.out)&&s.s<900)return `${Math.min(s.s,s.t).toFixed(0)} of ${secTxt(s.s)}`;if(!V.hid&&V.live&&p.type==="td"&&s.in&&!s.out)return `${Math.floor(s.t/60)} of ${secTxt(s.s)}`;return t.sub?t.sub(p,V.B)||"":""};
  const tall={pbno:1,pbnc:1,sel:1};
@@ -83,7 +87,7 @@ function mkDView(svg){
   V.marks.forEach(m=>{const q=m.w&&paths.get(m.w);if(q)h+=`<path class="mkl ${m.c||""}" d="M${q.map(a=>`${a.x} ${a.y}`).join("L")}"/>`;if(m.r!=null){const w=dRow(B.doc,m.r,m.k),y=G.y(m.r,m.k);h+=`<rect class="mkr" x="${G.x(w.f)}" y="${y-G.L*.5}" width="${G.x(w.t)-G.x(w.f)}" height="${G.L}" rx="8"/>`}});if(V.sel&&paths.has(V.sel))h+=`<path class="mkl" d="M${paths.get(V.sel).map(a=>`${a.x} ${a.y}`).join("L")}"/>`;
   if(V.lit)V.lit.forEach(id=>{const q=paths.get(id);if(q)h+=`<path class="mkl" d="M${q.map(a=>`${a.x} ${a.y}`).join("L")}"/>`});
   if(V.nums)h+=wireNums();html(gC,h);const x=xref();if(gT._x!==x){gT._x=x;let g=gT.querySelector(".xrs");if(!g)g=el("g","xrs",gT);g.innerHTML=x}
-  flow();real();edit();marks()};
+  flow();real();edit();html(gN,(V.tagF?V.tagF()||[]:[]).map(q=>{const w=q.t.length*7.4+11;return `<g class="vt ${q.c||""}" transform="translate(${f2(q.x)} ${f2(q.y)})"><rect x="${f2(-w/2)}" y="-9.5" width="${f2(w)}" height="19" rx="5"/><text y="4.6">${q.t}</text></g>`}).join(""));marks()};
  /* wire numbers: 1 at the first one, one more after every part, the same for everything that is joined */
  const wireNums=()=>{const B=V.B,N=B.nets().net,num=new Map();let n=1,h="";const rn=[...G.cell.entries()].sort((a,b)=>a[1].y-b[1].y||a[1].x-b[1].x),seen=k=>{const i=N.get(k);if(i!=null&&!num.has(i))num.set(i,n++);return i};rn.forEach(([id])=>{["1","2"].forEach(t=>{const k=tkey(id,t),i=N.get(k),was=num.has(i);seen(k);if(!was){const c=G.cell.get(id);h+=`<text class="lt wn" x="${c.x+(t==="1"?-1:1)*(G.P/2-4)}" y="${c.y-5}" text-anchor="${t==="1"?"start":"end"}">${num.get(i)}</text>`}})});return h};
  /* marks that move along the lines with current, the way it runs from the left rail to the right one */
@@ -133,6 +137,6 @@ function mkDView(svg){
  V.mid=id=>{const q=paths.get(id);return q?{...BK.mid(q),f:.5}:{x:0,y:0,f:.5}};
  V.partEl=id=>{const i=items.find(q=>q.p.id===id);return i&&i.g};V.wireEl=id=>{const l=lines.find(q=>q.w&&q.w.id===id);return l&&l.e};
  V.boxOf=p=>{const i=items.find(q=>q.p===p);return i?{x:i.x-i.w/2,y:i.y-i.h/2,w:i.w,h:i.h}:null};
- V.spots=()=>[];V.box=()=>({x:0,y:0,w:G?G.x1+M.mr:600,h:G?G.H+(small?10:14):300});
+ V.spots=()=>[];/* V.low: more room at the foot, where the leads of the meter hang */V.box=()=>({x:0,y:0,w:G?G.x1+M.mr:600,h:G?G.H+(small?10:14)+(V.low||0):300});
  V.setView=b=>{set(bg,"x",b.x-400);set(bg,"y",b.y-400);set(bg,"width",b.w+800);set(bg,"height",b.h+800)};V.setPaper=()=>{};
  return V}

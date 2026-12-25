@@ -16,6 +16,8 @@
 .ldv .lt.ln{text-anchor:end;font-weight:600;fill:var(--muted)}
 .ldv .lt.xr{font-weight:600;font-size:13px;fill:var(--muted)}
 .ldv .lt.brk{text-anchor:middle;font-size:13.5px;fill:var(--muted)}.ldv .lt.brk.bad{fill:var(--bad-t)}
+/* volts written at a point */
+.ldv .ly-tag{pointer-events:none}.ldv .vt rect{fill:var(--paper);stroke:var(--line);stroke-width:1.4}.ldv .vt text{font:600 12.5px var(--mono);text-anchor:middle;fill:var(--ink)}.ldv .vt.A rect{stroke:var(--lsA)}.ldv .vt.B rect{stroke:var(--lsB)}
 .ldv .lt.wn{font-weight:600;font-size:11px;fill:var(--cold-t)}
 .ldv .li:focus{outline:none}.ldv .li:focus-visible>.hit{stroke:var(--brass);stroke-width:2.5}
 .ldv .li.sel>.hit{fill:var(--brass);fill-opacity:.17;stroke:var(--brass);stroke-width:2}

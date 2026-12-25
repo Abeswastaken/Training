@@ -55,7 +55,7 @@ if __name__=='__main__':
   eng=open('lesson/lesson.js').read()
   css0=css
   for slug,title,path,files in LESSONS+TOOLS:
-    css=css0+(open('air_sheet.css').read()+open('hx.css').read() if 'hx_core.js' in files else '')+(open('chill.css').read() if 'chill.js' in files else '')+(open('pid.css').read() if 'pid_art.js' in files else '')+(''.join(open(f).read() for f in ('board_page.css','wboard.css','wiring.css','lesson/wire_les.css')) if 'wire_bench.js' in files else '')
+    css=css0+(open('air_sheet.css').read()+open('hx.css').read() if 'hx_core.js' in files else '')+(open('chill.css').read() if 'chill.js' in files else '')+(open('pid.css').read() if 'pid_art.js' in files else '')+(''.join(open(f).read() for f in ('board_page.css','wboard.css')+(('lad_board.css',) if 'lad_bench.js' in files else ())+('wiring.css',)+(('ladder.css','lesson/wire_les.css','lesson/lad_les.css') if 'lad_bench.js' in files else ('lesson/wire_les.css',))) if 'wire_bench.js' in files else '')
     js='(()=>{\n'+rz+'\nrzEnsureDefs();\n'+''.join(open(f).read()+'\n' for f in files)+'})();\n'+nav(slug,path)+eng
     hd=f'''<title>{title} FB-Enable</title>
   <meta name="claude:viewport-fit-sides" content="cover">
