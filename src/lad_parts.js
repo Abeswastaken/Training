@@ -19,9 +19,10 @@ const turns=(B,...k)=>k.some(t=>byT(B,t).some(p=>(p.st.w||0)>.45&&!p.st.slip));
 const coilFor=(p,B)=>LC(B).coil.get(p.label)||null;
 
 /* ---------- what is around the drawing: weather, rooms, pressures, flames, water ---------- */
-/* R-410A pressure in psig at a saturation temperature, from the property tables the refrigeration pages use */
-const PT410=[[-20,26.9],[0,48.9],[20,78.7],[40,118.4],[60,170.1],[80,235.6],[100,317.2],[120,417.7],[140,541.2],[150,611.5],[160,693]];
-const psat410=t=>{const a=PT410;t=clampv(t,-20,160);for(let i=1;i<a.length;i++)if(t<=a[i][0]){const [x,p]=a[i-1],[y,q]=a[i];return p+(q-p)*(t-x)/(y-x)}return a[a.length-1][1]};
+/* pressures in psig at a saturation temperature, from the property tables the refrigeration pages use: R-410A for air conditioners and heat pumps, R-404A for coolers and freezers */
+const PT410=[[-20,26.9],[0,48.9],[20,78.7],[40,118.4],[60,170.1],[80,235.6],[100,317.2],[120,417.7],[140,541.2],[150,611.5],[160,693]],
+ PT404=[[-40,4.3],[-30,9.6],[-20,16],[-10,23.6],[0,32.6],[10,43.1],[20,55.3],[30,69.3],[40,85.4],[50,103.6],[60,124.2],[70,147.4],[80,173.4],[90,202.4],[100,234.7],[110,270.4],[120,309.9],[130,353.6],[150,455]];
+const psat=(a,t)=>{t=clampv(t,a[0][0],a[a.length-1][0]);for(let i=1;i<a.length;i++)if(t<=a[i][0]){const [x,p]=a[i-1],[y,q]=a[i];return p+(q-p)*(t-x)/(y-x)}return a[a.length-1][1]};
 const newEnv=o=>Object.assign({Tout:95,room:77,pd:236,ps:236,duct:75,coil:75,frost:0,box:38,water:150,min:600,flame:false,gas:true,flow:false,wet:false,low:false,smoke:false},o||{});
 
 const T={};
@@ -95,7 +96,7 @@ sens("dtt","Defrost termination, closes on a warm coil","TERM","Controls","tc",{
 sens("fdt","Fan delay thermostat, closes on a cold coil","FAN DLY","Controls","tc2",{x:e=>e.coil,hi:40,lo:25,r:[0,70,1],u:degF,more:{init:()=>({in:false,hi:40,lo:25}),sub:p=>degF(p.st.lo)}});
 sens("fzs","Freezestat, manual reset","FREEZE","Safeties","pl",{x:e=>e.duct,rise:1,hi:50,lo:38,r:[30,70,1],u:degF,safe:1,more:{sym:"tcF",init:()=>({in:true,hi:50,lo:38}),sub:p=>degF(p.st.lo),
  step(p,S,B){const s=p.st,x=(S.env||{}).duct;if(s.in&&x<=s.lo){s.in=false;S.flip();B.say(`${p.label} opened at ${degF(x)}.`,"warn")}},vis:p=>p.st.in?"its reset button is in":"its reset button has popped out",do:[["Push the reset button",(p,B)=>{if(!B.env||B.env.duct>p.st.lo)p.st.in=true},p=>!p.st.in]]}});
-flagT("aps","Air proving switch","AIR PS","Safeties","pd",{x:(e,B)=>e.air===false?false:turns(B,"blower","inducer","exh","mtr"),t:.7,more:{of:1}});
+flagT("aps","Air proving switch","AIR PS","Safeties","pd",{x:(e,B)=>e.air===false?false:turns(B,...byT(B,"inducer").length?["inducer"]:byT(B,"exh").length?["exh"]:["blower","mtr"]),t:.7});
 flagT("fs","Flow switch, closes on flow","FLOW","Safeties","fsO",{x:e=>e.flow,t:.6});
 flagT("fsn","Flow switch, opens on flow","FLOW","Controls","fsC",{x:e=>!e.flow,t:.6,was:1});
 flagT("lwco","Low water cutoff","LWCO","Safeties","fl2",{x:e=>!e.low,was:1,safe:1,t:.6});
@@ -199,13 +200,13 @@ function ladWorld(B,dt){const e=B.env;if(!e)return;const L=LC(B),has=t=>L.by.has
  const run=turns(B,"comp"),cf=turns(B,"cfan"),bl=turns(B,"blower"),ef=turns(B,"efan"),lls=l("lls")[0],flow=!lls||lls.st.on||lls.st.leak,rv=l("rvv")[0],heatMode=!!rv&&!rv.st.on,air=has("efan")?ef:has("blower")?bl:true;
  if(has("comp")){const out=has("cfan")?cf:true;
   if(e.lost){go("ps",run?4:12,20);go("pd",run?40:12,20)}
-  else if(e.kind==="box"){const coilT=e.box-(air?12:45);go("ps",run?(flow?clampv(28+(coilT-20)*1.05,2,75):-3):(flow?clampv(30+(e.box-20)*1.1,5,80):Math.min(e.ps+.4,12)),run?(flow?18:9):(flow?25:400));go("pd",run?(out?235+(e.Tout-90)*2.6:620):180+(e.Tout-90)*1.8,run?25:90)}
-  else{const Tc=heatMode?e.room+(air?28:75):e.Tout+(out?18:62),Te=heatMode?e.Tout-(cf?12:40):e.room-(air?36:78),rest=psat410((e.Tout+e.room)/2);go("pd",run?psat410(Tc):rest,run?(out||heatMode&&air?14:60):32);go("ps",run?psat410(Te):rest,run?(air?12:75):30)}}
+  else if(e.kind==="box"){go("ps",flow?psat(PT404,run?e.box-(air?12:40):e.box):run?-3:Math.min(e.ps+.4,8),flow?run?18:25:run?9:400);go("pd",psat(PT404,run?e.Tout+(out?25:75):e.Tout),run?25:90)}
+  else{const Tc=heatMode?e.room+(air?28:75):e.Tout+(out?18:62),Te=heatMode?e.Tout-(cf?12:40):e.room-(air?36:78),rest=psat(PT410,(e.Tout+e.room)/2);go("pd",run?psat(PT410,Tc):rest,run?(out||heatMode&&air?14:60):32);go("ps",run?psat(PT410,Te):rest,run?(air?12:75):30)}}
  /* burners: they light when the gas valve opens and there is a pilot. An ignition control makes its own */
  const gv=l("gv")[0],ig=l("ign")[0],lit=!!gv&&gv.st.on&&e.gas&&(ig?ig.st.prov:e.pilot!==false);if(gv){if(lit!==!!e.flame){e.flame=lit;B.moved=true}gv.st.lit=lit}
  const strips=l("strip").filter(p=>p.st.on).length,boiler=e.kind==="boil";
  if(e.kind==="vent")go("duct",turns(B,"exh")&&(!has("dmp")||l("dmp")[0].st.pos>.5)?e.Tout+(e.steam===false?0:e.lift||0):70,turns(B,"exh")?25:120);
- else if(!boiler&&(gv||strips||has("fsw")||has("lim")))go("duct",e.flame?(bl?128:330):strips?(bl?e.room+18*strips:330):bl?e.room:75,e.flame||strips?(bl?40:95):bl?30:220);
+ else if(!boiler&&(gv||strips||has("fsw")||has("lim")))go("duct",e.flame?(bl?e.choke?235:128:330):strips?(bl?e.room+18*strips:330):bl?e.room:75,e.flame||strips?(bl?40:95):bl?30:220);
  if(boiler){const pu=turns(B,"circ","pump");e.water=clampv(e.water+dt*((e.flame?.19:0)-(pu?.13*(e.water-70)/110:0)-.004),60,240)}
  if(e.kind==="box"){const dh=l("dheat")[0],heat=dh&&dh.st.on;go("coil",heat?(e.frost>.02?34:75):run&&flow?e.box-12:e.box,heat?(e.frost>.02?200:400):150);if(heat)e.frost=Math.max(0,e.frost-dt/900);else if(run&&flow)e.frost=Math.min(1,e.frost+dt/20000);e.box+=dt/3600*(.03*(e.Tout-e.box)*2.4-(run&&flow&&ef?(e.frost>.9?3:16):0)+(heat?6:0))}
  else if(rv){const hot=run&&rv.st.on;go("coil",hot?(e.frost>.02?36:e.Tout+(cf?15:55)):heatMode&&run?e.Tout-(cf?12:25):e.Tout,hot?60:120);if(hot)e.frost=Math.max(0,e.frost-dt/240);else if(heatMode&&run&&e.Tout<40)e.frost=Math.min(1,e.frost+dt/(cf?7200:2400))}
