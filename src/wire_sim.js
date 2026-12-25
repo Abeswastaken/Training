@@ -7,7 +7,7 @@
  B.volts(P,Q) B.ohms(P,Q) B.uf(P,Q)  what a meter reads between two points. A point is "partId:TERMINAL", or "~wireId" for a wire end that hangs loose
  B.amps(wire)                        what a clamp meter reads around one wire
  B.changed()                         call it after a change to parts or wires: who is joined to whom is worked out again
- Wires: {id,a:{p,t},b:{p,t},c:color,via:[{x,y}],off:"a"|"b" pulled off at that end,open:true broken inside,bad: ohms of a bad splice,seen:true}
+ Wires: {id,a:{p,t},b:{p,t},c:color,via:[{x,y}],off:"a"|"b" pulled off at that end,open:true broken inside,bad: ohms of a bad splice,sh: id of the wire it is chafed against,lock:true can't be taken away}
 
  A part tells what it is made of in T[type].el(p,c). The names are its terminals, "_x" is a point inside it:
   c.z(a,b,{r,x,dc,...})     a load: ohms and reactance on AC, ohms on DC (left out: the same as r, null: open)
@@ -90,6 +90,8 @@ function mkBoard(){
    t.el(p,{z:(a,b,o)=>put("z",a,b,o),sw:(a,b,on,o)=>put("sw",a,b,{on:!!on,r:RON,...o}),cap:(a,b,uf,o)=>put("cap",a,b,{uf,...o}),src:(a,b,v,deg,r,x,o)=>put("src",a,b,{v,deg,r,x,...o}),
     xf:(a,b,c,d,n,r,x,m,o)=>{const e=put("xf",a,b,{n,r,x,m,...o});e.tc=c;e.td=d;e.kc=K(p,c);e.kd=K(p,d);e.c=at(e.kc);e.d=at(e.kd);return e},
     mot:(run,com,st,M,w,o)=>{const e=put("mot",run,com,{M,w,...o});e.tc=st;e.kc=K(p,st);e.c=at(e.kc);e.kd=e.kb;e.d=e.b;return e},dc:(a,b,r,o)=>put("dc",a,b,{r,...o})},B)});
+  /* two wires that touch where their insulation is worn. Both ends of a wire are one point, so any end that is still on will do */
+  B.wires.forEach(w=>{const q=w.sh&&B.wires.find(x=>x.id===w.sh);if(!q)return;const f=x=>x.off==="a"?"~"+x.id:tkey(x.a.p,x.a.t),ka=f(w),kb=f(q);E.push({t:"z",w,sh:1,ka,kb,a:N.get(ka),b:N.get(kb),r:.4,x:0})});
   B.wires.forEach(w=>{if(!w.bad||w.open)return;const ka=w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t),kb=w.off==="b"?"~"+w.id:tkey(w.b.p,w.b.t);E.push({t:"z",w,ka,kb,a:N.get(ka),b:N.get(kb),r:w.bad,x:0})});
   return E};
  /* element to its admittance: one port [y], or two ports [y11,y12,y21,y22] */
@@ -126,7 +128,7 @@ function mkBoard(){
  /* ---------- amps in every wire: what goes in at the terminals has to come out at the others ---------- */
  B.currents=()=>{if(B.I)return B.I;const N=B.nets(),inj=new Map(),add=(k,i,s)=>{if(k==null)return;const q=inj.get(k)||[0,0];q[0]+=s*i[0];q[1]+=s*i[1];inj.set(k,q)};
   B.els.forEach(e=>{if(e.t==="dc")return;add(e.ka,e.I,1);add(e.kb,e.I,-1);if(e.I2){add(e.kc,e.I2,1);add(e.kd,e.I2,-1)}});
-  const out=new Map(),by=new Map();B.wires.forEach(w=>{if(w.open){out.set(w.id,[0,0]);return}if(w.bad){const e=B.els.find(q=>q.w===w);out.set(w.id,e?e.I:[0,0]);return}
+  const out=new Map(),by=new Map();B.wires.forEach(w=>{if(w.open){out.set(w.id,[0,0]);return}if(w.bad){const e=B.els.find(q=>q.w===w&&!q.sh);out.set(w.id,e?e.I:[0,0]);return}
    const ka=w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t),kb=w.off==="b"?"~"+w.id:tkey(w.b.p,w.b.t),n=N.net.get(ka);if(!by.has(n))by.set(n,[]);by.get(n).push([w,ka,kb])});
   by.forEach(ws=>{const ks=[...new Set(ws.flatMap(q=>[q[1],q[2]]))],m=ks.length;if(!ks.some(k=>{const i=inj.get(k);return i&&cx.abs(i)>1e-7}))return ws.forEach(q=>out.set(q[0].id,[0,0]));
    const id=new Map(ks.map((k,i)=>[k,i])),A=new Float64Array(m*m),Z=new Float64Array(m*m),r=new Float64Array(m),s=new Float64Array(m);A[0]=1;

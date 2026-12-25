@@ -210,7 +210,9 @@ function readOn(B,fn,o){if(fn==="a"){const w=o.w&&B.wires.find(q=>q.id===o.w);if
  if(B.hot(a,b))return {n:"----",u:fn==="o"?"Ω":"µF",bad:"live"};
  if(fn==="o"){const x=B.ohms(a,b),[n,u]=ohmTxt(x);return {n,u,x}}
  const c=B.uf(a,b);return !c?{n:"---",u:"µF"}:c.uf==null?{n:"----",u:"µF",bad:c.why}:{n:num(c.uf),u:"µF",x:c.uf}}
-const target=()=>MT.fn==="a"?{w:U.clamp&&U.clamp.w,wrap:MT.wrap}:{a:U.probes.a,b:U.probes.b},readNow=()=>readOn(BD(),MT.fn,target());
+const target=()=>MT.fn==="a"?{w:U.clamp&&U.clamp.w,wrap:MT.wrap}:{a:U.probes.a,b:U.probes.b};
+/* in the meter practice a meter may be dead, and its clamp is off by a few tenths of an amp */
+const readNow=()=>{const r=readOn(BD(),MT.fn,target()),t=testing()&&S.meter.t;if(!t||r.x===undefined)return r;if(t.deadMeter)return {...r,n:"0.0",u:r.u==="V"?"V":r.u,x:0};if(t.clampErr&&r.u==="A"){const x=Math.max(0,r.x+t.clampErr);return {n:num(x),u:"A",x}}return r};
 /* digits of a liquid crystal display, the dark ones faintly in the background */
 const SEGS={a:"M1.2 0H10.8L8.4 2.6H3.6Z",b:"M12 1V10.2L10.7 11L9.3 9.6V3.6Z",c:"M12 11.8V21L9.3 18.4V12.4L10.7 11Z",d:"M1.2 22H10.8L8.4 19.4H3.6Z",e:"M0 11.8V21L2.7 18.4V12.4L1.3 11Z",f:"M0 1V10.2L1.3 11L2.7 9.6V3.6Z",g:"M2 11L3.5 9.7H8.5L10 11L8.5 12.3H3.5Z"},
  CHAR={0:"abcdef",1:"bc",2:"abged",3:"abgcd",4:"fgbc",5:"afgcd",6:"afgedc",7:"abc",8:"abcdefg",9:"abcdfg","-":"g",O:"abcdef",L:"fed"," ":""};
@@ -236,7 +238,7 @@ function jot(quiet){const m=M();if(!m.reads||S.mode==="calls"&&!calling()||S.mod
  const near=last&&last.bad===r.bad&&(r.bad||Math.abs((last.x===Infinity?1e9:last.x)-(r.x===Infinity?1e9:r.x))<=Math.max(r.u==="A"?.15:.6,Math.abs(last.x===Infinity?0:last.x)*.03));
  if(quiet){if(near||!last){jotWas=null;return}const j=k+Math.round((r.x===Infinity?1e9:r.x||0)*2)+r.bad;if(jotWas!==j){jotWas=j;return}jotWas=null}
  else if(near&&m.reads[m.reads.length-1]===last)return;
- const n=MT.fn==="a"?`${MT.wrap>1?"10 turns of ":""}${wName(BD().wires.find(x=>x.id===o.w))}`:`${ptName(o.a)} to ${ptName(o.b)}`,e={k,fn:MT.fn,o,x:r.x,bad:r.bad,n,s,t:BD().simT,on:isOn(BD())};m.reads.push(e);if(m.acts)m.acts.push({t:BD().simT,r:e});
+ const n=MT.fn==="a"?`${MT.wrap>1?"10 turns of ":""}${wName(BD().wires.find(x=>x.id===o.w))}`:`${ptName(o.a)} to ${ptName(o.b)}`,N=BD().nets(),at=q=>q&&N.members[N.net.get(q)]||[],e={k,fn:MT.fn,o,x:r.x,bad:r.bad,n,s,t:BD().simT,on:isOn(BD()),A:at(o.a),B:at(o.b),w:o.w};m.reads.push(e);if(m.acts)m.acts.push({t:BD().simT,r:e});
  const pn=$("pan");if(pn.dataset.m===S.mode){const h=[...pn.querySelectorAll("h3")].find(q=>q.textContent==="What you measured");if(h){h.nextElementSibling.outerHTML=readList(m.reads)}}strip(true)}
 
 /* what the number says about the circuit. Not during a service call: there you work it out yourself */
