@@ -17,7 +17,8 @@
   c.xf(a,b,x,y,n,r,x,m)     a transformer: a-b to x-y with n turns out for one turn in, r and x of the windings, m what it takes with no load (siemens)
   c.mot(run,com,start,M,w)  a motor with two windings, turning at w of its magnetic field (0 to 1)
   c.dc(a,b,ohms)            something only an ohmmeter sees
- What else is written on an element (sym, nm, k) is for the ladder diagram and for step(). */
+ What else is written on an element (sym, nm, k) is for the ladder diagram and for step().
+ B.doc is the drawing a board was made from, on the ladder pages (lad_doc.js). */
 const tkey=(p,t)=>(p.id||p)+":"+t,RAD=Math.PI/180,W60=2*Math.PI*60,RON=.004;
 const clampv=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -66,9 +67,9 @@ function mkBoard(){
  B.wiresAt=(p,t)=>B.wires.filter(w=>w.a.p===p.id&&w.a.t===t||w.b.p===p.id&&w.b.t===t);
  B.wired=()=>cache.wired||(cache.wired=new Set(B.wires.flatMap(w=>[w.off==="a"?"":tkey(w.a.p,w.a.t),w.off==="b"?"":tkey(w.b.p,w.b.t)])));
  B.isWired=(p,t)=>B.wired().has(tkey(p.id,t));
- B.dump=()=>JSON.stringify({parts:B.parts,wires:B.wires,nid:B.nid,env:B.env});
- B.load=s=>{const d=typeof s==="string"?JSON.parse(s):s;B.parts=d.parts;B.wires=d.wires;B.nid=d.nid;B.env=d.env||null;B.simT=0;B.msgs=[];B.todo=[];B.busy=.1;B.changed()};
- B.clear=()=>{B.parts=[];B.wires=[];B.env=null;B.simT=0;B.msgs=[];B.todo=[];B.meter=null;B.changed()};
+ B.dump=()=>JSON.stringify({parts:B.parts,wires:B.wires,nid:B.nid,env:B.env,doc:B.doc||undefined});
+ B.load=s=>{const d=typeof s==="string"?JSON.parse(s):s;B.parts=d.parts;B.wires=d.wires;B.nid=d.nid;B.env=d.env||null;B.doc=d.doc||null;B.simT=0;B.msgs=[];B.todo=[];B.busy=.1;B.changed()};
+ B.clear=()=>{B.parts=[];B.wires=[];B.env=null;B.doc=null;B.simT=0;B.msgs=[];B.todo=[];B.meter=null;B.changed()};
  B.clone=()=>{const C=mkBoard();C.load(B.dump());C.simT=B.simT;C.world=B.world;C.zones=B.zones;C.todo=B.todo.slice();return C};
  B.say=(s,kind)=>{B.msgs.push([s,kind||""]);if(B.msgs.length>40)B.msgs.shift()};
 
