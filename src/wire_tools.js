@@ -69,16 +69,16 @@ const sameR=(r,q)=>{if((r.bad||"")!==(q.bad||""))return false;if(r.bad)return tr
 const showR=q=>q.bad==="live"?"live":q.bad==="par"||q.bad==="short"?"nothing the meter can read":`${q.n} ${q.u}`;
 /* one version of a cause, held against everything the learner did, read and saw. Gives null when it all fits, or the sentence that rules it out */
 function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,now=C.B.simT,see=GROUPS[C.c.g].see;let said=null,gi=0,did=0;
- const look=()=>{seeAll(B,saw);if(see&&!said&&gi<C.gauge.length&&B.simT>=C.gauge[gi].t-1e-6){const v=see(B),w=C.gauge[gi++].v,k=v.findIndex((q,n)=>Math.abs(q[1]-w[n])>Math.max(8,.18*Math.max(Math.abs(q[1]),Math.abs(w[n]))));
-   if(k>=0)said=`${v[k][0]}: your gauge showed <b>${psg(w[k])}</b>. With that fault it would show <b>${psg(v[k][1])}</b>.`}},
+ const look=()=>{seeAll(B,saw);if(see&&!said&&gi<C.gauge.length&&B.simT>=C.gauge[gi].t-1e-6){const v=see(B),w=C.gauge[gi++].v,k=v.findIndex((q,n)=>Math.abs(q[1]-w[n])>(q[3]||Math.max(8,.18*Math.max(Math.abs(q[1]),Math.abs(w[n])))));
+   if(k>=0){const f=v[k][2]||psg;said=`${v[k][0]}: you saw <b>${f(w[k])}</b>. With that fault it would be <b>${f(v[k][1])}</b>.`}}},
   to=t=>{while(B.simT<t-1e-6){B.tick(Math.min(B.simT-did<6?.4:1,t-B.simT));look()}};
  /* a wire on the wrong terminal is something you see */
  if(CAUSES[C.c.s][key].moves&&B.wires.some(w=>{const o=C.B.wires.find(q=>q.id===w.id);return o&&(o.a.t!==w.a.t||o.b.t!==w.b.t)}))return "You can see on the board that every wire sits on its right terminal.";
  B.tick(.01);look();
  for(let n=0;n<L.length&&!said;n++){const e=L[n];if(e.a){to(e.t);doTo(B,e.a);did=e.t;continue}
-  /* a reading: the twin may be a second early or late, but not across something that was done, nor in the moment after it */
-  const r=e.r,pa=L.slice(0,n).reverse().find(q=>q.a),prev=Math.min(e.t,pa?pa.t+.4:0),nx=L.slice(n+1).find(q=>q.a),end=nx?nx.t:now;let ok=false,last=null;
-  for(const t of [Math.max(prev,e.t-1),e.t,Math.min(end,e.t+1)]){if(t<B.simT-1e-6)continue;to(t);const q=readOn(B,r.fn,r.o);if(t<=e.t+1e-6||!last)last=q;if(sameR(r,q)){ok=true;break}}
+  /* a reading: the twin may be a second early or late, and more the longer nothing was done. But not across something that was done, nor in the moment after it */
+  const r=e.r,pa=L.slice(0,n).reverse().find(q=>q.a),prev=Math.min(e.t,pa?pa.t+.4:0),nx=L.slice(n+1).find(q=>q.a),end=nx?nx.t:now,sl=Math.max(1,.04*(e.t-(pa?pa.t:0)));let ok=false,last=null;
+  for(const t of [Math.max(prev,e.t-sl),e.t-sl/2,e.t,Math.min(end,e.t+sl/2),Math.min(end,e.t+sl)]){if(t<B.simT-1e-6)continue;to(t);const q=readOn(B,r.fn,r.o);if(t<=e.t+1e-6||!last)last=q;if(sameR(r,q)){ok=true;break}}
   if(!ok){if(!last)last=readOn(B,r.fn,r.o);if(!sameR(r,last))said=`${r.n}: you read <b>${r.s}</b>. With that fault it would read <b>${showR(last)}</b>.`}}
  if(!said)to(now);if(said)return said;
  for(const p of B.parts){const m=C.seen.get(p.id),t=saw.get(p.id);if(!m||!t)continue;const n=p.label||T[p.type].name,x=oddOne(m,t,L,now),y=x?null:oddOne(t,m,L,now);

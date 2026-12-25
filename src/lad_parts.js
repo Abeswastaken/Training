@@ -41,10 +41,10 @@ tIn("tnc","Timed contact, normally closed","TD","Contacts",(p,B)=>late(p,B)?"tnc
 tIn("es","End switch of a damper or a valve","DM","Contacts","es",{on:relOn,sub:()=>"opens it"});
 tIn("ol","Overload contact","OL","Safeties","nc",{init:()=>({h:0}),on:p=>!p.st.trip,
  /* its heater lies in the motor's line: x is how many times the motor's own amps go through it. Class 20: a stalled motor trips it in about 15 s */
- step(p,S,B){const s=p.st,q=LC(B).olh.get(p.label),m=q?null:B.parts.find(r=>r.label===s.mot&&T[r.type].mot)||B.parts.find(r=>T[r.type].mot);if(s.trip)return;const fla=q?q.st.fla||7.2:m?motFla(m):0,i=q?S.i(q,"h"):m?S.i(m,"m"):0;s.h=fla?heatUp(s.h||0,i/fla,S.dt,270):0;if(s.h>1.35){s.trip=true;s.h=0;S.flip();B.say(`${p.label} tripped: the motor drew too much current for too long.`,"warn")}},
+ step(p,S,B){const s=p.st,q=LC(B).olh.get(p.label),m=q?null:B.parts.find(r=>r.label===s.mot&&T[r.type].mot)||B.parts.find(r=>T[r.type].mot);if(s.trip)return;const fla=q?q.st.fla||7.2:m?motFla(m):0,i=q?S.i(q,"h"):m?S.i(m,"m"):0;s.h=fla?heatUp(s.h||0,i/fla,S.dt,270):0;if(s.h>(s.weak?.65:1.35)){s.trip=true;s.h=0;S.flip();B.say(`${p.label} tripped: the motor drew too much current for too long.`,"warn")}},
  vis:p=>p.st.trip?"its reset button has popped out":"its reset button is in",do:[["Push the reset button",p=>{p.st.trip=false;p.st.h=0},p=>p.st.trip]]});
 tIn("olh","Overload heater","OL","Loads","ol",{init:()=>({fla:7.2}),series:1,el(p,c){c.sw("1","2",!p.st.open,{r:.05,k:"h",sym:"ol",nm:p.label})},set:[["fla","Set to",[1,30,.1,"A"]]],on:p=>!p.st.open,
- vis:()=>""});
+ vis:p=>`its dial stands at ${p.st.fla} A`});
 
 /* buttons and switches for a hand */
 tIn("pbno","Push button, normally open","START","Switches","pbno",{on:p=>!!p.st.in,hold:true});
@@ -69,11 +69,12 @@ T.tstat={name:"Thermostat",short:"TSTAT",cat:"",kind:"x",terms:[],w:0,h:0,init:(
  vis:p=>`${p.st.mode}${p.st.mode==="off"?"":`, set to ${p.st.sp}`}${p.st.fan==="on"?", fan on":""}`};
 
 /* switches that something else moves. x(e,B,p): what they sense, rise: they close when it rises (otherwise they open), hi and lo: where they act,
-   hand: they stay open until somebody resets them, was: closed on a machine at rest */
+   hand: they stay open until somebody resets them, was: closed on a machine at rest.
+   Faults: st.dial the number its dial really stands at (the drawing goes on showing hi), st.drift so many units off */
 const degF=v=>(v<0?"−":"")+Math.abs(Math.round(v))+"°F",psi=v=>Math.round(v)+" psig";
 const sens=(type,name,short,cat,sym,o)=>tIn(type,name,short,cat,sym,{init:()=>({in:!o.rise,hi:o.hi,lo:o.lo}),on:p=>!!p.st.in,safe:o.safe,x:o.x,rise:o.rise,u:o.u,set:[["hi",o.rise?"Closes at":"Opens at",[...o.r,o.u===psi?"psig":"°F"]],["lo",o.rise?"Opens at":"Closes at",[...o.r,o.u===psi?"psig":"°F"]]].slice(0,o.hand?1:2),
  sub:p=>o.u(p.st.hi),
- step(p,S,B){const s=p.st,x=o.x(S.env||{},B,p);if(x==null)return;const hi=s.hi,lo=Math.min(s.lo,s.hi-.5),n=o.rise?(s.in?x>lo:x>=hi):s.in?x<hi:!o.hand&&x<=lo;if(n===!!s.in)return;s.in=n;S.flip();if(o.safe)B.say(n?`${p.label} has closed again at ${o.u(x)}.`:`${p.label} opened at ${o.u(x)}.`,n?"":"warn")},
+ step(p,S,B){const s=p.st,x=o.x(S.env||{},B,p);if(x==null)return;const hi=(s.dial||s.hi)+(s.drift||0),lo=Math.min(s.lo+(s.dial?s.dial-s.hi:0),hi-.5),n=o.rise?(s.in?x>lo:x>=hi):s.in?x<hi:!o.hand&&x<=lo;if(n===!!s.in)return;s.in=n;S.flip();if(o.safe)B.say(n?`${p.label} has closed again at ${o.u(x)}.`:`${p.label} opened at ${o.u(x)}.`,n?"":"warn")},
  ...(o.hand?{vis:p=>p.st.in?"its reset button is in":"its reset button has popped out",do:[["Push the reset button",p=>{p.st.in=true},p=>!p.st.in]]}:{}),...o.more});
 /* a yes or no instead of a number */
 const flagT=(type,name,short,cat,sym,o)=>tIn(type,name,short,cat,sym,{init:()=>({in:!!o.was}),on:p=>!!p.st.in,safe:o.safe,step(p,S,B){const s=p.st,n=!!o.x(S.env||{},B,p);if(n===!!s.in){s.td=0;return}s.td=(s.td||0)+S.dt;B.slow=true;if(s.td<(o.t||.05))return;s.in=n;s.td=0;S.flip();if(o.safe)B.say(`${p.label} ${n?"has closed again":o.say||"opened"}.`,n?"":"warn")},...o.more});
@@ -86,7 +87,7 @@ sens("lim","High limit in a furnace or a duct heater","LIMIT","Safeties","tl",{x
 sens("roll","Rollout switch, manual reset","ROLLOUT","Safeties","tl",{x:e=>e.roll?400:80,hi:300,lo:100,r:[200,400,10],u:degF,safe:1,hand:1,more:{sub:()=>"manual reset",set:undefined}});
 sens("fsw","Fan switch of a fan and limit control","FAN","Controls","tc",{x:e=>e.duct,rise:1,hi:130,lo:90,r:[70,160,5],u:degF});
 sens("hl","High limit on a boiler, manual reset","HI LIMIT","Safeties","tl",{x:e=>e.water,hi:200,lo:160,r:[140,240,5],u:degF,safe:1,hand:1});
-sens("op","Operating control on a boiler","OPER","Controls","tl",{x:e=>e.water,hi:180,lo:170,r:[100,220,5],u:degF});
+sens("op","Operating control on a boiler","OPER","Controls","tl",{x:e=>e.water,hi:180,lo:170,r:[100,220,5],u:degF,more:{vis:p=>`its dial stands at ${degF(p.st.dial||p.st.hi)}`}});
 sens("tsc","Cooling thermostat, line voltage","T'STAT","Controls","tc",{x:e=>e.room,rise:1,hi:76,lo:74,r:[50,95,1],u:degF,more:{vis:p=>`set to ${p.st.hi}`}});
 sens("tsh","Heating thermostat, line voltage","T'STAT","Controls","th",{x:e=>e.room,hi:70,lo:68,r:[40,90,1],u:degF,more:{sub:p=>degF(p.st.lo),vis:p=>`set to ${p.st.lo}`}});
 sens("ods","Outdoor thermostat, closes in the cold","ODT","Controls","th",{x:e=>e.Tout,hi:45,lo:40,r:[-10,80,1],u:degF,more:{sub:p=>degF(p.st.lo)}});
@@ -95,7 +96,7 @@ sens("dft","Defrost thermostat, closes on a cold coil","DFT","Controls","tc2",{x
 sens("dtt","Defrost termination, closes on a warm coil","TERM","Controls","tc",{x:e=>e.coil,rise:1,hi:55,lo:40,r:[10,90,1],u:degF});
 sens("fdt","Fan delay thermostat, closes on a cold coil","FAN DLY","Controls","tc2",{x:e=>e.coil,hi:40,lo:25,r:[0,70,1],u:degF,more:{init:()=>({in:false,hi:40,lo:25}),sub:p=>degF(p.st.lo)}});
 sens("fzs","Freezestat, manual reset","FREEZE","Safeties","pl",{x:e=>e.duct,rise:1,hi:50,lo:38,r:[30,70,1],u:degF,safe:1,more:{sym:"tcF",init:()=>({in:true,hi:50,lo:38}),sub:p=>degF(p.st.lo),
- step(p,S,B){const s=p.st,x=(S.env||{}).duct;if(s.in&&x<=s.lo){s.in=false;S.flip();B.say(`${p.label} opened at ${degF(x)}.`,"warn")}},vis:p=>p.st.in?"its reset button is in":"its reset button has popped out",do:[["Push the reset button",(p,B)=>{if(!B.env||B.env.duct>p.st.lo)p.st.in=true},p=>!p.st.in]]}});
+ step(p,S,B){const s=p.st,x=(S.env||{}).duct;if(s.in&&x<=s.lo+(s.drift||0)){s.in=false;S.flip();B.say(`${p.label} opened at ${degF(x)}.`,"warn")}},vis:p=>p.st.in?"its reset button is in":"its reset button has popped out",do:[["Push the reset button",(p,B)=>{if(!B.env||B.env.duct>p.st.lo)p.st.in=true},p=>!p.st.in]]}});
 flagT("aps","Air proving switch","AIR PS","Safeties","pd",{x:(e,B)=>e.air===false?false:turns(B,...byT(B,"inducer").length?["inducer"]:byT(B,"exh").length?["exh"]:["blower","mtr"]),t:.7});
 flagT("fs","Flow switch, closes on flow","FLOW","Safeties","fsO",{x:e=>e.flow,t:.6});
 flagT("fsn","Flow switch, opens on flow","FLOW","Controls","fsC",{x:e=>!e.flow,t:.6,was:1});
@@ -110,7 +111,8 @@ const tOut=(type,name,short,cat,sym,o)=>{T[type]={name,short,cat,kind:"out",sym,
 /* coils at 24 V: ohms and reactance while the iron stands open and once it has closed, the ohms a meter finds, volts to pull in and to let go */
 const COILS={relay:{out:[17.5,19.5],in:[20,57],dc:17.5,pick:19,drop:9},starter:{out:[11,26.6],in:[18,126.7],dc:11,pick:18,drop:11},lock:{out:[230,250],in:[260,300],dc:230,pick:16,drop:6}};
 const coilT=(K,o)=>({coil:1,pulled:s=>!!((s.in||s.push)&&!s.jam||s.weld),K,
- el(p,c){const s=p.st,q=(s.v/24)**2,z=s.in?K.in:K.out;if(s.coil==="open")return;c.z("1","2",s.coil==="short"?{r:.6*q,x:0,dc:.6*q,k:"coil",sym:"coil",nm:p.label}:{r:z[0]*q,x:z[1]*q,dc:K.dc*q,k:"coil",sym:"coil",nm:p.label})},
+ /* a coil whose iron can't close goes on taking the current of the first moment */
+ el(p,c){const s=p.st,q=(s.v/24)**2,z=s.in&&!s.jam||s.weld?K.in:K.out;if(s.coil==="open")return;c.z("1","2",s.coil==="short"?{r:.6*q,x:0,dc:.6*q,k:"coil",sym:"coil",nm:p.label}:{r:z[0]*q,x:z[1]*q,dc:K.dc*q,k:"coil",sym:"coil",nm:p.label})},
  step(p,S,B){const s=p.st,v=S.v(p,"1","2")*24/s.v,n=LC(B).no.get(p.id);
   /* no two coils are equally fast. Otherwise two relays that lock each other out would buzz for ever when both get their voltage at the same moment */
   s.tw=!s.in&&v>=K.pick?(s.tw||0)+S.dt:0;if(!s.coil&&s.tw&&n&&s.tw<n*.012+.001)B.moved=true;else if(!s.coil)pullIn(p,S,B,v,K.pick,K.drop);else if(s.in){s.in=false;S.flip()}
@@ -150,14 +152,15 @@ tOut("ign","Ignition control","IGN","Loads","box",{coil:1,init:()=>({v:24,t:0}),
  step(p,S,B){const s=p.st,on=S.v(p,"1","2")>17&&!s.open;if(!on){if(s.t||s.prov||s.lock){s.t=0;s.prov=s.lock=false;S.flip()}return}if(s.prov||s.lock)return;s.t+=S.dt;B.slow=true;if(s.t>4&&(S.env||{}).gas&&!s.nospark){s.prov=true;S.flip()}else if(s.t>90){s.lock=true;S.flip();B.say(`${p.label} has locked out: no pilot flame after 90 s.`,"warn")}},
  vis:p=>p.st.prov?"its pilot is lit":p.st.t>0&&!p.st.lock&&!p.st.nospark?"it sparks":"no spark, no pilot"});
 
-/* motors. run and lock: ohms and reactance at full speed and stalled, at their own volts. up: seconds until it runs */
+/* motors. run and lock: ohms and reactance at full speed and stalled, at their own volts. up: seconds until it runs.
+   st.drag: it turns hard, so many times the normal current. st.slip: it turns, but what it drives doesn't. Without load a motor takes a good half of its current */
 const MOTORS={comp:{n:"Compressor",sh:"COMP",v:240,run:[16,7.7],lock:[2.4,2.3],dc:.9,up:.5,c:"Motors"},cfan:{n:"Condenser fan",sh:"COND FAN",v:240,run:[146,90],lock:[55,62],dc:32,up:1},blower:{n:"Blower",sh:"BLOWER",v:240,run:[60,37],lock:[18.4,21],dc:6.8,up:1.4},
  efan:{n:"Evaporator fan",sh:"EVAP FAN",v:240,run:[260,310],lock:[190,180],dc:70,up:1.2},inducer:{n:"Inducer",sh:"INDUCER",v:120,run:[70,60],lock:[30,42],dc:14,up:1},pump:{n:"Pump",sh:"PUMP",v:120,run:[14,9],lock:[2.2,2.5],dc:1.1,up:.7},
  circ:{n:"Circulator",sh:"CIRC",v:120,run:[145,80],lock:[70,72],dc:28,up:.7},exh:{n:"Fan",sh:"FAN",v:120,run:[17.5,11],lock:[2.8,3],dc:1.6,up:1.2},mtr:{n:"Motor",sh:"MTR",v:120,run:[14,9],lock:[2.2,2.5],dc:1.1,up:.7}};
 const motZ=(p,a)=>{const m=MOTORS[p.type],q=(p.st.v/m.v)**2;return [a[0]*q,a[1]*q]},motFla=p=>p.st.v/Math.hypot(...motZ(p,MOTORS[p.type].run));
 Object.keys(MOTORS).forEach(k=>{const m=MOTORS[k];tOut(k,m.n,m.sh,"Motors","mtr",{mot:1,init:()=>({v:m.v,w:0,h:0}),set:[["v","Made for",[120,208,240],"V"]],
- el(p,c){const s=p.st,q=(s.v/m.v)**2;if(s.open||s.ol)return;const z=motZ(p,s.w>.45&&!s.stuck?m.run:m.lock);c.z("1","2",{r:z[0],x:z[1],dc:m.dc*q,k:"m",sym:"mot1",nm:p.label})},
- step(p,S,B){const s=p.st,on=S.v(p,"1","2")>s.v*.65&&!s.open&&!s.stuck&&!s.ol,w=clampv((s.w||0)+(on?S.dt/m.up:-S.dt/(m.up*2.2)),0,1);if(w!==s.w){if((w>.45)!==(s.w>.45))S.flip();s.w=w;B.moved=true}
+ el(p,c){const s=p.st,q=(s.v/m.v)**2;if(s.open||s.ol)return;const on=s.w>.45&&!s.stuck,z=motZ(p,on?m.run:m.lock),k=on?(s.drag||1)*(s.slip?.6:1):1;c.z("1","2",{r:z[0]/k,x:z[1]/k,dc:m.dc*q,k:"m",sym:"mot1",nm:p.label})},
+ step(p,S,B){const s=p.st,v=S.v(p,"1","2"),live=!s.open&&!s.ol&&v>s.v*.25,on=live&&v>s.v*.65&&!s.stuck,w=clampv((s.w||0)+(on?S.dt/m.up:-S.dt/(m.up*2.2)),0,1);s.hum=live&&!on;if(w!==s.w){if((w>.45)!==(s.w>.45))S.flip();s.w=w;B.moved=true}
   /* most small motors protect themselves: they switch off hot and come back once they have cooled */
   if(s.noself)return;s.h=s.ol?s.h*Math.exp(-S.dt/300):heatUp(s.h||0,S.i(p,"m")/motFla(p),S.dt,k==="comp"?80:240);if(!s.ol&&s.h>(k==="comp"?2.2:1.9)){s.ol=true;S.flip();B.say(`${p.label} got hot and its own overload opened.`,"warn")}else if(s.ol&&s.h<.4){s.ol=false;S.flip()}},
  vis:p=>p.st.w>.45?"running":p.st.hum?"hums, but doesn't turn":"standing still"})});
@@ -203,9 +206,9 @@ function ladWorld(B,dt){const e=B.env;if(!e)return;const L=LC(B),has=t=>L.by.has
  if(has("comp")){const out=has("cfan")?cf:true;
   if(e.lost){go("ps",run?4:12,20);go("pd",run?40:12,20)}
   else if(e.kind==="box"){go("ps",flow?psat(PT404,run?e.box-(air?12:40):e.box):run?-3:Math.min(e.ps+.4,8),flow?run?18:25:run?9:400);/* one step of time never runs past the pressure at which the switch opens */const q=l("lpc")[0];if(run&&!flow&&q&&!q.st.stuck&&isShut(q,B))e.ps=Math.max(e.ps,q.st.lo-.3);go("pd",psat(PT404,run?e.Tout+(out?25:75):e.Tout),run?25:90)}
-  else{const Tc=heatMode?e.room+(air?28:75):e.Tout+(out?18:62),Te=heatMode?e.Tout-(cf?12:40):e.room-(air?36:78),rest=psat(PT410,(e.Tout+e.room)/2);go("pd",run?psat(PT410,Tc):rest,run?(out||heatMode&&air?14:60):32);go("ps",run?psat(PT410,Te):rest,run?(air?12:75):30)}}
+  else{/* e.dirt: a dirty condenser, e.thin: too little refrigerant */const Tc=(heatMode?e.room+(air?28:75):e.Tout+(out?e.dirt?60:18:62))-(e.thin?10:0),Te=(heatMode?e.Tout-(cf?12:40):e.room-(air?36:78))-(e.thin?50:0),rest=psat(PT410,(e.Tout+e.room)/2);go("pd",run?psat(PT410,Tc):rest,run?(out||heatMode&&air?14:60):32);go("ps",run?psat(PT410,Te):rest,run?(air?12:75):30)}}
  /* burners: they light when the gas valve opens and there is a pilot. An ignition control makes its own */
- const gv=l("gv")[0],ig=l("ign")[0],lit=!!gv&&gv.st.on&&e.gas&&(ig?ig.st.prov:e.pilot!==false);if(gv){if(lit!==!!e.flame){e.flame=lit;B.moved=true}gv.st.lit=lit}
+ const gv=l("gv")[0],ig=l("ign")[0],lit=!!(gv&&gv.st.on&&e.gas&&(ig?ig.st.prov:e.pilot!==false));if(gv){if(lit!==!!e.flame){e.flame=lit;B.moved=true}gv.st.lit=lit}
  const strips=l("strip").filter(p=>p.st.on).length,boiler=e.kind==="boil";
  if(e.kind==="vent")go("duct",turns(B,"exh")&&(!has("dmp")||l("dmp")[0].st.pos>.5)?e.Tout+(e.steam===false?0:e.lift||0):70,turns(B,"exh")?25:120);
  else if(!boiler&&(gv||strips||has("fsw")||has("lim")))go("duct",e.flame?(bl?e.choke?235:128:330):strips?(bl?e.room+18*strips:330):bl?e.room:75,e.flame||strips?(bl?40:95):bl?30:220);
