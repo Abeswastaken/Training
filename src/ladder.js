@@ -52,7 +52,7 @@ function nav(){const m=S.mode,n=$("nav"),b=(i,s,on)=>`<button data-a="pick" data
 
 /* ---------- ladders that run ---------- */
 /* each ladder once, after it has run for a while: a fresh copy of it is one clone away */
-const READY={},ready=k=>(READY[k]||(READY[k]=(()=>{const B=mkBoard();loadSys(B,SYS[k]);B.idle=5;B.run(SYS[k].pre||0);B.idle=1;B.simT=0;B.msgs=[];return B})())).clone();
+const READY={},ready=k=>(READY[k]||(READY[k]=(()=>{const B=mkBoard();loadSys(B,SYS[k]);return B.settle(SYS[k].pre)})())).clone();
 const runBoard=k=>{const B=ready(k);B.each=()=>seqLook(B);return B};
 function runLoad(k){Object.assign(S.run,{k,B:runBoard(k),tr:-1,i:0,was:false,at:-1,play:null,wait:0,log:[]});S.run.B.tick(.01);speedTo(SYS[k].sp||1);nav();U.marks=[];show();const p=SYS[k].pr;if(p){MT.fn="v";MT.next="b";U.probes={a:ptKey(S.run.B,p[0]),b:ptKey(S.run.B,p[1])};meterShow();paint(true);live()}pause(false);hash()}
 /* somebody breaks something, or does something to it. It starts from a machine that is all right */
@@ -65,21 +65,24 @@ function seqLook(B){const R=S.run;if(R.B!==B||S.mode!=="run")return false;const 
  if(R.play){R.at=R.i-1;U.marks=seqMarks(R.at);R.wait=R.play==="step"?Infinity:performance.now()+1500+l[R.at][0].length*34;if(R.i>=l.length&&R.play==="run")R.end=true;return true}return false}
 const seqMarks=i=>{const Y=SYS[S.run.k];return i<0?[]:Y.seq[i][2].split(" ").map(k=>S.run.B.key(k)).filter(Boolean).map(p=>({p:p.id,c:""}))};
 /* the whole list from its beginning. how: "run" goes on by itself, "step" waits at every line */
-function seqPlay(how){const k=S.run.k,B=runBoard(k);Object.assign(S.run,{B,log:[],tr:-1,i:0,was:false,at:-1,play:how,wait:0,end:false});U.marks=[];B.tick(.01);SYS[k].go(B);speedTo(SYS[k].sp||1);show({stay:true});pause(false);stp();if(!wide())$("drawing").scrollIntoView({block:"start",behavior:"smooth"})}
+function seqPlay(how){pause(false);const k=S.run.k,B=runBoard(k);Object.assign(S.run,{B,log:[],tr:-1,i:0,was:false,at:-1,play:how,wait:0,end:false});U.marks=[];B.tick(.01);SYS[k].go(B);speedTo(SYS[k].sp||1);show({stay:true});/* its first line may be true from the start */U.marks=seqMarks(S.run.at);paint(true);stp();if(!wide())$("drawing").scrollIntoView({block:"start",behavior:"smooth"})}
 function seqStop(){Object.assign(S.run,{play:null,wait:0,at:-1});if(S.run.B.env)delete S.run.B.env.hold;U.marks=[];paint(true);sqLive();stp();seqBar()}
 /* the list follows what happens without being written again, so nothing moves under a finger */
 function sqLive(){const R=S.run,l=$("sq");if(!l||S.mode!=="run")return;[...l.children].forEach((e,i)=>{const c=i<R.i?"done":i===R.i?"next":"";const s=(R.at===i?"at ":"")+c;if(e.className!==s)e.className=s});R.new=false}
-const seqBar=()=>{const e=$("sqB"),R=S.run;if(!e)return;const h=R.play?`<button class="btn sm go" data-a="seqNext">${R.i>=SYS[R.k].seq.length?"That was all of it":R.play==="step"?"Next":"Next one"}</button><button class="btn sm" data-a="seqStop">Stop</button>`:`<button class="btn sm go" data-a="seqStep">Step by step</button><button class="btn sm" data-a="seqRun">Play all of it</button>`;if(e._s!==h){e._s=h;e.innerHTML=h}};
+/* while the list is played its first button says who waits for whom. It is written over and never replaced, so that no press is lost */
+const seqOver=()=>S.run.i>=SYS[S.run.k].seq.length,seqHeld=()=>S.run.wait>performance.now();
+function seqWait(b){if(!b||!S.run.play)return;const R=S.run,off=!seqOver()&&!seqHeld(),s=seqOver()?wide()&&!isBig()?"That was all of it":"Done":!off?R.play==="step"?"Next":"Next one":`Wait…${S.ff>=2?` ${2**Math.floor(Math.log2(S.ff))}×`:""}`;if(b.textContent!==s)b.textContent=s;if(b.ariaDisabled!==String(off))b.setAttribute("aria-disabled",off)}
+const seqBar=()=>{const e=$("sqB"),R=S.run;if(!e)return;const h=R.play?`<button class="btn sm go" data-a="seqNext"></button><button class="btn sm" data-a="seqStop">Stop</button>`:`<button class="btn sm go" data-a="seqStep">Step by step</button><button class="btn sm" data-a="seqRun">Play all of it</button>`;if(e._s!==h){e._s=h;e.innerHTML=h}seqWait(e.querySelector('[data-a="seqNext"]'))};
 function panRun(){const Y=SYS[S.run.k],R=S.run;return `<div class="group"><h2 class="pnH">${Y.h}</h2><p class="pnP">${Y.one}</p></div>
  <div class="group"><h3>What happens, in this order</h3><div class="btns" id="sqB"></div><ol class="sq" id="sq">${Y.seq.map((q,i)=>`<li data-a="sq" data-i="${i}" tabindex="0" role="button">${q[0]}</li>`).join("")}</ol></div>
  ${thPanel()}${sliders(Y.sl)}
  <div class="group"><h3>Try this</h3><div class="tries">${Y.tries.map((y,i)=>`<button class="tryB" data-a="try" data-i="${i}" aria-pressed="${R.tr===i}">${y[0]}</button>${R.tr===i?`<p class="tryW"><b>Watch:</b> ${y[1]}</p>`:""}`).join("")}</div>
  <div class="btns"><button class="btn sm" data-a="back">Put it back as it was</button></div></div>
- <div class="btns">${Y.job!=null&&JOBS[Y.job]?`<button class="btn sm" data-a="job" data-i="${Y.job}">Draw one yourself</button>`:""}<button class="btn sm" data-a="mode" data-m="calls" data-i="${S.run.k}">Service calls on it</button><button class="btn sm" data-a="take">Take it to my ladder</button></div>${logBox()}`}
+ <div class="btns"><button class="btn sm" data-a="mode" data-m="calls" data-i="${S.run.k}">Service calls on it</button><button class="btn sm" data-a="job" data-i="${Y.job}">Drawing job: ${JOBS[Y.job].n}</button><button class="btn sm" data-a="take">Take it to my ladder</button></div>${logBox()}`}
 /* on a small screen the line that has just happened, or what to watch for, stands over the meter */
-function stp(){const e=$("stp"),m=S.mode;let h="";if(!wide()||isBig()){if(m==="run"){const R=S.run,Y=SYS[R.k],l=Y.seq,i=R.at>=0?R.at:R.i-1;if(R.tr>=0)h=`<span><b>${Y.tries[R.tr][0]}.</b> ${Y.tries[R.tr][1]}</span>`;else h=`<span>${i<0?"Go through it line by line, or work it yourself.":`<b>${i+1} of ${l.length}</b> ${l[i][0]}`}</span><button class="btn sm go" data-a="${R.play?"seqNext":"seqStep"}">${R.play?R.i>=l.length?"Done":"Next":"Step by step"}</button>`}
+function stp(){const e=$("stp"),m=S.mode;let h="";if(!wide()||isBig()){if(m==="run"){const R=S.run,Y=SYS[R.k],l=Y.seq,i=R.at>=0?R.at:R.i-1;if(R.tr>=0)h=`<span><b>${Y.tries[R.tr][0]}.</b> ${Y.tries[R.tr][1]}</span>`;else h=`<span>${i<0?"Go through it line by line, or work it yourself.":`<b>${i+1} of ${l.length}</b> ${l[i][0]}`}</span><button class="btn sm go" data-a="${R.play?"seqNext":"seqStep"}">${R.play?"":"Step by step"}</button>`}
   else if(m==="read"&&S.read.R)h=rdBar();else if(m==="calls")h=callBar()}
- e.hidden=!h;if(e._s!==h){e._s=h;e.innerHTML=h}}
+ e.hidden=!h;if(e._s!==h){e._s=h;e.innerHTML=h}seqWait(e.querySelector('[data-a="seqNext"]'))}
 
 /* ---------- the thermostat ---------- */
 const thOf=()=>LC(BD()).th;
@@ -116,7 +119,7 @@ function panel(){const f=document.activeElement,P=$("pan"),inP=f&&P.contains(f),
 const ladTell=(B,n=5)=>{if(drawing())return S.mode==="own"&&!B.parts.some(p=>dFind(B,p.id))?"The paper is empty. Choose a part, then the place it goes to.":"This is the drawing on paper: no power, everything at rest. Press <b>Run</b> to switch the power on.";if(!isOn(B))return "The power is <b>off</b>.";
  const o=[];B.parts.forEach(p=>{const t=T[p.type],n=lNm(p);if(!dFind(B,p.id))return;if(t.hold&&p.st.in)o.push([-1,`You hold ${n} <b>pressed</b>`]);if(t.coil&&t.pulled&&/^(coil|mcoil|lock)$/.test(p.type))o.push([0,`${n} is <b>${t.pulled(p.st)?"pulled in":"out"}</b>`]);else if(t.mot)o.push([1,`${n} ${p.st.w>.45?"runs":p.st.stuck&&B.v(p,"1","2")>40?"hums":"stands still"}`]);else if(p.type==="lamp")o.push([2,`${n} is ${t.vis(p)}`])});return o.sort((a,b)=>a[0]-b[0]).slice(0,n).map(q=>q[1]+".").join(" ")||"The power is on."};
 const ladReads=B=>{const o=[],[a,b]=railNames(B.doc?B.doc.v:120);if(!B.doc)return o;o.push([`${a} to ${b}`,vlt(B.between("ln:"+a,"ln:"+b))]);const xf=byT(B,"xfmr")[0];if(xf&&dFind(B,xf.id))o.push(["R to C",vlt(B.v(xf,"S1","C"))]);B.parts.filter(p=>/^(coil|mcoil|lock|td|tdo)$/.test(p.type)&&dFind(B,p.id)).slice(0,3).forEach(p=>o.push([`Coil of ${esc(p.label)}`,vlt(B.v(p,"1","2"))]));B.parts.filter(p=>T[p.type].mot&&dFind(B,p.id)).slice(0,2).forEach(p=>o.push([esc(p.label),amp(B.iOf(p,"m"))]));return o.slice(0,6)};
-function readsNow(){const B=BD(),m=S.mode;if(calling())return (M().reads||[]).slice(wide()?-4:-3).map(r=>[r.n,r.s]);if(m==="read")return S.read.R&&S.read.done?ladReads(B):[];if(drawing())return [];if(m==="run"||m==="calls"){const k=m==="run"?S.run.k:(S.calls.c||{s:S.calls.sys||"ss"}).s;return SYS[k].reads(B)}return ladReads(B)}
+function readsNow(){const B=BD(),m=S.mode;/* they stand in the panel */if(calling())return [];if(m==="read")return S.read.R&&S.read.done?ladReads(B):[];if(drawing())return [];if(m==="run"||m==="calls"){const k=m==="run"?S.run.k:(S.calls.c||{s:S.calls.sys||"ss"}).s;return SYS[k].reads(B)}return ladReads(B)}
 function tellNow(){const B=BD(),m=S.mode;if(calling())return callG1()+" "+ladTell(B,8);
  if(m==="run")return SYS[S.run.k].tell(B);if(m==="calls")return SYS[(S.calls.c||{s:S.calls.sys||"ss"}).s].tell(B);if(m==="read")return S.read.done?ladTell(B):"This is the drawing on paper: no power, everything at rest.";return ladTell(B)}
 
@@ -141,7 +144,7 @@ Object.assign(ACT,{
  async pick(d){const i=d.i;if(S.mode==="run")runLoad(i);else if(S.mode==="build")jobOpen(+i);else if(S.mode==="read"){S.read.k=i;rdNew()}
   else{if(calling()&&S.calls.reads.length&&!await BK.ask({t:"Leave this call?",p:"What you have measured goes away.",yes:"Leave it",no:"Stay here"}))return;S.calls.sys=i;callsIdle()}},
  mode(d){setMode(d.m,d.i)},try(d){runTry(+d.i)},back(){runLoad(S.run.k)},job(d){setMode("build",+d.i+1)},
- seqStep(){seqPlay("step")},seqRun(){seqPlay("run")},seqStop,seqNext(){const R=S.run;if(R.i>=SYS[R.k].seq.length)return seqStop();R.wait=0;U.marks=[];pause(false);paint(true)},
+ seqStep(){seqPlay("step")},seqRun(){seqPlay("run")},seqStop,seqNext(){const R=S.run;if(seqOver())return seqStop();if(!seqHeld())return;R.wait=0;U.marks=[];pause(false);paint(true)},
  sq(d){const R=S.run,i=+d.i;if(R.play)R.play=null;R.at=R.at===i?-1:i;U.marks=seqMarks(R.at);paint(true);sqLive();seqBar();stp();const m=U.marks[0],p=m&&BD().byId(m.p),b=p&&VB.boxOf(p);if(b){const y=$("board").getBoundingClientRect().top+(b.y+b.h/2)*ZB.s;if(y<70||y>innerHeight-(wide()?150:260))scrollBy({top:y-innerHeight*.35,behavior:"smooth"})}},
  th(d){BN.setTo(thOf(),d.k,d.v);thLive()},thStep(d){const p=thOf();BN.setTo(p,"sp",clampv(p.st.sp+ +d.v,45,90));thLive()},
  async take(){const k=S.run.k;if(!S.own.open)ownOpen();if(!ownBlank()&&!await BK.ask({t:"Take this ladder to my ladder?",p:"What you have drawn there goes away. Undo brings it back.",yes:"Take it there",no:"Keep my ladder"}))return;ownFrom(freshLad(k));say("This is your own copy. Change it as you like.","ok")}});
@@ -154,8 +157,11 @@ document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.tar
 $("board").addEventListener("pointermove",e=>LH.hover(e));$("board").addEventListener("pointerleave",()=>LH.leave());
 
 /* ---------- time ---------- */
-let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;if(!dt||document.hidden)return;const R=S.run,hold=asking()||S.mode==="run"&&R.play&&R.wait>performance.now();
- if(S.mode==="run"&&R.play&&R.end&&!hold){R.end=false;seqStop()}BN.step(hold?0:dt,t);if(S.mode==="run"&&R.new){sqLive();stp();seqBar();paint(true)}}
+let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;if(!dt||document.hidden)return;const R=S.run,play=S.mode==="run"&&R.play,held=play&&seqHeld(),hold=asking()||held;
+ if(play&&R.end&&!hold){R.end=false;seqStop()}
+ /* nobody should have to wait for the next line of the list: the longer it takes, the faster time runs. When it comes, everything stops there */
+ R.idle=play&&!hold&&!seqOver()&&!S.paused?(R.idle||0)+dt:0;S.ff=R.idle>2?Math.min(2**(R.idle-2),Math.max(4,120/S.speed)):1;
+ BN.step(hold?0:dt,t);if(S.mode==="run"&&R.new){sqLive();stp();seqBar();paint(true)}else if(play){const w=held?"h":Math.floor(Math.log2(S.ff));if(w!==R.w){R.w=w;stp();seqBar()}}}
 let rw=innerWidth;addEventListener("resize",()=>{const w=innerWidth;if(w===rw&&!wide())return;const over=(w>=1000)!==(rw>=1000);rw=w;BN.resize();if(over)panel();if(joins())tray();stp()});
 addEventListener("hashchange",()=>{if(!hashOwn)fromHash()});
 try{const t=localStorage.getItem("hvac-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
@@ -163,7 +169,7 @@ try{const t=localStorage.getItem("hvac-theme");if(t)document.documentElement.dat
 place();fromHash().then(()=>requestAnimationFrame(loop));
 /* the real fonts change how high the header is */
 document.fonts&&document.fonts.ready.then(()=>{frame();paint(true);nav()});
-window.__ld={SIT,ORD,LEVEL,STOPS,LOSES,rdBoard,lostBy,openIt,hasV,loadsOf,contsOf,vOpt,whyNot,chain,BN,S,U,MT,VB,ZB,LH,PEN,T,SYS,JOBS,ROUNDS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,ladMk,loadSys,ready,DOC,docWire,docRoom,docPut,dFind,dRow,dRows,lineOf,wayOf,isShut,callBoard,twinTest,callMend,callJudge,callOpen,callAnswer,callDone,pieceAt,sitsAt,showR,jobLoad,ladSlim,ladRead,ladCheck,press,setMode,setLead,setClamp,act,seqPlay,runTry,readOn,live,openCard,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,tkey,cx,termsOf,LC,lPt,lWire,lMean,works,ladArt,get B(){return BD()}};
+window.__ld={lNm,SIT,ORD,LEVEL,STOPS,LOSES,rdBoard,lostBy,openIt,hasV,loadsOf,contsOf,vOpt,whyNot,chain,BN,S,U,MT,VB,ZB,LH,PEN,T,SYS,JOBS,ROUNDS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,ladMk,loadSys,ready,DOC,docWire,docRoom,docPut,dFind,dRow,dRows,lineOf,wayOf,isShut,callBoard,twinTest,callMend,callJudge,callOpen,callAnswer,callDone,pieceAt,sitsAt,showR,jobLoad,ladSlim,ladRead,ladCheck,press,setMode,setLead,setClamp,act,seqPlay,runTry,readOn,live,openCard,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,tkey,cx,termsOf,LC,lPt,lWire,lMean,works,ladArt,get B(){return BD()}};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};

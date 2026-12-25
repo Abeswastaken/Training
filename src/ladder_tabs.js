@@ -163,7 +163,7 @@ function callNext(){const C=S.calls,all=CALLS.filter(c=>!C.sys||c.s===C.sys),lef
 function callOpen(c,vi=Math.floor(Math.random()*vary(c.s,c.a))){const G=GROUPS[c.g],B=callBoard(c,c.a,vi),C=S.calls;Object.assign(C,{c,vi,B,acts:[],reads:[],seen:new Map(),gauge:[],out:{},ans:null,done:false,own:false,fixed:false,hint:false,sp:G.sp||1,opts:mix(G.cause)});
  B.each=()=>{seeAll(B,C.seen);gaugeAt(C);return false};MT.fn="v";MT.wrap=1;pause(false);callShow();nav();if(!wide())$("ask").scrollIntoView({block:"start",behavior:"smooth"})}
 /* what your instruments show */
-const callG1=()=>{const G=callG();return G.see?`${G.tool||"Your gauges"}: ${G.see(BD()).map(([n,v,f])=>`${low1st(n)} <b>${(f||psg)(v)}</b>`).join(", ")}.`:""};
+const callG1=()=>{const G=callG();return G.see?`${G.tool||"Your gauges"}: ${G.see(BD()).map(([n,v,f])=>`${low1st(n)} <b>${(f||psg)(v)}</b>`).join(", ").replace(/\.<\/b>$/,"</b>")}.`:""};
 function askCall(){const C=S.calls;return C.c?`<h2 class="pnH">${SYS[C.c.s].n}</h2><blockquote class="cust">${esc(C.c.c)}</blockquote><p class="pnP">${callG().at}</p>`
  :`<h2 class="pnH">Service calls</h2><p class="pnP">Something is wrong with one of these machines. You hear what the customer says, and you see what runs. The drawing only shows how it should be, so the meter has to tell you the rest. An answer counts when your own readings leave no other cause.</p><div class="btns"><button class="btn go" data-a="call">Take a call</button></div>`}
 const HOWTO=["Look first. What runs, what is pulled in, which lamps are lit? Everything that works tells you which lines are fine.","Find the line that should do what is missing, and see to it that it should be working right now.",

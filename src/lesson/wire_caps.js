@@ -144,7 +144,7 @@ cf.BN ca.FAN br
 ca.HERM co.S bl`,SMALL="pa 10 20,cf 280 10,ca 170 230,co 280 290";
 const unit=(st={},t=200)=>WL.board(PARTS,WIRES,{pa:{amps:30},...st},SMALL,{hold:78},t);
 /* the same unit after its can has grown weak at work: it still runs, but at 35 µF this compressor wouldn't start */
-const weak=k=>{const B=unit();B.key("ca").st.kh=k;B.changed();B.idle=5;B.run(60);B.idle=1;B.simT=0;B.msgs=[];return B};
+const weak=k=>{const B=unit();B.key("ca").st.kh=k;B.changed();return B.settle(60)};
 const lim=u=>[u*.94,u*1.06],fx=v=>v>=9.95?v.toFixed(1):v.toFixed(2).replace(/0$/,"");
 /* the slip under the bench: what is printed, how far off it may be, what the meter found */
 const slip=(W,uh,uf)=>`<table class="wbSl"><thead><tr><th>Side</th><th>Printed</th><th>Good from – to</th><th>Measured</th></tr></thead><tbody>${[["HERM","ca.HERM",uh],["FAN","ca.FAN",uf]].map(([n,k,u])=>{const r=W.got("c","ca.C",k),[a,b]=lim(u),ok=r&&r.x>=a&&r.x<=b;return `<tr><th>C to ${n}</th><td>${u} µF</td><td>${a.toFixed(1)} – ${b.toFixed(1)} µF</td><td>${r?`<b style="color:var(${ok?"--ok-t":"--bad-t"})">${fx(r.x)} µF ${ok?"✓":"✗"}</b>`:"–"}</td></tr>`}).join("")}</tbody></table>`;

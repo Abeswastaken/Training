@@ -128,7 +128,7 @@ function letGo(){if(dn){clearDrag();dn=null}}
 
 /* ---------- show the board that is on the bench ---------- */
 function show(o={}){U.edit=wiring();U.hid=!!H.quiet();use(BD(),o.stay);if(!o.stay)frame(o.spot===undefined?H.spot():o.spot);closeCard();freeH("mtrS");meterShow();hintLine();bar();H.panel();strip(true);live()}
-function hintLine(){if(!$("hint"))return;if(H.hint){$("hint").textContent=H.hint(!!(U.probes.a&&U.probes.b));return}const am=MT.fn==="a",tap=touch()?"Tap":"Click",z=wide()?"":" Two fingers zoom.";if(paper()&&tooled()){$("hint").textContent=`This is the sheet on the door, not the machine. ${tap} a line to see where it goes. Wires are moved on the board.${z}`;return}if(!tooled()&&!H.meterOn()){$("hint").textContent=`${tap} a part or a wire to look at it, a handle to switch it.${z}`;return}
+function hintLine(){if(!$("hint"))return;if(H.hint){$("hint").innerHTML=H.hint(!!(U.probes.a&&U.probes.b));return}const am=MT.fn==="a",tap=touch()?"Tap":"Click",z=wide()?"":" Two fingers zoom.";if(paper()&&tooled()){$("hint").textContent=`This is the sheet on the door, not the machine. ${tap} a line to see where it goes. Wires are moved on the board.${z}`;return}if(!tooled()&&!H.meterOn()){$("hint").textContent=`${tap} a part or a wire to look at it, a handle to switch it.${z}`;return}
  const two=U.probes.a&&U.probes.b,meas=!H.quiet()&&(am?!U.clamp:!two)?"":am?`${tap} a wire to close the clamp around it, the same wire again to look at it. `:two?`${tap} a terminal to put the ${MT.next==="a"?"black":"red"} lead on it, or drag a lead there. `:`${tap} two terminals to measure between them. `;/* the line under the meter says how to start, unless it has to keep quiet */
  $("hint").textContent=(wiring()?touch()?"Tap a terminal, then the one it goes to. Tap a wire to change it or take it off, a part to look at it."+(H.own()?" Drag a part to move it.":""):"Drag from one terminal to another, or click one and then the other. Click a wire to change it or take it off, a part to look at it."+(H.own()?" Drag a part to move it.":"")
   :`${meas}${tap} ${am?"a part":"a wire or a part"} to look at it${H.breaks()?", change it or break it":""}, a handle to switch it.`)+z}
@@ -301,7 +301,7 @@ svg.addEventListener("pointermove",e=>{if(!dn||e.pointerId!==dn.id){if(!dn&&U.fr
  else if(dn.drag==="part"||dn.drag==="bend"){dn.cur=u;if(!dn.raf)dn.raf=requestAnimationFrame(()=>{if(!dn)return;dn.raf=0;moveIt()})}});
 svg.addEventListener("pointerup",e=>{if(!dn||e.pointerId!==dn.id)return;const d=dn,u=Z.at(e.clientX,e.clientY);if(d.hold){dn=null;holdOff();return}
  if(d.drag==="part"||d.drag==="bend"){if(d.raf)cancelAnimationFrame(d.raf);if(d.cur)moveIt();dn=null;if(d.drag==="bend"){const w=d.h.w;if(w.via&&!w.via.length)delete w.via}U.sel=null;redraw();return}
- dn=null;wrap.classList.remove("pan");if(!d.drag){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>=9)return;if(d.ld&&!isPt(d.h)){MT.next=d.ld;meterShow()}else press(d.h,d.u,V);return}
+ dn=null;wrap.classList.remove("pan");if(!d.drag){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>=9)return;/* a tap on a lead takes it up next. On a ladder it may lie over a small symbol: then the symbol is meant */if(d.ld&&!isPt(d.h)&&!(H.mkView&&d.h&&d.h.k==="part")){MT.next=d.ld;meterShow()}else press(d.h,d.u,V);return}
  if(d.drag==="grab"){d.gr.drop(u);return}
  if(d.drag==="lead"){const h=landing(V,Z,e);U.lift=null;U.marks=[];if(isPt(h))setLead(h.key,d.ld);else{paint();say("Put the tip of the lead on a terminal.")}return}
  if(d.drag==="line"){const h=V.hit(u.x,u.y,tol(e,Z)*1.5,{terms:true,free:true}),f=U.from;U.ghost=null;if(h&&h.k==="term"&&!(h.p===f.p&&h.t===f.t))tryJoin(h.p,h.t);else{U.from=null;paint();if(h&&h.k==="part"&&h.p!==f.p)say("Drop it on one of the terminals.","")}}});
@@ -346,7 +346,7 @@ function keys(e){const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElemen
 
 /* ---------- time ---------- */
 /* one step of the page's clock: dt seconds since the last one, t its milliseconds */
-let pt=0,lt=0;function step(dt,t){if(!S.paused&&!H.busy())BD().tick(dt*S.speed);shown().forEach(v=>v.spin(S.paused?0:dt));if(t-pt>70){pt=t;paint()}if(t-lt>200){lt=t;live()}}
+let pt=0,lt=0;function step(dt,t){if(!S.paused&&!H.busy())BD().tick(dt*S.speed*(S.ff||1));shown().forEach(v=>v.spin(S.paused?0:dt));if(t-pt>70){pt=t;paint()}if(t-lt>200){lt=t;live()}}
 /* the window has another size */
 function resize(){freeH("tell","mtrS");H.place();if(S.view==="both"&&innerWidth<1200&&!H.stack)return setView("board");frame(H.spot());bar()}
 const BN={$,S,H,U,MT,VB,VL,ZB,ZL,ACT,get B(){return BD()},shown,paint,sync,use,isBig,roomFor,frame,setView,big,grow,redraw,letGo,show,hintLine,bar,act,dead,wEnds,leadsOff,readNow,lcd,meterShow,setLead,setClamp,jot,meaning,undoPut,undo,strip,news,live,openCard,closeCard,card,setRow,setTo,setFault,setFrom,tryJoin,cutWire,runTests,stopTests,showMe,flipP,press,hitOpt,pause,say,hush,click,input,change,keys,setTool,step,resize,joins,wiring,freeH};

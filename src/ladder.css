@@ -18,10 +18,12 @@
  .ldw .strip{position:sticky;bottom:8px;z-index:4;box-shadow:0 -3px 12px rgba(0,0,0,.18)}
  .ldw .stLine{min-height:1.4em}
  /* up to four numbers stand beside the sentence, so that the line covers little of the drawing */
- .ldw .strip:not(:has(.reads>:nth-child(5))){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 22px}
+ .ldw .strip:not(:has(.reads>:nth-child(5))){display:grid;grid-template-columns:minmax(42%,1fr) auto;align-items:center;gap:8px 22px}
  .ldw .strip:not(:has(.reads>:nth-child(5))) .reads{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(92px,auto);gap:6px 18px}
 }
 /* ---------- what happens, one line after the other ---------- */
+/* the machine is on its way to the next line: nothing to press for now */
+.ldw .btn[data-a="seqNext"]{min-width:7.2em}.ldw .btn[data-a="seqNext"][aria-disabled="true"]{background:var(--panel);border-color:var(--panel-edge);color:var(--ink);box-shadow:none;cursor:default}
 .sq{list-style:none;counter-reset:q;margin:0;padding:0;display:flex;flex-direction:column}
 .sq li{counter-increment:q;position:relative;padding:6px 8px 7px 40px;min-height:36px;box-sizing:border-box;border-radius:7px;font-size:14.5px;line-height:1.42;color:var(--ink);cursor:pointer}
 .sq li::before{content:counter(q);position:absolute;left:7px;top:5px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:700 13px/1 var(--display);background:var(--paper);color:var(--muted);z-index:1}
@@ -106,6 +108,7 @@
 @media print{:root,:root[data-theme]{--paper:#fff}.dock1,#ask,.palG{display:none!important}.ldw .drawing{box-shadow:none}}
 .trC small{font:500 12px var(--body);letter-spacing:0;color:var(--muted)}
 #trayP:empty,.ldw .hint:empty{display:none}
+.ldw .hint.now{background:var(--plate);color:var(--plate-ink);border-left:5px solid var(--brass)}
 #trayP>.trH{min-height:42px}
 /* the box of the chosen part under a wide drawing: its name and what can be done with it in one row, its settings in the next */
 @media (min-width:1000px){.ldw.paper .dock1{position:sticky;bottom:0;z-index:5}.dock1>.tray:has(.pkB){padding:9px 11px 11px;box-shadow:0 -3px 8px rgba(0,0,0,.08)}

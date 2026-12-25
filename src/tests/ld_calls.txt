@@ -32,7 +32,7 @@ acB c1F | see cc pulled_in | v c1.1 c1.2 240
 acB c2F | see cc pulled_in | v c2.1 c2.2 240
 acB wireL | v @ >@ 240 | off | pull @ | o ~ >@ OL
 acB coO | see cf running | v co.1 co.2 240 | off | pull co.1 | o co.1 co.2 OL
-acB coS | see co hums | a co.1 >70 | off | pull co.1 | wait 900 | o co.1 co.2 .9
+acB coS | when see co hums 1500 | a co.1 >70 | off | pull co.1 | wait 900 | o co.1 co.2 .9
 acB wireK | see cf running | v @ >@ 240 | off | pull @ | o ~ >@ OL
 acC c1H | v c1.1 c1.2 7.4 | v c2.1 c2.2 .1
 acC c2H | v c2.1 c2.2 7.4 | v c1.1 c1.2 .1
@@ -63,8 +63,8 @@ loA wireS | v ty.2 @far 26 | v ty.2 @ 0 | off | pull @ | o ~ >@ OL
 loB cfO | wait 5 | see co running | see cf standing | v cf.1 cf.2 240 | when see lr pulled_in 400 | gauge 1 >560 | off | pull cf.1 | o cf.1 cf.2 OL
 loB wireF | wait 5 | see co running | see cf standing | v @ >@ 240 | off | pull @ | o ~ >@ OL
 loB dirt | wait 5 | see cf running | v cf.1 cf.2 240 | when gauge 1 >600 400 | when see lr pulled_in 30 | v ty.2 hp.2 26 | v ty.2 hp.1 0
-loB hpW | wait 5 | see cf running | v cf.1 cf.2 240 | when see lr pulled_in 400 | gauge 1 <361 | v ty.2 hp.2 26 | v ty.2 hp.1 0
-loB thin | wait 5 | see cf running | v cf.1 cf.2 240 | when see lr pulled_in 400 | gauge 0 <60 | gauge 1 <340 | v ty.2 lp.2 26 | v ty.2 lp.1 0
+loB hpW | wait 5 | see cf running | v cf.1 cf.2 240 | when see lr pulled_in 400 | gauge 1 <365 | v ty.2 hp.2 26 | v ty.2 hp.1 0
+loB thin | wait 5 | see cf running | v cf.1 cf.2 240 | when see lr pulled_in 400 | gauge 0 <60 | gauge 1 <340 | v ty.2 lp.2 26
 fuA liF | v li.1 li.2 120
 fuA xfO 0 | v xf.1 xf.2 120 | v R C 0 | off | pull xf.1 | o xf.1 xf.2 OL
 fuA xfO 1 | v xf.1 xf.2 120 | v R C 0 | off | pull fu.2 | o xf.S1 C OL

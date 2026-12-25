@@ -11,7 +11,7 @@ const ladFix=(B,k,o)=>{Object.assign(sK(B,k),o);B.changed()};
 const ladTap=(B,k,t=.5)=>{sK(B,k).in=true;B.changed();B.after(t,()=>{sK(B,k).in=false;B.changed()})};
 
 const SYS={
-ss:{n:"Stop and start",h:"A pump with STOP and START",v:120,cols:6,
+ss:{n:"Stop and start",h:"A pump with STOP and START",v:120,cols:6,job:2,
  one:"The most used circuit there is. START is only pushed for a moment, yet the pump keeps running, because the contactor M holds itself in with one of its own contacts.",
  parts:`sp pbnc STOP
 st pbno START
@@ -43,7 +43,7 @@ m3 l2`,st:{l2:{c:"white"}},env:{kind:"flow"},pre:1,pr:["mc.1","mc.2"],re:1,go:B=
  tell:B=>sPow(B)+(sK(B,"oc").trip?"The overload has <b>tripped</b>. Somebody has to reset it. ":"")+(sIn(B,"mc")?"M is <b>pulled in</b>. ":"M is <b>out</b>. ")+(sRun(B,"pu")?"The pump runs.":sK(B,"pu").hum||sIn(B,"mc")&&sK(B,"pu").stuck?"The pump hums and doesn't turn.":"The pump stands still."),
  reads:B=>[["Coil of M",vlt(sV(B,"mc"))],["Pump",sAmp(B,"pu")],["Heat in OL",Math.round(Math.min(1,(sK(B,"oc").h||0)/1.35)*100)+" %"]]},
 
-ac:{n:"Air conditioner",h:"A split air conditioner",v:240,cols:6,th:1,
+ac:{n:"Air conditioner",h:"A split air conditioner",v:240,cols:6,job:5,th:1,
  one:"240 V above, 24 V below. The thermostat switches a few hundred milliamps at 24 V, and the contactor CC does the heavy work with its two contacts in line 1.",
  parts:`c1 no CC
 co comp COMP
@@ -81,7 +81,7 @@ tg ir`,st:{ln:{amps:30}},env:{Tout:95,room:71},pre:60,sl:["room","out"],pr:["cc.
  tell:B=>{const t=sK(B,"th"),e=B.env;return sPow(B)+(B.byId("fu").st.blown?"The fuse of the 24 V side has <b>blown</b>. ":"")+(t.y?"The thermostat calls for cooling. ":t.g?"The thermostat asks for the fan only. ":"The thermostat is satisfied. ")+(sIn(B,"cc")?"CC is <b>pulled in</b>. ":t.y?`CC is <b>out</b>${!sShut(B,"hp")?": HPS is open":!sShut(B,"lp")?": LPS is open":""}. `:"")+(e?`It is ${Math.round(e.room)}°F inside.`:"")},
  reads:B=>[["Coil of CC",vlt(sV(B,"cc"))],["Compressor",sAmp(B,"co")],["High side",psg(B.env.pd)],["Low side",psg(B.env.ps)]]},
 
-lo:{n:"Lockout relay",h:"An air conditioner that locks itself out",v:240,cols:6,th:1,
+lo:{n:"Lockout relay",h:"An air conditioner that locks itself out",v:240,cols:6,job:12,th:1,
  one:"HPS closes again by itself once the pressure has come down. Without the relay LR the compressor would start against the same trouble again and again. LR sees to it that one trip is enough.",
  parts:`c1 no CC
 co comp COMP
@@ -114,7 +114,7 @@ l1 ll`,st:{ll:{c:"amber"},th:{sp:68},ln:{amps:30}},env:{Tout:95,room:76},pre:45,
  tell:B=>{const t=sK(B,"th");return sPow(B)+(t.y?"The thermostat calls for cooling. ":"The thermostat doesn't call. ")+(sIn(B,"lr")?`LR is <b>pulled in</b>: locked out${sShut(B,"hp")?", although HPS has closed again":""}. `:"")+(sIn(B,"cc")?"CC is <b>pulled in</b>, the compressor runs.":"CC is <b>out</b>.")},
  reads:B=>[["Coil of LR",vlt(sV(B,"lr"))],["Coil of CC",vlt(sV(B,"cc"))],["High side",psg(B.env.pd)]]},
 
-fu:{n:"Gas furnace",h:"A gas furnace with a fan and limit control",v:120,cols:5,th:1,
+fu:{n:"Gas furnace",h:"A gas furnace with a fan and limit control",v:120,cols:5,job:9,th:1,
  one:"The thermostat has nothing to do with the blower here. The fan switch feels how warm the furnace is, starts the blower when there is warm air to blow, and stops it when the heat is used up.",
  parts:`fs fsw FAN
 fm sw SUMMER
@@ -142,7 +142,7 @@ tw ro gv`,st:{th:{mode:"heat",sp:70}},env:{Tout:25,room:73,duct:73},pre:5,sp:10,
  tell:B=>{const e=B.env,t=sK(B,"th");return sPow(B)+(t.wh?"The thermostat calls for heat. ":"The thermostat is satisfied. ")+(e.flame?"The burners <b>are lit</b>. ":t.wh?`No flame${!sShut(B,"li")?": LIMIT is open":!sShut(B,"ro")?": ROLLOUT is open":""}. `:"")+(sRun(B,"bl")?"The blower <b>runs</b>. ":"The blower stands still. ")+`It is ${Math.round(e.room)}°F in the room.`},
  reads:B=>[["Furnace",fdeg(B.env.duct)],["Gas valve",vlt(sV(B,"gv"))],["Blower",sAmp(B,"bl")]]},
 
-id:{n:"Furnace with inducer",h:"A furnace with an inducer and a spark igniter",v:120,cols:6,th:1,
+id:{n:"Furnace with inducer",h:"A furnace with an inducer and a spark igniter",v:120,cols:6,job:8,th:1,
  one:"Four things have to be proven one after the other before the main gas valve opens: no limit is open, the inducer runs, it really pulls air, and the pilot burns.",
  parts:`i1 no IDR
 in inducer INDUCER
@@ -180,7 +180,7 @@ i2 ps ig|(mv gv)`,st:{th:{mode:"heat",sp:70}},env:{Tout:20,room:73,duct:73},pre:
  tell:B=>{const e=B.env,t=sK(B,"th"),g=sK(B,"ig");return sPow(B)+(t.wh?"The thermostat calls for heat. ":"The thermostat is satisfied. ")+(sRun(B,"in")?"The inducer runs. ":"")+(g.lock?"The ignition control is <b>locked out</b>. ":e.flame?"The main burners <b>are lit</b>. ":g.prov?"The pilot burns. ":sV(B,"ig")>17?"The igniter <b>sparks</b>. ":"")+(sRun(B,"bl")?"The blower runs.":"The blower stands still.")},
  reads:B=>[["Furnace",fdeg(B.env.duct)],["IGN",vlt(sV(B,"ig"))],["Gas valve",vlt(sV(B,"gv"))]]},
 
-bo:{n:"Boiler limits",h:"The limits of a hot water boiler",v:120,cols:7,th:1,
+bo:{n:"Boiler limits",h:"The limits of a hot water boiler",v:120,cols:7,job:13,th:1,
  one:"Everything that may stop the burner lies in one line, in series. Each switch in it can say no, and all of them have to say yes.",
  parts:`es sw EMERG SW
 xf xfmr TRANS
@@ -214,7 +214,7 @@ la ll`,st:{es:{in:true},ll:{c:"red"},th:{mode:"heat",sp:70}},env:{kind:"boil",To
  tell:B=>{const e=B.env,t=sK(B,"th"),no=["lw","hl","ro","op"].filter(k=>!sShut(B,k));return sPow(B)+(t.wh?"The thermostat calls. ":"The thermostat is satisfied. ")+(e.flame?"The burner <b>is lit</b>. ":t.wh?`The burner is off${no.length?`: ${no.map(k=>B.key(k).label).join(" and ")} ${no.length>1?"are":"is"} open`:""}. `:"")+(sRun(B,"pu")?"The circulator runs.":"")},
  reads:B=>[["Water",fdeg(B.env.water)],["Gas valve",vlt(sV(B,"gv"))],["Room",fdeg(B.env.room)]]},
 
-wf:{n:"Freezer with defrost",h:"A walk-in freezer with a defrost clock",v:240,cols:6,
+wf:{n:"Freezer with defrost",h:"A walk-in freezer with a defrost clock",v:240,cols:6,job:7,
  one:"The clock DT has two contacts that are never closed together: one for refrigeration, one for defrost. The compressor isn't on the clock at all. It follows the suction pressure.",
  parts:`ck ck DT
 dn nc DT
@@ -253,7 +253,7 @@ c1 co|cf c2`,st:{hp:{hi:400,lo:300},lc:{hi:15,lo:2},ln:{amps:30}},env:{kind:"box
  tell:B=>{const e=B.env,d=sIn(B,"ck");return sPow(B)+(d?`<b>Defrost</b>${sK(B,"dh").on?", the heaters are on":""}. `:"Refrigeration. ")+(sK(B,"so").on?"LLS is open. ":"LLS is shut. ")+(sRun(B,"co")?"The compressor <b>runs</b>. ":`The compressor is off${!sShut(B,"lc")?": LPC is open":""}. `)+(sRun(B,"ef")?"The fan runs.":"The fan is off.")},
  reads:B=>[["Box",fdeg(B.env.box)],["Coil",fdeg(B.env.coil)],["Suction",psg(B.env.ps)],["Compressor",sAmp(B,"co")]]},
 
-hp:{n:"Heat pump defrost",h:"A heat pump that thaws its outdoor coil",v:240,cols:6,th:1,
+hp:{n:"Heat pump defrost",h:"A heat pump that thaws its outdoor coil",v:240,cols:6,job:11,th:1,
  one:"In winter the outdoor coil freezes over. A timer and a thermostat on the coil decide together when to thaw it: DR turns the system around for a few minutes, stops the outdoor fan and lets the electric heat make up for it.",
  parts:`c1 no CC
 co comp COMP
@@ -306,7 +306,7 @@ c3 df td|(t1|d2 dr)`,st:{td:{s:3600},th:{mode:"heat",sp:70},ln:{amps:60}},env:{T
  tell:B=>{const t=sK(B,"th"),d=sIn(B,"dr");return sPow(B)+(d?"<b>Defrost</b>: DR is pulled in. ":t.o?"Cooling. ":t.y?"Heating. ":"The thermostat is satisfied. ")+(sIn(B,"td")&&!d?`TD has counted ${Math.floor(sK(B,"td").t/60)} of ${Math.round(sK(B,"td").s/60)} min. `:"")+`The outdoor coil is at ${Math.round(B.env.coil)}°F${B.env.frost>.7?", covered with ice":B.env.frost>.15?", with frost on it":""}.`},
  reads:B=>[["Outdoor coil",fdeg(B.env.coil)],["Coil of DR",vlt(sV(B,"dr"))],["RV",vlt(sV(B,"rv"))],["Electric heat",amp(B.iOf(B.key("st"),"h"))]]},
 
-lp:{n:"Two pumps",h:"A lead pump and a standby pump",v:120,cols:7,
+lp:{n:"Two pumps",h:"A lead pump and a standby pump",v:120,cols:7,job:14,
  one:"A running motor doesn't prove that water moves. A flow switch does. If no water flows for 15 s, the relay FR takes the lead pump out, starts the other one and calls for help.",
  parts:`en sw ENABLE
 f1 nc FR
@@ -349,7 +349,7 @@ m2 u2`,st:{td:{s:15},al:{c:"red"}},env:{kind:"flow"},pre:1,pr:["fr.1","fr.2"],re
  tell:B=>sPow(B)+(sK(B,"en").in?"":"ENABLE is off. ")+(sIn(B,"fr")?"FR is <b>pulled in</b>: pump 1 has failed. ":"")+(sRun(B,"u1")?`Pump 1 runs${sK(B,"u1").slip?", but its coupling is broken":""}. `:"")+(sRun(B,"u2")?"Pump 2 runs. ":"")+(B.env.flow?"Water flows.":"No water flows."),
  reads:B=>[["Pump 1",sAmp(B,"u1")],["Pump 2",sAmp(B,"u2")],["TD",sIn(B,"td")?`${Math.min(15,Math.floor(sK(B,"td").t))} of 15 s`:"0 of 15 s"]]},
 
-mu:{n:"Make-up air fan",h:"A make-up air fan with a damper",v:120,cols:7,
+mu:{n:"Make-up air fan",h:"A make-up air fan with a damper",v:120,cols:7,job:10,
  one:"HAND and AUTO choose who may start the fan. Smoke detector and freezestat lie behind both of them, so nobody can go around them with the selector switch.",
  parts:`ho hand HOA
 au auto HOA

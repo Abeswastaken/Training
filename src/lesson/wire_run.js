@@ -13,9 +13,9 @@ const WL=window.__wl={/* also for the tests */X:WX,n:0,all:[],cur:null,wide:()=>
 /* another place for the parts of a board on a narrow screen: "key x y, key x y" */
 WL.place=(B,s)=>{if(s&&!WL.wide())s.split(",").forEach(q=>{const [k,x,y]=q.trim().split(/\s+/),p=B.key(k);p.x=+x;p.y=+y});return B};
 /* a small unit of a lesson's own: parts and wires as in WX.mk, their states, places for a phone, the air around it, and how many seconds it has run already */
-WL.board=(parts,wires,st,small,env,t=1)=>{const B=WX.mk(WX.mkBoard(),parts,wires,st);WL.place(B,small);B.env=WX.newEnv(env||{});B.world=WX.machine;B.idle=5;B.run(t);B.idle=1;B.simT=0;B.msgs=[];return B};
+WL.board=(parts,wires,st,small,env,t=1)=>{const B=WX.mk(WX.mkBoard(),parts,wires,st);WL.place(B,small);B.env=WX.newEnv(env||{});B.world=WX.machine;return B.settle(t)};
 /* a ready system that has run for a while: a fresh copy of it is one clone away */
-WL.READY={};WL.ready=k=>(WL.READY[k]||(WL.READY[k]=(()=>{const Y=WX.SYS[k],B=WX.mkBoard();WX.loadSys(B,Y);B.idle=5;B.run(Y.pre||0);B.idle=1;B.simT=0;B.msgs=[];return B})())).clone();
+WL.READY={};WL.ready=k=>(WL.READY[k]||(WL.READY[k]=(()=>{const Y=WX.SYS[k],B=WX.mkBoard();WX.loadSys(B,Y);return B.settle(Y.pre)})())).clone();
 WL.VIEWS=[["board","Board"],["sheet","Diagram"],["ladder","Ladder"]];
 WL.html=o=>{const b=(k,t,c="",x="")=>`<button type="button" class="btn sm ${c}" data-b="${k}" ${x}>${t}</button>`,vs=o.views===undefined?["board","sheet","ladder"]:o.views||[];return `<div class="drawing" data-b="drawing">
  <div class="bBar" data-b="bar" role="toolbar" aria-label="Board">${b("power","Power off","red")}

@@ -54,7 +54,7 @@ const mWire=(B,a,b)=>{const p=jK(B,a),q=jK(B,b);return B.wires.find(w=>{const x=
 /* ---------- the boards ---------- */
 const WARM=new Map();
 /* a board that has had this fault for a while. key null: a healthy one */
-function callBoard(c,key,i=0){const id=[c.g,key,i].join();if(!WARM.has(id)){const G=GROUPS[c.g],B=mkBoard();loadSys(B,SYS[G.s]);if(G.set)G.set(B);if(key)CAUSES[G.s][key].f(B,i);B.changed();B.idle=5;B.run(G.pre);B.idle=1;B.simT=0;B.msgs=[];WARM.set(id,B)}
+function callBoard(c,key,i=0){const id=[c.g,key,i].join();if(!WARM.has(id)){const G=GROUPS[c.g],B=mkBoard();loadSys(B,SYS[G.s]);if(G.set)G.set(B);if(key)CAUSES[G.s][key].f(B,i);B.changed();WARM.set(id,B.settle(G.pre))}
  const C=WARM.get(id).clone();C.simT=0;C.idle=1;return C}
 /* the same system in good order, just switched on */
 function callMend(c){const G=GROUPS[c.g],B=mkBoard();loadSys(B,SYS[G.s]);if(G.set)G.set(B);if(G.mend)G.mend(B,c);B.changed();if(G.warm){B.run(G.warm);B.simT=0;B.msgs=[]}return B}
