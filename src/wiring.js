@@ -24,7 +24,7 @@ const shown=()=>S.view==="both"?VS:[S.view==="ladder"?VL:VB];
 const paint=f=>shown().forEach(v=>{Object.assign(v,U);v.paint(f)});
 const sync=all=>{VS.forEach(v=>{Object.assign(v,U);v.sync(all)})};
 /* another board. keepLeads: the same system again, so the leads stay where they are */
-function use(B,keepLeads){Object.assign(U,{sel:null,from:null,ghost:null,marks:[],lit:null});if(!keepLeads){U.probes={};U.clamp=null;MT.next="a"}VS.forEach(v=>{v.edit=U.edit;v.hid=U.hid;v.use(B);Object.assign(v,U)});paint(true)}
+function use(B,keepLeads){if(!B.V)B.tick(.01);Object.assign(U,{sel:null,from:null,ghost:null,marks:[],lit:null});if(!keepLeads){U.probes={};U.clamp=null;MT.next="a"}VS.forEach(v=>{v.edit=U.edit;v.hid=U.hid;v.use(B);Object.assign(v,U)});paint(true)}
 const isBig=()=>document.body.classList.contains("big");
 const boardH=()=>{const h=id=>$(id).offsetParent?$(id).offsetHeight:0;if(isBig())return innerHeight-h("bar")-(wide()||innerWidth>innerHeight?h("mtr")+h("mtrS"):h("mtr"))-h("hint");const top=$("box").getBoundingClientRect().top+scrollY;return wide()?Math.max(400,innerHeight-Math.min(top,240)-156):Math.max(270,Math.min(innerHeight*.5,460))};
 const zo=()=>({min:.3,max:2.6,maxH:boardH,pinch:()=>letGo()}),ZB=BK.zoomer($("wrap"),$("board"),zo()),ZL=BK.zoomer($("wrapL"),$("ladder"),zo());
