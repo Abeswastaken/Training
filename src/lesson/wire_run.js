@@ -5,7 +5,7 @@
                    meter false without a meter, fn the dial, leads ["cc.A1","cc.A2"], wire wires can be joined, sp speed, h how high it may be on a wide screen, big false without Enlarge,
                    ref a second board for the diagrams: the way it should be wired, and the hooks of mkBench: tell reads quiet settable breaks tap hit spot spots meterFn. on(kind,data,W) hears what happens: act change note live view wipe
                    gives W {BN, S, M, U, set(B,o) another board, read(fn,P,Q) the meter goes there by itself, got(fn,P,Q,f) the newest reading between two points, off() }
- WL.step(o)        a Learn step with a bench: t, body, make() => the board, todo [[what to do, (W)=>true when it's done, how a test does it]], end what it shows, pick(h,W,ladder) a press the step takes for itself,
+ WL.step(o)        a Learn step with a bench: t, body, make() => the board, todo [[what to do, (W)=>true when it's done, how a test does it]] ("what has come out || what to do now": the first half isn't told before), end what it shows, pick(h,W,ladder) a press the step takes for itself,
                    btns (W)=>[[key,text,on]] and press(key,W) buttons over the list (key "-" is a word between them), under(W) a picture under the meter that follows what happens, and the bench's own settings
  WL.see(o)         See it: a ready system k with circuits to follow and things to try
  The tasks are in wire_try.js */
@@ -68,7 +68,7 @@ WL.wipe=(W,f,say)=>{const V=W.BN.VB,svg=W.$("board"),g=document.createElementNS(
  knob.addEventListener("pointermove",e=>{if(e.pointerId!==on)return;e.stopPropagation();move(e)});["pointerup","pointercancel"].forEach(n=>knob.addEventListener(n,e=>{if(e.pointerId!==on)return;e.stopPropagation();on=null;g.classList.remove("on")}));knob.addEventListener("touchstart",e=>e.preventDefault(),{passive:false});
  g.addEventListener("keydown",e=>{const d={ArrowLeft:-.05,ArrowRight:.05,Home:-1,End:1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();W.wipeTo(W.wf+d)});W.wipeTo(f)};
 /* ---------- a list of things to do, ticked off one after the other ---------- */
-WL.todo=(el,W,list,end)=>{let i=0;const fin=()=>typeof end==="function"?end(W):end,out=()=>{el.innerHTML=`<h3>Do this</h3><ol class="wbDo">${list.map((l,k)=>`<li class="${k<i?"ok":k===i?"now":""}"><i aria-hidden="true">${k<i?"✓":k+1}</i><span>${l[0]}</span></li>`).join("")}</ol>${i===list.length&&end?`<p class="lsRes ok">${fin()}</p>`:""}`;W.watch(i<list.length?`<b>Do this:</b> ${list[i][0]}`:end?`<b>✓</b> ${fin()}`:"")};
+WL.todo=(el,W,list,end)=>{let i=0;const fin=()=>typeof end==="function"?end(W):end,/* "what the line before has shown || what to do": the first half appears when it's time for it */tx=k=>{const [a,b]=list[k][0].split("||");return b?(k<=i?a.trim()+" ":"")+b.trim():a},out=()=>{el.innerHTML=`<h3>Do this</h3><ol class="wbDo">${list.map((l,k)=>`<li class="${k<i?"ok":k===i?"now":""}"><i aria-hidden="true">${k<i?"✓":k+1}</i><span>${tx(k)}</span></li>`).join("")}</ol>${i===list.length&&end?`<p class="lsRes ok">${fin()}</p>`:""}`;W.watch(i<list.length?`<b>Do this:</b> ${tx(i)}`:end?`<b>✓</b> ${fin()}`:"")};
  const look=()=>{let n=i;while(i<list.length&&list[i][1](W)){i++;W.last=null}if(i!==n)out()};W.todo={get i(){return i},list,look};const old=W.hear;W.hear=(k,d)=>{if(old)old(k,d);if(k==="tap")W.last=d;look()};out();look()};
 /* the card of this part is open */
 WL.card=k=>W=>!!(W.S.card&&W.S.card.p&&W.S.card.p.k===k);

@@ -1,6 +1,7 @@
 /* ============ Tasks with a bench ============
  Each of these gives the mount(el,done) of a task. The question stands on top, the bench on the left, everything to press on the right (on a phone one under the other).
- WL.rounds(o)  several short rounds, other ones each time. n how many, make(i,used) => R, end what stands there when all are done, and the settings of the bench as in WL.bench
+ WL.rounds(o)  several short rounds, other ones each time. n how many, make(i,used) => R, end what stands there when all are done, and the settings of the bench as in WL.bench,
+               or scene: a drawing of its own in place of the bench (box, draw, note as in WL.scene). Then R.S is its state, and a press on it gives right({p})
    R: B the board (left out: the one that is there), ask, kind, right(answer,W) => true or a sentence about what is wrong, why the explanation after it, start(W), after(W), fn, leads, keep, hint, way(W) what a test does
    kind  press  a press on the board or on a diagram is the answer: right gets {h what was hit, lad on the ladder diagram}
          lead   where the leads are is the answer: right is asked each time a reading comes in
@@ -26,6 +27,7 @@ WL.rounds=o=>(el,done)=>{const F=WL.room(el),n=o.n||5,used=[];let i=-1,R=null,W=
  const answer=(v,still)=>{if(!R||st.done)return;const r=R.right(v,W);if(r===true)return right();if(still)return;st.miss++;out(WL.res("bad",typeof r==="string"?r:o.no||"Not that one. Look again."))};
  const next=()=>{i++;if(i>=n){i=n-1;F.pan.innerHTML="";out(WL.res("ok",tx(o.end)||`All ${n} right.`)+WL.btns([["again","Again, with others",""]]));F.out.querySelector("button").focus({preventScroll:true});return done(true)}
   R=o.make(i,used,W);st={done:false,miss:0,sel:new Set(),v:"",hint:false};
+  if(o.scene){if(!W)W=WL.draw(F.left,{...o.scene,S:()=>R.S,tap:p=>{if(!st.done&&R.kind==="press")answer({p})}});else{W.S=R.S;W.draw()}if(R.start)R.start(W);head();pan();out();if(i)F.top();return}
   if(!W)W=WL.bench(F.left,{...o,...R.bench,B:R.B,dock:F.dock,fn:R.fn||o.fn,leads:R.leads||o.leads,tap:(h,lad)=>{if(st.done||R.kind!=="press")return false;if(h)answer({h,lad});return true},on:(k,d)=>{if(k==="note"&&R&&!st.done&&R.kind==="lead")answer(null,true);if(o.on)o.on(k,d,W,st)}});
   else if(R.B&&R.B!==W.M.B)W.set(R.B,{fn:R.fn||o.fn,leads:R.leads||o.leads,keep:R.keep});
   W.U.marks=[];if(R.start)R.start(W);W.BN.paint(true);head();pan();out();if(i)F.top()};

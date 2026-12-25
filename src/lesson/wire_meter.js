@@ -171,7 +171,7 @@ const diff=WL.step({t:"Two leads, one difference",make:heat,h:270,under:WL.level
  todo:[["Put one lead on <b>L1</b> and the other one on <b>L2</b> of the panel.",WL.on("pa.L1","pa.L2"),["v pa.L1 pa.L2"]],
   ["Move the red lead to <b>N</b>.",WL.on("pa.L1","pa.N"),["v pa.L1 pa.N"]],
   ["Now both leads on the same leg: one on <b>L1</b> of the panel, one on <b>T1</b> of the disconnect.",WL.on("pa.L1","di.T1"),["v pa.L1 di.T1"]],
-  ["0 V. So is it dead there? Leave one lead where it is and put the other one on <b>G</b>.",W=>["pa.L1","di.T1"].some(k=>WL.on(k,"pa.G")(W)||WL.on(k,"pa.N")(W)),["v pa.G di.T1"]]],
+  ["0 V. So is it dead there?||Leave one lead where it is and put the other one on <b>G</b>.",W=>["pa.L1","di.T1"].some(k=>WL.on(k,"pa.G")(W)||WL.on(k,"pa.N")(W)),["v pa.G di.T1"]]],
  end:"120 V. Both leads were on a live wire, and the meter said 0 V, because they stood on the same shelf. So one reading of 0 V never proves that something is dead."});
 /* a unit with a disconnect. st: w1, w2 a blade that doesn't open any more */
 const UNITB=st=>{const B=WX.mk(WX.mkBoard(),`pa panel 10 40 Panel
@@ -208,8 +208,8 @@ const ohms=WL.step({t:"Ohms: power off, one wire off",make:()=>COILB(),h:340,
  body:`<p>For ohms the meter sends a small current of its own through a part. From that it knows how hard the way through is. So two things have to be right:</p><ul><li>The <b>power is off</b>. Otherwise you read nonsense, and a cheap meter burns out.</li><li><b>One wire is off the part.</b> Otherwise the current takes every other way around it as well.</li></ul><table class="wbTb"><tbody><tr><th>0 Ω</th><td>straight through: a closed switch, a good fuse</td></tr><tr><th>a number</th><td>a coil, a heater, a winding</td></tr><tr><th>OL</th><td>no way through</td></tr></tbody></table>`,
  mathT:"Two ways side by side",math:`<p>1 ÷ R = 1 ÷ R<sub>1</sub> + 1 ÷ R<sub>2</sub>, where R is what the meter reads and R<sub>1</sub>, R<sub>2</sub> are the two parts in ohms.</p><p>The coil has 11 Ω, the winding of the transformer next to it only about 1 Ω. Together they read less than the smaller one of the two.</p>`,
  todo:[["The contactor is pulled in, the power is on. Turn the dial to <b>Ohms</b> and put the leads on the two ends of its coil, <b>C1</b> and <b>C2</b>.",W=>W.MT.fn==="o"&&WL.on("cc.A1","cc.A2")(W)&&WX.isOn(W.M.B),["o cc.A1 cc.A2"]],
-  ["LIVE. Switch the power off and read it now.",W=>!WX.isOn(W.M.B)&&!!coilR(W),["off","o cc.A1 cc.A2"]],
-  ["That looks like a burnt coil. Press one of the two wires at the coil, pull it off there, and read the coil once more.",W=>!!coilR(W,alone(W,"cc")),["pull sw.2 cc.A1 cc.A1","o cc.A1 cc.A2"]]],
+  ["LIVE.||Switch the power off and read it now.",W=>!WX.isOn(W.M.B)&&!!coilR(W),["off","o cc.A1 cc.A2"]],
+  ["That looks like a burnt coil.||Press one of the two wires at the coil, pull it off there, and read the coil once more.",W=>!!coilR(W,alone(W,"cc")),["pull sw.2 cc.A1 cc.A1","o cc.A1 cc.A2"]]],
  end:W=>`${WX.oN((coilR(W,alone(W,"cc"))||{x:11}).x)}: the coil is good. Before, the meter also went through the transformer next to it, and that has only about 1 Ω. Many good parts have been thrown away because of that.`});
 const SPL=()=>{const B=WX.mk(WX.mkBoard(),`pa panel 10 30 Panel
 x xfmr 240 60 Transformer
@@ -224,7 +224,7 @@ const load=WL.step({t:"Volts count under load",make:SPL,h:340,
  body:`<p>A voltmeter takes almost no current. So a bad joint doesn't bother it: behind the joint it still shows the full 24 V, as long as nothing else is connected there. A coil needs current, and that has to squeeze through the bad joint. That's where the volts stay.</p><p>So leave everything connected and switched on when you measure volts. The part that eats them gives itself away: they stand <b>across it</b>.</p>`,
  mathT:"Where the volts stay",math:`<p>V = I × R, where V is the voltage that a joint uses up, I the current through it in amps and R its resistance in ohms.</p><p>With the coil connected, 0.2 A × 95 Ω is about 19 V. With only the meter there, next to no current flows, so next to nothing gets lost.</p>`,
  todo:[["The thermostat calls, but the contactor doesn't pull in. How many volts does its coil get?",W=>!!W.got("v","cc.A1","cc.A2"),["v cc.A1 cc.A2"]],
-  ["Hardly any. Pull the <b>yellow</b> wire off the coil and measure from its loose end to the other side of the coil.",W=>!!W.M.reads.find(r=>r.x>20&&[r.A,r.B].some(m=>m.length===1&&m[0][0]==="~")),["pull ts.Y cc.A1 cc.A1","v ~ cc.A2"]],
+  ["Hardly any.||Pull the <b>yellow</b> wire off the coil and measure from its loose end to the other side of the coil.",W=>!!W.M.reads.find(r=>r.x>20&&[r.A,r.B].some(m=>m.length===1&&m[0][0]==="~")),["pull ts.Y cc.A1 cc.A1","v ~ cc.A2"]],
   ["Put it back on. Now measure <b>along</b> the yellow wire: one lead on <b>Y</b> of the thermostat, one on the coil.",W=>!!W.got("v","ts.Y","cc.A1",r=>r.x>5),["back","v ts.Y cc.A1"]]],
  end:W=>`${Math.round((W.got("v","ts.Y","cc.A1",r=>r.x>5)||{x:19}).x)} V along one piece of wire. A good one has next to 0 V. Somewhere in it is a bad splice, so pull a new wire. It happens the other way round too: a wire that is connected to nothing can show 70 V, just because it lies next to a live one. As soon as something takes current from it, that's gone. A meter with a LoZ setting does that by itself.`});
 /* ---------- See it: the service sheet of a condensing unit, line by line ---------- */

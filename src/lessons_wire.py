@@ -3,5 +3,5 @@ WX=['lesson/kit.js','lesson/wire_pre.js','board_kit.js','wire_sim.js','wire_part
 WK=['lesson/kit.js','lesson/wire_kit.js']
 L=[('wire-read','Reading a wiring diagram','wiring/reading-diagrams',WX+['lesson/wire_read.js'])]
 L+=[('wire-meter','Using a multimeter safely','wiring/multimeter',WX+['lesson/wire_scene.js','lesson/wire_meter.js'])]
-L+=[('wire-contactor','Contactors and relays','wiring/contactors-and-relays',WK+['lesson/wire_cont.js'])]
+L+=[('wire-contactor','Contactors and relays','wiring/contactors-and-relays',WX+['lesson/wire_scene.js','lesson/wire_cont.js'])]
 L+=[('wire-caps','Run and start capacitors','wiring/run-and-start-capacitors',WK+['lesson/wire_caps.js'])]

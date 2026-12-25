@@ -2,7 +2,11 @@
  WL.scene(o)  a Learn step with one drawing in place of a bench: t, body, math, label (what the drawing is called), S() => its state, box(wide) => [w,h],
               draw(S,W,wide) => what it shows, tap(p,S,W,u) a press on something made with WL.hot("p",…), u where in the drawing, note(S) the line under it,
               frame(S,W,seconds,svg) while it can be seen, btns, press, todo and end as in WL.step. W.draw() draws it again, W.set({…}) changes the state and draws
+ WL.draw(el,o) the same drawing by itself, at the top of el. Gives W {S, draw(), set({…}), tap(p,u), off()}. WL.scene, rounds with o.scene and WL.lab are made with it
  WL.hot(p,name,body,hit)  a part one can press: hit is [x,y,w,h] or a path
+ WL.track(k,o)       a handle that slides on a scale: x y w the scale, min max step v, name, ticks [[value,text],…], under what lies on the scale. o.slide(k,value,S,W) of the scene hears it
+ WL.lab(o)           See it with such a drawing to play with. Like a scene, and: sets [[key,title,[[value,text],…]],…] buttons that change the state, reads(S) => [[name,value,bad],…],
+                     tries [[what to do,what to watch,(S)=>change],…], work(S) after every change
  WL.mm(x,y,s,o)      the multimeter, 200 x 396: o.dial off v dc o c a, n and u on its display, tag, warn, red the jack of the red lead ("v" or "a"), blown its fuse, hot it can be pressed
  WL.lead(o)          a lead: from a jack of the meter (o.from) to a probe at o.to, o.ang where it points (0 up), o.c "rd" | "bk"
  WL.cm(x,y,s,o)      the clamp meter, 150 x 380, in two halves (o.half "back" | "front"), so that a wire can go through its jaws */
@@ -15,21 +19,40 @@ WL.defs=()=>{if(document.getElementById("wsDefs"))return;const s=document.create
 WL.hot=(p,name,body,hit,on)=>`<g class="part${on?" on":""}" data-p="${p}" tabindex="0" role="button" aria-label="${WX.esc(name)}">${body}${Array.isArray(hit)?`<rect class="hl" x="${hit[0]}" y="${hit[1]}" width="${hit[2]}" height="${hit[3]}" rx="8" fill="transparent"/>`:`<path class="hl" d="${hit}" fill="transparent"/>`}</g>`;
 /* words on the drawing itself: they take the color of the page's ink */
 WL.word=(x,y,s,o={})=>`<text x="${x}" y="${y}" style="font:${o.w||600} ${o.z||15}px var(--display),sans-serif;text-anchor:${o.a||"middle"};fill:${o.c||"var(--ink)"}">${s}</text>`;
-WL.scene=o=>({t:o.t,body:o.body,math:o.math,mathT:o.mathT,wb:1,own(el,ctl){WL.defs();
+WL.scene=o=>({t:o.t,body:o.body,math:o.math,mathT:o.mathT,wb:1,own(el,ctl){const W=WL.draw(el,o);WL.side(W,o,ctl);return ()=>W.off()}});
+WL.draw=(el,o)=>{WL.defs();
  const root=document.createElement("div");root.className="bdw wbB wbSc";root.innerHTML=`<div class="drawing"><svg role="group" aria-label="${o.label}"></svg></div><p class="wbNote" role="status" hidden></p><p class="wbWatch" role="status" hidden></p>`;el.prepend(root);
- const svg=root.querySelector("svg"),nt=root.querySelector(".wbNote"),wt=root.querySelector(".wbWatch"),put=(e,s)=>{s=s||"";if(e._s!==s){e._s=s;e.innerHTML=s;e.hidden=!s}},no=()=>{};
+ const svg=root.querySelector("svg");svg.innerHTML='<g></g><g></g>';const [ink,grips]=svg.children,nt=root.querySelector(".wbNote"),wt=root.querySelector(".wbWatch"),put=(e,s)=>{s=s||"";if(e._s!==s){e._s=s;e.innerHTML=s;e.hidden=!s}},no=()=>{};
  const W={S:o.S(),o,root,svg,zones:[root],seen:true,last:null,hear:no,watch:t=>put(wt,t),
-  draw(){const f=svg.contains(document.activeElement)?document.activeElement.dataset.p:null,[w,h]=o.box(WL.wide());svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.innerHTML=o.draw(W.S,W,WL.wide());if(o.note)put(nt,WX.nb(o.note(W.S,W)||""));if(W.redo)W.redo();if(f){const n=svg.querySelector(`[data-p="${f}"]`);if(n)n.focus({preventScroll:true})}},
+  draw(){const a=svg.contains(document.activeElement)&&document.activeElement.dataset,f=a&&a.p?`[data-p="${a.p}"]`:"",[w,h]=o.box(WL.wide());svg.setAttribute("viewBox",`0 0 ${w} ${h}`);ink.innerHTML=o.draw(W.S,W,WL.wide());hold();if(o.note)put(nt,WX.nb(o.note(W.S,W)||""));if(W.redo)W.redo();if(f){const n=svg.querySelector(f);if(n)n.focus({preventScroll:true})}},
   set(q){Object.assign(W.S,q);W.draw()},tap(p,u){o.tap(p,W.S,W,u);W.draw();W.last={p};W.hear("tap",{p})},off(){WL.all=WL.all.filter(q=>q!==W);WL.eye.unobserve(root);root.remove()}};
  W.BN={step:(dt)=>{if(o.frame)o.frame(W.S,W,dt,svg)},isBig:()=>false,click:no,input:no,change:no,keys:no,resize:no};root._w=W;
- const at=e=>{const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return {x:q.x,y:q.y}},key=e=>{const b=e.target.closest&&e.target.closest("[data-p]");return b?b.dataset.p:null};let dn=null;
+ const at=e=>{const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return {x:q.x,y:q.y}},key=e=>{const b=e.target.closest&&e.target.closest("[data-p]");return b?b.dataset.p:null};let dn=null,sl=null;
+ /* a handle follows the finger that took it. What the finger holds is a grip that lies above the drawing and is never drawn again: a phone lets go of a finger as soon as the thing under it is gone */
+ const hold=()=>{const T=[...ink.querySelectorAll("[data-r]")];[...grips.children].forEach(g=>{if(!T.some(t=>t.dataset.r===g.dataset.g))g.remove()});T.forEach(t=>{const d=t.dataset,[x,w,a,b]=d.q.split(" ").map(Number);let g=grips.querySelector(`[data-g="${d.r}"]`);if(!g){g=document.createElementNS(svg.namespaceURI,"rect");grips.append(g)}
+  const set={"data-g":d.r,"data-q":d.q,class:"grip",x:x-22,y:d.y-24,width:w+44,height:48,rx:10,tabindex:0,role:"slider","aria-label":d.name,"aria-valuemin":a,"aria-valuemax":b,"aria-valuenow":d.v,"aria-valuetext":d.text||d.v};Object.entries(set).forEach(([n,v])=>{if(g.getAttribute(n)!==String(v))g.setAttribute(n,v)})})};
+ const trk=e=>e.target.closest&&e.target.closest("[data-g]"),val=(t,v)=>{const [,,a,b,st]=t.q;v=Math.max(a,Math.min(b,Math.round(v/st)*st));v=Math.round(v*1000)/1000;if(v===t.v)return;t.v=v;o.slide(t.k,v,W.S,W);W.draw();W.hear("slide",{k:t.k,v})},take=t=>({k:t.dataset.g,q:t.dataset.q.split(" ").map(Number),v:null}),go=e=>{const [x,w,a,b]=sl.q;val(sl,a+(b-a)*(at(e).x-x)/w)};
+ svg.addEventListener("pointerdown",e=>{const t=trk(e);if(!t||e.button)return;sl=take(t);sl.id=e.pointerId;try{t.setPointerCapture(sl.id)}catch(_){}t.focus({preventScroll:true});go(e)});svg.addEventListener("pointermove",e=>{if(sl&&sl.id===e.pointerId)go(e)});
+ ["pointerup","pointercancel"].forEach(n=>svg.addEventListener(n,e=>{if(sl&&sl.id===e.pointerId)sl=null}));
  /* a press counts when the finger goes down and up on the same part. What was drawn again in between doesn't matter, and a finger that moves is scrolling */
  svg.addEventListener("pointerdown",e=>{const p=key(e);dn=p&&!e.button?{p,id:e.pointerId,x:e.clientX,y:e.clientY}:null});
  svg.addEventListener("pointermove",e=>{if(dn&&dn.id===e.pointerId&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>12)dn=null});svg.addEventListener("pointercancel",()=>{dn=null});
  svg.addEventListener("pointerup",e=>{if(!dn||dn.id!==e.pointerId)return;const p=dn.p;dn=null;W.tap(p,at(e))});svg.addEventListener("click",e=>{const p=key(e);if(p&&e.detail===0)W.tap(p,at(e))});
- svg.addEventListener("keydown",e=>{const p=key(e);if(p&&(e.key==="Enter"||e.key===" ")){e.preventDefault();W.tap(p,null)}});
- WL.all.push(W);WL.eye.observe(root);WL.go();W.draw();WL.side(W,o,ctl);return ()=>W.off()}});
+ svg.addEventListener("keydown",e=>{const t=trk(e);if(t){const s=take(t),[,,a,b,st]=s.q,n=+t.getAttribute("aria-valuenow"),d={ArrowLeft:-st,ArrowDown:-st,ArrowRight:st,ArrowUp:st,PageDown:(a-b)/10,PageUp:(b-a)/10,Home:a-b,End:b-a}[e.key];if(d){e.preventDefault();val(s,n+d)}return}const p=key(e);if(p&&(e.key==="Enter"||e.key===" ")){e.preventDefault();W.tap(p,null)}});
+ WL.all.push(W);WL.eye.observe(root);WL.go();W.draw();return W};
+WL.track=(k,o)=>{const X=v=>Math.round((o.x+o.w*(v-o.min)/(o.max-o.min))*10)/10,y=o.y,t=X(o.v);return `<g class="trk" data-r="${k}" data-q="${[o.x,o.w,o.min,o.max,o.step].join(" ")}" data-y="${y}" data-v="${o.v}" data-name="${WX.esc(o.name)}" data-text="${WX.esc(o.text||"")}"><rect x="${o.x-4}" y="${y-5}" width="${o.w+8}" height="10" rx="5" fill="#14181a" stroke="var(--line)" stroke-width="1"/><rect x="${o.x}" y="${y-2.5}" width="${Math.max(0,t-o.x)}" height="5" rx="2.5" fill="var(--brass)"/>${o.under||""}${(o.ticks||[]).map(([v,s])=>`<path d="M${X(v)} ${y+8}v6" stroke="var(--muted)" stroke-width="1.4"/>${WL.word(X(v),y+28,s,{z:o.z||14,c:"var(--muted)"})}`).join("")}
+ <g class="th"><circle cx="${t}" cy="${y+1.5}" r="15" fill="#000" opacity=".28"/><circle cx="${t}" cy="${y}" r="14" fill="url(#r_chromeV)" stroke="#23282b" stroke-width="1.2"/><circle cx="${t}" cy="${y}" r="9.5" fill="url(#wsKnob)"/><path d="M${t} ${y-7}V${y+7}" stroke="#ffd257" stroke-width="2.6" stroke-linecap="round"/></g></g>`};
 
+/* ---------- See it with a drawing of its own ---------- */
+WL.lab=o=>({intro:o.intro,mount(el){el.innerHTML=`<div class="wbS"><div class="wbL"></div><div class="lsSide"><div class="wbC"></div></div></div>`;const box=el.querySelector(".wbC"),L=el.querySelector(".wbL");let trial=-1,W=null;
+ const up=()=>{if(o.work)o.work(W.S);W.draw();rd();pan()},rd=()=>{const e=L.querySelector(".wbRd"),h=o.reads(W.S).map(([n,v,bad])=>`<div${bad?' class="bad"':""}><span>${n}</span><b>${v}</b></div>`).join("");if(e._h!==h){e._h=h;e.innerHTML=h}};
+ const say=()=>{W.watch(trial>=0?`<b>${o.tries[trial][0]}.</b> ${o.tries[trial][1]}`:"")};
+ const pan=()=>{const h=o.sets.map(([k,t,l])=>`<h3>${t}</h3><div class="btns wbBt">${l.map(([v,s])=>`<button type="button" class="btn sm" data-set="${k}" data-v="${v}" aria-pressed="${String(W.S[k])===String(v)}">${s}</button>`).join("")}</div>`).join("")+`<h3>Try this</h3><div class="wbTr">${o.tries.map((y,i)=>`<button type="button" class="tryB" data-try="${i}" aria-pressed="${trial===i}">${y[0]}</button>${trial===i?`<p class="wbWhy"><b>Watch:</b> ${y[1]}</p>`:""}`).join("")}</div><div class="btns"><button type="button" class="btn sm" data-back>Put it back as it was</button></div>`;if(box._h===h)return;const a=document.activeElement,d=a&&box.contains(a)?a.dataset:null;box._h=h;box.innerHTML=h;
+  if(d){const n=box.querySelector(d.set?`[data-set="${d.set}"][data-v="${d.v}"]`:d.try!==undefined?`[data-try="${d.try}"]`:"[data-back]");if(n)n.focus({preventScroll:true})}};
+ W=WL.draw(L,{...o,slide(k,v,S,q){o.slide(k,v,S,q);if(o.work)o.work(S)},tap(p,S,q,u){o.tap(p,S,q,u);if(o.work)o.work(S);setTimeout(pan)},frame:o.frame&&((S,q,dt,svg)=>{o.frame(S,q,dt,svg);rd()})});
+ const e=document.createElement("div");e.className="wbRd";W.svg.parentNode.after(e);W.redo=rd;if(o.work)o.work(W.S);W.draw();rd();pan();
+ box.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.set){const l=o.sets.find(s=>s[0]===d.set)[2];W.S[d.set]=l.find(([v])=>String(v)===d.v)[0];if(o.pressed)o.pressed(d.set,W.S)}else{trial=d.try===undefined||+d.try===trial?-1:+d.try;const keep=W.S;W.S=o.S(keep);if(trial>=0)o.tries[trial][2](W.S)}
+  up();say();if(!WL.wide()&&(d.try!==undefined||d.back!==undefined))W.root.scrollIntoView({block:"start",behavior:"smooth"})});el._w=W}});
 /* ---------- the multimeter ---------- */
 WL.MM={w:200,h:396,c:[100,197],dial:[["off",-105,"Off"],["v",-63,"Volts AC"],["dc",-21,"Volts DC"],["o",21,"Ohms"],["c",63,"Microfarads"],["a",105,"Amps"]],jack:{a:46,com:100,v:154},jy:336,plug:388};
 WL.mm=(x,y,s,o)=>{const M=WL.MM,[cx,cy]=M.c,T=(X,Y,t,z,c="#fff",w=700,a="middle")=>`<text x="${X}" y="${Y}" style="font:${w} ${z}px var(--display),sans-serif;text-anchor:${a};fill:${c}">${t}</text>`,ps=(a,r)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)],cur=M.dial.find(d=>d[0]===o.dial),red=o.red||"v";
