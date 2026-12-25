@@ -43,7 +43,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .seg button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink)}
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 .btn{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--panel-edge);background:var(--paper);color:var(--ink);border-radius:6px;padding:8px 12px;cursor:pointer;min-height:40px}
-.btn:hover{border-color:var(--brass)}
+@media(hover:hover){.btn:hover{border-color:var(--brass)}}
 .btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .btn.red{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn.danger{border-color:var(--bad);color:var(--bad-t);text-align:left}
@@ -57,7 +57,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .scroller svg{display:block;width:100%;min-width:640px;height:auto}
 .hint{font-size:12px;color:var(--muted);padding:0 10px 6px}
 .part{cursor:pointer}
-.part:hover .hl,.part:focus .hl,.part.flash .hl{stroke:var(--brass);stroke-width:3}
+.part:focus .hl,.part.flash .hl{stroke:var(--brass);stroke-width:3}@media(hover:hover){.part:hover .hl{stroke:var(--brass);stroke-width:3}}
 .lbl{font-family:var(--display);font-size:14px;font-weight:600;letter-spacing:.05em;fill:var(--muted);text-transform:uppercase}
 .val{font-family:var(--mono);font-size:13px;fill:var(--ink)}
 .tag{font-family:var(--display);font-size:10px;font-weight:600;letter-spacing:.05em}
@@ -103,7 +103,7 @@ details .group{gap:10px}
 .mystery{font-size:14px;color:var(--bad-t);font-weight:600}
 .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .pcard{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:6px;cursor:pointer;color:var(--ink);font:inherit}
-.pcard:hover{border-color:var(--brass)}
+@media(hover:hover){.pcard:hover{border-color:var(--brass)}}
 .pcard svg{display:block;width:100%;aspect-ratio:4/3;height:auto;background:var(--paper);border-radius:4px;pointer-events:none}
 .pcard .cLb{display:none}
 .pcard b{font-family:var(--display);font-size:15px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
@@ -140,7 +140,7 @@ details .group{gap:10px}
 .modalCard p,.modalCard li{line-height:1.45;font-size:14px}
 .modalCard ul{padding-left:18px;margin:0 0 10px}
 .modalCard label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
-.modalCard select,.modalCard textarea,.modalCard input{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--panel-edge);border-radius:6px;padding:8px}
+.modalCard select,.modalCard textarea,.modalCard input{box-sizing:border-box;width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--panel-edge);border-radius:6px;padding:8px}
 .modalCard textarea{min-height:110px;resize:vertical}
 .modalRow{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
 .modalCard .note{font-size:12px;color:var(--muted)}
@@ -151,10 +151,10 @@ details .group{gap:10px}
 .seg{gap:6px;border:0;border-radius:0;overflow:visible;flex-wrap:wrap;align-items:center}
 .seg[aria-label="Simulator"]::before{content:"Systems:";font-family:var(--display);font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
 .seg button{border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);box-shadow:0 2px 0 var(--panel-edge)}
-.seg button:hover{border-color:var(--brass)}
+@media(hover:hover){.seg button:hover{border-color:var(--brass)}}
 .seg button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate);box-shadow:inset 0 -3px 0 var(--brass)}
 .tabs button{background:var(--paper);color:var(--ink);border:1px solid var(--panel-edge);box-shadow:0 1px 0 var(--panel-edge)}
-.tabs button:hover{border-color:var(--brass)}
+@media(hover:hover){.tabs button:hover{border-color:var(--brass)}}
 .tabs button[aria-selected="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate);box-shadow:inset 0 -3px 0 var(--brass)}
 /* reversing valve card: on phones it shrinks to a bar so the main drawing stays visible */
 .rvBar .rvMore{display:none}
@@ -191,7 +191,7 @@ details .group{gap:10px}
 .swSel{display:inline-flex;align-items:center;gap:8px;max-width:100%;box-sizing:border-box;border:1px solid var(--panel-edge);background:var(--paper);border-radius:6px;padding:0 4px 0 12px;min-height:40px;font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.05em;text-transform:uppercase}
 .swSel select{min-width:0;flex:0 1 auto;text-overflow:ellipsis;border:0;background:transparent;color:var(--ink);font:inherit;letter-spacing:.03em;text-transform:none;min-height:38px;padding:0 4px;cursor:pointer}
 .swSel select option{background:var(--paper);color:var(--ink)}
-.swSel:hover{border-color:var(--brass)}
+@media(hover:hover){.swSel:hover{border-color:var(--brass)}}
 .swG{margin:12px 0 5px;font:600 13px var(--display),sans-serif;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}.swG:first-child{margin-top:4px}
 .btn.sm{font-size:14px;letter-spacing:.03em;padding:4px 10px;min-height:36px}
 .chkB{gap:5px}

@@ -206,7 +206,7 @@ try{const t=localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme")
 /* a board in a link takes a moment to unpack: things start to move when it is there */
 placeMeter();fromHash().then(()=>requestAnimationFrame(loop));
 /* the real fonts change how high the header is */
-document.fonts&&document.fonts.ready.then(()=>{frame(spotNow());paint(true)});
+document.fonts&&document.fonts.ready.then(()=>{if(VB.B){frame(spotNow());paint(true)}});
 window.__wr={BN,S,U,MT,VB,VL,ZB,ZL,T,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,loadSys,ready,jobLoad,jobSolve,callBoard,twinTest,callMend,boardRead,boardSlim,boardCheck,ladPlan,press,setMode,setLead,setClamp,setView,act,taskOpen,callOpen,callAnswer,ownAdd,setFault,readOn,readNow,live,openCard,wLine,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,showR,tkey,termsOf,cx,KNOB,knobAt,hitOpt,get B(){return BD()}};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

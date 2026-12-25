@@ -168,7 +168,7 @@ try{const t=localStorage.getItem("hvac-theme");if(t)document.documentElement.dat
 /* a ladder in a link takes a moment to unpack: things start to move when it is there */
 place();fromHash().then(()=>requestAnimationFrame(loop));
 /* the real fonts change how high the header is */
-document.fonts&&document.fonts.ready.then(()=>{frame();paint(true);nav()});
+document.fonts&&document.fonts.ready.then(()=>{if(VB.B){frame();paint(true);nav()}});
 window.__ld={lNm,SIT,ORD,LEVEL,STOPS,LOSES,rdBoard,lostBy,openIt,hasV,loadsOf,contsOf,vOpt,whyNot,chain,BN,S,U,MT,VB,ZB,LH,PEN,T,SYS,JOBS,ROUNDS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,ladMk,loadSys,ready,DOC,docWire,docRoom,docPut,dFind,dRow,dRows,lineOf,wayOf,isShut,callBoard,twinTest,callMend,callJudge,callOpen,callAnswer,callDone,pieceAt,sitsAt,showR,jobLoad,ladSlim,ladRead,ladCheck,press,setMode,setLead,setClamp,act,seqPlay,runTry,readOn,live,openCard,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,tkey,cx,termsOf,LC,lPt,lWire,lMean,works,ladArt,get B(){return BD()}};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */
