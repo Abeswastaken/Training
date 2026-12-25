@@ -1,5 +1,7 @@
+# WX: the Wiring Board's model, drawings and bench inside a lesson, in a scope of their own between wire_pre.js and wire_post.js
+WX=['lesson/kit.js','lesson/wire_pre.js','board_kit.js','wire_sim.js','wire_parts.js','lad_sym.js','wire_art.js','wire_draw.js','wire_lad.js','wire_sys.js','wire_jobs.js','wire_tasks.js','wire_calls.js','wire_cards.js','wire_check.js','wire_bench.js','lesson/wire_post.js','lesson/wire_run.js']
 WK=['lesson/kit.js','lesson/wire_kit.js']
-L=[('wire-read','Reading a wiring diagram','wiring/reading-diagrams',WK+['lesson/wire_read.js'])]
+L=[('wire-read','Reading a wiring diagram','wiring/reading-diagrams',WX+['lesson/wire_read.js'])]
 L+=[('wire-meter','Using a multimeter safely','wiring/multimeter',WK+['lesson/wire_meter.js'])]
 L+=[('wire-contactor','Contactors and relays','wiring/contactors-and-relays',WK+['lesson/wire_cont.js'])]
 L+=[('wire-caps','Run and start capacitors','wiring/run-and-start-capacitors',WK+['lesson/wire_caps.js'])]

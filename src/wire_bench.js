@@ -13,6 +13,7 @@
   tell(B) reads(B) the sentence and the numbers under the board         meter(r) a meter that doesn't read right      meterOn() there is a meter at all
   acted(a) changed() tuned() noted(e) logged() viewed() panel() place() live() paused(on)   told when something was done, wires or parts changed, a setting changed, a reading or news came in, ...
   tap(h,v)    a press on the board that the page takes for itself: true when it has      hit() what a press looks for first: {terms:true} | {wires:true} | null
+  ref()       another board for the ladder diagram: the way it should be wired
   id stack    letters before the ids of a bench when a page has several; both pictures stand one under the other
  U holds what both pictures show: the part or wire that is chosen, the two leads and the clamp of the meter, the marks. Each picture has its own zoom (board_kit.js).
  A press is worked out from its place on the board, never from what lies under the finger, so it counts however often the picture is redrawn.
@@ -87,7 +88,7 @@ const shown=()=>S.view==="both"?VS:[S.view==="ladder"?VL:VB];
 const paint=f=>shown().forEach(v=>{Object.assign(v,U);v.paint(f)});
 const sync=all=>{VS.forEach(v=>{Object.assign(v,U);v.sync(all)})};
 /* another board. keepLeads: the same system again, so the leads stay where they are */
-function use(B,keepLeads){if(!B.V)B.tick(.01);Object.assign(U,{sel:null,from:null,ghost:null,marks:[],lift:null,lit:null});if(!keepLeads){U.probes={};U.clamp=null;MT.next="a"}VS.forEach(v=>{v.edit=U.edit;v.hid=U.hid;v.use(B);Object.assign(v,U)});paint(true)}
+function use(B,keepLeads){if(!B.V)B.tick(.01);Object.assign(U,{sel:null,from:null,ghost:null,marks:[],lift:null,lit:null});if(!keepLeads){U.probes={};U.clamp=null;MT.next="a"}VS.forEach(v=>{v.edit=U.edit;v.hid=U.hid;v.use(v===VL&&H.ref?H.ref():B);Object.assign(v,U)});paint(true)}
 const isBig=()=>$("drawing").classList.contains("big");
 const boardH=v=>{if(H.height&&!isBig())return H.height(v);const h=id=>$(id).offsetParent?$(id).offsetHeight:0;if(isBig())return innerHeight-h("bar")-(wide()||innerWidth>innerHeight?h("mtr")+h("mtrS"):h("mtr"))-h("hint");const top=$("box").getBoundingClientRect().top+scrollY;return wide()?Math.max(400,innerHeight-Math.min(top,240)-156):Math.max(270,Math.min(innerHeight*.5,460))};
 const zo=v=>({min:.3,max:2.6,maxH:()=>boardH(v),pinch:()=>letGo()}),ZB=BK.zoomer($("wrap"),$("board"),zo(VB)),ZL=BK.zoomer($("wrapL"),$("ladder"),zo(VL));

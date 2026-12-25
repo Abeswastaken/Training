@@ -20,13 +20,13 @@ const fastOf=(p,t)=>LEADS[p.type]&&LEADS[p.type].test(t)?"n":SCREWS[p.type]&&SCR
 let dotN=0;
 function mkWView(svg){
  const NS="http://www.w3.org/2000/svg",el=(n,c,par)=>{const e=document.createElementNS(NS,n);if(c)e.setAttribute("class",c);if(par)par.appendChild(e);return e},set=(e,a,v)=>{v=""+v;if(e["_"+a]!==v){e["_"+a]=v;e.setAttribute(a,v)}};
- const V={B:null,edit:false,hid:false,live:true,sel:null,from:null,ghost:null,marks:[],probes:{},lift:null,clamp:null,only:null,lit:null,calm:!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)};
+ const V={B:null,edit:false,hid:false,live:true,sel:null,from:null,ghost:null,marks:[],probes:{},lift:null,clamp:null,only:null,lit:null,/* how large the names are */ns:1,calm:!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)};
  const dotId="wbDots"+ ++dotN;svg.innerHTML=`<defs><pattern id="${dotId}" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="var(--line)" opacity=".55"/></pattern></defs>`;
  const bg=el("rect","bg",svg),dots=el("rect","dots",svg),LY={};["zone","glow","part","wire","end","name","term","mark","probe"].forEach(k=>LY[k]=el("g","ly-"+k,svg));dots.setAttribute("fill",`url(#${dotId})`);
  const R=BK.router(1600,1100);let pe=new Map(),we=new Map(),keys=new Map(),cls=new Map();V.res=new Map();
  V.use=B=>{V.B=B;Object.values(LY).forEach(g=>{g.textContent="";g._s=null});pe=new Map();we=new Map();keys=new Map();V.res=new Map();own=new Map();V.sel=V.from=V.ghost=V.lit=null;V.marks=[];V.probes={};V.lift=V.clamp=null;if(B)V.sync(true)};
  /* where a part's name stands: a fixed place, which the wires keep clear of, or (null in the part's list) the first free spot around it once the wires lie */
- const boxOf=(p,l)=>{const w=p.label.length*6.4;return {x:p.x+l[0]-(l[2]==="start"?0:l[2]==="end"?w:w/2),y:p.y+l[1]-12,w,h:16}};
+ const boxOf=(p,l)=>{const k=V.ns,w=p.label.length*6.4*k;return {x:p.x+l[0]-(l[2]==="start"?0:l[2]==="end"?w:w/2),y:p.y+l[1]-12*k,w,h:16*k}};
  const fixLab=p=>{const l=p.lab||T[p.type].lab;return !l||!p.label||l[2]===null?null:l};let own=new Map();
  const nameBox=p=>{const l=fixLab(p)||own.get(p.id);return l?boxOf(p,l):null};V.nameBox=nameBox;
  const meets=(r,a,b,m)=>Math.max(a.x,b.x)>r.x-m&&Math.min(a.x,b.x)<r.x+r.w+m&&Math.max(a.y,b.y)>r.y-m&&Math.min(a.y,b.y)<r.y+r.h+m;
@@ -58,7 +58,7 @@ function mkWView(svg){
      const hit=el("rect","hit",g);set(hit,"x",-3);set(hit,"y",-3);set(hit,"width",t.w+6);set(hit,"height",t.h+6);const bd=el("g","bd",g),rt=el("g","rt",g),hl=el("rect","hl",g);set(hl,"x",-5);set(hl,"y",-5);set(hl,"width",t.w+10);set(hl,"height",t.h+10);set(hl,"rx",7);
      o={g,bd,rt,hl,n:el("text","nm",LY.name),a:[],s:null,r:null};pe.set(p.id,o)}
    set(o.g,"transform",`translate(${p.x} ${p.y})`);set(o.g,"aria-label",p.label||t.name);
-   const l=fixLab(p)||own.get(p.id);o.n.style.display=l?"":"none";if(l){set(o.n,"x",p.x+l[0]);set(o.n,"y",p.y+l[1]);o.n.style.textAnchor=l[2]||"middle";if(o.n.textContent!==p.label)o.n.textContent=p.label}});
+   const l=fixLab(p)||own.get(p.id);o.n.style.display=l?"":"none";if(l){set(o.n,"x",p.x+l[0]);set(o.n,"y",p.y+l[1]);o.n.style.textAnchor=l[2]||"middle";o.n.style.fontSize=V.ns===1?"":13.5*V.ns+"px";if(o.n.textContent!==p.label)o.n.textContent=p.label}});
   const wid=new Set(B.wires.map(w=>w.id));we.forEach((o,id)=>{if(!wid.has(id)){o.g.remove();o.gl.remove();o.e.remove();we.delete(id)}});
   L.forEach(l=>{const w=B.wires.find(x=>x.id===l.id);let o=we.get(l.id);if(!o){const g=el("g","wi",LY.wire);g.dataset.w=l.id;o={g,gl:el("path","gl",LY.glow),e:el("g","we",LY.end),h:[],off:0};["o","c","s","f"].forEach(c=>o[c]=el("path",c,g));we.set(l.id,o)}
    LY.wire.appendChild(o.g);const low=V.isLow(w);o.g.setAttribute("class","wi "+(low?"lo ":"hi ")+"c-"+w.c+(we._sel===w.id?" sel":""));o.gl.setAttribute("class","gl "+(low?"lo":"hi"));o.low=low;o.w=w;

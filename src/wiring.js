@@ -122,15 +122,7 @@ function panCalls(){const C=S.calls,c=C.c;if(!c)return `<div class="group"><h2 c
  ${C.done?`<div class="resG"><b>${W[c.a].t}</b><p>${T1("why")}</p><p>${T1("fix")}</p><div class="btns">${C.fixed?"":`<button class="btn go" data-a="mend">Repair it</button>`}<button class="btn${C.fixed?" go":""}" data-a="call">Next call</button></div>${C.fixed?`<p class="pnS">Repaired and started. Watch the board.</p>`:""}</div>`:""}
  <div class="group"><h3>What you measured</h3>${readList(C.reads)}</div>
  ${C.done?"":`<div class="group"><h3>What is the cause?</h3><div class="ans">${C.opts.map(o=>{const r=C.out[o];return `<button class="ansB${r?" "+r[0]:""}" data-a="ans" data-v="${o}"${r&&r[0]==="no"?" disabled":""}>${W[o].t}</button>${r&&C.ans===o?`<p class="ansW">${r[1]}</p>`:""}`}).join("")}</div></div><div class="btns"><button class="btn sm" data-a="giveup">I give up, show me</button></div>`}`}
-/* the learner's readings are held against a board for each cause. The answer counts when they fit no other one */
-async function callAnswer(o){const C=S.calls,c=C.c,W=CAUSES[c.s];if(C.busy)return;C.ans=o;if(!C.reads.length&&!W[o].sight){C.out[o]=["may","It could be, but you haven't measured anything yet. Which reading would prove it?"];return panel()}
- C.busy=true;C.out[o]=["may","Checking it against your readings…"];panel();await new Promise(r=>setTimeout(r,40));
- /* the cause that is really there always fits. The others have to be ruled out, the chosen one first */
- const out=o===c.a?null:await twinTest(C,o),oth=[];if(!out)for(const k of C.opts)if(k!==o&&(k===c.a||!await twinTest(C,k)))oth.push(k);C.busy=false;
- if(out){C.out[o]=["no",`It can't be that. ${out}`];return panel()}
- if(!oth.length)return callDone(true);
- C.out[o]=["may",`What you have so far fits it, but it also fits this: ${orList(oth.slice(0,3).map(k=>`<b>${low1st(W[k].t)}</b>`))}${oth.length>3?" and more":""}. What reading would tell them apart?`];panel()}
-const orList=l=>l.length<2?l.join(""):l.slice(0,-1).join(", ")+" or "+l[l.length-1],low1st=s=>/^[A-Z][a-z]/.test(s)?s[0].toLowerCase()+s.slice(1):s;
+async function callAnswer(o){const C=S.calls;if(C.busy)return;C.ans=o;C.busy=true;C.out[o]=["may","Checking it against your readings…"];panel();await new Promise(r=>setTimeout(r,40));const r=await callJudge(C,o);C.busy=false;if(r.ok)return callDone(true);C.out[o]=r.no?["no",r.no]:["may",r.may];panel()}
 function callDone(own){const C=S.calls;C.done=true;C.own=own;if(own){SOLVED.add(C.c.id);keep.set("wb-calls",[...SOLVED])}U.hid=false;sync(false);nav();closeCard();meterShow();bar();panel();strip(true);paint(true);if(!wide())$("pan").scrollIntoView({block:"start",behavior:"smooth"})}
 
 

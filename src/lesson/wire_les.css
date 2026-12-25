@@ -1,0 +1,44 @@
+/* ============ The Wiring Board's bench inside a lesson (lesson/wire_run.js) ============ */
+.wbB{min-width:0;max-width:none}
+.lsPage .wbB .drawing{padding:0}
+.wbB .bBar{padding:6px 8px}
+.wbB .strip{display:flex;margin-top:8px;padding:8px 11px;gap:7px}.wbB .strip:has(.stLine:empty):has(.reads[hidden]){display:none}
+.wbB .stLine{margin:0;padding:0;background:none;min-height:0}.wbB .stLine:empty{display:none}
+.wbB .reads{position:static;box-shadow:none;background:none;padding:0;border-radius:0;grid-template-columns:repeat(var(--rc,3),minmax(0,1fr));gap:4px 12px}
+.wbB .reads span{white-space:normal;overflow:visible;font-size:12px;letter-spacing:.06em;line-height:1.2}.wbB .reads b{font-size:16.5px;line-height:1.25}
+.wbB.s .reads{grid-template-columns:repeat(3,minmax(0,1fr))}.wbB.s .reads span{font-size:11px}.wbB.s .reads b{font-size:15px}
+/* both pictures, one under the other */
+.wbB.stk .bBox.two{display:block}.wbB.stk .bBox.two .bWrap+.bWrap{border-left:0;border-top:2px solid var(--panel-edge)}
+/* the meter always lies under the board here: in one row, in two, or as on a phone */
+.wbB .drawing:not(.big)>.mtr .mtrK{display:block;width:56px;height:56px}
+.wbB.l .drawing:not(.big)>.mtr{grid-template:"lcd knob fn leads" auto/210px 58px 236px minmax(0,1fr)}
+.wbB.m .drawing:not(.big)>.mtr{grid-template:"lcd knob fn" auto "leads leads leads" auto/minmax(0,1fr) 58px minmax(0,1.15fr)}
+.wbB.s .drawing:not(.big)>.mtr{grid-template:"lcd fn" auto "leads leads" auto/minmax(0,1.05fr) minmax(0,1.2fr)}.wbB.s .drawing:not(.big)>.mtr .mtrK{display:none}
+.wbB .drawing>.mtrS{min-height:0}
+/* what to do now, right under the board on a small screen */
+.wbWatch{margin:8px 0 0;font-size:15px;line-height:1.42;background:var(--panel);border:1px solid var(--panel-edge);border-left:5px solid var(--brass);border-radius:0 7px 7px 0;padding:8px 11px}
+@media (min-width:900px){.wbWatch{display:none}
+ .lsPage .sheet.dock{position:relative;left:auto;right:auto;bottom:auto;width:auto;max-height:none;box-shadow:none}}
+/* the list of things to do beside it */
+.lsCtl h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:2px 0 6px}
+.lsText .wbDo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.lsText .wbDo li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:9px;align-items:start;font-size:15px;line-height:1.42;color:var(--muted)}
+.wbDo i{font:600 13px var(--mono);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1.5px solid var(--panel-edge);color:var(--muted)}
+.lsText .wbDo li.now{color:var(--ink)}.wbDo li.now i{background:var(--plate);color:var(--plate-ink);border-color:var(--plate)}
+.wbDo li.ok i{background:var(--ok);border-color:var(--ok);color:#fff}
+.lsCtl .lsRes{margin-top:9px}
+.wbBt{flex-wrap:wrap;margin:0 0 10px}.wbBt .btn,.wbOp .btn{text-transform:none;letter-spacing:.01em;font-size:15px}.wbBt .btn[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#fff}
+/* a task with a bench */
+.wbT{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:8px}.wbT>*{min-width:0}
+@media (min-width:900px){.wbT{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-items:start}}
+.wbAsk{grid-column:1/-1;background:var(--paper);border:1px solid var(--panel-edge);border-left:5px solid var(--brass);border-radius:0 8px 8px 0;padding:9px 12px;font-size:16px;line-height:1.45}
+.wbAsk .wbN{font:600 13px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--brass);display:flex;align-items:center;gap:9px;margin-bottom:3px}
+.wbPip{display:inline-flex;gap:4px}.wbPip i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--line)}.wbPip i.ok{background:var(--ok);border-color:var(--ok)}
+.wbP{display:flex;flex-direction:column;gap:12px}.wbP h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0}.wbP p{margin:0;font-size:15px;line-height:1.45}
+.wbP .lsRes{margin:0}.wbP .btns{flex-wrap:wrap}
+.lsTask .wbP .cust{font-size:15px}
+@media (min-width:900px){.lsTask .wbP>.nbB{height:128px}}
+/* See it */
+.wbS{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.wbS>*{min-width:0}
+@media (min-width:900px){.wbS{grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);align-items:start}.wbS>.wbB{position:sticky;top:60px}}
+.wbS .lsSide h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0}
