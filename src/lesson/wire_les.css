@@ -55,3 +55,5 @@
 @media (hover:none){.wbSc .part:hover>.hl{stroke:none}}
 .wbNote{margin:8px 0 0;font-size:15.5px;line-height:1.45;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;padding:9px 12px}
 .wbBt:empty{display:none}
+/* a picture under the meter that follows the leads */
+.wbUn{margin-top:8px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;padding:8px 10px}.wbUn svg{display:block;width:100%;height:auto}

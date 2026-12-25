@@ -49,7 +49,7 @@ disc:{name:"Disconnect, pull-out",short:"Disconnect",cat:"Power",w:100,h:130,lab
  terms:[["L1",30,0,"L1"],["L2",70,0,"L2"],["T1",30,130,"T1"],["T2",70,130,"T2"]],init:()=>({on:true}),
  el(p,c){const s=p.st;["1","2"].forEach(n=>c.sw("L"+n,"T"+n,(s.on||s["w"+n])&&!s["o"+n],{k:"d"+n,sym:"no",nm:"DISC"}))},
  vis:p=>p.st.on?"pushed in":"pulled out",flip:p=>{p.st.on=!p.st.on}},
-fdisc:{name:"Fused disconnect",short:"Fused disconnect",cat:"Power",w:110,h:170,lab:[55,-8],
+fdisc:{name:"Fused disconnect",short:"Fused disconnect",cat:"Power",w:110,h:170,lab:[55,-8,null],
  terms:[["L1",30,0,"L1"],["L2",80,0,"L2"],["T1",30,170,"T1"],["T2",80,170,"T2"],["P1",30,82,"","p"],["P2",80,82,"","p"]],
  init:()=>({on:true,amps:30,h1:0,h2:0}),set:[["amps","Fuses",[15,20,25,30],"A"]],
  el(p,c){const s=p.st;["1","2"].forEach(n=>c.sw("L"+n,"P"+n,(s.on||s["w"+n])&&!s["o"+n],{k:"d"+n,sym:"no",nm:"DISC"}));c.sw("P1","T1",!s.b1,{k:"f1",sym:"fuse",nm:"F1"});c.sw("P2","T2",!s.b2,{k:"f2",sym:"fuse",nm:"F2"})},

@@ -29,10 +29,14 @@ const open=async(f,ph,hash)=>{const ctx=await b.newContext({viewport:ph?{width:3
    if(!l.length)return null;const m=Math.max(...l.map(q=>q[0])),g=l.filter(q=>q[0]===m),c=g[g.length>>1];return {x:c[1],y:c[2]}},[want,!!lad,ph?17:9]);
  const at=async(want,lad,s)=>{const u=await p.spot(want,lad);if(!ok(u,`${nm}: ${s} can't be pressed anywhere`))return;await p.tap(await p.xy(u,lad))};
  let loose=[];const pt=t=>p.term(t==='~'?'~'+loose[loose.length-1]:t);
- /* one thing a hand does. part:cc  knob:sw  term:cc.A1  wire:x.R ts.R  li:cc.coil (ladder)  btn:key (data-w)  css:selector*times  wipe:.2  cut:a.T b.T  join:a.T b.T  num:24  sel:key value
+ /* something on a drawing of the lesson's own: where a finger finds it, not covered by anything else */
+ const tapOn=async(v,s)=>{const find=()=>p.evaluate(([s,v])=>{const W=__b(s),g=W&&W.svg.querySelector(`[data-p="${v}"]`);if(!g)return null;const h=g.querySelector('.hl'),r=h.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-10){W.svg.scrollIntoView({block:'center',behavior:'instant'})}const q=h.getBoundingClientRect(),l=[];
+    for(let i=1;i<12;i++)for(let j=1;j<12;j++){const x=q.x+q.width*i/12,y=q.y+q.height*j/12,e=document.elementFromPoint(x,y),o=e&&e.closest('[data-p]');if(o===g)l.push([Math.hypot(i-6,j-6),x,y])}l.sort((a,b)=>a[0]-b[0]);return l.length?[l[0][1],l[0][2],l.length]:[0,0,0]},[p.at,v]);
+   let c=await find();if(!ok(c&&c[2],`${nm}: ${s} can't be pressed anywhere`))return;for(let i=0;i<20;i++){await p.waitForTimeout(40);const q=await find();if(q&&Math.hypot(q[0]-c[0],q[1]-c[1])<.6)break;c=q}ok(c[2]>=6,`${nm}: ${s} is nearly covered`);await p.tap([c[0],c[1]])};
+ /* one thing a hand does. tap:key on a drawing of its own  part:cc  knob:sw  term:cc.A1  wire:x.R ts.R  li:cc.coil (ladder)  btn:key (data-w)  css:selector*times  wipe:.2  cut:a.T b.T  join:a.T b.T  num:24  sel:key value
     and with the meter, as a service call is written down: v a.T b.T  o …  c …  a wire's ends  a10 …  off  on  pull a.T b.T end  back  wait s */
  p.go=async s=>{const i=s.indexOf(':'),j=s.indexOf(' ');if(i>0&&(j<0||i<j)){const k=s.slice(0,i),v=s.slice(i+1);
-   if(k==='part')return at({p:v},false,s);if(k==='li'){const [q,sym]=v.split('.');return at({p:q,sym},true,s)}if(k==='wire')return at({w:v},false,s);
+   if(k==='tap')return tapOn(v,s);if(k==='part')return at({p:v},false,s);if(k==='li'){const [q,sym]=v.split('.');return at({p:q,sym},true,s)}if(k==='wire')return at({w:v},false,s);
    if(k==='term')return p.tap(await p.term(v));if(k==='lterm')return p.tap(await p.term(v,true));if(k==='btn')return p.btn(`${p.at} [data-w="${v}"]`);if(k==='css'){const [q,n]=v.split('*');for(let i=0;i<(+n||1);i++)await p.btn(`${p.at} ${q}`);return}
    if(k==='knob'){const [q,n]=v.split('.'),u=await ev((W,[q,n])=>{const P=W.M.B.key(q),r=WX.KNOB[P.type][n];return {x:P.x+r[0]+r[2]/2,y:P.y+r[1]+r[3]/2}},[q,+n||0]);return p.tap(await p.xy(u),130)}
    if(k==='wipe'){const c=await p.evaluate(s=>{const e=__b(s).root.querySelector('.wc'),r=e.getBoundingClientRect(),b=__b(s).$('board').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,b.left,b.width]},p.at);return p.drag([c[0],c[1]],[c[2]+c[3]*(+v===0?-.01:+v===1?1.01:+v),c[1]])}

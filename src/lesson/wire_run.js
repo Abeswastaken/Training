@@ -4,7 +4,7 @@
                    stack the ladder diagram under the board (row: its circuits side by side on a wide screen, cols: the fewest columns), wipe a handle that pulls the connection diagram over the board (0 to 1: where it starts),
                    meter false without a meter, fn the dial, leads ["cc.A1","cc.A2"], wire wires can be joined, sp speed, h how high it may be on a wide screen, big false without Enlarge,
                    ref a second board for the diagrams: the way it should be wired, and the hooks of mkBench: tell reads quiet settable breaks tap hit spot spots meterFn. on(kind,data,W) hears what happens: act change note live view wipe
-                   gives W {BN, S, M, U, set(B,o) another board, got(fn,P,Q,f) the newest reading between two points, off() }
+                   gives W {BN, S, M, U, set(B,o) another board, read(fn,P,Q) the meter goes there by itself, got(fn,P,Q,f) the newest reading between two points, off() }
  WL.step(o)        a Learn step with a bench: t, body, make() => the board, todo [[what to do, (W)=>true when it's done, how a test does it]], end what it shows, pick(h,W,ladder) a press the step takes for itself,
                    btns (W)=>[[key,text,on]] and press(key,W) buttons over the list (key "-" is a word between them), under(W) a picture under the meter that follows what happens, and the bench's own settings
  WL.see(o)         See it: a ready system k with circuits to follow and things to try
@@ -40,6 +40,8 @@ WL.bench=(host,o)=>{const p="wb"+(++WL.n)+"_",root=document.createElement("div")
  W.BN={};const BN=W.BN=WX.mkBench(k=>els[k]||null,S,h);W.U=BN.U;W.MT=BN.MT;W.$=k=>els[k];if(o.nm||!WL.wide())BN.VB.ns=o.nm||1.25;if(o.fn)BN.MT.fn=o.fn;if(o.cols)BN.VL.cols=o.cols;BN.VL.row=!!o.row&&WL.wide();if(o.stack&&!WL.wide())BN.VL.ts=1.22;
  if(S.view==="sheet")BN.VB.setPaper(0);if(S.view==="ladder"||S.view==="both"){els.wrap.hidden=S.view==="ladder";els.wrapL.hidden=false;els.box.classList.toggle("two",S.view==="both")}
  W.lead=l=>{BN.U.probes={};if(l){const [a,b]=l.map(s=>s&&WX.jK(M.B,s));Object.assign(BN.U.probes,a?{a}:{},b?{b}:{});BN.MT.next=a&&!b?"b":b&&!a?"a":"b"}BN.meterShow();BN.paint(true)};
+ /* the meter by itself: read("v","cc.L1","cc.L2") puts the leads there, read("a","cc.T1","co.C",turns) the clamp around that wire. Gives what it shows */
+ W.read=(fn,p,q,n=1)=>{BN.MT.fn=fn;if(fn==="a"){const w=WX.mWire(M.B,p,q);BN.MT.wrap=n;BN.setClamp(w,BN.VB.mid(w.id))}else{W.lead([p,q]);BN.jot()}return BN.readNow()};
  /* puts another board on the bench. keep: the same machine again, so the leads stay on */
  W.set=(B,q={})=>{M.B=B;M.reads=[];M.acts=[];M.undo=[];if(q.o)Object.assign(o,q.o);BN.hush();if(q.fn)BN.MT.fn=q.fn;BN.show({stay:q.keep});if(!q.keep)W.lead(q.leads);return W};
  W.got=(fn,P,Q,f)=>WX.mFind(M.B,M.reads,fn,P,Q,f)[0];W.key=k=>M.B.key(k);W.st=k=>M.B.key(k).st;W.v=(k,a,b)=>M.B.v(M.B.key(k),a,b);W.lit=s=>{BN.U.lit=s?new Set(WX.pathOf(M.B,s)):null;BN.paint(true)};

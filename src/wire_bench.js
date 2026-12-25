@@ -158,7 +158,7 @@ const wName=w=>{const B=BD(),a=B.byId(w.a.p),b=B.byId(w.b.p);return `${cap1st(WC
 function setLead(key,k){k=k||MT.next;U.probes[k]=key;MT.next=U.probes.a?"b":"a";U.from=null;meterShow();paint();jot()}
 function setClamp(w,at){U.clamp={w:w.id,x:at.x,y:at.y};meterShow();paint();jot()}
 /* a clamp on the diagram: the wire at that part that carries what the part takes */
-function clampPart(p){const B=BD();let best=null,bd=1e9;const e=B.els.filter(q=>q.p===p&&q.t!=="dc"&&q.sym!=="wire").sort((a,b)=>cx.abs(b.I)-cx.abs(a.I))[0],i=e?cx.abs(e.I):0;B.wires.forEach(w=>{if(w.a.p!==p.id&&w.b.p!==p.id)return;const d=Math.abs(B.amps(w)-i);if(d<bd){bd=d;best=w}});if(best){const q=VB.res.get(best.id),m=BK.mid(q);setClamp(best,m)}}
+function clampPart(p){const B=BD();let best=null,bd=1e9;const e=B.els.filter(q=>q.p===p&&q.t!=="dc"&&q.sym!=="wire").sort((a,b)=>cx.abs(b.I)-cx.abs(a.I))[0],i=e?cx.abs(e.I):0;B.wires.forEach(w=>{if(w.a.p!==p.id&&w.b.p!==p.id)return;const d=Math.abs(B.amps(w)-i);if(d<bd){bd=d;best=w}});if(best)setClamp(best,VB.mid(best.id))}
 /* writes a reading down: when a lead moves, and when the number under resting leads has changed and stands still */
 let jotWas=null;const rKey=o=>[MT.fn,o.a,o.b,o.w,o.wrap].join();
 function jot(quiet){const m=M();if(!m.reads||!H.notes())return;const o=target(),r=readNow();if(r.x===undefined&&!r.bad)return;const k=rKey(o),last=[...m.reads].reverse().find(q=>q.k===k),s=r.bad==="live"?"live":r.bad==="par"?"can't read: still connected":r.bad==="short"?"shorted":r.n+" "+r.u;

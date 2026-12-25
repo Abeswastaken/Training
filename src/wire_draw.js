@@ -119,5 +119,7 @@ function mkWView(svg){
   if(hit&&!o.wires)return hit;let bl=null,ld=tol*(o.wires?1.4:1);we.forEach((q,id)=>{const n=BK.near(q.show,x,y),d=n.d-2;if(d<ld){ld=d;bl={k:"wire",w:q.w,at:n}}});if(bl)return bl;if(hit)return hit;
   let nd=tol;B.parts.forEach(p=>{const t=T[p.type],d=Math.hypot(Math.max(p.x-x,0,x-p.x-t.w),Math.max(p.y-y,0,y-p.y-t.h));if(d<nd){nd=d;hit={k:"part",p}}});if(hit)return hit;
   B.parts.forEach(p=>{const n=nameBox(p);if(n&&!hit&&x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h)hit={k:"part",p}});return hit};
+ /* where a clamp goes that is put around this wire by itself */
+ V.mid=id=>BK.mid(we.get(id).show);
  V.partEl=id=>(pe.get(id)||{}).g;V.wireEl=id=>(we.get(id)||{}).g;
  return V}

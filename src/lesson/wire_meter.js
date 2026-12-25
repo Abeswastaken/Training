@@ -42,7 +42,7 @@ const meter=WL.scene({t:"The meter itself",label:"A multimeter, a disconnect tha
   ["Put the leads on the capacitor and read its <b>µF</b>.",W=>W.S.obj==="cap"&&W.S.dial==="c"&&W.S.red==="v",["tap:o:cap","tap:d:c"]],
   ["Now make the mistake that destroys meters. Move the red lead into the <b>A</b> jack.",W=>W.S.red==="a",["tap:j:a"]],
   ["Forget about it, and go back to the disconnect.",W=>W.S.blown,["tap:o:disc"]]],
- end:"This time a fuse was all it took. Put in the same type again, never another one and never a piece of wire: without that fuse the meter blows up in your hand. And after every amps reading, the red lead goes straight back into VΩ."});
+ end:"This time a fuse was all it took. Put in the same type again, never another one and never a piece of wire: without the right fuse the meter can burst in your hand. And after every amps reading, the red lead goes straight back into VΩ."});
 /* ---------- a house and its way in: where which measurement category counts ---------- */
 /* one drawing, 452 x 322. The places: n name, c category, b the middle of the badge, h what to press, m where a meter stands, t what its leads touch, w why */
 const CATP={
@@ -57,14 +57,14 @@ const houseArt=(S)=>{const w=WL.word;
  let g=`<path d="M0 300H452V318Q226 326 0 318Z" fill="url(#wsGras)"/><path d="M0 300H452" stroke="#4b6438" stroke-width="1"/>`;
  /* the pole with its transformer */
  g+=`<ellipse cx="26" cy="301" rx="18" ry="4" fill="url(#rAO)"/><path d="M20 34L19 300H33L32 34Z" fill="url(#wsWood)"/><path d="M2 48L50 44V50L2 54Z" fill="#7a5732" stroke="#3a2812" stroke-width=".7"/>${[6,46].map(x=>`<rect x="${x-2.4}" y="${x<20?39:35}" width="4.8" height="9" rx="1.6" fill="#8d5a36"/>`).join("")}<path d="M0 34Q4 36 6 39M46 35Q60 26 72 10" fill="none" stroke="#23282b" stroke-width="1.4"/><path d="M46 38Q44 58 40 66" fill="none" stroke="#23282b" stroke-width="1.4"/>${rCylV(42,72,112,13,"galv",{ry:4})}<rect x="38" y="62" width="5" height="9" rx="1.6" fill="#8d5a36"/><rect x="33" y="86" width="18" height="11" rx="1.4" fill="#f2ede0"/>${w(42,95,"kVA",{z:8,c:"#23282b"})}`;
- g+=`<path d="M50 78Q92 84 130 50" fill="none" stroke="#8d969c" stroke-width="1.6"/><path d="M52 82Q94 89 131 54M52 84Q92 86 131 52" fill="none" stroke="#23282b" stroke-width="1.8"/>`;
  /* roof, walls, and the front cut away */
  g+=`<path d="M76 94L102 36H332L356 94Z" fill="url(#wsRoof)" stroke="#23272b" stroke-width="1"/>${[48,60,72,84].map((y,i)=>`<path d="M${97-i*5.4} ${y}H${337+i*5}" stroke="#23272b" stroke-opacity=".55" stroke-width=".9"/>`).join("")}<path d="M102 36H332" stroke="#a4a9b0" stroke-width="2"/><path d="M76 94H356V101H76Z" fill="#f4f1e8" stroke="#8b8574" stroke-width=".8"/>
  <path d="M338 101L352 98V297L338 300Z" fill="#a9a08a"/><rect x="92" y="101" width="246" height="199" fill="url(#wsSide)" stroke="#8b8574" stroke-width=".8"/>${Array.from({length:19},(_,i)=>`<path d="M92 ${111+i*10}H338" stroke="#a79f8a" stroke-width=".8"/>`).join("")}
  <path d="M150 108H320V294H150Z" fill="url(#wsRoom)"/><path d="M150 108H320V119Q306 114 292 119T264 119T236 119T208 119T180 119T150 119Z" fill="#f0b9c4"/><path d="M150 119H320" stroke="#c9c0ac" stroke-width="2.4"/><rect x="150" y="288" width="170" height="6" fill="#a27a4c"/><rect x="246" y="119" width="5" height="170" fill="#d9d0bc" stroke="#a79f8a" stroke-width=".7"/>
  ${["M182 122V115H223V121","M178 122V112.5H262V238","M174 122V110H337"].map(d=>`<path d="${d}" fill="none" stroke="#8b8574" stroke-width="3.2" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fffdf4" stroke-width="2" stroke-linejoin="round"/>`).join("")}
  <path d="M150 108H320V294H150Z" fill="none" stroke="#fff" stroke-width="4"/><path d="M147.6 105.6H322.4V296.4H147.6Z" fill="none" stroke="#6f6853" stroke-width="1"/>`;
- return g};
+ /* the drop from the pole hangs in front of the roof */
+ return g+`<path d="M50 78Q92 84 130 50" fill="none" stroke="#dfe4e7" stroke-width="1.6"/><path d="M52 82Q94 89 131 54M52 84Q92 86 131 52" fill="none" stroke="#14181a" stroke-width="1.8"/>`};
 /* the places themselves, each one a part to press */
 const placeArt={
  pole:()=>"",
@@ -91,7 +91,7 @@ const tellC=S=>{if(S.t>=0)return "A spike comes in from the pole. Every stretch 
 const cat=WL.scene({t:"Which meter for which place?",label:"A house, its way in from the pole, and three meters and three sets of leads to choose from",
  body:`<p>Lightning, a big motor that switches off, a drive: they all send short spikes down the line, up to many thousands of volts. The wires take something off them on the way in. So the closer you work to the pole, the harder a spike hits your meter.</p><p>The <b>CAT</b> number (measurement category) on a meter and on its leads tells you for which place they were built and tested. The volts behind it tell you how high the voltage there may be all the time.</p>`,
  mathT:"Why 1000 V can be worse than 600 V",math:`<p>I = V ÷ R, with I in amps, V in volts and R in ohms.</p><p>A CAT II 1000 V meter is tested with a spike of 6,000 V that comes through 12 Ω: up to 6,000 ÷ 12 = 500 A stand behind it.</p><p>A CAT III 600 V meter is tested with 6,000 V too, but through 2 Ω: 6,000 ÷ 2 = 3,000 A. It has to hold back six times the current. So look at the category first, then at the volts.</p>`,
- S:()=>({m:2,l:2,at:null,seen:[],t:-1,n:0,hurt:null,ok:false,log:[]}),box:w=>w?[760,452]:[452,458],note:tellC,
+ S:()=>({m:2,l:2,at:null,seen:[],t:-1,n:0,hurt:null,ok:false,log:[]}),box:w=>w?[760,452]:[452,466],note:tellC,
  draw(S,W,wide){const s=wide?1.29:1,T=[2,3,4],
    tool=(k,c,x,y,q)=>WL.hot(k+":"+c,(k==="m"?"Meter":"Leads")+" CAT "+ROM[c]+", "+SETV[k][c],`${S[k]===c?`<rect x="${x}" y="${y-5}" width="${q*272}" height="${q*404+(wide?46:39)}" rx="8" fill="#f2b632" fill-opacity=".2" stroke="#c98708" stroke-width="2.4"/>`:""}${k==="m"?WL.mm(x+q*36,y+3,q,{dial:"v",n:"",u:"V"}):coil(x+q*36,y+3,q)}${WL.word(x+q*136,y+q*404+(wide?18:16),"CAT "+ROM[c],{z:wide?16:14,w:700})}${WL.word(x+q*136,y+q*404+(wide?35:30),SETV[k][c],{z:wide?14:13,c:"var(--muted)"})}`,[x,y-5,q*272,q*404+(wide?46:39)]);
   let g=`<g transform="translate(${wide?4:0} ${wide?36:28}) scale(${s})">${houseArt()}`;
@@ -101,7 +101,7 @@ const cat=WL.scene({t:"Which meter for which place?",label:"A house, its way in 
   g+=`<g class="sg" pointer-events="none" opacity="0">${Object.keys(WAY).map(k=>`<path data-way="${k}" d="${WAY[k]}" fill="none"/>`).join("")}${[0,1,2].map(i=>`<g data-sp="${i}" opacity="0"><circle r="24" fill="url(#wsBang)"/><path d="M-4 -14L6 -4L0 -1L8 14L-6 2L0 0Z" fill="#fff" stroke="#ff9d1f" stroke-width="1.2"/></g>`).join("")}</g></g>`;
   g+=WL.hot("surge","Send a surge",`<g transform="translate(${wide?6:3} ${wide?5:3}) scale(${wide?1.25:1.05})"><path d="M12 30Q0 29 2 19T17 12Q22 0 37 4Q49 -3 60 6Q76 3 78 15Q88 20 82 28Q79 31 72 31Z" fill="url(#wsCloud)" stroke="#343d45" stroke-width="1"/><path d="M20 13Q26 4 38 8" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><path d="M14 11L6 24H12L8 35L20 20H14L18 11Z" fill="#ffd257" stroke="#7a5208" stroke-width=".8"/>${WL.word(50,24,"SURGE",{z:14,w:700,c:"#fff"})}</g>`,wide?[0,0,118,50]:[0,0,96,42]);
   if(wide){g+=WL.word(645,20,"METER",{z:14,w:700,c:"var(--brass)"})+WL.word(720,20,"LEADS",{z:14,w:700,c:"var(--brass)"});T.forEach((c,i)=>{g+=tool("m",c,611,34+i*142,.235)+tool("l",c,687,34+i*142,.235)})}
-  else T.forEach((c,i)=>{g+=tool("m",c,3+i*52,357,.172*1.06)+tool("l",c,293+i*52,357,.172*1.06)});
+  else T.forEach((c,i)=>{g+=tool("m",c,8+i*70,350,.19)+tool("l",c,239+i*70,350,.19)});
   return g},
  tap(p,S){const [k,v]=p.split(":");if(p==="surge"){S.t=0;S.hurt=null;S.ok=false;return}S.t=-1;S.hurt=null;S.ok=false;if(k==="p"){S.at=v;if(!S.seen.includes(v))S.seen.push(v)}else S[k]=+v},
  frame(S,W,dt,svg){if(S.t<0)return;const a=S.t,t=S.t+=dt/1.8,sp=(i,k,f,z)=>{const e=svg.querySelector(`[data-sp="${i}"]`),w=svg.querySelector(`[data-way="${k}"]`);if(f<0||f>1)return e.setAttribute("opacity",0);const q=w.getPointAtLength(w.getTotalLength()*f);e.setAttribute("opacity",1);e.setAttribute("transform",`translate(${q.x} ${q.y}) scale(${z})`)};
@@ -157,7 +157,75 @@ const clamp=WL.scene({t:"Amps: around one wire",label:"A clamp meter and the wir
  todo:[["Put the clamp around the <b>black</b> wire.",W=>W.S.at==="bk",["tap:bk"]],["Now around the <b>red</b> one.",W=>W.S.at==="rd",["tap:rd"]],["And around the gray conduit, with both wires in it.",W=>W.S.at==="both",["tap:both"]],
   ["The yellow wire feeds the 24 V coil. How much does it carry?",W=>W.S.at==="ye",["tap:ye"]],["Here someone has wound it up ten times. Put the clamp there.",W=>W.S.at==="ten",["tap:ten"]]],
  end:"One wire at a time. And for a small current ten turns, then divide by ten."});
+/* ---------- the steps on the bench ---------- */
+/* newest reading between two points that came after the mark W.n0 */
+const since=(W,fn,P,Q,f)=>{const n=W.n0||0;return W.M.reads.slice(n).length?WX.mFind(W.M.B,W.M.reads.slice(n),fn,P,Q,f)[0]:null};
+const heat=()=>{const B=WX.mk(WX.mkBoard(),`pa panel 10 30 Panel
+di disc 250 50 Disconnect
+he strip 450 80 Heater`,`pa.L1 di.L1 bk
+pa.L2 di.L2 rd
+di.T1 he.1 bk
+di.T2 he.2 rd`,{pa:{amps:30}});WL.place(B,"pa 10 30,di 200 40,he 290 230");B.env=WX.newEnv({});B.world=WX.machine;B.run(1);B.simT=0;B.msgs=[];return B};
+const diff=WL.step({t:"Two leads, one difference",make:heat,h:270,under:WL.levels,
+ body:`<p>A voltmeter can't tell you that a wire is live. All it shows is <b>how far apart two points are</b>, like a tape measure between two shelves. Under the meter you see the shelves of a house:</p><ul><li>the two legs, <b>L1</b> and <b>L2</b>: each one 120 V away from ground, and 240 V away from the other</li><li><b>N</b> and <b>G</b>, both at the level of the earth</li></ul>`,
+ todo:[["Put one lead on <b>L1</b> and the other one on <b>L2</b> of the panel.",WL.on("pa.L1","pa.L2"),["v pa.L1 pa.L2"]],
+  ["Move the red lead to <b>N</b>.",WL.on("pa.L1","pa.N"),["v pa.L1 pa.N"]],
+  ["Now both leads on the same leg: one on <b>L1</b> of the panel, one on <b>T1</b> of the disconnect.",WL.on("pa.L1","di.T1"),["v pa.L1 di.T1"]],
+  ["0 V. So is it dead there? Leave one lead where it is and put the other one on <b>G</b>.",W=>["pa.L1","di.T1"].some(k=>WL.on(k,"pa.G")(W)||WL.on(k,"pa.N")(W)),["v pa.G di.T1"]]],
+ end:"120 V. Both leads were on a live wire, and the meter said 0 V, because they stood on the same shelf. So one reading of 0 V never proves that something is dead."});
+const UNITB=alt=>{const B=WX.mk(WX.mkBoard(),`pa panel 10 40 Panel
+di fdisc 230 30 Disconnect
+cc cont 430 70 Contactor
+co comp 640 60 Compressor`,`pa.L1 di.L1 bk
+pa.L2 di.L2 rd
+di.T1 cc.L1 bk
+di.T2 cc.L2 rd
+cc.T1 co.C bk
+cc.T2 co.R rd`,{pa:{amps:30},di:{on:true,w2:!!alt}});WL.place(B,"pa 10 30,di 220 20,cc 40 270,co 270 250");B.env=WX.newEnv({hold:77});B.world=WX.machine;B.run(1);B.simT=0;B.msgs=[];return B};
+const dead=WL.step({t:"Live, dead, live",make:()=>UNITB(false),h:340,
+ body:`<p>0 V can mean that the power is off. It can also mean a broken lead, an empty battery, or the dial in the wrong place. So prove the meter before and after:</p><ol><li><b>Live:</b> measure at a place that has to be live.</li><li><b>Dead:</b> switch off, then measure where you want to work: from leg to leg, and from <b>each leg to ground</b>.</li><li><b>Live:</b> go back to the live place once more. The meter may have died in between.</li></ol>`,
+ btns:W=>[["a","This unit",!W.alt],["b","Another unit",!!W.alt]],press(k,W){W.alt=k==="b";W.set(UNITB(W.alt));W.n0=0;W.off1=false},
+ todo:[["First the meter: <b>L1</b> to <b>L2</b> at the top of the disconnect. That has to be live.",W=>!!since(W,"v","di.L1","di.L2",r=>r.x>200),["v di.L1 di.L2"]],
+  ["Switch the disconnect off.",W=>{if(W.st("di").on)return false;W.n0=W.M.reads.length;return true},["knob:di"]],
+  ["You want to work on the contactor. Measure there from <b>L1</b> to <b>L2</b>.",W=>!W.st("di").on&&!!since(W,"v","cc.L1","cc.L2"),["v cc.L1 cc.L2"]],
+  ["From <b>L1</b> of the contactor to ground. <b>G</b> in the panel is ground.",W=>!W.st("di").on&&!!since(W,"v","cc.L1","gnd"),["v cc.L1 pa.G"]],
+  ["From <b>L2</b> of the contactor to ground.",W=>!W.st("di").on&&!!since(W,"v","cc.L2","gnd"),["v cc.L2 pa.G"]],
+  ["Back to the live place at the top of the disconnect.",W=>{const r=since(W,"v","di.L1","di.L2",q=>q.x>200),g=since(W,"v","cc.L2","gnd");return !!r&&!!g&&W.M.reads.indexOf(r)>W.M.reads.indexOf(g)},["v di.L1 di.L2"]],
+  ["Now <b>another unit</b> (button above). Switch its disconnect off and check it the same way.",W=>!!W.alt&&!W.st("di").on&&!!WX.mFind(W.M.B,W.M.reads,"v","cc.L2","gnd",r=>r.x>100)[0],["btn:b","knob:di","v cc.L1 cc.L2","v cc.L1 pa.G","v cc.L2 pa.G"]]],
+ end:"From leg to leg 0 V, and yet 120 V from L2 to ground: one blade of this disconnect doesn't open any more. If you had only measured from leg to leg, you would get a shock now. Switch off the breaker, lock it, and start over with the check."});
+const COILB=()=>{const B=WX.mk(WX.mkBoard(),`pa panel 10 30 Panel
+x xfmr 240 60 Transformer
+sw toggle 440 60 Cooling call
+cc cont 610 80 Contactor`,`pa.L1 x.240 bk
+pa.L2 x.COM rd
+x.R sw.1 rd
+sw.2 cc.A1 ye
+cc.A2 x.C bl`,{pa:{amps:15},sw:{in:true}});WL.place(B,"pa 10 20,x 250 30,sw 30 260,cc 230 240");B.env=WX.newEnv({});B.world=WX.machine;B.run(2);B.simT=0;B.msgs=[];return B};
+const alone=(W,k)=>WX.mAlone(W.M.B,k),coilR=(W,f)=>W.got("o","cc.A1","cc.A2",f);
+const ohms=WL.step({t:"Ohms: power off, one wire off",make:COILB,h:340,
+ body:`<p>For ohms the meter sends a small current of its own through a part. From that it knows how hard the way through is. So two things have to be right:</p><ul><li>The <b>power is off</b>. Otherwise you read nonsense, and a cheap meter burns out.</li><li><b>One wire is off the part.</b> Otherwise the current takes every other way around it as well.</li></ul><table class="wbTb"><tbody><tr><th>0 Ω</th><td>straight through: a closed switch, a good fuse</td></tr><tr><th>a number</th><td>a coil, a heater, a winding</td></tr><tr><th>OL</th><td>no way through</td></tr></tbody></table>`,
+ mathT:"Two ways side by side",math:`<p>1 ÷ R = 1 ÷ R<sub>1</sub> + 1 ÷ R<sub>2</sub>, where R is what the meter reads and R<sub>1</sub>, R<sub>2</sub> are the two parts in ohms.</p><p>The coil has 11 Ω, the winding of the transformer next to it only about 1 Ω. Together they read less than the smaller one of the two.</p>`,
+ todo:[["The contactor is pulled in, the power is on. Turn the dial to <b>Ohms</b> and put the leads on the two ends of its coil, <b>C1</b> and <b>C2</b>.",W=>W.MT.fn==="o"&&WL.on("cc.A1","cc.A2")(W)&&WX.isOn(W.M.B),["o cc.A1 cc.A2"]],
+  ["LIVE. Switch the power off and read it now.",W=>!WX.isOn(W.M.B)&&!!coilR(W),["off","o cc.A1 cc.A2"]],
+  ["That looks like a burnt coil. Press one of the two wires at the coil, pull it off there, and read the coil once more.",W=>!!coilR(W,alone(W,"cc")),["pull sw.2 cc.A1 cc.A1","o cc.A1 cc.A2"]]],
+ end:W=>`${WX.oN((coilR(W,alone(W,"cc"))||{x:11}).x)}: the coil is good. Before, the meter also went through the transformer next to it, and that has only about 1 Ω. Many good parts have been thrown away because of that.`});
+const SPL=()=>{const B=WX.mk(WX.mkBoard(),`pa panel 10 30 Panel
+x xfmr 240 60 Transformer
+ts tstat 440 30 Thermostat
+cc cont 640 110 Contactor`,`pa.L1 x.240 bk
+pa.L2 x.COM rd
+x.R ts.R rd
+x.C ts.C bl
+ts.Y cc.A1 ye
+cc.A2 x.C bl`,{pa:{amps:15},ts:{mode:"cool",sp:70}});WL.place(B,"pa 10 20,x 180 40,ts 300 220,cc 60 270");B.env=WX.newEnv({hold:78});B.world=WX.machine;WX.mWire(B,"ts.Y","cc.A1").bad=95;B.changed();B.run(3);B.simT=0;B.msgs=[];return B};
+const load=WL.step({t:"Volts count under load",make:SPL,h:340,
+ body:`<p>A voltmeter takes almost no current. So a bad joint doesn't bother it: behind the joint it still shows the full 24 V, as long as nothing else is connected there. A coil needs current, and that has to squeeze through the bad joint. That's where the volts stay.</p><p>So leave everything connected and switched on when you measure volts. The part that eats them gives itself away: they stand <b>across it</b>.</p>`,
+ mathT:"Where the volts stay",math:`<p>V = I × R, where V is the voltage that a joint uses up, I the current through it in amps and R its resistance in ohms.</p><p>With the coil connected, 0.2 A × 95 Ω is about 19 V. With only the meter there, next to no current flows, so next to nothing gets lost.</p>`,
+ todo:[["The thermostat calls, but the contactor doesn't pull in. How many volts does its coil get?",W=>!!W.got("v","cc.A1","cc.A2"),["v cc.A1 cc.A2"]],
+  ["Hardly any. Pull the <b>yellow</b> wire off the coil and measure from its loose end to the other side of the coil.",W=>!!W.M.reads.find(r=>r.x>20&&[r.A,r.B].some(m=>m.length===1&&m[0][0]==="~")),["pull ts.Y cc.A1 cc.A1","v ~ cc.A2"]],
+  ["Put it back on. Now measure <b>along</b> the yellow wire: one lead on <b>Y</b> of the thermostat, one on the coil.",W=>!!W.got("v","ts.Y","cc.A1",r=>r.x>5),["back","v ts.Y cc.A1"]]],
+ end:W=>`${Math.round((W.got("v","ts.Y","cc.A1",r=>r.x>5)||{x:19}).x)} V along one piece of wire. A good one has next to 0 V. Somewhere in it is a bad splice, so pull a new wire. It happens the other way round too: a wire that is connected to nothing can show 70 V, just because it lies next to a live one. As soon as something takes current from it, that's gone. A meter with a LoZ setting does that by itself.`});
 window.LESSON={id:"wire-meter",sec:"Wiring board",secHref:"/wiring/",title:"Using a multimeter safely",
  lead:"What the dial and the jacks do, which meter belongs at which place, and how to prove that something is dead before you touch it.",
- steps:[meter,cat,clamp],see:WL.see({k:"cond",intro:""}),tryIntro:"",tasks:[],job:"",sources:[]};
+ steps:[diff,meter,cat,dead,ohms,clamp,load],see:WL.see({k:"cond",intro:""}),tryIntro:"",tasks:[],job:"",sources:[]};
 })();
