@@ -15,17 +15,17 @@
   --brass:#9a6f1f; --plate:#2b3236; --plate-ink:#e9ecee;
   --hot:#d23a26; --cold:#2f6fd6; --lamp-off:#8d979c; --ok:#1e9a4a; --warn:#c77f0a; --bad:#d0312d;
   /* the same colors dark or light enough to read as text */
-  --hot-t:#b32d1b; --cold-t:#1f55b0; --ok-t:#14703a; --warn-t:#855300; --bad-t:#b3241f;
+  --bk-rim:#000; --hot-t:#b32d1b; --cold-t:#1f55b0; --ok-t:#14703a; --warn-t:#855300; --bad-t:#b3241f;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}
 [hidden]{display:none!important}
 html,body{height:100%}
 .ill{display:block;width:100%;aspect-ratio:4/3;height:auto;background:#eef0ee;border-radius:6px}
@@ -261,6 +261,7 @@ details .group{gap:10px}
 .lsPanel{display:flex;flex-direction:column;gap:12px}
 .lsLearn{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:900px){.lsLearn{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);align-items:start}}
+.lsCol{display:flex;flex-direction:column;gap:12px;min-width:0}#lsDock:not(:has(>:not([hidden]))){display:none}
 .lsText{background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
 .lsText p,.lsText li{line-height:1.55;font-size:15.5px;margin:0}
 .lsText ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
@@ -540,14 +541,15 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 <section class="lsPanel" id="tab-learn">
   <div class="lsLearn">
     <div class="drawing"><div class="scroller"><svg id="lsSvg" viewBox="0 0 720 380" role="img" aria-label="Lesson drawing"></svg></div></div>
-    <div class="lsText">
+    <div id="lsOwn" hidden></div>
+    <div class="lsCol"><div id="lsDock"></div><div class="lsText">
       <div class="lsStepNo" id="lsStepNo"></div>
       <h2 id="lsStepT"></h2>
       <div id="lsStepB" class="lsText" style="border:0;padding:0;background:none"></div>
       <div class="lsCtl" id="lsCtl" hidden></div>
       <details id="lsMath" hidden><summary>The math</summary><div class="lsMathB" id="lsMathB"></div></details>
       <div class="lsNav"><button class="btn" id="lsBack">← Back</button><div class="lsDots" id="lsDots"></div><button class="btn blue" id="lsNext">Next →</button></div>
-    </div>
+    </div></div>
   </div>
 </section>
 <section class="lsPanel" id="tab-see" hidden><div id="lsSee"></div><div class="lsGoal" id="lsGoal" hidden></div></section>
@@ -3030,7 +3032,8 @@ window.LESSON={id:"hx-lmtd",sec:"Heat exchangers",secHref:"/hx/",title:"Approach
 })();
 window.LNAV={"name":"heat exchanger","home":["Practice on the heat exchanger trainer","/hx/"],"list":[["Counterflow vs parallel flow","/hx/counterflow-vs-parallel/","hx-flow"],["Approach, LMTD and effectiveness","/hx/approach-lmtd-effectiveness/","hx-lmtd"],["Plate heat exchangers","/hx/plate-heat-exchangers/","hx-plate"],["Steam converters","/hx/steam-converters/","hx-steam"],["HRV and ERV","/hx/hrv-and-erv/","hx-erv"]],"i":1};
 /* ============ Lesson page engine: Learn / See it / Try it / On the job ============
- A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math? (with mathT for another heading than "The math"), draw(st), vb? (or vb(st)), init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button, frame?(st,svg,seconds) runs before every repaint}], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
+ A lesson file sets window.LESSON = {id, sec, secHref, title, lead, steps:[{t, body, math? (with mathT for another heading than "The math"), draw(st), vb? (or vb(st)), init?, ctl?: K.ctl(...), tap?(key,st): a press on a part with data-p, play?:[key, amount per tick, ms per tick] adds a Run button, frame?(st,svg,seconds) runs before every repaint}
+   or, without draw, own(el,ctl,dock): the step fills el itself (ctl is the box under the text, dock the space above it) and gives back what to do when it closes], see:{mount(el)}, tasks:[{t, intro, mount(el, done)}], job:html, sources:[[name,url]]} */
 (()=>{
 const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
@@ -3063,19 +3066,20 @@ if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-la
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
  ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
- ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"));if(L.see.intro)$("lsSee").insertAdjacentHTML("afterbegin",`<p class="lsIntro">${L.see.intro}</p>`)}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg").forEach(KLEG);
+ ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"));if(L.see.intro)$("lsSee").insertAdjacentHTML("afterbegin",`<p class="lsIntro">${L.see.intro}</p>`)}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg:not([data-b])").forEach(KLEG);
  if(t==="try"&&!$("lsTry").dataset.m){$("lsTry").dataset.m=1;mountTasks()}if(t==="job"&&!$("lsJob").dataset.m){$("lsJob").dataset.m=1;mountJob()}}
 let stepState={};
 /* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */
-function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=document.querySelector("#tab-learn .drawing").getBoundingClientRect(),nav=document.querySelector(".lsTabs").offsetHeight;if(d.top<nav-4)window.scrollBy({top:d.top-nav-8})}
+function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=($("lsOwn").hidden?document.querySelector("#tab-learn .drawing"):$("lsOwn")).getBoundingClientRect(),nav=document.querySelector(".lsTabs").offsetHeight;if(d.top<nav-4)window.scrollBy({top:d.top-nav-8})}
 function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",(typeof s.vb==="function"?s.vb(stepState):s.vb)||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
-function showStep(i){playStop();ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
+let stepOff=null;
+function showStep(i){playStop();if(stepOff){stepOff();stepOff=null}ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
  $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
  $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").firstElementChild.textContent=s.mathT||"The math";$("lsMath").open=false}
  $("lsCtl").innerHTML=s.ctl?s.ctl.html+(s.play?`<div class="btns"><button type="button" class="btn blue" id="lcPlay">▶ Run</button></div>`:""):"";$("lsCtl").hidden=!s.ctl;$("lsCtl").closest(".lsLearn").classList.toggle("ctl",!!(s.ctl||s.tap));ctlSync();
  $("lsBack").disabled=ST.step===0;$("lsNext").textContent=ST.step===L.steps.length-1?"Try it →":"Next →";
  $("lsDots").innerHTML=L.steps.map((_,k)=>`<button class="lsDot${k===ST.step?" on":""}${k<ST.step?" seen":""}" data-ldot="${k}" aria-label="Step ${k+1}"></button>`).join("");
- drawStep()}
+ $("lsSvg").closest(".drawing").hidden=!!s.own;$("lsOwn").hidden=!s.own;$("lsOwn").innerHTML=$("lsDock").innerHTML="";if(s.own){stepOff=s.own($("lsOwn"),$("lsCtl"),$("lsDock"))}else drawStep()}
 /* a step that can run by itself */
 let playT=0;function playStop(){clearInterval(playT);playT=0;const b=$("lcPlay");if(b)b.textContent="▶ Run"}
 function play(){const s=L.steps[ST.step],[k,by,ms]=s.play,r=s.ctl.rows.find(r=>r[0]===k);if(playT)return playStop();if(stepState[k]>=r[3])stepState[k]=r[2];$("lcPlay").textContent="⏸ Pause";
@@ -3088,7 +3092,7 @@ $("lsSvg").addEventListener("keydown",e=>{const s=L.steps&&L.steps[ST.step],p=e.
 /* a step with frame(st,svg,seconds) keeps its fans and dashes moving between redraws */
 if(L.steps&&L.steps.some(s=>s.frame)){let a=0;const go=t=>{requestAnimationFrame(go);const s=L.steps[ST.step],dt=Math.min(.1,(t-a)/1000);a=t;if(s.frame&&ST.tab==="learn")s.frame(stepState,$("lsSvg"),dt)};requestAnimationFrame(go)}
 /* drawings that have a phone layout and a wide one change over when the window does */
-matchMedia("(min-width:900px)").addEventListener("change",()=>{if(!L.tabs)drawStep()});
+matchMedia("(min-width:900px)").addEventListener("change",()=>{if(L.tabs)return;if(L.steps[ST.step].own)showStep(ST.step);else drawStep()});
 function mountTasks(){const el=$("lsTry");el.innerHTML=`<p class="lsIntro">${L.tryIntro||""}</p>`+L.tasks.map((t,i)=>`<div class="group lsTask" id="lsTask${i}"><h3><span class="lsTk${ST.done[i]?" ok":""}" id="lsTk${i}">${ST.done[i]?"✓":i+1}</span> ${t.t}</h3><p>${t.intro}</p><div class="lsTaskBody" id="lsTB${i}"></div></div>`).join("");
  L.tasks.forEach((t,i)=>t.mount($("lsTB"+i),ok=>{if(ok){ST.done[i]=true;save();$("lsTk"+i).textContent="✓";$("lsTk"+i).classList.add("ok");allDone()}}));
  el.insertAdjacentHTML("beforeend",`<div class="lsRes ok" id="lsAllD" hidden></div>`);allDone()}
@@ -3109,7 +3113,7 @@ const setHash=h=>{try{history.replaceState(null,"","#"+h)}catch(e){}};
 /* Phones: drawings fit the screen, so their words are small. Enlarge makes every drawing on the page wide enough to read, then you swipe it sideways. */
 let zoomed=false;try{zoomed=localStorage.getItem("ls-zoom")==="1"}catch(e){}
 function zoomBtns(){document.documentElement.classList.toggle("lsZoom",zoomed);
- document.querySelectorAll("#lsMain .drawing").forEach(d=>{if(!d.querySelector("svg"))return;const h=d.closest(".lsView")?d.closest(".lsSee").querySelector(".lsSide"):d;let b=h.querySelector(":scope>.zoomB");if(!b){b=document.createElement("button");b.className="zoomB";b.type="button";h.prepend(b)}b.textContent=zoomed?"Fit to screen":"Enlarge drawing";b.setAttribute("aria-pressed",zoomed)})}
+ document.querySelectorAll("#lsMain .drawing").forEach(d=>{if(!d.querySelector("svg")||d.querySelector(".bBar"))return;const h=d.closest(".lsView")?d.closest(".lsSee").querySelector(".lsSide"):d;let b=h.querySelector(":scope>.zoomB");if(!b){b=document.createElement("button");b.className="zoomB";b.type="button";h.prepend(b)}b.textContent=zoomed?"Fit to screen":"Enlarge drawing";b.setAttribute("aria-pressed",zoomed)})}
 document.addEventListener("click",e=>{if(!e.target.closest(".zoomB"))return;zoomed=!zoomed;try{localStorage.setItem("ls-zoom",zoomed?"1":"0")}catch(_){}zoomBtns()});
 new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&n.namespaceURI!=="http://www.w3.org/2000/svg"&&(n.matches(".drawing")||n.querySelector(".drawing")))))zoomBtns()}).observe($("lsMain"),{childList:true,subtree:true});
 zoomBtns();

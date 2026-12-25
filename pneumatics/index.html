@@ -15,17 +15,17 @@
   --brass:#9a6f1f; --plate:#2b3236; --plate-ink:#e9ecee;
   --hot:#d23a26; --cold:#2f6fd6; --lamp-off:#8d979c; --ok:#1e9a4a; --warn:#c77f0a; --bad:#d0312d;
   /* the same colors dark or light enough to read as text */
-  --hot-t:#b32d1b; --cold-t:#1f55b0; --ok-t:#14703a; --warn-t:#855300; --bad-t:#b3241f;
+  --bk-rim:#000; --hot-t:#b32d1b; --cold-t:#1f55b0; --ok-t:#14703a; --warn-t:#855300; --bad-t:#b3241f;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}
 [hidden]{display:none!important}
 html,body{height:100%}
 .ill{display:block;width:100%;aspect-ratio:4/3;height:auto;background:#eef0ee;border-radius:6px}
@@ -354,28 +354,28 @@ details .group{gap:10px}
 /* above the board: the main air, spots to look at, zoom */
 .bBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 8px;border-bottom:1px solid var(--panel-edge);background:var(--panel)}
 .bBar .btn{min-height:36px}
-.bSp{display:flex;gap:4px;flex-wrap:wrap}#spots{display:contents}#speed{text-transform:none}
+.bSp{display:flex;gap:4px;flex-wrap:wrap}.bSp>span{display:contents}#speed{text-transform:none}
 .bR{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 .bZ{display:flex;gap:3px}.bZ .btn{min-width:38px;padding-inline:8px}
 .bBox{position:relative}
 .bWrap{overflow:auto;-webkit-overflow-scrolling:touch;background:var(--paper)}
 .bWrap svg{margin:0 auto;cursor:default}
-#board.edit{cursor:crosshair}
-.bWrap.pan,.bWrap.pan #board{cursor:grabbing}
+.bWrap svg.edit{cursor:crosshair}
+.bWrap.pan,.bWrap.pan svg{cursor:grabbing}
 @media (max-width:640px),(max-height:520px) and (max-width:999px){.bBar{gap:6px}.bSp{order:3;width:calc(100% + 16px);margin-inline:-8px;padding-inline:8px;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bSp::-webkit-scrollbar{display:none}.bSp .btn{flex:none}.bR{flex-wrap:nowrap}}
 /* on a phone two fingers zoom: without these two the bar takes a row less */
 @media (max-width:480px){.bZ{display:none}}
 .bdw .hint{padding:6px 10px 7px;font-size:13px;line-height:1.35;border-top:1px solid var(--panel-edge)}
-/* the board over the whole window */
+/* the board over the whole window: .big on the drawing and on the body */
 body.big{overflow:hidden}
-body.big .stage{z-index:30}
-body.big .drawing{position:fixed;inset:0;z-index:30;border:0;border-radius:0;display:flex;flex-direction:column}
-body.big .bBox{flex:1;min-height:0}body.big .bWrap{height:100%!important}
+.stage:has(.drawing.big){z-index:30}
+.drawing.big{position:fixed;inset:0;z-index:30;border:0;border-radius:0;display:flex;flex-direction:column}
+.drawing.big .bBox{flex:1;min-height:0}.drawing.big .bWrap{height:100%!important}
 body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-@media (min-width:1000px){body.big:has(#sheet:not([hidden])) .bBox{margin-right:410px}body.big .sheet.dock{top:62px;right:12px;bottom:auto;left:auto;width:390px;max-height:calc(100vh - 90px)}}
+@media (min-width:1000px){body.big:has(.sheet.dock:not([hidden])) .bBox{margin-right:410px}body.big .sheet.dock{top:62px;right:12px;bottom:auto;left:auto;width:390px;max-height:calc(100vh - 90px)}}
 /* a card over it takes its room from the board, so the part stays in sight */
-@media (max-width:699px){body.big:has(#sheet:not([hidden])) .bBox{margin-bottom:calc(var(--sh,50vh) - 24px)}}
-@media (min-width:700px) and (max-width:999px){body.big:has(#sheet:not([hidden])) .bBox{margin-right:432px}body.big .sheet.dock{max-height:calc(100vh - 124px)}}
+@media (max-width:699px){body.big:has(.sheet.dock:not([hidden])) .bBox{margin-bottom:calc(var(--sh,50vh) - 24px)}}
+@media (min-width:700px) and (max-width:999px){body.big:has(.sheet.dock:not([hidden])) .bBox{margin-right:432px}body.big .sheet.dock{max-height:calc(100vh - 124px)}}
 /* a short message at the bottom of the board */
 .bkSay{position:absolute;left:10px;right:10px;bottom:10px;margin:auto;width:fit-content;max-width:min(640px,calc(100% - 20px));box-sizing:border-box;display:flex;align-items:center;gap:10px;background:var(--plate);color:var(--plate-ink);border-radius:8px;border-left:5px solid var(--brass);padding:8px 8px 8px 12px;font-size:14.5px;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:3}
 .bkSay.bad{border-left-color:var(--bad)}.bkSay.ok{border-left-color:var(--ok)}
@@ -386,7 +386,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .bdw .stLine{display:block;font-size:15px;line-height:1.4;min-height:2.8em}
 .bdw .stLine b{font-weight:600;color:#ffd98a}
 .bdw .reads b{font-size:18px}
-@media (min-width:1000px) and (max-width:1279px){.bdw .reads{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.bBar:has(#spots .btn:nth-child(4)) .bSp{order:3;width:100%}}
+@media (min-width:1000px) and (max-width:1279px){.bdw .reads{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.bBar:has(.bSp>span .btn:nth-child(4)) .bSp{order:3;width:100%}}
 @media (max-width:999px){.bdw .stLine{margin-top:8px}.bdw .reads{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:0 0 8px 8px;padding-bottom:8px}}
 @media (max-width:640px){.bdw .reads span{white-space:normal;overflow:visible;font-size:11px}.bdw .reads b{font-size:15px}.bdw .stLine{font-size:14.5px}}
 /* ---------- the panel ---------- */
@@ -466,7 +466,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 @media print{
  header,.hxNav,.bBar,.hint,.strip,.stLine,.reads,.side,.modal,.bkSay{display:none!important}
  body,.wrap,.drawing,.bWrap{background:#fff!important;border:0!important;margin:0;padding:0;height:auto!important;overflow:visible!important;max-width:none}
- .layout{display:block}.stage{position:static}#board{width:100%!important;height:auto!important}
+ .layout{display:block}.stage{position:static}.bWrap svg{width:100%!important;height:auto!important}
  .ly-port,.ly-mark,.dots{display:none}
 }
 </style>
@@ -947,10 +947,10 @@ BK.zoomer=(wrap,svg,o={})=>{const Z={s:1,box:{x:0,y:0,w:100,h:100},fit:1};const 
  return Z};
 
 /* ---------- messages and questions ---------- */
-/* BK.say(text, "ok"|"bad"|"", {button, do}): a bar at the bottom of the board that goes away by itself */
-BK.sayAt=null;let bkSayT=0;
-BK.say=(s,kind="",act)=>{const el=BK.sayAt;if(!el)return;clearTimeout(bkSayT);el.className="bkSay "+kind;el.innerHTML=`<span></span>`+(act?`<button class="btn sm" type="button"></button>`:"")+`<button class="x" type="button" aria-label="Close this message">✕</button>`;
- el.firstChild.innerHTML=s;if(act){const b=el.children[1];b.textContent=act.t;b.onclick=()=>{el.hidden=true;act.f()}}el.lastChild.onclick=()=>{el.hidden=true};el.hidden=false;bkSayT=setTimeout(()=>{el.hidden=true},Math.max(5000,s.length*85))};
+/* BK.say(text, "ok"|"bad"|"", {t: button, f: do}, element): a bar at the bottom of the board that goes away by itself. BK.sayAt: where it goes when a page has one board */
+BK.sayAt=null;
+BK.say=(s,kind="",act,el=BK.sayAt)=>{if(!el)return;clearTimeout(el._t);el.className="bkSay "+kind;el.innerHTML=`<span></span>`+(act?`<button class="btn sm" type="button"></button>`:"")+`<button class="x" type="button" aria-label="Close this message">✕</button>`;
+ el.firstChild.innerHTML=s;if(act){const b=el.children[1];b.textContent=act.t;b.onclick=()=>{el.hidden=true;act.f()}}el.lastChild.onclick=()=>{el.hidden=true};el.hidden=false;el._t=setTimeout(()=>{el.hidden=true},Math.max(5000,s.length*85))};
 BK.hush=()=>{if(BK.sayAt)BK.sayAt.hidden=true};
 /* await BK.ask({t: heading, p: text, yes: "Start empty", no: "Keep it", text: "value" for a line to type in}) gives true or false, or the text or null */
 BK.ask=o=>new Promise(res=>{const back=document.activeElement,m=document.createElement("div");m.className="modal bkAsk";m.innerHTML=`<div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="bkT"><h2 id="bkT"></h2><p></p>${o.text!=null?`<input id="bkI" type="text" maxlength="40" aria-labelledby="bkT">`:""}<div class="modalRow"><button class="btn" type="button" data-v="0"></button><button class="btn" type="button" data-v="1" aria-pressed="true"></button></div></div>`;
@@ -2296,7 +2296,7 @@ function frame(spot){const b=S.mode==="own"?ownBox():around(V.box(18),M().room);
   if(spot)Z.show({x:spot[0],y:spot[1],w:spot[2],h:spot[3]},s);else{Z.zoom(s);wrap.scrollLeft=wrap.scrollTop=0}}
  V.setView(b)}
 /* the board over the whole window, and back */
-function big(on){document.body.classList.toggle("big",on);$("big").setAttribute("aria-pressed",on);$("big").textContent=on?"Back to the page":"Enlarge";frame()}
+function big(on){document.body.classList.toggle("big",on);$("drawing").classList.toggle("big",on);$("big").setAttribute("aria-pressed",on);$("big").textContent=on?"Back to the page":"Enlarge";frame()}
 /* a line that was added may run outside of what shows */
 function grow(){if(S.mode==="own")return ownFit();const b=V.box(18),z=Z.box,x=Math.min(b.x,z.x),y=Math.min(b.y,z.y),w=Math.max(b.x+b.w,z.x+z.w)-x,h=Math.max(b.y+b.h,z.y+z.h)-y;if(w<=z.w&&h<=z.h)return;
  const fit=Z.isFit;Z.setBox({x,y,w,h});V.setView(Z.box);if(fit)Z.toFit();else{wrap.scrollLeft+=(z.x-x)*Z.s;wrap.scrollTop+=(z.y-y)*Z.s}}
