@@ -11,7 +11,16 @@ const jT=(t,f)=>[t,B=>{jOn(B);const r=f(B),x=jBad(B);return x?[false,x]:r}],yn=(
 const onP=(B,k)=>{const p=B.key(k);return !!p&&!!dFind(B,p.id)},jIn=(B,k)=>onP(B,k)&&sIn(B,k),jRun=(B,k)=>onP(B,k)&&sRun(B,k),jHeat=(B,k)=>onP(B,k)&&!!sK(B,k).on;
 /* what the thermostat wants: "cool", "heat" or "off". The room stays as warm as that takes */
 const jCall=(B,w,fan="auto")=>{const h=LC(B).th;if(h)Object.assign(h.st,{mode:w==="heat"?"heat":"cool",sp:72,fan});B.env.hold=w==="cool"?80:w==="heat"?64:w==="off"&&h&&h.st.mode==="heat"?78:68;B.changed()};
-const jPut=(B,k,o)=>{if(B.key(k)){Object.assign(sK(B,k),o);B.changed()}},on24=(B,...l)=>l.every(k=>{const q=onP(B,k)&&dFind(B,B.key(k).id);return !q||B.doc.rungs[q.r].s==="lo"});
+const jPut=(B,k,o)=>{if(B.key(k)){Object.assign(sK(B,k),o);B.changed()}};
+/* the overload trips: its small contact has to throw out the contactor, not stop the motor itself */
+const jTrip=["The overload trips",k=>B=>{B.run(1);if(k)ladTap(B,k);B.run(3);const a=jRun(B,"pu");jPut(B,"oc",{trip:true});B.run(3);return !a?[false,"It never ran."]:jRun(B,"pu")?[false,"The pump runs on and burns out. The contact OL has to lie in the line of the coil."]:yn(!jIn(B,"mc"),"M drops out and the pump stops.","The pump stops, but M stays in. The small contact OL belongs in the line of the coil, not in that of the motor.")}],tripT=k=>jT(jTrip[0],jTrip[1](k));
+/* what every ladder has in common, whatever it does. Lines that were there at the start stay as they are */
+const jDraw=J=>["How it is drawn",B=>{const at=p=>dFind(B,p.id),on=B.parts.filter(at),mine=on.filter(p=>!p.given),out=p=>T[p.type].kind==="out",n=p=>`<b>${lNm(p)}</b>`;if(!mine.length)return [false,"Nothing has been drawn yet."];
+ const hi=J.v===240&&mine.find(p=>B.doc.rungs[at(p).r].s==="hi");if(hi)return [false,`${n(hi)} is on the 240 V side. The thermostat, the switches and the coils of this machine are made for 24 V.`];
+ for(const l of on.filter(out)){const w=wayOf(B,l),all=flatWay([...w.L,...w.R]);if(l.given){const q=all.find(p=>!p.given);if(q)return [false,`${n(q)} lies in the line of ${n(l)}. ${T[l.type].mot?"That line carries the whole current of the motor, and small contacts aren't made for it. They belong":"It belongs"} in the line of a coil.`];continue}
+  const o=!J.series&&all.find(out);if(o)return [false,`${n(l)} and ${n(o)} lie in series, so they share the voltage. Each load needs a way of its own to both rails.`];
+  const r=flatWay(w.R).find(p=>p.type!=="ol"&&!(J.series&&out(p)));if(r)return [false,`${n(r)} stands to the right of ${n(l)}. Switches and contacts belong on the left of a load, so that the load is dead when they open. Only the contact of an overload may stand on its right.`]}
+ return [true,"The loads hang on the right rail, and what switches them stands on their left."]}];
 const COOL="c1 co|cf c2\nf1 bl\nxf",COOLP=`c1 no CC
 co comp COMP
 cf cfan COND FAN
@@ -60,7 +69,7 @@ oc ol OL`,rungs:"m1 oh pu",sol:"m1 oh pu\nsp st|ma mc oc",
   jT("Push STOP and let go",B=>{B.run(1);ladTap(B,"st");B.run(3);const a=jRun(B,"pu");ladTap(B,"sp");B.run(3);return !a?[false,"It never ran."]:yn(!jRun(B,"pu"),"The pump stops and stays off.","The pump runs on. STOP has to lie in series with everything that feeds M.")}),
   jT("Push START and STOP together",B=>{B.run(1);jPut(B,"sp",{in:true});jPut(B,"st",{in:true});B.run(2);return yn(onP(B,"sp")&&!jRun(B,"pu"),"STOP wins.",onP(B,"sp")?"The pump runs. STOP has to win.":"STOP isn't on the drawing yet.")}),
   jT("The power fails and comes back",B=>{B.run(1);ladTap(B,"st");B.run(3);const a=jRun(B,"pu");jOn(B,false);B.run(4);jOn(B);B.run(3);return !a?[false,"It never ran."]:yn(!jRun(B,"pu"),"The pump stays off until somebody pushes START.","The pump starts by itself. Somebody may have a hand in it.")}),
-  jT("The overload trips",B=>{B.run(1);ladTap(B,"st");B.run(3);const a=jRun(B,"pu");jPut(B,"oc",{trip:true});B.run(3);return !a?[false,"It never ran."]:yn(!jRun(B,"pu"),"M drops out and the pump stops.","The pump runs on and burns out. The contact OL has to lie in the line of the coil.")})],
+  tripT("st")],
  hints:["START closes the way to the coil M only for a moment. Something has to take over.","Put STOP, START, M (the coil) and OL on one line.","The contact M goes <b>beside</b> START, not beside STOP."],
  done:"This is the most used circuit there is. The contactor holds itself in. Whatever takes the voltage off its coil, STOP, the overload or a power failure, ends that, and only START begins it again."},
 
@@ -78,7 +87,7 @@ mc mcoil M
 oc ol OL`,rungs:"m1 oh pu",sol:"m1 oh pu\ns1 s2 t1|t2|ma mc oc",
  tests:[...[1,2].map(i=>jT(`Push START ${i} and let go`,B=>{B.run(1);ladTap(B,"t"+i);B.run(3);return yn(jRun(B,"pu"),"The pump runs and keeps running.",`The pump doesn't keep running. START ${i} and the contact M have to lie side by side.`)})),
   ...[1,2].map(i=>jT(`Push STOP ${i}`,B=>{B.run(1);ladTap(B,"t1");ladTap(B,"t2");B.run(3);const a=jRun(B,"pu");ladTap(B,"s"+i);B.run(3);return !a?[false,"It never ran."]:yn(!jRun(B,"pu"),"The pump stops and stays off.",`The pump runs on. STOP ${i} has to lie in series, where all ways go through it.`)})),
-  jT("The overload trips",B=>{B.run(1);ladTap(B,"t1");B.run(3);const a=jRun(B,"pu");jPut(B,"oc",{trip:true});B.run(3);return !a?[false,"It never ran."]:yn(!jRun(B,"pu"),"M drops out and the pump stops.","The pump runs on. The contact OL has to lie in the line of the coil.")})],
+  tripT("t1")],
  hints:["Any STOP must be able to stop it: and. Any START must be able to start it: or.","Both STOP buttons lie one behind the other. Both START buttons and the contact M lie side by side."],
  done:"However many stations there are: STOP buttons in series, START buttons in parallel, and one holding contact beside all of them."},
 
@@ -96,12 +105,13 @@ oc ol OL`,rungs:"m1 oh pu",sol:"m1 oh pu\nsp st|(sr ma) mc oc",
  tests:[jT("RUN: push START and let go",B=>{B.run(1);ladTap(B,"st");B.run(3);return yn(jRun(B,"pu"),"The pump runs on.","The pump stops as soon as you let go.")}),
   jT("RUN: push STOP",B=>{B.run(1);ladTap(B,"st");B.run(3);const a=jRun(B,"pu");ladTap(B,"sp");B.run(3);return !a?[false,"It never ran."]:yn(!jRun(B,"pu"),"The pump stops.","The pump runs on.")}),
   jT("JOG: hold START, then let go",B=>{jPut(B,"sr",{pos:"JOG"});B.run(1);jPut(B,"st",{in:true});B.run(3);const a=jRun(B,"pu");jPut(B,"st",{in:false});B.run(3);return !a?[false,"The pump doesn't run while START is held. SEL may only open the way of the holding contact."]:yn(!jRun(B,"pu"),"It runs while START is held and stops when you let go.","It runs on after you let go. On JOG nothing may hold the coil.")}),
-  jT("JOG: nobody touches START",B=>{jPut(B,"sr",{pos:"JOG"});B.run(3);return yn(!jRun(B,"pu"),"The pump stands still.","The pump runs, although nobody holds START.")})],
+  jT("JOG: nobody touches START",B=>{jPut(B,"sr",{pos:"JOG"});B.run(3);return yn(!jRun(B,"pu"),"The pump stands still.","The pump runs, although nobody holds START.")}),
+  tripT("st")],
  hints:["On JOG something has to take the holding contact out.","SEL goes in series with the contact M, on the same branch beside START."],
  done:"The selector doesn't touch START or STOP. It only opens the way of the holding contact, and without that the contactor lets go when your finger does."},
 
 {n:"24 V cooling",h:"The 24 V side of an air conditioner",v:240,cols:6,env:{Tout:90,room:80},
- ask:"On a call for cooling the compressor and the blower run. HPS or LPS stops the compressor, and the blower runs on. Everything you draw belongs on the 24 V side.",
+ ask:"On a call for cooling the compressor and the blower run. HPS or LPS stops the compressor, and the blower runs on.",
  parts:COOLP+`
 ty ty TSTAT
 hp hps HPS
@@ -112,8 +122,7 @@ fr coil FR`,rungs:COOL,sol:COOL+"\n24:\nty hp lp cc\ntg fr",
  tests:[jT("The thermostat calls for cooling",B=>{jCall(B,"cool");B.run(4);const a=jRun(B,"co"),b=jRun(B,"bl");return yn(a&&b,"CC and FR pull in. Compressor and blower run.",a?"The blower stands still.":b?"The compressor stands still.":"Neither of them runs.")}),
   jT("No call",B=>{jCall(B,"off");B.run(4);return yn(!jRun(B,"co")&&!jRun(B,"bl"),"Everything stands still.","Something runs although the thermostat doesn't call.")}),
   ...["HPS","LPS"].map((n,i)=>jT(`${n} opens`,B=>{jCall(B,"cool");B.run(4);const a=jRun(B,"co");jPut(B,i?"lp":"hp",{fail:true});B.run(4);return !a?[false,"The compressor never ran."]:jRun(B,"co")?[false,`The compressor runs on. ${n} has to lie in series with the coil CC.`]:yn(jRun(B,"bl"),"The compressor stops, the blower runs on.","The blower stops as well. It needs a line of its own.")})),
-  jT("Fan switch ON, no call",B=>{jCall(B,"off","on");B.run(4);return yn(jRun(B,"bl")&&!jRun(B,"co"),"Only the blower runs.",jRun(B,"co")?"The compressor runs too.":"The blower stands still. TSTAT G has to feed FR.")}),
-  ["Thermostat and pressure switches",B=>yn(on24(B,"ty","tg","hp","lp"),"They all lie on the 24 V side.","One of them lies on the 240 V side. A room thermostat is made for 24 V.")]],
+  jT("Fan switch ON, no call",B=>{jCall(B,"off","on");B.run(4);return yn(jRun(B,"bl")&&!jRun(B,"co"),"Only the blower runs.",jRun(B,"co")?"The compressor runs too.":"The blower stands still. TSTAT G has to feed FR.")})],
  hints:["Two loads, two lines: one for the coil CC, one for the coil FR.","TSTAT Y, then both pressure switches, then CC.","TSTAT G and FR make the second line."],
  done:"The thermostat and the pressure switches carry a few hundred milliamps at 24 V. The contactor's own contacts carry the 13 A of the compressor at 240 V."},
 
@@ -192,6 +201,7 @@ fz fzs FREEZE
 mc mcoil M`,rungs:"m1 fa\nho|(au tc sd fz) mc",keep:"m1 fa",sol:"m1 fa\nho|(au tc) sd fz mc",st:{ho:{pos:"AUTO"},au:{pos:"AUTO"}},
  tests:[...["HAND","AUTO"].map(q=>jT(`${q}: the fan runs`,B=>{T.hand.turn(B.key("ho"),q,B);B.changed();B.run(3);return yn(jRun(B,"fa"),"FAN runs.","FAN stands still.")})),
   jT("AUTO: the clock opens",B=>{jPut(B,"tc",{in:false});B.run(3);return yn(!jRun(B,"fa"),"FAN stands still.","FAN runs, although the clock is open.")}),
+  jT("HAND: the clock opens",B=>{T.hand.turn(B.key("ho"),"HAND",B);jPut(B,"tc",{in:false});B.run(3);return yn(jRun(B,"fa"),"FAN runs. That is what HAND is for.","FAN stands still. In HAND the clock must not stop it.")}),
   jT("OFF",B=>{T.hand.turn(B.key("ho"),"OFF",B);B.changed();B.run(3);return yn(!jRun(B,"fa"),"FAN stands still.","FAN runs with the selector on OFF.")}),
   ...["HAND","AUTO"].flatMap(q=>[["Smoke in the duct","sd"],["The air behind the coil gets too cold","fz"]].map(([t,k])=>jT(`${q}: ${low1st(t)}`,B=>{T.hand.turn(B.key("ho"),q,B);B.changed();B.run(3);const a=jRun(B,"fa");jPut(B,k,{fail:true});B.run(3);return !a?[false,"It never ran."]:yn(!jRun(B,"fa"),"FAN stops.",`FAN runs on. There is a way around ${k==="sd"?"SMOKE":"FREEZE"}.`)})))],
  hints:["Follow the way from L1 to the coil with the selector on HAND. Which contacts are on it?","Both safeties have to lie behind the place where the two ways meet again."],
@@ -217,7 +227,7 @@ td tdo TD`,rungs:"c1 co|cf c2\nxf",sol:"c1 co|cf c2\nxf\n24:\nty hp tc|ca cc\ncb
 
 {n:"One trip is enough",h:"A lockout relay",v:240,cols:6,env:{Tout:90,room:80},
  ask:"When HPS or LPS opens, the compressor stays off, even when the switch closes again, and LOCKOUT is lit. Turning the thermostat off and on resets it. LR has a coil with many ohms.",
- parts:COOLP.replace("\nf1 no FR\nbl blower BLOWER","")+`
+ series:1,parts:COOLP.replace("\nf1 no FR\nbl blower BLOWER","")+`
 ty ty TSTAT
 lx nc LR
 hp hps HPS
@@ -226,7 +236,8 @@ lr lock LR
 cc mcoil CC
 l1 no LR
 ll lamp LOCKOUT`,rungs:"c1 co|cf c2\nxf",sol:"c1 co|cf c2\nxf\n24:\nty (lx hp lp)|lr cc\nl1 ll",st:{ll:{c:"amber"}},
- tests:[jT("The thermostat calls",B=>{jCall(B,"cool");B.run(5);return yn(jRun(B,"co")&&!jIn(B,"lr"),"The compressor runs, LR stays out.",jIn(B,"lr")?"LR pulls in right away. As long as the switches are closed they have to be a way around its coil.":"The compressor doesn't run.")}),
+ tests:[jT("The thermostat calls",B=>{jCall(B,"cool");B.run(5);return !jRun(B,"co")||jIn(B,"lr")?[false,jIn(B,"lr")?"LR pulls in right away. As long as the switches are closed they have to be a way around its coil.":"The compressor doesn't run."]:yn(!onP(B,"ll")||!sLit(B,"ll"),"The compressor runs, LR stays out, LOCKOUT is dark.","The compressor runs, but LOCKOUT is lit although nothing is wrong. A contact of LR has to lie in its line.")}),
+  jT("No call",B=>{jCall(B,"off");B.run(5);return yn(!jRun(B,"co"),"The compressor stands still.","The compressor runs although the thermostat doesn't call.")}),
   ...["HPS","LPS"].map((n,i)=>jT(`${n} opens`,B=>{jCall(B,"cool");B.run(5);const a=jRun(B,"co");jPut(B,i?"lp":"hp",{fail:true});B.run(3);return !a?[false,"The compressor never ran."]:jRun(B,"co")?[false,"The compressor runs on."]:yn(sLit(B,"ll")&&onP(B,"ll"),"The compressor stops, LR pulls in, and LOCKOUT is lit.","The compressor stops, but LOCKOUT stays dark.")})),
   jT("HPS closes again",B=>{jCall(B,"cool");B.run(5);const a=jRun(B,"co");jPut(B,"hp",{fail:true});B.run(3);jPut(B,"hp",{fail:false});B.run(5);return !a?[false,"The compressor never ran."]:yn(!jRun(B,"co")&&jIn(B,"lr"),"LR holds itself. The compressor stays off.","The compressor starts again. LR has to open the way through the switches with a contact of its own.")}),
   jT("Thermostat off and on",B=>{jCall(B,"cool");B.run(5);jPut(B,"hp",{fail:true});B.run(3);const a=jIn(B,"lr");jPut(B,"hp",{fail:false});jCall(B,"off");B.run(3);jCall(B,"cool");B.run(5);return !a?[false,"LR never pulled in."]:yn(jRun(B,"co")&&!jIn(B,"lr"),"LR has let go, and the compressor runs again.","It is still locked out. LR has to get its voltage through the thermostat.")})],
@@ -271,10 +282,18 @@ fr coil FR`,rungs:"m1 u1\nm2 u2",sol:"m1 u1\nm2 u2\nen (f1 p1)|(f2 p2)|(fn td)\n
   jT("The coupling of pump 1 breaks",B=>{jPut(B,"en",{in:true});B.run(8);const a=jRun(B,"u1");jPut(B,"u1",{slip:true});B.run(20);return !a?[false,"Pump 1 never ran."]:!jRun(B,"u2")?[false,"20 s later pump 2 still stands."]:yn(!jRun(B,"u1"),"After 15 s pump 2 takes over, and pump 1 stops.","Pump 2 runs, but pump 1 runs on as well.")}),
   jT("Pump 1 is repaired, nobody pushes RESET",B=>{jPut(B,"en",{in:true});B.run(8);jPut(B,"u1",{slip:true});B.run(22);const a=jRun(B,"u2");jPut(B,"u1",{slip:false});B.run(30);return !a?[false,"Pump 2 never ran."]:yn(jRun(B,"u2")&&!jRun(B,"u1"),"FR holds itself, pump 2 runs on.","It has gone back to pump 1 by itself. FR has to hold itself with a contact beside that of TD.")}),
   jT("RESET",B=>{jPut(B,"en",{in:true});B.run(8);jPut(B,"u1",{slip:true});B.run(22);const a=jRun(B,"u2");jPut(B,"u1",{slip:false});ladTap(B,"rs",1);B.run(6);return !a?[false,"Pump 2 never ran."]:yn(jRun(B,"u1")&&!jRun(B,"u2"),"FR lets go, and pump 1 runs again.","Pump 1 doesn't come back.")}),
-  jT("ENABLE off",B=>{jPut(B,"en",{in:true});B.run(8);jPut(B,"en",{in:false});B.run(4);return yn(!jRun(B,"u1")&&!jRun(B,"u2"),"Both pumps stand still.","A pump runs on.")})],
+  jT("ENABLE off",B=>{jPut(B,"en",{in:true});B.run(8);jPut(B,"en",{in:false});B.run(25);return yn(!jRun(B,"u1")&&!jRun(B,"u2"),"Both pumps stand still.","A pump runs on.")})],
  hints:["Three things hang on ENABLE: P1, P2 and the timer TD. Each one has a contact in front of it.","FR's closed contact lies in front of P1, its open one in front of P2, FLOW in front of TD.","FR has a line of its own: TD's contact with a contact of FR beside it, then RESET, then the coil."],
  done:"The flow switch watches what counts, the water. A light on the motor starter would only say that the starter has pulled in. And because FR holds itself, somebody has to come and look at pump 1."}
 ];
 
-/* the board of a job at its start. solved: with one right drawing on it */
-function jobLoad(B,J,solved){ladMk(B,{v:J.v,cols:J.cols},J.parts,solved?J.sol:J.rungs,JSON.parse(JSON.stringify(J.st||{})));const keep=((J.fix?J.keep:J.rungs)||"").replace(/24:/g,"").match(/[^\s()|]+/g)||[];keep.forEach(k=>{B.key(k).given=true});B.env=newEnv(J.env||{});B.world=ladWorld;docRoom(B);docWire(B);jOn(B,false);return B}
+/* ---------- a job on the bench ---------- */
+const jobKeys=s=>(s||"").replace(/24:/g,"").match(/[^\s()|]+/g)||[],jobGiven=J=>jobKeys(J.fix?J.keep:J.rungs);
+/* its board at the start. solved: with one right drawing on it */
+function jobLoad(B,J,solved){ladMk(B,{v:J.v,cols:J.cols},J.parts,solved?J.sol:J.rungs,JSON.parse(JSON.stringify(J.st||{})));jobGiven(J).forEach(k=>{B.key(k).given=true});B.env=newEnv(J.env||{});B.world=ladWorld;docRoom(B);docWire(B);jOn(B,false);return B}
+/* the learner's drawing and settings on new parts */
+const jobFresh=(B,J)=>{const C=jobLoad(mkBoard(),J);C.doc=JSON.parse(JSON.stringify(B.doc));C.parts.forEach(p=>{const q=B.byId(p.id);if(q&&q.st.v!==undefined)p.st.v=q.st.v});Object.keys(J.set||{}).forEach(k=>J.set[k].forEach(s=>{C.key(k).st[s]=B.key(k).st[s]}));docWire(C);return C};
+JOBS.forEach(J=>{J.tests=[...J.tests,jDraw(J)].map(([t,f])=>({t,run:B=>f(jobFresh(B,J))}))});
+/* "Show me": the right drawing with its first n parts besides those that were given. Gives the last one of them, null when there are no more */
+function jobStage(B,J,n){const fix=jobGiven(J),l=jobKeys(J.sol).filter(k=>!fix.includes(k));if(n>l.length)return null;const C=jobLoad(mkBoard(),J,true),d=B.doc=C.doc,on=new Set([...fix,...l.slice(0,n)].map(k=>B.key(k).id));
+ d.rungs.forEach((g,r)=>{[g,...g.b].forEach(w=>{w.c=w.c.map(id=>on.has(id)?id:0)});DOC.tidy(d,r)});d.rungs=d.rungs.filter((g,r)=>!dBlank(d,r,-1));C.parts.forEach(p=>{const q=B.byId(p.id);if(q&&p.st.v!==undefined)q.st.v=p.st.v});docRoom(B);docWire(B);return n?B.key(l[n-1]):null}

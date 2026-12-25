@@ -9,9 +9,9 @@
 const TM2=[["1",-26,0,"left side"],["2",26,0,"right side"]];
 function termsOf(p){return p.tm||T[p.type].terms}
 
-/* who belongs to whom on this drawing: coils by their name, overload heaters by their name, the thermostat, and all parts by their kind */
-function LC(B){const c=B._lc;if(c&&c.v===B.ver)return c;const m={v:B.ver,coil:new Map(),olh:new Map(),by:new Map(),th:null,line:null};
- B.parts.forEach(p=>{const t=T[p.type],l=m.by.get(p.type);if(l)l.push(p);else m.by.set(p.type,[p]);if(t.coil&&!m.coil.has(p.label))m.coil.set(p.label,p);if(p.type==="olh"&&!m.olh.has(p.label))m.olh.set(p.label,p);if(p.type==="tstat")m.th=p;if(p.type==="line")m.line=p});return B._lc=m}
+/* who belongs to whom on this drawing: coils by their name and in their order (no), overload heaters by their name, the thermostat, and all parts by their kind */
+function LC(B){const c=B._lc;if(c&&c.v===B.ver)return c;const m={v:B.ver,coil:new Map(),no:new Map(),olh:new Map(),by:new Map(),th:null,line:null};
+ B.parts.forEach(p=>{const t=T[p.type],l=m.by.get(p.type);if(l)l.push(p);else m.by.set(p.type,[p]);if(t.coil){m.no.set(p.id,m.no.size);if(!m.coil.has(p.label))m.coil.set(p.label,p)}if(p.type==="olh"&&!m.olh.has(p.label))m.olh.set(p.label,p);if(p.type==="tstat")m.th=p;if(p.type==="line")m.line=p});return B._lc=m}
 const byT=(B,t)=>LC(B).by.get(t)||[];
 /* is a motor of one of these kinds turning. slip: it turns, but what it drives doesn't */
 const turns=(B,...k)=>k.some(t=>byT(B,t).some(p=>(p.st.w||0)>.45&&!p.st.slip));
@@ -111,7 +111,9 @@ const tOut=(type,name,short,cat,sym,o)=>{T[type]={name,short,cat,kind:"out",sym,
 const COILS={relay:{out:[17.5,19.5],in:[20,57],dc:17.5,pick:19,drop:9},starter:{out:[11,26.6],in:[18,126.7],dc:11,pick:18,drop:11},lock:{out:[230,250],in:[260,300],dc:230,pick:16,drop:6}};
 const coilT=(K,o)=>({coil:1,pulled:s=>!!((s.in||s.push)&&!s.jam||s.weld),K,
  el(p,c){const s=p.st,q=(s.v/24)**2,z=s.in?K.in:K.out;if(s.coil==="open")return;c.z("1","2",s.coil==="short"?{r:.6*q,x:0,dc:.6*q,k:"coil",sym:"coil",nm:p.label}:{r:z[0]*q,x:z[1]*q,dc:K.dc*q,k:"coil",sym:"coil",nm:p.label})},
- step(p,S,B){const s=p.st,v=S.v(p,"1","2")*24/s.v;if(!s.coil)pullIn(p,S,B,v,K.pick,K.drop);else if(s.in){s.in=false;S.flip()}
+ step(p,S,B){const s=p.st,v=S.v(p,"1","2")*24/s.v,n=LC(B).no.get(p.id);
+  /* no two coils are equally fast. Otherwise two relays that lock each other out would buzz for ever when both get their voltage at the same moment */
+  s.tw=!s.in&&v>=K.pick?(s.tw||0)+S.dt:0;if(!s.coil&&s.tw&&n&&s.tw<n*.012+.001)B.moved=true;else if(!s.coil)pullIn(p,S,B,v,K.pick,K.drop);else if(s.in){s.in=false;S.flip()}
   if(s.coil!=="open"&&(v>38||s.coil==="short"&&s.v>24&&v>12)){s.hc=(s.hc||0)+S.dt*(v/38)**2*(s.coil==="short"?4:1);if(s.hc>1.2){s.coil="open";s.burnt=true;S.flip();B.say(`Smoke. The ${s.v} V coil of ${p.label} burned out.`,"bad")}}},
  vis:p=>((p.st.in||p.st.push)&&!p.st.jam||p.st.weld?"pulled in":"out")+(p.st.burnt?", coil burnt":""),...o});
 tOut("coil","Relay coil","CR","Coils","coil",coilT(COILS.relay));

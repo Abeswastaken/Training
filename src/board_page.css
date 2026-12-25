@@ -7,7 +7,7 @@
 .hxGr{display:flex;gap:5px;align-items:flex-end;position:relative;flex:none;padding-top:17px;margin-right:10px}
 .hxGr>span{position:absolute;top:0;left:1px;font:600 12.5px var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--brass);white-space:nowrap}
 .hxNav button{font-family:var(--display);font-size:15px;font-weight:600;letter-spacing:.03em;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);padding:5px 11px;min-height:38px;cursor:pointer;box-shadow:0 2px 0 var(--panel-edge);white-space:nowrap}
-.hxNav button:hover{border-color:var(--brass)}
+@media(hover:hover){.hxNav button:hover{border-color:var(--brass)}}
 .hxNav button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate);box-shadow:inset 0 -3px 0 var(--brass)}
 .hxNav small{font:500 13px var(--body);color:var(--muted);margin-left:3px;letter-spacing:0}.hxNav [aria-pressed="true"] small{color:inherit;opacity:.75}
 .ck{font:700 13px var(--body);color:var(--ok-t);margin-left:6px}
@@ -60,21 +60,21 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .pnS,#pan .pnS{font-size:13px;line-height:1.4;color:var(--muted);margin:0}
 .tries{display:flex;flex-direction:column;gap:6px}
 .tryB,.ansB{font:500 15px/1.3 var(--body);text-align:left;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);padding:9px 12px;min-height:44px;cursor:pointer;box-shadow:0 2px 0 var(--panel-edge)}
-.tryB:hover,.ansB:hover:not(:disabled){border-color:var(--brass)}
+@media(hover:hover){.tryB:hover,.ansB:hover:not(:disabled){border-color:var(--brass)}}
 .tryB[aria-pressed="true"]{border-color:var(--brass);border-left-width:6px;padding-left:8px}
 #pan .tryW,#pan .ansW{font-size:14.5px;line-height:1.45;color:var(--ink);margin:0 0 4px;padding:2px 4px 2px 13px;border-left:3px solid var(--brass)}
 .btn.go{background:var(--brass);border-color:var(--brass);color:#fff}
 :root[data-theme="dark"] .btn.go{color:#1b1406}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.go{color:#1b1406}}
 .btn:disabled{opacity:.5;cursor:default}
-.btn.go:hover:not(:disabled){filter:brightness(1.08)}
+@media(hover:hover){.btn.go:hover:not(:disabled){filter:brightness(1.08)}}
 /* tests, hints and results */
 .tst{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .tst li{background:var(--paper);border:1px solid var(--panel-edge);border-left:5px solid var(--line);border-radius:6px;padding:7px 10px;font-size:14.5px;line-height:1.4}
 .tst li>b{display:block}.tst li b{font-weight:600}
 .tst li.ok{border-left-color:var(--ok)}.tst li.bad{border-left-color:var(--bad)}.tst li.warn{border-left-color:var(--warn)}.tst li.run{border-left-color:var(--brass)}
 .tst li.ok>b::before{content:"✓ ";color:var(--ok-t)}.tst li.bad>b::before{content:"✕ ";color:var(--bad-t)}.tst li.wait{opacity:.6}
-.tst li[data-a]{cursor:pointer}.tst li[data-a]:hover{border-color:var(--brass)}
+.tst li[data-a]{cursor:pointer}@media(hover:hover){.tst li[data-a]:hover{border-color:var(--brass)}}
 #out{display:flex;flex-direction:column;gap:10px}#out:empty{display:none}
 .hints{margin:0;padding-left:22px;font-size:14.5px;line-height:1.45;display:flex;flex-direction:column;gap:6px}
 .resG{background:var(--paper);border:1.5px solid var(--ok);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
@@ -100,7 +100,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .cats{display:flex;flex-wrap:wrap;gap:5px}.cats .btn{text-transform:none;letter-spacing:.01em;font-size:15px}
 .pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px}
 .palB{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:7px 5px 6px;cursor:pointer;color:var(--ink);font:500 13px/1.2 var(--body);min-height:104px;touch-action:manipulation}
-.palB:hover{border-color:var(--brass)}
+@media(hover:hover){.palB:hover{border-color:var(--brass)}}
 .palB svg{width:100%;height:66px;pointer-events:none;overflow:visible}
 .palG{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%);opacity:.85}
 /* ---------- the card of a part ---------- */

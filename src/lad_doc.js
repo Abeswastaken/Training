@@ -77,10 +77,12 @@ function ladMk(B,o,parts,rungs,st={}){B.clear();const load=t=>t.leaf?T[B.key(t.l
  B.parts.forEach(p=>{const q=dFind(B,p.id);if(q&&p.st.v!==undefined&&p.type!=="xfmr")p.st.v=d.rungs[q.r].s==="lo"?24:o.v;if(st[p.k])Object.assign(p.st,st[p.k])});
  docWire(B);["ln","fu","th"].forEach(k=>{const p=B.byId(k);if(p&&st[k])Object.assign(p.st,st[k])});B.changed();return B}
 
+/* the way along row k of a rung from gap x0 to gap x1, in the same form: [part | {par:[way, way, …]}, …]. ex: branches that don't count */
+function waySpan(B,r,k,x0,x1,ex){const d=B.doc,b=d.rungs[r].b,w=dRow(d,r,k),out=[];let x=x0;while(x<x1){const c=dKids(d,r,k).filter(i=>!ex.has(i)&&!dBlank(d,r,i)&&b[i].f===x&&b[i].t<=x1).sort((i,j)=>b[j].t-b[i].t);if(c.length){const t=b[c[0]].t,same=c.filter(i=>b[i].t===t);out.push({par:[waySpan(B,r,k,x,t,new Set([...ex,...same])),...same.map(i=>waySpan(B,r,i,b[i].f,b[i].t,ex))]});x=t}else{const id=w.c[x-w.f];if(id)out.push(B.byId(id));x++}}return out}
+
 /* ---------- what stands in the way of a load ----------
  wayOf(B,p) gives everything that lies in series with a part, from the left rail to the right one: [part | {par:[way, way, …]}, …], each part with side "L" or "R" of it */
-function wayOf(B,p){const d=B.doc,q=dFind(B,p.id);if(!q)return null;const r=q.r,b=d.rungs[r].b;
- const span=(k,x0,x1,ex)=>{const w=dRow(d,r,k),out=[];let x=x0;while(x<x1){const c=dKids(d,r,k).filter(i=>!ex.has(i)&&!dBlank(d,r,i)&&b[i].f===x&&b[i].t<=x1).sort((i,j)=>b[j].t-b[i].t);if(c.length){const t=b[c[0]].t,same=c.filter(i=>b[i].t===t);out.push({par:[span(k,x,t,new Set([...ex,...same])),...same.map(i=>span(i,b[i].f,b[i].t,ex))]});x=t}else{const id=w.c[x-w.f];if(id)out.push(B.byId(id));x++}}return out};
+function wayOf(B,p){const d=B.doc,q=dFind(B,p.id);if(!q)return null;const r=q.r,b=d.rungs[r].b,span=(k,x0,x1,ex)=>waySpan(B,r,k,x0,x1,ex);
  let L=[],R=[],k=q.k,f=q.x,t=q.x+1;for(;;){const w=dRow(d,r,k),ex=new Set(dKids(d,r,k).filter(i=>b[i].f<t&&b[i].t>f));/* a branch around the part doesn't help it, but it begins and ends somewhere on this row */L=span(k,w.f,f,ex).concat(L);R=R.concat(span(k,t,w.t,ex));if(k<0)break;f=w.f;t=w.t;k=w.p;if(f===0&&t===d.cols)break}
  return {L,R}}
 /* is this contact closed right now, faults included */

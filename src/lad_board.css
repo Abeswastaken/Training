@@ -32,4 +32,4 @@
 .ldv .bh{pointer-events:auto;cursor:ew-resize}.ldv .bh circle{fill:var(--paper);stroke:var(--brass);stroke-width:2.4}.ldv .bh path{fill:none;stroke:var(--brass);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ldv .hnd rect{fill:var(--paper);fill-opacity:.94;stroke:var(--brass);stroke-width:2;filter:drop-shadow(0 5px 7px rgba(0,0,0,.3))}
 /* the real parts beside their lines */
-.ldv .rp{cursor:pointer}.ldv .rpb{fill:transparent}.ldv .rp:hover .rpb{fill:var(--brass);fill-opacity:.1}
+.ldv .rp{cursor:pointer}.ldv .rpb{fill:transparent}@media(hover:hover){.ldv .rp:hover .rpb{fill:var(--brass);fill-opacity:.1}}

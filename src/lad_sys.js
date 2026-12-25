@@ -361,6 +361,7 @@ de es DM
 mc mcoil M
 oc ol OL
 m1 no M
+oh olh OL
 fa exh FAN
 m2 no M
 l1 lamp RUNNING
@@ -368,9 +369,9 @@ m3 nc M
 l2 lamp OFF`,
  rungs:`ho|(au tc) sd fz dm
 de mc oc
-m1 fa
+m1 oh fa
 m2 l1
-m3 l2`,st:{tc:{in:false},l2:{c:"white"},ho:{pos:"AUTO"},au:{pos:"AUTO"}},env:{kind:"vent",Tout:15,duct:70,lift:50},pre:2,sl:["out"],pr:["mc.1","mc.2"],go:B=>{B.after(1,()=>ladFix(B,"tc",{in:true}));B.after(40,()=>ladFix(B,"tc",{in:false}))},
+m3 l2`,st:{tc:{in:false},l2:{c:"white"},ho:{pos:"AUTO"},au:{pos:"AUTO"},oh:{fla:5.8}},env:{kind:"vent",Tout:15,duct:70,lift:50},pre:2,sl:["out"],pr:["mc.1","mc.2"],go:B=>{B.after(1,()=>ladFix(B,"tc",{in:true}));B.after(40,()=>ladFix(B,"tc",{in:false}))},
  seq:[["The selector stands on AUTO. Press CLOCK: the time clock closes.",B=>sShut(B,"au")&&sShut(B,"tc"),"au tc"],
   ["SMOKE and FREEZE are closed. The damper motor DM gets its voltage and opens the damper. That takes 15 s.",B=>sV(B,"dm")>90,"sd fz dm"],
   ["Only when the damper is all the way open does its end switch close. M pulls in.",B=>sIn(B,"dm")&&sIn(B,"mc"),"dm de mc"],

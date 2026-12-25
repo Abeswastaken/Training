@@ -258,8 +258,8 @@ async function runTests(list,box,btn){const me=++testRun,base=BD().clone();close
  box.innerHTML=`<ul class="tst">${list.map(t=>`<li class="wait"><b>${t.t}</b><span></span></li>`).join("")}</ul>`;box.scrollIntoView({block:"nearest",behavior:"smooth"});let all=true;const li=[...box.querySelectorAll("li")];
  for(let i=0;i<list.length;i++){li[i].className="run";li[i].lastChild.textContent="Testing…";await new Promise(r=>setTimeout(r,140));if(me!==testRun)return null;let r;try{r=list[i].run(base.clone())}catch(e){r=[false,"This can't be tested the way it is wired."]}li[i].className=r[0]?"ok":"bad";li[i].lastChild.innerHTML=r[1];all=all&&r[0]}
  if(btn)btn.disabled=false;return all}
-/* runs wire after wire while the learner looks on. solve(board) joins the next one and returns it */
-async function showMe(solve,after){const st=M(),B=BD();st.shown=true;closeCard();U.from=null;for(let i=0;i<40;i++){if(M()!==st||BD()!==B)return;const w=solve(B);if(!w)break;redraw();H.panel();U.marks=[{w:w.id,c:"ok"}];paint(true);await new Promise(r=>setTimeout(r,520))}if(M()!==st||BD()!==B)return;U.marks=[];paint(true);say(after,"ok")}
+/* runs wire after wire while the learner looks on. solve(board) joins the next one, or puts the next part into its place, and returns it */
+async function showMe(solve,after){const st=M(),B=BD();st.shown=true;closeCard();U.from=null;for(let i=0;i<40;i++){if(M()!==st||BD()!==B)return;const w=solve(B);if(!w)break;redraw();H.panel();U.marks=[w.a?{w:w.id,c:"ok"}:{p:w.id,c:"ok"}];paint(true);await new Promise(r=>setTimeout(r,520))}if(M()!==st||BD()!==B)return;U.marks=[];paint(true);say(after,"ok")}
 
 /* ---------- pressing and dragging on the board ---------- */
 function flipP(p,i){act({k:"flip",p:p.id,i});const t=T[p.type],v=t.vis(p);say(`<b>${pName(p)}</b>: ${v}.`,"",{t:"About it",f:()=>openCard({p})});if(S.card&&S.card.p===p)card()}
