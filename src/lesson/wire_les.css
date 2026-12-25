@@ -40,6 +40,7 @@
 .wbO .lsRes,.wbP .lsRes{margin:0}.wbT .btns{flex-wrap:wrap;margin:0}.wbT .btn,.wbS .btn{text-transform:none;letter-spacing:.01em}
 .wbAsk .cust{background:none;padding:0 0 0 12px;font-size:16px}
 .ansB.tick{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;align-items:center}.ansB.tick::before{content:"";width:18px;height:18px;border:2px solid var(--line);border-radius:4px;display:grid;place-items:center;font:700 14px/1 var(--body);color:#fff;box-sizing:border-box}.ansB.tick[aria-pressed="true"]::before{content:"✓";background:var(--brass);border-color:var(--brass)}
+.ansB.ord{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:center}.ansB.ord i{font:600 13px/22px var(--mono);width:22px;height:22px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:50%;text-align:center;line-height:19px}.ansB.ord.ok i{background:var(--ok);border-color:var(--ok);color:#fff}
 .ansB.ok{border-color:var(--ok);border-width:2px}.wbP .ans{display:flex;flex-direction:column;gap:7px}
 @media (min-width:900px){.wbP .nbB{height:128px}}
 /* See it */

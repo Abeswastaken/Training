@@ -1,0 +1,181 @@
+ssA maF | do mc 0 | v ma.1 ma.2 120 | see pu running
+ssA h1W | do mc 0 | v @ >@ 120 | do mc 1 | off | pull @ | o ~ >@ OL
+ssA h2W | do mc 0 | v @ >@ 120 | do mc 1 | off | pull @ | o ~ >@ OL
+ssB spF | hold st | v sp.1 sp.2 120
+ssB stF | hold st | v st.1 st.2 120
+ssB ocF | hold st | v oc.1 oc.2 120 | see oc is_in
+ssB coilO | hold st | v mc.1 mc.2 120 | let st | off | pull mc.1 | o mc.1 mc.2 OL
+ssB jam | hold st | v mc.1 mc.2 120 | a mc.1 >.1 | let st | off | pull mc.1 | o mc.1 mc.2 275
+ssB wireS | hold st | v @ >@ 120 | let st | off | pull @ | o ~ >@ OL
+ssC weld | hold sp | wait 1 | v mc.1 mc.2 0 | see mc pulled_in
+ssC spS | hold sp | wait 1 | v mc.1 mc.2 120 | let sp | off | pull sp.2 | hold sp | o sp.1 sp.2 0
+ssC rubS | hold sp | wait 1 | v mc.1 mc.2 120 | let sp | off | pull sp.2 | hold sp | o sp.1 sp.2 OL | o ~ sp.1 .1
+ssC stS | hold sp | wait 2 | see mc out | let sp | wait 1 | see mc pulled_in | off | pull st.1 | o st.1 st.2 0
+ssC maS | hold sp | wait 2 | see mc out | let sp | wait 1 | see mc pulled_in | off | pull st.1 | o st.1 st.2 OL | back | pull ma.1 | o ma.1 ma.2 0
+ssC rubH | hold sp | wait 2 | see mc out | let sp | wait 1 | see mc pulled_in | off | pull ma.1 | o ma.1 ma.2 OL | back | pull st.1 | o st.1 st.2 OL | o ~ st.2 .1
+ssD drag | do oc 0 | tap st | wait 2 | see pu running | a pu.1 10.8 | see oh 7.2
+ssD dial | do oc 0 | tap st | wait 2 | a pu.1 7.2 | see oh 4.5
+ssD olW | do oc 0 | tap st | wait 2 | a pu.1 7.2 | see oh 7.2 | wait 330 | see oc popped_out
+ssE m1F | v m1.1 m1.2 120
+ssE ohO | v oh.1 oh.2 120
+ssE puO | v pu.1 pu.2 120 | off | pull pu.1 | o pu.1 pu.2 OL
+ssE wireP | v @ >@ 120 | off | pull @ | o ~ >@ OL
+ssE slip | see pu running | a pu.1 4.3
+acA hpF | v hp.1 hp.2 27 | gauge 1 <420
+acA lpL | v lp.1 lp.2 27 | gauge 0 12
+acA lpF | v lp.1 lp.2 27 | gauge 0 >95
+acA ccO | v cc.1 cc.2 27 | off | pull cc.1 | o cc.1 cc.2 OL
+acA tyF | v ty.1 ty.2 27 | see bl running
+acA jam | v cc.1 cc.2 26 | a cc.1 >.5 | off | pull cc.1 | o cc.1 cc.2 11
+acA wireY | v @ >@ 27 | off | pull @ | o ~ >@ OL
+acB c1F | see cc pulled_in | v c1.1 c1.2 240
+acB c2F | see cc pulled_in | v c2.1 c2.2 240
+acB wireL | v @ >@ 240 | off | pull @ | o ~ >@ OL
+acB coO | see cf running | v co.1 co.2 240 | off | pull co.1 | o co.1 co.2 OL
+acB coS | when see co hums 1500 | a co.1 >70 | off | pull co.1 | wait 900 | o co.1 co.2 .9
+acB wireK | see cf running | v @ >@ 240 | off | pull @ | o ~ >@ OL
+acC c1H | v c1.1 c1.2 7.4 | v c2.1 c2.2 .1
+acC c2H | v c2.1 c2.2 7.4 | v c1.1 c1.2 .1
+acC wireH | v c1.1 c1.2 .1 | v c2.1 c2.2 .1 | v @ >@ 7.4
+acD leg | v L1 gnd 120 | v L2 gnd 120 | v L1 L2 0
+acD xfO 0 | v xf.1 xf.2 240 | v R C 0 | off | pull xf.1 | o xf.1 xf.2 OL
+acD xfO 1 | v xf.1 xf.2 240 | v R C 0 | off | pull fu.2 | o xf.S1 C OL
+acD ccS | see fu blown | off | pull cc.1 | o cc.1 cc.2 .6
+acD irS | see fu blown | off | pull ir.1 | o ir.1 ir.2 .6
+acD rubC 0 | see fu blown | off | pull cc.1 | o cc.1 cc.2 11 | back | pull ir.1 | o ir.1 ir.2 17.5 | back | pull ty.2 | o ~ C .1
+acD rubC 1 | see fu blown | off | pull cc.1 | o cc.1 cc.2 11 | back | pull ir.1 | o ir.1 ir.2 17.5 | back | pull tg.2 | o ~ C .1
+acD wireX | v @ >@ full | off | pull @ | o ~ >@ OL
+acE chO | v ch.1 ch.2 240 | off | pull ch.1 | o ch.1 ch.2 OL
+acE cnF | see cc out | v cn.1 cn.2 240
+acE wireC | v @ >@ 240 | off | pull @ | o ~ >@ OL
+acF frF | see ir pulled_in | v fr.1 fr.2 240
+acF irO | v ir.1 ir.2 27 | off | pull ir.1 | o ir.1 ir.2 OL
+acF tgF | v tg.1 tg.2 27
+acF blO | v bl.1 bl.2 240 | off | pull bl.1 | o bl.1 bl.2 OL
+acF blS | see bl hums | a bl.1 8.6 | wait 400 | see bl standing | off | pull bl.1 | wait 900 | o bl.1 bl.2 6.8
+acF wireB | v @ >@ 240 | off | pull @ | o ~ >@ OL
+acF wireG | v @ >@ 27 | v ir.1 ir.2 0 | off | pull @ | o ~ >@ OL
+loA lxF | v ty.2 hp.1 26 | v ty.2 hp.2 26 | v ty.2 lp.1 26 | v ty.2 lp.2 26 | off | pull lx.1 | see lr out | o lx.1 lx.2 OL
+loA hpF | v ty.2 hp.2 26 | v ty.2 hp.1 0 | gauge 1 <420
+loA lpL | v ty.2 lp.2 26 | v ty.2 lp.1 0 | gauge 0 12
+loA lpF | v ty.2 lp.2 26 | v ty.2 lp.1 0 | gauge 0 >95
+loA wireS | v ty.2 @far 26 | v ty.2 @ 0 | off | pull @ | o ~ >@ OL
+loB cfO | wait 5 | see co running | see cf standing | v cf.1 cf.2 240 | when see lr pulled_in 400 | gauge 1 >560 | off | pull cf.1 | o cf.1 cf.2 OL
+loB wireF | wait 5 | see co running | see cf standing | v @ >@ 240 | off | pull @ | o ~ >@ OL
+loB dirt | wait 5 | see cf running | v cf.1 cf.2 240 | when gauge 1 >600 400 | when see lr pulled_in 30 | v ty.2 hp.2 26 | v ty.2 hp.1 0
+loB hpW | wait 5 | see cf running | v cf.1 cf.2 240 | when see lr pulled_in 400 | gauge 1 <365 | v ty.2 hp.2 26 | v ty.2 hp.1 0
+loB thin | wait 5 | see cf running | v cf.1 cf.2 240 | when see lr pulled_in 400 | gauge 0 <60 | gauge 1 <340 | v ty.2 lp.2 26
+fuA liF | v li.1 li.2 120
+fuA xfO 0 | v xf.1 xf.2 120 | v R C 0 | off | pull xf.1 | o xf.1 xf.2 OL
+fuA xfO 1 | v xf.1 xf.2 120 | v R C 0 | off | pull fu.2 | o xf.S1 C OL
+fuA roT | see ro popped_out | v ro.1 ro.2 27
+fuA twF | v tw.1 tw.2 27
+fuA gvO | v gv.1 gv.2 27 | off | pull gv.1 | o gv.1 gv.2 OL
+fuA gvS | v gv.1 gv.2 26 | gauge 0 7 | off | pull gv.1 | o gv.1 gv.2 44
+fuA gas | v gv.1 gv.2 26 | gauge 0 0
+fuA rubW | see fu blown | off | pull gv.1 | o gv.1 gv.2 44 | o ~ C .1
+fuA wireV | v @ >@ full | off | pull @ | o ~ >@ OL
+fuB blO | when gauge 0 >140 200 | see bl standing | v fs.1 fs.2 0 | v bl.1 bl.2 120 | off | pull bl.1 | o bl.1 bl.2 OL
+fuB blS | when gauge 0 >140 200 | see bl hums | a bl.1 17.2 | v bl.1 bl.2 120
+fuB fsF | when gauge 0 >140 200 | v fs.1 fs.2 120 | flip fm 0 | wait 3 | see bl running
+fuB wireB | when gauge 0 >140 200 | v @ >@ 120 | off | pull @ | o ~ >@ OL
+fuB choke | when gauge 0 >140 200 | see bl running | v bl.1 bl.2 120 | when v li.1 li.2 >100 200 | gauge 0 >180 | v li.1 li.2 120
+fuB liW | when v li.1 li.2 >100 200 | gauge 0 <118 | v li.1 li.2 120
+fuC fsS | off | pull fs.2 | o fs.1 fs.2 0
+fuC fmOn | see fm on
+fuC rubF | off | pull fs.2 | o fs.1 fs.2 OL | o ~ fs.1 .1
+idA psF | gauge 0 .9 | v ps.1 ps.2 26.5
+idA noair | gauge 0 .05 | v ps.1 ps.2 26.5
+idA i2F | see ir pulled_in | v i2.1 i2.2 26.5
+idA igO | v ig.1 ig.2 26.5 | see ig no_spark
+idA wireI | v @ >@ 26.5 | off | pull @ | o ~ >@ OL
+idB mvF | see ig its_pilot_is_lit | v mv.1 mv.2 26.5
+idB gvO | v gv.1 gv.2 26.5 | off | pull gv.1 | o gv.1 gv.2 OL
+idB gvS | v gv.1 gv.2 25.5 | off | pull gv.1 | o gv.1 gv.2 44
+idB wireM | v @ >@ 26.5 | off | pull @ | o ~ >@ OL
+idC twF | v tw.1 tw.2 27
+idC liF | v li.1 li.2 27
+idC roT | see ro popped_out | v ro.1 ro.2 27
+idC irO | v ir.1 ir.2 27 | off | pull ir.1 | o ir.1 ir.2 OL
+idC i1F | see ir pulled_in | v i1.1 i1.2 120
+idC inO | v in.1 in.2 120 | off | pull in.1 | o in.1 in.2 OL
+idC wireR | v @ >@ 27 | off | pull @ | o ~ >@ OL
+boA c2F | see cr pulled_in | v c2.1 c2.2 26.5
+boA low | see ll lit | v lw.1 lw.2 26.5
+boA lwF | see ll dark | v lw.1 lw.2 26.5
+boA roF | see ro is_in | v ro.1 ro.2 26.5
+boA opF | gauge 0 <170 | v op.1 op.2 26.5
+boA gvO | v gv.1 gv.2 26.5 | off | pull gv.1 | o gv.1 gv.2 OL
+boA wireL | v @ >@ 26.5 | off | pull @ | o ~ >@ OL
+boB c1F | see cr pulled_in | v c1.1 c1.2 120
+boB puO | v pu.1 pu.2 120 | off | pull pu.1 | o pu.1 pu.2 OL
+boB puS | when see pu hums 1200 | a pu.1 1.2 | v pu.1 pu.2 120
+boB wireP | v @ >@ 120 | off | pull @ | o ~ >@ OL
+boC opS | do hl 0 | when gauge 0 >184 900 | see gv lit | v op.1 op.2 0 | when see hl popped_out 900 | gauge 0 >196
+boC opD | see op 220 | do hl 0 | wait 3 | v op.1 op.2 0
+boC hlW | do hl 0 | when see hl popped_out 900 | gauge 0 <176 | v hl.1 hl.2 26.5
+wfA ckO | v ck.1 ck.2 240 | do ck 0 | wait 3 | see dh glowing | off | pull ck.1 | o ck.1 ck.2 OL
+wfA dhO | do ck 0 | wait 3 | v dh.1 dh.2 240 | see dh cold | off | pull dh.1 | o dh.1 dh.2 OL
+wfA ddF | do ck 0 | wait 3 | see ck defrost | v dd.1 dd.2 240
+wfA ttS | do ck 0 | wait 3 | see ck refrigeration | off | pull tt.1 | o tt.1 tt.2 0
+wfA wireD | do ck 0 | wait 3 | see ck defrost | v @ >@ 240 | off | pull @ | o ~ >@ OL
+wfB btF | v bt.1 bt.2 240 | gauge 0 <8
+wfB dnF | see ck refrigeration | v dn.1 dn.2 240
+wfB soO | v so.1 so.2 240 | gauge 0 <8 | off | pull so.1 | o so.1 so.2 OL
+wfB soS | v so.1 so.2 240 | gauge 0 <8 | off | pull so.1 | o so.1 so.2 480
+wfB lcF | gauge 0 >15 | v lc.1 lc.2 240
+wfB hpF | gauge 1 <300 | v hp.1 hp.2 240
+wfB ccO | v cc.1 cc.2 240 | off | pull cc.1 | o cc.1 cc.2 OL
+wfB wireK | v @ >@ 240 | off | pull @ | o ~ >@ OL
+wfC fdF | gauge 0 <25 | v fd.1 fd.2 240
+wfC efO | v ef.1 ef.2 240 | off | pull ef.1 | o ef.1 ef.2 OL
+wfC efS | when see ef hums 1200 | a ef.1 .9 | v ef.1 ef.2 240
+wfC wireE | v @ >@ 240 | off | pull @ | o ~ >@ OL
+wfD ttF | gauge 0 >55 | v tt.1 tt.2 240
+wfD rsO | v rs.1 rs.2 240 | off | pull rs.1 | o rs.1 rs.2 OL
+wfD wireT | v @ >@ 240 | off | pull @ | o ~ >@ OL
+hpA c3F | see cc pulled_in | v c3.1 c3.2 26
+hpA dfF | gauge 0 <31 | v df.1 df.2 26
+hpA tdO | v td.1 td.2 26 | see td light_is_off | off | pull td.1 | o td.1 td.2 OL
+hpA t1F | wait 200 | see td light_is_on | v t1.1 t1.2 26
+hpA drO | wait 200 | see td light_is_on | v dr.1 dr.2 26 | off | pull dr.1 | o dr.1 dr.2 OL
+hpA wireT | wait 200 | v @ >@ 26 | off | pull @ | o ~ >@ OL
+hpI d1F | see dr pulled_in | v d1.1 d1.2 26
+hpI rvO | v rv.1 rv.2 26 | off | pull rv.1 | o rv.1 rv.2 OL
+hpI rvS | v rv.1 rv.2 26 | off | pull rv.1 | o rv.1 rv.2 14
+hpI wireR | v @ >@ 26 | v rv.1 rv.2 0 | off | pull @ | o ~ >@ OL
+hpB d3F | see dr pulled_in | v d3.1 d3.2 26 | set th sp 75 | wait 4 | see st glowing
+hpB hrO | v hr.1 hr.2 26 | off | pull hr.1 | o hr.1 hr.2 OL
+hpB h1F | see hr pulled_in | v h1.1 h1.2 240
+hpB stO | v st.1 st.2 240 | off | pull st.1 | o st.1 st.2 OL
+hpB wireH | v @ >@ full | off | pull @ | o ~ >@ OL
+hpD dfS | gauge 0 >60 | v dr.1 dr.2 25.5 | v df.1 df.2 0 | off | pull df.1 | o df.1 df.2 0
+hpD drW | v dr.1 dr.2 0 | see dr pulled_in
+hpD rubD | gauge 0 >60 | off | pull df.1 | o df.1 df.2 OL | o ~ df.2 .1
+lpA slip | hold rs | wait 4 | see u1 running | a u1.1 4.3 | gauge 0 12
+lpA u1O | hold rs | wait 4 | v u1.1 u1.2 120 | let rs | off | pull u1.1 | o u1.1 u1.2 OL
+lpA m1F | hold rs | wait 4 | see p1 pulled_in | v m1.1 m1.2 120
+lpA p1O | hold rs | wait 4 | v p1.1 p1.2 120 | let rs | off | pull p1.1 | o p1.1 p1.2 OL
+lpA f1F | hold rs | wait 4 | see fr out | v f1.1 f1.2 120
+lpA fnS | hold rs | wait 4 | gauge 0 30 | a u1.1 7.2 | v fn.1 fn.2 0
+lpA wireP | hold rs | wait 4 | v @ >@ 120 | let rs | off | pull @ | o ~ >@ OL
+lpB kcS | tap sb | wait 1 | see ak pulled_in | see hn sounds | v kc.1 kc.2 0
+lpB akO | hold sb | wait 1 | v ak.1 ak.2 120 | let sb | off | pull ak.1 | o ak.1 ak.2 OL
+lpB sbF | hold sb | wait 1 | v sb.1 sb.2 120
+lpB kaF | hold sb | wait 1 | see hn silent | see ak pulled_in | let sb | wait 1 | see hn sounds | v ka.1 ka.2 120
+lpB wireA | hold sb | wait 1 | v @ >@ 120 | let sb | off | pull @ | o ~ >@ OL
+muA tcF | v tc.1 tc.2 120 | flip ho 0 | wait 20 | see fa running
+muA auF | v au.1 au.2 120 | flip ho 0 | wait 20 | see fa running
+muA dmO | v dm.1 dm.2 120 | off | pull dm.1 | o dm.1 dm.2 OL
+muA dmS | v dm.1 dm.2 120 | see dm closed | off | pull dm.1 | o dm.1 dm.2 1300
+muA deF | see dm open | v de.1 de.2 120
+muA mcO | see dm open | v mc.1 mc.2 120 | off | pull mc.1 | o mc.1 mc.2 OL
+muA steam | do fz 0 | when see fa running 60 | when see fz popped_out 200 | gauge 0 <40 | v fz.1 fz.2 120
+muA fzW | do fz 0 | when see fa running 60 | when see fz popped_out 200 | gauge 0 >60 | v fz.1 fz.2 120
+muA wireU | v @ >@ 120 | off | pull @ | o ~ >@ OL
+muA rail | see mc pulled_in | see l1 dark | v @ >@ 120 | off | pull @ | o ~ >@ OL
+muB tcS | off | pull tc.1 | o tc.1 tc.2 0
+muB hoS | off | pull ho.1 | o ho.1 ho.2 0
+muB mW | v mc.1 mc.2 0 | see mc pulled_in | see dm closed
+muB deS | see dm closed | v de.1 de.2 0 | v mc.1 mc.2 120
+muB rubT | off | pull ho.1 | o ho.1 ho.2 OL | back | pull tc.1 | o tc.1 tc.2 OL | o ~ tc.2 .1

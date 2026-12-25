@@ -1,65 +1,64 @@
-<div class="wrap">
+<div class="wrap bdw ldw">
 <header>
   <h1>Ladder Builder <small style="font-size:12px;color:var(--muted);letter-spacing:.08em">FB-Enable</small></h1>
+  <div class="seg" id="modes" role="group" aria-label="Part of this page">
+    <button data-m="run" aria-pressed="true">Running ladders</button><button data-m="read" aria-pressed="false">Read it</button><button data-m="build" aria-pressed="false">Build it</button><button data-m="calls" aria-pressed="false">Service calls</button><button data-m="own" aria-pressed="false">My ladder</button>
+  </div>
   <div class="tools">
-    <button class="btn" id="pwr" aria-pressed="true">Disconnect: ON</button>
-    <button class="btn" id="meterBtn" aria-pressed="false">Meter</button>
-    <button class="btn" id="svcBtn">Service call</button>
-    <button class="btn" id="undo">Undo</button>
-    <button class="btn" id="clearL">Clear</button>
+    <button class="btn" id="run" aria-pressed="false">Pause</button>
+    <select class="btn" id="speed" aria-label="How fast time runs"><option value="0.1">0.1x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="5">5x</option><option value="10">10x</option><option value="30">30x</option><option value="60">60x</option><option value="300">300x</option></select>
     <button class="btn" id="theme">Theme</button>
     <button class="btn" id="about">About</button>
     <button class="btn" id="feedback">Feedback</button>
   </div>
 </header>
-<div class="wl">
-  <aside class="side">
-    <div class="group"><h3>How to</h3><p class="note">Tap an empty slot on a rung to pick a part (with search), or drag one from this list. Contacts and switches go on the left, one load (coil, motor, light) on the right. Tick "parallel branch" in the slot menu, or drop a part in a dashed "branch" box, to put it in parallel. Drag a placed part to move it (long-press on a phone). + and − beside a rung add or remove slots. Tap a placed part to see it, check it, or remove it.</p></div>
-    <details class="partsBox" id="partsBox" open><summary>Parts</summary><div class="group" id="palette"></div></details>
-  </aside>
-  <div class="mainCol">
-    <div class="group svcBox" id="svcBox" hidden><h3>Service call</h3><p class="svcMsg" id="svcMsg"></p><p class="note" id="svcHelp"></p><div class="btns"><button class="btn blue" id="svcDiag">I found it</button><button class="btn" id="svcQuit">Give up</button></div></div>
-    <div class="group meterBox" id="meterBox" hidden>
-      <div class="mRow"><div class="mBody"><div class="mLcd" id="mLcd"><b>----</b></div><div class="seg" role="group" aria-label="Meter mode"><button data-mmode="v">V AC</button><button data-mmode="o">Ω</button><button data-mmode="c">Continuity</button></div><div class="mJacks" id="mJacks"></div></div>
-      <div class="mInfo"><p class="note" id="mLeads"></p><p class="mNote" id="mNote"></p><button class="btn" id="mClear">Clear leads</button></div></div>
-    </div>
-    <p class="hint" id="hint" aria-live="polite"></p>
-    <div class="ladWrap" id="wrapL"><svg id="ladder" role="img" aria-label="Ladder diagram"></svg></div>
-    <div class="btns"><button class="btn" id="addRung">Add rung</button><button class="btn" id="delRung">Remove last rung</button><button class="btn" id="addLo" hidden>Add 24 V rung</button><button class="btn" id="delLo" hidden>Remove last 24 V rung</button></div>
-    <div class="group"><h3>Log</h3><div class="log" id="log" aria-live="polite"></div></div>
-  </div>
-  <aside class="side2">
-    <div class="group elSheet" id="elSheet" hidden></div>
-    <div class="group">
-      <h3>Supply and examples</h3>
-      <div class="btns">
-        <label class="inl">Control voltage <select id="volt"><option value="120">120 V (L1 / N)</option><option value="240">240 V (L1 / L2)</option><option value="24">24 V (R / C)</option></select></label>
-        <p class="note" id="voltNote" hidden>With a transformer placed, the top ladder is line voltage (120 V) and the bottom ladder is the 24 V control side.</p>
-        <label class="inl">Load example <select id="ex"><option value="">Choose...</option><option value="seal">Start/stop with seal-in</option><option value="tstat24">24 V thermostat (R, G, Y, W, C)</option><option value="ac">Air conditioner controls</option><option value="furnace">Gas furnace sequence</option><option value="hp">Heat pump (O/B and heat strips)</option><option value="stage2">Two-stage heat and cool</option><option value="boiler">Boiler (T-T, aquastat, circulator)</option><option value="walkin">Walk-in cooler pump-down and defrost</option><option value="td">On-delay timer</option><option value="short">Mistake: rung with no load</option></select></label>
+<nav class="hxNav" id="nav" aria-label="Choose one"></nav>
+<div class="layout">
+  <div id="ask" hidden></div>
+  <div class="stage">
+    <div class="drawing" id="drawing">
+      <div class="bBar" id="bar" role="toolbar" aria-label="Drawing">
+        <span class="bSeg" id="tools" role="group" aria-label="Draw the ladder, or let it run" hidden><button data-tool="wire" aria-pressed="true">Draw</button><button data-tool="meter" aria-pressed="false">Run</button></span>
+        <button class="btn sm red" id="power" aria-pressed="false">Power off</button><button class="btn sm" id="pull" data-a="pullW" aria-pressed="false">Pull a wire</button>
+        <span class="bSp"><span id="spots"></span></span>
+        <span class="bR">
+          <button class="btn sm" id="nums" aria-pressed="false" aria-label="Wire numbers"><span class="wN">Wire </span>numbers</button><button class="btn sm" id="undo" hidden>Undo</button><button class="btn sm" id="big" aria-pressed="false">Enlarge</button>
+          <span class="bZ"><button class="btn sm" id="zOut" aria-label="Smaller">−</button><button class="btn sm" id="zIn" aria-label="Larger">+</button></span>
+        </span>
       </div>
+      <div class="bBox" id="box">
+        <div class="bWrap" id="wrap"><svg id="board" class="ldv lad" role="group" aria-label="The ladder diagram"></svg></div>
+        <div class="bkSay" id="say" role="status" hidden></div>
+      </div>
+      <div class="dock1" id="dock">
+        <div class="stpB" id="stp" hidden></div>
+        <div class="tray" id="tray" hidden></div>
+        <div class="mtr" id="mtr" role="group" aria-label="Multimeter">
+          <div class="lcd" id="lcd" aria-live="off"></div>
+          <div class="mtrK" aria-hidden="true"><svg viewBox="-34 -34 68 68" id="knob"></svg></div>
+          <div class="mtrF" role="group" aria-label="What it measures"><button data-fn="v" aria-pressed="true">Volts</button><button data-fn="o" aria-pressed="false">Ohms</button><button data-fn="a" aria-pressed="false">Amps</button></div>
+          <div class="mtrL" id="leads"></div>
+        </div>
+        <div class="mtrS" id="mtrS" role="status"></div>
+      </div>
+      <div class="hint" id="hint"></div>
     </div>
-    <div class="group"><h3>Thermostat</h3><p class="note" id="tHint" hidden>No thermostat parts on this ladder. Place a thermostat part (Y, W, G...) to use the room thermostat.</p>
-      <div class="tface"><div class="tlcd"><small id="tMode"></small><b id="tRoom">76°</b><small>ROOM</small></div></div>
-      <div class="tRow"><span>System</span><div class="seg" role="group" aria-label="System"><button data-sys="off">Off</button><button data-sys="heat">Heat</button><button data-sys="cool">Cool</button><button data-sys="auto">Auto</button></div></div>
-      <div class="tRow"><span>Fan</span><div class="seg" role="group" aria-label="Fan"><button data-fan="auto">Auto</button><button data-fan="on">On</button></div></div>
-      <div class="tRow"><span>Room</span><button class="btn" data-adj="room:-2" aria-label="Room cooler">−</button><button class="btn" data-adj="room:2" aria-label="Room warmer">+</button></div>
-      <div class="tRow"><span>Heat to <b id="tHs"></b></span><button class="btn" data-adj="hs:-1" aria-label="Heat setpoint down">−</button><button class="btn" data-adj="hs:1" aria-label="Heat setpoint up">+</button></div>
-      <div class="tRow"><span>Cool to <b id="tCs"></b></span><button class="btn" data-adj="cs:-1" aria-label="Cool setpoint down">−</button><button class="btn" data-adj="cs:1" aria-label="Cool setpoint up">+</button></div>
-      <p class="note" id="tCall"></p><p class="note simInfo" id="simInfo" hidden></p></div>
-  </aside>
+    <div class="watch" id="watch" hidden></div>
+    <div class="strip"><div class="stLine" id="tell"></div><div class="reads" id="reads"></div></div>
+  </div>
+  <div class="side" id="side">
+    <div class="sheet dock" id="sheet" hidden role="region" aria-labelledby="sheetT"><button class="btn x" id="sheetX">Close</button><h2 id="sheetT"></h2><div id="sheetB"></div></div>
+    <div id="pan"></div>
+  </div>
 </div>
 </div>
-<div class="modal slotMenu" id="slotMenu" hidden><div class="modalCard smCard" role="dialog" aria-modal="true" aria-labelledby="smT">
-  <div class="smHead"><h2 id="smT">Add a part</h2><button class="btn" id="smClose">Close</button></div>
-  <input id="smSearch" type="search" placeholder="Search parts: contactor, limit, CC, rollout..." autocomplete="off">
-  <label class="inl" id="smBrRow"><input type="checkbox" id="smBr"> Parallel branch under this slot</label>
-  <div class="smCats" id="smCats"></div><div class="smList" id="smList"></div></div></div>
-<div class="modal" id="modal" hidden><div class="modalCard" role="alertdialog" aria-labelledby="mT"><h2 id="mT"></h2><div id="mB"></div><div class="modalRow"><button class="btn" id="mOk">Got it</button></div></div></div>
 <div class="modal" id="disc" hidden><div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="discT">
   <h2 id="discT">Training aid only</h2>
-  <p>Ladder Builder is a simplified simulator for learning to read and draw ladder (line) diagrams. It is not a design tool or a substitute for training, the equipment's wiring diagram, or the electrical code.</p>
-  <ul><li>Each rung is checked as logic: closed contacts pass power, and a rung with no load is treated as a dead short.</li>
-  <li>Real arc flash and shock can kill. De-energize, lock out, tag out, and verify dead with a tested meter before you touch wiring.</li></ul>
+  <p>Ladder Builder is a simplified simulation of control circuits drawn as ladder diagrams: how to read them, how to draw them, how the parts in them work together, and how to find what is wrong with a meter. It is not a design tool and no substitute for training, the equipment's own wiring diagram or the electrical code.</p>
+  <ul><li>240 V and 120 V kill, and 24 V can still burn out a transformer. On real equipment switch off, lock out, tag out, and prove with a meter you have just tested that it is dead, before you touch a wire.</li>
+  <li>Never bridge a safety switch to get a machine going. Here you can see what happens without one. On a real furnace, boiler or compressor somebody gets hurt or the machine is lost.</li>
+  <li>Pressures, temperatures and times follow makers' sheets where they could be checked. Each part's card names its sources. The rest is typical: the numbers on your equipment differ.</li>
+  <li>Ladder diagrams don't all look alike. Every maker has habits of its own, so read the legend first.</li></ul>
   <p class="note">Spot something wrong? Use Feedback (top bar) to report it.</p>
   <div class="modalRow"><button class="btn" id="discOk">I understand</button></div></div></div>
 <div class="modal" id="fb" hidden><div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="fbT">

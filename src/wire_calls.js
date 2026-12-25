@@ -5,77 +5,7 @@
             moves the wires of this one sit on other terminals: that can be seen,
             see(B) numbers on the gauges that are connected, mend(B) what gets the repaired system going
  CALLS      every cause of every group is one call: {id,g,s,a,c}
- An answer counts when the learner's own readings and what could be seen leave no other cause. twinTest() finds that out: it takes a board with
- another cause, does the same things to it at the same times, and compares every reading. */
-
-/* ---------- what can be done to a board, and what a meter reads on it ---------- */
-const mains=B=>B.parts.filter(p=>/^panel/.test(p.type)),isOn=B=>mains(B).some(p=>p.st.on||p.st.on2);
-/* one thing done to a board. Boards with another cause get the same during a service call */
-function doTo(B,a){const p=a.p&&B.byId(a.p),w=a.w&&B.wires.find(x=>x.id===a.w);switch(a.k){
- case "power":mains(B).forEach(q=>{const s=q.st;s.on=a.v;if(q.type==="panel2")s.on2=a.v;if(a.v){s.trip=s.trip2=false;s.h=s.h2=0}});break;
- case "flip":if(p){const t=T[p.type];if(t.flips)t.flips(p)[a.i||0][1](p);else t.flip(p)}break;
- case "in":if(p)p.st.in=a.v;break;case "do":if(p)T[p.type].do[a.i][1](p,B);break;case "set":if(p)p.st[a.s]=a.v;break;
- case "off":if(w)w.off=a.e;break;case "on":if(w)delete w.off;break}B.changed();B.busy=.05}
-const num=(x,d=1)=>x.toFixed(d);
-const ohmTxt=o=>o==null?["---","Ω"]:o===Infinity?["OL","MΩ"]:o<99.95?[num(o),"Ω"]:o<999.5?[num(o,0),"Ω"]:o<99950?[num(o/1e3,o<9995?2:1),"kΩ"]:o<999500?[num(o/1e3,0),"kΩ"]:[num(o/1e6,2),"MΩ"];
-/* one reading on a board: {n: digits, u: unit, x: the bare number, bad: what keeps it from reading} */
-function readOn(B,fn,o){if(fn==="a"){const w=o.w&&B.wires.find(q=>q.id===o.w);if(!w)return {n:"---",u:"A"};const x=B.amps(w)*(o.wrap||1);return {n:num(x),u:"A",x}}
- const {a,b}=o;if(!a||!b)return {n:"---",u:{v:"V",o:"Ω",c:"µF"}[fn]};
- if(fn==="v"){const x=B.volts(a,b);return x==null?{n:"---",u:"V"}:{n:num(x),u:"V",x}}
- if(B.hot(a,b))return {n:"----",u:fn==="o"?"Ω":"µF",bad:"live"};
- if(fn==="o"){const x=B.ohms(a,b),[n,u]=ohmTxt(x);return {n,u,x}}
- const c=B.uf(a,b);return !c?{n:"---",u:"µF"}:c.uf==null?{n:"----",u:"µF",bad:c.why}:{n:num(c.uf),u:"µF",x:c.uf}}
-/* what every part looked like: for each of them the stretches of time {v what it showed, a from, b to} */
-const seeAll=(B,m)=>B.parts.forEach(p=>{const v=T[p.type].vis?T[p.type].vis(p):"";let l=m.get(p.id);if(!l)m.set(p.id,l=[]);const o=l[l.length-1];if(o)o.b=B.simT;if(!o||o.v!==v)l.push({v,a:B.simT,b:B.simT})});
-/* something x showed for about a second or more while y showed something else. L: what was done and read. Two boards run in different steps,
- so one may be early or late against the other, the more so the longer nothing was done to it */
-const oddOne=(x,y,L,now)=>{const slack=t=>{const e=L.filter(q=>q.a&&q.t<=t+.01).pop();return .7+.06*(t-(e?e.t:0))},last=now-slack(now);
- for(const s of x){if(!s.v)continue;const end=Math.min(s.b,last);let t=s.a;for(const q of y){if(q.v!==s.v||q.b+slack(q.b)<t)continue;if(Math.min(q.a-slack(q.a),end)-t>=.8)break;t=q.b+slack(q.b);if(t>=end)break}
-  if(end-t>=.8)return {v:s.v,a:t,b:end}}return null};
-
-/* ---------- the boards ---------- */
-const WARM=new Map();
-/* a board that has had this fault for a while. key null: a healthy one */
-function callBoard(c,key,i=0){const id=[c.g,key,i].join();if(!WARM.has(id)){const G=GROUPS[c.g],B=mkBoard();loadSys(B,SYS[G.s]);if(G.set)G.set(B);if(key)CAUSES[G.s][key].f(B,i);B.changed();B.idle=5;B.run(G.pre);B.idle=1;B.simT=0;B.msgs=[];WARM.set(id,B)}
- const C=WARM.get(id).clone();C.simT=0;C.idle=1;return C}
-/* the same system in good order, just switched on */
-function callMend(c){const G=GROUPS[c.g],B=mkBoard();loadSys(B,SYS[G.s]);if(G.set)G.set(B);if(G.mend)G.mend(B,c);B.changed();return B}
-const vary=(s,k)=>CAUSES[s][k].n||1,textOf=(x,i,B,g)=>typeof x==="function"?x(i,B,g):x;
-/* what the gauges showed, every few seconds */
-const gaugeAt=C=>{const G=GROUPS[C.c.g],t=C.B.simT,l=C.gauge;if(G.see&&(!l.length||t-l[l.length-1].t>=5))l.push({t,v:G.see(C.B).map(q=>q[1])})};
-
-/* ---------- twins ---------- */
-/* two readings a learner would call the same: so many units apart, or that part of the bigger one */
-const NEAR={v:[2.5,.06],a:[.15,.12],c:[.4,.04],o:[.3,.12]};
-const sameR=(r,q)=>{if((r.bad||"")!==(q.bad||""))return false;if(r.bad)return true;const a=r.x,b=q.x,big=v=>v>4e6;if(a===undefined||b===undefined)return a===b;if(big(a)||big(b))return big(a)===big(b);const [u,k]=NEAR[r.fn];return Math.abs(a-b)<=Math.max(u*(r.o.wrap||1),k*Math.max(a,b))};
-const showR=q=>q.bad==="live"?"live":q.bad==="par"||q.bad==="short"?"nothing the meter can read":`${q.n} ${q.u}`;
-/* one version of a cause, held against everything the learner did, read and saw. Gives null when it all fits, or the sentence that rules it out */
-function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,now=C.B.simT,see=GROUPS[C.c.g].see;let said=null,gi=0,did=0;
- const look=()=>{seeAll(B,saw);if(see&&!said&&gi<C.gauge.length&&B.simT>=C.gauge[gi].t-1e-6){const v=see(B),w=C.gauge[gi++].v,k=v.findIndex((q,n)=>Math.abs(q[1]-w[n])>Math.max(8,.18*Math.max(Math.abs(q[1]),Math.abs(w[n]))));
-   if(k>=0)said=`${v[k][0]}: your gauge showed <b>${psg(w[k])}</b>. With that fault it would show <b>${psg(v[k][1])}</b>.`}},
-  to=t=>{while(B.simT<t-1e-6){B.tick(Math.min(B.simT-did<6?.4:1,t-B.simT));look()}};
- /* a wire on the wrong terminal is something you see */
- if(CAUSES[C.c.s][key].moves&&B.wires.some(w=>{const o=C.B.wires.find(q=>q.id===w.id);return o&&(o.a.t!==w.a.t||o.b.t!==w.b.t)}))return "You can see on the board that every wire sits on its right terminal.";
- B.tick(.01);look();
- for(let n=0;n<L.length&&!said;n++){const e=L[n];if(e.a){to(e.t);doTo(B,e.a);did=e.t;continue}
-  /* a reading: the twin may be a second early or late, but not across something that was done, nor in the moment after it */
-  const r=e.r,pa=L.slice(0,n).reverse().find(q=>q.a),prev=Math.min(e.t,pa?pa.t+.4:0),nx=L.slice(n+1).find(q=>q.a),end=nx?nx.t:now;let ok=false,last=null;
-  for(const t of [Math.max(prev,e.t-1),e.t,Math.min(end,e.t+1)]){if(t<B.simT-1e-6)continue;to(t);const q=readOn(B,r.fn,r.o);if(t<=e.t+1e-6||!last)last=q;if(sameR(r,q)){ok=true;break}}
-  if(!ok){if(!last)last=readOn(B,r.fn,r.o);if(!sameR(r,last))said=`${r.n}: you read <b>${r.s}</b>. With that fault it would read <b>${showR(last)}</b>.`}}
- if(!said)to(now);if(said)return said;
- for(const p of B.parts){const m=C.seen.get(p.id),t=saw.get(p.id);if(!m||!t)continue;const n=p.label||T[p.type].name,x=oddOne(m,t,L,now),y=x?null:oddOne(t,m,L,now);
-  if(x){const q=t.find(r=>r.b>=(x.a+x.b)/2)||t[t.length-1];return `${n}: ${x.b<now-1?"you saw":"you see"} “${x.v}”. With that fault ${q.v&&q.v!==x.v?`it would ${x.b<now-1?"have been":"be"} “${q.v}”`:"that wouldn't happen"}.`}
-  if(y)return `${n}: with that fault you would ${y.b<now-1?"have seen":"see"} “${y.v}”.`}
- return null}
-/* null: this cause fits everything so far. A cause with several versions is out only when all of them are */
-async function twinTest(C,key){let out=null;for(let i=0;i<vary(C.c.s,key);i++){const r=twinRun(C,key,i);if(!r)return null;out=out||r;await new Promise(q=>setTimeout(q,0))}return out}
-/* the learner's answer o, held against the readings with a board for each cause (C as in twinTest, opts: the causes to choose from). It counts when they fit no other one:
- {ok:true}, or {no: what rules it out}, or {may: what else it could be} */
-const orList=l=>l.length<2?l.join(""):l.slice(0,-1).join(", ")+" or "+l[l.length-1],low1st=s=>/^[A-Z][a-z]/.test(s)?s[0].toLowerCase()+s.slice(1):s;
-async function callJudge(C,o){const c=C.c,W=CAUSES[c.s];if(!C.reads.length&&!W[o].sight)return {may:"It could be, but you haven't measured anything yet. Which reading would prove it?"};
- /* the cause that is really there always fits. The others have to be ruled out, the chosen one first */
- const out=o===c.a?null:await twinTest(C,o),oth=[];if(out)return {no:`It can't be that. ${out}`};for(const k of C.opts)if(k!==o&&(k===c.a||!await twinTest(C,k)))oth.push(k);if(!oth.length)return {ok:true};
- return {may:`What you have so far fits it, but it also fits this: ${orList(oth.slice(0,3).map(k=>`<b>${low1st(W[k].t)}</b>`))}${oth.length>3?" and more":""}. What reading would tell them apart?`}}
+ How an answer is held against the readings is in wire_tools.js (twinTest) */
 
 /* ---------- faults ---------- */
 const K=(B,k)=>B.key(k).st,has=(k,o)=>B=>{Object.assign(K(B,k),o)},

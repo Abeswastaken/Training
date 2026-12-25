@@ -56,7 +56,7 @@ function nav(){const m=S.mode,n=$("nav"),b=(i,s,on)=>`<button data-a="pick" data
 
 /* ---------- ready systems ---------- */
 /* each system once, after it has run for a while: a fresh copy of it is one clone away */
-const READY={},ready=k=>(READY[k]||(READY[k]=(()=>{const B=mkBoard();loadSys(B,SYS[k]);B.idle=5;B.run(SYS[k].pre||0);B.idle=1;B.simT=0;B.msgs=[];return B})())).clone();
+const READY={},ready=k=>(READY[k]||(READY[k]=(()=>{const B=mkBoard();loadSys(B,SYS[k]);return B.settle(SYS[k].pre)})())).clone();
 function runLoad(k){Object.assign(S.run,{k,B:ready(k),tr:-1,path:-1,log:[]});S.run.B.tick(.01);speedTo(SYS[k].sp||1);watchLine();nav();show();const p=SYS[k].pr;if(p){MT.fn="v";MT.next="b";U.probes={a:ptKey(S.run.B,p[0]),b:ptKey(S.run.B,p[1])};meterShow();paint(true);live()}hash()}
 function runTry(i){const Y=SYS[S.run.k],y=Y.tries[i],again=S.run.tr===i,B=ready(S.run.k);S.run.B=B;S.run.log=[];S.run.tr=again?-1:i;S.run.path=-1;B.tick(.01);
  if(again)speedTo(Y.sp||1);else{y[2](B);B.msgs=B.msgs.slice(-1);speedTo(y[3]||Y.sp||1);if(y[3]<1)B.after(.7,()=>{if(S.run.B===B&&S.speed===y[3])speedTo(1)})}
@@ -206,7 +206,7 @@ try{const t=localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme")
 /* a board in a link takes a moment to unpack: things start to move when it is there */
 placeMeter();fromHash().then(()=>requestAnimationFrame(loop));
 /* the real fonts change how high the header is */
-document.fonts&&document.fonts.ready.then(()=>{frame(spotNow());paint(true)});
+document.fonts&&document.fonts.ready.then(()=>{if(VB.B){frame(spotNow());paint(true)}});
 window.__wr={BN,S,U,MT,VB,VL,ZB,ZL,T,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,loadSys,ready,jobLoad,jobSolve,callBoard,twinTest,callMend,boardRead,boardSlim,boardCheck,ladPlan,press,setMode,setLead,setClamp,setView,act,taskOpen,callOpen,callAnswer,ownAdd,setFault,readOn,readNow,live,openCard,wLine,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,showR,tkey,termsOf,cx,KNOB,knobAt,hitOpt,get B(){return BD()}};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

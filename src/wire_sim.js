@@ -4,6 +4,7 @@
  B.add(type,x,y,label,state)         puts a part down.  B.join(part,terminal,part,terminal,color,via) runs a wire
  B.tick(seconds)                     lets time pass.  B.run(seconds) the same for a longer time
  B.after(seconds,f)                  does f(B) when that much time has passed
+ B.each=f                            f(B) is called after every small step of time. When it gives true, the tick ends there, however much time is left
  B.volts(P,Q) B.ohms(P,Q) B.uf(P,Q)  what a meter reads between two points. A point is "partId:TERMINAL", or "~wireId" for a wire end that hangs loose
  B.amps(wire)                        what a clamp meter reads around one wire
  B.changed()                         call it after a change to parts or wires: who is joined to whom is worked out again
@@ -17,7 +18,8 @@
   c.xf(a,b,x,y,n,r,x,m)     a transformer: a-b to x-y with n turns out for one turn in, r and x of the windings, m what it takes with no load (siemens)
   c.mot(run,com,start,M,w)  a motor with two windings, turning at w of its magnetic field (0 to 1)
   c.dc(a,b,ohms)            something only an ohmmeter sees
- What else is written on an element (sym, nm, k) is for the ladder diagram and for step(). */
+ What else is written on an element (sym, nm, k) is for the ladder diagram and for step().
+ B.doc is the drawing a board was made from, on the ladder pages (lad_doc.js). */
 const tkey=(p,t)=>(p.id||p)+":"+t,RAD=Math.PI/180,W60=2*Math.PI*60,RON=.004;
 const clampv=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -66,9 +68,9 @@ function mkBoard(){
  B.wiresAt=(p,t)=>B.wires.filter(w=>w.a.p===p.id&&w.a.t===t||w.b.p===p.id&&w.b.t===t);
  B.wired=()=>cache.wired||(cache.wired=new Set(B.wires.flatMap(w=>[w.off==="a"?"":tkey(w.a.p,w.a.t),w.off==="b"?"":tkey(w.b.p,w.b.t)])));
  B.isWired=(p,t)=>B.wired().has(tkey(p.id,t));
- B.dump=()=>JSON.stringify({parts:B.parts,wires:B.wires,nid:B.nid,env:B.env});
- B.load=s=>{const d=typeof s==="string"?JSON.parse(s):s;B.parts=d.parts;B.wires=d.wires;B.nid=d.nid;B.env=d.env||null;B.simT=0;B.msgs=[];B.todo=[];B.busy=.1;B.changed()};
- B.clear=()=>{B.parts=[];B.wires=[];B.env=null;B.simT=0;B.msgs=[];B.todo=[];B.meter=null;B.changed()};
+ B.dump=()=>JSON.stringify({parts:B.parts,wires:B.wires,nid:B.nid,env:B.env,doc:B.doc||undefined});
+ B.load=s=>{const d=typeof s==="string"?JSON.parse(s):s;B.parts=d.parts;B.wires=d.wires;B.nid=d.nid;B.env=d.env||null;B.doc=d.doc||null;B.simT=0;B.msgs=[];B.todo=[];B.busy=.1;B.changed()};
+ B.clear=()=>{B.parts=[];B.wires=[];B.env=null;B.doc=null;B.simT=0;B.msgs=[];B.todo=[];B.meter=null;B.changed()};
  B.clone=()=>{const C=mkBoard();C.load(B.dump());C.simT=B.simT;C.world=B.world;C.zones=B.zones;C.todo=B.todo.slice();return C};
  B.say=(s,kind)=>{B.msgs.push([s,kind||""]);if(B.msgs.length>40)B.msgs.shift()};
 
@@ -166,8 +168,10 @@ function mkBoard(){
  B.after=(s,f)=>{B.todo.push({t:B.simT+s,f})};
  /* motors that change speed and contacts that move need short steps. When everything stands still a step can be a second long */
  B.busy=0;
- B.tick=dt=>{let left=dt,n=0;while(left>1e-9&&n++<4000){let h=Math.min(left,B.busy>0?.012:B.slow?.1:B.idle||1);B.todo.forEach(q=>{h=Math.min(h,Math.max(.001,q.t-B.simT))});const b=B.busy;B.moved=false;const again=step1(h);B.busy=again||B.moved?.05:Math.max(0,b-h);left-=h}B.solve()};
+ B.tick=dt=>{let left=dt,n=0,end=false;while(left>1e-9&&n++<4000&&!end){let h=Math.min(left,B.busy>0?.012:B.slow?.1:B.idle||1);B.todo.forEach(q=>{h=Math.min(h,Math.max(.001,q.t-B.simT))});const b=B.busy;B.moved=false;const again=step1(h);B.busy=again||B.moved?.05:Math.max(0,b-h);left-=h;if(B.each){B.solve();end=!!B.each(B)}}B.solve()};
  B.run=s=>{for(let i=0;i<s;i+=5)B.tick(Math.min(5,s-i))};
+ /* it has been running for s seconds when somebody gets there: big steps, and the last seconds in small ones, so that nothing is caught halfway. The clock starts then */
+ B.settle=(s=0)=>{const f=Math.min(4,s);B.idle=5;B.run(s-f);B.idle=.2;B.run(f);B.idle=1;B.todo.forEach(q=>{q.t-=B.simT});B.simT=0;B.msgs=[];return B};
  return B}
 
 /* ---------- what most parts do ---------- */

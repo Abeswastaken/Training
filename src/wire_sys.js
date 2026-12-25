@@ -313,7 +313,7 @@ function loadSys(B,y){B.clear();y.f(B);B.zones=(y.zones||[]).map(z=>({...z}));B.
  pr    the two points the meter is on when you get there
  spots [name, x, y, w, h] pieces of the board to look at on a small screen, foc: the one a phone shows first
  sl    sliders, sp: how fast time runs at the start, pre: seconds it has been running when you get there */
-const A1=(B,k,e)=>{const p=B.key(k);return p?B.iOf(p,e):0},amp=x=>(x<.05?"0":x<10?x.toFixed(1):Math.round(x*10)/10)+" A",vlt=x=>(x<.5?"0":x<30?x.toFixed(1):Math.round(x))+" V",psg=x=>Math.round(x)+" psig",fdeg=x=>(Math.round(x)<0?"−":"")+Math.abs(Math.round(x))+"°F";
+const A1=(B,k,e)=>{const p=B.key(k);return p?B.iOf(p,e):0};
 const pw=(B,k)=>{const p=B.key(k);return Math.abs(p.st.w||0)>.45};
 /* what a compressor or a motor with an overload draws, both windings together */
 const amps2=(B,k)=>{const p=B.key(k),e=p&&B.el(p,"m");return e?cx.abs(cx.add(e.I,e.I2||[0,0])):0};

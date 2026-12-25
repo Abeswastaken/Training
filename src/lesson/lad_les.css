@@ -1,0 +1,42 @@
+/* ============ Ladder diagrams in a lesson (lesson/lad_les.js) ============ */
+.wbLd .bWrap{background:var(--paper)}
+.wbLd .drawing:not(.big) .bkSay{bottom:-27px}
+/* the voltage along a line, right under the drawing */
+.wbLd .wbUn{border-top:1px solid var(--panel-edge);background:var(--paper);margin:0;padding:0}
+.lmap{display:block;width:100%;height:auto}
+.lmap .ax{stroke:var(--line);stroke-width:1}.lmap .at{font:600 13px var(--display);fill:var(--muted)}.lmap .ti{font:700 13px var(--display);letter-spacing:.06em;fill:var(--muted)}
+.lmap .v{fill:none;stroke-width:4;stroke-linecap:round}.lmap .ar{opacity:.13}.lmap .dr{fill:none;stroke-width:2.2;stroke-dasharray:3 4}
+.lmap .nm{font:600 13px var(--display);fill:var(--ink);text-anchor:middle}.lmap .dv{font:700 13px var(--mono);fill:var(--ink)}
+.lmap .br{fill:none;stroke:var(--brass);stroke-width:2.6}.lmap .bt{font:700 15px var(--mono);fill:var(--ink)}
+/* a run as a chart: one lane for each part, and a line that stands at the moment the drawing shows */
+.ltm{position:relative;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;margin-top:8px;padding:0}
+.ltmC{position:relative}
+.ltm svg{display:block;width:100%;height:auto;pointer-events:none}
+.ltm .ln{font:600 14px var(--display);fill:var(--ink)}.ltm .tk{font:500 12.5px var(--body);fill:var(--muted)}.ltm .gr{stroke:var(--line);stroke-width:1;opacity:.7}.ltm .ba{fill:var(--panel-edge);opacity:.45}
+.ltm .on,.ltl .on{fill:var(--lsA)}
+.ltl{display:block;width:100%;height:auto}.ltl .ln{font:600 14px var(--display);fill:var(--ink)}.ltl .tk{font:500 12.5px var(--body);fill:var(--muted)}.ltl .gr{stroke:var(--line);stroke-width:1;opacity:.7}.ltl .ba{fill:var(--panel-edge);opacity:.45}.ltl .hd{stroke:var(--brass);stroke-width:2.4}
+.ltm .hd{stroke:var(--brass);stroke-width:3}.ltm .hk{fill:var(--brass);stroke:var(--paper);stroke-width:2.5}.ltm .ht{font:700 13.5px var(--mono);fill:#fff;text-anchor:middle}
+.ltm input[type=range]{-webkit-appearance:none;appearance:none;position:absolute;margin:0;background:none;cursor:ew-resize;touch-action:pan-y;height:auto}
+.ltm input[type=range]::-webkit-slider-runnable-track{height:100%;background:none}.ltm input[type=range]::-moz-range-track{height:100%;background:none}
+.ltm input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:100%;background:none;border:0}.ltm input[type=range]::-moz-range-thumb{width:34px;height:100%;background:none;border:0}
+.ltm input[type=range]:focus-visible{outline:2.5px solid var(--brass);outline-offset:-2px;border-radius:6px}
+.ltmB{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 9px;border-top:1px solid var(--panel-edge)}.ltmB .btn{text-transform:none;letter-spacing:.01em}.ltmB span{font-size:15px;line-height:1.4;flex:1 1 260px;min-width:0}
+.ltN .wbTb td{font:600 15px var(--mono);white-space:nowrap}.ltS .wbTb th{min-width:0;white-space:nowrap}.wbTs .wbTb td.hd{font:600 13.5px var(--display);letter-spacing:.05em;color:var(--brass);border-top:0}
+/* a table that fills in as one tries */
+.ltt{border-collapse:collapse;font-size:15px;margin:2px 0}.ltt th{font:600 13.5px var(--display);letter-spacing:.04em;padding:4px 10px;text-align:center;color:var(--muted)}.ltt td{padding:4px 10px;text-align:center;border-top:1px solid var(--panel-edge);font:600 14px var(--mono);min-width:44px}.ltt tr.now td{background:color-mix(in srgb,var(--brass) 18%,transparent)}.ltt td.on{color:var(--ok-t)}.ltt td:empty::after{content:"·";color:var(--line)}
+.lttG{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 16px;padding:8px 10px}.lttG h4{margin:0 0 2px;font:700 14px var(--display);letter-spacing:.04em}
+@media (max-width:480px){.lttG{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding:7px 6px}.lttG .ltt th,.lttG .ltt td{padding:4px 3px;min-width:0;font-size:13px}}
+/* the book of symbols */
+.syG{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px}.syB{appearance:none;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:5px 5px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-width:0}.syB svg{width:76px;height:58px;display:block}.syB span{font-size:12.5px;line-height:1.2;text-align:center}.syB[aria-pressed="true"]{border-color:var(--brass);box-shadow:inset 0 0 0 1.5px var(--brass)}
+.syT{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.syT .btn{text-transform:none;letter-spacing:.01em}
+.syC{background:var(--panel);border:1px solid var(--panel-edge);border-radius:9px;padding:12px;display:flex;flex-direction:column;gap:9px}.syC h3{margin:0;font:700 19px var(--display);text-transform:none;letter-spacing:.01em;color:var(--ink)}.syC p{margin:0;font-size:15px;line-height:1.45}
+.syP{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.syP figure{margin:0;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:8px 6px 5px;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:space-between}.syP svg{width:100%;height:112px;display:block;overflow:visible}.syP figcaption{font-size:13px;color:var(--muted);text-align:center;line-height:1.25}
+@media (min-width:900px){.syW{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(310px,1fr);gap:16px;align-items:start}.syW>.syC{position:sticky;top:58px}}
+@media (max-width:899px){.syW{display:flex;flex-direction:column;gap:10px}.syW>.syC{order:-1;position:sticky;top:46px;z-index:3;box-shadow:0 6px 14px rgba(0,0,0,.16)}.syP svg{height:74px}.syC{padding:9px 10px;gap:6px}.syC p{font-size:14px;line-height:1.38}}
+/* symbols and parts as answers */
+.ansB svg{width:112px;height:74px;display:block}.ansB:has(>svg){display:flex;align-items:center;gap:12px}.lqB{display:flex;align-items:center;gap:12px}.lqB svg{width:104px;height:84px;flex:none;background:var(--panel);border-radius:8px}
+/* the steps of a machine as a list one can go through */
+.sqL{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}.sqL button{appearance:none;font:inherit;font-size:15px;line-height:1.4;color:var(--ink);text-align:left;width:100%;background:none;border:1px solid transparent;border-radius:7px;padding:6px 8px;display:flex;gap:9px;cursor:pointer}.sqL i{flex:none;width:23px;height:23px;border-radius:50%;background:var(--panel-edge);color:var(--ink);font:700 14px/23px var(--display);text-align:center}
+.sqL .ok i{background:var(--ok);color:#fff}.sqL .now{background:var(--paper);border-color:var(--brass)}.sqL button:hover{border-color:var(--panel-edge)}.sqL .now:hover{border-color:var(--brass)}
+/* beside that list the chart needs no words of its own */
+.wbC>.sqT .ltm{margin:0 0 12px}.wbC>.sqT .ltmS{display:none}

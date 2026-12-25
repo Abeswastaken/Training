@@ -319,12 +319,6 @@ dh dheat 700 470 Defrost heater`,env:{kind:"box",unit:true,Tout:75,box:-2,coil:-
 ];
 
 /* ---------- what the tests are made of ---------- */
-const jSet=(B,k,o)=>{Object.assign(B.key(k).st,o);B.changed()},jOn=(B,v=true)=>{B.parts.forEach(p=>{if(/^panel/.test(p.type)){p.st.on=v;if(p.type==="panel2")p.st.on2=v}});B.changed()};
-const jK=(B,s)=>{const [k,t]=s.split(".");return tkey(B.key(k).id,t)},jG=(B,s)=>B.between(jK(B,s),null),jV=(B,k,a,b)=>vlt(B.v(B.key(k),a,b));
-/* what broke or tripped during a test */
-const jBad=B=>{const m=B.msgs.find(q=>q[1]==="bad");return m?m[0]:""};
-/* somebody holds a button down, or lets go */
-const jPush=(B,k,v)=>{B.key(k).st.in=v;B.changed()};
 const jTrip=(B,k)=>{jOn(B);jSet(B,"ts",{mode:"cool",sp:60});B.run(2);if(!B.key("cc").st.in)return [false,"The contactor wasn't in before."];jSet(B,k,{fail:true});B.run(2);return B.key("cc").st.in?[false,"The contactor stays in. This switch has to lie in the coil's circuit."]:[true,"The contactor drops out."]};
 const jComp=(B,k)=>{const s=B.key(k).st,i=amps2(B,k);return s.ol?[false,"It hummed until its overload opened. C needs one leg, R the other one, and S the same leg as R, but through the capacitor."]:s.hum||i>40?[false,`It hums at ${amp(i)} and doesn't turn. C needs one leg, R the other one, and S the same leg as R, but through the capacitor.`]:Math.abs(s.w)<.5?[false,"The compressor stays off."]:i>19?[false,`It turns, but draws ${amp(i)} instead of about 15 A. Look at R and S and at the capacitor.`]:[true,`It starts and draws ${amp(i)}.`]};
 /* one call of the thermostat at a furnace board. o: f the furnace, c the contactor, b the blower should run */

@@ -1,103 +1,107 @@
 /* ============ Lesson: Hopscotch troubleshooting with a meter ============ */
-(()=>{
-/* one 24 V cooling rung: R - fuse - thermostat Y - HPS - LPS - CR coil - C. Test points P1..P6 sit between the parts.
- Impedances (ohms): closed contact 0.05, fuse 0.02, open 1e9, pitted contact 40, CR coil 18 ohm DC with 96 ohm total impedance at 60 Hz (0.25 A), secondary winding about 1 ohm (drawing's assumption) */
-const V=24,OPEN=1e9,COIL={r:18,x:Math.sqrt(96*96-18*18)},WIND=1;
-const NAMES=["FUSE","T'STAT Y","HPS","LPS","CR COIL"];
-const FAULTS=["None","Fuse blown","Thermostat Y not closing","HPS open","LPS open","CR coil open","HPS contacts pitted (40 ohms)"];
-const parts=f=>{const p=[{r:0.02},{r:0.05},{r:0.05},{r:0.05},{...COIL}];
- if(f===1)p[0]={r:OPEN};if(f===2)p[1]={r:OPEN};if(f===3)p[2]={r:OPEN};if(f===4)p[3]={r:OPEN};if(f===5)p[4]={r:OPEN};if(f===6)p[2]={r:40};return p};
-/* complex node voltages to C: V_k = I * (sum of impedances right of node k), I = V / Z_total */
-const nodes=f=>{const p=parts(f);let R=0,X=0;p.forEach(q=>{R+=q.r;X+=q.x||0});const d=R*R+X*X;const Ir=V*R/d,Ii=-V*X/d;
- const out=[];for(let k=0;k<=p.length;k++){let r=0,x=0;for(let j=k;j<p.length;j++){r+=p[j].r;x+=p[j].x||0}out.push([Ir*r-Ii*x,Ir*x+Ii*r])}
- return {v:out,I:Math.hypot(Ir,Ii),coilV:Math.hypot(out[4][0],out[4][1])}};
-/* DC resistance between points a and b with power off: the parts between them, in parallel with the rest of the loop through the transformer winding (unless a wire is lifted) */
-const ohms=(f,a,b,lift)=>{if(a===b)return 0;const p=parts(f);const lo=Math.min(a,b),hi=Math.max(a,b);let rin=0,rout=WIND;
- p.forEach((q,i)=>{if(i>=lo&&i<hi)rin+=q.r;else rout+=q.r});if(lift)rout=OPEN;return rin*rout/(rin+rout)};
-const model=S=>{const f=S.f,a=S.red-1,b=S.blk-1;const N=nodes(f);const pull=S.pwr&&f!==5&&N.coilV>=0.85*V;/* coils pull in solidly near 85% of rating or more */
- let txt,val=null;if(S.mode===0){if(!S.pwr){val=0;txt="0.0"}else{const d=Math.hypot(N.v[a][0]-N.v[b][0],N.v[a][1]-N.v[b][1]);val=d;txt=K.f1(d)}}
- else{if(S.pwr){txt="ERR";val=null}else{const r=ohms(f,a,b,S.lift);val=r;txt=r>2e6?"OL":r<10?K.f2(r):K.f1(r)}}
- return {f,N,pull,chatter:S.pwr&&f!==5&&N.coilV>12&&!pull,txt,val,coilV:S.pwr?N.coilV:0,live:S.pwr}};
-/* ---------- drawing ---------- */
-const X1=60,X2=664,Y=110;
-const rung=(R,S,o={})=>{const f=S.f??0,P=parts(f);const closed=P.map((q,i)=>i===4?true:q.r<OPEN);
- const ps=[{k:"fuse",closed:closed[0],lbl:"3 A FUSE"},{k:"sw",closed:closed[1],lbl:"T'STAT Y"},{k:"ps",closed:closed[2],lbl:f===6?"HPS (PITTED)":"HPS"},{k:"ps",closed:closed[3],lbl:"LPS"},{k:"coil",tag:"CR",dead:f===5}];
- if(o.hideFault){ps.forEach((p,i)=>{if(i<4){p.closed=true;p.lbl=p.lbl.replace(" (PITTED)","")}});ps[4].dead=false}
- let s=LD.rails(X1,X2,Y-50,Y+40,{l:"R 24 V",r:"C",live:R.live&&!o.paper});
- const g=LD.rung({x1:X1,x2:X2,y:Y,parts:ps,live:R.live&&!o.paper,sw:110,lw:110,pad:20,padR:20});s+=g.s;
- if(o.paper===undefined&&R.live&&f===6)s+=K.tag((g.ends[2][0]+g.ends[2][1])/2,Y+62,"HOT CONTACT",{fill:"var(--bad)",w:110});
- return {s,nodes:g.nodes}};
-const DX=i=>i===0?16:i===5?-16:0;
-const tps=(nodes,S,show)=>nodes.map((x,i)=>LD.tp(x,Y,"P"+(i+1),{dx:DX(i),sel:S&&(S.red===i+1||S.blk===i+1),red:S&&S.red===i+1})).join("")+(show?nodes.map((x,i)=>K.tag(x+DX(i)*2,Y-34,show[i],{w:58,c:"v"})).join(""):"");
-const meterScene=(R,S,o={})=>{const r=rung(R,S,o);let s=r.s+tps(r.nodes,S);const mx=305,my=200;
- const [bx,by]=LD.mjack(mx,my,false),[rx,ry]=LD.mjack(mx,my,true);
- s+=LD.probe(bx,by,r.nodes[S.blk-1],Y,false,388)+LD.probe(rx,ry,r.nodes[S.red-1],Y,true,394);
- s+=LD.meter(mx,my,{txt:R.txt,mode:S.mode?"O":"V"});
- s+=LD.L(200,230,S.pwr?"POWER ON":"POWER OFF",{size:13,fill:S.pwr?LD.HOT:"var(--muted)",a:"end"});
- /* lifted wire: the R lead is off the top of the rail, so the meter cannot read back through the transformer winding */
- if(S.lift)s+=`<rect x="54" y="${Y-52}" width="12" height="26" fill="var(--paper)"/>`+LD.lead(`M${X1} ${Y-26} C${X1} ${Y-40} ${X1+14} ${Y-46} ${X1+26} ${Y-44}`,"#f2b632",3.4)+`<path d="M${X1+25} ${Y-44} h7" stroke="#c87533" stroke-width="2.6" stroke-linecap="round"/>`+LD.co(X1+33,Y-44,X1+70,Y-62,"R WIRE LIFTED",{a:"start",fill:"var(--brass)",size:12});
- s+=LD.L(470,230,`CR COIL: ${R.pull?"PULLED IN":R.chatter?"CHATTERING":"OUT"}`,{size:13,a:"start",fill:R.pull?"var(--ok)":R.chatter?"var(--warn)":"var(--muted)"});
- if(S.pwr&&S.mode===1)s+=LD.L(470,254,"OHMS ON A LIVE CIRCUIT!",{size:12,a:"start",fill:"var(--bad)"});
- return s};
-/* readings at every point, black lead on C */
-const walk=f=>{const N=nodes(f);return N.v.map(c=>K.f1(Math.hypot(c[0],c[1]))+" V")};
-const st=(x)=>({f:3,red:3,blk:6,mode:0,pwr:true,lift:false,...x});
-/* ---------- Learn ---------- */
-const steps=[
- {t:"Voltage shows up across the open",
-  body:`<p>In a series rung, current flows only if every part is closed. When one part opens:</p><ul><li>Across a <b>closed</b> switch the meter reads about <b>0 V</b>: both ends are the same point.</li><li>Across the <b>open</b> switch it reads the <b>full 24 V</b>: one end is still connected to R, the other to C through the coil.</li><li>Across the dead coil: <b>0 V</b>.</li></ul><p>So the part with the supply voltage across it is the open one.</p>`,
-  vb:"0 0 720 400",draw:()=>{const S=st({red:3,blk:4}),R=model(S);return meterScene(R,S)}},
- {t:"Reference one leg",
-  body:`<p>Measuring across every part means moving both leads each time. Faster: put the black lead on one leg and leave it there. That's your <b>reference</b>.</p><p>With black on <b>C</b>, every point still connected to R through closed parts reads <b>24 V</b>. Every point past the open is tied to C through the coil and reads <b>0 V</b>.</p><p>Here black is on C (P6) and red is on P3, before the open HPS: 24 V.</p>`,
-  vb:"0 0 720 400",draw:()=>{const S=st({red:3,blk:6}),R=model(S);return meterScene(R,S)}},
- {t:"Hopscotch: walk the rung",
-  body:`<p>Now hop the red lead along the rung from R toward the load: P1, P2, P3...</p><p>The voltage is there, there, there, then <b>gone</b>. The open is the part between the <b>last point with voltage</b> and the <b>first point without</b>.</p><p>Here: P3 reads 24 V, P4 reads 0 V. The HPS is open. Now ask why it opened (dirty condenser, bad fan, overcharge) before you replace anything.</p>`,
-  draw:()=>{const r=rung({live:true},{f:3});const w=walk(3);let s=r.s+tps(r.nodes,null,w);
-   for(let i=0;i<4;i++){const a=r.nodes[i],b=r.nodes[i+1];s+=`<path d="M${a} ${Y+20} Q${(a+b)/2} ${Y+70} ${b} ${Y+20}" fill="none" stroke="${i<2?"var(--ok)":i===2?"var(--bad)":"var(--muted)"}" stroke-width="2" stroke-dasharray="${i===3?"4 4":"none"}"/>`}
-   s+=K.tag((r.nodes[2]+r.nodes[3])/2,Y+110,"VOLTAGE DISAPPEARS: OPEN IS HERE",{fill:"var(--bad)",w:300})+LD.L(360,300,"BLACK LEAD ON C THE WHOLE TIME",{size:13,fill:"var(--muted)"});return s}},
- {t:"All 24 V, or all 0 V",
-  body:`<p>Two patterns to know:</p><ul><li><b>24 V everywhere up to the coil</b>, and 24 V across the coil, but it doesn't pull in: the <b>coil</b> is open. Power off and check it with ohms.</li><li><b>0 V everywhere</b>, even at P1: no power reaching the rung. Check the transformer and the fuse, and move your reference: P1 to C reads 0, so look upstream.</li></ul><p>A blown fuse shows as 24 V at P1 and 0 V at P2.</p>`,
-  draw:()=>{let s="";const r=rung({live:true},{f:5});s+=r.s+tps(r.nodes,null,walk(5));s+=K.tag(360,Y+80,"COIL OPEN: VOLTAGE ALL THE WAY TO THE LOAD",{fill:"var(--bad)",w:360});
-   const y2=300;const ps=[{k:"fuse",closed:false,lbl:"FUSE OPEN"},{k:"sw",closed:true,lbl:"T'STAT Y"},{k:"ps",closed:true,lbl:"HPS"},{k:"ps",closed:true,lbl:"LPS"},{k:"coil",tag:"CR"}];
-   const g=LD.rung({x1:X1,x2:X2,y:y2,parts:ps,live:true,sw:110,lw:110,pad:20,padR:20});s+=`<path d="M${X1} ${y2-24} V${y2+24}" stroke="${LD.HOT}" stroke-width="5"/><path d="M${X2} ${y2-24} V${y2+24}" stroke="var(--ink)" stroke-width="5"/>`+g.s;
-   const w1=walk(1);g.nodes.forEach((x,i)=>{s+=LD.tp(x,y2,"")+LD.T(x+DX(i)*1.4,y2-14,w1[i].replace(" V",""),{size:11,fill:i===0?LD.HOT:"var(--muted)"})});
-   s+=LD.L(X1,y2+50,"FUSE BLOWN: 24 V AT P1, 0 V AT P2",{size:12,a:"start",fill:"var(--bad)"});return s}},
- {t:"Ohms with the power off",
-  body:`<p>Voltage finds the open. <b>Ohms</b> (resistance) confirms it, but only with the <b>power off</b>. An ohmmeter puts out its own small current; line or 24 V voltage gives garbage readings or blows the meter's fuse.</p><ul><li>Closed switch: near <b>0 Ω</b>. Open switch: <b>OL</b>.</li><li>A good coil reads some resistance, often tens of ohms. An open coil reads OL.</li></ul><p>Measure with one wire lifted. Left connected, an open HPS reads through the coil and transformer around the loop: about 19 Ω here, which looks like a part, not an open.</p>`,
-  vb:"0 0 720 400",draw:()=>{const S=st({pwr:false,mode:1,red:3,blk:4,lift:true}),R=model(S);const S2={...S,lift:false},R2=model(S2);return meterScene(R,S)+K.tag(600,330,`NO WIRE LIFTED: ${R2.txt} Ω`,{fill:"var(--warn)",w:200})}},
- {t:"A contact that eats voltage",
-  body:`<p>Not every fault is a clean open. Burnt or <b>pitted</b> contacts have resistance. They pass some current but drop part of the voltage across themselves.</p><p>Here a pitted HPS with 40 Ω across it drops about ${K.f1(nodes(6).v[2]&&Math.hypot(nodes(6).v[2][0]-nodes(6).v[3][0],nodes(6).v[2][1]-nodes(6).v[3][1]))} V. The coil gets only about ${K.f1(nodes(6).coilV)} V and may buzz or chatter.</p><p>On a working circuit, more than a volt or so across a closed contact means it's bad. The contact also gets hot.</p>`,
-  math:`<p>Series AC circuit: I = V / |Z|, with Z = 40 + 18 + j94.3 Ω, so I = 24 / 110.7 = 0.22 A.</p><p>Across the contact: 0.22 × 40 = 8.7 V. Across the coil: 0.22 × 96 = 20.8 V. They don't add to 24 because the coil's voltage is out of phase with the contact's.</p>`,
-  vb:"0 0 720 400",draw:()=>{const S=st({f:6,red:3,blk:4}),R=model(S);return meterScene(R,S)}}];
-/* ---------- See it ---------- */
-const PT=v=>"P"+v+(v===1?" (R side)":v===6?" (C)":"");
-const see=K.see({vb:"0 0 720 400",init:{f:3,red:1,blk:6,mode:0,pwr:true,lift:false},
- sliders:[["f","Fault",0,6,1,v=>FAULTS[v]],["red","Red lead on",1,6,1,PT],["blk","Black lead on",1,6,1,PT],["mode","Meter",0,1,1,v=>v?"Ohms":"Volts AC"]],
- checks:[["pwr","Power on"],["lift","Lift the R wire (isolate the rung)"]],
- model,draw:(R,S)=>meterScene(R,S),
- reads:(R,S)=>[["Meter",R.txt+(R.txt==="ERR"||R.txt==="OL"?"":S.mode?" Ω":" V"),R.txt==="ERR"],["Leads","red P"+S.red+", black P"+S.blk],["Coil voltage",K.f1(R.coilV)+" V"],["CR coil",R.pull?"pulled in":R.chatter?"chattering":"out",!R.pull],["Current",S.pwr?K.f2(R.N.I)+" A":"0 A"]],
- note:(R,S)=>S.mode===1&&S.pwr?"Ohms on a live circuit: the reading means nothing and you can blow the meter's fuse. Turn the power off first.":S.mode===1&&!S.lift&&R.val!=null&&R.val>1&&R.val<1e6&&parts(S.f)[Math.min(S.red,S.blk)-1]&&Math.abs(S.red-S.blk)===1&&parts(S.f)[Math.min(S.red,S.blk)-1].r>=OPEN?"That's not the switch, it's the rest of the loop (coil plus transformer) in parallel. Lift the R wire and measure again.":S.mode===0&&!S.pwr?"Power is off: there's nothing to measure in volts.":S.f===6&&S.mode===0&&S.pwr?"The pitted HPS still passes current, but look at the voltage across it.":S.blk===S.red?"Both leads on the same point always reads 0.":"",
- log:[["Fault",(R,S)=>S.f],["Red",(R,S)=>"P"+S.red],["Black",(R,S)=>"P"+S.blk],["Mode",(R,S)=>S.mode?"Ω":"V"],["Reads",R=>R.txt]],logHint:"Press Log reading at each point, like writing your hops on a scrap of paper."});
+/* a 24 V line of its own: the contacts from left to right and the coil CC at its end. open: the ones that don't close */
+const TYPE={ty:["ty","TSTAT"],hp:["hps","HPS"],lp:["lps","LPS"],fz:["fzs","FREEZE"],sd:["sd","SMOKE"],fl:["fl","FLOAT"],ol:["ol","OL"]},NAME={ty:"the thermostat",hp:"HPS",lp:"LPS",fz:"FREEZE",sd:"SMOKE",fl:"FLOAT",ol:"OL",cc:"the coil CC"};
+const line=(keys,open=[],more={})=>{const st={th:{mode:"cool",sp:open.includes("ty")?90:72,...(more.th||{})},...(more.st||{})};open.filter(k=>k!=="ty").forEach(k=>{st[k]={...(st[k]||{}),...(k==="ol"?{trip:true}:{fail:true})}});
+ return {v:more.xf?120:24,cols:keys.length+1,parts:(more.xf?"xf xfmr TRANS\n":"")+keys.map(k=>`${k} ${TYPE[k].join(" ")}`).join("\n")+"\ncc mcoil CC",rungs:(more.xf?"xf\n24:\n":"")+keys.join(" ")+" cc",st,env:{Tout:90,room:80,...(more.env||{})},pre:more.pre===undefined?2:more.pre}};
+/* is this lead on the same point as that */
+const on=(k,p)=>W=>{const N=W.M.B.nets().net,q=W.U.probes[k];return !!q&&N.get(q)===N.get(WX.jK(W.M.B,p))};
+/* the readings against C show 24 V in front of this part and none behind it. bad: one reading straight across it does as well */
+const shown=(W,k,ref="cc.2")=>{const v=(a,f)=>!!W.got("v",a,ref,f);return v(k+".1",r=>r.x>18)&&v(k+".2",r=>r.x<2)||!!W.got("v",k+".1",k+".2",r=>r.x>18)};
+const isPart=h=>h&&h.k==="part"&&h.p&&h.p.k;
+/* one of seven is open: behind the last one there is only the coil, so 24 V in front of it leave nothing else */
+const proven=(W,k)=>shown(W,k)||k==="ol"&&!!W.got("v","ol.1","cc.2",r=>r.x>18),notYet=(W,k)=>k==="ty"&&W.got("v","ty.2","cc.2",r=>r.x<2)&&!W.got("v","ty.1","cc.2")?"No voltage behind the thermostat. But is there any in front of it? Put the red lead on R once.":"Your readings don't show that yet. You need 24 V in front of a contact and 0 V behind it.";
+const SEVEN=["ty","hp","lp","fz","sd","fl","ol"],deal=(W,was)=>{let k;do{k=SEVEN[1+Math.floor(Math.random()*6)]}while(k===was);return k};
+
+const UNITS=[["line",line(["ty","hp","lp"],["hp"],{xf:1}),"24 V between R and C, and none of it reaches the coil. Something in the line is open. Now it is worth hopping."],["src",line(["ty","hp","lp"],[],{xf:1,st:{fu:{blown:true}}}),"No voltage between the two rails. All the contacts in the line may be fine: look at the source, its fuse, its transformer and the breaker."],["coil",line(["ty","hp","lp"],[],{xf:1,st:{cc:{coil:"open"}}}),"The coil gets its full voltage and doesn't pull in. Every contact in the line is closed: the coil itself is bad."]];
+
 /* ---------- Try it ---------- */
-const causes=[["1","Fuse blown"],["2","Thermostat Y not closing"],["3","HPS open"],["4","LPS open"],["5","CR coil open"]];
-const cs=o=>K.caseTask({t:o.t,intro:o.intro,vb:"0 0 720 400",state:{f:o.f,red:1,blk:6,mode:0,pwr:true,lift:false},model,draw:(R,S)=>meterScene(R,S,{hideFault:true,paper:true}),
- slider:["red","Red lead on (black on C)",1,6,1,PT],reads:(R,S)=>[["Meter",R.txt+" V"],["CR coil",R.pull?"pulled in":"out"]],causes,ans:String(o.f),why:o.why,hint:o.hint});
-const tasks=[
- K.goal({t:"Hopscotch to the open",intro:"Set the fault to <b>HPS open</b>, black lead on <b>C (P6)</b>, power on, volts. Log the <b>last point with 24 V</b> and the <b>first point with 0 V</b>.",
-  check:(S,R,L)=>{const ok=L.filter(r=>r.S.f===3&&r.S.blk===6&&r.S.mode===0&&r.S.pwr);const a=ok.some(r=>r.S.red===3&&r.R.val>20),b=ok.some(r=>r.S.red===4&&r.R.val<1);return a&&b?true:!ok.length?"Log readings with the HPS fault, black on P6, volts, power on.":!a?"Log the last point that still reads 24 V.":"Log the first point that reads 0 V."},ok:"24 V at P3, 0 V at P4: the open is between them, the HPS."}),
- K.goal({t:"Prove it with ohms",intro:"Same fault. Do it right: <b>power off</b>, meter on <b>ohms</b>, <b>R wire lifted</b>, leads across the HPS (P3 and P4).",
-  check:(S,R)=>S.f!==3?"Set the fault to HPS open.":S.pwr?"Turn the power off first.":S.mode!==1?"Switch the meter to ohms.":!((S.red===3&&S.blk===4)||(S.red===4&&S.blk===3))?"Put the leads on P3 and P4.":!S.lift?`It reads ${R.txt} Ω: that's the loop through the coil. Lift the R wire.`:R.txt==="OL"?true:"Not OL yet.",ok:"OL across the HPS with the circuit isolated: it's open. Confirmed two ways."}),
- K.goal({t:"Find the voltage-eating contact",intro:"Set the fault to <b>HPS contacts pitted</b>. With power on, measure across the HPS and find out how much voltage it steals.",
-  check:(S,R)=>S.f!==6?"Set the fault to pitted HPS contacts.":!S.pwr||S.mode!==0?"Power on, volts.":!((S.red===3&&S.blk===4)||(S.red===4&&S.blk===3))?"Measure across the HPS: P3 and P4.":true,ok:(S,R)=>`${R.txt} V across a closed contact. Good contacts read near 0. This one leaves the coil about ${K.f1(R.coilV)} V.`}),
- cs({t:"Service call: no cooling, mystery 1",intro:"Thermostat calling for cooling, outdoor unit silent. Black lead is on C. Hop the red lead.",f:4,why:"24 V through P4, 0 V at P5: the LPS is open. On a cooling call that usually means low charge or a restriction. Find out why before replacing the switch.",hint:"Find the last point with voltage and the first without."}),
- cs({t:"Service call: no cooling, mystery 2",intro:"Same complaint, different unit. Black lead on C. Hop the red lead.",f:5,why:"24 V at every point right up to the coil, and the coil doesn't pull in: the coil is open. Check it with ohms, power off, before you replace the contactor.",hint:"Where does the voltage disappear? What if it never does?"}),
- cs({t:"Service call: no cooling, mystery 3",intro:"Thermostat blank, nothing runs. Black lead on C.",f:1,why:"24 V at P1, nothing at P2: the fuse is open. A blown fuse means a short somewhere. Find it before you replace the fuse.",hint:"Start at P1. Where does it go away?"})];
-window.LESSON={id:"lad-hop",sec:"Ladder Builder",secHref:"/ladder/",title:"Hopscotch troubleshooting with a meter",lead:"Reference one leg, walk the rung with the other lead, and the open is where the voltage disappears. Then confirm with ohms, power off.",
- steps,see,tryIntro:"Three setups in See it, then three units with a hidden fault. Hop the red lead and pick the open.",tasks,
- job:K.job({read:["<b>Supply first</b>: R to C at the transformer. No supply, no point hopping.","<b>Each test point</b> from R toward the load, black lead on C.","<b>Voltage across closed contacts</b> on a running circuit: should be near 0.","<b>Ohms</b> only with the power off and the part isolated."],
-  table:[["Reading","Means"],["24 V across a switch","That switch is open"],["0 V across a closed switch","Normal"],["1 V or more across a closed contact","Pitted or burnt: replace"],["24 V across a coil that's out","Coil open (confirm with ohms)"],["0 V at P1 to C","No supply: transformer, fuse, primary"],["OL across an isolated switch","Open"],["Near 0 Ω across an isolated switch","Closed"]],
-  steps:["Check your meter on a known live source.","Measure the supply, R to C.","Leave black on C. Hop red from R toward the load.","Stop at the first point with no voltage. The open is just before it.","Ask why that part opened (a safety opens for a reason).","Power off, isolate, confirm with ohms, then fix the cause."],stepsT:"The hop",
-  safety:["The same method works on line voltage, but it's live work: proper meter category, PPE, one hand where you can.","Check your meter on a known live source before and after: a dead meter reads 0 V everywhere.","Never measure ohms on a live circuit."],
-  mistakes:["Measuring ohms with a wire still connected and reading the rest of the loop.","Leaving the black lead on a point that's past the open (everything reads 0).","Replacing a safety switch that opened for a real reason."]}),
- sources:[["The Engineering Mindset: multimeter tutorial","https://theengineeringmindset.com/multimeter-tutorial/"],["BCcampus Basic Motor Control: voltage drops in control circuits","https://opentextbc.ca/basicmotorcontrol/chapter/voltage-drops-in-control-circuits/"],["Fluke: a guide to continuity testing with a multimeter","https://www.fluke.com/en-ca/learn/blog/digital-multimeters/how-to-test-for-continuity"]]};
-})();
+const three={n:4,name:"Line",end:W=>`Four open contacts found, ${W.few||0} of them with three readings or less. Every reading in the middle saves half of the rest.`,quiet:W=>!!W.ask,
+ make(i,used,W){let k;do{k=SEVEN[Math.floor(Math.random()*7)]}while(used.includes(k));used.push(k);const B=LL.B(line(SEVEN,[k]));
+  return {B,kind:"press",probe:true,leads:["cc.2",null],ask:`The thermostat should close, but CC doesn't pull in. The black lead is on C. Find the open contact with as few readings as you can, and press it.`,k,
+   start(W){W.ask=true;W.BN.VB.tagF=()=>LL.crumbs(W,"cc.2");W.BN.show({stay:true})},after(W){W.ask=false;if(W.M.reads.filter(r=>r.fn==="v").length<=3)W.few=(W.few||0)+1;W.BN.show({stay:true})},
+   right:({h},W)=>h.p.k===k&&proven(W,k)?true:notYet(W,h.p.k),
+   why:W=>{const n=W.M.reads.filter(r=>r.fn==="v").length;return `${shown(W,k)?`24 V in front of ${NAME[k]} and 0 V behind it`:"24 V still arrive at OL, and behind it there is only the coil"}, with ${n} reading${n>1?"s":""}. ${n<=3?"That is as good as it gets with seven contacts.":"With seven contacts three are enough, if you start in the middle."}`},hint:"Start in the middle. 24 V there: everything on its left is closed. 0 V: the open one is on its left.",
+   way(){const i=SEVEN.indexOf(k);return [`term:${SEVEN[i]}.1`,`term:${SEVEN[i]}.2`,`part:${k}`]}}}};
+/* what one reading says: a line in some state, the leads somewhere on it */
+const A={left:"Every contact left of the red lead is closed.",lopen:"A contact left of the red lead is open.",it:"This contact is open, and everything else in the line is closed.",may:"Not much: it is closed, or another one is open as well.",coil:"The coil gets its voltage. If it doesn't pull in, it is bad.",none:"Something in the line is open, or there is no voltage at the source.",back:"The way from the coil to C is open.",ok:"The coil is good."};
+const L5=["ty","hp","lp","fl"],pick=l=>l[Math.floor(Math.random()*l.length)];
+const says=[()=>{const j=1+Math.floor(Math.random()*3);return {k:"left",open:pick([[],[L5[Math.min(3,j+0)]]]),a:"cc.2",b:L5[j]+".1",o:["left","lopen","it","coil"],why:"The red lead still has 24 V to C, so nothing between it and R is open. What lies on its right you don't know yet."}},
+ ()=>{const j=1+Math.floor(Math.random()*3);return {k:"lopen",open:[L5[Math.floor(Math.random()*j)]],a:"cc.2",b:L5[j]+".1",o:["lopen","left","it","back"],why:"No voltage gets as far as the red lead. The open contact lies on its left, and which one it is the next readings will tell."}},
+ ()=>{const k=pick(L5);return {k:"it",open:[k],a:k+".1",b:k+".2",o:["it","may","lopen","ok"],why:`One side of ${NAME[k]} still hangs on R, the other one on C through the coil. That is only possible when ${NAME[k]} is open and all the others are closed.`}},
+ ()=>{const [k,q]=LL.mix(L5).slice(0,2),two=Math.random()<.6;return {k:"may",open:two?[k,q]:[q],a:k+".1",b:k+".2",o:["may","it","left","coil"],why:`0 V across a contact has two reasons. Here ${two?`${NAME[k]} is open all the same: ${NAME[q]} is open too, so the meter finds no way to C`:`${NAME[k]} is closed, and ${NAME[q]} is the open one`}. Put one lead on C and hop.`}},
+ ()=>({k:"coil",open:[],st:{cc:{coil:"open"}},a:"cc.1",b:"cc.2",o:["coil","none","it","ok"],why:"All 24 V stand across the coil, so the whole line in front of it is closed. The coil stays out: it is burnt open."}),
+ ()=>({k:"none",open:[pick(L5)],a:"cc.1",b:"cc.2",o:["none","coil","ok","may"],why:"Without its voltage no coil pulls in. This reading says nothing about the coil. Measure from R to C next, then hop along the line."})];
+const reads={n:6,name:"Reading",quiet:()=>false,handsOff:W=>!!W.ask,make(i,used,W){const all=LL.mix([0,1,2,3,4,5]),j=used.length?used[0][i]:(used.push(all),all[0]),q=says[j](),B=LL.B(line(L5,q.open,{st:q.st||{}}));
+  return {B,kind:"opts",leads:[q.a,q.b],hold:"First choose one of the answers.",ask:`${isAcross(q)?`The leads are on both sides of ${NAME[q.a.split(".")[0]]}.`:"The black lead is on C."} What does this reading tell you?`,opts:LL.mix(q.o).map(k=>[k,A[k]]),right:v=>v===q.k,start(W){W.ask=true;W.U.hid=true;W.BN.paint(true);W.BN.meterShow()},after(W){W.ask=false;W.U.hid=false;W.BN.sync(false);W.BN.paint(true);W.BN.meterShow()},why:q.why}},end:"One reading rarely tells everything. It halves what is left, and that is enough."};
+const isAcross=q=>q.a.split(".")[0]===q.b.split(".")[0];
+
+window.LESSON={id:"lad-hop",sec:"Ladder Builder",secHref:"/ladder/",title:"Hopscotch troubleshooting with a meter",lead:"A line of closed contacts, and one of them is open. Leave one lead of the meter where it is, hop along the line with the other one, and it tells you where the voltage ends.",
+steps:[
+ LL.step({t:"Where the volts are",body:`<p>A meter shows how far apart two points are in voltage. The picture under the ladder shows how high each point of the line lies over C, the right rail.</p><p>As long as everything is closed, the voltage reaches as far as the load, and the load takes all of it. Where the line is open, it ends there.</p><p>A 24 V transformer gives 26 or 27 V as long as it has little to feed. That's normal.</p>`,
+  make:()=>LL.B({v:24,cols:4,parts:"sw sw SW\nhp hps HPS\ncc mcoil CC",rungs:"sw hp cc"}),map:0,
+  todo:[["SW is open. Put one lead on each side of it.",WL.on("sw.1","sw.2"),["term:sw.1","term:sw.2"]],["The full voltage stands across the open switch. || Press <b>SW</b> itself to close it.",W=>!!W.st("sw").in,["part:sw"]],["0 V: both sides of a closed switch are the same point. || Now one lead on each side of the coil <b>CC</b>. The red one goes wherever you press next. To move the black one, press its button on the meter first.",WL.on("cc.1","cc.2"),['css:[data-lead="a"]',"term:cc.1","term:cc.2"]]],
+  end:"The full voltage across the coil, and CC has pulled in. Remember three numbers: all of it across an open contact, nothing across a closed one, all of it across a load that works."}),
+ LL.step({t:"One lead stays, the other one hops",body:`<p>The thermostat calls for cooling, but CC doesn't pull in. One of the contacts in its line is open. You can't see which one.</p><p>Leave the black lead on C and hop with the red one from point to point. As long as it reads the full voltage, everything between it and R is closed. The first point with 0 V lies right behind the open contact.</p>`,
+  make:()=>LL.B(line(["ty","hp","lp","fl"],["lp"])),quiet:W=>(W.todo?W.todo.i:0)<4,map:null,hop:"cc.2",
+  pick(h,W){const k=isPart(h);if(!k||!W.todo||W.todo.i!==3)return false;W.BN.say(k==="lp"?"Right: that is where the voltage ends.":`24 V in front of it and 0 V behind it: that isn't so at ${NAME[k]}.`,k==="lp"?"ok":"");return true},
+  todo:[["Black lead on <b>C</b>, the right rail. It stays there.",on("a","cc.2"),["term:cc.2"]],["Red lead on <b>R</b>, the left rail.",on("b","ty.1"),["term:ty.1"]],["Full voltage: the source is all right, and so is the meter. || Hop with the red lead to the right, one piece of line after the other, until there is no voltage any more.",W=>shown(W,"lp"),["term:ty.2","term:hp.2","term:lp.2"]],["Which part is open? Press it.",W=>!!(W.last&&W.last.p&&W.last.p.k==="lp"),["part:lp"]]],
+  end:"24 V in front of LPS, 0 V behind it: LPS is open. The thermostat and HPS are closed, and you have proven it without taking anything apart. Now ask why the pressure switch has opened, before you blame the switch."}),
+ LL.step({t:"Start in the middle",body:`<p>Seven contacts in a line, and any of them can be the open one. One after the other, that can take seven readings.</p><p>Start in the <b>middle</b> instead. 24 V there: everything on the left is closed. 0 V there: the open contact is on the left. One reading, and half of the line is done with. Then take the middle of what is left.</p>`,
+  make:()=>LL.B(line(SEVEN,["fl"])),quiet:()=>true,hop:"cc.2",leads:["cc.2",null],start(W){W.bad="fl";W.done=0},
+  btns:W=>[["new","Another line"]],press(k,W){W.bad=deal(W,W.bad);W.set(LL.B(line(SEVEN,[W.bad])),{leads:["cc.2",null]})},
+  pick(h,W){const k=isPart(h);if(!k||!W.todo||W.todo.i<1)return false;const n=W.M.reads.filter(r=>r.fn==="v").length;if(k===W.bad&&proven(W,k)){if(W.todo.i===1)W.done=1;else if(n<=3)W.done=2;W.BN.say(`Right, with ${n} readings.${W.todo.i>1&&n>3?" Three are enough. Press <b>Another line</b> and start in the middle.":""}`,"ok")}else W.BN.say(notYet(W,k));return true},
+  todo:[["The black lead is on C. Put the red one in the middle of the line, between <b>LPS</b> and <b>FREEZE</b>.",W=>!!W.got("v","lp.2","cc.2"),["term:lp.2"]],["24 V in the middle, so TSTAT, HPS and LPS are closed. || Now the middle of the rest. Go on until only one part is left, and press it.",W=>W.done>=1,["term:sd.2","term:fl.2","part:fl"]],["Press <b>Another line</b> and find its open contact with three readings or less.",W=>W.done>=2,["btn:new","half"]]],
+  end:"Three readings for seven contacts. With fifteen contacts it takes only one more."}),
+ LL.step({t:"First the two ends",body:`<p>Before you hop, two readings tell you if it is worth it: <b>from rail to rail</b>, and <b>across the load</b>.</p>${LL.tab([["R to C","across the coil","look at"],["0 V","0 V","the source"],["24 V","0 V","the line"],["24 V","24 V","the coil itself"]])}<p>Three units, and in each of them CC doesn't pull in though the thermostat calls. Which of the three is it?</p>`,
+  make:()=>LL.B(UNITS[0][1]),quiet:()=>true,start(W){W.u=0},
+  btns:W=>[["-",`Unit ${Math.min(3,(W.u||0)+1)}. It is:`],["src","the source"],["line","the line"],["coil","the coil"]],
+  press(k,W){if(W.u>2)return;const a=!!W.got("v","ty.1","cc.2"),b=!!W.got("v","cc.1","cc.2"),U=UNITS[W.u];if(!a||!b)return W.BN.say(a?"Measure across the coil CC as well: one lead on each side of it.":"Measure first: one lead on the left rail R, the other one on the right rail C. Then across the coil CC.");if(k!==U[0])return W.BN.say("That doesn't go with your two readings. Look at the table again.");
+   W.u++;const s=U[2];if(W.u<3)W.set(LL.B(UNITS[W.u][1]));W.BN.say(`<b>Right.</b> ${s}${W.u<3?` Here is unit ${W.u+1}.`:""}`,"ok")},
+  todo:[["Unit 1: measure from the left rail to the right one, then across the coil CC. Then press what it is.",W=>W.u>=1,["term:ty.1","term:cc.2","css:[data-lead=\"a\"]","term:cc.1","btn:line"]],["Unit 2: the same two readings.",W=>W.u>=2,["term:cc.2","term:ty.1","css:[data-lead=\"b\"]","term:cc.1","btn:src"]],["And unit 3.",W=>W.u>=3,["term:cc.2","term:ty.1","css:[data-lead=\"b\"]","term:cc.1","btn:coil"]]],
+  end:"Two readings, and you know which third of the circuit to look at. The first one also proves that the meter works."}),
+ LL.step({t:"When the coil has voltage on both sides",body:`<p>Some lines have a contact behind the load, between the coil and the right rail. The overload contact of a motor starter is often drawn there.</p><p>When that one is open, no current flows, so nothing takes any voltage on the way. The line stays up at 120 V all the way through the coil to the open contact.</p>`,
+  make:()=>LL.B({v:120,cols:4,parts:"sw sw SW\nmc mcoil M\noc ol OL\nm1 no M\noh olh OL\npu pump PUMP",rungs:"sw mc oc\nm1 oh pu",st:{sw:{in:true},oc:{trip:true}}}),map:0,mapIf:W=>W.todo&&W.todo.i>3,quiet:W=>(W.todo?W.todo.i:0)<4,
+  pick(h,W){const k=isPart(h);if(!k||!W.todo||W.todo.i!==3)return false;W.BN.say(k==="oc"?"Right: OL has tripped.":"That one lets the voltage through. Look on the other side of the coil.",k==="oc"?"ok":"");return true},
+  todo:[["The pump stands still, because M is out. Black lead on <b>N</b>, the right rail, red lead on the <b>left</b> side of the coil M.",WL.on("oc.2","mc.1"),["term:oc.2","term:mc.1"]],["120 V arrive at the coil. || Now the red lead on its <b>right</b> side.",WL.on("oc.2","mc.2"),["term:mc.2"]],["120 V there too! || Measure across the coil itself.",WL.on("mc.1","mc.2"),['css:[data-lead="a"]',"term:mc.1"]],["0 V across it, so it can't pull. || Press the part that keeps the coil from N.",W=>!!(W.last&&W.last.p&&W.last.p.k==="oc"),["part:oc"]]],
+  end:"Full voltage to the right rail on both sides of a load: the open spot lies behind it. Before you push the button of a tripped overload, find out why the motor drew too much."}),
+ LL.step({t:"Two are open",body:`<p>Measuring across one contact after the other works as long as only one is open. With two open ones it fools you: the piece of line between them is joined to neither rail, so the meter has nothing to compare.</p><p>With one lead on C you still find them, one after the other.</p>`,
+  make:()=>LL.B(line(["ty","hp","lp","fl"],["hp","fl"])),map:0,start(W){W.shut=false},
+  btns:W=>[["hp",W.shut2?"HPS is closed":"Close HPS",W.shut2]],press(k,W){W.shut2=true;WX.ladFix(W.M.B,"hp",{fail:false});W.BN.sync(false)},
+  todo:[["HPS and FLOAT are open. Measure across <b>HPS</b>, one lead on each side of it.",WL.on("hp.1","hp.2"),["term:hp.1","term:hp.2"]],["0 V, though it is open. || Now the black lead on <b>C</b>, and hop with the red one from the left until the voltage ends.",W=>shown(W,"hp"),['css:[data-lead="a"]',"term:cc.2","term:hp.1","term:hp.2"]],["The first dead point is right behind HPS. || Press <b>Close HPS</b>.",W=>!!W.shut2,["btn:hp"]],["CC still doesn't pull in. || Hop on until the voltage ends again.",W=>shown(W,"fl"),["term:fl.1","term:fl.2"]]],
+  end:"0 V across a contact means: closed, or another one is open as well. The first point without voltage to C is always right behind an open contact."}),
+ LL.step({t:"Ohms: power off, one wire off",body:`<p>Volts find the open contact in a live circuit. With <b>ohms</b> you check a single part afterwards, with the power off: 0 Ω is a way through, <b>OL</b> is none.</p><p>But the meter sends its own small current through everything it can reach. If the part is still connected on both sides, the current goes round it, and the meter shows the rest of the circuit.</p>`,
+  make:()=>LL.B(line(["ty","hp","lp"],["lp"],{xf:1})),pull:true,
+  todo:[["LPS is open. Switch the <b>power off</b>.",W=>!WX.isOn(W.M.B),["off"]],["Dial to <b>Ohms</b>, and one lead on each side of <b>LPS</b>.",W=>{const r=W.got("o","lp.1","lp.2",r=>r.x!==Infinity);if(r)W.ohm=Math.round(r.x);return !!r},["o lp.1 lp.2"]],[W=>`${W.ohm} Ω across an open switch! The meter has found another way: back through HPS and the thermostat, the transformer, and the coil CC. || Press <b>Pull a wire</b>, and then the line right beside LPS.`,W=>!!W.got("o","lp.1","lp.2",r=>r.x===Infinity),["pull lp.2"]],["OL: now only LPS is between the leads, and it is open. || Press <b>Pull a wire</b> once more to put the wire back.",W=>!W.M.B.wires.some(w=>w.off),["back"]]],
+  end:"One wire off at the part, and the reading belongs to that part alone. Always put the wire back before you switch on again."}),
+ LL.step({t:"A contact that eats voltage",body:`<p>Contacts don't only fail open. Burnt or dirty ones still touch, but badly. While current flows, part of the voltage stays behind at them, and the load gets less.</p><p>A coil with too little voltage only buzzes, or it pulls in and lets go again and again. That is called chatter, and it burns the big contacts of the contactor as well.</p>`,
+  mathT:"Why the two readings don't add up to 26 V",math:`<p>The current through a coil lags behind its voltage. In a contact the two go together. So the voltage across the coil and the voltage across the bad contact don't reach their peaks at the same moment, and what the meter shows for each of them can't simply be added.</p><p>That is so in every AC circuit with a coil or a motor in it. In a line with nothing but heaters and lamps the readings do add up.</p>`,
+  make:()=>LL.B(line(["ty","hp","lp"],[],{st:{hp:{r1:24}}})),map:0,hum:true,
+  pick(h,W){const k=isPart(h);if(!k||!W.todo||W.todo.i!==2)return false;W.BN.say(k==="hp"?"Right. Its contacts are burnt.":"Across that one the meter shows next to nothing.",k==="hp"?"ok":"");return true},
+  todo:[["CC only buzzes and doesn't pull in. Measure across the coil <b>CC</b>.",WL.on("cc.1","cc.2"),["term:cc.1","term:cc.2"]],["That is too little. || All three contacts are closed. Measure across each of them until you find where the rest of the 24 V stays.",W=>!!W.got("v","hp.1","hp.2",r=>r.x>3),['css:[data-lead="a"]',"term:hp.1","term:hp.2"]],["Which contact has to be replaced? Press it.",W=>!!(W.last&&W.last.p&&W.last.p.k==="hp"),["part:hp"]]],
+  end:"A good closed contact shows next to nothing, even with current through it. This one keeps volts back, and it does so only while current flows. That's why you look for it with the circuit running."})
+],
+see:LL.volt({k:"ac",begin:B=>{B.env.room=78},intro:"An air conditioner with every voltage written on it. In the upper lines the numbers are volts to L2, in the lower ones volts to C. Break something and look where the numbers change: that is what your meter would find, point by point.",tries:[
+ ["Everything works","From R to the coil of CC it says the same number, because every contact in line 6 is closed. Behind the coil it says 0.",()=>{}],
+ ["HPS opens","The number stops at HPS. CC lets go, and in line 1 the 240 V end at its open contacts.",B=>WX.ladFix(B,"hp",{fail:true})],
+ ["The thermostat is satisfied","0 already behind the thermostat, in both lines. The rest of the line is all right: nobody calls.",B=>WX.ladFix(B,"th",{sp:85})],
+ ["The coil of CC is burnt open","The full voltage goes all the way to the coil, and nothing moves. The line is fine, the coil isn't.",B=>WX.ladFix(B,"cc",{coil:"open"})],
+ ["The 24 V fuse is blown","0 everywhere below the transformer, already at R. No need to hop: go back to the source.",B=>WX.ladFix(B,"fu",{blown:true})],
+ ["The left contact of CC is burnt away","CC has pulled in, all is well at 24 V. In line 1 the 240 V don't get past the left contact.",B=>WX.ladFix(B,"c1",{fail:true})],
+ ["The compressor winding is open","CC is in and 240 V stand across the compressor, but it doesn't run. The condenser fan beside it does.",B=>WX.ladFix(B,"co",{open:true})]]}),
+tryIntro:"",
+tasks:[
+ {t:"Seven contacts, one is open",intro:"Another line each time. The black lead waits on C.",mount:WL.rounds(three)},
+ {t:"What does the reading tell you?",intro:"One reading each. After your answer the ladder shows what is really closed and what is open.",mount:WL.rounds(reads)},
+ {t:"Service calls: something stays off",intro:"Real complaints on the ladders of the Ladder Builder. An answer counts when your readings leave no other cause.",mount:WL.call({from:["ssB spF","ssB stF","ssB ocF","ssB coilO","ssB wireS","loA lxF","loA hpF","loA lpF","loA wireS"],pull:true})},
+ {t:"Service calls: which line is it?",intro:"Bigger ladders. First find the line of the thing that doesn't run, then the spot where its voltage ends.",mount:WL.call({from:["acB c1F","acB c2F","acB wireL","acB coO","acB wireK","fuA liF","fuA roT","fuA twF","fuA gvO","fuA wireV","boA c2F","boA lwF","boA roF","boA opF","boA wireL"],pull:true})}
+],
+job:`<h3>Hopscotch on a live circuit</h3><ul>
+<li><b>Try the meter on something you know is live</b> before you believe a 0. When it really counts, try it again afterwards.</li>
+<li><b>Two readings first:</b> rail to rail, and across the load. They tell you if the fault is in the source, in the line or in the load.</li>
+<li><b>Choose a good reference:</b> C at the transformer for 24 V, neutral or the other leg for line voltage. Take a place where the clip holds by itself, so that you need only one hand.</li>
+<li><b>Use the ladder diagram to choose the points,</b> and the connection diagram to find them in the unit. A terminal strip saves you from reaching into the wiring.</li>
+<li><b>A safety that is open isn't broken.</b> It has done what it is there for. Find out what it has seen before you replace or reset it, and never bridge it to make the unit run.</li>
+<li><b>Something that comes and goes?</b> Leave the meter connected across the contact you suspect and wait until it happens.</li>
+<li><b>Ohms only with the power off,</b> with the source locked out, and with one side of the part free.</li></ul>
+${LL.tab([["The meter shows","It means"],["the full voltage across a contact","it is open, and the rest of the line is closed"],["0 V across a contact","it is closed, or another one is open as well"],["some volts across a closed contact, while current flows","burnt or dirty: replace it"],["the full voltage across a load that does nothing","the load is bad"],["the full voltage to the right rail on both sides of a load","the open spot is behind the load"],["0 V from rail to rail","no source: fuse, transformer, breaker"]],1)}`,
+sources:[["The Engineering Mindset: multimeter tutorial","https://theengineeringmindset.com/multimeter-tutorial/"],["BCcampus Basic Motor Control: voltage drops in control circuits","https://opentextbc.ca/basicmotorcontrol/chapter/voltage-drops-in-control-circuits/"],["Fluke: a guide to continuity testing with a multimeter","https://www.fluke.com/en-ca/learn/blog/digital-multimeters/how-to-test-for-continuity"]]};

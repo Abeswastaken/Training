@@ -1,119 +1,222 @@
 /* ============ Lesson: Following a sequence of operation ============ */
-(()=>{
-/* timing from a Bryant 383KAV-style hot surface ignition furnace: prepurge 15 s, igniter warm-up 17 s, trial for ignition about 5 s, 2 s flame sensing, blower on 45 s after flame, 5 s post-purge, up to 4 tries then lockout.
- The pressure switch closing about 2 s after the inducer starts is this drawing's assumption. */
-const PS_T=2,PURGE=15,WARM=17,TRIAL=5,SENSE=2,BLW=45,POST=5,TRIES=4,TRY=PURGE+WARM+TRIAL+SENSE;
-const model=S=>{const t=S.t,W=!!S.w;const R={t,W,ind:false,ps:false,ign:false,gv:false,flame:false,proven:false,blw:false,tries:0,lock:false,step:"Standby",td1:false,trial:false};
- if(!W)return R;
- if(S.lim){R.ind=true;R.ps=!S.ps;R.blw=true;R.step="Limit open: no gas, blower and inducer run";R.limOpen=true;return R}
- R.ind=true;if(S.ps){R.step="Inducer running, waiting for the pressure switch";return R}
- R.ps=t>=PS_T;if(!R.ps){R.step="Inducer starting";return R}
- for(let k=0;k<TRIES;k++){const ts=PS_T+k*TRY;if(t<ts)break;R.tries=k+1;const dt=t-ts;
-  const lit=!S.ign;/* gas lights only if the igniter got hot */
-  const proveOk=lit&&!S.dirty;
-  if(dt<PURGE){R.step="Prepurge (inducer clears the heat exchanger)";return R}
-  R.td1=true;R.tEnd=false;
-  if(dt<PURGE+WARM){R.hsr=true;R.ign=!S.ign;R.step=S.ign?"Igniter warm-up: igniter not glowing":"Igniter warm-up";return R}
-  if(dt<PURGE+WARM+TRIAL){R.hsr=true;R.ign=!S.ign;R.gv=true;R.trial=true;R.flame=lit;R.step="Trial for ignition: gas valve open";return R}
-  R.tEnd=true;if(dt<TRY){R.gv=true;R.flame=lit;R.trial=true;R.step="Flame sensing";return R}
-  if(proveOk){const tp=ts+TRY;R.gv=true;R.flame=true;R.proven=true;R.blw=t>=tp+BLW;R.step=R.blw?"Heating: blower on":`Flame proven, blower delay (${Math.ceil(tp+BLW-t)} s)`;R.tdB=R.blw;return R}
-  /* flame not proven: gas valve closes and the board tries again */
-  if(k===TRIES-1){const tl=ts+TRY;R.lock=true;R.ind=t<tl+POST;R.ps=R.ind;R.step=R.ind?"Lockout: post-purge":"Lockout (resets after power off, or on its own after a few hours)";return R}}
- return R};
-/* ---------- furnace drawing, x 10..290 ---------- */
-const furnace=(R,S,ox=10,oy=40)=>{let s=`<g transform="translate(${ox} ${oy})">`;
- s+=rBox(10,10,250,350,14,"cab")+`<rect x="22" y="22" width="226" height="326" fill="url(#zInside)" opacity=".55"/>`;
- /* vent pipe and inducer */
- s+=`<rect x="190" y="-30" width="26" height="70" fill="url(#zSteelH)" stroke="#4d555a"/>`+`<path d="M196 -26 v-8 m14 8 v-8" stroke="#e0662a" stroke-width="2" stroke-dasharray="3 3" opacity="${R.ind?1:0}"/>`;
- s+=`<rect x="168" y="38" width="66" height="44" rx="10" fill="url(#zSteel)" stroke="#4d555a"/><circle cx="201" cy="60" r="16" fill="url(#zMotor)" stroke="#111"/>`+(R.ind?`<circle cx="201" cy="60" r="20" fill="none" stroke="${LD.HOT}" stroke-width="2" class="lsPulse"/>`:"");
- s+=`<g transform="translate(118 44)">${zPswitch(0,0,"sqPs")}</g>`+rHose("M130 68 C130 90 170 92 172 76","#2a2f33",2.4);
- s+=`<circle cx="130" cy="54" r="4" fill="${R.ps?"#2fbf5a":"var(--lamp-off)"}"/>`;
- /* burners */
- s+=`<rect x="34" y="110" width="200" height="70" rx="4" fill="#2a2f33" stroke="#111"/>`;
- for(let i=0;i<4;i++){const y=124+i*14;s+=rCylH(70,226,y,4,"galv");if(R.flame)s+=`<path d="M226 ${y} q10 -6 22 0 q-10 6 -22 0z" fill="#5aa0ff" opacity=".85"/>`}
- s+=`<rect x="56" y="118" width="12" height="54" fill="url(#zSteel)"/>`;
- /* igniter and flame sensor */
- s+=`<rect x="226" y="104" width="22" height="8" rx="2" fill="${R.ign?"#ff8a1f":"#5a5f62"}" stroke="#222"/>`+(R.ign?`<rect x="222" y="100" width="30" height="16" rx="6" fill="#ffb347" opacity=".45" class="lsPulse"/>`:"")+`<path d="M232 186 l14 -8" stroke="#c9ced1" stroke-width="3"/>`;
- /* gas valve and pipe */
- s+=`<rect x="-6" y="138" width="44" height="10" fill="url(#zSteel)"/>`+rBox(18,128,30,32,6,"black")+`<circle cx="33" cy="138" r="3.4" fill="${R.gv?"#2fbf5a":"var(--lamp-off)"}"/>`;
- /* control board and limit */
- s+=`<rect x="40" y="200" width="110" height="56" rx="4" fill="#2f6b3a" stroke="#173a1e"/>`+[0,1,2,3,4].map(i=>`<rect x="${50+i*18}" y="236" width="10" height="12" fill="#1d2124"/>`).join("")+`<circle cx="134" cy="212" r="4" fill="${R.lock?"#d0312d":R.W?"#2fbf5a":"#4b555b"}"/>`+`<text x="95" y="222" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="9" fill="#d9f2dc">CONTROL</text>`;
- s+=`<circle cx="196" cy="214" r="10" fill="url(#zSteel)" stroke="${S.lim&&!S.hide?"var(--bad)":"#333"}" stroke-width="${S.lim&&!S.hide?3:1}"/>`;
- /* blower */
- s+=`<rect x="22" y="268" width="226" height="80" fill="url(#zInside)" opacity=".5"/>`+zBlower(135,312,30,"sqBl");
- if(R.blw)s+=rArr("M60 280 V250","#e0662a")+rArr("M210 280 V250","#e0662a");
- s+=`</g>`;
- s+=LD.co(ox+211,oy+60,ox+170,oy+10,"INDUCER",{a:"end",size:11})+LD.co(ox+130,oy+52,ox+70,oy+28,"PRESS. SW",{a:"end",size:11})+LD.co(ox+40,oy+150,ox+18,oy+194,"GAS VALVE",{a:"start",size:11})+LD.co(ox+250,oy+108,ox+282,oy+96,"IGNITER",{a:"start",size:11})+LD.co(ox+244,oy+180,ox+282,oy+206,"FLAME SENSOR",{a:"start",size:11})+LD.co(ox+196,oy+214,ox+282,oy+238,"LIMIT",{a:"start",size:11})+LD.co(ox+165,oy+312,ox+282,oy+330,"BLOWER",{a:"start",size:11});
- return s};
-/* ---------- ladder, x 400..740 ---------- */
-const ladder=(R,S,o={})=>{const X1=o.x1??398,X2=o.x2??735;let s="";const live=!o.paper;if(o.paper){S={w:false,t:0};R=model(S)}
- const yl=k=>62+k*40,yv=k=>238+k*56;
- s+=LD.rails(X1,X2,40,yl(3)+12,{l:"L1 120 V",r:"N",live});
- const rr=(i,y,parts,xref,sw=78)=>LD.rung({x1:X1,x2:X2,y,parts,live,num:i,xref,side:true,sw,lw:sw<70?76:84}).s;
- s+=rr(1,yl(0),[{k:"no",tag:"IR",closed:R.ind},{k:"motor",lbl:"INDUCER"}]);
- s+=rr(2,yl(1),[{k:"no",tag:"HSR",closed:!!R.hsr},{k:"heat",lbl:"IGNITER",dead:S.ign}]);
- s+=rr(3,yl(2),[{k:"no",tag:"BR",closed:R.blw},{k:"motor",lbl:"BLOWER"}]);
- s+=rr(4,yl(3),[{k:"xfmr",lbl:"T1"}]);
- s+=LD.rails(X1,X2,yv(0)-26,yv(3)+22,{l:"R 24 V",r:"C",live});
- s+=rr(5,yv(0),[{k:"sw",lbl:"T'STAT W",closed:R.W},{k:"nc",tag:"LOCKOUT",closed:!(R.lock&&!R.ind)},{k:"coil",tag:"IR"}],[[1]]);
- s+=rr(6,yv(1),[{k:"psno",lbl:"PRESS SW",closed:R.ps,bad:S.ps&&R.W},{k:"td",tag:"PURGE",closed:R.td1},{k:"tdnc",tag:"TRIAL END",closed:!R.tEnd},{k:"coil",tag:"HSR"}],[[2]]);
- s+=rr(7,yv(2),[{k:"psno",lbl:"PRESS SW",closed:R.ps},{k:"ts",lbl:"LIMIT",closed:!S.lim,bad:S.lim},{k:"ts",lbl:"ROLLOUT",closed:true},{k:"no",tag:"TRY",closed:R.gv},{k:"valve",lbl:"GV"}],null,60);
- s+=rr(8,yv(3),[{k:"fs",lbl:"FLAME",closed:R.proven||!!R.limOpen,sub:R.limOpen?"(LIMIT TRIP)":""},{k:"td",lbl:"45 S DELAY",closed:R.blw},{k:"coil",tag:"BR"}],[[3]]);
- return s};
-/* phase bar under the furnace */
-const bar=(R,S,x=20,y=430,w=330)=>{const T=180,X=t=>x+t/T*w;let s=`<rect x="${x}" y="${y-10}" width="${w}" height="14" rx="3" fill="var(--paper)" stroke="var(--panel-edge)"/>`;
- if(S.w&&!S.ps&&!S.lim){const tries=S.dirty||S.ign?TRIES:1;for(let k=0;k<tries;k++){const ts=PS_T+k*TRY;s+=`<rect x="${X(ts)}" y="${y-10}" width="${X(ts+PURGE)-X(ts)}" height="14" fill="#9aa5ab" opacity=".6"/><rect x="${X(ts+PURGE)}" y="${y-10}" width="${X(ts+PURGE+WARM)-X(ts+PURGE)}" height="14" fill="#ff8a1f" opacity=".7"/><rect x="${X(ts+PURGE+WARM)}" y="${y-10}" width="${X(ts+TRY)-X(ts+PURGE+WARM)}" height="14" fill="#2f6fd6" opacity=".75"/>`}
-  if(!(S.dirty||S.ign)){const tp=PS_T+TRY;s+=`<rect x="${X(tp)}" y="${y-10}" width="${X(tp+BLW)-X(tp)}" height="14" fill="#5aa0ff" opacity=".35"/><rect x="${X(tp+BLW)}" y="${y-10}" width="${X(T)-X(tp+BLW)}" height="14" fill="#e0662a" opacity=".6"/>`}}
- s+=`<path d="M${X(Math.min(S.t,T))} ${y-16} V${y+8}" stroke="var(--ink)" stroke-width="3"/>`+LD.T(x,y+20,"0 S",{size:10,a:"start",fill:"var(--muted)"})+LD.T(x+w,y+20,"180 S",{size:10,a:"end",fill:"var(--muted)"})+LD.T(x+w/2,y+20,"PURGE · IGNITER · GAS · BLOWER",{size:10,fill:"var(--muted)"});return s};
-const short=R=>R.step.split(/[,(:]/)[0].trim();
-const scene=(R,S,o={})=>furnace(R,S)+ladder(R,S,{paper:o.paper})+bar(R,S)+(o.noTag?"":K.tag(185,22,`${Math.round(S.t)} S: ${short(R).toUpperCase()}`,{w:330,fill:R.lock||R.limOpen?"var(--bad)":"var(--ink)"}));
-const VB="0 0 760 460";
-const at=(t,x={})=>{const S={w:true,t,ps:false,dirty:false,ign:false,lim:false,...x};return scene(model(S),S)};
-/* ---------- Learn ---------- */
-const steps=[
- {t:"Each step proves the one before it",
-  body:`<p>The <b>sequence of operation</b> in the manual lists what happens, in order, from the thermostat call to heat in the house. On a gas furnace each step must be proven before the next is allowed:</p><ol><li>Thermostat calls (<b>W</b>).</li><li><b>Inducer</b> starts. The <b>pressure switch</b> proves draft.</li><li><b>Igniter</b> heats up.</li><li><b>Gas valve</b> opens and the burners light.</li><li><b>Flame sensor</b> proves flame.</li><li><b>Blower</b> starts after a delay.</li></ol><p>Know the order and you know where it stopped.</p>`,vb:VB,draw:()=>{const S={w:false,t:0};return scene(model(S),S,{noTag:true})+K.tag(185,22,"STANDBY: NO CALL",{w:200})}},
- {t:"Call for heat: inducer and pressure switch",
-  body:`<p>The thermostat closes R to <b>W</b> (rung 5). Relay <b>IR</b> pulls in and its contact on rung 1 starts the <b>inducer</b>.</p><p>The inducer pulls air through the heat exchanger. The suction closes the <b>pressure switch</b> (rungs 6 and 7). It's a normally open switch that proves the vent is clear before any gas flows.</p><p>Then the board waits out the <b>prepurge</b>, 15 s on this furnace, to clear any old gas.</p>`,vb:VB,draw:()=>at(8)},
- {t:"Igniter warm-up",
-  body:`<p>When prepurge ends, the board's timer (the <b>PURGE</b> contact on rung 6) closes and relay <b>HSR</b> powers the <b>hot surface igniter</b> on rung 2.</p><p>It glows orange for its warm-up time, 17 s here, until it's hot enough to light gas on contact.</p><p>Gas is still off: the gas valve rung (7) needs the board's try contact, which hasn't closed.</p>`,vb:VB,draw:()=>at(26)},
- {t:"Gas valve opens, flame is proven",
-  body:`<p>The board closes the <b>TRY</b> contact on rung 7. Power flows through the pressure switch, the <b>limit</b> and the <b>rollout switch</b> to the <b>gas valve</b>. The burners light off the glowing igniter.</p><p>After the trial, about 5 s, the igniter shuts off and the board has 2 s to see flame through the <b>flame sensor</b>. If it does, the gas valve stays open.</p><p>Notice the safeties: the pressure switch, limit and rollout are all in <b>series</b> with the gas valve. Any one opening shuts the gas.</p>`,vb:VB,draw:()=>at(36)},
- {t:"Blower delay, then heat",
-  body:`<p>With flame proven, the board starts a <b>blower delay</b>, 45 s on this furnace, so the heat exchanger warms up first and nobody gets a blast of cold air.</p><p>Then the <b>45 S</b> contact on rung 8 closes, relay <b>BR</b> pulls in, and its contact on rung 3 starts the <b>blower</b>.</p><p>When the thermostat is satisfied: gas valve off, inducer runs a short post-purge, and the blower runs an off-delay to pull the last heat out.</p>`,vb:VB,draw:()=>at(95)},
- {t:"When it doesn't prove: retries and lockout",
-  body:`<p>If the flame sensor doesn't see flame, the board closes the gas valve and starts over from prepurge. This furnace tries <b>4 times</b> in all, then goes into <b>lockout</b>: inducer off after post-purge, nothing else runs, the LED flashes a code.</p><p>Here a dirty flame sensor lights the burners every time but never proves them. Lockout clears when power is cycled.</p><p>Where the sequence stops tells you which part to test.</p>`,vb:VB,draw:()=>at(170,{dirty:true})}];
-/* ---------- See it ---------- */
-const see=K.see({vb:VB,init:{w:true,t:8,ps:false,dirty:false,ign:false,lim:false},
- sliders:[["t","Time since the call",0,180,1,v=>v+" s"]],
- checks:[["w","Thermostat calls for heat (W)"],["ps","Pressure switch stuck open"],["ign","Igniter cracked (won't glow)"],["dirty","Flame sensor dirty"],["lim","High limit open"]],
- model,draw:(R,S)=>scene(R,S),
- reads:(R,S)=>[["Step",R.step.split(" (")[0],R.lock||R.limOpen],["Inducer",R.ind?"on":"off"],["Pressure switch",R.ps?"closed":"open",R.W&&R.ind&&!R.ps&&!R.lock],["Igniter",R.ign?"glowing":"off"],["Gas valve",R.gv?"open":"closed"],["Flame",R.flame?(R.proven?"proven":"lit, not proven yet"):"none"],["Blower",R.blw?"on":"off"],["Try",R.tries?R.tries+" of "+TRIES:"-"]],
- note:(R,S)=>!S.w?"No call: everything waits.":R.limOpen?"The limit is open: the board won't open the gas valve, and it runs the blower and inducer to cool the heat exchanger. Look for a dirty filter or a slow blower.":S.ps?"The inducer runs but the pressure switch never closes, so the sequence stops right there. Check the hose, the vent and the switch.":R.lock?"Lockout after 4 tries. Cycle power to reset, but find out why first.":S.dirty&&R.tries>1?"Lights, then shuts off at the end of each trial: the board can't see the flame. Clean the sensor.":S.ign&&R.tries>0&&R.gv?"Gas is flowing but nothing lights it: the igniter never got hot.":"Slide the time to walk through the sequence.",
- log:[["Time",(R,S)=>S.t+" s"],["Step",R=>R.step.split(" (")[0].split(":")[0]],["Fault",(R,S)=>S.ps?"PS":S.dirty?"sensor":S.ign?"igniter":S.lim?"limit":"none"],["Gas",R=>R.gv?"open":"shut"]]});
-/* ---------- Try it ---------- */
-const causes=[["ps","Pressure switch not closing (hose or vent)"],["dirty","Dirty flame sensor"],["ign","Cracked igniter"],["lim","High limit open"],["w","Thermostat not calling"]];
-const cs=o=>K.caseTask({t:o.t,intro:o.intro,vb:VB,state:{w:true,t:o.t0||10,ps:false,dirty:false,ign:false,lim:false,hide:true,...o.f},model,draw:(R,S)=>scene(R,S,{paper:true}),
- slider:["t","Watch it run",0,180,1,v=>v+" s"],reads:R=>[["Board says",short(R)],["Try",R.tries?R.tries+" of "+TRIES:"-"],["Burner",R.flame?"flame":"no flame"],["Blower",R.blw?"on":"off"]],causes,ans:o.ans,why:o.why,hint:o.hint,actions:o.act});
-const tasks=[
- K.goal({t:"Catch the igniter warm-up",intro:"No faults, thermostat calling. Set the time to a moment when the <b>igniter is glowing but the gas valve is still closed</b>.",
-  check:(S,R)=>!S.w?"Turn on the call for heat.":S.ps||S.dirty||S.ign||S.lim?"Clear all the faults.":!R.ign?"The igniter isn't on at this time.":R.gv?"The gas valve is already open. Go a little earlier.":true,ok:(S,R)=>`At ${S.t} s the igniter is heating and gas is still off. It runs from ${PS_T+PURGE} s to ${PS_T+PURGE+WARM} s before the valve opens.`}),
- K.goal({t:"Get heat to the house",intro:"No faults. Find the earliest second the <b>blower</b> is running.",
-  check:(S,R)=>S.ps||S.dirty||S.ign||S.lim||!S.w?"Calling for heat, no faults.":!R.blw?"The blower isn't on yet.":S.t>PS_T+TRY+BLW?"The blower's on. Can you find the first second it starts?":true,ok:`${PS_T+TRY+BLW} s: flame proven at ${PS_T+TRY} s plus the 45 s blower delay.`}),
- K.goal({t:"Recreate a lockout",intro:"Turn on the <b>dirty flame sensor</b>, run the time until the board <b>locks out</b>, and press <b>Log reading</b>.",
-  check:(S,R,L)=>L.some(r=>r.S.dirty&&r.R.lock)?true:"Log a reading with the dirty sensor while the board is in lockout.",ok:`It tried ${TRIES} times, ${TRY} s each, then locked out. A tech who just resets it will be back tomorrow.`}),
- cs({t:"Service call: inducer hums, nothing else",intro:"No heat. The inducer motor runs steadily. Slide the time and watch.",f:{ps:true},
-  act:[["Check the pressure switch hose",()=>"The hose is full of water at the low spot."],["Measure across the pressure switch",()=>"24 V across it: it's open."]],ans:"ps",why:"The sequence stops right after the inducer: the pressure switch never proves draft. A water-filled hose, a blocked vent or a bad switch all do this.",hint:"Which step never happens after the inducer starts?"}),
- cs({t:"Service call: lights, then goes out",intro:"The customer hears it light, then it shuts off and starts over. Slide the time and watch.",f:{dirty:true},t0:36,
-  act:[["Look at the flame sensor rod",()=>"A dull white coating on the rod."]],ans:"dirty",why:"Gas lights every time, but the board never sees the flame, so it closes the valve after each trial. Clean the sensor rod with a fine abrasive pad and check the flame signal.",hint:"Gas lights. What has to happen in the 2 seconds after the trial?"}),
- cs({t:"Service call: blower runs, no flame",intro:"Cold air from the vents and no flame through the sight glass. Slide the time and watch.",f:{lim:true},
-  act:[["Check the filter",()=>"Filter is solid gray. Static pressure is high."],["Measure across the limit",()=>"24 V across the limit: open."]],ans:"lim",why:"The limit in series with the gas valve is open, and the board runs the blower to cool off. A clogged filter caused it to overheat. Change the filter and check the temperature rise.",hint:"The blower runs before any flame. What does a board do when it's protecting an overheated heat exchanger?"})];
-window.LESSON={id:"lad-seq",sec:"Ladder Builder",secHref:"/ladder/",title:"Following a sequence of operation",lead:"Walk a gas furnace from the thermostat call to the blower: safeties in series, relays that pull in, and contacts that start the loads.",
- steps,see,tryIntro:"Three setups in See it, then three no-heat calls. On the calls you see what the furnace does, and the printed diagram as a reference. Watch where the sequence stops.",tasks,
- job:K.job({read:["<b>The sequence of operation</b> page in the furnace manual or on the panel door: the times differ by model.","<b>The LED</b> on the control board: count the flashes and read the code chart.","<b>What it's doing now</b>: listen and look before you touch anything.","<b>Flame signal</b> in microamps, if the board or your meter reads it (normal range is in the manual)."],
-  table:[["Where it stops","First thing to check"],["Nothing at all","24 V at R-C, the fuse, the door switch, the thermostat call"],["Inducer runs, nothing else","Pressure switch, hose, vent, condensate trap"],["Igniter never glows","Igniter (ohms, power off), voltage to it"],["Gas valve opens, no flame","Igniter, gas supply pressure"],["Lights then drops out","Flame sensor, ground, polarity"],["Blower runs, no flame","Limit or rollout open: filter, airflow"]],tableT:"Where it stopped tells you",
-  steps:["Read the sequence for this model first.","Start a heat call and watch every step happen.","Note the last step that worked and the first one that didn't.","Test the part that should have made the next step happen (switch, igniter, sensor), with your meter.","Fix the cause, then run a full cycle and watch it all again."],stepsT:"Troubleshooting by the sequence",
-  safety:["Never jumper a pressure switch, limit or rollout switch to \"see if it runs\". They're the only thing between a fault and a fire or CO.","A manual-reset rollout that tripped means flame came out of the burner box. Find out why before resetting it.","Line voltage is on the board and the inducer and blower terminals even with no call."],
-  mistakes:["Resetting a lockout and leaving.","Replacing the board when the pressure switch hose is just full of water.","Not counting the LED flashes before cycling power (cycling clears the code)."]}),
- sources:[["The Engineering Mindset: how relays work","https://theengineeringmindset.com/how-relays-work/"],["The Engineering Mindset: time delay relays explained","https://theengineeringmindset.com/time-delay-relays/"],["Bryant 383KAV furnace: sequence of operation (ManualsLib)","https://www.manualslib.com/manual/1115647/Bryant-383kav.html?page=12"],["Daikin/Goodman 80% furnace service manual RS6621301","https://mobile.goodmanmfg.com/mobileapp/stellent/pdf/infoPdf/Lit/RS6621301.pdf"],["Bryant 373LAV furnace instructions: heating sequence (15 s prepurge, 17 s warm-up, 2 s flame proving, 45 s blower delay, 3 retries then lockout)","https://www.manualsdir.com/manuals/48220/bryant-373lav.html?page=14"]]};
-})();
+const {sK,sIn,sRun,sShut,sV,sLit,ladFix,coilFor}=WX;
+const FURN="id",hold=(B,t)=>{B.env.hold=t;B.changed()},keyOf=h=>h&&h.k==="part"&&h.p?h.p.k:null;
+/* the furnace with inducer, s seconds after a call for heat */
+const heating=(s,f)=>{const B=WL.ready(FURN);if(f)f(B);hold(B,66);return s?B.settle(s):B};
+/* the machine runs until something has happened, then it stands still again */
+const go=(W,sp=1)=>{W.S.speed=sp;W.S.paused=false},till=(W,ok)=>{if(ok)W.S.paused=true;return ok};
+const marks=(W,l)=>{W.U.marks=l.map(k=>({p:W.key(k).id,c:"ok"}));W.BN.paint(true)};
+
+/* ---------- what moves next: Q the questions, one after the other ----------
+ k the parts that are right, tip what to say to another one, f(W) what the press sets going, sp how fast, ok(B) until this has happened */
+const nextStep=Q=>({handsOff:W=>!!W.todo&&W.todo.i<Q.length,hintNow:W=>W.todo&&W.todo.i<Q.length?" ":"",
+ start(W){W.S.paused=true;W.ran=-1},
+ pick(h,W){const i=W.todo?W.todo.i:0,q=Q[i],k=keyOf(h);if(!q)return false;if(!k||W.ran===i)return true;if(!q.k.includes(k)){W.BN.say(q.tip);return true}W.BN.hush();marks(W,[k]);W.ran=i;if(q.f)q.f(W);go(W,q.sp);return true},
+ todo:Q.map((q,i)=>[q.t,W=>W.ran===i&&till(W,q.ok(W.M.B)),["part:"+q.k[0]]])});
+
+/* ---------- lanes of a chart: "key NAME | key NAME" ---------- */
+const laneOn=(B,k)=>{const p=B.key(k),t=WX.T[p.type];return p.type==="pbno"||p.type==="pbnc"?!!p.st.in:t.kind==="in"?sShut(B,k):p.type==="ign"?sV(B,k)>17:p.type==="dmp"?sV(B,k)>80:t.coil?sIn(B,k):t.mot?sRun(B,k):p.type==="lamp"?sLit(B,k):!!p.st.on};
+const OWN={flame:B=>!!B.env.flame,water:B=>!!B.env.flow,clock:B=>!sIn(B,"ck"),counts:B=>sIn(B,"td")};
+const lanes=s=>s.split("|").map(q=>{const [k,...n]=q.trim().split(" ");return [n.join(" "),OWN[k]||(B=>laneOn(B,k))]});
+
+/* the ten machines, each for one whole run: T seconds, how fast it plays, its lanes */
+const RUNS={
+ ss:{T:10,sp:1,L:"st START pushed|mc M|pu PUMP|l1 RUNNING|l2 STOPPED|sp STOP pushed"},
+ ac:{T:38,sp:2,L:"ty TSTAT Y|cc CC|co COMP|cf COND FAN|tg TSTAT G|bl BLOWER|ch CCH"},
+ lo:{T:240,sp:10,L:"ty TSTAT Y|cf COND FAN|hp HPS|lr LR|cc CC|co COMP|ll LOCKOUT"},
+ fu:{T:210,sp:8,L:"tw TSTAT W|gv GAS VALVE|flame flame|fs FAN|bl BLOWER"},
+ id:{T:210,sp:8,L:"tw TSTAT W|ir IDR|in INDUCER|ps AIR PS|ig IGN|gv GAS VALVE|bl BLOWER"},
+ bo:{T:1230,sp:40,L:"tt TSTAT|cr CR|pu CIRC|op OPER|gv GAS VALVE"},
+ wf:{T:1260,sp:40,L:"clock DT cooling|so LLS|co COMP|dh DEF HTR|tt TERM|fd FAN DLY|ef EVAP FAN"},
+ hp:{T:900,sp:30,go:B=>{WX.SYS.hp.go(B);sK(B,"td").t=3000},L:"ty TSTAT Y|co COMP|of OUT FAN|df DFT|dr DR|rv RV|st HEAT"},
+ lp:{T:58,sp:3,L:"en ENABLE|u1 PUMP 1|water water|fn FLOW|fr FR|u2 PUMP 2|hn HORN"},
+ mu:{T:52,sp:3,L:"tc CLOCK|dm DM|de DM end sw.|mc M|fa FAN"}
+};
+const runOf=k=>{const Y=WX.SYS[k],R=RUNS[k];return {make(){const B=WL.ready(k);(R.go||Y.go)(B);return B},T:R.T,sp:R.sp,lanes:lanes(R.L),seq:Y.seq.map(q=>[q[0],q[1]])}};
+
+/* ---------- a furnace with a control board: the board's own program, and what hangs on it ---------- */
+const BRD=WX.WP.T.ifc,clone=o=>JSON.parse(JSON.stringify(o));
+/* f: dirty the flame sensor feels nothing, noair the pressure switch never closes. off: when the thermostat is satisfied */
+const furnace=(f={},off=105)=>{const B={simT:0,st:{...BRD.init(),on:true},x:{w:0,ps:false,pt:0,h:0,fl:false,bl:0},call:false};
+ const one=h=>{const s=B.st,x=B.x;B.call=B.simT>=2&&B.simT<off;
+  BRD.step({st:s},{dt:h,i:()=>0,flip(){},v:(_,a)=>a==="L1"?120:a==="R"?24:a==="W"?B.call?24:0:a==="PS"?x.ps?24:0:0},{env:{flame:x.fl&&!f.dirty},say(){},slow:false});
+  x.w=Math.max(0,Math.min(1,x.w+(s.ind?h/1.5:-h/2)));x.pt=x.w>.9&&!f.noair?x.pt+h:0;x.ps=x.w<.6?false:x.ps||x.pt>1.2;
+  x.h+=((s.hsi?1:0)-x.h)*(1-Math.exp(-h/2.2));x.fl=s.gv&&(x.fl||x.h>.72);x.bl=Math.max(0,Math.min(1,x.bl+(s.fan==="heat"?h/2:-h/4)));B.simT+=h};
+ B.tick=d=>{while(d>1e-6){const h=Math.min(.1,d);one(h);d-=h}};
+ B.clone=()=>{const C=furnace(f,off);Object.assign(C,{simT:B.simT,st:clone(B.st),x:clone(B.x),call:B.call});return C};return B};
+const BLANES=[["W",B=>B.call],["Inducer",B=>B.st.ind],["Press. switch",B=>B.x.ps],["Igniter",B=>B.st.hsi],["Gas valve",B=>B.st.gv],["Flame",B=>B.x.fl],["Blower",B=>B.st.fan==="heat"]];
+const BSAY={idle:B=>B.st.blow>0?"The blower runs on for 2 min and brings the rest of the heat to the rooms.":B.call?"W calls.":"Nothing calls for heat.",draft:B=>B.st.t>30?"The pressure switch doesn't close, so nothing else happens. The light flashes the code for it.":"The inducer starts. The board waits until the pressure switch closes.",purge:"Pre-purge, 15 s: the inducer clears out gas that may be left in the furnace.",warm:"The igniter gets 120 V. It has 17 s to get white-hot.",trial:B=>B.x.fl?"The gas is on and burns. The board has to feel the flame within 7 s.":"The gas valve opens.",heat:B=>B.st.t<30?"The flame is proven. The heat exchanger gets warm for 30 s before the blower starts.":"The furnace heats.",post:"The thermostat is satisfied. The gas is shut, and the inducer runs on for 15 s.",retry:"The board has felt no flame, so it has shut the gas. It waits 60 s, then it tries again.",lock:"Three tries, and no flame was felt. The board is locked out, and its light flashes the code."};
+/* the board in the middle, what it switches above it, what tells it something below. Every lead has the color of its side while it is live */
+const drawBoard=(S,W,wide)=>{const B=S.B,A=WX.WP.WA,w=wide?700:380,s=1.1,x0=(w-352)/2,y0=124,bot=y0+187,st=B.st,x=B.x,SX=wide?[110,350,590]:[62,190,318],T=k=>x0+BRD.terms.find(t=>t[0]===k)[1]*s,P=(type,o={})=>({id:"b"+type,type,label:"",x:0,y:0,st:{...WX.WP.T[type].init(),...o}});
+ const spin=(type,on)=>WX.WP.WROT[type]?WX.WP.WROT[type](P(type,{w:1})).map(([a,b,f,m])=>`<g transform="translate(${a} ${b}) scale(1 ${f})"><g transform="rotate(${on?B.simT*330%360:0})">${m}</g></g>`).join(""):"";
+ const pic=(cx,y,h,art,aw,ah)=>{const q=Math.min(h/ah,118/aw);return `<g transform="translate(${cx-aw*q/2} ${y+(h-ah*q)/2}) scale(${q})">${art}</g>`};
+ const lead=(term,cx,up,lv,on,volts)=>{const a=T(term),y=up?y0-2:bot+2,m=up?y0-10-lv*8:bot+10+lv*8,e=up?96:bot+40,d=`M${a} ${y}V${m}H${cx}V${e}`;return `<path d="${d}" fill="none" stroke="var(--paper)" stroke-width="7"/><path d="${d}" fill="none" stroke="${on?"var(--lsA)":"var(--muted)"}" stroke-width="${on?4:2.6}" stroke-linejoin="round"${on?"":' opacity=".7"'}/>`};
+ const word=(cx,y,n,on,v)=>WL.word(cx,y,n,{z:16})+WL.word(cx,y+18,on?v:"0 V",{z:16,w:700,c:on?"var(--hot-t)":"var(--muted)"});
+ const ps=x.ps,mv=st.gv&&ps;
+ return `${lead("HEAT",SX[0],true,0,st.fan==="heat")}${lead("IND",SX[1],true,1,st.ind)}${lead("HSI",SX[2],true,2,st.hsi)}${lead("W",SX[0],false,0,B.call)}${lead("PS",SX[1],false,1,ps)}${lead("MV",SX[2],false,2,mv)}
+ ${pic(SX[0],34,62,A.blower(P("blower",{w:x.bl}))+spin("blower",x.bl>.3),180,170)}${word(SX[0],13,"Blower",st.fan==="heat","120 V")}
+ ${pic(SX[1],34,62,A.inducer(P("inducer",{w:x.w}))+spin("inducer",x.w>.3),120,120)}${word(SX[1],13,"Inducer",st.ind,"120 V")}
+ ${pic(SX[2],36,58,`<g transform="translate(2 34)">${A.burner(P("burner"),{fire:x.fl})}</g><g transform="translate(26 0)">${A.hsi(P("hsi",{t:x.h}))}</g>`,160,104)}${word(SX[2],13,"Igniter",st.hsi,"120 V")}
+ <g transform="translate(${x0} ${y0}) scale(${s})">${A.ifc({...P("ifc"),st},{hid:false,blink:S.blink})}</g>
+ ${pic(SX[0],bot+42,62,A.tstat(P("tstat",{mode:"heat",sp:70,wh:B.call}),{room:B.call?66:71}),WX.WP.T.tstat.w,WX.WP.T.tstat.h)}${word(SX[0],bot+120,"Thermostat, W",B.call,"24 V")}
+ ${pic(SX[1],bot+42,62,A.psw(P("psw",{on:ps}),{}),WX.WP.T.psw.w,WX.WP.T.psw.h)}${word(SX[1],bot+120,"Pressure switch",ps,"24 V")}
+ ${pic(SX[2],bot+42,62,A.gasv(P("gasv",{on:mv}),{}),130,100)}${word(SX[2],bot+120,"Gas valve, MV",mv,"24 V")}`};
+const boardRun=k=>({make:()=>furnace(k==="ok"?{}:{[k]:true},k==="ok"?105:900),T:k==="ok"?270:300,sp:6});
+
+/* ---------- tasks ---------- */
+const seconds=(B,s)=>{B.run(s);B.msgs=[];return B},CK=B=>WX.T.ck.go(B.key("ck"),null,B);
+/* what comes next: [ladder, what is going on, what brings it there, seconds, the parts that move next, what happens, how fast it runs on] */
+const NEXT=[
+ ["id","The thermostat calls. The inducer has just started.",B=>hold(B,66),1.1,"ps","AIR PS closes as soon as the inducer really pulls air. Then IGN gets its 24 V.",1],
+ ["id","The ignition control IGN has its 24 V, and it sparks.",B=>hold(B,66),3,"mv ig gv","IGN feels the flame of the pilot and closes its contact. The gas valve opens, and the main burners light.",1],
+ ["id","The main burners have just been lit. The furnace is still cold.",B=>hold(B,66),7,"fs bl","FAN waits until the furnace is at 130°F. Then it closes, and the blower starts.",6],
+ ["fu","The room is warm enough now, and the flame is out. The furnace is still hot, and the blower runs.",B=>{hold(B,66);B.after(200,()=>hold(B,75))},206,"fs bl","The blower brings the last heat to the rooms. At 90°F FAN opens, and the blower stops.",8],
+ ["bo","The burner is lit, and the circulator runs. The water is at 170°F and getting warmer.",B=>{B.env.water=170;hold(B,66)},4,"op gv","At 180°F OPER opens, and the burner goes out. The circulator runs on.",25],
+ ["bo","The rooms still call, but the water has reached 180°F, so OPER has opened. The circulator runs on.",B=>{B.env.water=181;hold(B,66)},4,"op gv","The rooms cool the water down. At 170°F OPER closes again, and the burner lights.",15],
+ ["wf","The clock has just started a defrost. LLS is shut, the heaters are on, and the compressor still runs.",B=>{B.env.box=-4;B.changed();B.after(120,CK)},123,"lc cc co c1 c2 cf","Nothing flows to the coil any more, so the compressor pumps it empty. LPC opens, CC drops out, and the compressor stops.",4],
+ ["wf","The defrost has been going on for a few minutes. The compressor is off, and the heaters melt the ice.",B=>{B.env.box=-4;B.changed();B.after(120,CK)},300,"tt rs ck","When the ice is gone, the coil gets warm. FAN DLY opens on the way up. At 55°F TERM closes, and the release solenoid turns the clock back.",60],
+ ["wf","The defrost is over. LLS is open, and the compressor runs. The coil is still warm.",B=>{B.env.box=-4;B.env.frost=.12;B.changed();B.after(30,CK)},0,"fd ef","The coil gets cold again. TERM opens on the way down. At 25°F FAN DLY closes, and the fan starts. Before that it would blow the warmth and the wet into the box.",20,B=>!sIn(B,"ck")&&sRun(B,"co")&&!sRun(B,"ef")&&B.env.frost<.02],
+ ["hp","The heat pump heats. TD has counted almost to 60 min, and DFT is closed.",B=>{hold(B,68);sK(B,"td").t=3585;B.changed()},4,"t1 dr d1 d2 d3 dk","The contact of TD closes, and DR pulls in. The defrost begins.",2],
+ ["hp","DR is pulled in: hot gas goes to the outdoor coil and melts the ice.",B=>{hold(B,68);sK(B,"td").t=3598;B.changed()},20,"df dr","When the coil has reached 55°F, DFT opens. DR drops out, and the system heats again.",30],
+ ["lp","The coupling of pump 1 has just broken. No water moves, and FLOW has closed.",B=>{ladFix(B,"en",{in:true});B.after(12,()=>ladFix(B,"u1",{slip:true}))},14,"t1 fr f1 f2 f3 f4","TD counts to 15 s. Then its contact closes, FR pulls in, and pump 2 takes over.",3],
+ ["mu","CLOCK has closed, and DM is opening the damper.",B=>ladFix(B,"tc",{in:true}),6,"de mc m1 fa","Only when the damper is all the way open does its end switch close. Then M pulls in, and the fan starts.",3],
+ ["lo","The outdoor fan has just broken down. The compressor runs, and the pressure on the high side climbs.",B=>ladFix(B,"cf",{open:true}),5,"hp lr","HPS opens. Now the only way to CC leads through the coil of LR, so LR pulls in and CC drops out.",10],
+ ["ac","It is cooling. The room is almost as cool as the setting of the thermostat.",B=>{B.env.room=78;B.changed();B.after(8,()=>{B.env.hold=72.2;B.changed()})},14,"ty tg cc ir","The thermostat opens Y and G. CC and FR drop out, and everything stops.",1,null,B=>hold(B,70)]
+];
+/* what moves when the board runs on: everything that changes within s seconds after the first change */
+const moving=B=>B.parts.map(p=>{const t=WX.T[p.type];return t.kind==="in"?WX.isShut(p,B):t.mot?(p.st.w||0)>.45:t.coil?!!t.pulled(p.st):!!p.st.on});
+const nextMoves=(B,s=.5,max=2500)=>{const C=B.clone(),a=moving(C),d=.25;let t=0,first=null;const l=new Set();while(t<max){C.tick(d);t+=d;moving(C).forEach((x,i)=>{if(x!==a[i]&&C.parts[i].k)l.add(C.parts[i].k)});if(l.size){if(first===null)first=t;if(t-first>=s)break}}return {l,t:first}};
+const startOf=q=>{const B=WL.ready(q[0]);q[2](B);if(q[7]){let n=0;while(n++<9000&&!q[7](B))B.tick(.5);B.msgs=[]}else seconds(B,q[3]);return B};
+const nextRounds={n:5,meter:false,power:false,handsOff:W=>!!W.ask,hintNow:W=>W.ask?`${WL.tap()} a part on the drawing.`:"",
+ make(i,used){let j,n=0;do{j=Math.floor(Math.random()*NEXT.length)}while(used.includes(j)||n++<30&&used.some(u=>NEXT[u][0]===NEXT[j][0]));used.push(j);const q=NEXT[j],B=startOf(q),C=B.clone(),right=q[4].split(" ");if(q[8])q[8](C);/* what moves at the same moment is right too */nextMoves(C).l.forEach(k=>{if(k!=="th"&&k!=="ln")right.push(k)});
+  return {B,kind:"press",ask:`${q[1]}<br><b>What moves next? ${WL.tap()} it.</b>`,right:v=>{const p=v.h&&v.h.p;return !p?"Press a part.":right.includes(p.k)?true:`Not that one. ${WX.T[p.type].kind==="in"?"What makes this contact move, and has it happened yet?":"What would have to close before this gets its voltage?"}`},
+   why:()=>q[5],way:()=>["part:"+right[0]],/* for the test */wrong:B.parts.find(p=>p.k&&WX.dFind(B,p.id)&&!right.includes(p.k)).k,start(W){W.ask=true;W.S.paused=true;W.BN.show({stay:true})},after(W){W.ask=false;W.BN.sync(false);W.BN.show({stay:true});if(q[8])q[8](B);go(W,q[6])}}},end:"Every step waits for something: a contact, a temperature, a pressure or a timer. Whoever knows what it waits for needn't guess."};
+
+/* what keeps a load from running: [ladder, what one sees, what brings it there, seconds, the load, the contact that is to blame, what it means] */
+const WAITS=[
+ ["id","The thermostat calls, and the inducer runs. IGN doesn't spark, and the gas valve gets nothing.",B=>{B.env.air=false;hold(B,66)},15,"gv","ps","It waits for air. Look at the vent, the hose to the switch and the inducer before you blame the switch."],
+ ["id","The thermostat calls, the inducer runs, and IGN sparks and sparks. The gas valve gets nothing.",B=>{B.env.gas=false;hold(B,66)},14,"gv","mv","IGN closes it only when it feels the flame of the pilot. Is there gas? Is there a spark? Does the flame reach the sensor?"],
+ ["id","The thermostat calls, and nothing runs at all. The button of ROLLOUT is pushed in, as it should be.",B=>{ladFix(B,"li",{fail:true});hold(B,66)},5,"in","li","LIMIT is open on a cold furnace, so it doesn't work any more. If the furnace were hot, the question would be why."],
+ ["id","The burners have been lit for a while, and it is 160°F in the furnace. The blower stands still.",B=>{ladFix(B,"fs",{fail:true});hold(B,66)},45,"bl","fs","FAN should have closed at 130°F. If nobody finds it, LIMIT opens at 200°F, again and again."],
+ ["fu","The thermostat calls, and its display is lit, so there are 24 V. The burners are dark.",B=>{ladFix(B,"ro",{fail:true});hold(B,66)},6,"gv","ro","ROLLOUT stays open until somebody pushes its button. First find out why flames came out of the burner box."],
+ ["mu","The selector is on AUTO, and CLOCK has been closed for a minute. DM has its voltage, but the fan stands still.",B=>{ladFix(B,"dm",{stuck:true});ladFix(B,"tc",{in:true})},60,"fa","de","DM has its 120 V, but the damper isn't open. Look at the damper: is it stuck, is the motor dead, has the linkage slipped?"],
+ ["mu","The selector is on HAND. Somebody has been welding next to the duct, and the fan has stopped.",B=>{WX.T.hand.turn(B.key("ho"),"HAND",B);B.changed();B.after(20,()=>{B.env.smoke=true;B.changed()})},40,"fa","sd","SMOKE is open. It lies behind HAND and AUTO, so nobody can go around it."],
+ ["mu","It is 15°F outside, and there is no steam for the heating coil. The selector is on AUTO, CLOCK is closed, and the fan has stopped by itself.",B=>{ladFix(B,"tc",{in:true});B.after(40,()=>{B.env.steam=false})},260,"fa","fz","FREEZE has opened at 38°F, and it stays open. Behind the coil it got too cold, so ask what happened to the heat."],
+ ["ac","It is 78°F in the room, and the thermostat calls. The outdoor unit is silent. Both your gauges show next to nothing.",B=>{B.env.lost=true;B.env.room=78;B.changed()},90,"co","lp","LPS is open: there is hardly any pressure left. The refrigerant has leaked out, and that has to be found first."],
+ ["lo","The thermostat calls, and the pressures are normal. The light LOCKOUT is on, and the compressor stays off.",B=>{ladFix(B,"cf",{open:true});B.after(150,()=>ladFix(B,"cf",{open:false}))},200,"co","lx","LR has pulled in and holds itself. HPS has tripped once, so find out why, and then turn the thermostat off and on again.",null,["<b>COMP</b> gets nothing: <b>CC</b> in line 1 is open, because the coil CC hasn't pulled in.","The easy way to the coil CC leads through <b>LR</b> in line 4, HPS and LPS, and LR is open. What is left leads through the coil of LR, and LR takes nearly all of the 24 V."]],
+ ["bo","A room calls. The circulator runs, the burner is out, and the water is at 181°F.",B=>{B.env.water=181;hold(B,66)},4,"gv","op","OPER is open because the water is hot enough. Nothing is wrong here: at 170°F the burner comes back."],
+ ["bo","A room calls. The circulator runs, the burner is out, and the light LOW WATER is on.",B=>{hold(B,66);B.env.low=true},10,"gv","lw","There is too little water in the boiler. LWCO keeps the burner off until somebody finds out where the water went."],
+ ["wf","The box is too warm. T'STAT is closed, and LLS has its voltage. The compressor doesn't start, and your gauge shows only a few psig on the low side.",B=>{ladFix(B,"so",{open:true});B.env.box=5;B.changed()},400,"co","lc","LPC waits for pressure in the coil. LLS has its voltage, but it doesn't open: its coil is burnt, so no liquid comes."],
+ ["wf","A defrost is just over, and the coil is still warm. The compressor runs, but the fan in the box stands still.",B=>{B.env.box=-4;B.env.frost=.12;B.changed();B.after(30,CK)},0,"ef","fd","FAN DLY waits until the coil is cold. Nothing is wrong here: wait a few minutes before you change a motor.",B=>!sIn(B,"ck")&&sRun(B,"co")&&!sRun(B,"ef")&&B.env.frost<.02],
+ ["hp","The heat pump is in the middle of a defrost. The outdoor fan stands still.",B=>{hold(B,68);sK(B,"td").t=3598;B.changed()},15,"of","dk","DR is pulled in. The fan has to stand still in a defrost, or it would cool the coil that has to get warm."],
+ ["lp","Somebody has repaired pump 1 and gone home. Pump 2 runs, the light ALARM is on, and pump 1 stands still.",B=>{ladFix(B,"u1",{slip:true});ladFix(B,"en",{in:true});B.after(40,()=>ladFix(B,"u1",{slip:false}))},50,"u1","f1","FR still holds itself. Nobody has pushed RESET."]
+];
+/* from the load back: the first open contact on its way, and when that is a contact of a coil without voltage, the way of that coil */
+const rootOf=(B,k)=>{const say=[];let p=B.key(k),x=null;for(let n=0;n<6&&p;n++){say.push(WX.whyNot(p,B));const w=WX.wayOf(B,p);x=w&&w.L.concat(w.R).find(q=>!q.par&&WX.T[q.type].kind==="in"&&!WX.isShut(q,B));const c=x&&/^(no|tno|es)$/.test(x.type)&&coilFor(x,B);if(!c||WX.hasV(c,B))break;p=c}return {x,say}};
+const waitRounds={n:5,meter:false,power:false,quiet:W=>!!(W&&W.ask),handsOff:W=>!!W.ask,hintNow:W=>W.ask?`${WL.tap()} a part on the drawing.`:"",
+ make(i,used){let j,n=0;do{j=Math.floor(Math.random()*WAITS.length)}while(used.includes(j)||n++<30&&used.some(u=>WAITS[u][0]===WAITS[j][0]));used.push(j);const q=WAITS[j],B=startOf([q[0],"",q[2],q[3],"","",1,q[7]]),R=rootOf(B,q[4]),nm=WX.lNm(B.key(q[4]));
+  return {B,kind:"press",mark:[B.key(q[4]).id],ask:`${q[1]}<br><b>Read back from ${nm}. Which contact keeps the voltage from it? ${WL.tap()} it.</b>`,right:v=>{const p=v.h&&v.h.p;if(!p)return "Press a contact.";if(p.k===q[5])return true;const t=WX.T[p.type];
+     return t.kind!=="in"?"That is a load. Which contact on the way to it is open?":WX.isShut(p,B)?`<b>${WX.lNm(p)}</b> is closed. Look for one that is open.`:/^(no|tno|es)$/.test(p.type)&&coilFor(p,B)?`<b>${WX.lNm(p)}</b> is open, yes, because its coil gets nothing. So go on: what keeps the voltage from that coil?`:`<b>${WX.lNm(p)}</b> is open, but it isn't what ${nm} waits for.`},
+   why:()=>`${q[6]}<br>${(q[8]||R.say).join("<br>")}`,way:()=>["part:"+q[5]],wrong:B.parts.find(p=>p.k&&WX.dFind(B,p.id)&&p.k!==q[5]).k,start(W){W.ask=true;W.S.paused=true;W.BN.show({stay:true})},after(W){W.ask=false;W.BN.sync(false);W.BN.show({stay:true})}}},end:"The drawing has told you where to put the leads, before you opened a single door."};
+
+/* which timer: [the wish, the right contact, why, the ladder it is shown on, what it does] */
+const TIMER={tnoU:["td","tno","Timer that waits when it starts, contact normally open"],tncU:["td","tnc","Timer that waits when it starts, contact normally closed"],tnoD:["tdo","tno","Timer that waits when it stops, contact normally open"],tncD:["tdo","tnc","Timer that waits when it stops, contact normally closed"]};
+const tim=(k,load,sw="HEAT",s=5)=>({v:120,cols:4,parts:`sw sw ${sw}\nt ${TIMER[k][0]} TD\nc ${TIMER[k][1]} TD\nl ${load}`,rungs:"sw t\nc l",st:{t:{s}}});
+const WISH=[
+ ["The blower should start a while after the burner, when the furnace has become warm.","tnoU","Its coil gets voltage together with the gas valve. The contact closes when the time is over.","blower BLOWER","GAS VALVE"],
+ ["The blower should start together with the burner, and run on for a while after the burner is off.","tnoD","The contact closes at once. When the coil loses its voltage, it stays closed until the time is over.","blower BLOWER","GAS VALVE"],
+ ["When no water flows for 15 s, a horn should sound. A short stop doesn't count.","tnoU","FLOW gives the coil its voltage as long as no water moves. If the water comes back in time, the count is lost, and nothing happens.","horn HORN","NO FLOW"],
+ ["The bathroom fan should run while the light is on, and for a while longer.","tnoD","The contact closes with the light, and opens late, after the light is off.","exh FAN","LIGHT"],
+ ["A light that says WAIT should be lit for the first seconds after the start, and then go off.","tncU","The contact is closed at rest. It opens when the time is over, and it closes again at once when the coil loses its voltage.","lamp WAIT","START"],
+ ["After the compressor has stopped, a light should say NOT YET until its rest time is over. While the compressor runs, a normally closed contact of this timer has to be open.","tncD","It opens at once when the compressor starts. After the stop it stays open until the time is over: that is how a compressor is kept from starting again too soon.","lamp READY","COMP"]
+];
+const wishRounds={n:4,name:"Wish",meter:false,power:false,quiet:W=>!!(W&&W.ask),handsOff:W=>!!W.ask,hintNow:W=>W.ask?" ":`${WL.tap()} the switch, and watch the time.`,near:true,
+ make(i,used){let j;do{j=Math.floor(Math.random()*WISH.length)}while(used.includes(j));used.push(j);const q=WISH[j],B=LL.B(tim(q[1],q[3],q[4])),opts=LL.mix(Object.entries(TIMER).map(([k,o])=>[k,`${LL.svg({svg:WX.ladSymOf({type:o[1],id:"o"+k,label:"TD",st:{},x:0,y:0},{parts:[],doc:null,ver:1,_lc:{v:1,coil:new Map([["TD",{type:o[0],st:{}}]]),by:new Map(),no:new Map(),olh:new Map()}},null,{}),box:"-30 -30 60 58"})}<span>${o[2]}</span>`]));
+  return {B,kind:"opts",ask:`${q[0]} <b>Which timed contact does that?</b>`,hold:"First choose one of the answers.",opts,right:v=>v===q[1],why:`${q[2]} Try it on the drawing: here the time is 5 s.`,start(W){W.ask=true;W.U.hid=true;W.BN.VB.gap=B.key("c").id;W.BN.paint(true)},after(W){W.ask=false;W.U.hid=false;W.BN.VB.gap=null;W.BN.sync(false);W.BN.paint(true)}}},end:"The arrow under the contact points the way in which it waits: up, it waits when the coil pulls in. Down, it waits when the coil lets go."};
+
+window.LESSON={id:"lad-seq",sec:"Ladder Builder",secHref:"/ladder/",title:"Following a sequence of operation",lead:"Every machine starts and stops in a fixed order. Whoever knows the order sees where it stopped, and that is where the meter goes.",
+steps:[
+ LL.step({t:"One thing waits for another",meter:false,power:false,sp:3,body:`<p>A machine doesn't switch everything on at once. A fan has to wait until its damper is open, a burner until the air moves. The <b>sequence of operation</b> is that order, from the call until everything stands still again.</p><p>On the ladder there's no magic in it: what has just happened <b>closes a contact</b>, and that contact lets the next thing happen.</p>`,
+  make:()=>LL.B({v:120,cols:4,parts:"sw sw SW\ndm dmp DM\nde es DM\nmc mcoil M\nm1 no M\nfa exh FAN",rungs:"sw dm\nde mc\nm1 fa",env:{kind:"vent"}}),strip:{T:30,lanes:lanes("sw SW|dm DM|de DM end sw.|mc M|fa FAN")},
+  pick(h,W){const k=keyOf(h);if(!k||!W.todo||W.todo.i!==1)return false;W.BN.say(k==="de"?"Right: the end switch of DM.":k==="dm"?"DM is the motor that turns the damper. Which contact does it close when it's done?":k==="m1"?"That contact belongs to M itself. It starts the fan.":"Look in line 2, in front of the coil M.",k==="de"?"ok":"");return true},
+  todo:[["Press <b>SW</b> and watch what starts first.",W=>sRun(W.M.B,"fa"),["part:sw"]],["First the damper motor DM, and 15 s later M and the fan. || What did the coil <b>M</b> wait for? Press that contact.",W=>!!(W.last&&W.last.p&&W.last.p.k==="de"),["part:de"]],["The damper pushes this switch when it is all the way open. || Now switch <b>SW</b> off.",W=>!sRun(W.M.B,"fa")&&!sIn(W.M.B,"mc")&&!sK(W.M.B,"sw").in,["part:sw"]]],
+  end:"As soon as the damper begins to close, its end switch opens, M drops out and the fan stops. The fan can never pull against a closed damper. No computer takes care of that. The order lies in the wiring."}),
+ LL.step({t:"What moves next?",meter:false,power:false,body:`<p>A furnace has more to prove before it lets the gas burn: no limit is open, the inducer runs, it really pulls air, and the pilot is lit. Four proofs, four contacts, one after the other.</p><p>The furnace stands still now. Press what moves next, and it runs on to the next question.</p>`,
+  make:()=>WL.ready(FURN),
+  ...nextStep([
+   {t:"It gets cold in the room. Which contact closes first? Press it.",k:["tw"],tip:"The call comes from the thermostat.",f:W=>hold(W.M.B,66),ok:B=>sIn(B,"ir")},
+   {t:"TSTAT joins R to W. LIMIT and ROLLOUT are closed, so the relay <b>IDR</b> has pulled in. || Which motor does IDR start? Press it.",k:["in","i1"],tip:"Look for a contact called IDR in the 120 V part, and see what lies behind it.",ok:B=>sRun(B,"in")},
+   {t:"The inducer pulls the old gas out of the furnace. || Which switch closes when air really moves?",k:["ps"],tip:"Not yet. Behind the second contact of IDR lies a switch that is worked by pressure.",ok:B=>sShut(B,"ps")&&sV(B,"ig")>17},
+   {t:"AIR PS is closed, and the ignition control <b>IGN</b> has its 24 V. It opens the pilot valve and sparks. || Which contact closes only when IGN feels the flame of the pilot?",k:["mv"],tip:"The contact has the same name as the control: IGN.",ok:B=>!!B.env.flame},
+   {t:"The pilot is proven. The gas valve opens, and the main burners are lit. || The blower still waits. Which switch starts it when the furnace is warm?",k:["fs"],tip:"Read back from the BLOWER. Only one thing lies in its line.",sp:6,ok:B=>sRun(B,"bl")}]),
+  end:"At 130°F FAN closes, and warm air comes out of the registers. If any step doesn't happen, none of the later ones can. That is what makes the furnace safe, and it is what helps you find the fault."}),
+ LL.step({t:"How a call ends",meter:false,power:false,body:`<p>The end of a call belongs to the sequence too, and not everything stops at the same moment. What hangs on the call goes off at once. What has a switch of its own, or a timer, runs on.</p>`,
+  make:()=>heating(240),start(W){W.S.paused=true;W.off4=new Set();W.q=0},
+  handsOff:W=>!!W.todo&&W.todo.i<3,hintNow:W=>W.todo&&W.todo.i<3?" ":"",
+  pick(h,W){const i=W.todo?W.todo.i:9,k=keyOf(h);if(i>2)return false;if(!k)return true;const four=["ir","in","ig","gv"];
+   if(i===0){if(four.includes(k)){W.off4.add(k);W.BN.hush();marks(W,[...W.off4])}else W.BN.say(k==="bl"||k==="fs"?"The blower hangs on FAN, and FAN feels the heat of the furnace. That is still there.":k==="xf"?"The transformer hangs straight between the rails. It is always on.":"That is a contact. Look for the coil, the motor, the box and the valve that hang on the call.")}
+   else if(i===1)W.BN.say(k==="bl"?"Yes, the blower.":"That one has stopped.",k==="bl"?"ok":"");else{if(k==="fs"){W.BN.hush();marks(W,["fs"]);W.q=1;go(W,6)}else W.BN.say("The switch in front of the BLOWER.")}return true},
+  todo:[["The burners are lit, and the blower runs. In a moment the room is warm, and TSTAT opens. Which four loads lose their voltage at once? Press them.",W=>{if(W.off4&&W.off4.size===4&&!W.q0){W.q0=true;hold(W.M.B,75);go(W)}return !!W.q0&&till(W,!sRun(W.M.B,"in")&&!W.M.B.env.flame)},["part:ir","part:in","part:ig","part:gv"]],
+   ["All four hung on the call: IDR directly, the others through its contacts. || One motor still runs. Press it.",W=>{const ok=!!(W.last&&W.last.p&&W.last.p.k==="bl");if(ok)marks(W,["bl"]);return ok},["part:bl"]],
+   ["The furnace is still hot, and the blower brings that heat to the rooms. || What will stop the blower? Press it.",W=>W.q===1&&till(W,!sRun(W.M.B,"bl")),["part:fs"]]],
+  end:"At 90°F FAN has opened, and the blower stands still. A fan that runs on for a while isn't a fault. Look at the sequence before you look for a stuck relay."}),
+ LL.step({t:"Timers: waiting at the start or at the stop",meter:false,power:false,body:`<p>Where nothing can be felt or proven, a timer does the waiting. There are two kinds:</p><ul><li><b>Delay on start</b> (on-delay, TD): the contact moves some time after the coil gets its voltage.</li><li><b>Delay on stop</b> (off-delay, TDO): the contact moves at once, and goes back some time after the voltage is gone.</li></ul>`,
+  make:()=>LL.B({v:120,cols:4,parts:"sw sw SW\nt1 td TD\nt2 tdo TDO\nc1 tno TD\nla lamp LIGHT A\nc2 tno TDO\nlb lamp LIGHT B",rungs:"sw t1|t2\nc1 la\nc2 lb",st:{t1:{s:5},t2:{s:5},la:{c:"green"},lb:{c:"amber"}}}),strip:{T:26,lanes:lanes("sw SW|la LIGHT A|lb LIGHT B")},
+  start(W){W.sh=0},each(W){const B=W.M.B,on=!!sK(B,"sw").in,i=W.todo?W.todo.i:0;if(i===2){if(on&&!W.was)W.sh=1;if(sLit(B,"la"))W.sh=0;if(!on&&W.was&&W.sh===1)W.sh=2}W.was=on},
+  pick(h,W){const k=keyOf(h);if(!k||!W.todo||W.todo.i!==3)return false;W.BN.say(k==="t2"||k==="c2"?"Right: TDO, delay on stop.":k==="t1"||k==="c1"?"TD drops its contact as soon as the voltage goes.":"One of the two timers.",k==="t2"||k==="c2"?"ok":"");return true},
+  todo:[["Press <b>SW</b> and count along.",W=>sLit(W.M.B,"la")&&sLit(W.M.B,"lb"),["part:sw"]],["B came at once, A came after 5 s. || Switch <b>SW</b> off.",W=>!sLit(W.M.B,"la")&&!sLit(W.M.B,"lb")&&!sK(W.M.B,"sw").in,["part:sw"]],["Now A went at once, and B went after 5 s. || Press <b>SW</b>, and switch it off again before 5 s are over.",W=>W.sh===2,["part:sw","wait 1.4","part:sw"]],["A stayed dark: when the voltage goes too early, the count is lost. || A blower should run on for 90 s after the heat is off. Which timer does that? Press it.",W=>!!(W.last&&W.last.p&&/^[tc]2$/.test(W.last.p.k)),["part:t2"]]],
+  end:"The arrow under the contact tells you which one it is. It points the way in which the contact waits: <b>up</b> for TD, <b>down</b> for TDO."}),
+ LL.step({t:"The whole run in one picture",meter:false,power:false,h:300,handsOff:()=>true,hintNow:()=>" ",body:`<p>Makers often draw the sequence as a chart. Every part has a lane, and time runs from left to right. A lane is filled while the part is on, or the contact closed.</p><p>Read it <b>downward</b>: everything the line crosses is on at that moment. Read it <b>sideways</b>, and you see how long each step takes.</p>`,
+  make:()=>WL.ready(FURN),
+  start(W){const d=document.createElement("div");W.root.querySelector(".wbWatch").before(d);LL.time(d,{...runOf(FURN),W,T:110,sp:4,lanes:lanes("tw TSTAT W|in INDUCER|ps AIR PS|gv GAS VALVE|bl BLOWER"),make(){const B=WL.ready(FURN);B.after(3,B=>hold(B,66));B.after(55,B=>hold(B,75));return B},label:"A run of the furnace"})},
+  todo:[["Take the line and drag it to a moment when the gas burns, but the blower stands still.",W=>{const B=W.M.B;return !W.time.run&&!!B.env.flame&&!sRun(B,"bl")},["range:time 20"]],["About 25 s: the furnace has to get warm first. || Now drag to a moment when the blower runs and nothing burns.",W=>{const B=W.M.B;return !W.time.run&&!B.env.flame&&sRun(B,"bl")},["range:time 70"]],["The end of the call. || Drag back to the second in which the <b>blower starts</b>.",W=>{const b=W.time.R.on[4][0];return !W.time.run&&!!b&&Math.abs(W.time.t-b[0])<=1.5},["range:time 33"]]],
+  end:"On the chart you can also see what must never happen: gas without air. AIR PS begins before GAS VALVE and ends with it, in every run. Press <b>Play</b> to see it all once more."}),
+ LL.step({t:"Where it stops tells you what to test",power:false,body:`<p>When a machine stops in the middle, two questions save you most of the measuring:</p><ul><li>What is the <b>last thing that happened</b>? Everything up to there is all right.</li><li>What should have come <b>next</b>? What it waits for lies between the two.</li></ul>`,
+  make:()=>heating(60,B=>{B.env.air=false}),
+  btns:W=>W.todo&&W.todo.i>2?[["vent","Look at the vent outside",W.vent?true:"go"]]:[],press(k,W){W.vent=true;W.M.B.env.air=true;W.M.B.changed();W.BN.sync(false)},
+  pick(h,W){const i=W.todo?W.todo.i:9,k=keyOf(h);if(i>1||!k)return false;W.BN.say(i===0?k==="in"?"The inducer runs.":"Look at the 120 V part: which motor turns?":k==="ps"?"AIR PS is next.":"What comes right after the inducer?",k===(i?"ps":"in")?"ok":"");return true},
+  todo:[["The house is cold, and the thermostat calls. The furnace has got this far and no farther. Which motor runs? Press it.",W=>!!(W.last&&W.last.p&&W.last.p.k==="in"),["part:in"]],["So TSTAT, LIMIT, ROLLOUT and IDR are all right. You needn't test any of them. || What should have come next? Press it.",W=>!!(W.last&&W.last.p&&W.last.p.k==="ps"),["part:ps"]],["Put one lead on each side of <b>AIR PS</b>.",W=>WL.on("ps.1","ps.2")(W)&&!!W.got("v","ps.1","ps.2"),["term:ps.1","term:ps.2"]],[W=>`${Math.round((W.got("v","ps.1","ps.2")||{x:26}).x)} V across it: it is open. Is it broken, or is there really no air? || Press <b>Look at the vent outside</b>.`,W=>!!W.vent&&!!W.M.B.env.flame,["btn:vent"]]],
+  end:"A bird's nest. It's gone now, and the furnace goes on right where it had stopped. The switch was fine all the time: it did its job. An open safety is a question, so look for the reason before you replace it. And never bridge it."}),
+ LL.step({t:"When a safety breaks in",meter:false,body:`<p>A safety can stop the sequence at any point. What happens after that depends on its kind:</p><ul><li>One that <b>closes again by itself</b>: the machine starts over, from the first step.</li><li>One that <b>stays off</b>, a lockout or a button to reset: it waits for a person.</li></ul>`,
+  make:()=>heating(240),reads:B=>WX.SYS[FURN].reads(B),start(W){W.f="";W.seenIn=false},
+  btns:W=>{const i=W.todo?W.todo.i:0;return i<2?[["choke","Block the air filter",W.f==="choke"?true:"go"]]:[["gas","Shut the gas off",W.f==="gas"||W.f==="back"?true:"go"],...(i>2?[["back","Open the gas again",W.f==="back"?true:"go"]]:[])]},
+  press(k,W){if(k==="choke"){if(W.f)return;W.f=k;W.M.B.env.choke=true;W.M.B.changed();W.S.speed=8}else if(k==="gas"){W.f=k;W.set(heating(0,B=>{B.env.gas=false}),{keep:true});W.S.speed=8}else{W.f=k;W.M.B.env.gas=true;W.M.B.changed();W.S.speed=1;W.tb=W.M.B.simT}},
+  pick(h,W){const i=W.todo?W.todo.i:9,k=keyOf(h);if(i!==1||!k)return false;W.BN.say(!sShut(W.M.B,"li")?"LIMIT is still open. Wait for it.":k==="in"?"The inducer, just like the first time.":"Which motor turns first?",k==="in"&&sShut(W.M.B,"li")?"ok":"");return true},
+  todo:[["The furnace heats. Press <b>Block the air filter</b> and watch LIMIT.",W=>{const ok=W.f==="choke"&&!sShut(W.M.B,"li");if(ok)W.S.speed=1;return ok},["btn:choke"]],["At 200°F LIMIT has opened. IDR has dropped out, and with it everything that comes later. || Wait until LIMIT closes again. Which motor turns first? Press it.",W=>sShut(W.M.B,"li")&&!!(W.last&&W.last.p&&W.last.p.k==="in"),["until:li","part:in"]],["It starts over from the first step, and it would do that all day, until somebody cleans the filter. || Now press <b>Shut the gas off</b> and wait.",W=>W.f==="gas"&&!!sK(W.M.B,"ig").lock,["btn:gas"]],["90 s without a flame, and IGN is <b>locked out</b>. || Press <b>Open the gas again</b>, and see what happens.",W=>W.f==="back"&&W.M.B.simT-W.tb>3.5,["btn:back"]],["Nothing. A lockout doesn't care that the gas is back. It has to lose its voltage for a moment. || Press <b>Power off</b>, then <b>Power on</b>.",W=>W.f==="back"&&!!W.M.B.env.flame,["css:[data-b=\"power\"]","wait 1.2","css:[data-b=\"power\"]"]]],
+  end:"Now it runs from the first step again. A furnace that starts over and over again has a safety that closes by itself. One that is dead until somebody resets it has locked out. In both cases the safety has done its job, and you look for the reason."}),
+ (()=>{const o={t:"When a board does it",label:"A furnace control board with its parts",body:`<p>In newer machines a control board runs the sequence. You don't see its contacts on the ladder any more, but the order is the same, and so is the way to look for a fault.</p><p>You can measure what goes <b>into</b> the board and what comes <b>out</b> of it. Whatever goes in as it should and doesn't come out is the board's fault. If something is missing at the input, look outside of the board.</p>`,
+   S:()=>({B:furnace(),k:"ok",blink:false,ck:0}),box:w=>[w?700:380,456],draw:drawBoard,
+   start(W){const d=document.createElement("div");W.root.querySelector(".drawing").after(d);W.box=d;const D=LL.desk(W);W.run=k=>{W.S.k=k;if(D.time)D.time.off();LL.time(d,{...boardRun(k),W:D,lanes:BLANES,label:"A run of the board",say:B=>{const q=BSAY[B.st.q];return typeof q==="function"?q(B):q}})};W.run("ok")},
+   frame(S,W,dt){if(!W.desk)return;W.desk.step(dt);/* the light: as many flashes as the code says, then a break */const n={"ps open":3,"ps closed":2,"limit or ps open":4,lockout:1}[S.B.st.code]||0;S.ck=(S.ck+dt)%(n*.7+1.2);const b=n>0&&S.ck<n*.7&&S.ck%.7<.35;if(b!==S.blink&&n){S.blink=b;W.draw()}},
+   btns:W=>[["-","The furnace:"],["ok","all right",W.S.k==="ok"],["dirty","dirty flame sensor",W.S.k==="dirty"],["noair","no air",W.S.k==="noair"]],press(k,W){W.run(k)},
+   todo:[["Drag the line to a moment when the igniter glows and the gas is still shut.",W=>{const B=W.S.B;return !W.desk.time.run&&B.st.hsi&&!B.st.gv&&B.x.h>.7},["range:time 32"]],["Look at the board: 120 V go out to the igniter, nothing goes to the gas valve. || Drag on until the gas valve gets its <b>24 V</b>.",W=>{const B=W.S.B;return !W.desk.time.run&&B.st.gv&&B.x.fl},["range:time 45"]],["Once the board feels the flame, it switches the igniter off and keeps the gas on. || Now press <b>dirty flame sensor</b>.",W=>W.S.k==="dirty",["btn:dirty"]],["The same start, but the board can't feel the flame. || Drag to the end. How often does it open the gas before it gives up?",W=>!W.desk.time.run&&W.S.B.st.q==="lock",["range:time 295"]]],
+   end:"Three times, a few seconds each. Then it locks out, and its light flashes a code. The list of codes is on the inside of the door, and it's different from maker to maker. Try <b>no air</b> as well: it never gets as far as the igniter."};return WL.scene(o)})()
+],
+see:{intro:"Ten machines, each for one whole run. Drag the line, or go from step to step, and watch the ladder.",mount(el){
+ const ks=["ac","ss","fu","id","bo","wf","hp","lo","lp","mu"];el.innerHTML=`<div class="syT" role="group" aria-label="Which machine">${ks.map(k=>`<button type="button" class="btn sm" data-run="${k}">${WX.SYS[k].n}</button>`).join("")}</div><div class="wbS"><div class="wbL"></div><div class="lsSide"><div class="wbD"></div><div class="wbC"></div></div></div>`;
+ const L=el.querySelector(".wbL"),C=el.querySelector(".wbC"),D=el.querySelector(".wbD");let W=null,cur=null,n=-1;
+ const list=()=>{const Y=WX.SYS[cur],i=W.time?W.time.R.when.filter(x=>x<=W.time.t+.01).length:0;if(i===n)return;n=i;C.querySelectorAll("[data-st]").forEach((b,j)=>{b.classList.toggle("ok",j<i);b.classList.toggle("now",j===i-1)})};
+ const open=k=>{cur=k;n=-1;const Y=WX.SYS[k];el.querySelectorAll("[data-run]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.run===k));
+  if(W){if(W.time)W.time.off();W.off();L.innerHTML=""}W=WL.bench(L,{B:WL.ready(k),dock:D,meter:false,power:false,h:330,handsOff:()=>true,hintNow:()=>`${WL.tap()} a part to look at it.`,tell:B=>Y.tell(B),reads:B=>Y.reads(B)});el._w=W;
+  C.innerHTML=`<h3>${Y.h}</h3><ol class="sqL">${Y.seq.map((q,i)=>`<li><button type="button" data-st="${i}"><i aria-hidden="true">${i+1}</i><span>${q[0]}</span></button></li>`).join("")}</ol><p class="lsLinks"><a href="/ladder/#run/${k}">Break something on this one, on the Ladder Builder</a></p>`;
+  /* the chart: beside the ladder on a wide screen, over the list of the steps, and right under the ladder on a narrow one */
+  const d=document.createElement("div");d.className="sqT";W.seat=()=>WL.wide()?C.prepend(d):W.$("drawing").after(d);W.seat();LL.time(d,{...runOf(k),W,label:`A run of: ${Y.n}`,on:list});list()};
+ el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.run){open(b.dataset.run);el.querySelector(`[data-run="${b.dataset.run}"]`).focus({preventScroll:true})}else if(b.dataset.st!==undefined&&C.contains(b)){const t=W.time.R.when[+b.dataset.st];if(t!==undefined){W.time.go(t+Math.min(.6,W.time.o.T/120));list();if(!WL.wide())W.root.scrollIntoView({block:"start",behavior:"smooth"})}}});open("ac")}},
+tryIntro:"",
+tasks:[
+ {t:"What moves next?",intro:"A machine in the middle of its sequence. Nothing is wrong with it. Say what happens next, then watch it happen.",mount:WL.rounds(nextRounds)},
+ {t:"In which order?",intro:"The steps of a machine, mixed up.",mount:LL.quiz("order",{n:4})},
+ {t:"What does it wait for?",intro:"Something doesn't run. Read back from it, line after line, to the contact that keeps it off.",mount:WL.rounds(waitRounds)},
+ {t:"Which timer?",intro:"A wish, and four timed contacts.",mount:WL.rounds(wishRounds)},
+ {t:"Service calls: find the step that is missing",intro:"First see how far the machine gets. Then measure only there.",mount:WL.call({from:["idA psF","idA noair","idA i2F","idB mvF","idB gvO","idC liF","idC irO","hpA dfF","hpA drO","hpB hrO","wfA dhO","wfC fdF","muA dmS","muA deF"],pull:true})}
+],
+job:`<h3>At the machine</h3><ul>
+<li><b>Read the sequence first.</b> It stands in the installation manual or on the inside of the door, often as a list or a chart. Two minutes with it save you half an hour with the meter.</li>
+<li><b>Start it from the beginning.</b> Thermostat off, wait, then call. Stand beside it and count along: what happened, what didn't, after how many seconds.</li>
+<li><b>Ask what was last and what comes next.</b> Everything before the last step is proven. Put the leads where the next step gets its voltage.</li>
+<li><b>Give it its time.</b> Purges, warm-ups and delays are normal: a compressor may wait 5 min, a heat pump up to 90 min for its defrost, a fan until the coil is cold.</li>
+<li><b>Count the flashes</b> before you switch the power off. Many boards forget the code.</li>
+<li><b>An open safety has a reason.</b> Never bridge it to get the machine running.</li></ul>
+${LL.tab([["What you see","Where to look"],["nothing at all","power, transformer, fuse, the call itself"],["the inducer runs, nothing else","pressure switch, and why it doesn't close: vent, hose, drain, inducer"],["it sparks or glows, no flame","gas supply, gas valve and its 24 V"],["it lights and goes out after seconds","flame sensor, ground, pilot"],["it heats for minutes, then stops, then starts again","high limit: filter, blower, duct"],["it runs once and is dead after that","a lockout: find what tripped it, then reset"],["the blower runs on after the call","normal, as long as it stops by itself"]],1)}
+<p class="lsLinks"><a href="/heating/sequence-of-operation/">You are the control board: a gas furnace step by step</a> · <a href="/ladder/#run/id">This furnace on the Ladder Builder</a></p>`,
+sources:[["ACHR News: understanding sequence of operation","https://www.achrnews.com/articles/96544-understanding-sequence-of-operation"],["The Engineering Mindset: time delay relays explained","https://theengineeringmindset.com/time-delay-relays/"],["The Engineering Mindset: how relays work","https://theengineeringmindset.com/how-relays-work/"],["BCcampus Basic Motor Control: timers","https://opentextbc.ca/basicmotorcontrol/chapter/timers/"],["Bryant 373LAV furnace: heating sequence with its times","https://www.manualsdir.com/manuals/48220/bryant-373lav.html?page=14"]]};
