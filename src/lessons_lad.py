@@ -3,5 +3,5 @@ LK=['lesson/kit.js','lesson/lad_in.js','board_kit.js','wire_sim.js','lad_sym.js'
 OLD=['lesson/kit.js','lesson/lad_kit.js']
 L=[('lad-read','Reading a ladder diagram','ladder/reading-ladder-diagrams',LK+['lesson/lad_read.js'])]
 L+=[('lad-xfmr','Control transformers','ladder/control-transformers',OLD+['lesson/lad_xfmr.js'])]
-L+=[('lad-seq','Following a sequence of operation','ladder/sequence-of-operation',OLD+['lesson/lad_seq.js'])]
+L+=[('lad-seq','Following a sequence of operation','ladder/sequence-of-operation',LK+['lesson/wire_scene.js','lesson/lad_seq.js'])]
 L+=[('lad-hop','Hopscotch troubleshooting with a meter','ladder/hopscotch-troubleshooting',LK+['lesson/lad_hop.js'])]

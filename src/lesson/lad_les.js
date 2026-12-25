@@ -6,8 +6,9 @@
  LL.map(W,r)     that picture: how high every point of the line lies over the right rail, and the two leads on it
  LL.volts(W)     words for the drawing: the volts of every piece of line, against the right rail
  LL.quiz(k,o)    rounds with the questions of /ladder/ (lad_quiz.js), k their kind: sym find now stop lose order
- LL.time(host,o) a run as a chart that one can drag through: W the bench that shows the moment, make() the ladder at second 0 with all that will happen put off by B.after, T how many seconds,
-                 lanes [[name,(B) => it is on],…], sp how fast it plays, at where it starts, say(B,t) a sentence for the moment, on(t) hears where the line stands
+ LL.time(host,o) a run as a chart that one can drag through: W the bench that shows the moment (LL.desk(W) for a drawing of its own), make() the ladder at second 0 with all that will happen put off by B.after, T how many seconds,
+                 lanes [[name,(B) => it is on],…], sp how fast it plays, at where it starts, seq the steps [text,(B,e) => it has happened] that one can jump to, or say(B,t) a sentence for the moment, on(t) hears where the line stands
+ strip in a step: {T,lanes}, the same lanes right under the drawing, filled in while one works the machine
  LL.symbols(o)   See it: every symbol there is, and the part it stands for
  LL.volt(o)      See it: a ladder with all its volts written on it, k which one, tries what can be done to it
  LL.tab(rows)    a small table, the first row is its head. With a 1 behind it words stand in it instead of numbers */
@@ -37,7 +38,7 @@ LL.volts=W=>{const B=W.M.B,V=W.BN.VB,out=[];if(!B.byId("ln").st.on)return out;B.
 LL.crumbs=(W,ref)=>{const B=W.M.B,N=B.nets().net,c=N.get(WX.jK(B,ref)),m=new Map();W.M.reads.forEach(r=>{if(r.fn!=="v"||r.x===undefined)return;const {a,b}=r.o,q=N.get(a)===c?b:N.get(b)===c?a:null;if(q&&N.get(q)!==c)m.set(N.get(q),{key:q,x:r.x})});return [...m.values()].map(q=>{const p=LL.mid(W,q.key);return p&&{...p,t:String(Math.round(q.x)),c:q.x>5?"A":"B"}}).filter(Boolean)};
 /* the middle of the piece of line that a point lies on, where there is room for a word */
 LL.mid=(W,key)=>{const B=W.M.B,N=B.nets().net,n=N.get(key);for(let r=0;r<B.doc.rungs.length;r++)for(const k of WX.dRows(B.doc,r)){const {P,y}=LL.pts(W,r,k),q=P.find(q=>N.get(q.key)===n);if(q)return {x:(q.a+q.b)/2,y}}return W.BN.VB.at(key)};
-LL.step=o=>{const r=typeof o.map==="number"?o.map:null,st=o.start;return WL.step({near:r!==null,...(r!==null?{under:W=>!o.mapIf||o.mapIf(W)?LL.map(W,r):""}:{}),...o,start(W){if(o.hop)W.BN.VB.tagF=()=>LL.crumbs(W,o.hop);if(o.volts)W.BN.VB.tagF=()=>LL.volts(W);if(W.M.B.doc.rungs.length<3){W.BN.VB.low=W.M.B.doc.rungs.length>1?8:26;W.BN.frame()}if(st)st(W);W.BN.paint(true)}})};
+LL.step=o=>{const r=typeof o.map==="number"?o.map:null,q=o.strip,st=o.start;return WL.step({near:r!==null||!!q,...(r!==null?{under:W=>!o.mapIf||o.mapIf(W)?LL.map(W,r):""}:{}),...(q?{under:W=>LL.strip(W,q)}:{}),...o,...(q?{each(W){LL.note(W,q);if(o.each)o.each(W)}}:{}),start(W){if(o.hop)W.BN.VB.tagF=()=>LL.crumbs(W,o.hop);if(o.volts)W.BN.VB.tagF=()=>LL.volts(W);if(W.M.B.doc.rungs.length<3){W.BN.VB.low=W.M.B.doc.rungs.length>1?8:26;W.BN.frame()}if(st)st(W);W.BN.paint(true)}})};
 
 LL.volt=o=>WL.see({paths:[],...o,start(W){W.BN.VB.tagF=()=>LL.volts(W)}});
 LL.tab=(l,words)=>`<div class="wbTs${words?"":" ltN"}"><table class="wbTb">${l.map((r,i)=>`<tr>${r.map((c,j)=>i?j||!words?`<td>${c}</td>`:`<th>${c}</th>`:`<td class="hd">${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
@@ -59,24 +60,42 @@ WL.tap=()=>matchMedia("(pointer:coarse)").matches?"Tap":"Click";
 LL.quiz=(k,o={})=>WL.rounds({n:5,meter:false,power:false,quiet:W=>!!(W&&W.ask),handsOff:W=>!!W.ask,hintNow:W=>W.ask?/^(sym|order)$/.test(k)?" ":`${WL.tap()} a part on the drawing to choose it.`:"",...o,make(i,used){const D=WX.ROUNDS.find(r=>r.k===k);let q=null;for(let j=0;j<200&&!q;j++){q=D.make((o.lv||0)+i);if(q&&(j<150&&used.includes(q.id)||o.only&&!o.only(q)))q=null}used.push(q.id);return LL.asR(q)}});
 
 /* ---------- a run as a chart ---------- */
-/* runs the ladder once from start to end: when each lane is on, and a copy of the ladder every two seconds */
-LL.rec=o=>{const B=o.make(),snap=[],on=o.lanes.map(()=>[]),dt=.25;B.idle=1;for(let i=0;i*dt<=o.T+1e-6;i++){const t=i*dt;if(i%8===0)snap.push(B.clone());o.lanes.forEach(([,f],j)=>{const v=!!f(B),l=on[j],q=l[l.length-1];if(v&&(!q||q[1]!=null))l.push([t,null]);else if(!v&&q&&q[1]==null)q[1]=t});B.tick(dt)}on.forEach(l=>{const q=l[l.length-1];if(q&&q[1]==null)q[1]=o.T});
- return {on,at(t){const C=snap[Math.min(snap.length-1,Math.floor(t/2+1e-6))].clone(),d=t-C.simT;if(d>1e-6)C.tick(d);return C}}};
+/* runs the machine once from start to end: when each lane is on, when each step of seq has happened, and a copy of the machine every few seconds */
+LL.rec=o=>{const B=o.make(),snap=[],seq=o.seq||[],when=[],on=o.lanes.map(()=>[]),dt=o.T>1500?1:o.T>400?.5:.25,gap=8*dt;B.idle=1;
+ for(let i=0;i*dt<=o.T+1e-6;i++){const t=i*dt;if(i%8===0)snap.push(B.clone());while(when.length<seq.length&&seq[when.length][1](B,B.env))when.push(t);o.lanes.forEach(([,f],j)=>{const v=!!f(B),l=on[j],q=l[l.length-1];if(v&&(!q||q[1]!=null))l.push([t,null]);else if(!v&&q&&q[1]==null)q[1]=t});B.tick(dt)}
+ on.forEach(l=>{const q=l[l.length-1];if(q&&q[1]==null)q[1]=o.T});
+ return {on,when,at(t){const C=snap[Math.min(snap.length-1,Math.floor(t/gap+1e-6))].clone(),d=t-C.simT;if(d>1e-6)C.tick(d);return C}}};
 LL.clock=t=>t<59.5?`${Math.round(t)} s`:`${Math.floor(Math.round(t)/60)}:${String(Math.round(t)%60).padStart(2,"0")}`;
-LL.time=(host,o)=>{const W=o.W,R=LL.rec(o),el=document.createElement("div");el.className="ltm";let w=0,t=o.at||0,run=false,ask=null;const Lh=25,top=30;
- el.innerHTML=`<div class="ltmC"><svg role="img" aria-label="${o.label||"What is on at which moment"}"></svg><input type="range" min="0" max="${o.T}" step="${o.T>200?1:.5}" value="${t}" data-r="time" aria-label="Moment of the run"></div><div class="ltmB"><button type="button" class="btn sm blue" data-play>Play</button><span aria-live="off"></span></div>`;host.append(el);
- const svg=el.querySelector("svg"),inp=el.querySelector("input"),btn=el.querySelector("[data-play]"),say=el.querySelector("span"),H=top+o.lanes.length*Lh+26;let X=null;
- const draw=()=>{const cw=el.clientWidth;if(!cw)return;w=cw;const narrow=w<560,L=narrow?98:128,r=16,pw=w-L-r;X=q=>L+pw*q/o.T;svg.setAttribute("viewBox",`0 0 ${w} ${H}`);const big=o.T>400?120:o.T>150?(narrow?60:30):o.T>60?(narrow?30:15):o.T>25?10:5;
+/* lanes with their names on the left: on[j] the times [from, to] at which lane j is on, X(t) where a moment lies */
+LL.lanes=(lanes,on,X,L,pw,top,Lh)=>lanes.map(([n],i)=>{const y=top+i*Lh;return `<text class="ln" x="${L-10}" y="${y+16}" style="text-anchor:end">${n}</text><rect class="ba" x="${L}" y="${y+2}" width="${pw}" height="${Lh-6}" rx="4"/>${on[i].map(([a,b])=>`<rect class="on" x="${Math.round(X(a)*10)/10}" y="${y+2}" width="${Math.max(2,Math.round((X(b)-X(a))*10)/10)}" height="${Lh-6}" rx="4"/>`).join("")}`}).join("");
+LL.time=(host,o)=>{const W=o.W,R=LL.rec(o),el=document.createElement("div"),seq=o.seq||[];el.className="ltm";let w=0,t=o.at||0,run=false,ask=null;const Lh=25,top=30,sp=o.sp||1;
+ el.innerHTML=`<div class="ltmC"><svg role="img" aria-label="${o.label||"What is on at which moment"}"></svg><input type="range" min="0" max="${o.T}" step="${o.T>1500?5:o.T>200?1:.5}" value="${t}" data-r="time" aria-label="Moment of the run"></div><div class="ltmB"><button type="button" class="btn sm blue" data-play>Play</button>${seq.length?`<button type="button" class="btn sm" data-go="-1" aria-label="The step before">◀ Step</button><button type="button" class="btn sm" data-go="1" aria-label="The next step">Step ▶</button>`:""}<span class="ltmS" aria-live="off"></span></div>`;host.append(el);
+ const svg=el.querySelector("svg"),inp=el.querySelector("input"),btn=el.querySelector("[data-play]"),say=el.querySelector(".ltmS"),H=top+o.lanes.length*Lh+26;let X=null;
+ /* the steps of seq that have happened at this moment */
+ const done=q=>R.when.filter(x=>x<=q+.01).length;
+ const draw=()=>{const cw=el.clientWidth;if(!cw)return;w=cw;const narrow=w<560,L=narrow?100:132,r=16,pw=w-L-r;X=q=>L+pw*q/o.T;svg.setAttribute("viewBox",`0 0 ${w} ${H}`);const big=o.T>3000?(narrow?1200:600):o.T>1500?(narrow?600:300):o.T>400?(narrow?240:120):o.T>150?(narrow?60:30):o.T>60?(narrow?30:15):o.T>25?10:o.T>12?5:2;
    let g="";for(let q=0;q<=o.T+1e-6;q+=big)g+=`<path class="gr" d="M${X(q)} ${top-3}V${H-24}"/><text class="tk" x="${X(q)}" y="${H-8}" style="text-anchor:middle">${LL.clock(q)}</text>`;
-   o.lanes.forEach(([n],i)=>{const y=top+i*Lh;g+=`<text class="ln" x="${L-10}" y="${y+16}" style="text-anchor:end">${n}</text><rect class="ba" x="${L}" y="${y+2}" width="${pw}" height="${Lh-6}" rx="4"/>${R.on[i].map(([a,b])=>`<rect x="${X(a)}" y="${y+2}" width="${Math.max(2,X(b)-X(a))}" height="${Lh-6}" rx="4" fill="${o.lanes[i][2]||"var(--lsA)"}"/>`).join("")}`});
-   svg.innerHTML=g+`<g class="hand"><path class="hd" d="M0 ${top-6}V${H-24}"/><rect class="hk" x="-23" y="4" width="46" height="21" rx="6"/><text class="ht" y="19"></text></g>`;
+   svg.innerHTML=g+LL.lanes(o.lanes,R.on,X,L,pw,top,Lh)+`<g class="hand"><path class="hd" d="M0 ${top-6}V${H-24}"/><rect class="hk" x="-23" y="4" width="46" height="21" rx="6"/><text class="ht" y="19"></text></g>`;
    Object.assign(inp.style,{left:L-17+"px",width:pw+34+"px",top:0,height:(H-20)/H*100+"%"});hand()};
- const hand=()=>{if(!X)return;svg.querySelector(".hand").setAttribute("transform",`translate(${Math.round(X(t)*10)/10} 0)`);svg.querySelector(".ht").textContent=LL.clock(t);inp.setAttribute("aria-valuetext",LL.clock(t));const s=o.say?o.say(W.M.B,t):"";if(say._s!==s){say._s=s;say.innerHTML=s}};
- const hold=on=>{W.S.paused=!on;run=on;btn.textContent=on?"Pause":t>=o.T-.01?"Play it again":"Play";W.S.speed=o.sp||1},go=q=>{t=Math.max(0,Math.min(o.T,q));W.set(R.at(t),{keep:true});hand();if(o.on)o.on(t)};
- inp.addEventListener("input",()=>{if(run)hold(false);t=+inp.value;hand();if(!ask)ask=requestAnimationFrame(()=>{ask=null;go(t);btn.textContent="Play"})});
+ const hand=()=>{if(!X)return;svg.querySelector(".hand").setAttribute("transform",`translate(${Math.round(X(t)*10)/10} 0)`);svg.querySelector(".ht").textContent=LL.clock(t);inp.setAttribute("aria-valuetext",LL.clock(t));const n=done(t),s=o.say?o.say(W.M.B,t):seq.length?n?`<b>${n} of ${seq.length}:</b> ${seq[n-1][0]}`:o.first||"Nothing has happened yet.":"";if(say._s!==s){say._s=s;say.innerHTML=s}};
+ const hold=on=>{W.S.paused=!on;run=on;btn.textContent=on?"Pause":t>=o.T-.01?"Play it again":"Play";W.S.speed=sp},go=q=>{t=Math.max(0,Math.min(o.T,q));W.set(R.at(t),{keep:true});hand();if(o.on)o.on(t)},to=q=>{hold(false);go(q);inp.value=t;btn.textContent=t>=o.T-.01?"Play it again":"Play"};
+ inp.addEventListener("input",()=>{if(run)hold(false);t=+inp.value;hand();if(!ask)ask=requestAnimationFrame(()=>{ask=null;go(t);btn.textContent=t>=o.T-.01?"Play it again":"Play"})});
  btn.addEventListener("click",()=>{if(run)return hold(false);if(t>=o.T-.01){go(0);inp.value=0}hold(true)});
+ /* a moment after the step, so that what it is about can be seen */
+ const s1=Math.min(.6,o.T/120);el.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{const n=done(t),d=+b.dataset.go;to(d>0?n<R.when.length?R.when[n]+s1:o.T:n>1?R.when[n-2]+s1:0)}));
  const sz=new ResizeObserver(()=>{if(Math.abs(el.clientWidth-w)>1)draw()});sz.observe(el);W.S.paused=true;W.set(R.at(t),{keep:true});draw();
- return W.time={el,R,get t(){return t},go(q){hold(false);go(q);inp.value=t},play:hold,/* called while the bench runs */each(){if(!run)return;t=Math.min(o.T,W.M.B.simT);inp.value=t;hand();if(o.on)o.on(t);if(t>=o.T-.01)hold(false)},off(){sz.disconnect()}}};
+ return W.time={el,R,o,get t(){return t},get run(){return run},go:to,play:hold,/* called while the bench runs */each(){if(!run)return;t=Math.min(o.T,W.M.B.simT);inp.value=t;hand();if(o.on)o.on(t);if(t>=o.T-.01)hold(false)},off(){sz.disconnect();el.remove();if(W.time&&W.time.el===el)W.time=null}}};
+/* for a drawing of its own (WL.scene) in place of a ladder: B a thing with tick(s), clone() and simT. The scene calls W.desk.step(s) in every frame */
+LL.desk=W=>W.desk={M:{B:null},S:{paused:true,speed:1},time:null,set(B){this.M.B=B;W.S.B=B;W.draw()},step(dt){if(this.S.paused||!this.M.B)return;this.M.B.tick(dt*this.S.speed);W.draw();this.time.each()}};
+
+/* ---------- the same lanes, filled in while one works the machine ---------- */
+/* q: {T: how many seconds are seen, lanes}. Its clock stands still when nothing has changed for 20 s */
+LL.note=(W,q)=>{const B=W.M.B,r=W.rec&&W.rec.B===B?W.rec:W.rec={B,s:B.simT,t:0,rest:99,was:"",on:q.lanes.map(()=>[])},d=B.simT-r.s,v=q.lanes.map(([,f])=>!!f(B)),k=v.join();r.s=B.simT;r.rest=k===r.was?r.rest+d:0;if(!r.was)r.rest=99;r.was=k;if(r.rest<20)r.t+=d;
+ v.forEach((x,j)=>{const l=r.on[j],e=l[l.length-1];if(x){if(!e||e[2])l.push([r.t,r.t,false]);else e[1]=r.t}else if(e&&!e[2]){e[1]=r.t;e[2]=true}})};
+LL.strip=(W,q)=>{const r=W.rec,w=(W.$("wrap").clientWidth||600)-20,L=w<520?84:110,pw=w-L-20,Lh=24,top=6,H=top+q.lanes.length*Lh+22,t0=r?Math.max(0,r.t-q.T*.92):0,X=t=>L+pw*(t-t0)/q.T,big=q.T>40?10:5;let g="";
+ for(let t=Math.ceil(t0/big)*big;t<=t0+q.T+1e-6;t+=big)g+=`<path class="gr" d="M${X(t).toFixed(1)} ${top}V${H-20}"/><text class="tk" x="${X(t).toFixed(1)}" y="${H-5}" style="text-anchor:middle">${LL.clock(t)}</text>`;
+ const on=r?r.on.map(l=>l.map(([a,b])=>[Math.max(a,t0),b]).filter(([a,b])=>b>=t0)):q.lanes.map(()=>[]);
+ return `<svg class="ltl" viewBox="0 0 ${w} ${H}" role="img" aria-label="What was on in the last ${q.T} seconds">${g}${LL.lanes(q.lanes,on,X,L,pw,top,Lh)}${r?`<path class="hd" d="M${X(r.t).toFixed(1)} ${top-2}V${H-20}"/>`:""}</svg>`};
 
 /* ---------- the book of symbols ---------- */
 LL.symbols=o=>({intro:o.intro,mount(el){const T=WX.T,B=WX.mkBoard(),cats=[...new Set(Object.values(T).map(t=>t.cat).filter(Boolean))],kinds=Object.keys(T).filter(k=>T[k].cat);

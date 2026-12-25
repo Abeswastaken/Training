@@ -127,7 +127,7 @@ function ladHooks(h){const BN=()=>h.bn(),B=()=>h.at().B,U=()=>BN().U,V=()=>BN().
     drop(){const s=x.over,at=x.hand;x.arm=x.hand=x.over=null;if(s){BN().undoPut();if(docPut(b,p,s))done(p);else{h.at().undo.pop();BN().paint(true)}}else{const c=v.box();if(at&&(at.x<c.x-6||at.x>c.x+c.w+6||at.y<c.y-6||at.y>c.y+c.h+6))PEN.off(p);else BN().paint(true)}},cancel(){x.arm=x.hand=x.over=null;BN().paint(true)}}},
   tool(k){const on=k!=="wire";U().live=on;Object.assign(U(),{arm:null,hand:null,over:null,want:null,sel:null});BN().act({k:"power",v:on});if(h.tool)h.tool(k)},
   cardTab:p=>wayTab(B(),p,!calm()&&!drawing()),cardTop:p=>typeof ladTop==="function"?ladTop(p,B(),calm()||drawing()):"",
-  cardOwn:p=>drawing()?ownBox(p):"",still:drawing};
+  cardOwn:p=>drawing()?ownBox(p):"",still:()=>drawing()||!!(h.handsOff&&h.handsOff())};
  const voltRow=()=>`<div class="setR"><span>Volts between the rails</span><div class="opts">${[24,120,240].map(v=>`<button class="btn sm" data-a="penVolts" data-v="${v}" aria-pressed="${B().doc.v===v}">${v} V</button>`).join("")}</div></div>`;
  const ownBox=p=>{if(p.type==="line")return own()?voltRow():"";const q=dFind(B(),p.id),b=B(),t=T[p.type],w=q&&q.k>=0?dRow(b.doc,q.r,q.k):null,fixed=h.given&&h.given(p);let o="";
    if(own()&&q&&!t.noname){const who=/^(no|nc|tno|tnc|es)$/.test(p.type)?[...LC(b).coil.values()].filter(c=>p.type!=="es"||c.type==="dmp").map(c=>c.label):p.type==="ol"?[...LC(b).olh.keys()]:[];

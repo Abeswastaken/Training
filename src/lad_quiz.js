@@ -45,7 +45,7 @@ const wayTxt=(l,B)=>{const t=l.filter(q=>q.par||T[q.type].kind==="in"&&q.type!==
 function whyNot(p,B){const w=wayOf(B,p),x=w&&w.L.concat(w.R).find(q=>q.par?!shutWay([q],B):T[q.type].kind==="in"&&!isShut(q,B)),c=x&&!x.par&&/^(no|nc|tno|tnc)$/.test(x.type)&&coilFor(x,B);
  if(!x){const xf=byT(B,"xfmr")[0];return `<b>${lNm(p)}</b> gets nothing: ${p._lo&&xf&&!hasV(xf,B)?"there are no 24 V, because the transformer has no voltage":"there is no voltage on its line"}.`}
  if(x.par){const o=x.par.map(l=>l.find(q=>q.par?!shutWay([q],B):!isShut(q,B))).filter(q=>q&&!q.par);return `<b>${lNm(p)}</b> gets nothing: ${o.map(q=>nmL(q,B)).join(" and ")} ${o.length>1?"are both":"is"} open.`}
- return `<b>${lNm(p)}</b> gets nothing: ${nmL(x,B)} is open${c?/^t/.test(x.type)?"":`, because the coil ${lNm(c)} ${x.type==="nc"?"has pulled in":"has no voltage"}`:""}.`}
+ return `<b>${lNm(p)}</b> gets nothing: ${nmL(x,B)} is open${c?/^t/.test(x.type)?"":`, because ${c.type==="ign"&&hasV(c,B)?`${lNm(c)} has felt no pilot flame yet`:`the coil ${lNm(c)} ${x.type==="nc"?"has pulled in":"has no voltage"}`}`:""}.`}
 /* what a load hangs on, line after line: its own way, then the ways of the coils in it */
 function chain(p,B,out=[],seen=new Set()){if(seen.has(p))return out;seen.add(p);const w=wayOf(B,p);if(!w)return out;const l=w.L.concat(w.R),t=wayTxt(l,B);out.push(t?`<b>${lNm(p)}</b> needs ${t}.`:`<b>${lNm(p)}</b> hangs straight between the rails.`);
  flatWay(l).forEach(q=>{const c=/^(no|nc|tno|tnc|es)$/.test(q.type)&&coilFor(q,B);if(c)chain(c,B,out,seen)});return out}

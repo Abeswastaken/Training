@@ -10,14 +10,17 @@
 .lmap .br{fill:none;stroke:var(--brass);stroke-width:2.6}.lmap .bt{font:700 15px var(--mono);fill:var(--ink)}
 /* a run as a chart: one lane for each part, and a line that stands at the moment the drawing shows */
 .ltm{position:relative;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;margin-top:8px;padding:0}
+.ltmC{position:relative}
 .ltm svg{display:block;width:100%;height:auto;pointer-events:none}
 .ltm .ln{font:600 14px var(--display);fill:var(--ink)}.ltm .tk{font:500 12.5px var(--body);fill:var(--muted)}.ltm .gr{stroke:var(--line);stroke-width:1;opacity:.7}.ltm .ba{fill:var(--panel-edge);opacity:.45}
+.ltm .on,.ltl .on{fill:var(--lsA)}
+.ltl{display:block;width:100%;height:auto}.ltl .ln{font:600 14px var(--display);fill:var(--ink)}.ltl .tk{font:500 12.5px var(--body);fill:var(--muted)}.ltl .gr{stroke:var(--line);stroke-width:1;opacity:.7}.ltl .ba{fill:var(--panel-edge);opacity:.45}.ltl .hd{stroke:var(--brass);stroke-width:2.4}
 .ltm .hd{stroke:var(--brass);stroke-width:3}.ltm .hk{fill:var(--brass);stroke:var(--paper);stroke-width:2.5}.ltm .ht{font:700 13.5px var(--mono);fill:#fff;text-anchor:middle}
 .ltm input[type=range]{-webkit-appearance:none;appearance:none;position:absolute;margin:0;background:none;cursor:ew-resize;touch-action:pan-y;height:auto}
 .ltm input[type=range]::-webkit-slider-runnable-track{height:100%;background:none}.ltm input[type=range]::-moz-range-track{height:100%;background:none}
 .ltm input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:100%;background:none;border:0}.ltm input[type=range]::-moz-range-thumb{width:34px;height:100%;background:none;border:0}
 .ltm input[type=range]:focus-visible{outline:2.5px solid var(--brass);outline-offset:-2px;border-radius:6px}
-.ltmB{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 9px;border-top:1px solid var(--panel-edge)}.ltmB .btn{text-transform:none;letter-spacing:.01em}.ltmB span{font-size:14.5px;line-height:1.35;flex:1 1 180px;min-width:0}
+.ltmB{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 9px;border-top:1px solid var(--panel-edge)}.ltmB .btn{text-transform:none;letter-spacing:.01em}.ltmB span{font-size:15px;line-height:1.4;flex:1 1 260px;min-width:0}
 .ltN .wbTb td{font:600 15px var(--mono);white-space:nowrap}.wbTs .wbTb td.hd{font:600 13.5px var(--display);letter-spacing:.05em;color:var(--brass);border-top:0}
 /* a table that fills in as one tries */
 .ltt{border-collapse:collapse;font-size:15px;margin:2px 0}.ltt th{font:600 13.5px var(--display);letter-spacing:.04em;padding:4px 10px;text-align:center;color:var(--muted)}.ltt td{padding:4px 10px;text-align:center;border-top:1px solid var(--panel-edge);font:600 14px var(--mono);min-width:44px}.ltt tr.now td{background:color-mix(in srgb,var(--brass) 18%,transparent)}.ltt td.on{color:var(--ok-t)}.ltt td:empty::after{content:"·";color:var(--line)}
@@ -32,3 +35,8 @@
 @media (max-width:899px){.syW{display:flex;flex-direction:column;gap:10px}.syW>.syC{order:-1;position:sticky;top:46px;z-index:3;box-shadow:0 6px 14px rgba(0,0,0,.16)}.syP svg{height:74px}.syC{padding:9px 10px;gap:6px}.syC p{font-size:14px;line-height:1.38}}
 /* symbols and parts as answers */
 .ansB svg{width:112px;height:74px;display:block}.ansB:has(>svg){display:flex;align-items:center;gap:12px}.lqB{display:flex;align-items:center;gap:12px}.lqB svg{width:104px;height:84px;flex:none;background:var(--panel);border-radius:8px}
+/* the steps of a machine as a list one can go through */
+.sqL{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}.sqL button{appearance:none;font:inherit;font-size:15px;line-height:1.4;color:var(--ink);text-align:left;width:100%;background:none;border:1px solid transparent;border-radius:7px;padding:6px 8px;display:flex;gap:9px;cursor:pointer}.sqL i{flex:none;width:23px;height:23px;border-radius:50%;background:var(--panel-edge);color:var(--ink);font:700 14px/23px var(--display);text-align:center}
+.sqL .ok i{background:var(--ok);color:#fff}.sqL .now{background:var(--paper);border-color:var(--brass)}.sqL button:hover{border-color:var(--panel-edge)}.sqL .now:hover{border-color:var(--brass)}
+/* beside that list the chart needs no words of its own */
+.wbC>.sqT .ltm{margin:0 0 12px}.wbC>.sqT .ltmS{display:none}
