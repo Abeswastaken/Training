@@ -19,6 +19,8 @@
 .ldv .li:focus{outline:none}.ldv .li:focus-visible>.hit{stroke:var(--brass);stroke-width:2.5}
 .ldv .li.sel>.hit{fill:var(--brass);fill-opacity:.17;stroke:var(--brass);stroke-width:2}
 .ldv .li.mk{stroke:none;stroke-dasharray:none;stroke-width:1}.ldv .li.mk>.hit{fill:var(--brass);fill-opacity:.2;stroke:var(--brass);stroke-width:2.2}.ldv .li.mk.bad>.hit{fill:var(--bad);stroke:var(--bad)}.ldv .li.mk.ok>.hit{fill:var(--ok);stroke:var(--ok)}
+/* what a question points at, and what was missing in an answer */
+.ldv .li.mk.q>.hit{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:2.5 4;stroke-linecap:round}.ldv .li.mk.miss>.hit{fill-opacity:.08;stroke-dasharray:8 5}
 .ldv .mkl{stroke-width:11}.ldv .mkr{fill:var(--brass);fill-opacity:.13}
 .ldv .brkx{stroke:var(--bad);stroke-width:2.8;stroke-linecap:round;fill:none}.ldv .brkx.off{stroke:var(--ink)}
 /* what the pencil can do */

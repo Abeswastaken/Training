@@ -16,7 +16,7 @@ const calling=()=>S.mode==="calls"&&S.calls.c&&!S.calls.done,asking=()=>S.mode==
 /* ---------- the bench ---------- */
 let BN=null;
 const LH=ladHooks({at:M,bn:()=>BN,joins,wide,draws:joins,own:()=>S.mode==="own",breaks:()=>S.mode==="run"||S.mode==="own"&&S.tool!=="wire",quiet:()=>!!calling()||!!asking(),notes:()=>!!calling(),busy:()=>S.calls.busy,
- handsOff:()=>asking()&&!S.read.R.hands,meterOn:()=>S.mode!=="read"||!!(S.read.R&&S.read.R.leads),settable,given:p=>S.mode==="build"&&!!p.given,newPart,placed,tell:tellNow,reads:readsNow,panel,place,tap:tapNow,
+ handsOff:()=>!!asking(),hit:()=>asking()?{}:null,meterOn:()=>S.mode!=="read"||S.read.done&&(wide()||!!S.read.R.leads),hintNow:()=>asking()?S.read.R.can?`${touch()?"Tap":"Click"} a part on the drawing to choose it.`:" ":"",settable,given:p=>S.mode==="build"&&!!p.given,newPart,placed,tell:tellNow,reads:readsNow,panel,place,tap:tapNow,
  acted(a){if(S.mode==="run"&&a.k!=="set")S.run.play=null;if(S.mode==="own"&&a.k!=="in"&&a.k!=="power")ownSave()},changed(){if(S.mode==="own")ownSave();else stale()},tuned(done){if(S.mode==="build")done?panel():stale();thLive()},tool(){tray();if(S.mode==="own")panel()},
  noted(){const P=$("pan"),h=P.dataset.m===S.mode&&[...P.querySelectorAll("h3")].find(q=>q.textContent==="What you measured");if(h)h.nextElementSibling.outerHTML=readList(M().reads)},
  logged(){if($("log")){$("logG").hidden=false;$("log").innerHTML=logRows()}},live(){slLive();thLive();topLive();if(calling()){const C=S.calls;seeAll(BD(),C.seen);gaugeAt(C)}},
@@ -29,11 +29,11 @@ function place(){const m=$("mtr"),t=$("mtrS"),side=$("side"),dock=$("dock"),out=
 /* a test result counts only for the drawing it was made with */
 function stale(){BN.stopTests();if(S.mode!=="build"||!M().out)return;M().out=null;const o=$("out");if(o)o.innerHTML="";$("pan").querySelectorAll('[data-a="test"]').forEach(b=>{b.disabled=false})}
 /* a press that the page takes for itself */
-function tapNow(h,v,u){if(S.mode==="read"&&asking()&&S.read.R.tap)return rdTap(h,v,u);return false}
+function tapNow(h){return asking()?rdTap(h):false}
 
 /* ---------- modes ---------- */
-function setMode(m,arg){if(S.calls.busy)return;hush();S.mode=m;S.ctab=null;U.marks=[];U.nums=false;document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
- if(m==="run")runLoad(SYS[arg]?arg:S.run.k||"ss");else if(m==="read"){speedTo(1);if(arg!=null&&ROUNDS.some(r=>r.k===arg))S.read.k=arg;if(S.read.R)nav(),show();else rdNew()}
+function setMode(m,arg){if(S.calls.busy)return;hush();S.mode=m;U.rest=false;S.ctab=null;U.marks=[];U.nums=false;document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
+ if(m==="run")runLoad(SYS[arg]?arg:S.run.k||"ss");else if(m==="read"){speedTo(1);if(arg!=null&&RD(arg))S.read.k=arg;if(S.read.R&&(!S.read.k||S.read.R.k===S.read.k))nav(),rdShow();else rdNew()}
  else if(m==="build"){const i=arg!=null&&JOBS[arg-1]?arg-1:S.build.i>=0?S.build.i:Math.max(0,JOBS.findIndex((_,i)=>!DONE.has(i)));speedTo(1);if(i===S.build.i)nav(),show();else jobOpen(i)}
  else if(m==="calls"){nav();if(S.calls.c){speedTo(calling()?S.calls.sp||10:10);show()}else callsIdle()}
  else{nav();speedTo(1);if(!S.own.open)ownOpen();show()}tray();stp();hash()}
@@ -110,7 +110,7 @@ const slLive=()=>document.querySelectorAll("#pan [data-sl]").forEach(e=>{if(e===
 /* ---------- the panel on the right ---------- */
 const PAN={run:panRun,read:panRead,build:panBuild,calls:panCalls,own:panOwn},ASK={build:askBuild,read:askRead};
 function panel(){const f=document.activeElement,P=$("pan"),inP=f&&P.contains(f),id=inP&&f.id?f.id:null,sel=inP&&f.selectionStart!=null?[f.selectionStart,f.selectionEnd]:null,ds=inP&&f.dataset.a?`[data-a="${f.dataset.a}"]${f.dataset.i!=null?`[data-i="${f.dataset.i}"]`:""}${f.dataset.v!=null?`[data-v="${f.dataset.v}"]`:""}`:null;
- P.innerHTML=nb(PAN[S.mode]());P.dataset.m=S.mode;const ak=ASK[S.mode],t=ak?nb(ak()):"";$("ask").hidden=!t;$("ask").innerHTML=t;if(S.mode==="run"){seqBar();sqLive()}tray();stp();const b=id?$(id):ds?P.querySelector(ds):null;if(b){b.focus({preventScroll:true});if(sel&&b.setSelectionRange)try{b.setSelectionRange(...sel)}catch(e){}}}
+ P.innerHTML=nb(PAN[S.mode]());P.dataset.m=S.mode;const ak=ASK[S.mode],t=ak?nb(ak()):"";$("drawing").closest(".ldw").classList.toggle("asking",!!asking());$("ask").hidden=!t;$("ask").innerHTML=t;if(S.mode==="run"){seqBar();sqLive()}tray();stp();const b=id?$(id):ds?P.querySelector(ds):null;if(b){b.focus({preventScroll:true});if(sel&&b.setSelectionRange)try{b.setSelectionRange(...sel)}catch(e){}}}
 
 /* ---------- the line and the numbers under the drawing ---------- */
 const ladTell=B=>{if(drawing())return S.mode==="own"&&!B.parts.some(p=>dFind(B,p.id))?"The paper is empty. Choose a part, then the place it goes to.":"This is the drawing on paper: no power, everything at rest. Press <b>Run</b> to switch the power on.";if(!isOn(B))return "The power is <b>off</b>.";
@@ -118,7 +118,7 @@ const ladTell=B=>{if(drawing())return S.mode==="own"&&!B.parts.some(p=>dFind(B,p
 const ladReads=B=>{const o=[],[a,b]=railNames(B.doc?B.doc.v:120);if(!B.doc)return o;o.push([`${a} to ${b}`,vlt(B.between("ln:"+a,"ln:"+b))]);const xf=byT(B,"xfmr")[0];if(xf&&dFind(B,xf.id))o.push(["R to C",vlt(B.v(xf,"S1","C"))]);B.parts.filter(p=>/^(coil|mcoil|lock|td|tdo)$/.test(p.type)&&dFind(B,p.id)).slice(0,3).forEach(p=>o.push([`Coil of ${esc(p.label)}`,vlt(B.v(p,"1","2"))]));B.parts.filter(p=>T[p.type].mot&&dFind(B,p.id)).slice(0,2).forEach(p=>o.push([esc(p.label),amp(B.iOf(p,"m"))]));return o.slice(0,6)};
 function readsNow(){const B=BD(),m=S.mode;if(calling())return (M().reads||[]).slice(wide()?-4:-3).map(r=>[r.n,r.s]);if(m==="read")return S.read.R&&S.read.done?ladReads(B):[];if(drawing())return [];if(m==="run"||m==="calls"){const k=m==="run"?S.run.k:(S.calls.c||{s:S.calls.sys||"ss"}).s;return SYS[k].reads(B)}return ladReads(B)}
 function tellNow(){const B=BD(),m=S.mode;if(calling()){const G=GROUPS[S.calls.c.g];return `<span class="custT">“${esc(S.calls.c.c)}” </span>${G.at}${G.see?` Your gauges: ${G.see(B).map(([n,v])=>`${n.toLowerCase()} <b>${psg(v)}</b>`).join(", ")}.`:""}`}
- if(m==="run")return SYS[S.run.k].tell(B);if(m==="calls")return SYS[(S.calls.c||{s:S.calls.sys||"ss"}).s].tell(B);if(m==="read")return S.read.R?S.read.done?ladTell(B):S.read.R.tell||"This is the drawing on paper: no power, everything at rest.":"";return ladTell(B)}
+ if(m==="run")return SYS[S.run.k].tell(B);if(m==="calls")return SYS[(S.calls.c||{s:S.calls.sys||"ss"}).s].tell(B);if(m==="read")return S.read.done?ladTell(B):"This is the drawing on paper: no power, everything at rest.";return ladTell(B)}
 
 /* ---------- a part dragged from a list onto the drawing ---------- */
 let pd=null,skip=null;
@@ -146,16 +146,16 @@ document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.tar
 $("board").addEventListener("pointermove",e=>LH.hover(e));$("board").addEventListener("pointerleave",()=>LH.leave());
 
 /* ---------- time ---------- */
-let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;if(!dt||document.hidden)return;const R=S.run,hold=S.mode==="run"&&R.play&&R.wait>performance.now();
+let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;if(!dt||document.hidden)return;const R=S.run,hold=asking()||S.mode==="run"&&R.play&&R.wait>performance.now();
  if(S.mode==="run"&&R.play&&R.end&&!hold){R.end=false;seqStop()}BN.step(hold?0:dt,t);if(S.mode==="run"&&R.new){sqLive();stp();seqBar();paint(true)}}
-let rw=innerWidth;addEventListener("resize",()=>{const w=innerWidth;if(w===rw&&!wide())return;rw=w;BN.resize();tray();stp()});
+let rw=innerWidth;addEventListener("resize",()=>{const w=innerWidth;if(w===rw&&!wide())return;const over=(w>=1000)!==(rw>=1000);rw=w;BN.resize();if(over)panel();tray();stp()});
 addEventListener("hashchange",()=>{if(!hashOwn)fromHash()});
 try{const t=localStorage.getItem("hvac-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
 /* a ladder in a link takes a moment to unpack: things start to move when it is there */
 place();fromHash().then(()=>requestAnimationFrame(loop));
 /* the real fonts change how high the header is */
 document.fonts&&document.fonts.ready.then(()=>{frame();paint(true)});
-window.__ld={BN,S,U,MT,VB,ZB,LH,PEN,T,SYS,JOBS,ROUNDS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,ladMk,loadSys,ready,DOC,docWire,docRoom,docPut,dFind,dRow,dRows,lineOf,wayOf,isShut,callBoard,twinTest,callMend,callJudge,press,setMode,setLead,setClamp,act,seqPlay,runTry,readOn,live,openCard,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,tkey,cx,termsOf,LC,lPt,lWire,lMean,works,ladArt,get B(){return BD()}};
+window.__ld={SIT,ORD,LEVEL,STOPS,LOSES,rdBoard,lostBy,openIt,hasV,loadsOf,contsOf,vOpt,whyNot,chain,BN,S,U,MT,VB,ZB,LH,PEN,T,SYS,JOBS,ROUNDS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,ladMk,loadSys,ready,DOC,docWire,docRoom,docPut,dFind,dRow,dRows,lineOf,wayOf,isShut,callBoard,twinTest,callMend,callJudge,press,setMode,setLead,setClamp,act,seqPlay,runTry,readOn,live,openCard,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,tkey,cx,termsOf,LC,lPt,lWire,lMean,works,ladArt,get B(){return BD()}};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};
