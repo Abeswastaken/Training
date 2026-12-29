@@ -196,7 +196,8 @@ m6:{name:"Motor, 6 leads, runs in delta",short:"Motor",cat:"Loads",w:270,h:190,l
  step(p,S,B){step3(p,S,B,load3(p))},vis:vis3,do:DO3},
 /* nine leads, wye inside. Each phase is two coils. One behind the other for 460 V, side by side for 230 V */
 m9:{name:"Motor, 9 leads, 230/460 V",short:"Motor",cat:"Loads",w:300,h:190,lab:[150,206],inner:["_n","_x"],
- terms:[1,2,3,4,5,6,7,8,9].map((n,i)=>["T"+n,30+30*i,0,"T"+n]).concat([["SH",24,164,"","p"]]),/* tags: leads that carry another mark than their number */at:s=>T.m9.terms.slice(0,9).map(q=>s.tags&&s.tags[q[0]]?[q[0],q[1],q[2],s.tags[q[0]]]:q).concat([shAt("m9",s)]),init:()=>({hp:10,dr:"fan",w:0,h:0}),set:SETM,
+ terms:[1,2,3,4,5,6,7,8,9].map((n,i)=>["T"+n,30+30*i,0,"T"+n]).concat([["SH",24,164,"","p"]]),/* tags: leads that carry another mark than their number. They lie behind the others, in the order of their marks, so that their place gives nothing away */
+ at(s){const l=T.m9.terms.slice(0,9),g=s.tags||{},o=l.filter(q=>!g[q[0]]).concat(l.filter(q=>g[q[0]]).sort((a,b)=>g[a[0]]<g[b[0]]?-1:1));return l.map(q=>[q[0],30+30*o.indexOf(q),q[2],g[q[0]]||q[3]]).concat([shAt("m9",s)])},init:()=>({hp:10,dr:"fan",w:0,h:0}),set:SETM,
  el(p,c){const s=p.st;c.mot3(coils(s,[["T1","T4",0,.5],["T2","T5",1,.5],["T3","T6",2,.5],["T7","_n",0,.5],["T8","_n",1,.5],["T9","_n",2,.5]]),motM(s.hp,230,"y",s.dr,s.sat),s.w||0,{k:"m",sym:"mo",nm:"MOTOR",pw:1});frame3(p,c)},
  step(p,S,B){step3(p,S,B,load3(p))},vis:vis3,do:DO3},
 /* Copeland ZP51K3E-TF5, 4 tons, R-410A: 13.6 A at 45/130°F, 9.8 A at 50/100°F, 110 A with a locked rotor */
@@ -225,7 +226,7 @@ heat3:{name:"Duct heater, 3-phase",short:"Duct heater",cat:"Loads",w:200,h:170,l
  step(p,S,B){const s=p.st,r=3*s.v*s.v/s.kw/1000,q=[1,2,3].reduce((a,n)=>a+S.i(p,"h"+n)**2*r,0)/1000,e=S.env;s.q=q;if(!e)return;const t=e.duct;
   if(!s.lim&&t>=150){s.lim=true;S.flip();B.say(`${p.label}: its automatic limit opened. The air is far too hot.`,"warn")}else if(s.lim&&t<=115){s.lim=false;S.flip();B.say(`${p.label}: its automatic limit closed again.`)}
   if(!s.man&&t>=200){s.man=true;S.flip();B.say(`${p.label}: its manual limit opened too.`,"bad")}},
- vis:p=>(p.st.q>1?"its elements glow":"its elements are dark")+(p.st.man?", its red reset button has popped out":""),do:[["Push the red reset button",(p,B)=>{if(B.env&&B.env.duct>150)B.say("The button doesn't stay in: it is still too hot.");else p.st.man=false},p=>p.st.man]]},
+ vis:p=>(p.st.cov?"its elements are out of sight in the duct":p.st.q>1?"its elements glow":"its elements are dark")+(p.st.wo&&!p.st.cov?", and the wire of one of them has burned through":"")+(p.st.man?", its red reset button has popped out":""),do:[["Push the red reset button",(p,B)=>{if(B.env&&B.env.duct>150)B.say("The button doesn't stay in: it is still too hot.");else p.st.man=false},p=>p.st.man],["Open the duct and look at the elements",p=>{p.st.cov=false},p=>p.st.cov,1],["Close the duct again",p=>{p.st.cov=true},p=>p.st.cov===false]]},
 cch:{name:"Crankcase heater, 70 W",short:"Crankcase heater",cat:"Loads",w:110,h:60,lab:[55,-8],terms:[["1",0,30,"1"],["2",110,30,"2"]],init:()=>({v:240}),set:[["v","Made for",[240,480],"V"]],
  el(p,c){const s=p.st;if(!s.open)c.z("1","2",{r:s.v*s.v/70,x:0,k:"h",sym:"heat",nm:"CCH"})},step(p,S){p.st.on=S.i(p,"h")*S.v(p,"1","2")>30},vis:p=>p.st.on?"warm":"cold"}
 });

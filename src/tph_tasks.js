@@ -26,10 +26,10 @@ di fdisc3 340 60 Disconnect`,j3("pa.L di.L","bk bk bk"),{pa:{v:hi?240:+v,turn:hi
   const B=mBoard3(`pa panel3 20 40 Panel
 di fdisc3 290 60 Fused disconnect
 cc cont3 520 80 Contactor M
-p2 panel1 860 60 Other panel
-la lamp 860 330 Status light`,j3("pa.L di.L,di.T cc.L")+`p2.H cc.13 rd
+p2 panel1 860 80 Other panel
+la lamp 860 350 Status light`,j3("pa.L di.L,di.T cc.L")+`p2.H cc.13 rd
 cc.14 la.1 rd
-la.2 p2.N wh`,{di:{on:false,w1:v==="1",w3:v==="3"},p2:{on:v==="ctl"},la:{v:120}},{zones:[{x:500,y:20,w:260,h:240,t:"Starter"},{x:830,y:20,w:190,h:410,t:"Building control"}]});
+la.2 p2.N wh`,{di:{on:false,w1:v==="1",w3:v==="3"},p2:{on:v==="ctl"},la:{v:120}},{zones:[{x:500,y:20,w:260,h:240,t:"Starter"},{x:830,y:10,w:190,h:440,t:"Building control"}]});
   const live=r=>LL3("di.L").flatMap(([a,b])=>mFind(B,r,"v",a,b)).concat([1,2,3].flatMap(n=>mFind(B,r,"v","di.L"+n,"gnd"))),g=(r,k)=>mFind(B,r,"v","cc."+k,"gnd")[0];
   const t={B,fn:"v",deadMeter:dm,kind:"opts",q:"What do you say?",ask:"You want to replace this contactor and have opened the disconnect. The wires at 13 and 14 go to the building control. Can you start?",tell:()=>"The disconnect is open. The breaker in the panel is still on.",
    opts:[["dead","Everything is dead, I can start"],["leg","One of the three legs is still live"],["ctl","There is still voltage at 13"],["meter","My meter doesn't work"]],
@@ -45,10 +45,10 @@ la.2 p2.N wh`,{di:{on:false,w1:v==="1",w3:v==="3"},p2:{on:v==="ctl"},la:{v:120}}
    why:v==="dead"?"0 V between all the legs, from each leg to ground and at 13, and the meter worked before and after. Now it is proven dead. Lock the disconnect.":v==="ctl"?"The three legs are dead, but 120 V stand at 13. They come from another panel, and this disconnect doesn't switch them off. Find that breaker and lock it too.":`L${v} is still live, with 277 V to ground: one blade of the disconnect stayed in. From leg to leg you read 0 V, so that reading alone would have fooled you. Switch off the breaker and lock it.`};return t}},
 
 {n:"Volts unbalance",h:"How well balanced are the volts?",
- how:"Measure all three pairs, L1-L2, L2-L3 and L3-L1. Take the average. Then find the reading that is furthest from the average, up or down. That distance ÷ average × 100 is the unbalance in percent.",
+ how:"Measure all three pairs, L1-L2, L2-L3 and L3-L1. Take the average. Then find the reading that is furthest from the average, up or down. That distance ÷ average × 100 is the unbalance in percent. If you can, do it with the motor running: a bad connection only loses volts while amps go through it.",
  make(){const u=B=>{const v=LL3("di.L").map(([a,b])=>B.volts(jK(B,a),jK(B,b))),m=mean3(v),d=Math.max(...v.map(x=>Math.abs(x-m)));return {v,m,d,u:100*d/m}};let B,q;do{const w=mPick([208,480,480]);B=mBoard3(`pa panel3 40 60 Panel
 di fdisc3 340 60 Disconnect
-m0 m3 560 60 Motor`,j3("pa.L di.L,di.T m0.T",w===480?"br or ye":"bk rd bl"),{pa:{v:w,l1:mRnd(.94,1.01),l2:mRnd(.94,1.01),l3:mRnd(.94,1.01),amps:40},m0:{hp:10,v:w===480?460:200,top:true,dr:"pump"},di:{on:false,amps:w===480?25:60}});q=u(B)}while(q.u<.5||q.u>5.6||Math.abs(q.u-1)<.12);
+m0 m3 340 290 Motor`,j3("pa.L di.L,di.T m0.T",w===480?"br or ye":"bk rd bl"),{pa:{v:w,l1:mRnd(.94,1.01),l2:mRnd(.94,1.01),l3:mRnd(.94,1.01),amps:40},m0:{hp:10,v:w===480?460:200,top:true,dr:"pump"},di:{on:false,amps:w===480?25:60}});q=u(B)}while(q.u<.5||q.u>5.6||Math.abs(q.u-1)<.12);
   const far=q.v.find(x=>Math.abs(Math.abs(x-q.m)-q.d)<1e-6);
   return {B,fn:"v",kind:"num",unit:"%",q:"How big is the unbalance?",ask:"This motor gets hotter than it should. Before you blame it, look at what it gets. Measure at the top of the disconnect.",tell:()=>"The disconnect is open. The top of it is live.",
    need(r){const n=mPairs(B,r,"v",LL3("di.L"));return n===3?"":n?`You have ${n} of the 3 pairs.`:"Measure from leg to leg, all three pairs."},
@@ -137,16 +137,16 @@ mo m3 60 300 Motor`,"ol.T1 mo.T1 br\nol.T2 mo.T2 or\nol.T3 mo.T3 ye",{mo:{hp,dr:
 {n:"Motor or power?",h:"The amps are not balanced. Is it the motor?",
  how:"Clamp the three legs and write them down. Then move all three motor leads over by one, so that the motor still turns the same way, and clamp again. If the high reading stays with the same leg of the supply, the fault is in the supply. If it moves along with the motor lead, it is in the motor.",
  make(){const v=mPick(["motor","power"]),n=mPick([1,2,3]),B=mRun3({mo:{dr:"fan",...(v==="motor"?{sht:n,shk:mRnd(30,45)/1000}:{})},...(v==="power"?{pa:{amps:40,["l"+n]:.95}}:{})},{parts:J3BOX("Fan motor","st sta2 580 600 Station"),room:"Air handler",run:26}),A0=legA(B).map(x=>x.toFixed(1)),hi=l=>l.indexOf(Math.max(...l))+1,h0=hi(legA(B));
-  const ends=()=>[1,2,3].map(k=>B.wires.find(w=>w.a.p===B.key("ol").id&&w.a.t==="T"+k)),t={B,fn:"a",kind:"opts",q:"Where is the fault?",spot:[-10,440,520,320],ask:"The amps of this fan motor are not balanced. Is it the motor or what it gets? Clamp the three legs at the overload relay, then roll the leads and clamp again.",moved:0,
+  const ends=()=>[1,2,3].map(k=>B.wires.find(w=>w.a.p===B.key("ol").id&&w.a.t==="T"+k)),t={B,fn:"a",kind:"opts",q:"Where is the fault?",spot:[-10,440,520,320],ask:"The amps of this fan motor are not balanced. Is it the motor or what it gets? Clamp the three legs at the overload relay, then move the leads and clamp again.",moved:0,mark:()=>t.moved%3?`leads moved by ${t.moved%3}`:"",
    tell:()=>`${jIn(B)?"The fan runs":"The fan stands still"}. ${t.moved%3?`The motor leads are moved over by ${t.moved%3===1?"one":"two"}.`:"The motor leads sit where they always were."}`,
-   acts:[["Stop, move all three leads over by one, start",C=>{jTap(C,"stop",.5);const w=ends(),e=w.map(x=>x.b.t);w.forEach((x,i)=>{x.b.t=e[(i+1)%3]});C.key("mo").st.w=0;C.changed();t.moved++;t.at=C.simT;jTap(C,"start",26);C.msgs=[];t.at=C.simT}]],
+   acts:[["Stop, move the three motor leads over by one, start",C=>{jTap(C,"stop",.5);const w=ends(),e=w.map(x=>x.b.t);w.forEach((x,i)=>{x.b.t=e[(i+1)%3]});C.key("mo").st.w=0;C.changed();t.moved++;t.at=C.simT;jTap(C,"start",26);C.msgs=[];t.at=C.simT}]],
    need(r){const k=f=>[1,2,3].filter(q=>mLeg(B,r,M3LEG,q,f)).length,old=q=>!(q.mv%3),nw=q=>q.mv%3>0;return k(old)<3?t.moved?"You need all three amps from before you moved the leads as well. Move them on until they sit where they were.":`You have clamped ${k(old)} of the 3 legs.`:!t.moved&&k(nw)<3?"That alone doesn't tell you. Now move the three leads over by one and clamp again.":k(nw)<3?`The leads are moved. You have clamped ${k(nw)} of the 3 legs again.`:""},
    right:a=>a===v||"Look at where the highest reading went. Did it stay on its leg?",
    get why(){const A=legA(B).map(x=>x.toFixed(1));return `Before: ${A0.join(", ")} A in L1, L2 and L3. ${t.moved%3?`After: ${A.join(", ")} A. `:""}${v==="motor"?"The highest reading moved along with the motor lead. The motor has shorted turns in one winding: replace it before it burns.":`The highest reading stayed on L${h0}. The motor is fine. Measure the volts from leg to leg and go on looking towards the panel.`}`},opts:[["motor","In the motor"],["power","In the supply"]]};return t}},
 
 {n:"Electric heat",h:"Which element of this duct heater is open?",
  how:"Three elements, each one between two legs. When all are good the three legs carry the same amps. With one element open the leg that doesn't touch it still carries everything, the other two only 58 %. So the open element lies between the two legs with the low amps.",
- make(){const v=mPick(["1","2","3","1","2","3","0"]),kw=mPick([10,15,20]),B=mBoard3(J3HEAT,J3HP+"fc.2 ba.1 rd\nba.2 af.1 rd\naf.2 he.1 rd\nhe.2 cc.A1 rd\ncc.A2 tr.X2 wh\ncc.A1 la.1 rd\nla.2 tr.X2 wh",{pa:{amps:kw===20?35:25},he:{kw,v:480,...(v==="0"?{}:{wo:+v})},la:{v:120}},{env:{air:1,cfm:1500,duct:62},zones:J3HZ,run:40}),W=[1,2,3].map(n=>B.amps(mWire(B,"cc.T"+n,"he.L"+n)));
+ make(){const v=mPick(["1","2","3","1","2","3","0"]),kw=mPick([10,15,20]),B=mBoard3(J3HEAT,J3HP+"fc.2 ba.1 rd\nba.2 af.1 rd\naf.2 he.1 rd\nhe.2 cc.A1 rd\ncc.A2 tr.X2 wh\ncc.A1 la.1 rd\nla.2 tr.X2 wh",{pa:{amps:kw===20?35:25},he:{kw,v:480,cov:true,...(v==="0"?{}:{wo:+v})},la:{v:120}},{env:{air:1,cfm:1500,duct:62},zones:J3HZ,run:40}),W=[1,2,3].map(n=>B.amps(mWire(B,"cc.T"+n,"he.L"+n)));
   return {B,fn:"a",kind:"opts",q:"Which element is open?",spot:[270,50,260,420],ask:`This ${kw} kW heater runs, but the air doesn't get warm enough. Its elements lie between L1 and L2, L2 and L3, L3 and L1. Find the open one without switching off.`,tell:()=>`The heater is on. The air leaves it at ${Math.round(B.env.duct)}°F.`,
    opts:[["1","The one between L1 and L2"],["2","The one between L2 and L3"],["3","The one between L3 and L1"],["0","None, all three are good"]],
    need(r){const k=[1,2,3].filter(q=>mLeg(B,r,MHEAT,q)).length;return k===3?"":k?`You have clamped ${k} of the 3 legs.`:"Clamp the three legs first."},
@@ -155,7 +155,7 @@ mo m3 60 300 Motor`,"ol.T1 mo.T1 br\nol.T2 mo.T2 or\nol.T3 mo.T3 ye",{mo:{hp,dr:
 
 {n:"How many kW?",h:"How much heat does this heater really make?",
  how:"Power in three legs that carry the same amps: volts from leg to leg × amps in one leg × 1.73, and ÷ 1,000 for kW. That is all for a heater. A motor needs its power factor too.",
- make(){const kw=mPick([10,15,20]),l=mRnd(.9,1.02),B=mBoard3(J3HEAT,J3HP+"fc.2 ba.1 rd\nba.2 af.1 rd\naf.2 he.1 rd\nhe.2 cc.A1 rd\ncc.A2 tr.X2 wh\ncc.A1 la.1 rd\nla.2 tr.X2 wh",{pa:{amps:kw===20?35:25,l1:l,l2:l,l3:l},he:{kw,v:480},la:{v:120}},{env:{air:1,cfm:1500,duct:62},zones:J3HZ,run:40}),V=B.v(B.key("he"),"L1","L2"),A=B.amps(mWire(B,"cc.T1","he.L1")),P=1.7321*V*A/1000;
+ make(){const kw=mPick([10,15,20]),l=mRnd(.9,1.02),B=mBoard3(J3HEAT,J3HP+"fc.2 ba.1 rd\nba.2 af.1 rd\naf.2 he.1 rd\nhe.2 cc.A1 rd\ncc.A2 tr.X2 wh\ncc.A1 la.1 rd\nla.2 tr.X2 wh",{pa:{amps:kw===20?35:25,l1:l,l2:l,l3:l},he:{kw,v:480,cov:true},la:{v:120}},{env:{air:1,cfm:1500,duct:62},zones:J3HZ,run:40}),V=B.v(B.key("he"),"L1","L2"),A=B.amps(mWire(B,"cc.T1","he.L1")),P=1.7321*V*A/1000;
   return {B,fn:"v",kind:"num",unit:"kW",q:"How much is it?",spot:[270,50,260,420],ask:`The nameplate says ${kw} kW at 480 V. Measure what it makes here.`,tell:()=>`The heater is on. The air leaves it at ${Math.round(B.env.duct)}°F.`,
    need(r){const a=[1,2,3].some(n=>mLeg(B,r,MHEAT,n)),v=["he.L","cc.T","cc.L","pa.L"].some(k=>mPairs(B,r,"v",LL3(k),q=>q.x>200));return a&&v?"":a?"Now the volts, from leg to leg.":v?"Now the amps in one of the legs.":"You need two readings: the volts from leg to leg and the amps in one leg."},
    right(x){if(Math.abs(x-P)<=P*.035)return true;return Math.abs(x-P/1.732)<P*.04?"You have left out the 1.73.":Math.abs(x-P*1000)<P*40||x>300?"Those are watts. Divide them by 1,000.":Math.abs(x-P*1.732)<P*.05?"Take the volts from leg to leg times the amps of one leg, then times 1.73 once.":"That's not it. Volts from leg to leg × amps × 1.73 ÷ 1,000."},
