@@ -56,4 +56,4 @@ TL.plate=(x,y,w,P,o={})=>{const R=[["hp","HP",P.hp,"rpm","RPM",P.rpm||1760],["v"
 TL.plateH=(w,P)=>(62+(4+((P&&P.more)||[]).length)*31+8)*w/300;
 /* ---------- rounds with an exercise of the page ---------- */
 TL.task=(name,o={})=>{const D=WX.MTASKS.find(t=>t.n===name);let t=null;return WL.rounds({n:4,h:560,quiet:()=>true,spot:()=>t&&t.spot||null,spots:()=>WL.wide()||!t||!t.spot?null:[["Where it counts",...t.spot]],tell:()=>t&&t.tell?t.tell():"",...o,make(i,used){for(let k=0;k<80;k++){t=D.make();const id=t.kind==="opts"&&k<40?t.opts.find(q=>t.right(q[0])===true)[0]:t.ask+t.why;if(!used.includes(id)&&(!o.only||o.only(t,i))){used.push(id);break}}
-  const T=t;return {T,exp:WX.MTASKS.indexOf(D),B:T.B,fn:T.fn,ask:T.ask,kind:T.kind,q:T.q,unit:T.unit,opts:T.opts,hint:o.how||D.how,why:T.why,right(v,W){const m=T.need(W.M.reads,{ans:{v}});return m||T.right(v)}}}})};
+  const T=t;return {T,exp:WX.MTASKS.indexOf(D),B:T.B,fn:T.fn,ask:T.ask,kind:T.kind,q:T.q,unit:T.unit,opts:T.opts,hint:o.how||D.how,why:()=>T.why,acts:T.acts,start(W){W.M.t=T},right(v,W){const m=T.need(W.M.reads,{ans:{v}});return m||T.right(v)}}}})};

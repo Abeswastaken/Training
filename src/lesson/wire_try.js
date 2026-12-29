@@ -11,6 +11,7 @@
          mark   parts on the drawing that are chosen by pressing them, then Check: right gets a Set of their ids. can: the Set of ids that may be chosen, tip: what to say to a press on any other part
          order  the lines R.opts are pressed in the order in which they happen. R.order: their keys in that order, tip: what to say when one is pressed too early
          num    a number with R.unit             check  only a Check button
+         R.acts [[text, f(board or state,W)],…] buttons that do something to the machine before the answer
          R.mark ids of parts the question points at, R.hold what to say when somebody presses the drawing before the answer is given: without it such a press does what it always does
  WL.job(o)     something to wire: J a job as in wire_jobs.js, small its places on a phone
  WL.call(o)    a service call: from ["group cause", ...] another one each time, opts the causes to choose from (all of the group), pull: with the button that takes off the end of a line (on a ladder) */
@@ -27,7 +28,7 @@ WL.Q={press:()=>"",lead:()=>"",check:()=>WL.btns([["check","Check","blue"]]),mar
 WL.rounds=o=>(el,done)=>{const F=WL.room(el),n=o.n||5,used=[];let i=-1,R=null,W=null,st=null;el._t={get R(){return R},get W(){return W},get i(){return i},get st(){return st},n};
  const tx=f=>typeof f==="function"?f(W,st):f||"";
  const head=()=>{F.ask.innerHTML=`<div class="wbN">${o.name||"Round"} ${i+1} of ${n}<span class="wbPip" aria-hidden="true">${Array.from({length:n},(_,k)=>`<i class="${k<i||k===i&&st.done?"ok":k===i?"now":""}"></i>`).join("")}</span></div><div>${WX.nb(tx(R.ask))}</div>`},
-  pan=()=>{F.pan.innerHTML=(R.q?`<h3>${R.q}</h3>`:"")+WL.Q[R.kind](R,st)+(R.hint&&!st.done?st.hint?`<p class="wbWhy">${WX.nb(tx(R.hint))}</p>`:`<div class="btns"><button type="button" class="btn sm" data-w="hint">Hint</button></div>`:"")},
+  pan=()=>{F.pan.innerHTML=(R.acts&&!st.done?WL.btns(R.acts.map((q,k)=>["act:"+k,q[0],"sm"])):"")+(R.q?`<h3>${R.q}</h3>`:"")+WL.Q[R.kind](R,st)+(R.hint&&!st.done?st.hint?`<p class="wbWhy">${WX.nb(tx(R.hint))}</p>`:`<div class="btns"><button type="button" class="btn sm" data-w="hint">Hint</button></div>`:"")},
   out=h=>{F.out.innerHTML=h||"";if(h&&!WL.wide())F.out.scrollIntoView({block:"nearest",behavior:"smooth"})};
  const right=()=>{st.done=true;if(R.after)R.after(W);marks();if(!o.scene)W.BN.hintLine();head();pan();out(WL.res("ok",`<b>Right.</b> ${tx(R.why)}`)+WL.btns([["next",i===n-1?"Finish":"Next","blue"]]))};
  /* what the question points at, and what has been chosen on the drawing */
@@ -42,7 +43,8 @@ WL.rounds=o=>(el,done)=>{const F=WL.room(el),n=o.n||5,used=[];let i=-1,R=null,W=
   else if(R.B&&R.B!==W.M.B)W.set(R.B,{fn:R.fn||o.fn,leads:R.leads||o.leads,keep:R.keep});
   W.U.marks=[];if(R.start)R.start(W);if(W.under)W.under();marks();W.BN.paint(true);W.BN.hintLine();head();pan();out();if(i)F.top()};
  el.addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b||b.disabled||!el.contains(b))return;const k=b.dataset.w;
-  if(k==="next")next();else if(k==="again"){i=-1;used.length=0;next();F.top()}else if(k==="hint"){st.hint=true;pan()}else if(k==="opt"){st.v=b.dataset.v;pan();answer(st.v)}
+  if(k.startsWith("act:")){R.acts[+k.slice(4)][1](o.scene?W.S:W.M.B,W);if(o.scene)W.draw();else{W.M.B.changed();W.BN.show({stay:true});if(W.under)W.under()}out()}
+  else if(k==="next")next();else if(k==="again"){i=-1;used.length=0;next();F.top()}else if(k==="hint"){st.hint=true;pan()}else if(k==="opt"){st.v=b.dataset.v;pan();answer(st.v)}
   else if(k==="ord"){const v=b.dataset.v;if(v!==R.order[st.seq.length]){st.miss++;out(WL.res("bad",R.tip||"Not yet. Something else has to happen before that."));return}st.seq.push(v);if(st.seq.length===R.order.length)right();else{pan();out();const n=F.pan.querySelector('[data-w="ord"]:not(:disabled)');if(n)n.focus({preventScroll:true})}}
   else if(k==="tick"){const v=b.dataset.v;if(st.sel.has(v))st.sel.delete(v);else st.sel.add(v);b.setAttribute("aria-pressed",st.sel.has(v))}
   else if(k==="check"){if(R.kind==="num"){const t=F.pan.querySelector("input").value.trim().replace(",",".").replace("−","-"),x=parseFloat(t);st.v=t;if(!isFinite(x))return out(WL.res("bad","Type a number first."));answer(x)}else answer(R.kind==="multi"||R.kind==="mark"?new Set(st.sel):null)}});

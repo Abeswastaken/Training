@@ -1,114 +1,119 @@
 /* ============ Lesson: Single phasing and voltage imbalance ============ */
 (()=>{
-const PC=TPK.PC,R3=Math.sqrt(3),VR=460,FLA=14;
-const {C,add,mul,pol,abs,ang,A1,A2}=TPK;
-/* Line-to-line magnitudes to phasors (closing triangle), then symmetrical components.
- Negative-sequence impedance of an induction motor is close to its locked-rotor impedance, so
- I2 = (V2 / V rated) x locked-rotor amps. That is why a small voltage unbalance makes a big current unbalance. */
-const solve=S=>{const a=S.v12,b=S.v23,c=S.v31,v=[a,b,c],N=TPK.nema(v);
- const x=(a*a+c*c-b*b)/(2*a),yy=Math.sqrt(Math.max(0,c*c-x*x));let best=null;
- [1,-1].forEach(sg=>{const Pa=C(0,0),Pb=C(a,0),Pc=C(x,sg*yy);const neg=p=>C(-p.re,-p.im);
-  const Vab=add(Pa,neg(Pb)),Vbc=add(Pb,neg(Pc)),Vca=add(Pc,neg(Pa));
-  const V1=mul(add(add(Vab,mul(A1,Vbc)),mul(A2,Vca)),C(1/3,0)),V2=mul(add(add(Vab,mul(A2,Vbc)),mul(A1,Vca)),C(1/3,0));
-  if(!best||abs(V1)>abs(best.V1))best={V1,V2}});
- const {V1,V2}=best,vuf=100*abs(V2)/abs(V1);
- const Irun=TPK.runI(FLA,S.load/100),pf=0.55+0.3*Math.min(1,S.load/100);
- const I1=pol(Irun,ang(V1)-30-Math.acos(pf)*180/Math.PI),I2=pol(abs(V2)/VR*S.lra*FLA,ang(V2)+30-75);
- let I=[abs(add(I1,I2)),abs(add(mul(A2,I1),mul(A1,I2))),abs(add(mul(A1,I1),mul(A2,I2)))];
- /* single phasing: L3 open. The two remaining lines carry the load: about 1.73 x the 3-phase line current (the trainer's rule) */
- if(S.sp)I=[R3*Irun,R3*Irun,0];
- const NI=TPK.nema(I);const ratio=N.pct>0.05?NI.pct/N.pct:0;
- return {v,N,vuf,I,NI,ratio,rise:2*N.pct*N.pct,der:TPK.derate(N.pct),Irun,sp:!!S.sp,hot:Math.max(...I)>FLA*1.15}};
-/* bar pair: voltages and currents with their average line */
-const bars=(x0,y0,w,h,vals,lo,hi,unit,title,avg,cols,o={})=>{let s=K.lbl(x0,y0-14,title,{a:"start",size:14});const Y=v=>y0+h-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*h,bw=w/5;
- s+=`<path d="M${x0} ${y0} V${y0+h} H${x0+w}" stroke="var(--muted)" fill="none"/>`;
- vals.forEach((v,k)=>{const x=x0+bw*(.6+k*1.5);s+=`<rect x="${x}" y="${Y(v)}" width="${bw}" height="${y0+h-Y(v)}" fill="${cols[k]}" opacity=".85" stroke="#4d555a"/>`+K.txt(x+bw/2,y0+h+20,o.names?o.names[k]:"L"+(k+1))+K.lbl(x+bw/2,y0+h+40,K.f1(v)+unit,{size:13,fill:cols[k]==="#cfae0c"?"#a08608":cols[k]})});
- if(avg!=null)s+=`<path d="M${x0} ${Y(avg)} H${x0+w}" stroke="var(--ink)" stroke-dasharray="6 4" stroke-width="1.6"/>`+K.txt(x0-4,Y(avg)+5,"avg",{a:"end"});
- if(o.lim)s+=`<path d="M${x0} ${Y(o.lim)} H${x0+w}" stroke="var(--bad)" stroke-dasharray="2 4" stroke-width="1.6"/>`+K.txt(x0+w+4,Y(o.lim)+5,o.limL,{a:"start",fill:"var(--bad)"});
- return s};
-const VC=["#8b5a2b","#e07b1a","#cfae0c"];
-/* step 1: measuring at the motor */
-const measure=()=>{const G=TPK.defs();let s=G.s+`<g transform="translate(400 170) scale(.85)">${TPK.motor(G,0,0,{np1:"10 HP",np2:"460 V"})}</g>`;const mt=TPK.mT(0).map(v=>400+v*.85);
- [0,1,2].forEach(k=>{s+=TPK.wire(`M${mt[k]} 20 V${170-25}`,PC[k],true,3)+K.txt(mt[k],16,"",{})});
- s+=K.txt(mt[0]-10,40,"L1",{a:"end",fill:PC[0]})+K.txt(mt[2]+10,40,"L3",{a:"start",fill:PC[2]});
- const r=[["L1-L2","462 V"],["L2-L3","463 V"],["L3-L1","455 V"]];r.forEach(([n,v],i)=>{s+=K.lcd(150,80+i*80,v,110)+K.txt(150,120+i*80,n);});
- s+=`<path d="M210 80 H330" stroke="var(--muted)" stroke-dasharray="4 4"/><path d="M210 160 H330" stroke="var(--muted)" stroke-dasharray="4 4"/><path d="M210 240 H330" stroke="var(--muted)" stroke-dasharray="4 4"/>`+K.txt(270,72,"meter across",{})+K.txt(270,304,"read at the motor terminals, running",{});
- return s};
-/* step 2: the NEMA formula */
-const formula=()=>{const v=[462,463,455],N=TPK.nema(v);let s=bars(70,60,300,250,v,440,470," V","LINE VOLTAGES",N.avg,VC,{names:["L1-L2","L2-L3","L3-L1"]});
- const x=440;s+=`<rect x="${x}" y="40" width="260" height="290" rx="10" fill="var(--paper)" stroke="var(--panel-edge)"/>`;
- s+=K.lbl(x+16,70,"1. AVERAGE",{a:"start",size:13})+K.txt(x+16,92,"(462 + 463 + 455) ÷ 3 = 460 V",{a:"start"});
- s+=K.lbl(x+16,130,"2. BIGGEST DEVIATION",{a:"start",size:13})+K.txt(x+16,152,"460 − 455 = 5 V",{a:"start"});
- s+=K.lbl(x+16,190,"3. DIVIDE, × 100",{a:"start",size:13})+K.txt(x+16,212,"5 ÷ 460 × 100 = 1.1%",{a:"start"});
- s+=K.lbl(x+16,262,"1.1% UNBALANCE",{a:"start",size:18,fill:"var(--bad)"})+K.txt(x+16,288,"just over the 1% guideline",{a:"start"});return s};
-/* step 3: current unbalance vs voltage unbalance from the model */
-const cuChart=()=>{const f=(p,lra)=>{const S={v12:460,v23:460,v31:460*(1-3*p/100),load:100,lra};const r=solve(S);return {x:r.N.pct,y:r.NI.pct}};
- const ser=lra=>{const pts=[];for(let p=0;p<=2.45;p+=0.05){const q=f(p,lra);pts.push([q.x,q.y])}return pts};
- return K.chart({x:80,y:40,w:560,h:270,X:[0,5],Y:[0,50],xt:[0,1,2,3,4,5],xf:v=>v+"%",yt:[0,10,20,30,40,50],yf:v=>v+"%",xl:"voltage unbalance",yl:"current unbalance",title:"ONE LOW LEG, 10 HP MOTOR AT FULL LOAD",
-  series:[{f:x=>10*x,c:"var(--muted)",dash:"4 5",w:1.5,lbl:"10×",lblAt:3.6,a:"start",dx:6,dy:0},{f:x=>6*x,c:"var(--muted)",dash:"4 5",w:1.5,lbl:"6×",lblAt:4.6,a:"start",dx:6,dy:4},{pts:ser(6),c:"#d62828",lbl:"MOTOR, LRA 6× FLA",lblAt:3.6,a:"start",dx:10,dy:22},{pts:ser(8),c:"#7a5cd0",lbl:"LRA 8×",lblAt:2.5,a:"end",dx:-10,dy:-6}],bands:[]})};
-/* step 4: derating */
-const derChart=()=>K.chart({x:80,y:40,w:560,h:270,X:[0,5],Y:[0.7,1.02],xt:[0,1,2,3,4,5],xf:v=>v+"%",yt:[.7,.75,.8,.85,.9,.95,1],yf:v=>Math.round(v*100)+"%",xl:"voltage unbalance (NEMA)",yl:"usable horsepower",title:"DERATING: HOW MUCH LOAD THE MOTOR CAN CARRY",
- series:[{pts:TPK.DER.map(p=>[p[0],p[1]]),c:"#2f6fd6",lbl:"NEMA MG 1 CURVE",lblAt:3,a:"start",dx:10,dy:-8}],vlines:[{x:1,lbl:"1%: NO DERATE NEEDED",c:"var(--ok)"}],
- dots:[{x:2,y:.95,c:"#2f6fd6",lbl:"2%: 95%",dx:-10,dy:28,a:"end"},{x:5,y:.76,c:"var(--bad)",lbl:"5%: 76%",dx:-12,dy:24,a:"end"}]});
-/* step 5: single phasing */
-const single=()=>{const G=TPK.defs();const card=(ox,title,run)=>{let g=`<rect x="${ox}" y="20" width="330" height="330" rx="10" fill="var(--paper)" stroke="var(--panel-edge)"/>`+K.lbl(ox+165,48,title,{size:14});
-  const xs=[ox+70,ox+110,ox+150];xs.forEach((x,k)=>{const bl=k===2;g+=TPK.wire(`M${x} 64 V96`,PC[k],true,3)+`<rect x="${x-8}" y="96" width="16" height="34" rx="3" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/>`+(bl?`<path d="M${x} 100 v10 l-5 5 M${x} 126 v-10 l5 -5" stroke="var(--bad)" stroke-width="1.8" fill="none"/>`:`<path d="M${x} 100 q-5 7 0 13 t0 13" stroke="var(--ink)" stroke-width="1.6" fill="none"/>`);
-   g+=TPK.wire(`M${x} 130 V178 L${ox+60+.55*(84+18*k)} 198`,PC[k],!bl,3)});
-  g+=K.txt(xs[2]+16,118,"F3 BLOWN",{a:"start",fill:"var(--bad)"});
-  g+=`<g transform="translate(${ox+60} 214) scale(.55)">${TPK.motor(G,0,0,{dir:run?1:0,hot:.4})}</g>`;
-  const amps=run?[24.2,24.2,0]:[73,73,0];amps.forEach((a,k)=>{g+=K.lcd(ox+280,90+k*44,K.f1(a)+" A",80)+K.txt(ox+236,95+k*44,"L"+(k+1),{a:"end"})});
-  g+=K.txt(ox+165,326,run?"keeps turning, 1.73× amps on 2 lines":"hums at locked-rotor amps",{fill:"var(--bad)"});return g};
- return card(20,"LOST A PHASE WHILE RUNNING",true)+card(370,"TRIED TO START ON 2 PHASES",false)};
-/* step 6: roll the leads */
-const roll=()=>{let s="";const row=(y,map,amps,t)=>{let g=K.lbl(30,y-40,t,{a:"start",size:14});[0,1,2].forEach(k=>{const x=200+k*170;g+=K.txt(x-56,y+5,"L"+(k+1),{fill:PC[k],a:"end"})+TPK.wire(`M${x-46} ${y} H${x-16}`,PC[k],true,3)+K.lcd(x+22,y,K.f1(amps[k])+" A",76)+K.txt(x+22,y+32,"motor lead "+"ABC"[map[k]],{})});return g};
- s+=row(110,[0,1,2],[14.2,16.9,14.0],"BEFORE: L1-A, L2-B, L3-C");s+=row(250,[1,2,0],[14.0,16.8,14.3],"AFTER ROLLING ALL THREE ONE PLACE: L1-B, L2-C, L3-A");
- s+=K.tag(360,350,"HIGH AMPS STAYED ON L2: THE PROBLEM IS IN THE SUPPLY",{fill:"var(--bad)"});return s};
-const steps=[
- {t:"Measure all three voltages at the motor",
-  body:`<p>A 3-phase motor wants three equal voltages. In real buildings they're never exactly equal: single-phase loads, a bad connection or a weak transformer leg pull one down.</p><p>With the motor running, read <b>L1-L2</b>, <b>L2-L3</b> and <b>L3-L1</b> at the motor terminals or the load side of the starter.</p><p>Small differences matter more than you'd think, as the next steps show.</p>`,draw:measure},
- {t:"The NEMA formula",
-  body:`<p>NEMA defines <b>voltage unbalance</b> this way:</p><p><b>% unbalance = largest deviation from the average ÷ average × 100</b></p><ol><li>Average the three readings.</li><li>Find the reading farthest from the average, and how far it is.</li><li>Divide by the average and multiply by 100.</li></ol><p>This is the DOE's example: 462, 463 and 455 V give 1.1%.</p>`,draw:formula},
- {t:"A little voltage unbalance makes a lot of current unbalance",
-  body:`<p>The <b>current unbalance</b> is typically <b>6 to 10 times</b> the voltage unbalance. 1% voltage unbalance can mean 6 to 10% current unbalance at full load.</p><p>Why so much? The unbalanced part of the voltage tries to spin the motor backward. The rotor sees that part as a locked rotor, so it draws current like a starting motor: the bigger the motor's locked-rotor current, the bigger the multiplier.</p><p>One winding runs hotter than the others, and that winding fails first.</p>`,
-  math:`<p>The model splits the three voltages into a forward (positive sequence) part V1 and a backward (negative sequence) part V2.</p><p>Backward current ≈ (V2 ÷ rated volts) × locked-rotor amps. With locked-rotor amps 6 times FLA, 1% of V2 makes about 6% of FLA flowing backward, added to one line and taken from another.</p>`,draw:cuChart},
- {t:"Heat, derating and the 1% guideline",
-  body:`<p>The extra current heats the windings. A rule from DOE: the added temperature rise in percent is about <b>2 × (% unbalance)²</b>. At 2% that's 8% more rise, and every 10°C hotter halves insulation life.</p><ul><li>NEMA MG 1 says a motor runs fine at rated load with <b>1% or less</b> unbalance at its terminals.</li><li>Above 1%, <b>derate</b> it: run it at less than nameplate load.</li><li>NEMA recommends against running above 5%.</li></ul><p>Over 1% can also void a motor warranty.</p>`,draw:derChart},
- {t:"Single phasing: the worst unbalance",
-  body:`<p>Lose a whole phase (a blown fuse, a burned contact, a broken lead) and the motor is <b>single phasing</b>:</p><ul><li><b>Running</b>: it keeps turning on two lines, but those lines carry about <b>1.73 times</b> normal current. It heats fast. Near full load it may stall.</li><li><b>Stopped</b>: it can't start. It hums at locked-rotor current.</li></ul><p>One line reads zero amps. The overload relay must sense all three lines so it trips. Suspect single phasing when a motor won't start.</p>`,draw:single},
- {t:"Supply or motor? Roll the leads",
-  body:`<p>Found one line drawing more current? Find out whether the supply or the motor causes it:</p><ol><li>Record the amps on L1, L2, L3.</li><li>Lock out and move every motor lead one place (A to L3, B to L1, C to L2, as drawn). Moving all three keeps the rotation the same.</li><li>Run it and read the amps again.</li></ol><p>If the high current <b>stays on the same supply line</b>, the problem is the supply. If it <b>follows the motor lead</b>, it's the motor (a winding or a connection in the box).</p>`,draw:roll}];
-/* ---------- See it ---------- */
-const see=K.see({vb:"0 0 720 380",init:{v12:462,v23:463,v31:455,load:100,lra:6,sp:0},
- sliders:[["v12","Volts L1-L2",420,500,1,v=>v+" V"],["v23","Volts L2-L3",420,500,1,v=>v+" V"],["v31","Volts L3-L1",420,500,1,v=>v+" V"],["load","Motor load",25,115,5,v=>v+"%"],["lra","Locked-rotor amps",5,8,0.5,v=>v+"× FLA"]],
- checks:[["sp","Blow the L3 fuse (single phasing, running)"]],
- model:solve,draw:(R,S)=>{let s=bars(60,50,240,230,R.v,Math.floor((Math.min(...R.v)-20)/10)*10,Math.ceil((Math.max(...R.v)+10)/10)*10," V","VOLTAGES (10 HP, 460 V)",R.N.avg,VC,{names:["L1-L2","L2-L3","L3-L1"]});
-  s+=bars(420,50,240,230,R.I,0,Math.max(30,Math.ceil(Math.max(...R.I)/10)*10)," A","LINE CURRENTS",R.sp?null:R.NI.avg,PC,{lim:FLA,limL:"FLA"});
-  s+=`<rect x="50" y="338" width="620" height="36" rx="6" fill="var(--paper)" stroke="${R.N.pct>1||R.sp?"var(--bad)":"var(--panel-edge)"}"/>`;
-  s+=K.txt(360,361,R.sp?"Single phasing: L3 reads 0 A, L1 and L2 carry about 1.73 times the normal line current":`${K.f1(R.N.dev)} V ÷ ${K.f1(R.N.avg)} V × 100 = ${K.f2(R.N.pct)}% voltage unbalance  →  ${K.f1(R.NI.pct)}% current unbalance`,{fill:R.N.pct>1||R.sp?"var(--bad)":undefined});return s},
- reads:R=>[["Average voltage",K.f1(R.N.avg)+" V"],["Voltage unbalance",K.f2(R.N.pct)+"%",R.N.pct>1],["Current unbalance",R.sp?"single phasing":K.f1(R.NI.pct)+"%",R.sp||R.NI.pct>10],["Current ÷ voltage unbalance",R.sp||R.N.pct<0.05?"-":K.f1(R.ratio)+"×"],["Extra temperature rise",R.sp?"severe":K.f1(R.rise)+"%",R.rise>2||R.sp],["Usable load (derating)",R.sp?"0%":isNaN(R.der)?"don't run":K.f0(R.der*100)+"%",R.sp||!(R.der>=1)]],
- note:(R,S)=>R.sp?`With L3 open the motor keeps running on L1 and L2 at about ${K.f1(R.I[0])} A each (${K.f1(R.Irun)} A before). A 3-pole overload sees that and trips; without it the motor burns.`:R.N.pct>5?"Over 5%: NEMA recommends not running the motor at all. Fix the supply.":R.N.pct>1?`Over the 1% guideline: derate to ${K.f0(R.der*100)}% load, or fix the supply. Current unbalance is ${K.f1(R.ratio)} times the voltage unbalance.`:`Within the 1% guideline. Even so, current unbalance is ${R.N.pct<0.05?"near zero":K.f1(R.ratio)+" times the voltage unbalance"}.`,
- log:[["V unbal",R=>K.f2(R.N.pct)+"%"],["I unbal",R=>R.sp?"SP":K.f1(R.NI.pct)+"%"],["Load",(R,S)=>S.load+"%"],["Derate",R=>isNaN(R.der)?"-":K.f0(R.der*100)+"%"]]});
-/* ---------- Try it ---------- */
-const tasks=[
- K.goal({t:"Work the DOE example",intro:"Set the three voltages to 462, 463 and 455 V at full load (100%), locked-rotor amps 6× FLA, no blown fuse. Read the unbalance, then compare the current unbalance to it.",
-  check:(S,R)=>S.v12!==462||S.v23!==463||S.v31!==455?"Set L1-L2 462 V, L2-L3 463 V, L3-L1 455 V.":S.load!==100?"Set the load to 100%.":S.lra!==6?"Set locked-rotor amps to 6× FLA.":S.sp?"Put the L3 fuse back.":true,
-  ok:(S,R)=>`${K.f2(R.N.pct)}% voltage unbalance (5 ÷ 460 × 100) gives ${K.f1(R.NI.pct)}% current unbalance: ${K.f1(R.ratio)} times as much. Just over 1%, so this motor needs a little derating.`}),
- K.goal({t:"Derate for a low leg",intro:"The utility has one leg 10 V low: set two voltages to 470 V and one to 460 V. Then set the motor load to what the derating curve allows (within 5% below it, not above it).",
-  check:(S,R)=>{const v=[S.v12,S.v23,S.v31].sort((a,b)=>a-b);if(v[0]!==460||v[1]!==470||v[2]!==470)return "Two voltages at 470 V and one at 460 V.";if(S.sp)return "Put the L3 fuse back.";const lim=R.der*100;return S.load>lim+0.01?`${S.load}% is above the ${K.f0(lim)}% the curve allows.`:S.load<lim-5?`${S.load}% is more derating than needed: the curve allows ${K.f0(lim)}%.`:true},
-  ok:(S,R)=>`${K.f2(R.N.pct)}% unbalance allows about ${K.f0(R.der*100)}% load. On the job, the better fix is the supply: call the utility or find the bad connection.`}),
- K.caseTask({t:"Service call: one leg runs high",intro:"A 10 hp pump motor trips its overload on hot afternoons. Amps: L1 14.2, L2 16.9, L3 14.0. You lock out, roll the leads one place and run it again.",
-  state:{v12:468,v23:462,v31:452,load:100,lra:6,sp:0},model:solve,draw:roll,vb:"0 0 720 380",
-  reads:()=>[["Before roll","L2 high (16.9 A)"],["After roll","L2 still high (16.8 A)"],["Motor lead on L2","changed from B to C"],["Megger, all windings","good"]],
-  actions:[["Measure the voltages",()=>"468, 462 and 452 V line to line: 1.9% unbalance."],["Check the disconnect",()=>"A lug on L3 is discolored and warm."]],
-  causes:[["supply","Voltage unbalance from the supply"],["wind","A bad motor winding"],["sp","Single phasing"],["ol","Overload set too low"]],ans:"supply",
-  why:"The high current stayed on the same supply line after rolling, so the motor isn't the cause. 1.9% voltage unbalance (here helped by a hot lug) gives about 12% current unbalance (14.2, 16.9, 14.0 A), more than 6 times as much. Fix the connection and recheck the voltages.",
-  hint:"Did the high current follow the motor lead, or stay with the supply line?"})];
-window.LESSON={id:"tph-imbalance",sec:"3-Phase Motor Control",secHref:"/threephase/",title:"Single phasing and voltage imbalance",lead:"A small voltage imbalance makes six to ten times as much current imbalance and heat, and losing a phase entirely is the worst case.",
- steps,see,tryIntro:"Two settings in See it, then a service call.",tasks,
- job:K.job({read:["Line-to-line voltage, all three pairs, at the motor terminals with the motor running.","Amps on all three leads at the same time of day and load.","The overload: it must sense all three lines.","Fuses or breaker poles on all three lines when a motor won't start."],
-  table:[["Voltage unbalance","What it means","Action"],["Up to 1%","Normal (NEMA MG 1)","Log it"],["1% to 2%","Current unbalance about 6 to 20%","Derate a little; find the cause"],["2% to 5%","Large extra heat (8 to 50% more rise)","Derate per the curve; fix the supply"],["Over 5%","Too much","Don't run the motor"],["One line at 0 A","Single phasing","Stop and find the open line"]],
-  steps:["Read the three voltages; work out the NEMA %.","Read the three currents; work out the current unbalance the same way.","If current is unbalanced, roll the leads to tell supply from motor.","Supply problem: check lugs, fuses, contacts and other single-phase loads on the panel, then call the utility if it's coming in that way.","Motor problem: check the connections in the terminal box, then winding resistance and insulation."],
-  safety:["Voltage readings are taken live: wear the arc-flash PPE your site requires and use a CAT III or CAT IV meter.","Lock out and verify dead before rolling leads or touching lugs.","Don't reset an overload on a motor that tripped from single phasing until you've found the open line."],
-  mistakes:["Reading only one voltage pair and calling it good.","Measuring at the panel instead of at the motor.","Replacing the motor when the problem is the supply (roll the leads first).","Swapping two leads during a lead roll, which reverses the motor."]}),
- sources:[["The Engineering Mindset: Three phase electricity explained","https://theengineeringmindset.com/three-phase-electricity-explained/"],["U.S. DOE Motor Systems Tip Sheet #7: Eliminate voltage unbalance (archived)","https://webarchive.library.unt.edu/web/20120916062823/http://www1.eere.energy.gov/manufacturing/tech_deployment/pdfs/eliminate_voltage_unbalanced_motor_systemts7.pdf"],["Pumps & Systems: Unbalanced voltages and electric motors","https://www.pumpsandsystems.com/unbalanced-voltages-and-electric-motors"],["Engineering ToolBox: Voltage imbalance vs derating factor","https://engineeringtoolbox.com/electrical-motor-voltage-imbalance-d_648.html"]]};
+const T=TL.t,A=v=>(v<20?v.toFixed(1):Math.round(v).toLocaleString("en-US"))+" A",V=v=>v.toFixed(1)+" V",P=v=>v.toFixed(1)+" %",r1=v=>Math.round(v*10)/10,R3=Math.sqrt(3);
+/* how far the one that is furthest from the average is away from it */
+const mean=l=>l.reduce((a,b)=>a+b)/l.length,far=l=>{const m=mean(l);return l.reduce((a,x,i)=>Math.abs(x-m)>Math.abs(l[a]-m)?i:a,0)},off=l=>Math.abs(l[far(l)]-mean(l)),un=l=>100*off(l)/mean(l);
+/* ---------- the starter of most steps: a 10 hp pump motor, 200 V, 28.3 A, on a 208Y/120 V panel behind a fused disconnect ----------
+ o: l1 l2 l3 how many of its volts a leg still has, b the number of a blown fuse, run it has been running for so many seconds, mo the motor, dial */
+const PAIR=[["T1","T2"],["T2","T3"],["T3","T1"]],PARTS=`pa panel3 0 30 Panel
+di fdisc3 270 20 Fused disconnect
+cc cont3 470 20 Contactor M
+ol ol3 470 210 Overload relay
+mo m3 130 240 Pump motor
+sw toggle 720 60 Switch`,WIRES=`pa.L1 di.L1 bk
+pa.L2 di.L2 rd
+pa.L3 di.L3 bl
+di.T1 cc.L1 bk
+di.T2 cc.L2 rd
+di.T3 cc.L3 bl
+cc.T1 ol.L1 bk
+cc.T2 ol.L2 rd
+cc.T3 ol.L3 bl
+ol.T1 mo.T1 bk
+ol.T2 mo.T2 rd
+ol.T3 mo.T3 bl
+pa.L1 sw.1 or
+sw.2 cc.A1 or
+cc.A2 ol.95 wh
+ol.96 pa.N wh`;
+const unit=(o={})=>{const legs={};["l1","l2","l3"].forEach(k=>{if(o[k])legs[k]=o[k]});
+ const B=WL.board(PARTS,WIRES,{pa:{v:208,amps:100,...legs},di:{amps:50,...(o.b?{["b"+o.b]:true}:{})},cc:{v:120},ol:{dial:o.dial||28.3,cls:10},mo:{hp:10,v:200,dr:"pump",...o.mo},sw:{in:!!o.run}},"pa 0 10,di 250 10,sw 60 215,cc 250 225,ol 250 415,mo -20 555",{},.2);if(o.run){B.run(o.run);B.msgs=[]}return B};
+const turns=B=>Math.abs(B.key("mo").st.w||0)>.5,inn=B=>!!B.key("cc").st.in,trip=B=>!!B.key("ol").st.trip,leg=(B,n)=>B.iOf(B.key("ol"),"h"+n),legs=B=>[1,2,3].map(n=>leg(B,n)),volts=B=>PAIR.map(([a,b])=>B.v(B.key("mo"),a,b));
+/* what has been read since the board was as it is now. A leg may be clamped anywhere behind the panel */
+const inLeg=(B,w,n)=>[w.a,w.b].some(e=>["di","cc","ol"].includes(B.byId(e.p).k)&&/^[LT]/.test(e.t)&&e.t[1]==n),clamped=(W,n)=>{const B=W.M.B,r=[...W.M.reads].reverse().find(q=>{const w=q.fn==="a"&&B.wires.find(w=>w.id===q.w);return w&&q.on&&q.t>=(W.from||0)&&inLeg(B,w,n)});return r?WL.amps(r):null},read=(W,i)=>{const r=W.got("v","mo."+PAIR[i][0],"mo."+PAIR[i][1],q=>q.on&&q.t>=(W.from||0));return r?r.x:null};
+
+/* ---------- 1: the percent ---------- */
+const three=WL.step({t:"Three readings, one percent",h:380,low:.5,near:true,make:()=>unit({run:20,l2:.985,l3:.95}),leads:["mo.T1",null],
+ body:"<p>A 3-phase motor wants the same volts between all three legs. In a real building they're never quite the same. How far they are apart is given in percent, as <b>voltage unbalance</b> or imbalance:</p><ol><li>Read all three pairs, at the motor, while it runs.</li><li>Take the average.</li><li>Find the reading that is <b>furthest from the average</b>, up or down.</li><li>Divide that distance by the average, times 100.</li></ol><p>Up to <b>1 %</b> a motor runs as its nameplate says. That's the limit in the NEMA standard for motors.</p>",
+ mathT:"Why at the motor, and while it runs",math:"<p>A loose lug or a burnt contact only loses volts while amps go through it. With the motor off all three pairs can look perfect.</p><p>And between the panel and the motor sit a disconnect, fuses, a contactor and a lot of lugs. So the panel can be fine, and the motor still gets three different voltages.</p>",
+ under(W){const l=[0,1,2].map(i=>read(W,i)),all=l.every(x=>x!=null),m=all?mean(l):0,b=s=>`<b>${s}</b>`;return TL.tab(["","Volts","From the average"],[...PAIR.map(([a,c],i)=>[`${a} to ${c}`,l[i]!=null?b(V(l[i])):"",W.did&&all?V(Math.abs(l[i]-m)):""]),["Average",all?b(V(m)):"",""]],W.did&&all?far(l):-1)},
+ btns(W){const l=[0,1,2].map(i=>read(W,i));return l.every(x=>x!=null)?[["-","Furthest from the average is"],...l.map((x,i)=>["f"+i,V(x),W.pick===i])]:[]},
+ press(k,W){const l=[0,1,2].map(i=>read(W,i)),i=+k[1],m=mean(l);W.pick=i;W.did=i===far(l);W.BN.say(W.did?`Yes: ${V(l[i])} is ${V(off(l))} away from it.`:`${V(l[i])} is only ${V(Math.abs(l[i]-m))} away from the average of ${V(m)}. Look the other way too.`,W.did?"ok":"")},
+ each(W){const n=[0,1,2].filter(i=>read(W,i)!=null).length;if(n!==W.n){W.n=n;W.redo()}},
+ todo:[["The pump runs. Read the volts from <b>T1</b> to <b>T2</b>, at the motor.",W=>read(W,0)!=null,["v mo.T1 mo.T2"]],
+  ["Now <b>T2 to T3</b> and <b>T3 to T1</b>.",W=>read(W,1)!=null&&read(W,2)!=null,["v mo.T2 mo.T3","v mo.T3 mo.T1"]],
+  ["The table has the average. Which reading is <b>furthest</b> away from it? Press it above the drawing.",W=>!!W.did,["btn:f0"]]],
+ end(W){const l=volts(W.M.B);return `${V(off(l))} ÷ ${V(mean(l))} × 100 = <b>${P(un(l))}</b>. That's more than 1 %, so this motor gets hotter than it should. And note which reading it was: not the lowest one.`}});
+
+/* ---------- 2: what it does to the amps ---------- */
+const weak=(W,k)=>{const B=W.M.B;B.key("pa").st.l3=1-k/100;B.changed();W.k=k;B.after(.3,()=>{});W.from=B.simT+.01};
+/* the points that have been found lie between the lines 6 and 10 times as much */
+const ratio=(W,h)=>{const w=W.root.clientWidth>=760?(W.root.clientWidth-44)/2|0:Math.max(300,W.root.clientWidth-22),lf=44,rt=16,tp=26,bt=h-38,X=v=>r1(lf+(w-lf-rt)*v/4),Y=v=>r1(bt-(bt-tp)*v/40);let g=TL.t(lf,14,"UNBALANCE OF THE AMPS, IN %",13.5,"","start");
+ g+=`<path d="M${X(0)} ${Y(0)}L${X(4)} ${Y(40)}L${X(4)} ${Y(24)}Z" fill="var(--warn)" opacity=".2"/>`;
+ [0,10,20,30,40].forEach(v=>{g+=`<path d="M${lf} ${Y(v)}H${w-rt}" stroke="var(--line)" stroke-width="1" opacity=".55"/>${TL.t(lf-7,Y(v)+4.5,v,12.5,"var(--muted)","end",600)}`});[0,1,2,3,4].forEach(v=>{g+=TL.t(X(v),bt+17,v,12.5,"var(--muted)",v===4?"end":"middle",600)});g+=TL.t((lf+w-rt)/2,bt+33,"unbalance of the volts, in %",12.5,"var(--muted)","middle",600);
+ [[10,4,"10 times"],[6,4,"6 times"]].forEach(([k,x,s])=>{g+=`<path d="M${X(0)} ${Y(0)}L${X(x)} ${Y(k*x)}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="6 5" fill="none"/>${TL.t(X(3.35),Y(k*3.35)+(k===10?-9:19),s,13,"var(--muted)",k===10?"end":"start",600)}`});
+ (W.pts||[]).forEach((q,i,l)=>{const now=q.k===W.k;g+=`<circle cx="${X(q.v)}" cy="${Y(q.a)}" r="${now?7:5}" fill="${now?"var(--lsA)":"var(--muted)"}" stroke="var(--paper)" stroke-width="2"/>`;if(now)g+=`<text x="${X(q.v)+(q.v>2.4?-12:12)}" y="${Y(q.a)+(q.v>2.4?-10:5)}" style="font:700 14px var(--display),sans-serif;text-anchor:${q.v>2.4?"end":"start"};fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round">${P(q.a)}</text>`});
+ return `<svg class="tlC" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Unbalance of the amps against unbalance of the volts">${g}</svg>`};
+const amps2=WL.step({t:"A small percent, and the amps run wild",h:380,low:.5,near:true,fn:"a",make:()=>unit({run:20}),
+ body:"<p>The same pump. Now other loads in the building pull leg L3 down, a little more each time. What do the amps of the motor do?</p><p>The point in the chart shows both unbalances: that of the volts, and that of the amps. Both are worked out in the same way.</p>",
+ mathT:"Why so few volts do so much",math:"<p>Three unequal voltages act like three equal ones plus a small set that turns <b>backward</b>. The rotor runs against that one. For the backward field it is as if the motor stood still, or worse.</p><p>And a motor that stands still takes six times its amps and more. So 3 % of the volts, turning backward, can bring in 20 % more amps in one leg.</p>",
+ btns:W=>[["-","The other loads pull L3 down by"],...[0,5,10].map(k=>["p"+k,k+" %",(W.k||0)===k])],
+ press(k,W){weak(W,+k.slice(1));if(W.pts&&W.pts.length)W.auto=true;W.BN.live()},
+ each(W){const l=[1,2,3].map(n=>clamped(W,n)),k=W.k||0,p=W.pts||(W.pts=[]);if(!k&&l[0]!=null)W.one=l[0];if(k&&!p.some(q=>q.k===k)&&(l.every(x=>x!=null)||W.auto&&W.M.B.simT>W.from+.6)){const B=W.M.B;p.push({k,v:un(volts(B)),a:un(legs(B))})}},
+ under(W){const l=[1,2,3].map(n=>clamped(W,n)),k=W.k||0,q=(W.pts||[]).find(q=>q.k===k),x=q?legs(W.M.B):l,b=s=>`<b>${s}</b>`,hi=q?x.indexOf(Math.max(...x)):-1;
+  return `<div class="tlTwo">${ratio(W,W.root.clientWidth>=760?212:200)}${TL.tab(["","Amps"],[...[0,1,2].map(i=>["L"+(i+1),x[i]!=null?b(A(x[i])):""]),["Unbalance, volts",q?b(P(q.v)):""],["Unbalance, amps",q?b(P(q.a)):""]],hi)}</div>`},
+ todo:[["All three legs give the same volts. Clamp <b>L1</b>, between the overload relay and the motor.",W=>!!W.one,["a ol.T1 mo.T1"]],
+  [W=>`${A(W.one||0)}, and the other two read the same.||Now let the other loads pull L3 down by <b>5 %</b>. Clamp all three legs again.`,W=>(W.pts||[]).some(q=>q.k===5),["btn:p5","wait .5","a ol.T1 mo.T1","a ol.T2 mo.T2","a ol.T3 mo.T3"]],
+  [W=>{const q=(W.pts||[]).find(q=>q.k===5);return `${q?`${P(q.v)} in the volts, ${P(q.a)} in the amps.`:""}||And at <b>10 %</b>? This time the point comes by itself.`},W=>(W.pts||[]).some(q=>q.k===10),["btn:p10","wait 1"]]],
+ end(W){const q=(W.pts||[]).find(q=>q.k===10)||{v:1,a:1},x=Math.max(...legs(W.M.B));return `${P(q.v)} in the volts, ${P(q.a)} in the amps: <b>${Math.round(q.a/q.v)} times as much</b>. It is always about 6 to 10 times. One leg carries ${A(x)} now, and the winding behind it gets the heat.`}});
+
+/* ---------- 5: a leg gets lost while it runs ---------- */
+const lose=WL.step({t:"A leg gets lost while it runs",h:380,low:.5,near:true,fn:"a",make:()=>TL.log(unit({run:20}),{on:B=>!!B.key("di").st.b3,T:300,step:.05,jump:1,q:{a:B=>leg(B,1),c:B=>leg(B,3),...TL.HEAT}}),
+ body:"<p>The worst unbalance is a leg that's gone: a blown fuse, a burnt contact, a wire that came off. The motor runs on two legs. That's called <b>single phasing</b>.</p><p>A motor that's already turning goes on turning. It sounds a little rougher, and that's all you notice.</p>",
+ mathT:"Where the volts on the dead leg come from",math:"<p>The two legs that are left still make a turning field in the iron, together with the rotor. That field cuts through the third winding as well and makes volts in it, like a generator does. So the dead lead shows 80 to 90 % of the volts and more, as long as the motor turns.</p><p>A relay that only looks at the volts may not notice it either. A good phase monitor looks at how equal they are.</p>",
+ btns:W=>[["blow",W.M.B.key("di").st.b3?"Fuse F3 is blown":"Blow fuse F3",W.M.B.key("di").st.b3],["wait","Wait",W.S.speed>1]],
+ press(k,W){const B=W.M.B;if(k==="blow"){if(B.key("di").st.b3||!turns(B))return;W.was=leg(B,1);W.from=B.simT+.01;B.key("di").st.b3=true;B.changed()}else W.S.speed=W.S.speed>1?1:25},
+ each(W){const B=W.M.B;if(!trip(B))W.two=leg(B,1);else if(!W.gone){W.gone=B.simT-W.from;W.S.speed=1;W.redo()}},
+ under:W=>TL.pair(W,{title:"AMPS IN L1 AND L3",T:300,unit:"min",Y:60,yt:[0,20,40,60],lines:[["a","var(--lsA)","L1"],["c","var(--lsB)","L3"]],vf:A,h:140,left:36,...(W.was?{line:[W.was,"before"],lineAt:"end"}:{})},{title:"HEAT IN %: AT 100 IT TRIPS OR BURNS",T:300,unit:"min",Y:120,yt:[0,50,100],lines:[["r","var(--lsA)","Relay"],["m","var(--lsB)","Windings"]],vf:v=>Math.round(v)+" %",line:[100,""],h:140,left:36}),
+ todo:[["Clamp <b>L1</b> while everything is fine.",W=>!W.was&&clamped(W,1)!=null,["a ol.T1 mo.T1"]],
+  [W=>`${A(W.was||leg(W.M.B,1))}.||Press <b>Blow fuse F3</b>. Then clamp L1 again, and L3.`,W=>!!W.was&&clamped(W,1)!=null&&clamped(W,3)!=null,["btn:blow","wait 1","a ol.T1 mo.T1","a ol.T3 mo.T3"]],
+  [W=>`${A(clamped(W,1)||0)} in L1, and nothing in L3.||Now read the <b>volts</b> at the motor, from <b>T2 to T3</b>.`,W=>!!W.was&&read(W,1)!=null,["v mo.T2 mo.T3"]],
+  [W=>`${Math.round(read(W,1)||0)} V on a leg that is dead: the turning motor makes them itself.||Press <b>Wait</b> and watch who stops it.`,W=>!!W.gone,["btn:wait","until ol tripped"]]],
+ end:W=>`${A(W.two)}, ${r1(W.two/W.was)} times as much as before: the overload relay stopped the pump after ${TL.clock(W.gone)}. But a motor that only has to work half as hard takes less than the dial on two legs, and a plain relay lets it run on. An electronic one notices the missing leg and trips within seconds.`});
+
+/* ---------- 6: it can't start on two legs ---------- */
+const X3=[["P2","T1"],["P1","T2"],["P1","T3"]],cross=(W,n)=>{const o=[1,2,3].filter(k=>k!==n).map(k=>W.got("v","di.P"+k,"di.T"+n,q=>q.on&&q.t>=(W.from||0))).filter(Boolean);return o.length?o[0].x:null};
+const start=WL.step({t:"Stopped, it can't start again",h:380,low:.5,near:true,make:()=>unit({b:3}),
+ body:"<p>On two legs a standing motor has no turning field, only one that goes back and forth. It hums, takes its starting amps and doesn't turn.</p><p>So which fuse is it? With the power on, the quick way is <b>crosswise</b>: one lead on top of one fuse, the other lead on the bottom of <b>another</b> one.</p><ul><li><b>Full volts:</b> the fuse at the bottom lead is good.</li><li><b>0 V:</b> that one is blown.</li></ul>",
+ mathT:"Two traps with the meter",math:"<p><b>Straight across</b> a fuse a good one reads 0 V, because both ends are the same leg. A blown one may read the full volts, but only while something behind it is connected.</p><p><b>Volts that come back:</b> if a control transformer hangs between two legs behind the fuses, it can lead volts to the bottom of the blown one. So check each fuse from both of the other legs, or switch off and use ohms: 0 Ω is good, OL is blown.</p>",
+ btns:W=>[["new","Put in a new fuse F3",!W.M.B.key("di").st.b3],["reset","Push the reset"]],
+ press(k,W){const B=W.M.B;if(k==="new"){if(!B.key("di").st.b3)return;if(!cleared(W)){W.BN.say("Which one is it? Prove it with the meter first.");return}if(B.key("sw").st.in&&inn(B)){W.BN.say("Switch it off first.","bad");return}B.key("di").st.b3=false;W.fresh=true}else{const p=B.key("ol");if(!p.st.trip){W.BN.say("It hasn't tripped.");return}WX.T.ol3.do[0][1](p,B)}B.changed();W.BN.live()},
+ each(W){const B=W.M.B;if(!W.hum&&trip(B)){W.hum=W.from=B.simT;B.key("sw").st.in=false;B.changed()}if(!trip(B)&&inn(B)&&!turns(B))W.two=leg(B,1);/* the relay cools down quickly here */if(trip(B)&&B.key("ol").st.h>.9)B.key("ol").st.h=Math.max(.9,B.key("ol").st.h-.06)},
+ under(W){const l=[1,2,3].map(n=>cross(W,n));return TL.tab(["Fuse","Crosswise","So it is"],[1,2,3].map(n=>["F"+n,l[n-1]!=null?`<b>${Math.round(l[n-1])} V</b>`:"",l[n-1]!=null?l[n-1]>100?"good":"blown":""]),l.findIndex(x=>x!=null&&x<50))},
+ todo:[["One of the three fuses is blown, and nobody knows. <b>Switch the pump on</b> and listen.",W=>!!W.hum,["knob:sw","until ol tripped"]],
+  [W=>`It hums at ${A(W.two||0)} on two legs, until the relay trips.||Now check the fuses crosswise: from the metal cap on top of <b>F1</b> to the bottom end of <b>F3</b>. Then the other two.`,W=>[1,2,3].every(n=>cross(W,n)!=null),["v di.P1 di.T3","v di.P1 di.T2","v di.P2 di.T1"]],
+  ["0 V at the bottom of F3, 208 V at the other two.||Put in a <b>new fuse</b>, push the <b>reset</b> and start it.",W=>!!W.fresh&&turns(W.M.B)&&inn(W.M.B),["btn:new","btn:reset","knob:sw","wait 3"]]],
+ end:"A fuse doesn't blow by itself. Before you leave, look for the reason: a loose lug that gets hot, a stiff bearing, a winding on its way to ground. And look at the other motors on the same supply: they may have run on two legs as well."});
+const cleared=W=>{const x=cross(W,3);return x!=null&&x<50};
+
+/* ---------- 7: motor or power ---------- */
+/* stop, each motor lead one place further, start */
+const roll=B=>{const w=[1,2,3].map(n=>B.wires.find(q=>q.a.p===B.key("ol").id&&q.a.t==="T"+n)),e=w.map(q=>q.b.t);B.key("sw").st.in=false;B.changed();B.run(.5);w.forEach((q,i)=>{q.b.t=e[(i+2)%3]});B.key("mo").st.w=0;B.key("sw").st.in=true;B.changed();B.run(12);B.msgs=[]};
+const onLeg=(B,n)=>B.wires.find(q=>q.a.p===B.key("ol").id&&q.a.t==="T"+n).b.t;
+const sick={motor:{mo:{sht:2,shk:.035}},power:{l1:.94}};
+const whose=WL.step({t:"Is it the motor or the power?",h:380,low:.5,near:true,fn:"a",make:()=>unit({run:20,...sick.motor}),
+ body:"<p>The amps of a motor aren't equal. That can come from the supply, and it can come from the motor: a winding with shorted turns takes too much as well.</p><p>There's a simple test. Move all three leads of the motor <b>one place further</b>: T1 to where T2 was, T2 to where T3 was, T3 to where T1 was. It still turns the same way, but each winding gets another leg now. Then look where the high reading went.</p><ul><li>It <b>stays on its leg</b>: the fault is in the supply.</li><li>It <b>moves along with the motor lead</b>: the fault is in the motor.</li></ul>",
+ mathT:"Why all three leads, and not two",math:"<p>If you swap only two leads, the motor turns backward. A pump or a fan then takes other amps, and you can't compare them any more. Moving all three keeps the order of the legs, and so the direction.</p>",
+ btns:W=>[["-","The motor leads"],["roll",W.moved?"move them back":"move them one place"],["-","Fault in"],["motor","the motor",W.say==="motor"],["power","the supply",W.say==="power"]],
+ press(k,W){const B=W.M.B;if(k==="roll"){roll(B);if(W.moved)roll(B);W.moved=W.moved?0:1;W.from=B.simT;W.BN.show({stay:true});W.BN.say(W.moved?"Stopped, all three leads moved, and started again.":"The leads sit where they were.");return}
+  if(!(W.A&&W.A[0]&&W.A[1]&&[0,1].every(i=>W.A[i].every(x=>x!=null)))){W.BN.say("You can't know that yet. Clamp all three legs, move the leads, and clamp again.");return}W.say=k;W.BN.say(k==="motor"?"Yes. The high reading moved along with its lead.":"Then it would have stayed on its leg. Look at the table: did it?",k==="motor"?"ok":"")},
+ each(W){const i=W.moved||0,L=W.A||(W.A=[[null,null,null],[null,null,null]]);[1,2,3].forEach(n=>{const x=clamped(W,n);if(x!=null)L[i][n-1]=x})},
+ under(W){const L=W.A||[[],[]],B=W.M.B,row=(i,name)=>{const l=L[i]||[],all=l.length===3&&l.every(x=>x!=null),m=all?Math.max(...l):0;return [name,...[0,1,2].map(n=>l[n]!=null?`${l[n]===m?`<b>${A(l[n])}</b>`:A(l[n])}<small>T${(n+(i?2:0))%3+1}</small>`:"")]};return TL.tab(["Amps","L1","L2","L3"],[row(0,"As it was"),row(1,"Moved by one")],W.moved||0)},
+ todo:[["Clamp all three legs, between the overload relay and the motor.",W=>!!W.A&&W.A[0].every(x=>x!=null),["a ol.T1 mo.T1","a ol.T2 mo.T2","a ol.T3 mo.T3"]],
+  [W=>`${W.A&&W.A[0].every(x=>x!=null)?`L${W.A[0].indexOf(Math.max(...W.A[0]))+1} is the high one, with motor lead T${W.A[0].indexOf(Math.max(...W.A[0]))+1} on it.`:""}||<b>Move the leads</b> one place, and clamp all three again.`,W=>!!W.A&&W.A[1].every(x=>x!=null),["btn:roll","wait .5","a ol.T1 mo.T3","a ol.T2 mo.T1","a ol.T3 mo.T2"]],
+  ["Look at the small letters in the table.||Which side has the fault? Press it.",W=>W.say==="motor",["btn:motor"]]],
+ end:"The high reading is still on T2, and T2 sits on another leg now. So it's the motor: shorted turns in one winding. It will burn, so order a new one today. Had it stayed on L2, the motor would be fine, and you'd go on looking towards the panel."});
+
+window.LESSON={id:"tph-imbalance",sec:"3-Phase Motor Control",secHref:"/threephase/",title:"Single phasing and voltage imbalance",lead:"A motor wants the same volts on all three legs. A few percent less on one of them make it hot, and a lost leg burns it.",
+ steps:[three,amps2,lose,start,whose],see:WL.see({k:"rtu",intro:"A rooftop unit whose phase monitor watches the three legs."}),tryIntro:"",tasks:[],job:"",sources:[]};
 })();
