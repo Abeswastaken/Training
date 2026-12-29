@@ -10,13 +10,13 @@
 const pts2len=pts=>{let s=0;for(let i=1;i<pts.length;i++)s+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);return s};
 /* cut the first u units off a line of points. Gives the new points and the way it runs there */
 const cutStart=(pts,u)=>{const p=pts.map(q=>({x:q.x,y:q.y}));while(p.length>1){const l=Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y);if(l>u||p.length===2){const k=Math.min(.9,u/(l||1));p[0]={x:p[0].x+(p[1].x-p[0].x)*k,y:p[0].y+(p[1].y-p[0].y)*k};break}u-=l;p.shift()}return p};
-/* which circuit a terminal belongs to: 24 V (l), line voltage (h) or whatever it is wired to (null) */
+/* which circuit a terminal belongs to: 24 V (l), line voltage (h) or whatever it is wired to (null). Parts of other pages say it themselves: volt(p,t), which may give 120 V control (c) as well */
 const LOWT={tstat:1,tstathp:1,gasv:1,rv:1,zv:1,fuse:1,hps:2,lps:2,float:2,limit:2,roll:2,psw:2,dft:2,start:2,stop:2,toggle:0,boxstat:0,lpc:0,tb:0,nut:0};
-const voltOf=(p,t)=>{if(p.type in LOWT)return LOWT[p.type]===1?"l":null;switch(p.type){case "cont":return t==="A1"||t==="A2"?p.st.v===24?"l":"h":"h";case "relay":return t==="A"||t==="B"?"l":null;case "seq":return t[0]==="H"?"l":"h";case "xfmr":case "xfmr1":return t==="R"||t==="C"?"l":"h";case "ifc":return /^(L1|XF|N\d?|HEAT|COOL|IND|HSI)$/.test(t)?"h":"l";case "dfb":return /^DF[12]$/.test(t)?"h":"l";case "aqua":return /^[TB]/.test(t)?"l":"h";case "sol":case "lamp":return p.st.v===24?"l":"h";default:return "h"}};
+const voltOf=(p,t)=>{if(T[p.type].volt)return T[p.type].volt(p,t);if(p.type in LOWT)return LOWT[p.type]===1?"l":null;switch(p.type){case "cont":return t==="A1"||t==="A2"?p.st.v===24?"l":"h":"h";case "relay":return t==="A"||t==="B"?"l":null;case "seq":return t[0]==="H"?"l":"h";case "xfmr":case "xfmr1":return t==="R"||t==="C"?"l":"h";case "ifc":return /^(L1|XF|N\d?|HEAT|COOL|IND|HSI)$/.test(t)?"h":"l";case "dfb":return /^DF[12]$/.test(t)?"h":"l";case "aqua":return /^[TB]/.test(t)?"l":"h";case "sol":case "lamp":return p.st.v===24?"l":"h";default:return "h"}};
 /* what a wire is fastened with: s under a screw, t a push-on connector, n a wire nut on the part's own lead */
 const LEADS={xfmr:/COM|208|240/,xfmr1:/H|N/,cfan:/./,blower:/./,inducer:/./,hsi:/./,sol:/./,rv:/./,efan:/./,pump:/./,zv:/./,dtfd:/./};
 const SCREWS={panel:/./,panel1:/./,panel2:/./,pblk:/^[12]$/,disc:/./,fdisc:/./,xfmr:/^[RC]$/,xfmr1:/^[RC]$/,tstat:/./,tstathp:/./,boxstat:/./,lpc:/./,clock:/./,aqua:/./,tb:/./,cont:/^[LT]/};
-const fastOf=(p,t)=>LEADS[p.type]&&LEADS[p.type].test(t)?"n":SCREWS[p.type]&&SCREWS[p.type].test(t)?"s":p.type==="nut"?"":"t";
+const fastOf=(p,t)=>T[p.type].fast||(LEADS[p.type]&&LEADS[p.type].test(t)?"n":SCREWS[p.type]&&SCREWS[p.type].test(t)?"s":p.type==="nut"?"":"t");
 
 let dotN=0;
 /* where the name of a zone stands: at the top on the left, or at the bottom (b:1) where wires come in from above */
@@ -47,10 +47,10 @@ function mkWView(svg){
  const lkey=l=>[l.a.x,l.a.y,l.a.d,l.b.x,l.b.y,l.b.d,(l.via||[]).map(v=>v.x+","+v.y).join(";")].join();
  /* 24 V or line voltage, for every joined point: from the parts that are only one or the other, then on through switches that can be either */
  const classes=()=>{const B=V.B,N=B.nets().net,c=new Map();B.parts.forEach(p=>termsOf(p).forEach(q=>{const v=voltOf(p,q[0]);if(v)c.set(N.get(tkey(p.id,q[0])),v)}));
-  for(let i=0;i<6;i++){let n=0;B.parts.forEach(p=>{const ts=termsOf(p);if(!ts.length||voltOf(p,ts[0][0])!==null&&p.type!=="relay")return;(p.type==="relay"?[["1","2","3"],["4","5","6"]]:p.type==="tb"?[["1","1b"],["2","2b"],["3","3b"],["4","4b"]]:[ts.map(q=>q[0])]).forEach(g=>{const ns=g.map(t=>N.get(tkey(p.id,t))),h=ns.find(k=>c.has(k));if(h!=null)ns.forEach(k=>{if(!c.has(k)){c.set(k,c.get(h));n++}})})});if(!n)break}
+  for(let i=0;i<6;i++){let n=0;B.parts.forEach(p=>{const ts=termsOf(p),own=T[p.type].grp;if(!ts.length||!own&&voltOf(p,ts[0][0])!==null&&p.type!=="relay")return;(own||(p.type==="relay"?[["1","2","3"],["4","5","6"]]:p.type==="tb"?[["1","1b"],["2","2b"],["3","3b"],["4","4b"]]:[ts.map(q=>q[0])])).forEach(g=>{const ns=g.map(t=>N.get(tkey(p.id,t))),h=ns.find(k=>c.has(k));if(h!=null)ns.forEach(k=>{if(!c.has(k)){c.set(k,c.get(h));n++}})})});if(!n)break}
   /* nothing decides it yet: a safety switch is in the 24 V circuit most of the time */
   B.parts.forEach(p=>{if(LOWT[p.type]===2)termsOf(p).forEach(q=>{const k=N.get(tkey(p.id,q[0]));if(!c.has(k))c.set(k,"l")})});return c};
- V.isLow=w=>{const B=V.B,N=B.nets().net;return (cls.get(N.get(tkey(w.a.p,w.a.t)))||cls.get(N.get(tkey(w.b.p,w.b.t))))==="l"};
+ const clsOf=w=>{const N=V.B.nets().net;return cls.get(N.get(tkey(w.a.p,w.a.t)))||cls.get(N.get(tkey(w.b.p,w.b.t)))};V.isLow=w=>clsOf(w)==="l";/* thinner than the wires that carry the motor */V.isCtl=w=>clsOf(w)==="c";
 
  V.sync=all=>{const B=V.B;walls();cls=classes();const L=lines();L.forEach(l=>{const k=lkey(l);if(!all&&keys.get(l.id)===k&&V.res.has(l.id)&&R.free(V.res.get(l.id)))l.pts=V.res.get(l.id);keys.set(l.id,k)});
   V.res=R.route(L,all?3:1);V.L=L;let left=names();
@@ -66,7 +66,7 @@ function mkWView(svg){
    const l=fixLab(p)||own.get(p.id);o.n.style.display=l?"":"none";if(l){set(o.n,"x",p.x+l[0]);set(o.n,"y",p.y+l[1]);o.n.style.textAnchor=l[2]||"middle";o.n.style.fontSize=V.ns===1?"":13.5*V.ns+"px";if(o.n.textContent!==p.label)o.n.textContent=p.label}});
   const wid=new Set(B.wires.map(w=>w.id));we.forEach((o,id)=>{if(!wid.has(id)){o.g.remove();o.gl.remove();o.e.remove();we.delete(id)}});
   L.forEach(l=>{const w=B.wires.find(x=>x.id===l.id);let o=we.get(l.id);if(!o){const g=el("g","wi",LY.wire);g.dataset.w=l.id;o={g,gl:el("path","gl",LY.glow),e:el("g","we",LY.end),h:[],off:0};["o","c","s","f"].forEach(c=>o[c]=el("path",c,g));we.set(l.id,o)}
-   LY.wire.appendChild(o.g);const low=V.isLow(w);o.g.setAttribute("class","wi "+(low?"lo ":"hi ")+"c-"+w.c+(we._sel===w.id?" sel":""));o.gl.setAttribute("class","gl "+(low?"lo":"hi"));o.low=low;o.w=w;
+   LY.wire.appendChild(o.g);const low=V.isLow(w);o.g.setAttribute("class","wi "+(low?"lo ":V.isCtl(w)?"hi ctl ":"hi ")+"c-"+w.c+(we._sel===w.id?" sel":""));o.gl.setAttribute("class","gl "+(low?"lo":"hi"));o.low=low;o.w=w;
    let pts=V.res.get(l.id);o.pts=pts;if(w.off){const r=w.off==="a"?pts:[...pts].reverse(),c=cutStart(r,26);o.free=c[0];pts=w.off==="a"?c:c.reverse()}else o.free=null;o.show=pts;
    o.h.forEach(h=>h.remove());o.h=(J.over.get(l.id)||[]).map(q=>{const h=el("path","h");h.setAttribute("d",q.flat?`M${q.x-7} ${q.y}h14`:`M${q.x} ${q.y-7}v14`);o.g.insertBefore(h,o.g.firstChild);return h});
    const d=BK.round(pts,7);["o","c","s","f"].forEach(c=>set(o[c],"d",d));set(o.gl,"d",d);o.e.innerHTML=ends(w,l,o)});

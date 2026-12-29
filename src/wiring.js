@@ -3,18 +3,19 @@
 /* ============ WIRING BOARD: the page ============
  Five parts, each with a board of its own: run (ready systems), build (jobs), meter (meter practice), calls (service calls), own (my board).
  The board, its ladder diagram, the meter and the cards of the parts are the bench (wire_bench.js). This file says what is on it and what may be done to it,
- and fills the panel beside it. A service call writes down everything that is done (acts) and plays it back on boards with the other causes */
+ and fills the panel beside it. A service call writes down everything that is done (acts) and plays it back on boards with the other causes.
+ The 3-Phase page is the same page with other parts and systems: what differs between the two is in PG (wire_page.js, tph_page.js) */
 const $=id=>document.getElementById(id),wide=()=>innerWidth>=1000;
 const keep={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const S={mode:"run",view:"board",tool:"wire",paused:false,speed:1,card:null,
  run:{B:mkBoard(),k:null,tr:-1,path:-1,log:[]},build:{B:mkBoard(),i:-1},meter:{B:mkBoard(),i:-1},calls:{B:mkBoard(),c:null,sys:""},own:{B:mkBoard(),undo:[],tab:"parts",cat:0,log:[]}};
 const M=()=>S[S.mode],BD=()=>M().B;
-const DONE=new Set(keep.get("wb-done",[])),METERED=new Set(keep.get("wb-meter",[])),SOLVED=new Set(keep.get("wb-calls",[]));
+const DONE=new Set(keep.get(PG.k+"-done",[])),METERED=new Set(keep.get(PG.k+"-meter",[])),SOLVED=new Set(keep.get(PG.k+"-calls",[]));
 const joins=()=>S.mode==="build"||S.mode==="own";
 const calling=()=>S.mode==="calls"&&S.calls.c&&!S.calls.done,testing=()=>S.mode==="meter"&&S.meter.i>=0&&!S.meter.done;
 
 /* ---------- the bench ---------- */
-const BN=mkBench($,S,{at:M,joins,wide,settable,own:()=>S.mode==="own",breaks:()=>S.mode==="run"||S.mode==="own",quiet:()=>!!calling()||testing(),notes:()=>!!calling()||testing(),busy:()=>S.calls.busy,
+const BN=mkBench($,S,{at:M,joins,wide,settable,mkLad:PG.mkLad,own:()=>S.mode==="own",breaks:()=>S.mode==="run"||S.mode==="own",quiet:()=>!!calling()||testing(),notes:()=>!!calling()||testing(),busy:()=>S.calls.busy,
  spot:spotNow,spots(){const k=sysNow();return k?SYS[k].spots||[]:null},box:()=>S.mode==="own"?ownBox():null,fit:ownFit,tell:tellNow,reads:readsNow,meter:oddMeter,panel,place:placeMeter,viewed:hash,
  acted(a){if(S.mode==="own"&&a.k!=="in")ownSave()},changed(){if(S.mode==="own"){ownSave();bar()}else stale()},tuned(done){if(S.mode==="build")done?panel():stale()},
  noted(){const P=$("pan"),h=P.dataset.m===S.mode&&[...P.querySelectorAll("h3")].find(q=>q.textContent==="What you measured");if(h)h.nextElementSibling.outerHTML=readList(M().reads)},
@@ -29,18 +30,18 @@ function stale(){BN.stopTests();if(S.mode!=="build")return;M().out=null;const o=
 /* what a small screen shows first */
 function spotNow(){const k=sysNow();if(S.mode==="meter"&&S.meter.i>=0&&S.meter.t.spot)return S.meter.t.spot;return k&&SYS[k].spots?SYS[k].spots[SYS[k].foc||0].slice(1):null}
 /* the ready system a board was made from */
-function sysNow(){return S.mode==="run"?S.run.k:S.mode==="calls"?(S.calls.c||{s:S.calls.sys||"cond"}).s:S.mode==="meter"&&S.meter.i>=0?S.meter.t.sys||null:null}
+function sysNow(){return S.mode==="run"?S.run.k:S.mode==="calls"?(S.calls.c||{s:S.calls.sys||PG.first}).s:S.mode==="meter"&&S.meter.i>=0?S.meter.t.sys||null:null}
 
 /* ---------- modes ---------- */
 function setMode(m,arg){if(S.calls.busy)return;hush();S.mode=m;S.ctab=null;document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));watchLine();
- if(m==="run")runLoad(SYS[arg]?arg:S.run.k||"cond");else if(m==="build"){const i=arg!=null&&JOBS[arg-1]?arg-1:S.build.i>=0?S.build.i:Math.max(0,JOBS.findIndex((_,i)=>!DONE.has(i)));speedTo(1);if(i===S.build.i)nav(),show();else jobOpen(i)}
+ if(m==="run")runLoad(SYS[arg]?arg:S.run.k||PG.first);else if(m==="build"){const i=arg!=null&&JOBS[arg-1]?arg-1:S.build.i>=0?S.build.i:Math.max(0,JOBS.findIndex((_,i)=>!DONE.has(i)));speedTo(1);if(i===S.build.i)nav(),show();else jobOpen(i)}
  else if(m==="meter"){const i=arg!=null&&MTASKS[arg-1]?arg-1:S.meter.i>=0?S.meter.i:Math.max(0,MTASKS.findIndex((_,i)=>!METERED.has(i)));if(i===S.meter.i)nav(),speedTo(S.meter.t.sp||1),show();else taskOpen(i)}
  else if(m==="calls"){nav();if(S.calls.c){speedTo(calling()?S.calls.sp||10:10);show()}else callsIdle()}
  else{nav();speedTo(1);if(!S.own.open)ownOpen();show()}hash()}
 const speedTo=v=>{S.speed=v;$("speed").value=String(v)};
 let hashOwn=false;function hash(){const m=S.mode,h=m==="run"?"run/"+S.run.k:m==="build"?"build/"+(S.build.i+1):m==="meter"?"meter/"+(S.meter.i+1):m;hashOwn=true;history.replaceState(null,"","#"+h+({ladder:"/ladder",sheet:"/diagram"}[S.view]||""));hashOwn=false}
 async function fromHash(){const h=decodeURIComponent(location.hash.slice(1)),[m,a,v]=h.split("/");
- if(h.startsWith("own=")){try{const C=boardRead(JSON.parse(await BK.unpack(h.slice(4))));if(C){const old=keep.get("wb-board",null);S.own.open=true;S.own.B=C;ownWorld(C);S.own.guest=!!(old&&old.parts&&old.parts.length);setMode("own");
+ if(h.startsWith("own=")){try{const C=boardRead(JSON.parse(await BK.unpack(h.slice(4))));if(C){const old=keep.get(PG.k+"-board",null);S.own.open=true;S.own.B=C;ownWorld(C);S.own.guest=!!(old&&old.parts&&old.parts.length);setMode("own");
    say(S.own.guest?"This is a board from a link. Your own board is still saved, and stays saved until you press <b>Keep this board</b>.":"This is a board from a link.","");return}}catch(e){}setMode("own");say("That link doesn't hold a board this page can read.","bad");return}
  if(v==="ladder"||a==="ladder"){S.view="ladder";VB.wrap.hidden=true;VL.wrap.hidden=false}
  if(v==="diagram"||a==="diagram"){S.view="sheet";VB.setPaper(0)}
@@ -76,7 +77,7 @@ const logRows=()=>(M().log||[]).slice(-6).reverse().map(l=>`<li><b>${l.s}</b><sp
 
 /* ---------- sliders for weather and rooms ---------- */
 const SLV=(k,v)=>{const s=SL[k];return nfmt(Math.abs(v))==="0"?"0"+(s[1]==="°F"?"°F":" "+s[1]):(v<0?"−":"")+nfmt(Math.abs(v))+(s[1]==="°F"?"°F":" "+s[1])};
-const sliders=l=>!l||!l.length?"":`<div class="group"><h3>Weather and room</h3>${l.map(k=>{const s=SL[k],v=s[5](BD());return `<div class="row"><label for="sl-${k}">${s[0]}</label><output id="so-${k}">${SLV(k,v)}</output><input type="range" id="sl-${k}" data-sl="${k}" min="${s[2]}" max="${s[3]}" step="${s[4]}" value="${v}"></div>`}).join("")}</div>`;
+const sliders=l=>!l||!l.length?"":`<div class="group"><h3>${PG.slH}</h3>${l.map(k=>{const s=SL[k],v=s[5](BD());return `<div class="row"><label for="sl-${k}">${s[0]}</label><output id="so-${k}">${SLV(k,v)}</output><input type="range" id="sl-${k}" data-sl="${k}" min="${s[2]}" max="${s[3]}" step="${s[4]}" value="${v}"></div>`}).join("")}</div>`;
 let slT=null;/* a slider that nobody touches follows the board */
 const slLive=()=>document.querySelectorAll("#pan [data-sl]").forEach(e=>{if(e===slT)return;const k=e.dataset.sl,v=SL[k][5](BD());if(Math.abs(+e.value-v)>=1){e.value=v;$("so-"+k).textContent=SLV(k,v)}});
 
@@ -91,7 +92,7 @@ function panBuild(){const J=JOBS[S.build.i],B=BD(),o=S.build.out,set=J.set?Objec
  <div class="btns"><button class="btn go" data-a="test">Test it</button><button class="btn" data-a="hint"${S.build.hint>=J.hints.length?" disabled":""}>Hint</button><button class="btn" data-a="showme">Show me</button><button class="btn" data-a="again">Start over</button></div>
  ${S.build.hint?`<ol class="hints">${J.hints.slice(0,S.build.hint).map(h=>`<li>${h}</li>`).join("")}</ol>`:""}<div id="out">${o||""}</div><p class="pnS">The power is off when you start. Switch it on with <b>Power on</b> above the board, or press Test it.</p>`}
 async function jobTest(){const i=S.build.i,J=JOBS[i],box=$("out"),all=await BN.runTests(J.tests,box,$("pan").querySelector('[data-a="test"]'));if(all===null)return;const say1=s=>{box.insertAdjacentHTML("beforeend",s);S.build.out=box.innerHTML;box.lastElementChild.scrollIntoView({block:"nearest",behavior:"smooth"})};
- if(!all)return say1(`<p class="resB">Not yet. The lines that failed say what happened.</p>`);const first=!S.build.shown;if(first){DONE.add(i);keep.set("wb-done",[...DONE]);nav()}
+ if(!all)return say1(`<p class="resB">Not yet. The lines that failed say what happened.</p>`);const first=!S.build.shown;if(first){DONE.add(i);keep.set(PG.k+"-done",[...DONE]);nav()}
  const nx=JOBS.findIndex((_,j)=>j>i&&!DONE.has(j)),n2=nx>=0?nx:i+1<JOBS.length?i+1:-1;
  say1(`<div class="resG"><b>${first?"It works.":"It works. Now start over and do it without looking."}</b><p>${J.done}</p><div class="btns">${n2>=0?`<button class="btn go" data-a="pick" data-i="${n2}">Next: ${JOBS[n2].n}</button>`:`<button class="btn go" data-a="mode" data-m="calls">Next: service calls</button>`}</div></div>`)}
 
@@ -107,14 +108,14 @@ function panMeter(){const m=S.meter,t=m.t,D=MTASKS[m.i];return `<div class="grou
  <details><summary>How it is done</summary><p class="pnP">${D.how}</p></details>
  <div class="btns"><button class="btn sm" data-a="tagain">${m.done?"Again with other values":"Start over"}</button>${m.done?"":`<button class="btn sm" data-a="tshow">Show me the answer</button>`}</div>`}
 function taskAnswer(v){const m=S.meter,t=m.t;const miss=t.need&&t.need(m.reads,m);if(miss){m.out=`<p class="resB">${miss}</p>`;panel();return}const r=t.right(v);if(r===true)return taskDone(true);m.out=`<p class="resB">${typeof r==="string"?r:"That's not it. Look at your readings again."}</p>`;panel()}
-function taskDone(own){const m=S.meter,t=m.t;m.done=true;U.hid=false;meterShow();if(own){METERED.add(m.i);keep.set("wb-meter",[...METERED]);nav()}const nx=m.i+1<MTASKS.length?m.i+1:-1;
+function taskDone(own){const m=S.meter,t=m.t;m.done=true;U.hid=false;meterShow();if(own){METERED.add(m.i);keep.set(PG.k+"-meter",[...METERED]);nav()}const nx=m.i+1<MTASKS.length?m.i+1:-1;
  m.out=`<div class="resG"><b>${own?"Right.":"The answer"}</b><p>${t.why}</p><div class="btns">${nx>=0?`<button class="btn go" data-a="pick" data-i="${nx}">Next: ${MTASKS[nx].n}</button>`:`<button class="btn go" data-a="mode" data-m="calls">Next: service calls</button>`}</div></div>`;panel();hintLine();paint(true);if(!wide()){const o=$("pan").querySelector(".resG");if(o)o.scrollIntoView({block:"nearest",behavior:"smooth"})}}
 /* in the meter practice a meter may be dead, and its clamp is off by a few tenths of an amp */
 function oddMeter(r){const t=testing()&&S.meter.t;if(!t||r.x===undefined)return r;if(t.deadMeter)return {...r,n:"0.0",u:r.u==="V"?"V":r.u,x:0};if(t.clampErr&&r.u==="A"){const x=Math.max(0,r.x+t.clampErr);return {n:num(x),u:"A",x}}return r}
 
 /* ---------- service calls ---------- */
 const callPool=()=>{const l=CALLS.filter(c=>!S.calls.sys||c.s===S.calls.sys),n=l.filter(c=>!SOLVED.has(c.id)),o=(n.length?n:l).filter(c=>c!==S.calls.c);return o.length?o:l};
-function callsIdle(){const k=S.calls.sys||"cond";Object.assign(S.calls,{B:ready(k),c:null});S.calls.B.tick(.01);speedTo(SYS[k].sp||1);nav();show()}
+function callsIdle(){const k=S.calls.sys||PG.first;Object.assign(S.calls,{B:ready(k),c:null});S.calls.B.tick(.01);speedTo(SYS[k].sp||1);nav();show()}
 function callOpen(c){const C=S.calls;C.busy=true;$("pan").innerHTML=`<div class="group"><p class="pnP">On the way to the job…</p></div>`;setTimeout(()=>{const vi=Math.floor(Math.random()*vary(c.s,c.a)),B=callBoard(c,c.a,vi);Object.assign(C,{busy:false,c,vi,B,acts:[],reads:[],seen:new Map(),gauge:[],out:{},done:false,ans:null,fixed:false,opts:GROUPS[c.g].cause.slice().sort(()=>Math.random()-.5)});C.sp=GROUPS[c.g].sp||1;MT.fn="v";MT.wrap=1;speedTo(C.sp);pause(false);nav();show()},60)}
 function panCalls(){const C=S.calls,c=C.c;if(!c)return `<div class="group"><h2 class="pnH">Service calls</h2><p class="pnP">Something is wrong with one of these systems. You get what the customer says, the board, and a meter. Find the cause. An answer only counts when your own readings leave no other cause standing.</p></div>
   <div class="btns"><button class="btn go" data-a="call">Take a call</button></div><p class="pnS">${SOLVED.size?`${CALLS.filter(q=>SOLVED.has(q.id)).length} of ${CALLS.length} solved.`:`${CALLS.length} calls. Pick a system above, or take whatever comes in.`}</p>`;
@@ -124,23 +125,23 @@ function panCalls(){const C=S.calls,c=C.c;if(!c)return `<div class="group"><h2 c
  <div class="group"><h3>What you measured</h3>${readList(C.reads)}</div>
  ${C.done?"":`<div class="group"><h3>What is the cause?</h3><div class="ans">${C.opts.map(o=>{const r=C.out[o];return `<button class="ansB${r?" "+r[0]:""}" data-a="ans" data-v="${o}"${r&&r[0]==="no"?" disabled":""}>${W[o].t}</button>${r&&C.ans===o?`<p class="ansW">${r[1]}</p>`:""}`}).join("")}</div></div><div class="btns"><button class="btn sm" data-a="giveup">I give up, show me</button></div>`}`}
 async function callAnswer(o){const C=S.calls;if(C.busy)return;C.ans=o;C.busy=true;C.out[o]=["may","Checking it against your readings…"];panel();await new Promise(r=>setTimeout(r,40));const r=await callJudge(C,o);C.busy=false;if(r.ok)return callDone(true);C.out[o]=r.no?["no",r.no]:["may",r.may];panel()}
-function callDone(own){const C=S.calls;C.done=true;C.own=own;if(own){SOLVED.add(C.c.id);keep.set("wb-calls",[...SOLVED])}U.hid=false;sync(false);nav();closeCard();meterShow();bar();panel();strip(true);paint(true);if(!wide())$("pan").scrollIntoView({block:"start",behavior:"smooth"})}
+function callDone(own){const C=S.calls;C.done=true;C.own=own;if(own){SOLVED.add(C.c.id);keep.set(PG.k+"-calls",[...SOLVED])}U.hid=false;sync(false);nav();closeCard();meterShow();bar();panel();strip(true);paint(true);if(!wide())$("pan").scrollIntoView({block:"start",behavior:"smooth"})}
 
 
 /* ---------- my board ---------- */
-let saveT=0;const ownSave=()=>{if(S.own.guest)return;clearTimeout(saveT);saveT=setTimeout(()=>keep.set("wb-board",JSON.parse(S.own.B.dump())),400)};
-function ownOpen(){S.own.open=true;const d=keep.get("wb-board",null)||keep.get("wt-board",null),C=d&&boardRead(d);if(C)S.own.B=C;ownWorld(S.own.B);if(C&&C.old)setTimeout(()=>say("Your board from the old page is here. "+C.note.join(" "),"ok"),60)}
+let saveT=0;const ownSave=()=>{if(S.own.guest)return;clearTimeout(saveT);saveT=setTimeout(()=>keep.set(PG.k+"-board",JSON.parse(S.own.B.dump())),400)};
+function ownOpen(){S.own.open=true;const d=keep.get(PG.k+"-board",null)||PG.old&&keep.get(PG.old,null),C=d&&boardRead(d);if(C)S.own.B=C;ownWorld(S.own.B);if(C&&C.old)setTimeout(()=>say("Your board from the old page is here. "+C.note.join(" "),"ok"),60)}
 /* the machine around a board of your own */
-function ownWorld(B){B.world=machine;const box=B.parts.some(p=>["boxstat","efan","dheat","lpc","clock"].includes(p.type));if(!B.env)B.env=newEnv(box?{kind:"box",Tout:90}:{});else if(box&&!B.env.kind&&!B.ofType("tstat").length)B.env.kind="box";else if(!box)delete B.env.kind;if(!B.ofType("tstat").some(p=>p.st.zone!=null))delete B.env.zones}
+const ownWorld=B=>PG.world(B);
 /* the part list. Each picture is the part itself */
 const pic=t=>{const d=T[t],p={type:t,st:d.init(),label:"",x:0,y:0,id:"pic"};return `<svg viewBox="-6 -6 ${d.w+12} ${d.h+12}" aria-hidden="true">${WA[t](p,{room:75,min:600})}${WROT[t]?WROT[t](p).map(q=>`<g transform="translate(${q[0]} ${q[1]}) scale(1 ${q[2]})">${q[3]}</g>`).join(""):""}</svg>`},PICS={};
-const CATS=["Power","Controls","Safeties","Relays","Loads","Joints"];
+const CATS=PG.cats,TYPES=Object.keys(T).filter(PG.has);
 /* short, unless two parts would get the same name */
-const cut1=t=>T[t].name.replace(/, .*/,""),palN=t=>Object.keys(T).some(u=>u!==t&&cut1(u)===cut1(t))?T[t].name:cut1(t);
-function panOwn(){const O=S.own,tab=O.tab,types=Object.keys(T).filter(t=>T[t].cat===CATS[O.cat]);
+const cut1=t=>T[t].name.replace(/, .*/,""),palN=t=>TYPES.some(u=>u!==t&&cut1(u)===cut1(t))?T[t].name:cut1(t);
+function panOwn(){const O=S.own,tab=O.tab,types=TYPES.filter(t=>T[t].cat===CATS[O.cat]);
  return `<div class="tabs" role="tablist">${[["parts","Parts"],["check","Check"],["file","Save"]].map(([k,s])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${tab===k}">${s}</button>`).join("")}</div>
  ${tab==="parts"?`<div class="cats">${CATS.map((c,i)=>`<button class="btn sm" data-a="cat" data-i="${i}" aria-pressed="${i===O.cat}">${c}</button>`).join("")}</div><div class="pal">${types.map(t=>`<button class="palB" data-a="add" data-v="${t}">${PICS[t]||(PICS[t]=pic(t))}<span>${palN(t)}</span></button>`).join("")}</div>
-  <p class="pnS">${touch()?"Tap a part to put it on the board, then drag it into place.":"Click a part to put it on the board, or drag it there."}</p>${sliders(O.B.env&&O.B.env.kind==="box"?["box","out"]:["room","out"])}${logBox()}`
+  <p class="pnS">${touch()?"Tap a part to put it on the board, then drag it into place.":"Click a part to put it on the board, or drag it there."}</p>${sliders(PG.ownSl(O.B))}${logBox()}`
  :tab==="check"?`<div class="btns"><button class="btn go" data-a="lint">Check my wiring</button></div><div id="out">${O.out||`<p class="pnS">Runs a copy of your board, with every call and with each safety switch open. Then it lists shorts, wrong voltages, parts that get no power, and fuses and safety switches that are missing.</p>`}</div>`
  :`<div class="group">${O.guest?`<p class="pnP">This board came from a link. Your own board is still saved.</p><div class="btns"><button class="btn go" data-a="keepit">Keep this board</button><button class="btn" data-a="mine">Back to my own</button></div>`:`<p class="pnP">Your board is saved in this browser by itself. To move it to another device, save it as a file or copy a link that holds the whole board.</p>`}</div>
   <div class="btns"><button class="btn sm" data-a="link">Copy a link</button><button class="btn sm" data-a="save">Save as a file</button><button class="btn sm" data-a="open">Open a file</button><input type="file" id="file" accept=".json,application/json" hidden></div>
@@ -168,7 +169,7 @@ function panel(){const f=document.activeElement,P=$("pan"),inP=f&&P.contains(f),
 function readsNow(){const B=BD(),m=S.mode;if(calling()||testing())return (M().reads||[]).slice(wide()?-4:-3).map(r=>[r.n,r.s]);if(m==="meter"){const t=S.meter.t;return t.reads?t.reads(B):readsAuto(B)}return sysNow()?SYS[sysNow()].reads(B):m==="build"&&JOBS[S.build.i].reads?JOBS[S.build.i].reads(B):readsAuto(B)}
 function tellNow(){const B=BD(),m=S.mode;if(calling()){const G=GROUPS[S.calls.c.g];return `<span class="custT">“${esc(S.calls.c.c)}” </span>${G.at}${G.see?` Your gauges: ${G.see(B).map(([n,v])=>`${n.toLowerCase()} <b>${psg(v)}</b>`).join(", ")}.`:""}`}
  if(m==="meter")return S.meter.t.tell?S.meter.t.tell(B):isOn(B)?"The power is on.":"The power is <b>off</b>.";if(m!=="build"&&sysNow())return SYS[sysNow()].tell(B);if(m==="build"){const J=JOBS[S.build.i];return isOn(B)&&J.tell?J.tell(B):tellAuto(B)}
- if(!B.parts.length)return "The board is empty. Put a breaker panel and some parts on it, or start from a ready system.";return tellAuto(B)}
+ if(!B.parts.length)return PG.empty;return tellAuto(B)}
 
 /* a part dragged from the list onto the board */
 let pd=null,skipAdd=null;$("pan").addEventListener("pointerdown",e=>{const b=e.target.closest(".palB");if(!b||e.pointerType==="touch"||e.button)return;pd={t:b.dataset.v,x:e.clientX,y:e.clientY,b}});
@@ -188,7 +189,7 @@ Object.assign(ACT,{
  tans(d){S.meter.ans.v=d.v;taskAnswer(d.v)},tnum(){const v=$("tNum").value.trim().replace(",",".");S.meter.ans.n=v;const x=parseFloat(v);if(!isFinite(x)){S.meter.out=`<p class="resB">Type a number first.</p>`;return panel()}taskAnswer(x)},tsel(){const a=S.meter.ans;if(S.meter.t.rows.some(([k])=>!a[k])){S.meter.out=`<p class="resB">Choose one for each of them first.</p>`;return panel()}taskAnswer(a)},tagain(){taskOpen(S.meter.i)},tshow(){taskDone(false)},
  call(){const l=callPool();callOpen(l[Math.floor(Math.random()*l.length)])},ans(d){callAnswer(d.v)},giveup(){callDone(false)},mend(){const C=S.calls;C.B=callMend(C.c);C.fixed=true;speedTo(SYS[C.c.s].sp||1);pause(false);show({stay:true});if(!wide())$("drawing").scrollIntoView({block:"start",behavior:"smooth"})},
  tab(d){S.own.tab=d.v;if(d.v!=="check"&&U.marks.length){U.marks=[];paint()}panel()},cat(d){S.own.cat=+d.i;panel()},add(d,b){if(skipAdd===b)return;ownAdd(d.v)},lint,mark(d){const p=d.p&&BD().byId(d.p),w=d.w&&BD().wires.find(x=>x.id===d.w);if(p){U.marks=[{p:p.id,c:""}];openCard({p});if(!ZB.isFit)ZB.show({x:p.x-120,y:p.y-100,w:T[p.type].w+240,h:T[p.type].h+200},ZB.s)}else if(w){U.marks=[{w:w.id,c:""}];openCard({w})}},
- link:copyLink,save(){fileOut("wiring-board.json","application/json",S.own.B.dump())},open(){$("file").click()},empty(){ownStart()},start(d){ownStart(d.v)},keepit(){S.own.guest=false;ownSave();panel();say("Saved. This is your board now.","ok")},mine(){S.own.guest=false;S.own.undo=[];S.own.B=mkBoard();ownOpen();show()},
+ link:copyLink,save(){fileOut(PG.file,"application/json",S.own.B.dump())},open(){$("file").click()},empty(){ownStart()},start(d){ownStart(d.v)},keepit(){S.own.guest=false;ownSave();panel();say("Saved. This is your board now.","ok")},mine(){S.own.guest=false;S.own.undo=[];S.own.B=mkBoard();ownOpen();show()},
  drop(){const p=S.card.p;undoPut();BD().drop(p);closeCard();ownWorld(BD());redraw();say(`<b>${esc(p.label||T[p.type].name)}</b> is off the board.`,"",{t:"Undo",f:undo})},
  copy(){const p=S.card.p,q=ownAdd(p.type);(T[p.type].set||[]).forEach(s=>{q.st[s[0]]=p.st[s[0]]});BD().changed();redraw();openCard({p:q})}});
 document.addEventListener("click",e=>{if(BN.click(e))return;const m=e.target.closest("#modes button");if(m)return setMode(m.dataset.m);if(e.target.id==="run")pause(!S.paused);
@@ -202,7 +203,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="tNum"
 let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;if(dt&&!document.hidden)BN.step(dt,t)}
 let rw=innerWidth;addEventListener("resize",()=>{const w=innerWidth;if(w===rw&&!wide())return;rw=w;BN.resize()});
 addEventListener("hashchange",()=>{if(!hashOwn)fromHash()});
-try{const t=localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{const t=localStorage.getItem("hvac-theme")||PG.oldTheme&&localStorage.getItem(PG.oldTheme);if(t)document.documentElement.dataset.theme=t}catch(e){}
 /* a board in a link takes a moment to unpack: things start to move when it is there */
 placeMeter();fromHash().then(()=>requestAnimationFrame(loop));
 /* the real fonts change how high the header is */
@@ -215,24 +216,24 @@ const DISC_VER="1";
 let CM=null,cmState="off";
 (async()=>{try{if(window.claude&&window.claude.use){CM=await window.claude.use("comments");if(CM){try{cmState=await CM.canSendToClaude()}catch(e){cmState="off"}}}}catch(e){CM=null}})();
 async function refreshFb(){if(CM){try{cmState=await CM.canSendToClaude()}catch(e){cmState="off"}}const to=CM&&cmState==="available";$("fbTo").textContent=to?"Sends straight to Claude as a comment on this page.":"No sign-in needed.";$("fbSend").textContent=to?"Send to Claude":"Send"}
-const fbWhere=()=>(S.mode==="run"?"ready system "+SYS[S.run.k].n:S.mode==="build"?"build job "+(S.build.i+1):S.mode==="meter"?"meter practice "+(S.meter.i+1):S.mode==="calls"?"service call"+(S.calls.c?" "+S.calls.c.id:"s"):`my board, ${S.own.B.parts.length} parts`)+(S.view==="board"?"":", ladder view");
+const fbWhere=()=>(S.mode==="run"?"ready system "+SYS[S.run.k].n:S.mode==="build"?"build job "+(S.build.i+1):S.mode==="meter"?"meter practice "+(S.meter.i+1):S.mode==="calls"?"service call"+(S.calls.c?" "+S.calls.c.id:"s"):`my board, ${S.own.B.parts.length} parts`)+({board:"",sheet:", connection diagram"}[S.view]??", "+PG.view);
 async function sendFb(){const msg=$("fbMsg").value.trim();if(!msg){$("fbStatus").textContent="Please write something first.";return}
- const text=`[${$("fbType").value}] ${msg}\n\nFrom: ${$("fbName").value.trim()||"anonymous"}\nContext: Wiring Board, ${fbWhere()}, ${navigator.userAgent}`;
+ const text=`[${$("fbType").value}] ${msg}\n\nFrom: ${$("fbName").value.trim()||"anonymous"}\nContext: ${PG.name}, ${fbWhere()}, ${navigator.userAgent}`;
  $("fbSend").disabled=true;$("fbStatus").textContent="Sending...";
  try{if(CM&&cmState==="available"){try{const anchor=await CM.anchorFor($("drawing"));await CM.sendToClaude({anchor,text:text.slice(0,3900)});$("fbStatus").textContent="Sent to Claude.";$("fbMsg").value="";setTimeout(()=>$("fb").hidden=true,1500);return}
    catch(e){if(e&&e.code==="consent_required"){$("fbStatus").textContent="Not sent: allow comments for this page when asked, then press Send again.";return}
     if(e&&!["claude_unavailable","capability_removed","forbidden"].includes(e.code)){$("fbStatus").textContent=`Couldn't send to Claude (${e.code||"error"}). Press Send again to use the form.`;cmState="off";return}cmState="off"}}
-  const body=new URLSearchParams();body.append(FEEDBACK.entry,"[Wiring] "+text);await fetch(FEEDBACK.form.replace(/\/viewform.*$/,"/formResponse"),{method:"POST",mode:"no-cors",body});
+  const body=new URLSearchParams();body.append(FEEDBACK.entry,`[${PG.tag}] `+text);await fetch(FEEDBACK.form.replace(/\/viewform.*$/,"/formResponse"),{method:"POST",mode:"no-cors",body});
   $("fbStatus").textContent="Thanks, it was sent.";$("fbMsg").value="";setTimeout(()=>$("fb").hidden=true,1200)}
  catch(e){$("fbStatus").innerHTML=`Couldn't send from here. <a href="${FEEDBACK.form}" target="_blank" rel="noopener">Open the feedback form</a>.`}finally{$("fbSend").disabled=false}}
 document.addEventListener("click",e=>{const id=e.target.id;
- if(id==="discOk"){$("disc").hidden=true;try{localStorage.setItem("wb-disc",DISC_VER)}catch(_){}}
+ if(id==="discOk"){$("disc").hidden=true;try{localStorage.setItem(PG.k+"-disc",DISC_VER)}catch(_){}}
  else if(id==="about")$("disc").hidden=false;
  else if(id==="feedback"){$("fbStatus").textContent="";refreshFb();$("fb").hidden=false;$("fbMsg").focus()}
  else if(id==="fbCancel")$("fb").hidden=true;else if(id==="fbSend")sendFb()});
-{let seen=null;try{seen=localStorage.getItem("wb-disc")}catch(_){}if(seen!==DISC_VER)$("disc").hidden=false}
+{let seen=null;try{seen=localStorage.getItem(PG.k+"-disc")}catch(_){}if(seen!==DISC_VER)$("disc").hidden=false}
 /* Escape closes the Feedback box, and the About box once the disclaimer has been accepted */
-document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;let ok=null;try{ok=localStorage.getItem("wb-disc")}catch(_){}
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;let ok=null;try{ok=localStorage.getItem(PG.k+"-disc")}catch(_){}
  if(!$("fb").hidden){$("fb").hidden=true;e.stopImmediatePropagation();return}
  if(!$("disc").hidden&&ok===DISC_VER){$("disc").hidden=true;e.stopImmediatePropagation()}},true);
 })();

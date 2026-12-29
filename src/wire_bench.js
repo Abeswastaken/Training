@@ -13,6 +13,7 @@
   tell(B) reads(B) the sentence and the numbers under the board         meter(r) a meter that doesn't read right      meterOn() there is a meter at all
   acted(a) changed() tuned() noted(e) logged() viewed() panel() place() live() paused(on)   told when something was done, wires or parts changed, a setting changed, a reading or news came in, ...
   tap(h,v)    a press on the board that the page takes for itself: true when it has      hit() what a press looks for first: {terms:true} | {wires:true} | null
+  mkLad       another drawing in place of the ladder diagram, with the same calls (tph_lad.js)
   mkView      another picture in place of the two: a drawing that lays itself out for the width there is (lad_view.js). With it come
     knob(p,u,V) is there something to switch or to push at this spot: the number of the way to flip it, or -1       grab(h,u,V) something that can be dragged from here: null, or {start() move(u) drop(u) cancel()}
     ptName(key) wName(w) wTitle(w)  what a point and a piece of line are called       mean(r,fn) what a reading says       look(p) what one sees of a part now       hint(two) the line under the meter
@@ -35,7 +36,7 @@ const ptKey=(B,s)=>{const [k,t]=s.split(".");return tkey(B.key(k).id,t)};
 /* ---------- names ---------- */
 /* what a point is called: "Contactor T1", "the loose end of the black wire" */
 const PNAME={SH:"bare metal",P1:"top of fuse 1",P2:"top of fuse 2",K1:"capacitor, left tab",K2:"capacitor, right tab"};
-const tName=(p,t)=>{const q=termsOf(p).find(r=>r[0]===t);if(!q)return "";if(PNAME[t]&&q[4]==="p")return PNAME[t];const l=q[3];if(p.st.mix)return "terminal "+p.st.mix[t];if(l==="coil")return t==="A"?"coil, left":"coil, right";if(l==="yellow"||l==="red"&&p.type==="zv")return l+" "+t.slice(1);if(!l)return t.replace("b"," below");return ({"brn/wht":"brown/white"})[l]||(p.type==="ifc"&&/^N\d/.test(t)?"N":l)};
+const tName=(p,t)=>{const q=termsOf(p).find(r=>r[0]===t),own=T[p.type].tn&&T[p.type].tn[t];if(!q)return "";if(own)return own;if(PNAME[t]&&q[4]==="p")return PNAME[t];const l=q[3];if(p.st.mix)return "terminal "+p.st.mix[t];if(l==="coil")return t==="A"?"coil, left":"coil, right";if(l==="yellow"||l==="red"&&p.type==="zv")return l+" "+t.slice(1);if(!l)return t.replace("b"," below");return ({"brn/wht":"brown/white"})[l]||(p.type==="ifc"&&/^N\d/.test(t)?"N":l)};
 const pName=p=>esc(p.label||T[p.type].short||T[p.type].name);
 /* ---------- the face of the meter ---------- */
 /* digits of a liquid crystal display, the dark ones faintly in the background */
@@ -47,12 +48,12 @@ const KNOB_A={v:-66,o:-22,a:22,c:66};
 const readList=(l,how="Choose Volts, Ohms, Amps or µF on the meter and tap two terminals.")=>`<div class="nbB" tabindex="0" role="region" aria-label="What you measured">${l.length?`<ol class="nb">${l.slice(-30).reverse().map(r=>`<li><span>${r.n}</span><b>${r.s}</b></li>`).join("")}</ol>`:`<p class="pnS">Nothing yet. ${touch()?how:how.replace(/\btap\b/g,"click")}</p>`}</div>`;
 /* what the label of a capacitor says, and what is left of it */
 const capSay=(p,a,b,x)=>{const s=p.st,on=(q,w)=>[a,b].includes(q)&&[a,b].includes(w),n=p.type==="cap"?on("C","HERM")?s.uh:on("C","FAN")?s.uf:0:p.type==="cap1"?s.uf:0,m=v=>num(v);if(p.type==="scap")return `The label says 88-106 µF: this one is <b>${x>=88&&x<=106?"good":"weak"}</b>.`;return n?`The label says ${n} µF ±6%, so ${m(n*.94)} to ${m(n*1.06)} µF. This one is <b>${x>=n*.94&&x<=n*1.06?"good":"weak"}</b>.`:""};
-const anyLive=(B,k)=>{if(B.between(k,null)>8)return true;return B.parts.some(p=>["xfmr","xfmr1"].includes(p.type)&&(B.between(k,tkey(p.id,"C"))>8||B.between(k,tkey(p.id,"R"))>8))};
+const anyLive=(B,k)=>{if(B.between(k,null)>8)return true;return B.parts.some(p=>["xfmr","xfmr1"].includes(p.type)&&(B.between(k,tkey(p.id,"C"))>8||B.between(k,tkey(p.id,"R"))>8)||T[p.type].ctl&&T[p.type].ctl.some(t=>B.between(k,tkey(p.id,t))>8))};
 /* ---------- the line and the numbers under a board nobody described: what its relays, motors and loads do ---------- */
 const tellAuto=B=>{const o=[],on=isOn(B);if(!mains(B).length)return B.parts.length?"There is no power on this board yet. Add a breaker panel.":"";if(!on)return "The power is off.";
- B.parts.forEach(p=>{const s=p.st,n=pName(p);if(p.type==="cont"||p.type==="relay")o.push([0,`${n} is <b>${s.in||s.weld||s.push?"pulled in":"out"}</b>`]);else if(["comp","cfan","blower"].includes(p.type))o.push([1,`${n} ${s.hum?"<b>hums and doesn't turn</b>":Math.abs(s.w)>.45?"runs":"is off"}`]);else if(["efan","pump","inducer"].includes(p.type))o.push([1,`${n} ${s.w>.5?"runs":"is off"}`]);else if(p.type==="lamp")o.push([1,`${n} is ${T.lamp.vis(p)}`]);else if(p.type==="strip"||p.type==="dheat")o.push([1,`${n} is ${s.on?"hot":"cold"}`])});
+ B.parts.forEach(p=>{const s=p.st,n=pName(p),f=T[p.type].sum;if(f){const q=f(p,B,n);if(q)o.push(q)}else if(p.type==="cont"||p.type==="relay")o.push([0,`${n} is <b>${s.in||s.weld||s.push?"pulled in":"out"}</b>`]);else if(["comp","cfan","blower"].includes(p.type))o.push([1,`${n} ${s.hum?"<b>hums and doesn't turn</b>":Math.abs(s.w)>.45?"runs":"is off"}`]);else if(["efan","pump","inducer"].includes(p.type))o.push([1,`${n} ${s.w>.5?"runs":"is off"}`]);else if(p.type==="lamp")o.push([1,`${n} is ${T.lamp.vis(p)}`]);else if(p.type==="strip"||p.type==="dheat")o.push([1,`${n} is ${s.on?"hot":"cold"}`])});
  return o.sort((a,b)=>a[0]-b[0]).slice(0,5).map(q=>q[1]+".").join(" ")||"The power is on."};
-const readsAuto=B=>{const o=[];const s=mains(B)[0];if(s){const v=s.type==="panel1"?B.v(s,"H","N"):B.v(s,"L1","L2");o.push(["Supply",vlt(v)])}B.ofType("xfmr").concat(B.ofType("xfmr1")).slice(0,1).forEach(p=>o.push(["24 V side",vlt(B.v(p,"R","C"))]));
+const readsAuto=B=>{const o=[];const s=mains(B)[0];if(s){const v=s.type==="panel1"?B.v(s,"H","N"):B.v(s,"L1","L2");o.push(["Supply",vlt(v)])}B.ofType("xfmr").concat(B.ofType("xfmr1")).slice(0,1).forEach(p=>o.push(["24 V side",vlt(B.v(p,"R","C"))]));B.parts.forEach(p=>{const f=T[p.type].val;if(f)o.push(...f(p,B,pName(p)))});
  B.parts.filter(p=>p.type==="cont"||p.type==="relay").slice(0,2).forEach(p=>o.push([pName(p)+" coil",vlt(p.type==="cont"?B.v(p,"A1","A2"):B.v(p,"A","B"))]));B.parts.forEach(p=>{const i=p.type==="comp"||p.type==="cfan"?ampsOf(B,p):p.type==="blower"?B.iOf(p,"ol"):["efan","pump","inducer"].includes(p.type)?B.iOf(p,"m"):["strip","dheat","lamp"].includes(p.type)?B.iOf(p,"h"):null;if(i!=null)o.push([pName(p),amp(i)])});return o.slice(0,6)};
 const ampsOf=(B,p)=>{const e=B.el(p,"m");return e?cx.abs(cx.add(e.I,e.I2||[0,0])):0};
 /* ---------- the parts of a card ---------- */
@@ -66,13 +67,15 @@ function renew(B,p){const h=T[p.type].init();(T[p.type].set||[]).forEach(s=>{if(
 const lookTxt=p=>{const v=T[p.type].vis?T[p.type].vis(p):"";return v?`Now: ${v}.`:""};
 /* the faults a part can have, and whether it has that one now */
 const isF=(p,f)=>Object.keys(f[1]).every(k=>p.st[k]===f[1][k]),everyF=p=>(CARD[p.type]||{}).faults||[];
+/* the buttons of a station */
+const BTN={start:"START",stop:"STOP",fwd:"FORWARD",rev:"REVERSE"};
 /* parts with a knob or a dial: it stays at the top of the card */
 const DIAL=/^(tstat|tstathp|boxstat|lpc|aqua)$/;
 const FLIPT={panel:["Switch the breaker on","Switch the breaker off"],panel1:["Switch the breaker on","Switch the breaker off"],disc:["Push it in","Pull it out"],fdisc:["Switch it on","Switch it off"],door:["Put the door back on","Take the door off"],toggle:["Switch it on","Switch it off"]};
 /* ---------- wires and handles ---------- */
 /* its color: the one that is on this point already, otherwise the usual one for the terminal */
 const TCOL={L1:"bk",L3:"bk",H:"bk",L2:"rd",L4:"rd",N:"wh",G:"gn",R:"rd",C:"bl",Y:"ye",W:"wh",W2:"wh",O:"or",T1:"bk",T2:"rd",WH:"wh",BK:"bk",BN:"br",S:"bl",HERM:"bl",FAN:"br","240":"bk","208":"rd",COM:"bk"};
-const colorFor=(B,a,at,b,bt)=>{const n=B.nets().net,f=(p,t)=>{const k=n.get(tkey(p.id,t)),w=B.wires.find(q=>!q.off&&(n.get(tkey(q.a.p,q.a.t))===k));return w&&w.c},g=(p,t)=>p.type==="comp"&&t==="C"?"bk":p.type==="cap"&&t==="C"?"rd":p.type==="fan"||p.type==="tstat"&&t==="G"?"gn":/^(panel|panel1|panel2)$/.test(p.type)&&t==="G"?"gn":TCOL[t],r=p=>/^panel/.test(p.type)?0:/^xfmr/.test(p.type)?1:/^tstat/.test(p.type)?2:3;
+const colorFor=(B,a,at,b,bt)=>{const n=B.nets().net,f=(p,t)=>{const k=n.get(tkey(p.id,t)),w=B.wires.find(q=>!q.off&&(n.get(tkey(q.a.p,q.a.t))===k));return w&&w.c},g=(p,t)=>T[p.type].col?T[p.type].col(p,t,B):p.type==="comp"&&t==="C"?"bk":p.type==="cap"&&t==="C"?"rd":p.type==="fan"||p.type==="tstat"&&t==="G"?"gn":/^(panel|panel1|panel2)$/.test(p.type)&&t==="G"?"gn":TCOL[t],r=p=>/^panel/.test(p.type)?0:/^(xfmr|cpt)/.test(p.type)?1:/^tstat/.test(p.type)?2:3;
  const [p,t,q,u]=r(a)<=r(b)?[a,at,b,bt]:[b,bt,a,at];return f(a,at)||f(b,bt)||g(p,t)||g(q,u)||"bk"};
 /* the handle of a switch, in units of the part. A press there throws it, anywhere else it opens the card */
 const KNOB={panel:[[30,20,72,76]],panel2:[[18,20,66,76],[90,20,66,76]],panel1:[[14,14,58,76]],disc:[[14,22,72,86]],fdisc:[[13,22,80,52]],door:[[14,-6,52,50]],toggle:[[18,10,44,54]],start:[[16,10,48,50]],stop:[[16,10,48,50]]};
@@ -85,7 +88,7 @@ function mkBench($,S,h){
 const H={joins:()=>false,own:()=>false,power:()=>true,breaks:()=>false,quiet:()=>false,notes:()=>!!h.at().reads,settable:()=>null,spot:()=>null,spots:()=>null,box:null,wide:()=>innerWidth>=1000,busy:()=>false,tell:tellAuto,reads:readsAuto,meter:r=>r,meterOn:()=>true,tap:()=>false,hit:()=>null,id:""};
 ["acted","changed","tuned","noted","logged","viewed","panel","place","live","paused","bar","tool"].forEach(k=>{H[k]=()=>{}});Object.assign(H,h);
 const U={sel:null,from:null,ghost:null,marks:[],probes:{},lift:null,clamp:null,lit:null,edit:false,hid:false,live:true},MT={fn:"v",next:"a",wrap:1};
-const VB=h.mkView?h.mkView($("board")):mkWView($("board")),VL=h.mkView?null:mkLView($("ladder")),VS=VL?[VB,VL]:[VB],M=()=>H.at(),BD=()=>M().B,wide=()=>H.wide();
+const VB=h.mkView?h.mkView($("board")):mkWView($("board")),VL=h.mkView?null:(h.mkLad||mkLView)($("ladder")),VS=VL?[VB,VL]:[VB],M=()=>H.at(),BD=()=>M().B,wide=()=>H.wide();
 const say=(s,kind,act)=>BK.say(s,kind,act,$("say")),hush=()=>{$("say").hidden=true},joins=()=>H.joins(),paper=()=>!!H.ref&&S.view!=="board",tooled=()=>joins()&&S.tool==="wire",wiring=()=>tooled()&&!paper();
 const onto=v=>H.ref&&(v===VL||S.view==="sheet")?H.ref():BD();
 
@@ -182,6 +185,7 @@ function meaning(r){const B=BD(),fn=MT.fn;if(r.bad==="live")return "<b>There is 
  if(fn==="a"){return MT.wrap>1&&r.x>.05?`10 turns through the jaw read 10 times as much. Divide by 10: <b>${num(r.x/10,2)} A</b>.`:r.x<.05?"No current in this wire.":"This much flows through this one wire."}
  const {a,b}=U.probes,N=B.nets().net;if(N.get(a)===N.get(b))return a===b?"Both leads are on the same point.":"Bare wire joins these two, so there is nothing between them to read.";
  const [ia,ta]=a.split(":"),[ib,tb]=b.split(":"),pa=B.byId(ia),same=pa&&ia===ib,er=/^(SH|G)$/;
+ if(same&&T[pa.type].mean){const s=T[pa.type].mean(pa,ta,tb,fn,r.x,B);if(s!==undefined)return s}
  if(same){const p=pa,isL=e=>LOADS[e.sym],E=B.els.filter(e=>e.p===p&&(e.ta===ta&&e.tb===tb||e.ta===tb&&e.tb===ta)&&e.t!=="dc"),e=E.find(q=>q.t==="sw"&&q.sym!=="wire")||E.find(q=>q.sym&&q.sym!=="wire");
   if(e&&e.t==="sw"){if(fn==="v")return e.on?B.between(a,null)>1||anyLive(B,a)?r.x>.5?`The contact is closed, but it drops ${num(r.x)} V. A good one drops next to nothing.`:"0 V: this contact is <b>closed</b>. Both sides are at the same voltage.":"0 V, but there is no power on either side. This says nothing about the contact.":r.x>5?"The full voltage is across it: this contact is <b>open</b>.":"The contact is open, but no voltage reaches it.";return r.x===Infinity?"No way through: this contact is <b>open</b>.":r.x<1?"A way through: this contact is <b>closed</b>.":"The contact is open. The meter finds a way around it, through the other parts of the circuit."}
   if(e&&isL(e)){if(fn==="v"){const nom=voltOf(p,ta)==="l"?24:p.st.v||240;return r.x>nom*.8?"The load gets its voltage. If it doesn't work now, it's the load.":r.x<1?"No voltage here, so it can't work. Look for what is open before it.":"Too little voltage for it to work properly."}
@@ -190,7 +194,7 @@ function meaning(r){const B=BD(),fn=MT.fn;if(r.bad==="live")return "<b>There is 
  if(fn==="v"){if(r.x<1&&!anyLive(B,a)&&!anyLive(B,b))return "0 V: no power at either point.";const low=k=>{const [i,t]=k.split(":"),q=B.byId(i);return q?voltOf(q,t):null},g=k=>B.between(k,null)<1;
   if(a[0]!=="~"&&b[0]!=="~"&&low(a)&&low(b)&&low(a)!==low(b)&&!g(a)&&!g(b))return "One point is on the 24 V side, the other one isn't. Nothing joins the two, so this number means nothing.";
   if(r.x<1)return "0 V between them: right now both are at the same voltage.";
-  const s=mains(B)[0],l=s&&(s.type==="panel1"?0:B.v(s,"L1","L2")),n=s&&B.v(s,s.type==="panel1"?"H":"L1","N"),x=B.parts.find(p=>p.type==="xfmr"||p.type==="xfmr1"),c=x&&B.v(x,"R","C"),is=v=>v>10&&Math.abs(r.x-v)<v*.03+.3;return is(c)?"The full 24 V stands between these two points.":is(l)?"The full line voltage stands between these two points.":is(n)&&(g(a)||g(b))?"One leg to neutral or ground.":"Some of the voltage stands between these two points."}
+  const s=mains(B)[0],l=s&&(s.type==="panel1"?0:B.v(s,"L1","L2")),n=s&&B.v(s,s.type==="panel1"?"H":"L1","N"),x=B.parts.find(p=>p.type==="xfmr"||p.type==="xfmr1"),c=x&&B.v(x,"R","C"),y=B.parts.find(p=>T[p.type].ctl),d=y&&B.v(y,...T[y.type].ctl),is=v=>v>10&&Math.abs(r.x-v)<v*.03+.3;return is(c)?"The full 24 V stands between these two points.":is(d)&&!is(n)?"The full control voltage stands between these two points.":is(l)?"The full line voltage stands between these two points.":is(n)&&(g(a)||g(b))?"One leg to neutral or ground.":"Some of the voltage stands between these two points."}
  if(fn==="o")return r.x===Infinity?"OL: no way through between these two points.":r.x<1?"A way through, with next to no resistance.":"There is a way through. This is its resistance.";
  if(fn==="c"&&same&&capSay(pa,ta,tb,r.x))return capSay(pa,ta,tb,r.x);
  return ""}
@@ -228,7 +232,7 @@ function card(){const c=S.card;if(!c)return;if(c.html){$("sheetT").textContent=c
   return `<li><span class="ftL">${esc(tName(p,q[0]))}</span><span class="ftN">${to||(q[4]==="p"?"":"nothing")}</span>${wr?q[4]==="p"?"":`<button class="btn sm" data-a="from" data-t="${q[0]}">Join</button>`:MT.fn==="a"?"":`<span class="ldB"><button class="btn sm" data-a="lead" data-t="${q[0]}" data-v="a" aria-label="Black lead here"><i class="bk"></i></button><button class="btn sm" data-a="lead" data-t="${q[0]}" data-v="b" aria-label="Red lead here"><i class="rd"></i></button></span>`}</li>`}).join("");
  const set=(t.set||[]).filter(s=>can===null||can.includes(s[0])),F=faultsOf(p),fi=F.length?faultNow(p):-1,say1=k=>typeof C[k]==="function"?C[k](p,BD()):C[k],src=(say1("src")||[]).map(k=>WSRC[k]).filter(Boolean),
   about=[["w","How it works"],["y","On the meter"],["f","What goes wrong"]].map(([k,h])=>C[k]?`<h4>${h}</h4><p>${say1(k)}</p>`:"").join("")+`${src.length?`<details class="srcs"><summary>Sources</summary><ul>${src.map(q=>`<li><a href="${q[1]}" target="_blank" rel="noopener">${esc(q[0])}</a></li>`).join("")}</ul></details>`:""}`;
- const ops=H.still&&H.still()?"":(t.flips?t.flips(p).map((q,i)=>`<button class="btn sm" data-a="flipP" data-i="${i}">${q[0]}</button>`):t.flip?[`<button class="btn sm" data-a="flipP" data-i="0">${FLIPT[p.type]?FLIPT[p.type][p.st.on===undefined?p.st.in?1:0:p.st.on?1:0]:"Switch it"}</button>`]:[]).concat(t.hold?[p.st.in?"":`<button class="btn sm" data-a="pushP">Press it</button>`,`<button class="btn sm" data-a="keepP">${p.st.in?"Let go":"Keep it pressed"}</button>`]:[]).concat((t.do||[]).map((q,i)=>q[2]&&!q[2](p)?"":`<button class="btn sm" data-a="doP" data-i="${i}">${q[0]}</button>`)).concat(!quiet&&gone(p)?[`<button class="btn sm" data-a="newP">Put in a new one</button>`]:[]).join("");
+ const ops=H.still&&H.still()?"":(t.flips?t.flips(p).map((q,i)=>/* it stands there already */q[2]?"":`<button class="btn sm" data-a="flipP" data-i="${i}">${q[0]}</button>`):t.flip?[`<button class="btn sm" data-a="flipP" data-i="0">${FLIPT[p.type]?FLIPT[p.type][p.st.on===undefined?p.st.in?1:0:p.st.on?1:0]:"Switch it"}</button>`]:[]).concat(t.btn?t.btn.map(b=>`<button class="btn sm" data-a="pushP" data-v="${b}">Press ${BTN[b]}</button>`).concat(t.btn.map(b=>`<button class="btn sm" data-a="keepP" data-v="${b}">${p.st.keep===b?`Let go of ${BTN[b]}`:`Keep ${BTN[b]} pressed`}</button>`)):t.hold?[p.st.in?"":`<button class="btn sm" data-a="pushP">Press it</button>`,`<button class="btn sm" data-a="keepP">${p.st.in?"Let go":"Keep it pressed"}</button>`]:[]).concat((t.do||[]).map((q,i)=>q[2]&&!q[2](p)?"":`<button class="btn sm" data-a="doP" data-i="${i}">${q[0]}</button>`)).concat(!quiet&&gone(p)?[`<button class="btn sm" data-a="newP">Put in a new one</button>`]:[]).join("");
  const now=set.length&&DIAL.test(p.type)?set.map(s=>setRow(p,s)).join(""):"",own=(set.length&&!now?set.map(s=>setRow(p,s)).join(""):"")+(my&&!H.cardOwn?`<div class="setR"><label for="${H.id}cName">Name</label><input id="${H.id}cName" data-name maxlength="40" value="${esc(p.label)}"></div>`:""),
   brk=H.breaks()&&F.length?`${own?"<h4>Break it</h4>":""}<div class="opts col">${[["Works as it should"],...F].map((f,i)=>`<button class="btn sm" data-a="fault" data-i="${i-1}" aria-pressed="${fi===i-1}">${f[0]}</button>`).join("")}</div>`:"",
   tabs=[["how","How it works",about],H.cardTab?H.cardTab(p)||["","",""]:["wires","Wires",rows?`<ul class="ft">${rows}</ul>`:""],["change",!brk?"Change it":own?"Change or break it":"Break it",own+brk]].filter(q=>q[2]),want=S.ctab||(quiet||wr?"wires":"how"),tab=tabs.find(q=>q[0]===want)||tabs[0];
@@ -242,7 +246,7 @@ function wireCard(w){const P=paper(),B=P?H.ref():BD(),a=B.byId(w.a.p),b=B.byId(w
  ${H.breaks()&&!P?`<h4>Break it</h4>${segB("Break it",[["","Good"],["open","Broken inside"],["bad","Bad splice"]],w.open?"open":w.bad?"bad":"",'data-a="wBad"')}`:""}`;cardLive()}
 /* the card is drawn again when its buttons change, but never while a finger is on it: a button that is replaced loses the press */
 let onSheet=false;$("sheet").addEventListener("pointerdown",()=>{onSheet=true});["pointerup","pointercancel"].forEach(n=>addEventListener(n,()=>setTimeout(()=>{onSheet=false},350)));
-const cardKey=p=>{const t=T[p.type],s=p.st;return JSON.stringify([gone(p)].concat(t.flip||t.flips||t.do||t.hold?[s.on,s.on2,s.in,s.blown,s.wet,s.open,s.push,s.d]:[]))};
+const cardKey=p=>{const t=T[p.type],s=p.st;return JSON.stringify([gone(p)].concat(t.flip||t.flips||t.do||t.hold?[s.on,s.on2,s.in,s.keep,s.at,s.trip,s.blown,s.wet,s.open,s.push,s.d]:[]))};
 function cardLive(){const c=S.card;if(!c||c.html||$("sheet").hidden)return;const B=BD(),look=$("sheetB").querySelector(".cLook");if(c.p){put(look,H.look?H.look(c.p):lookTxt(c.p));keepH(look);const v=cardKey(c.p);if(c.v===undefined)c.v=v;else if(v!==c.v&&!onSheet&&!$("sheet").contains(document.activeElement)){c.v=v;card()}}
  else{const w=c.w;put(look,H.quiet()||wiring()||paper()?"":w.open?"It is broken inside: no way through.":w.off?"One end hangs loose.":isOn(B)?`It carries <b>${amp(B.amps(w))}</b>.`+(w.bad?" Its splice is bad and gets hot.":""):"")}}
 
@@ -264,9 +268,9 @@ async function showMe(solve,after){const st=M(),B=BD();st.shown=true;closeCard()
 /* ---------- pressing and dragging on the board ---------- */
 function flipP(p,i){act({k:"flip",p:p.id,i});const t=T[p.type],v=t.vis(p);say(`<b>${pName(p)}</b>: ${v}.`,"",{t:"About it",f:()=>openCard({p})});if(S.card&&S.card.p===p)card()}
 /* a button is pressed for as long as a finger is on it. Whoever needs both hands for the meter can leave it pressed: from its card, or from the offer that comes when it is held for a while */
-let held=null,heldT=0;function holdOn(p){held={p,t:BD().simT};act({k:"in",p:p.id,v:true})}
-function keepIn(p,v){act({k:"in",p:p.id,v});if(S.card&&S.card.p===p)card()}
-const holdTip=p=>{clearTimeout(heldT);heldT=setTimeout(()=>{if(held&&held.p===p)say(`<b>${pName(p)}</b> can stay pressed, so that you have both hands free.`,"",{t:"Keep it pressed",f:()=>{if(BD().byId(p.id)===p)keepIn(p,true)}})},1300)};
+let held=null,heldT=0;/* b: which one, on a station with several */function holdOn(p,b=true){held={p,b,t:BD().simT};act({k:"in",p:p.id,v:b})}
+function keepIn(p,v){act({k:T[p.type].btn?"keep":"in",p:p.id,v});if(S.card&&S.card.p===p)card()}
+const holdTip=(p,b=true)=>{clearTimeout(heldT);heldT=setTimeout(()=>{if(held&&held.p===p)say(`<b>${BTN[b]||pName(p)}</b> can stay pressed, so that you have both hands free.`,"",{t:"Keep it pressed",f:()=>{if(BD().byId(p.id)===p)keepIn(p,b)}})},1300)};
 /* a short press is still long enough for a relay */
 function holdOff(){if(!held)return;const {p,t}=held,B=BD(),left=.3-(B.simT-t);held=null;const off=()=>{const m=M();if(m.B===B&&m.acts)m.acts.push({t:B.simT,a:{k:"in",p:p.id,v:false}});const q=B.byId(p.id);if(q){q.st.in=false;B.changed()}};if(left>0&&!S.paused)B.after(left,off);else off();paint(true)}
 function press(h,u,v){const lad=v===VL||!VL;if(h&&h.p&&paper())h={...h,p:BD().byId(h.p.id)};if(H.tap(h,v,u))return;
@@ -274,7 +278,7 @@ function press(h,u,v){const lad=v===VL||!VL;if(h&&h.p&&paper())h={...h,p:BD().by
   if(!h){closeCard();if(U.marks.length){U.marks=[];paint()}return}if(h.k==="term")return setFrom(h.p,h.t);if(h.k==="wire")return openCard({w:h.w});return part(h.p,u,lad)}
  if(!h){closeCard();if(U.marks.length){U.marks=[];paint()}return}
  if(h.k==="term"||h.k==="loose"){if(!tooled())setLead(h.key);else if(h.p)openCard({p:h.p});return}
- if(h.k==="wire"){if(MT.fn==="a"&&!tooled()&&!paper()&&!(U.clamp&&U.clamp.w===h.w.id))return setClamp(h.w,h.at);/* pressed again, a wire with the clamp around it opens its card */return openCard({w:h.w})}
+ if(h.k==="wire"){if(MT.fn==="a"&&!tooled()&&!paper()&&!(U.clamp&&U.clamp.w===h.w.id))return setClamp(h.w,lad&&VL?VB.mid(h.w.id):h.at);/* pressed again, a wire with the clamp around it opens its card */return openCard({w:h.w})}
  if(MT.fn==="a"&&lad&&!tooled())return clampPart(h.p);part(h.p,u,lad)}
 const knobOf=(p,u,V)=>H.knob?H.knob(p,u,V):V===VL?-1:knobAt(p,u);
 function part(p,u,lad){const i=lad&&VL?-1:knobOf(p,u,VB);if(i>=0&&!T[p.type].hold)return flipP(p,i);openCard({p})}
@@ -285,7 +289,7 @@ const tol=(e,Z)=>(e.pointerType==="touch"?17:9)/Z.s,hitOpt=()=>H.hit()||(wiring(
 function clearDrag(){if(!dn)return;if(dn.drag==="grab"){const g=dn.gr;dn.gr=null;if(g)g.cancel();return}if(dn.drag==="lead"){U.lift=null;U.marks=[]}if(dn.drag==="line"){U.ghost=null;if(!dn.was)U.from=null}paint()}
 VS.forEach(V=>{const svg=V===VB?$("board"):$("ladder"),wrap=V.wrap,Z=V.Z;
 svg.addEventListener("pointerdown",e=>{if(e.button||dn||H.busy())return;const u=Z.at(e.clientX,e.clientY),h=V.hit(u.x,u.y,tol(e,Z),hitOpt()),t=e.pointerType==="touch";
- if(V===VB&&h&&h.k==="part"&&T[h.p.type].hold&&!(H.knob&&tooled())&&knobOf(h.p,u,V)>=0){e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(_){}dn={id:e.pointerId,hold:true,V};if(!h.p.st.in)holdTip(h.p);holdOn(h.p);return}
+ const kb=V===VB&&h&&h.k==="part"&&T[h.p.type].hold&&!(H.knob&&tooled())?knobOf(h.p,u,V):-1;if(kb>=0){const b=T[h.p.type].btn?T[h.p.type].btn[kb]:true;e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(_){}dn={id:e.pointerId,hold:true,V};if(b!==true||!h.p.st.in)holdTip(h.p,b);holdOn(h.p,b);return}
  const ld=leadOn(V,u,tol(e,Z)*.8),gr=!ld&&H.grab?H.grab(h,u,V,t):null;dn={id:e.pointerId,x:e.clientX,y:e.clientY,u,h,V,ld,gr,t:e.pointerType,was:!!U.from,can:ld?"lead":gr?"grab":V===VL||H.mkView?t?null:"pan":wiring()&&h&&h.k==="term"?"line":h&&h.k==="part"&&H.own()?"part":wiring()&&h&&h.k==="wire"&&!h.w.lock?"bend":t?null:"pan"}});
 svg.addEventListener("pointermove",e=>{if(!dn||e.pointerId!==dn.id){if(!dn&&U.from&&V===VB&&e.pointerType!=="touch"){U.ghost=Z.at(e.clientX,e.clientY);paint()}return}if(dn.hold)return;
  const u=Z.at(e.clientX,e.clientY);if(!dn.drag){if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)<6||!dn.can)return;dn.drag=dn.can;try{svg.setPointerCapture(e.pointerId)}catch(_){}
@@ -318,7 +322,7 @@ const pause=on=>{S.paused=on;H.paused(on)};
 /* the buttons that every bench has. A page adds its own to them */
 const ACT={
  spot(d){const v=S.view==="ladder"?VL:VB,Z=v.Z;if(d.i==null)return Z.toFit();const z=(v===VL?VL.spots():H.spots())[d.i];Z.show({x:z[1],y:z[2],w:z[3],h:z[4]},1.7)},
- lead(d){const k=tkey(S.card.p.id,d.t);setLead(k,d.v)},from(d){const p=S.card.p;setFrom(p,d.t)},flipP(d){flipP(S.card.p,+d.i);card()},pushP(){const p=S.card.p;holdOn(p);setTimeout(holdOff,500)},keepP(){const p=S.card.p;keepIn(p,!p.st.in)},doP(d){const p=S.card.p,q=T[p.type].do[+d.i];if(q[3]&&!dead(...termsOf(p).map(r=>tkey(p.id,r[0]))))return;act({k:"do",p:p.id,i:+d.i});card()},
+ lead(d){const k=tkey(S.card.p.id,d.t);setLead(k,d.v)},from(d){const p=S.card.p;setFrom(p,d.t)},flipP(d){flipP(S.card.p,+d.i);card()},pushP(d){const p=S.card.p;holdOn(p,d.v||true);setTimeout(holdOff,500)},keepP(d){const p=S.card.p;keepIn(p,T[p.type].btn?p.st.keep===d.v?false:d.v:!p.st.in)},doP(d){const p=S.card.p,q=T[p.type].do[+d.i];if(q[3]&&!dead(...termsOf(p).map(r=>tkey(p.id,r[0]))))return;act({k:"do",p:p.id,i:+d.i});card()},
  ctab(d){S.ctab=d.v;card();const b=$("sheetB").querySelector('[data-a="ctab"][aria-selected="true"]');if(b)b.focus({preventScroll:true})},
  newP(){const p=S.card.p;if(H.own())undoPut();renew(BD(),p);H.acted({k:"new"});sync(false);paint(true);live();card()},
  fault(d){const p=S.card.p;if(H.own())undoPut();setFault(p,+d.i);H.acted({k:"fault"});sync(false);paint(true);live();card()},

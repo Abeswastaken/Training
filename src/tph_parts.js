@@ -51,6 +51,8 @@ const frame3=(p,c,t)=>{c.z("SH","gnd",{r:.01,x:0,pw:1});if(p.st.gr)c.z(t||"T1","
 const tag3=(p,d="M")=>{const m=/(?:^|\s)([A-Z0-9]{1,4})$/.exec(p.label||"");return m?/^\d+$/.test(m[1])?m[1]+d:m[1]:d};
 /* the contactor on the other side of a mechanical interlock: the nearest one that has it too */
 const mate3=(p,B)=>{let m=null,d=1e9;if(p.st.mi)B.parts.forEach(q=>{if(q!==p&&q.type==="cont3"&&q.st.mi){const r=Math.hypot(q.x-p.x,q.y-p.y);if(r<d){d=r;m=q}}});return m};
+/* a button is down while a finger is on it, or when it was left pressed */
+const dn3=(s,b)=>s.in===b||s.keep===b;
 const shut3=p=>!!(p.st.in||p.st.weld||p.st.push);
 /* line to line volts at three terminals, what is wrong with them, and which way round they come */
 const three=(p,S,B)=>{const v=[["L1","L2"],["L2","L3"],["L3","L1"]].map(([a,b])=>S.v(p,a,b)),av=(v[0]+v[1]+v[2])/3,un=av>1?100*Math.max(...v.map(x=>Math.abs(x-av)))/av:0,q=["L1","L2","L3"].map(t=>B.phasor(tkey(p.id,t))||[0,0]);
@@ -149,14 +151,14 @@ pmon:{name:"Phase monitor",short:"Phase monitor",cat:"Safeties",w:170,h:190,lab:
 /* ---------- stations and switches ---------- */
 sta2:{name:"Start and stop station",short:"Station",cat:"Controls",w:110,h:150,lab:[55,-8],btn:["start","stop"],
  terms:[["3",0,40,"3"],["4",110,40,"4"],["1",0,110,"1"],["2",110,110,"2"]],init:()=>({}),hold:true,
- el(p,c){const s=p.st;c.sw("3","4",s.in==="start"&&!s.f3||!!s.w3,{k:"a",sym:"pbno",nm:"START"});c.sw("1","2",(s.in!=="stop"||s.w1)&&!s.f1,{k:"b",sym:"pbnc",nm:"STOP"})},vis:()=>""},
+ el(p,c){const s=p.st;c.sw("3","4",dn3(s,"start")&&!s.f3||!!s.w3,{k:"a",sym:"pbno",nm:"START"});c.sw("1","2",(!dn3(s,"stop")||s.w1)&&!s.f1,{k:"b",sym:"pbnc",nm:"STOP"})},vis:()=>""},
 sta3:{name:"Forward, reverse and stop station",short:"Station",cat:"Controls",w:130,h:230,lab:[65,-8],btn:["fwd","rev","stop"],
  terms:[["F3",0,30,"3"],["F4",130,30,"4"],["F1",0,60,"1"],["F2",130,60,"2"],["R3",0,100,"3"],["R4",130,100,"4"],["R1",0,130,"1"],["R2",130,130,"2"],["S1",0,190,"1"],["S2",130,190,"2"]],init:()=>({}),hold:true,
- el(p,c){const s=p.st;c.sw("F3","F4",s.in==="fwd"&&!s.ff,{k:"a",sym:"pbno",nm:"FWD"});c.sw("F1","F2",s.in!=="fwd",{k:"an",sym:"pbnc",nm:"FWD"});c.sw("R3","R4",s.in==="rev"&&!s.rf,{k:"b",sym:"pbno",nm:"REV"});c.sw("R1","R2",s.in!=="rev",{k:"bn",sym:"pbnc",nm:"REV"});c.sw("S1","S2",s.in!=="stop"&&!s.sf,{k:"s",sym:"pbnc",nm:"STOP"})},vis:()=>""},
+ el(p,c){const s=p.st,f=dn3(s,"fwd"),r=dn3(s,"rev");c.sw("F3","F4",f&&!s.ff,{k:"a",sym:"pbno",nm:"FWD"});c.sw("F1","F2",!f,{k:"an",sym:"pbnc",nm:"FWD"});c.sw("R3","R4",r&&!s.rf,{k:"b",sym:"pbno",nm:"REV"});c.sw("R1","R2",!r,{k:"bn",sym:"pbnc",nm:"REV"});c.sw("S1","S2",!dn3(s,"stop")&&!s.sf,{k:"s",sym:"pbnc",nm:"STOP"})},vis:()=>""},
 hoa:{name:"Hand-Off-Auto switch",short:"Hand-Off-Auto",cat:"Controls",w:120,h:130,lab:[60,-8],
  terms:[["1",0,40,"1"],["2",120,40,"2"],["3",0,90,"3"],["4",120,90,"4"]],init:()=>({at:"auto"}),
  el(p,c){const s=p.st;c.sw("1","2",s.at==="hand"&&!s.hf,{k:"h",sym:"sel",nm:"HAND"});c.sw("3","4",s.at==="auto"&&!s.af,{k:"a",sym:"sel",nm:"AUTO"})},
- flips:p=>["hand","off","auto"].filter(k=>k!==p.st.at).map(k=>[`Turn it to ${k[0].toUpperCase()+k.slice(1)}`,q=>{q.st.at=k}]),vis:p=>`in ${p.st.at[0].toUpperCase()+p.st.at.slice(1)}`},
+ flips:p=>["hand","off","auto"].map(k=>[`Turn it to ${k[0].toUpperCase()+k.slice(1)}`,q=>{q.st.at=k},k===p.st.at]),vis:p=>`in ${p.st.at[0].toUpperCase()+p.st.at.slice(1)}`},
 sel2:{name:"Run and jog switch",short:"Run-Jog",cat:"Controls",w:110,h:90,lab:[55,-8],terms:[["1",0,45,"1"],["2",110,45,"2"]],init:()=>({at:"run"}),
  el(p,c){c.sw("1","2",p.st.at==="run"&&!p.st.fail,{k:"c",sym:"sel",nm:"RUN"})},flips:p=>[[p.st.at==="run"?"Turn it to Jog":"Turn it to Run",q=>{q.st.at=q.st.at==="run"?"jog":"run"}]],vis:p=>p.st.at==="run"?"in Run":"in Jog"},
 bas:{name:"Building automation contact",short:"Automation contact",cat:"Controls",w:110,h:80,lab:[55,-8],terms:[["1",0,40,"1"],["2",110,40,"2"]],init:()=>({in:true}),
@@ -238,3 +240,43 @@ function mach3(B,dt){const e=B.env;if(!e)return;const go=(k,tg,tau)=>{e[k]+=(tg-
   if(e.kind==="rtu"){const a=clampv(e.air,.05,1.1);go("pd",run?e.lost?30:psat410(e.Tout+(cf?20:66)):psat410((e.Tout+e.room)/2),run?16:34);go("ps",run?e.lost?4:psat410(e.room-20-14/a):psat410((e.Tout+e.room)/2),run?12:32);
    if(e.hold==null)e.room+=dt/3600*(.1*(e.Tout-e.room)-(run&&!e.lost?11*Math.min(1,a):0));else e.room=e.hold}
   else{go("pd",run?psat404(e.Tout+(cf?22:60)):psat404(e.Tout),run?14:60);go("ps",run?e.lost?-2:psat404((e.box||36)-11):Math.min(psat404(e.box||36),e.ps+2),run?9:30);if(e.box!=null)e.box+=dt/3600*(.12*(e.Tout-e.box)-(run?15:0))}}}
+
+/* ---------- what the drawing of the board, the cards and the line under the board need to know about them ----------
+ volt(p,t) h line voltage and 120 V, l 24 V, null: whatever it is wired to       grp  terminals that switch each other, to find that out
+ thin(p,t) a wire on this terminal carries the control circuit, not the motor       fast s screws, n leads joined with a wire nut
+ tn  names of terminals that have the same number on them       col(p,t,B) the color of a wire that starts there
+ sum(p,B,n) what it does now, [order, sentence]       val(p,B,n) its numbers, [[name, number]]       ctl the two ends of a control circuit
+ mean(p,a,b,fn,x,B) what a reading between two of its terminals says, undefined: nothing special */
+const LEGC={480:["br","or","ye"],240:["bk","or","bl"],208:["bk","rd","bl"]};
+const svcOf=B=>{const p=B.parts.find(q=>q.type==="panel3");return p?p.st.v:480};
+const legNo=t=>/^[LTP]\d$/.test(t)?(+t[1]-1)%3:-1,isLeg=t=>legNo(t)>=0;
+const amps3=(a)=>{const m=Math.max(...a),d=m-Math.min(...a);return m<.05?"0 A":d<=Math.max(.15,m*.03)?amp(m):a.map(x=>x<.05?"0":x<10?x.toFixed(1):Math.round(x*10)/10).join(" / ")+" A"};
+const mot3Sum=(p,B,n)=>{const s=p.st,w=Math.abs(s.w||0);return [1,s.hum?`${n} <b>hums and doesn't turn</b>`:s.burnt?`${n} is <b>burnt</b>`:w>.45?(s.w<0)!==(s.ar===-1)?`${n} turns <b>backward</b>`:`${n} runs`:w>.03?`${n} is slowing down`:`${n} stands still`]};
+/* leads that belong to one winding, or to one star */
+const COILS={m6:[["T1","T4"],["T2","T5"],["T3","T6"]],m9:[["T1","T4"],["T2","T5"],["T3","T6"],["T7","T8","T9"]],cpw:[["T1","T2","T3"],["T7","T8","T9"]]};
+const motMean=(p,a,b,fn,x,B)=>{if(fn!=="o"||a==="SH"||b==="SH"||a===b)return;const g=COILS[p.type],one=!g||g.some(q=>q.includes(a)&&q.includes(b));if(!one)return x===Infinity?"No way through: these two leads belong to different windings.":"The meter finds a way from one winding to the other through what they are wired to.";
+ return x===Infinity?"No way through: a winding is <b>open</b>.":undefined};
+const legVolt=(p,a,b,fn,x,B)=>{if(fn!=="v"||!isLeg(a)||!isLeg(b)||a===b)return;const v=svcOf(B);return x>v*1.06||x<v*.94&&x>8?`Between two legs there should be about ${v} V.`:x>8?`${v} V between two legs, as it should be.`:undefined};
+const hiLeg=(p,a,b,fn,x,B)=>{if(fn!=="v"||svcOf(B)!==240)return;const g=t=>t==="N"||t==="G",[l,q]=g(a)?[b,a]:[a,b];if(!g(q)||!isLeg(l)||x<30)return;return x>180?"This is the <b>high leg</b>: about 208 V to neutral, while the other two have 120 V. Nothing made for 120 V goes on it.":"120 V to neutral: not the high leg."};
+{const contact={fast:"s",volt:()=>null,thin:()=>true},
+ mot={fast:"n",volt:()=>"h",thin:()=>false,sum:mot3Sum,mean:motMean},iT=(B,p,l)=>l.map(t=>B.wiresAt(p,t).reduce((s,w)=>s+B.amps(w),0));
+Object.entries({
+ panel3:{fast:"s",volt:()=>"h",thin:()=>false,mean:(p,...r)=>hiLeg(p,...r)??legVolt(p,...r)},
+ disc3:{fast:"s",volt:()=>"h",thin:()=>false,mean:(p,a,b,...r)=>a[0]===b[0]?legVolt(p,a,b,...r):undefined},
+ fdisc3:{fast:"s",volt:()=>"h",thin:()=>false,mean:(p,a,b,...r)=>a[0]===b[0]?legVolt(p,a,b,...r):undefined},
+ fh2:{fast:"s",volt:()=>"h",thin:()=>true},fh1:contact,
+ cpt:{fast:"s",volt:()=>"h",thin:()=>true,ctl:["X1","X2"],val:(p,B)=>[["Control",vlt(B.v(p,"X1","X2"))]]},
+ rot3:{fast:"s",volt:()=>"h",thin:()=>true},
+ cont3:{fast:"s",volt:(p,t)=>/^[LT]/.test(t)?"h":t[0]==="A"?p.st.v===24?"l":p.st.v===120?"h":null:null,thin:(p,t)=>!/^[LT]/.test(t),grp:[["13","14"],["21","22"]],sum:(p,B,n)=>[0,`${n} is <b>${shut3(p)?"pulled in":"out"}</b>`],val:(p,B,n)=>[[n+" coil",vlt(B.v(p,"A1","A2"))]]},
+ ol3:{fast:"s",volt:(p,t)=>/^[LT]/.test(t)?"h":null,thin:(p,t)=>!/^[LT]/.test(t),grp:[["95","96"],["97","98"]],sum:(p,B,n)=>p.st.trip?[0,`${n} has <b>tripped</b>`]:null},
+ tdr:{fast:"s",volt:(p,t)=>t[0]==="A"?p.st.v===24?"l":p.st.v===120?"h":null:null,thin:()=>true,grp:[["15","18","16"]],sum:(p,B,n)=>p.st.on?[0,p.st.done?`${n} has <b>timed out</b>`:`${n} is timing`]:null},
+ pmon:{fast:"s",volt:(p,t)=>t[0]==="L"?"h":null,thin:()=>true,grp:[["1","2"]],sum:(p,B,n)=>p.st.live&&p.st.f?[0,`${n}: <b>${PMF[p.st.f]}</b>`]:null},
+ sta2:{...contact,grp:[["3","4"],["1","2"]],tn:{3:"START 3",4:"START 4",1:"STOP 1",2:"STOP 2"}},
+ sta3:{...contact,grp:[["F3","F4"],["F1","F2"],["R3","R4"],["R1","R2"],["S1","S2"]],tn:{F3:"FORWARD 3",F4:"FORWARD 4",F1:"FORWARD 1",F2:"FORWARD 2",R3:"REVERSE 3",R4:"REVERSE 4",R1:"REVERSE 1",R2:"REVERSE 2",S1:"STOP 1",S2:"STOP 2"}},
+ hoa:{...contact,grp:[["1","2"],["3","4"]],tn:{1:"HAND 1",2:"HAND 2",3:"AUTO 3",4:"AUTO 4"}},
+ sel2:contact,bas:contact,fstat:contact,smk:contact,vib:contact,afs:contact,
+ m3:{...mot,val:(p,B,n)=>[[n,amps3(iT(B,p,["T1","T2","T3"]))]]},m6:{...mot,val:(p,B,n)=>[["Each winding",amps3(B.el(p,"m").Ip.map(cx.abs))]]},m9:{...mot,val:(p,B,n)=>[[n,amps3(iT(B,p,["T1","T2","T3"]))]]},
+ sc3:{...mot,val:(p,B,n)=>[[n,amps3(iT(B,p,["T1","T2","T3"]))]]},cpw:{...mot,val:(p,B,n)=>[["First winding",amps3(iT(B,p,["T1","T2","T3"]))],["Second winding",amps3(iT(B,p,["T7","T8","T9"]))]]},
+ heat3:{fast:"s",volt:(p,t)=>t[0]==="L"?"h":null,thin:(p,t)=>t[0]!=="L",grp:[["1","2"]],sum:(p,B,n)=>[1,`${n} is ${p.st.q>.3?"hot":"cold"}`],val:(p,B,n)=>[[n,amps3(iT(B,p,["L1","L2","L3"]))]]},
+ cch:{fast:"n",volt:()=>"h",thin:()=>true}
+}).forEach(([k,o])=>{Object.assign(T[k],{col:(p,t,B)=>isLeg(t)?LEGC[svcOf(B)][legNo(t)]:t==="N"||t==="X2"||t==="A2"||t==="96"?"wh":t==="G"?"gn":t[0]==="H"?LEGC[svcOf(B)][+(t==="H2"||t==="H4")]:"rd"},o)})}
