@@ -300,7 +300,7 @@ c2.A2 o2.95 wh
 o2.96 o1.95 wh
 o1.96 tr.X2 wh`,{pa:{amps:90},o1:{dial:28},o2:{dial:28},td:{sec:1},lc:{cin:50,cout:12},hp:{hi:395,re:300}})},
 rtu:{n:"Rooftop unit",b:"Rooftop unit",h:"Rooftop unit, 4 tons, 208 V 3-phase",
- env:envT({kind:"rtu",Tout:95,room:77,cfm:1600}),world:mach3,zones:[{x:270,y:16,w:800,h:840,t:"Rooftop unit"},{x:0,y:520,w:255,h:190,t:"Room",k:"in"}],
+ env:envT({kind:"rtu",Tout:95,room:77,cfm:1600}),world:mach3,zones:[{x:270,y:16,w:800,h:860,t:"Rooftop unit"},{x:0,y:520,w:255,h:190,t:"Room",k:"in"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di disc3 290 60 Disconnect
 cc cont3 290 280 Contactor C
@@ -308,13 +308,13 @@ cb cont3 540 280 Contactor B
 fa cfan 490 50 Condenser fan
 ca cap1 690 90 Fan capacitor
 co sc3 300 500 Compressor
-ol ol3 540 470 Blower overload
-mb m3 540 640 Blower motor
+ol ol3 540 490 Blower overload
+mb m3 540 660 Blower motor
 pm pmon 880 60 Phase monitor
 x xfmr 910 300 Transformer
 fs fuse 930 480 Fuse
-hp hps 330 780 High pressure switch
-lp lps 850 760 Low pressure switch
+hp hps 330 800 High pressure switch
+lp lps 850 780 Low pressure switch
 ts tstat 40 560 Thermostat`,
 `pa.L1 di.L1 bk
 pa.L2 di.L2 rd
@@ -547,7 +547,7 @@ Object.assign(SYS.rtu,{sp:10,pre:300,pr:["pm.L1","pm.L2"],sl:["out","room"],foc:
   ["Swap two wires at the blower","The wheel turns backward and still moves about a third of the air. The coil gets too little heat, so suction falls far below 120 psig.",B=>rest3(B,b=>swap3(b,"ol.T1 mb.T1","ol.T3 mb.T3")),10],
   ["Lose leg L2 at the pole","The running motors feed volts back into the dead leg. The monitor still sees that something is wrong and opens after a few seconds.",B=>{B.key("pa").st.l2=0},1],
   ["Seize the condenser fan","Its motor takes only two of the legs. Without its air the head pressure climbs until the high pressure switch opens at 610 psig. At 420 psig it closes again, and everything starts over.",B=>{B.key("fa").st.stuck=true},10]],
- spots:[["Contactors",270,40,510,560],["24 V side",860,40,210,520],["Compressor",280,480,240,420],["Blower",520,450,320,430]]});
+ spots:[["Contactors",270,40,510,560],["24 V side",860,40,210,520],["Compressor",280,480,240,420],["Blower",520,470,320,430]]});
 
 Object.assign(SYS.heat,{sp:1,pre:120,pr:["cc.T1","cc.T2"],sl:["air"],foc:0,
  one:"Three elements in delta make 15 kW. They may only get power while air moves: the airflow switch and two limits sit in the coil's circuit.",

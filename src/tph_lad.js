@@ -57,7 +57,7 @@ function mkSView(svg){
  svg.innerHTML="";const bg=el("rect","bg",svg),gI=el("g","",svg),I=mkLView(gI),gP=el("g","",svg),gH=el("g","ly-lit",gP),gL=el("g","ly-line",gP),gB=el("g","ly-item",gP),gT=el("g","",gP),gM=el("g","ly-probe",svg);
  {const b=gI.querySelector(".bg");if(b)b.remove()}
  const V={probes:{},lift:null,clamp:null};["hid","live","sel","marks","lit","calm","ts","row"].forEach(k=>Object.defineProperty(V,k,{get:()=>I[k],set:v=>{I[k]=v}}));V.cols=I.cols;
- let P=null,ve=-1,hp=0,dx=0,px=0,W=0,color=new Map(),groups=new Map(),paths=new Map();const stick={};
+ let P=null,ve=-1,hp=0,dx=0,px=0,W=0,H=0,side=false,color=new Map(),groups=new Map(),paths=new Map();const stick={};
  V.use=B=>{V.B=B;V.probes={};V.lift=V.clamp=null;ve=-1;I.use(B);if(B)V.sync()};
  const ink="var(--ink)",z=n=>+(n*(V.ts||1)).toFixed(1),tx=(x,y,s,n=12,c=ink,a="middle",w=700)=>lsT(x,y,s,z(n),c,a,w);
 
@@ -102,14 +102,17 @@ function mkSView(svg){
  const title=p=>p.type==="cont3"||p.type==="ol3"&&/\bOL\d?$/.test(p.label)?tag3(p):p.type==="ol3"?"OL":p.label||T[p.type].short;
 
  /* ---------- where everything goes ---------- */
- V.sync=()=>{const B=V.B;ve=B.ver;P=powPlan(B);const any=P.bl.length>0;hp=any?P.H+28:0;gL.textContent=gB.textContent=gT.textContent="";groups=new Map();paths=new Map();
-  I.cols=Math.max(V.cols,any?Math.min(9,(P.W-112)/LCOL):0);I.sync();const b=I.box(0),wl=b.w;W=Math.max(wl,any?P.W:0);dx=(W-wl)/2;px=any?(W-P.W)/2:0;set(gI,"transform",`translate(${dx} ${hp})`);set(gP,"transform",`translate(${px} 0)`);
+ /* over the whole window of a wide screen the ladder stands beside the power circuit, else below it */
+ const wide=()=>{const w=V.wrap;return !!w&&P.bl.length>0&&document.body.classList.contains("big")&&w.clientWidth>=1100&&P.W+I.box(0).w<w.clientWidth*1.1};
+ const place=()=>{const any=P.bl.length>0,b=I.box(0),h=any?P.H+28:0;side=wide();W=side?P.W+b.w:Math.max(b.w,any?P.W:0);H=side?Math.max(h,b.h):h+b.h;hp=side?0:h;px=any&&!side?(W-P.W)/2:0;dx=side?P.W:(W-b.w)/2;set(gI,"transform",`translate(${dx} ${hp})`);set(gP,"transform",`translate(${px} 0)`);if(V.nt)set(V.nt,"x",px>0?0:4)};
+ V.sync=()=>{const B=V.B;ve=B.ver;P=powPlan(B);const any=P.bl.length>0;gL.textContent=gB.textContent=gT.textContent="";groups=new Map();paths=new Map();
+  I.cols=Math.max(V.cols,any?Math.min(9,(P.W-112)/LCOL):0);I.sync();
   if(any){const v=svcOf(B),t=el("text","lt sec mid",gT);if(V.ts)t.style.fontSize=z(14)+"px";set(t,"x",P.W/2);set(t,"y",16);t.textContent=`Power, ${v} V, 3-phase`;
    /* one net after the other: where two of them cross, the later one runs over the earlier one with a gap beside it */
    P.nets.forEach(n=>{const l=P.lines.filter(q=>q.net===n),d=q=>BK.round(q.pts,6),c=el("path","",gL);set(c,"d",l.map(d).join(""));set(c,"fill","none");set(c,"stroke","var(--paper)");set(c,"stroke-width",8);l.forEach(q=>{q.g=el("g","",gL);paths.set(q.id,q)});P.tees.filter(q=>q.net===n).forEach(q=>{const e=el("circle","ld",gL);set(e,"cx",q.x);set(e,"cy",q.y);set(e,"r",3.4);e._l=l[0]})});
    P.bl.forEach(q=>{const g=el("g","li",gB),r=el("rect","hit",g);g.dataset.p=q.p.id;set(g,"transform",`translate(${q.x} ${q.y})`);const h=pRowY(Math.max((q.d.l||[]).length,(q.d.r||[]).length)-1);q.H=h+(q.p.type==="panel3"?66:q.d.r?18:48);set(r,"x",2);set(r,"y",-40);set(r,"width",q.d.w-4);set(r,"height",q.H+40);set(r,"rx",6);q.bd=el("g","",g);q.c=t=>colOf(tkey(q.p.id,t)).c;q.g=g;groups.set(q.p.id,q)});
-   const nt=el("text","lt note",gT);nt._n=1;set(nt,"x",px>0?0:4);set(nt,"y",P.H+16);V.nt=nt}else V.nt=null;
-  V.paint()};
+   const nt=el("text","lt note",gT);set(nt,"y",P.H+16);V.nt=nt}else V.nt=null;
+  place();V.paint()};
  /* a line with a gap in its middle, for a wire that is broken or pulled off */
  const cut=pts=>{const m=BK.mid(pts),i=pts.findIndex((q,k)=>k&&BK.near([pts[k-1],q],m.x,m.y).d<.5),fl=m.flat,g=k=>fl?{x:m.x+k*9*Math.sign(pts[i].x-pts[i-1].x),y:m.y}:{x:m.x,y:m.y+k*9*Math.sign(pts[i].y-pts[i-1].y)};return {m,a:[...pts.slice(0,i),g(-1)],b:[g(1),...pts.slice(i)]}};
  const DASH=' stroke-dasharray="7 5"';
@@ -134,11 +137,11 @@ function mkSView(svg){
  const marks=()=>{let n="";const c=V.clamp&&inP()&&P.lines.find(l=>l.w.id===V.clamp.w);if(c)n+=`<g class="pb" transform="translate(${c.own.x+px} ${c.own.y}) rotate(${c.own.flat?0:-90}) scale(.62)">${CLAMP_S}</g>`;
   ["a","b"].forEach(k=>{const q=V.lift&&V.lift.k===k?V.lift:V.probes[k]&&V.at(V.probes[k]);stick[k]=q?ladLead(q,k):null;if(q)n+=stick[k].s});html(gM,n)};
  const wireAt=(x,y,tol)=>{let best=null,bd=tol;P.lines.forEach(l=>{const n=BK.near(l.pts,x,y),far=Math.hypot(l.own.x-x,l.own.y-y);if(n.d<bd-.5||best&&Math.abs(n.d-bd)<=.5&&far<best.far){bd=Math.min(bd,n.d);best={l,n,far}}});return best&&{k:"wire",w:best.l.w,at:{x:best.l.own.x+px,y:best.l.own.y,f:best.n.f}}};
- V.hit=(X,y,tol,o={})=>{if(!inP()||y>=hp)return I.hit(X-dx,y-hp,tol,o);const x=X-px;
+ V.hit=(X,y,tol,o={})=>{if(!inP()||(side?X>=dx:y>=hp))return I.hit(X-dx,y-hp,tol,o);const x=X-px;
   if(o.terms){let best=null,bd=tol*1.5;P.bl.forEach(b=>[...(b.d.l||[]),...(b.d.r||[]),...Object.keys(b.d.x||{})].forEach(t=>{const q=P.spot(b,t),d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;best={k:"term",p:b.p,t,key:tkey(b.p.id,t)}}}));P.lines.forEach(l=>{if(!l.w.off)return;const q=V.at("~"+l.w.id);if(!q)return;const d=Math.hypot(q.x-X,q.y-y);if(d<bd){bd=d;best={k:"loose",w:l.w,key:"~"+l.w.id}}});if(best)return best}
   const w=o.wires&&wireAt(x,y,tol*1.4);if(w)return w;const b=P.bl.find(b=>x>=b.x&&x<=b.x+b.d.w&&y>=b.y-40&&y<=b.y+b.H);return b?{k:"part",p:b.p,e:{}}:wireAt(x,y,tol)};
- V.spots=()=>[...(inP()?[["Power",px,0,P.W,hp]]:[]),...I.spots().map(([n,x,y,w,h])=>[n,x+dx,y+hp,w,h])];
- V.spin=()=>{};V.box=(m=12)=>{const b=I.box(0);return {x:-m+8,y:-m,w:W+m,h:hp+b.h+2*m}};
+ V.spots=()=>[...(inP()?[["Power",px,0,P.W,P.H+28]]:[]),...I.spots().map(([n,x,y,w,h])=>[n,x+dx,y+hp,w,h])];
+ V.spin=()=>{};V.box=(m=12)=>{if(P&&wide()!==side)place();return {x:-m+8,y:-m,w:W+m,h:H+2*m}};
  V.setView=b=>{V.view=b;set(bg,"x",b.x-400);set(bg,"y",b.y-400);set(bg,"width",b.w+800);set(bg,"height",b.h+800)};
  V.partEl=id=>{const b=groups.get(id);return b?b.g:I.partEl(id)};V.wireEl=id=>{const l=P&&P.lines.find(q=>q.w.id===id);return l?l.g:null};V.plan=()=>({...I.plan(),pow:P});V.items=()=>I.items();
  return V}

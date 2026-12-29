@@ -86,10 +86,11 @@ function mkLView(svg,plan=ladPlan){
    /* in series: what is left over goes in front of the first piece with a load in it */
    const slack=x1-x0-t.w*LCOL,st0=t.c[0].leaf&&t.c[0].leaf.sym==="start"&&t.c[0].rev,li=st0?1:t.c.findIndex(c=>c.load);let x=x0,a=u;t.c.forEach((c,i)=>{let w=c.w*LCOL;if(i===(li<0?t.c.length-1:li))w+=slack;const b=i===t.c.length-1?v:mid(c,t.c[i+1]);put(c,x,x+w,y0,a,b);x+=w;a=b})};
   const ends=t=>t.leaf?(t.rev?[t.leaf.b,t.leaf.a]:[t.leaf.a,t.leaf.b]):t.ser?[ends(t.c[0])[0],ends(t.c[t.c.length-1])[1]]:ends(t.c[0]);const mid=(a,b)=>ends(a)[1],/* does this side of a piece begin inside a motor, behind its overload? */inside=(t,s)=>t.leaf?t.leaf.sym==="start"&&!!t.rev===(s===0):t.ser?inside(t.c[s?t.c.length-1:0],s):t.c.every(c=>inside(c,s));
-  const section=(s,XL,XR)=>{const h=s.t.h*LROW,low=!!s.low,y0=y+(low?74:44);texts.push({k:"sec mid",x:(XL+XR)/2,y:y+(low?14:26),s:low?`${s.v} V from ${s.p.type==="aqua"?"inside the boiler control":theName(s.p)}`:`${s.v} V`+(s.tt?", "+s.tt:"")});
+  /* a circuit between two legs of a 3-phase supply goes by the name of what it feeds */const loadName=t=>{const l=t.leaf?LOADS[t.leaf.sym]&&t.leaf.p?t.leaf:null:t.c.map(loadName).find(Boolean);return l&&l.p?l.p.label:l};
+ const section=(s,XL,XR)=>{const h=s.t.h*LROW,low=!!s.low,y0=y+(low?74:44);texts.push({k:"sec mid",x:(XL+XR)/2,y:y+(low?14:26),s:low?`${s.v} V from ${s.p.type==="aqua"?"inside the boiler control":theName(s.p)}`:`${s.v} V`+(s.tt?", "+s.tt:"")});
    if(low)items.push({e:{p:s.p,k:"t",sym:"sec",nm:`${T[s.p.type].short}, ${s.v} V side`,ta:s.tl,tb:s.tr},x:(XL+XR)/2,y:y+46,w:60,u:s.l,v:s.r,sec:1}),bars.push({n:s.l,x1:XL,x2:(XL+XR)/2-30,y1:y+46,y2:y+46}),bars.push({n:s.r,x1:(XL+XR)/2+30,x2:XR,y1:y+46,y2:y+46});
    const yt=low?y+46:y0-6,yb=y0+h-LROW/2+ (s.t.par?0:0);bars.push({n:s.l,x1:XL,x2:XL,y1:yt,y2:Math.max(yb,y0+LROW/2),v:1,rail:1});bars.push({n:s.r,x1:XR,x2:XR,y1:yt,y2:Math.max(yb,y0+LROW/2),v:1,rail:1});
-   texts.push({k:"rail",x:XL,y:yt-7,s:s.ln});texts.push({k:"rail",x:XR,y:yt-7,s:s.rn});put(s.t,XL,XR,y0,s.l,s.r);spots.push([`${s.v} V`,XL-34,y-6,XR-XL+68,y0+h+10-y]);y=y0+h+14};
+   texts.push({k:"rail",x:XL,y:yt-7,s:s.ln});texts.push({k:"rail",x:XR,y:yt-7,s:s.rn});put(s.t,XL,XR,y0,s.l,s.r);spots.push([s.pw?loadName(s.t)||`${s.v} V`:`${s.v} V`,XL-34,y-6,XR-XL+68,y0+h+10-y]);y=y0+h+14};
   P.secs.forEach((s,i)=>{const dx=V.row?i*(XR-XL+LRAIL+46):0;if(V.row)y=0;section(s,XL+dx,XR+dx);yLow=Math.max(yLow,y);xEnd=XR+dx});y=yLow;
   P.extra=P.extra.filter(e=>{if(!bridge(e,put))return true;y+=LROW;return false});
   if(P.extra.length){texts.push({k:"sec",x:XL-LRAIL,y:y+17,s:"Between numbered points"});y+=30;const num=new Map(),nn=k=>{if(!num.has(k))num.set(k,num.size+1);return num.get(k)};

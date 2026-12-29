@@ -59,7 +59,7 @@ const ampsOf=(B,p)=>{const e=B.el(p,"m");return e?cx.abs(cx.add(e.I,e.I2||[0,0])
 /* ---------- the parts of a card ---------- */
 const segB=(name,opts,cur,data)=>`<div class="opts" role="group" aria-label="${name}">${opts.map(([v,s],i)=>`<button class="btn sm" ${data} data-i="${i}" aria-pressed="${cur===v}">${s}</button>`).join("")}</div>`;
 /* a setting: [key, name, a list of values or [from,to,step,unit], unit of the list or how a value is written] */
-const isNum=s=>Array.isArray(s[2])&&s[2].length===4&&typeof s[2][3]==="string",valTxt=(s,v)=>typeof s[3]==="function"?s[3](v):isNum(s)?(v<0?"−":"")+Math.abs(v)+(s[2][3]==="°F"?"°F":" "+s[2][3]):s[3]?`${v} ${s[3]}`:String(v);
+const isNum=s=>Array.isArray(s[2])&&s[2].length===4&&typeof s[2][0]==="number"&&typeof s[2][3]==="string",valTxt=(s,v)=>typeof s[3]==="function"?s[3](v):isNum(s)?(v<0?"−":"")+Math.abs(v)+(s[2][3]==="°F"?"°F":" "+s[2][3]):s[3]?`${v} ${s[3]}`:String(v);
 const setDef=(p,k)=>(T[p.type].set||[]).find(q=>q[0]===k);
 /* something the board itself has burnt out: a new one, with the same settings */
 const gone=p=>p.st.burnt||p.st.burst||(p.type==="lamp"||p.type==="hsi")&&p.st.open;
@@ -132,9 +132,10 @@ function letGo(){if(dn){clearDrag();dn=null}}
 /* ---------- show the board that is on the bench ---------- */
 function show(o={}){U.edit=wiring();U.hid=!!H.quiet();use(BD(),o.stay);if(!o.stay)frame(o.spot===undefined?H.spot():o.spot);closeCard();freeH("mtrS");meterShow();hintLine();bar();H.panel();strip(true);live()}
 function hintLine(){if(!$("hint"))return;if(H.hint){$("hint").innerHTML=H.hint(!!(U.probes.a&&U.probes.b));return}const am=MT.fn==="a",tap=touch()?"Tap":"Click",z=wide()?"":" Two fingers zoom.";if(paper()&&tooled()){$("hint").textContent=`This is the sheet on the door, not the machine. ${tap} a line to see where it goes. Wires are moved on the board.${z}`;return}if(!tooled()&&!H.meterOn()){$("hint").textContent=`${tap} a part or a wire to look at it, a handle to switch it.${z}`;return}
+ if(wiring()&&S.view==="ladder"&&VL){$("hint").textContent=`This drawing follows your wires by itself. ${tap} a part to look at it. Wires are moved on the board.${z}`;return}
  const two=U.probes.a&&U.probes.b,meas=!H.quiet()&&(am?!U.clamp:!two)?"":am?`${tap} a wire to close the clamp around it, the same wire again to look at it. `:two?`${tap} a terminal to put the ${MT.next==="a"?"black":"red"} lead on it, or drag a lead there. `:`${tap} two terminals to measure between them. `;/* the line under the meter says how to start, unless it has to keep quiet */
  $("hint").textContent=(wiring()?touch()?"Tap a terminal, then the one it goes to. Tap a wire to change it or take it off, a part to look at it."+(H.own()?" Drag a part to move it.":""):"Drag from one terminal to another, or click one and then the other. Click a wire to change it or take it off, a part to look at it."+(H.own()?" Drag a part to move it.":"")
-  :`${meas}${tap} ${am?"a part":"a wire or a part"} to look at it${H.breaks()?", change it or break it":""}, a handle to switch it.`)+z}
+  :`${meas}${tap} ${am?"a part":"a wire or a part"} to look at it${H.breaks()?", change it or break it":""}${S.view==="ladder"&&VL?"":", a handle to switch it"}.`)+z}
 function bar(){const B=BD(),k=H.spots(),l=S.view==="ladder"?VL.spots():k||[];$("spots").innerHTML=l.length>1||k?`<button class="btn sm" data-a="spot">Whole ${S.view==="ladder"?"diagram":"board"}</button>`+l.map((z,i)=>`<button class="btn sm" data-a="spot" data-i="${i}">${z[0]}</button>`).join(""):"";
  $("undo").hidden=!joins();$("undo").disabled=!(M().undo||[]).length;$("tools").hidden=!joins();$("tools").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===S.tool));
  if($("views")){$("vBoth").hidden=!(isBig()&&innerWidth>=1200);$("views").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.view))}H.bar();$("power").hidden=!mains(B).length||!H.power();powerLabel()}
