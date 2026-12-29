@@ -78,7 +78,8 @@ function mkBoard(){
  const B={parts:[],wires:[],nid:1,ver:1,simT:0,env:null,net:null,V:null,els:[],I:new Map(),msgs:[],todo:[],meter:null};
  let cache={},hash=null,dc=null;
  const def=(p,t)=>termsOf(p).find(q=>q[0]===t);
- B.changed=()=>{B.ver++;cache={};hash=null;dc=null};
+ /* somebody did something: the next moments go in short steps */
+ B.changed=()=>{B.ver++;cache={};hash=null;dc=null;B.busy=Math.max(B.busy||0,.05)};
  B.byId=id=>cache.ids?cache.ids.get(id):(cache.ids=new Map(B.parts.map(p=>[p.id,p]))).get(id);
  B.key=k=>B.parts.find(p=>p.k===k);
  B.ofType=t=>B.parts.filter(p=>p.type===t);
@@ -203,6 +204,8 @@ function mkBoard(){
 
 /* ---------- what most parts do ---------- */
 /* a motor speeds up or slows down. load(w): watts of torque that hold it back. Gives true while it is still changing */
+/* a motor that is getting faster only sounds loud for a moment. One that hums stays where it is */
+const picksUp=(a,b,dt)=>(Math.abs(b||0)-Math.abs(a||0))/dt>.02;
 const spinUp=(p,S,B,e,load)=>{const s=p.st,M=e.M,h=S.dt;let w=s.w||0;const Vm=e.V,Va=e.V2,on=cx.abs(e.I)+cx.abs(e.I2)>1e-3;
  if(s.stuck){if(w){s.w=0;B.moved=true}return}
  if(!on){if(w){const n=w-Math.sign(w)*Math.min(Math.abs(w),h*(Math.abs(load(w))+(M.rub||0)*.5+1)/M.J*(M.coast||1));s.w=Math.abs(n)<.004?0:n;if(Math.abs(s.w-w)>1e-4)B.moved=true}return}

@@ -40,7 +40,7 @@ Object.assign(WSRC,{
 });
 {
  /* ohms between two terminals of a good part of the same kind and size, with nothing wired to it. e: wires that belong there, like the link of a transformer */
- const ohm=(p,a,b,e=[])=>{const B=mkBoard(),s={};(T[p.type].set||[]).forEach(q=>{if(p.st[q[0]]!==undefined)s[q[0]]=p.st[q[0]]});const q=B.add(p.type,0,0,"",s);e.forEach(([x,y])=>B.join(q.id,x,q.id,y));return ohmTxt(B.ohms(tkey(q.id,a),tkey(q.id,b))).join(" ")},
+ const ohm=(p,a,b,e=[])=>{const B=mkBoard(),s={};(T[p.type].set||[]).forEach(q=>{if(p.st[q[0]]!==undefined)s[q[0]]=p.st[q[0]]});const q=B.add(p.type,0,0,"",s);e.forEach(([x,y])=>B.join(q,x,q,y));return ohmTxt(B.ohms(tkey(q.id,a),tkey(q.id,b))).join(" ")},
   volt3={480:"480 V between two legs, 277 V from each leg to N",240:"240 V between two legs. L1 and L3 have 120 V to N, but L2 has 208 V: that's the high leg, marked orange",208:"208 V between two legs, 120 V from each leg to N"},
   DEAD3=[["One leg is dead",{lost:"L3"},"L3"],["Two legs have changed places",{rev:true}],["One leg is 10 % too low",{l1:.9}],["All three are 15 % too low",{l1:.85,l2:.85,l3:.85}]],
   windings=[["One winding is open",{wo:1}],["Shorted turns in one winding",{sht:1,shk:.065}],["Shorted to its frame",{gr:.4}],["Its bearings are worn",{brg:true}],["It's stuck",{stuck:true}]],
