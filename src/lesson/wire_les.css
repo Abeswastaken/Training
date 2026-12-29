@@ -2,6 +2,9 @@
 .wbB{min-width:0;max-width:none}
 .lsPage .wbB .drawing{padding:0}
 .wbB .bBar{padding:6px 8px}
+/* on a phone the power, the three views and Enlarge fit on one line, inside the box of a task too */
+@media (max-width:460px){.wbB .bBar{padding:6px 5px;gap:6px 4px}.wbB .bBar>.btn,.wbB .bR .btn{padding-inline:7px}.wbB .bSeg button{padding:0 5px}}
+
 .wbB .strip{display:flex;margin-top:8px;padding:8px 11px;gap:7px}.wbB .strip:has(.stLine:empty):has(.reads[hidden]){display:none}
 .wbB .stLine{margin:0;padding:0;background:none;min-height:0}.wbB .stLine:empty{display:none}
 .wbB .reads{position:static;box-shadow:none;background:none;padding:0;border-radius:0;grid-template-columns:repeat(var(--rc,3),minmax(0,1fr));gap:4px 12px}
@@ -66,7 +69,7 @@
 .shH{font:700 13px var(--display);letter-spacing:.06em;color:var(--brass);background:var(--panel)}.shR{font:500 15px/1.3 var(--body);color:var(--ink);background:none;border:0;border-top:1px solid var(--panel-edge);cursor:pointer;min-height:38px;padding-top:6px;padding-bottom:6px}.shR>span+span{color:var(--muted);font-size:14px}.shR>b{font:600 14.5px var(--mono);display:flex;justify-content:space-between;align-items:center;gap:6px}
 .shR i{font:700 12px/20px var(--body);width:20px;height:20px;border-radius:50%;text-align:center;color:#fff;background:var(--ok);flex:none}.shR.bad i{background:var(--bad)}.shR.bad{background:color-mix(in srgb,var(--bad) 11%,transparent)}.shR:hover{background:var(--panel)}.shR[aria-pressed="true"]{box-shadow:inset 4px 0 0 var(--brass)}.wbSh .wbWhy{margin:0 11px 9px}.shU{display:flex}.shU button{flex:1;padding-left:4px;padding-right:4px}
 .wbNote{margin:8px 0 0;font-size:15.5px;line-height:1.45;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;padding:9px 12px}
-.wbBt:empty{display:none}
+.wbBt:empty{display:none}.wbBh{align-self:center;font:600 15px/1.2 var(--display);letter-spacing:.02em;margin-left:4px}.wbBh:first-child{margin-left:0}
 /* what a drawing to play with says in numbers */
 .wbRd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:8px;background:var(--panel-edge);border:1px solid var(--panel-edge);border-radius:7px;overflow:hidden}.wbRd div{background:var(--paper);padding:7px 11px;display:flex;flex-direction:column;gap:1px}.wbRd span{font:600 12.5px var(--display);letter-spacing:.04em;color:var(--muted)}.wbRd b{font:600 17px var(--mono);color:var(--ink)}.wbRd .bad b{color:var(--bad-t)}
 .wbRd :last-child:nth-child(4n+3){grid-column:span 2}.wbRd :last-child:nth-child(4n+2){grid-column:span 3}.wbRd :last-child:nth-child(4n+1){grid-column:span 4}

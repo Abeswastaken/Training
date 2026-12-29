@@ -3,10 +3,10 @@
  TL.t(x,y,text,size,color,anchor)   a word on a drawing
  TL.press(B,"st","start",s)   a finger on a button for s seconds (0.4)
  TL.log(B,o)   writes down what a board does, from the moment o.on(B) turns true: o.q what it notes [key => (B)=>number], T the seconds it keeps. The run before stays, in gray. B.log has it: {run,old}, each {p:[[t,…]],end}
- TL.chart(W,o)  such runs as a chart: h how high, T and unit ("s" | "min") of its time line, Y the most it shows, yt its marks, yf how they are written, title, lines [[which number, color, name],…], line [value,text] a dashed one across, old the run before too,
+ TL.chart(W,o)  such runs as a chart: h how high, T and unit ("s" | "min") of its time line, Y the most it shows and lo the least (0), yt its marks, yf how they are written, title, lines [[which number, color, name],…], line [value,text] a dashed one across, old the run before too,
                lanes [[name,(place in q)],…] bars under it that show what was in
  TL.plate(x,y,w,P,o)  the nameplate of a motor, w wide: P {hp v a sf rpm …}, o.lit the lines that are marked
- TL.task(name,o)     rounds with one of the meter exercises of the page (tph_tasks.js). o.n how many, o.only a filter
+ TL.task(name,o)     rounds with one of the meter exercises of the page (tph_tasks.js), with another answer each time as long as there are any. o.n how many, o.only a filter, o.how a hint of its own
  TL.where(small,desk) one of two values, for a phone and for a desk */
 const TL={};
 TL.t=(x,y,s,z=14,c="",a="middle",w=700)=>`<text x="${x}" y="${y}" style="font:${w} ${z}px var(--display),sans-serif;text-anchor:${a};letter-spacing:.03em;fill:${c||"var(--ink)"}">${s}</text>`;
@@ -23,7 +23,7 @@ TL.short=(x,y,d=30)=>{WL.defs();return `<ellipse cx="${x}" cy="${y+d/2}" rx="17"
 TL.log=(B,o)=>{const L=B.log=B.log||{run:null,old:null},K=Object.keys(o.q);L.o=o;let was=!!o.on(B);B.each=()=>{const on=!!o.on(B);if(on&&!was){if(L.run&&L.run.p.length>3)L.old=L.run;L.run={t0:B.simT,p:[]}}was=on;const R=L.run;if(!R||R.end)return false;const t=B.simT-R.t0,v=K.map(k=>o.q[k](B)),l=R.p[R.p.length-1];
   if(!l||t-l[0]>=o.T/300||v.some((x,i)=>Math.abs(x-l[i+1])>(o.step||0)&&o.step)){if(l&&v.some((x,i)=>o.jump&&Math.abs(x-l[i+1])>o.jump))R.p.push([t,...l.slice(1)]);R.p.push([t,...v])}if(t>=o.T)R.end=true;return false};return B};
 /* the numbers of a chart may only move, never the chart: its size follows from o alone */
-TL.chart=(W,o)=>{const L=W.M.B.log||{},w=Math.max(300,(W.root.clientWidth||600)-22),min=o.unit==="min",u=min?60:1,lf=o.left||46,rt=o.right||14,tp=26,ln=o.lanes||[],lh=22,h=o.h||140,bt=h-24,H=h+ln.length*lh+(ln.length?6:0),X=t=>Math.round((lf+(w-lf-rt)*Math.min(1,t/o.T))*10)/10,Y=v=>Math.round((bt-(bt-tp)*Math.min(1.04,v/o.Y))*10)/10,K=Object.keys((L.o||{q:{}}).q);
+TL.chart=(W,o)=>{const L=W.M.B.log||{},w=Math.max(300,(W.root.clientWidth||600)-22),min=o.unit==="min",u=min?60:1,lf=o.left||46,rt=o.right||14,tp=26,ln=o.lanes||[],lh=22,h=o.h||140,bt=h-24,H=h+ln.length*lh+(ln.length?6:0),X=t=>Math.round((lf+(w-lf-rt)*Math.min(1,t/o.T))*10)/10,lo=o.lo||0,Y=v=>Math.round((bt-(bt-tp)*Math.min(1.04,(v-lo)/(o.Y-lo)))*10)/10,K=Object.keys((L.o||{q:{}}).q);
  let g="";const step=o.xs||TL.nice(o.T/u,w<520?4:7)*u;for(let t=0;t<=o.T+1e-6;t+=step)g+=`<path d="M${X(t)} ${tp-4}V${bt}" stroke="var(--line)" stroke-width="1" opacity=".55"/>${TL.t(X(t),bt+17,`${Math.round(t/u*10)/10}${t+step>o.T+1e-6?" "+o.unit:""}`,12.5,"var(--muted)",t+step>o.T+1e-6?"end":"middle",600)}`;
  (o.yt||[0,o.Y]).forEach(v=>{g+=`<path d="M${lf} ${Y(v)}H${w-rt}" stroke="var(--line)" stroke-width="1" opacity=".55"/>${TL.t(lf-7,Y(v)+4.5,o.yf?o.yf(v):v,12.5,"var(--muted)","end",600)}`});
  g+=TL.t(lf,14,o.title,13.5,"var(--ink)","start");if(o.line)g+=`<path d="M${lf} ${Y(o.line[0])}H${w-rt}" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="6 5"/>${TL.t(o.lineAt==="start"?lf+6:w-rt-4,Y(o.line[0])-5,o.line[1],12.5,"var(--ink)",o.lineAt==="start"?"start":"end",600)}`;
@@ -43,5 +43,5 @@ TL.plate=(x,y,w,P,o={})=>{const R=[["hp","HP",P.hp,"rpm","RPM",P.rpm||1760],["v"
  ${R.map((r,i)=>{const Y=45+i*rh,c=(k,n,v,X,W)=>`<rect x="${X}" y="${Y}" width="${W}" height="${rh-4}" rx="3.5" fill="${lit.includes(k)?"#fff3c9":"#e9edef"}" stroke="${lit.includes(k)?"#a7741b":"#8d979e"}" stroke-width="${lit.includes(k)?2:.8}"/>${TL.t(X+7,Y+19,n,12.5,"#3b4449","start",600)}${TL.t(X+W-7,Y+20,v,16,"#14181a","end")}`;return c(r[0],r[1],r[2],20,150)+c(r[3],r[4],r[5],178,102)}).join("")}</g>`};
 TL.plateH=(w,P)=>(62+(4+((P&&P.more)||[]).length)*31+8)*w/300;
 /* ---------- rounds with an exercise of the page ---------- */
-TL.task=(name,o={})=>{const D=WX.MTASKS.find(t=>t.n===name);let t=null;return WL.rounds({n:4,h:470,quiet:()=>true,spot:()=>t&&t.spot||null,spots:()=>WL.wide()||!t||!t.spot?null:[["Where it counts",...t.spot]],tell:()=>t&&t.tell?t.tell():"",...o,make(i,used){for(let k=0;k<80;k++){t=D.make();const id=t.ask+t.why;if(!used.includes(id)&&(!o.only||o.only(t,i))){used.push(id);break}}
-  const T=t;return {T,exp:WX.MTASKS.indexOf(D),B:T.B,fn:T.fn,ask:T.ask,kind:T.kind,q:T.q,unit:T.unit,opts:T.opts,hint:D.how,why:T.why,right(v,W){const m=T.need(W.M.reads,{ans:{v}});return m||T.right(v)}}}})};
+TL.task=(name,o={})=>{const D=WX.MTASKS.find(t=>t.n===name);let t=null;return WL.rounds({n:4,h:560,quiet:()=>true,spot:()=>t&&t.spot||null,spots:()=>WL.wide()||!t||!t.spot?null:[["Where it counts",...t.spot]],tell:()=>t&&t.tell?t.tell():"",...o,make(i,used){for(let k=0;k<80;k++){t=D.make();const id=t.kind==="opts"&&k<40?t.opts.find(q=>t.right(q[0])===true)[0]:t.ask+t.why;if(!used.includes(id)&&(!o.only||o.only(t,i))){used.push(id);break}}
+  const T=t;return {T,exp:WX.MTASKS.indexOf(D),B:T.B,fn:T.fn,ask:T.ask,kind:T.kind,q:T.q,unit:T.unit,opts:T.opts,hint:o.how||D.how,why:T.why,right(v,W){const m=T.need(W.M.reads,{ans:{v}});return m||T.right(v)}}}})};

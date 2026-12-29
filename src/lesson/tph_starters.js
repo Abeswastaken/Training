@@ -4,7 +4,7 @@ const T=TL.t,A=v=>(v<20?v.toFixed(1):Math.round(v).toLocaleString("en-US"))+" A"
 /* ---------- the starter of most steps: a 5 hp motor on a 208Y/120 V panel. The coil gets its 120 V straight from L1 and N ----------
  o: hp dr mo the motor, dial cls the relay, amps the breaker, ctl "ss" a START/STOP station, "sw" a switch, run it has been running for so many seconds */
 const POWER="pa.L1 cc.L1 bk\npa.L2 cc.L2 rd\npa.L3 cc.L3 bl\ncc.T1 ol.L1 bk\ncc.T2 ol.L2 rd\ncc.T3 ol.L3 bl\nol.T1 mo.T1 bk\nol.T2 mo.T2 rd\nol.T3 mo.T3 bl\n",
- STATION="pa.L1 st.1 rd\nst.2 st.3 rd\nst.4 cc.A1 rd\nst.3 cc.13 rd\ncc.14 cc.A1 rd\ncc.A2 ol.95 wh\nol.96 pa.N wh",SWITCH="pa.L1 sw.1 rd\nsw.2 cc.A1 rd\ncc.A2 ol.95 wh\nol.96 pa.N wh";
+ STATION="pa.L1 st.1 or\nst.2 st.3 or\nst.4 cc.A1 or\nst.3 cc.13 or\ncc.14 cc.A1 or\ncc.A2 ol.95 wh\nol.96 pa.N wh",SWITCH="pa.L1 sw.1 or\nsw.2 cc.A1 or\ncc.A2 ol.95 wh\nol.96 pa.N wh";
 const unit=(o={})=>{const sw=o.ctl==="sw",B=WL.board(`pa panel3 0 30 Panel
 cc cont3 340 20 Contactor M
 ol ol3 340 210 Overload relay
@@ -32,11 +32,11 @@ const three=WL.step({t:"Three parts, three jobs",make:()=>unit(),h:390,low:.5,ne
 /* ---------- 2: the holding contact. Only the 120 V of the starter ---------- */
 const hold=(off,o={})=>{const B=WL.board(`pa panel1 0 40 Panel
 st sta2 230 20 Station
-cc cont3 430 20 Contactor M`,`pa.H st.1 rd
-st.2 st.3 rd
-st.4 cc.A1 rd
-st.3 cc.13 rd
-cc.14 cc.A1 rd
+cc cont3 430 20 Contactor M`,`pa.H st.1 or
+st.2 st.3 or
+st.4 cc.A1 or
+st.3 cc.13 or
+cc.14 cc.A1 or
 cc.A2 pa.N wh`,{pa:{amps:15},cc:{v:120}},"pa 0 30,st 210 10,cc 60 215",{},.3);if(off)WX.mUnplug(B,"cc.14 cc.A1 a");return B};
 const nf=W=>W.M.B.key("cc").st.nf||0;
 const sealed=WL.step({t:"Let go, and it keeps running",stack:true,row:true,h:300,make:()=>hold(false),
@@ -67,14 +67,14 @@ c1.T3 m1.T3 bl
 c2.T1 m2.T1 bk
 c2.T2 m2.T2 rd
 c2.T3 m2.T3 bl
-pa.L1 st.1 rd
-st.2 st.3 rd
-st.4 c1.A1 rd
-st.3 c1.13 rd
-c1.14 c1.A1 rd
+pa.L1 st.1 or
+st.2 st.3 or
+st.4 c1.A1 or
+st.3 c1.13 or
+c1.14 c1.A1 or
 c1.A2 pa.N wh
-c2.L1 sw.1 rd
-sw.2 c2.A1 rd
+c2.L1 sw.1 or
+sw.2 c2.A1 or
 c2.A2 c1.A2 wh`,{pa:{v:208,amps:60},c1:{v:120},c2:{v:120},m1:{hp:5,v:200,dr:"pump",top:true},m2:{hp:5,v:200,dr:"fan",top:true},sw:{in:false}},"pa 0 10,st 250 10,sw 420 45,c1 0 225,c2 290 225,m1 0 430,m2 290 430",{},.5);
 const in2=(W,k)=>!!W.st(k).in;
 const again=WL.step({t:"Who starts again by itself?",h:430,low:.45,meter:false,make:pair,
@@ -187,6 +187,7 @@ const dial=WL.step({t:"Set the dial from the nameplate",h:310,low:.5,meter:false
 
 /* ---------- 7: the trip class. A fan with a wheel seven times as heavy as usual ---------- */
 const slow=(cls,stuck)=>TL.log(unit({cls,dr:"fan",amps:60,mo:{hv:7,stuck}}),{on:inn,q:{a:B=>leg(B),...HEAT},T:22,jump:15,step:3});
+const got30=W=>(W.res||{})["30s"]||["trip",19,87];
 const cls=WL.step({t:"How long may a start take?",h:300,low:.5,meter:false,near:true,make:()=>slow(10,false),start(W){W.c=10;W.S.speed=2;W.S.run=true},
  body:"<p>While a motor gets up to speed it takes about six times its amps. A pump is there in less than a second. A fan with a big wheel can take ten seconds and more, and all that time the relay heats up.</p><p>The <b>trip class</b> says how patient it is. At six times the amps of the dial, a relay of class <b>10</b> trips within 10 seconds, class <b>20</b> within 20 and class <b>30</b> within 30.</p>",
  btns:W=>[["-","Class"],...[10,20,30].map(c=>["c"+c,c,W.c===c]),["-","Fan"],["turn","turns",!W.stuck],["stuck","is stuck",!!W.stuck]],up:()=>true,
@@ -196,10 +197,94 @@ const cls=WL.step({t:"How long may a start take?",h:300,low:.5,meter:false,near:
  todo:[["A fan with a heavy wheel, and a relay of class 10. Press <b>START</b>.",W=>!!(W.res||{})[10],["knob:st.0","wait 5"]],
   ["It tripped before the wheel was up to speed. Nothing is wrong with the motor.||Take class <b>20</b>.",W=>!!W.res[20],["btn:c20","wait 8"]],
   ["Now it gets there.||Then why not class 30 for every motor? Try it with a fan that <b>is stuck</b>.",W=>!!W.res["30s"],["btn:c30","btn:stuck","wait 11"]],
-  [W=>`${W.res["30s"]?Math.round(W.res["30s"][1]):19} seconds, and the windings had ${W.res["30s"]?Math.round(W.res["30s"][2]):87} % of the heat that burns them. From a warm motor it would have been too much.||The same with class <b>10</b>.`,W=>!!W.res["10s"],["btn:c10","wait 5"]]],
+  [W=>`${Math.round(got30(W)[1])} seconds, and the windings had ${Math.round(got30(W)[2])} % of the heat that burns them. From a warm motor it would have been too much.||The same with class <b>10</b>.`,W=>!!W.res["10s"],["btn:c10","wait 5"]]],
  end:W=>`Tripped after ${W.res["10s"][1].toFixed(0)} seconds, and the windings only got to ${Math.round(W.res["10s"][2])} %. So take the lowest class that lets the motor start. Class 10 is right for most pumps and fans, 20 is common on American starters, and 30 is for wheels that really take that long. And if a motor suddenly needs longer than it used to, look for the reason: a dragging bearing, low volts, a tight belt.`});
+
+/* ---------- tasks: who opens? ---------- */
+const WHO=[["breaker","The breaker"],["relay","The overload relay, and with it the contactor"],["cont","Only the contactor lets go"],["none","Nobody. The motor runs on"]],
+ SMALL="The breaker is there for a short. These few amps don't bother it.",DUMB="The contactor knows nothing about amps. It stays in as long as its coil gets voltage.",
+ a2=d=>A(d.a),lead=(B,n)=>WX.mWire(B,"ol.T"+n,"mo.T"+n);
+const CASES=[
+ {k:"short",who:"breaker",ask:"The pump runs. In the conduit the insulation of two leads has rubbed through, and now the bare copper touches.",ev:B=>{lead(B,1).sh=lead(B,2).id},no:{relay:"It feels it too, but it needs seconds to warm up. Somebody else is much faster.",cont:DUMB,none:"Two bare legs that touch? The wires would glow."},why:d=>`${a2(d)} for a moment, and the breaker opened all three legs. The strips in the overload relay didn't even have time to bend.`},
+ {k:"ground",who:"breaker",ask:"The pump runs. At the edge of its connection box a lead has rubbed through, and the copper touches the metal.",ev:B=>{lead(B,1).gr=.05},no:{relay:"It would need seconds. With this many amps somebody else is much faster.",cont:DUMB,none:"The metal of the motor is grounded. The current finds an easy way back over the green wire."},why:d=>`The green wire leads the current from the metal back to the panel: ${a2(d)}, nearly a short. So the breaker opens at once, before anybody can touch a live motor.`},
+ {k:"jam",who:"relay",ask:"The pump runs. A piece of wood gets into it, and the shaft stops dead.",ev:B=>{B.key("mo").st.stuck=true},no:{breaker:"It would get there too, but a 40 A breaker carries 115 A for about ten seconds. Somebody opens earlier.",cont:DUMB,none:"A motor that can't turn takes about seven times its amps. That can't go on for long."},why:d=>`${a2(d)} in all three legs. After ${TL.clock(d.s)} the relay opens its small contact, and the contactor lets go.`},
+ {k:"stiff",who:"relay",slow:true,ask:"The pump runs. Its bearing is dry and turns harder and harder. By now the motor takes 23.7 A, and its nameplate says 15.4 A.",ev:B=>{B.key("mo").st.f=1.8},no:{breaker:SMALL+" It says 40 A.",cont:DUMB,none:"Half as much again as the nameplate allows. That would burn the windings, so somebody has to notice."},why:d=>`It takes ${TL.clock(d.s)}, but then the relay trips. For the breaker 23.7 A are nothing: it would have let the motor burn.`},
+ {k:"leg",who:"relay",slow:true,ask:"The pump runs. Out on the pole a fuse of the power company blows, and leg <b>L3</b> is dead.",ev:B=>{B.key("pa").st.l3=0},no:{breaker:SMALL+" The two legs that are left carry 24 A.",cont:"Its coil hangs on L1 and N. There the 120 V are still there, so it stays in.",none:"It does run on for a while, but two legs now carry what three carried before."},why:d=>`The motor doesn't stop. The other two legs take over and carry ${a2(d)} in place of 13.3 A. After ${TL.clock(d.s)} the relay has had enough.`},
+ {k:"belt",who:"none",dr:"fan",ask:"The fan runs. Its belt breaks.",ev:B=>{B.key("mo").st.belt="gone"},no:{breaker:"The motor has less to do than before, so it takes fewer amps. No reason to open.",relay:"The motor has less to do than before, so it takes fewer amps. The relay even cools down.",cont:"Its coil still gets 120 V."},why:d=>`Only ${A(d.now)} are left of the 13.1 A. Too few amps bother nobody. The starter thinks all is well, and not a breath of air moves. Only an airflow switch would notice.`},
+ {k:"weld",who:"none",ask:"The pump runs, but the three big contacts of the contactor have welded together. Now somebody presses STOP.",ev:B=>{B.key("cc").st.weld=true;B.changed();TL.press(B,"st","stop",.8)},no:{breaker:"The amps are the same as before. The breaker has no reason to open.",relay:"The amps are the same as before. The relay has no reason to trip.",cont:"The coil lets go, that's right. But the big contacts stick together."},why:()=>"The coil has let go, and the pump runs on. The overload relay couldn't stop it either: it only opens the line of the coil too. Switch it off at the disconnect or the breaker, and put in a new contactor."},
+ {k:"gone",who:"cont",ask:"The pump runs. The power is gone for two seconds and then comes back.",ev:B=>{B.key("pa").st.on=false;B.changed();B.after(2,C=>{C.key("pa").st.on=true;C.changed()})},no:{breaker:"Without power there are no amps, so nothing trips.",relay:"Without power there are no amps. The relay even cools down.",none:"For two seconds the coil gets nothing. What happens to the holding contact?"},why:()=>"The coil lets go at once, and with it the holding contact opens. When the power comes back the pump waits for START."},
+ {k:"coil",who:"cont",ask:"The pump runs. The wire on <b>A1</b> of the contactor slips off and hangs in the air.",ev:B=>{const w=WX.mWire(B,"st.4","cc.A1"),v=WX.mWire(B,"cc.14","cc.A1");[w,v].forEach(q=>{q.off=WX.tkey(q.a.p,q.a.t)===WX.jK(B,"cc.A1")?"a":"b"})},no:{breaker:"The wire touches nothing, so nothing flows through it.",relay:"The motor took no more amps than before. The relay has no reason to trip.",none:"The coil has lost its 120 V. What holds the contacts in now?"},why:()=>"No voltage on the coil, and the spring opens the contacts. No flag shows and no breaker has tripped. When you find a starter like this, follow the 120 V."}];
+const outcome=(B,c)=>{const C=B.clone(),t0=C.simT,d={a:0,s:0};c.ev(C);C.changed();C.each=()=>{d.a=Math.max(d.a,leg(C,1),leg(C,2),leg(C,3));if(!d.s&&(trip(C)||!C.key("pa").st.on))d.s=C.simT-t0;return !!d.s};C.tick(c.who==="relay"?600:4);d.now=leg(C);return d};
+const which=WL.rounds({n:6,name:"Case",h:400,low:.42,meter:false,end:"All six right. The breaker takes the shorts, the overload relay takes too many amps for too long, and the contactor only does what its coil says.",
+ make(i,used,W){if(!i)deal=(()=>{const g=w=>CASES.filter(c=>c.who===w).sort(()=>Math.random()-.5),l=[g("breaker")[0],...g("relay").slice(0,2),g("none")[0],g("cont")[0]],r=CASES.filter(c=>!l.includes(c));return [...l,WX.pick(r)].sort(()=>Math.random()-.5)})();
+  const c=deal[i],B=unit({dr:c.dr,run:300}),d=outcome(B,c);return {B,case:c.k,kind:"opts",q:"Who opens?",opts:WHO,ask:c.ask,hold:"Say first who opens. Then it happens here.",right:v=>v===c.who||c.no[v],why:()=>c.why(d),start(W){TL.over(W);W.S.speed=1},
+   after(W){const B=W.M.B,m=B.key("mo");B.after(.7,C=>{c.ev(C);if(c.k==="short")TL.over(W,TL.short(m.x+300,m.y+50));if(c.k==="ground")TL.over(W,TL.short(m.x+262,m.y+44,12));C.changed();if(c.slow)W.S.speed=40});B.each=()=>{if(c.slow&&trip(B)&&W.S.speed>1)W.S.speed=1;return false}}}}});
+let deal=[];
+/* ---------- tasks: wire it ---------- */
+const {jOn,jTap,jIn,jHold,jMot,jJam}=WX,WIRE=WX.jobMade({ask:"The three legs to the pump are wired. What is missing is the 120 V for the coil. START has to start the pump and STOP to stop it, it has to run on when you let go of START, and the overload relay has to be able to stop it.",
+ parts:`pa panel3 0 30 Panel
+cc cont3 340 20 Contactor M
+ol ol3 340 210 Overload relay
+mo m3 10 230 Pump motor
+st sta2 640 50 Station`,st:{pa:{v:208,amps:40},cc:{v:120},ol:{dial:15.4,cls:10},mo:{hp:5,v:200,dr:"pump"}},given:POWER,
+ sol:STATION.split("\n"),
+ tests:[["Press START and let go",B=>{const m=jHold(B,"start","cc",4)||jMot(B,{n:"The pump"});return m?[false,m]:[true,"The contactor holds itself in, and the pump runs."]}],
+  ["Press STOP",B=>{jOn(B);B.run(1);jTap(B,"start",2);if(!jIn(B))return [false,"It doesn't run yet."];jTap(B,"stop",1);return jIn(B)?[false,"It goes on running. STOP has to be in front of both START and the contact 13-14."]:[true,"It stops and stays off."]}],
+  ["Jam the pump",B=>jJam(B,{n:"The pump"})],
+  ["Lose the power for two seconds",B=>{jOn(B);B.run(1);jTap(B,"start",2);if(!jIn(B))return [false,"It doesn't run yet."];jOn(B,false);B.run(2);jOn(B);B.run(2);return jIn(B)?[false,"The pump starts by itself when the power comes back."]:[true,"It stays off until somebody presses START."]}]],
+ hints:["The way of the 120 V: L1, STOP, START, A1. Then from A2 back to N.","STOP is closed until you press it, so it comes first: L1 to 1, 2 to 3, 4 to A1.","The holding contact goes around START: from 3 to 13, and from 14 to A1.","The contact 95-96 opens on a trip. It lies between A2 and N: A2 to 95, 96 to N."],
+ done:"That's the circuit of nearly every start and stop station, with a pump, a saw or a compressor on it. On 480 V a small transformer makes the 120 V, and the rest stays the same."});
 
 window.LESSON={id:"tph-starters",sec:"3-Phase Motor Control",secHref:"/threephase/",title:"Starters and overloads",
  lead:"A contactor switches the motor, its own contact keeps it running after you let go of START, and an overload relay stops it before it burns.",
- steps:[three,sealed,again,inside,small,dial,cls],see:WL.see({k:"dol",intro:"<p>x</p>"}),tryIntro:"",tasks:[],job:"",sources:[]};
+ steps:[three,sealed,again,inside,small,dial,cls],see:WL.see({k:"dol",intro:"The same starter as it hangs on a wall: 480 V for a 10 hp pump, and a small transformer that makes the 120 V for its coil. Light up a circuit, then make something fail, and look who opens."}),
+ tryIntro:"Say who stops the motor, set a relay, find out why one keeps tripping, wire a starter, and take a service call.",
+ tasks:[{t:"Who opens?",intro:"A motor runs, and something happens. Say who opens the circuit, then watch it.",mount:which},
+  {t:"Set the dial",intro:"New motors, new relays. Measure what they get, read the nameplate, and set the dial.",mount:TL.task("Set the dial",{only:t=>!/wye-delta/.test(t.ask),how:"The dial is set in amps of the motor, not of the wire or the breaker. A motor for 230/460 V has two numbers on its nameplate: 24.6/12.3 A means 24.6 A on 240 V and 12.3 A on 480 V. So measure which volts it gets. With a service factor of 1.15 set the full number, with 1.0 set 90 % of it."})},
+  {t:"Why does it trip?",intro:"Four fans, four relays that have tripped again and again. Clamp the legs and say why.",mount:TL.task("Why does it trip?",{fn:"a"})},
+  {t:"Wire the starter",intro:"Buttons, coil, holding contact and overload contact: wire the small circuit yourself.",mount:WL.job({J:WIRE,h:420,small:"pa 0 10,cc 252 10,ol 252 195,st 50 185,mo -14 350"})},
+  {t:"Service call",intro:"A 10 hp pump on 480 V. Measure until you can prove what's wrong with it.",mount:WL.call({from:["dolD seal","dolC dial","dolA olC","dolC brg","dolE weld","dolA trO","dolC over","dolD wireS","dolA coilO","dolE stW"],h:560})}],
+ job:`<p>Nearly every 3-phase pump, fan and compressor has a starter in front of it. When it doesn't run, look first at who has opened:</p>
+<div class="wbTs"><table class="wbTb"><tr><th>What you find</th><th>What it means</th><th>What comes next</th></tr>
+<tr><td>The breaker has tripped, or fuses are blown</td><td>A short, or a winding that touches the frame</td><td>Leave it off. Read the ohms from leg to leg and from each leg to ground first.</td></tr>
+<tr><td>The flag of the overload relay shows</td><td>Too many amps for too long</td><td>Look for the reason, then reset it. See below.</td></tr>
+<tr><td>Nothing has tripped, and the contactor is out</td><td>Its coil gets no voltage</td><td>Follow the 120 V: control fuse, STOP, safeties, coil, 95-96.</td></tr>
+<tr><td>The contactor is in, and the motor hums</td><td>A leg is missing, or something is stuck</td><td>Switch it off at once. Then read the volts from leg to leg, above and below the contactor.</td></tr></table></div>
+<h3>When the overload relay has tripped</h3>
+<ol><li><b>Lock it out.</b> With a switch or a thermostat in the coil's line, the motor starts the moment you push reset.</li>
+<li><b>Turn the shaft by hand.</b> It has to turn freely. Look for a stuck wheel, a dry bearing, a belt that has come off its pulley.</li>
+<li><b>Compare the dial with the nameplate.</b> Take the amps that belong to your volts: 24.6/12.3 A at 230/460 V means 12.3 A on 480 V.</li>
+<li><b>Let it cool down for a few minutes,</b> reset it once and start it.</li>
+<li><b>Clamp all three legs</b> and compare them with the nameplate:</li></ol>
+<div class="wbTs"><table class="wbTb"><tr><th>The three legs</th><th>What's behind it</th></tr>
+<tr><td>All below the nameplate, and close together</td><td>The dial is set too low, or a loose lug heats the relay</td></tr>
+<tr><td>All above it</td><td>The motor has too much to do: too much air or water, the wrong pulley, a bearing</td></tr>
+<tr><td>One at 0</td><td>A leg is lost: a fuse, a burnt contact, or the supply</td></tr>
+<tr><td>More than about 10 % apart</td><td>Read the volts from leg to leg. A few volts of difference are enough</td></tr>
+<tr><td>About six times the nameplate, and it stays there</td><td>The shaft doesn't turn. Switch it off</td></tr></table></div>
+<h3>Setting a new one</h3>
+<ul><li><b>Dial:</b> the full load amps from the nameplate with a service factor of 1.15 or more. With 1.0 many makers want 90 % of them. Read the sheet that comes with the relay.</li>
+<li><b>Class:</b> the lowest one that lets the motor start. 10 or 20 for most, 30 only for heavy wheels.</li>
+<li><b>Reset:</b> some relays can reset themselves. Leave it on <b>manual</b> wherever a motor that starts by itself could hurt somebody.</li></ul>
+<h3>Stay safe</h3>
+<ul><li><b>The top of the contactor stays live</b> when the motor is off. Lock out the disconnect and check all three legs, to each other and to ground.</li>
+<li><b>Never bridge 95-96,</b> and don't turn the dial up so that it stops tripping. After that nothing protects the motor.</li>
+<li><b>Don't switch a tripped breaker back on just to see.</b> OSHA wants you to find out first that it's safe (1910.334). Onto a short, a breaker has to break all those amps once more.</li>
+<li><b>An open starter with the power on</b> can throw an arc. Only do it if you're trained and dressed for it.</li></ul>
+<h3>Mistakes that cost time</h3>
+<ul><li><b>Setting the dial from a table or from the wire size.</b> The tables of the code are for wires and breakers. The relay goes by the nameplate.</li>
+<li><b>Resetting it again and again.</b> Every start heats the windings once more.</li>
+<li><b>Class 30 for a motor that drags.</b> It hides a bad bearing until the motor burns.</li>
+<li><b>Taking the three legs for good because the pump runs.</b> With one leg dead it goes on running, and burns.</li></ul>`,
+ sources:[["The Engineering Mindset: how electric motors work","https://theengineeringmindset.com/how-electric-motors-work/"],
+  ["EEP: inside a thermal overload relay, bimetal strips, slide, release and dial","https://electrical-engineering-portal.com/working-principle-of-thermal-motor-protection-relay"],
+  ["DigiKey: an overload relay taken apart, 95-96 and 97-98","https://forum.digikey.com/t/how-does-a-motor-starter-s-thermal-overload-block-work/39292"],
+  ["Schneider Electric: trip classes 10, 20 and 30 at six times the setting","https://www.se.com/us/en/faqs/FA87530/"],
+  ["Control.com: which trip class for which motor","https://control.com/technical-articles/overcurrent-protection-motor-starter-trip-classes-for-industrial-motors/"],
+  ["Schneider Electric: the dial, with a service factor of 1.15 and of 1.0","https://www.se.com/ca/en/faqs/FA121687/"],
+  ["EEPower: sizing overload protection, NEC 430.32, 125 and 115 %","https://eepower.com/technical-articles/sizing-overload-protection-for-motors-above-1-hp/"],
+  ["Rockwell overload relay: trips from 120 % of the dial, warning about automatic reset","https://literature.rockwellautomation.com/idc/groups/literature/documents/in/193-in083_-en-e.pdf"],
+  ["BCcampus, Basic Motor Control: overload relays","https://opentextbc.ca/basicmotorcontrol/chapter/overload-relays/"],["BCcampus, Basic Motor Control: low-voltage release and protection","https://opentextbc.ca/basicmotorcontrol/chapter/lvr-lvp/"],
+  ["EEPower: starters that put the motor straight on the line","https://eepower.com/technical-articles/motor-starters-part-1-direct-on-line/"],
+  ["OSHA 1910.334(b)(2): before a tripped breaker goes back on","https://osha.gov/laws-regs/standardinterpretations/2001-11-19-0"]]};
 })();
