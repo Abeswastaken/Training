@@ -17,7 +17,8 @@
   c.src(a,b,V,deg,r,x)      a source
   c.xf(a,b,x,y,n,r,x,m)     a transformer: a-b to x-y with n turns out for one turn in, r and x of the windings, m what it takes with no load (siemens)
   c.mot(run,com,start,M,w)  a motor with two windings, turning at w of its magnetic field (0 to 1)
-  c.mot3([[a,b,phase,share],..],M,w)  a 3-phase motor: each coil at its own two points, phase 0 to 2, share of the copper of its phase (1, or 1/2 when a phase has two halves)
+  c.mot3([[a,b,phase,share,lost],..],M,w)  a 3-phase motor: each coil at its own two points, phase 0 to 2, share of the copper of its phase (1, or 1/2 when a phase has two halves),
+                                 lost: the part of its turns that are shorted
   c.dc(a,b,ohms)            something only an ohmmeter sees
  What else is written on an element (sym, nm, k) is for the ladder diagram and for step().
  B.doc is the drawing a board was made from, on the ladder pages (lad_doc.js). */
@@ -65,9 +66,9 @@ const MOT3={
  of(v,a,o,q=MOT3.pu){const z=v/a,M={v,a,W:3*v*a*.761,p:q.p,kr:q.kr,kx:q.kx,gc:q.gc/z};["r1","x1","xm","r2","x2"].forEach(k=>{M[k]=q[k]*z});M.dc=q.r1*.83*z;M.T=M.W/.979;return Object.assign(M,o)},
  rot(M,s){s=Math.max(s,1e-5);const q=Math.pow(Math.min(s,1),M.p),yr=cx.inv([M.r2*(1+M.kr*q)/s,M.x2*(1-M.kx*q)]);return {yr,z:cx.inv(cx.add([M.gc,-1/M.xm],yr))}},
  g(M,w){const z=[M.r1,M.x1];return [MOT3.rot(M,1-w),MOT3.rot(M,1+w)].map(q=>[cx.div(q.z,cx.add(z,q.z)),q.yr[0]])},
- /* amps into coil i for one volt across coil j */
+ /* amps into coil i for one volt across coil j. t: what is left of the turns of a coil. The shorted ones make a ring that carries as much as a locked motor, and the coil has to make up for that */
  y(M,w,P){const [[f],[b]]=MOT3.g(M,w),yz=cx.inv([M.r1,M.x1]),c=[0,1,2].map(d=>cx.sc(cx.add(cx.mul(TURN[d],f),cx.mul(TURN[(3-d)%3],b)),1/3));
-  return P.map((i,n)=>P.map((j,m)=>{const q=cx.sc(c[(j.f-i.f+3)%3],-j.s);return cx.sc(cx.mul(yz,n===m?cx.add([1,0],q):q),i.s)}))},
+  return P.map((i,n)=>P.map((j,m)=>{const q=cx.sc(c[(j.f-i.f+3)%3],-j.s);return cx.sc(cx.mul(yz,n===m?cx.add([1/i.t,0],q):q),i.s)}))},
  /* the strength of the forward and the backward field, in volts */
  field(P,V){return [1,2].map(k=>{let s=[0,0];P.forEach((q,i)=>{s=cx.add(s,cx.sc(cx.mul(TURN[(k*q.f)%3],V[i]),q.s/3))});return s})},
  /* torque in watts at full field speed. Above zero pulls forward */
@@ -113,7 +114,7 @@ function mkBoard(){
   B.parts.forEach(p=>{const t=T[p.type];if(!t.el)return;const put=(k,a,b,o)=>{const e=Object.assign({t:k,p,ta:a,tb:b,ka:K(p,a),kb:K(p,b)},o);e.a=at(e.ka);e.b=at(e.kb);if(e.a===undefined||e.b===undefined)throw new Error(p.type+": no point "+a+" or "+b);E.push(e);return e};
    t.el(p,{z:(a,b,o)=>put("z",a,b,o),sw:(a,b,on,o)=>put("sw",a,b,{on:!!on,r:RON,...o}),cap:(a,b,uf,o)=>put("cap",a,b,{uf,...o}),src:(a,b,v,deg,r,x,o)=>put("src",a,b,{v,deg,r,x,...o}),
     xf:(a,b,c,d,n,r,x,m,o)=>{const e=put("xf",a,b,{n,r,x,m,...o});e.tc=c;e.td=d;e.kc=K(p,c);e.kd=K(p,d);e.c=at(e.kc);e.d=at(e.kd);return e},
-    mot3:(P,M,w,o)=>{const e=put("mot3",P[0][0],P[0][1],{M,w,...o});e.P=P.map(([a,b,f,s])=>{const q={ta:a,tb:b,ka:K(p,a),kb:K(p,b),f,s:s||1};q.a=at(q.ka);q.b=at(q.kb);return q});return e},
+    mot3:(P,M,w,o)=>{const e=put("mot3",P[0][0],P[0][1],{M,w,...o});e.P=P.map(([a,b,f,s,k])=>{const q={ta:a,tb:b,ka:K(p,a),kb:K(p,b),f,s:s||1,t:1-(k||0)};q.a=at(q.ka);q.b=at(q.kb);return q});return e},
     mot:(run,com,st,M,w,o)=>{const e=put("mot",run,com,{M,w,...o});e.tc=st;e.kc=K(p,st);e.c=at(e.kc);e.kd=e.kb;e.d=e.b;return e},dc:(a,b,r,o)=>put("dc",a,b,{r,...o})},B)});
   /* two wires that touch where their insulation is worn. Both ends of a wire are one point, so any end that is still on will do */
   B.wires.forEach(w=>{const q=w.sh&&B.wires.find(x=>x.id===w.sh);if(!q)return;const f=x=>x.off==="a"?"~"+x.id:tkey(x.a.p,x.a.t),ka=f(w),kb=f(q);E.push({t:"z",w,sh:1,ka,kb,a:N.get(ka),b:N.get(kb),r:.1,x:0})});
@@ -169,7 +170,7 @@ function mkBoard(){
  /* is either point still connected to something live? An ohmmeter there would be destroyed */
  B.hot=(P,Q)=>{const a=vat(P),b=vat(Q);if(!a||!b)return false;return cx.abs(a)>1||cx.abs(b)>1||cx.abs(cx.sub(a,b))>.3};
  const dcNet=()=>{if(dc)return dc;const E=collect(),G=[];E.forEach(e=>{const g=(a,b,r)=>{if(r!=null&&isFinite(r)&&a!==b)G.push([a,b,1/Math.max(r,1e-3)])};
-   if(e.t==="z")g(e.a,e.b,e.dc===undefined?e.r:e.dc);else if(e.t==="sw"){if(e.on)g(e.a,e.b,Math.max(e.r,.004))}else if(e.t==="dc")g(e.a,e.b,e.r);else if(e.t==="xf"){if(e.dc!==null){g(e.a,e.b,(e.dc||[])[0]);g(e.c,e.d,(e.dc||[])[1])}}else if(e.t==="mot3"){if(e.dc!==null)e.P.forEach(q=>g(q.a,q.b,(e.M.dc||e.M.r1)/q.s))}else if(e.t==="mot"&&e.dc!==null){g(e.a,e.b,e.M.rm);g(e.c,e.d,e.M.ra)}});return dc=G};
+   if(e.t==="z")g(e.a,e.b,e.dc===undefined?e.r:e.dc);else if(e.t==="sw"){if(e.on)g(e.a,e.b,Math.max(e.r,.004))}else if(e.t==="dc")g(e.a,e.b,e.r);else if(e.t==="xf"){if(e.dc!==null){g(e.a,e.b,(e.dc||[])[0]);g(e.c,e.d,(e.dc||[])[1])}}else if(e.t==="mot3"){if(e.dc!==null)e.P.forEach(q=>g(q.a,q.b,(e.M.dc||e.M.r1)*q.t/q.s))}else if(e.t==="mot"&&e.dc!==null){g(e.a,e.b,e.M.rm);g(e.c,e.d,e.M.ra)}});return dc=G};
  B.ohms=(P,Q)=>{const N=B.nets(),n=N.n,a=N.net.get(P),b=N.net.get(Q);if(a==null||b==null)return null;if(a===b)return 0;const G=dcNet();
   /* only what hangs together with the first probe */
   const adj=new Map(),put=(i,j,g)=>{if(!adj.has(i))adj.set(i,[]);adj.get(i).push([j,g])};G.forEach(([i,j,g])=>{put(i,j,g);put(j,i,g)});

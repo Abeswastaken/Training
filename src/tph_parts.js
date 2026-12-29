@@ -7,8 +7,8 @@
 const L123=["1","2","3"];
 const SVC={208:{n:"208Y/120 V",legs:[[120,0],[120,-120],[120,120]]},240:{n:"240 V delta with a high leg",legs:[[120,0],[207.85,-90],[120,180]]},480:{n:"480Y/277 V",legs:[[277.1,0],[277.1,-120],[277.1,120]]}};
 /* the three legs as they are right now. l1 l2 l3: how much of its volts a leg has. rev: two of them were swapped outside.
- pri: one line on the high side of a delta-wye transformer bank is open. One winding still has its full volts, the other two share the same volts between them, so they get half, turned around */
-const legsOf=s=>{let l=SVC[s.v].legs.map(q=>q.slice());if(s.rev)l=[l[2],l[1],l[0]];if(s.pri)l=l.map(([v,d],i)=>i?[v/2,180]:[v,0]);return l.map(([v,d],i)=>[v*(s["l"+(i+1)]==null?1:s["l"+(i+1)]),d])};
+ turn: the panel was hooked up one or two places further on, in the same order. pri: one line on the high side of a delta-wye transformer bank is open. One winding still has its full volts, the other two share the same volts between them, so they get half, turned around */
+const legsOf=s=>{let l=SVC[s.v].legs.map(q=>q.slice());if(s.turn)l=l.slice(s.turn).concat(l.slice(0,s.turn));if(s.rev)l=[l[2],l[1],l[0]];if(s.pri)l=l.map(([v,d],i)=>i?[v/2,180]:[v,0]);return l.map(([v,d],i)=>[v*(s["l"+(i+1)]==null?1:s["l"+(i+1)]),d])};
 
 /* ---------- motors ----------
  The shape of six real ones, fitted to the test sheets of Baldor EM3558T, EM3611T, EM3615T, EM3774T, EM2334T and EM4110T: amps, no-load amps, starting amps, torque and speed.
@@ -41,8 +41,8 @@ const step3=(p,S,B,load)=>{const s=p.st,e=S.e(p,"m"),x=coilX(e);iron3(p,S,e);con
 const vis3=p=>{const s=p.st,w=s.w||0;return (Math.abs(w)>.45?w>0===(s.ar!==-1)?"turning the way its arrow points":"turning against its arrow":s.hum?"hums, but doesn't turn":Math.abs(w)>.03?"slowing down":s.burnt?"burnt":"standing still")+(s.belt==="gone"?", its belt is gone":s.belt==="slip"?", its belt squeals":"")+(s.felt?`, by hand its shaft ${s.stuck?"doesn't move":s.brg?"feels rough and stiff":"turns freely"}`:"")};
 const DO3=[["Turn the shaft by hand",p=>{p.st.felt=true},p=>!p.st.felt&&Math.abs(p.st.w||0)<.05,1],["Put on a new belt",p=>{p.st.belt="";p.st.felt=false},p=>!!p.st.belt,1]];
 const SETM=[["hp","Size",[2,3,5,10,20,40],"hp"],["dr","It turns",["fan","pump","tower","bare"],v=>DR3[v].n]];
-/* coils to the leads that come out. One that is broken inside goes to a point that nothing else touches */
-const coils=(s,l)=>l.map((q,i)=>s.wo===i+1?[q[0],"_x",q[2],q[3]]:s.sht===i+1?[q[0],q[1],q[2],(q[3]||1)*1.22]:q);
+/* coils to the leads that come out. One that is broken inside goes to a point that nothing else touches. shk: how many of the turns of coil sht are shorted, .04 is 4 % */
+const coils=(s,l)=>l.map((q,i)=>s.wo===i+1?[q[0],"_x",q[2],q[3]]:s.sht===i+1?[q[0],q[1],q[2],q[3]||1,s.shk||.04]:q);
 /* where a motor, what it drives and its open conduit box sit. m: the motor beside a fan with a belt, o: a motor that drives nothing, [x,y,r].
  l: the fan, pump or propeller. k: a motor behind its pump or propeller, [x of its fan cover, r]. b: [x,y,w,h, x,y of the hole the leads come through] */
 const M3AT={side:{m:[196,136,31],o:[112,98,46],l:[72,98,58],k:[214,31],b:[206,34,56,92,216,80]},top:{m:[62,124,34],o:[78,124,42],l:[196,106,58],k:[26,31],b:[12,6,118,52,70,50]},
@@ -124,8 +124,8 @@ cont3:{name:"Contactor, 3-pole, with auxiliary contacts",short:"Contactor",cat:"
   /* a coil whose armature can't close keeps drawing its pull-in amps, about eight times what it is made to carry */
   const i=S.i(p,"coil")*(s.v===24?57.6/24:514*(s.v/120)**2/s.v);s.hc=heatUp(s.hc||0,i,S.dt,300);if(x>1.45)s.hc+=S.dt*3*x*x;
   if(s.hc>9.3){s.coil="open";s.burnt=true;s.hc=0;s.buzz=false;S.flip();B.say(x>1.45?`Smoke. The ${s.v} V coil of ${p.label} burned out: too many volts.`:`Smoke. The coil of ${p.label} burned out: its armature couldn't close.`,"bad")}},
- vis:p=>{const s=p.st;return (shut3(p)?"pulled in":s.buzz?"buzzes, but stays out":"out")+(s.burnt?", coil burnt":"")+(s.pit||L123.some(k=>s["r"+k])?", contacts burnt":"")},
- do:[["Push it in with an insulated tool",(p,B)=>{const m=mate3(p,B);if(m&&shut3(m))B.say(`It doesn't move: the mechanical interlock holds it out while ${m.label} is in.`);else p.st.push=true},p=>!shut3(p)],["Let go",p=>{p.st.push=false},p=>p.st.push]]},
+ vis:p=>{const s=p.st;return (shut3(p)?"pulled in":s.buzz?"buzzes, but stays out":"out")+(s.burnt?", coil burnt":"")+(!s.cov&&(s.pit||L123.some(k=>s["r"+k]))?", contacts burnt":"")},
+ do:[["Push it in with an insulated tool",(p,B)=>{const m=mate3(p,B);if(m&&shut3(m))B.say(`It doesn't move: the mechanical interlock holds it out while ${m.label} is in.`);else p.st.push=true},p=>!shut3(p)],["Let go",p=>{p.st.push=false},p=>p.st.push],["Take off its cover",p=>{p.st.cov=false},p=>p.st.cov,1],["Put its cover back on",p=>{p.st.cov=true},p=>p.st.cov===false]]},
 /* three heaters and the contacts they move. The dial is the motor's nameplate amps: it trips at 120 % of that, sooner or later, and a class 10 relay within 10 seconds at 600 % */
 ol3:{name:"Overload relay",short:"Overload relay",cat:"Relays",w:210,h:110,lab:[70,58,null],
  terms:[["L1",30,0,"L1"],["L2",70,0,"L2"],["L3",110,0,"L3"],["T1",30,110,"T1"],["T2",70,110,"T2"],["T3",110,110,"T3"],["95",210,10,"95"],["96",210,40,"96"],["97",210,70,"97"],["98",210,100,"98"]],
@@ -196,7 +196,7 @@ m6:{name:"Motor, 6 leads, runs in delta",short:"Motor",cat:"Loads",w:270,h:190,l
  step(p,S,B){step3(p,S,B,load3(p))},vis:vis3,do:DO3},
 /* nine leads, wye inside. Each phase is two coils. One behind the other for 460 V, side by side for 230 V */
 m9:{name:"Motor, 9 leads, 230/460 V",short:"Motor",cat:"Loads",w:300,h:190,lab:[150,206],inner:["_n","_x"],
- terms:[1,2,3,4,5,6,7,8,9].map((n,i)=>["T"+n,30+30*i,0,"T"+n]).concat([["SH",24,164,"","p"]]),at:s=>T.m9.terms.slice(0,9).concat([shAt("m9",s)]),init:()=>({hp:10,dr:"fan",w:0,h:0}),set:SETM,
+ terms:[1,2,3,4,5,6,7,8,9].map((n,i)=>["T"+n,30+30*i,0,"T"+n]).concat([["SH",24,164,"","p"]]),/* tags: leads that carry another mark than their number */at:s=>T.m9.terms.slice(0,9).map(q=>s.tags&&s.tags[q[0]]?[q[0],q[1],q[2],s.tags[q[0]]]:q).concat([shAt("m9",s)]),init:()=>({hp:10,dr:"fan",w:0,h:0}),set:SETM,
  el(p,c){const s=p.st;c.mot3(coils(s,[["T1","T4",0,.5],["T2","T5",1,.5],["T3","T6",2,.5],["T7","_n",0,.5],["T8","_n",1,.5],["T9","_n",2,.5]]),motM(s.hp,230,"y",s.dr,s.sat),s.w||0,{k:"m",sym:"mo",nm:"MOTOR",pw:1});frame3(p,c)},
  step(p,S,B){step3(p,S,B,load3(p))},vis:vis3,do:DO3},
 /* Copeland ZP51K3E-TF5, 4 tons, R-410A: 13.6 A at 45/130°F, 9.8 A at 50/100°F, 110 A with a locked rotor */
