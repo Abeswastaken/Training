@@ -9,6 +9,6 @@
 /* a nameplate beside the text */
 .tlP{display:block;width:100%;max-width:330px;height:auto;margin:8px auto 4px}
 /* charts are drawn for the width they have */
-.wbUn svg.tlC{width:auto;max-width:100%}.tlC+.tlC{margin-top:6px}.tlTwo{display:flex;flex-wrap:wrap;gap:6px 12px}.tlTwo .tlC+.tlC{margin-top:0}
+.wbUn svg.tlC{width:auto;max-width:100%}.tlC+.tlC{margin-top:6px}.tlTwo{display:flex;flex-wrap:wrap;gap:6px 12px}.tlTwo .tlC+.tlC{margin-top:0}.tlTwo>.tlT{flex:1 1 280px;width:auto;align-self:center}
 /* a message lies on the board, not on the table under it */
 @media (min-width:1000px){.drawing:not(.big) .bBox:has(+.wbUn) .bkSay{bottom:8px}}

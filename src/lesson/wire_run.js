@@ -11,7 +11,7 @@
  The tasks are in wire_try.js */
 const WL=window.__wl={/* also for the tests */X:WX,n:0,all:[],cur:null,wide:()=>matchMedia("(min-width:900px)").matches,calm:matchMedia("(prefers-reduced-motion:reduce)").matches};
 /* another place for the parts of a board on a narrow screen: "key x y, key x y" */
-WL.place=(B,s)=>{if(s&&!WL.wide())s.split(",").forEach(q=>{const [k,x,y]=q.trim().split(/\s+/),p=B.key(k);p.x=+x;p.y=+y});return B};
+WL.place=(B,s)=>{if(s&&!WL.wide())s.split(",").forEach(q=>{const [k,x,y,n]=q.trim().split(/\s+/),p=B.key(k);p.x=+x;p.y=+y;if(n==="-")p.lab=false});return B};
 /* a small unit of a lesson's own: parts and wires as in WX.mk, their states, places for a phone, the air around it, and how many seconds it has run already */
 WL.board=(parts,wires,st,small,env,t=1)=>{const B=WX.mk(WX.mkBoard(),parts,wires,st);WL.place(B,small);B.env=WX.newEnv(env||{});B.world=WX.machine;return B.settle(t)};
 /* a ready system that has run for a while: a fresh copy of it is one clone away */
@@ -79,14 +79,16 @@ WL.card=k=>W=>!!(W.S.card&&W.S.card.p&&W.S.card.p.k===k);
 /* the leads rest on these two points now, whichever way round */
 WL.on=(a,b)=>W=>{const {a:x,b:y}=W.U.probes;if(!x||!y||W.MT.fn==="a")return false;const N=W.M.B.nets().net,at=s=>N.get(WX.jK(W.M.B,s)),p=N.get(x),q=N.get(y),A=at(a),B=at(b);return p===A&&q===B||p===B&&q===A};
 /* ---------- Learn ---------- */
+/* what stands under the bench and fills in while things run: o.under(W) => html. near: right under the drawing, over the meter */
+WL.below=(W,o)=>{const e=document.createElement("div");e.className="wbUn";W.$(o.near?"box":"drawing").after(e);W.under=()=>{const h=o.under(W);if(e._h!==h){e._h=h;e.innerHTML=h}}};
 WL.step=o=>({t:o.t,body:o.body,math:o.math,mathT:o.mathT,wb:1,own(el,ctl,dock){const W=WL.bench(el,{...o,B:o.make(),dock,tap:o.pick?(h,lad,u,W)=>{if(!h)return false;const q={...h,lad},r=o.pick(h,W,lad);W.last=q;W.hear("tap",q);return r}:o.tap});this.W=W;W.hear=()=>{};
- if(o.under){const e=document.createElement("div");e.className="wbUn";/* near: right under the drawing, over the meter */W.$(o.near?"box":"drawing").after(e);W.under=()=>{const h=o.under(W);if(e._h!==h){e._h=h;e.innerHTML=h}}}
+ if(o.under)WL.below(W,o);
  WL.side(W,o,ctl);if(W.under)W.under();return ()=>W.off()}});
 /* beside a step: its buttons o.btns(W) => [[key,text,on]] with o.press(key,W), and the list of things to do. on: true, false, nothing, or "go" for the one that starts something. Both are left out when the step has none.
  On a phone the buttons stand under the drawing, where one sees what they do. up(key,W): after this one something happens on the drawing that one has to watch, so a phone goes back up to it. They are written again only when they change: a button that is replaced under a finger loses the press */
 WL.side=(W,o,ctl)=>{if(o.btns){ctl.hidden=false;ctl.innerHTML=`<div class="btns wbBt"></div><div class="wbTd"></div>`;const box=ctl.firstChild,draw=()=>{const h=o.btns(W).map(([k,t,on])=>k==="-"?`<span class="wbBh">${t}</span>`:`<button type="button" class="btn sm${on==="go"?" blue":""}" data-w="${k}"${on===undefined||on==="go"?"":` aria-pressed="${!!on}"`}>${t}</button>`).join("");if(box._h!==h){box._h=h;box.innerHTML=h}};draw();W.redo=draw;W.seat=()=>WL.wide()?ctl.prepend(box):W.root.querySelector(".wbWatch").before(box);W.seat();
   box.addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;o.press(b.dataset.w,W);draw();if(o.up&&!WL.wide()&&o.up(b.dataset.w,W))W.root.scrollIntoView({block:"start",behavior:"smooth"});const n=box.querySelector(`[data-w="${b.dataset.w}"]`);if(n)n.focus({preventScroll:true});W.hear("btn",b.dataset.w)})}
- if(o.start)o.start(W);if(o.todo){ctl.hidden=false;WL.todo(ctl.querySelector(".wbTd")||ctl,W,o.todo,o.end)}};
+ if(o.start){o.start(W);if(W.redo)W.redo()}if(o.todo){ctl.hidden=false;WL.todo(ctl.querySelector(".wbTd")||ctl,W,o.todo,o.end)}};
 /* ---------- See it: a ready system, its circuits, and things that can go wrong with it ---------- */
 /* o: k, paths and tries the numbers of those of the system that are shown, or lists of its own, start(W), begin(B) what has happened to the system some time (run seconds, 20) before one looks at it */
 WL.see=o=>{let base=null;const ready=()=>{if(!o.begin)return WL.ready(o.k);if(!base){base=WL.ready(o.k);o.begin(base);base.changed();base.settle(o.run||20)}return base.clone()};return {intro:o.intro,mount(el){const Y=WX.SYS[o.k];el.innerHTML=`<div class="wbS"><div class="wbL"></div><div class="lsSide"><div class="wbD"></div><div class="wbC"></div></div></div>`;const box=el.querySelector(".wbC");let path=-1,trial=-1;

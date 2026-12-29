@@ -1,6 +1,7 @@
 /* ============ Tasks with a bench ============
  Each of these gives the mount(el,done) of a task. The question stands on top, the bench on the left, everything to press on the right (on a phone one under the other).
  WL.rounds(o)  several short rounds, other ones each time. n how many, make(i,used) => R, end what stands there when all are done, and the settings of the bench as in WL.bench,
+               under what stands under the bench, as in WL.step,
                or scene: a drawing of its own in place of the bench (box, draw, note as in WL.scene). Then R.S is its state, and a press on it gives right({p})
    R: B the board (left out: the one that is there), ask, kind, right(answer,W) => true or a sentence about what is wrong, why the explanation after it, start(W), after(W), fn, leads, keep, hint, way(W) what a test does
       in a scene also tap(p,S,W) what a press on the drawing does when it isn't the answer
@@ -37,9 +38,9 @@ WL.rounds=o=>(el,done)=>{const F=WL.room(el),n=o.n||5,used=[];let i=-1,R=null,W=
   if(o.scene){if(!W)W=WL.draw(F.left,{...o.scene,S:()=>R.S,tap:(p,S,q)=>{if(st.done)return;if(R.kind==="press")answer({p});else if(R.tap)R.tap(p,S,q)}});else{W.S=R.S;W.draw()}if(R.start)R.start(W);head();pan();out();if(i)F.top();return}
   if(!W)W=WL.bench(F.left,{/* as long as nobody may touch it, the line under the drawing says so, and not what one can do there */hintNow:W=>R&&!st.done&&R.hold||(o.handsOff&&o.handsOff(W)?" ":""),...o,...R.bench,B:R.B,dock:F.dock,fn:R.fn||o.fn,leads:R.leads||o.leads,tap:(h,lad)=>{if(st.done)return false;if(R.kind==="press"){if(R.probe&&(!h||h.k!=="part"))return false;if(h)answer({h,lad});return true}
     if(R.kind==="mark"){const p=h&&h.p;if(p&&R.can.has(p.id)){W.BN.hush();if(st.sel.has(p.id))st.sel.delete(p.id);else st.sel.add(p.id);marks()}else if(p&&R.tip)W.BN.say(R.tip);return true}
-    if(R.hold){if(h)W.BN.say(R.hold);return true}return false},on:(k,d)=>{if(k==="note"&&R&&!st.done&&R.kind==="lead")answer(null,true);if(o.on)o.on(k,d,W,st)}});
+    if(R.hold){if(h)W.BN.say(R.hold);return true}return false},on:(k,d)=>{if(k==="note"&&R&&!st.done&&R.kind==="lead")answer(null,true);if(o.on)o.on(k,d,W,st)}}),o.under&&WL.below(W,o);
   else if(R.B&&R.B!==W.M.B)W.set(R.B,{fn:R.fn||o.fn,leads:R.leads||o.leads,keep:R.keep});
-  W.U.marks=[];if(R.start)R.start(W);marks();W.BN.paint(true);W.BN.hintLine();head();pan();out();if(i)F.top()};
+  W.U.marks=[];if(R.start)R.start(W);if(W.under)W.under();marks();W.BN.paint(true);W.BN.hintLine();head();pan();out();if(i)F.top()};
  el.addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b||b.disabled||!el.contains(b))return;const k=b.dataset.w;
   if(k==="next")next();else if(k==="again"){i=-1;used.length=0;next();F.top()}else if(k==="hint"){st.hint=true;pan()}else if(k==="opt"){st.v=b.dataset.v;pan();answer(st.v)}
   else if(k==="ord"){const v=b.dataset.v;if(v!==R.order[st.seq.length]){st.miss++;out(WL.res("bad",R.tip||"Not yet. Something else has to happen before that."));return}st.seq.push(v);if(st.seq.length===R.order.length)right();else{pan();out();const n=F.pan.querySelector('[data-w="ord"]:not(:disabled)');if(n)n.focus({preventScroll:true})}}

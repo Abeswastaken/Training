@@ -168,7 +168,7 @@ const small=WL.step({t:"It opens the small circuit, not the big one",h:390,low:.
  end:"It starts the moment the button holds. With a switch in front of the coil nobody has to press START. So before you reset such a motor, switch it off or lock it out, and keep hands and tools away from it."});
 
 /* ---------- 6: the dial ---------- */
-const HEAT={r:B=>B.key("ol").st.h/TRIP*100,m:B=>B.key("mo").st.h/2*100},heats=(W,o)=>TL.chart(W,{title:"HEAT, IN % OF WHAT TRIPS THE RELAY AND OF WHAT BURNS THE WINDINGS",Y:120,yt:[0,50,100],lines:[["r","var(--lsA)","Relay"],["m","var(--lsB)","Windings"]],vf:v=>Math.round(v)+" %",line:[100,""],h:140,left:36,...o});
+const HEAT=TL.HEAT,heats=TL.heats;
 const LOAD={ok:["The pump runs well",.82],bad:["The pump is stiff",1.8]},DI={10:10,15:15.4,28:28};
 const duty=(W,l,k)=>{const B=unit({dial:DI[k],mo:{f:LOAD[l][1]}});W&&(W.now=[l,k]);TL.log(B,{on:inn,q:HEAT,T:1200});const e=B.each;B.each=()=>{e();if(!W)return false;const R=B.log.run,m=B.key("mo").st,r=W.res||(W.res={}),t=R?B.simT-R.t0:0,a=leg(B);if(R&&!R.a&&t>5)R.a=a;if(R&&!R.said){const s=m.burnt?"burnt":trip(B)?"trip":t>=1200?"runs":"";if(s){R.said=true;r[l+k]=[s,t,R.a];W.S.speed=1}}return false};return B};
 const cell=(l,k,r)=>!r?"":r[0]==="burnt"?`<span class="bad">burns after <b>${Math.round(r[1]/60)} min</b></span>`:r[0]==="trip"?`<span class="${l==="ok"?"bad":"ok"}">trips after <b>${(r[1]/60).toFixed(1)} min</b></span>`:`<span class="ok">runs on</span>`;

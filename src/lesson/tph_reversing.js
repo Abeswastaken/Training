@@ -156,10 +156,8 @@ const both=WL.step({t:"Two contactors swap two legs",h:430,low:.45,make:()=>fr({
  end:"Contactor R puts L1 on T3 and L3 on T1. L2 stays where it is. Two legs have changed places, so the fan turns backward."});
 
 /* ---------- 5: both in ---------- */
-const BANG=(x,y)=>{WL.defs();return `<ellipse cx="${x}" cy="${y}" rx="34" ry="20" fill="#120d0a" opacity=".5"/><g class="fl"><circle cx="${x}" cy="${y}" r="58" fill="url(#wsBang)"/><path d="M${x} ${y-60}l9 40 38 -22 -22 36 45 7 -45 10 23 36 -39 -22 -9 43 -10 -43 -38 22 22 -36 -44 -10 44 -7 -22 -36 38 22Z" fill="#fff3a8" stroke="#ffb12e" stroke-width="2"/></g>`};
 const supply=B=>Math.max(...[1,2,3].map(n=>B.amps(WX.mWire(B,"pa.L"+n,"cf.L"+n))));
-/* the flash when the breaker opens, and the amps that opened it */
-const guard=(W,B,f)=>{let shot=false;B.each=()=>{const p=B.key("pa");if(!shot&&!p.st.on){shot=true;const c=B.key("cr");TL.over(W,BANG(c.x+70,c.y+105));f(p.st.was||0)}return false};return B};
+const guard=(W,B,f)=>TL.guard(W,B,"cr",f);
 const crash=WL.step({t:"Never both at once",h:430,low:.45,meter:false,near:true,make:()=>fr({lock:""}),start(W){W.set(guard(W,fr({lock:""}),a=>{W.boom=a}),{keep:true})},
  body:"<p>Follow L1 and L3 through both contactors, and you see the danger. Below them they meet on the same screws of the overload relay. As long as only one contactor is in, that's fine. With both of them in, two legs touch each other.</p><p>On this starter somebody has taken out everything that prevents it. Try here what you must never do on a real one.</p>",
  btns:W=>[["push","Push R in by hand","go"],["new","New starter"]],up:()=>true,
