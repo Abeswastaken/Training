@@ -85,7 +85,7 @@ cc.A2 ol.95 wh
 ol.96 tr.X2 wh
 fc.2 cc.13 rd
 cc.14 la.1 rd
-la.2 tr.X2 wh`,{pa:{amps:20},di:{amps:12.5},ol:{dial:6.7},mo:{hp:5,dr:"fan"},la:{v:120},cc:{},ho:{at:"auto"}})},
+la.2 tr.X2 wh`,{pa:{amps:20},di:{amps:15},ol:{dial:6.7},mo:{hp:5,dr:"fan"},la:{v:120},cc:{},ho:{at:"auto"}})},
 rev:{n:"Reversing starter",b:"Tower fan",h:"Cooling tower fan, 10 hp, that can turn backward to melt ice",
  env:envT({kind:"tower",Tout:28,wet:24,water:62,ice:1}),world:mach3,zones:[{x:270,y:16,w:730,h:570,t:"Reversing starter"},{x:0,y:530,w:262,h:240,t:"Cooling tower"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
@@ -194,7 +194,7 @@ c1.A2 o1.95 wh
 td.A2 c1.A2 wh
 c2.A2 o2.95 wh
 o2.96 o1.95 wh
-o1.96 tr.X2 wh`,{pa:{amps:60},d1:{amps:25},d2:{amps:12.5},o1:{dial:12.3},o2:{dial:6.7},m1:{hp:10,dr:"pump"},m2:{hp:5,dr:"tower",top:true},td:{sec:10}})},
+o1.96 tr.X2 wh`,{pa:{amps:60},d1:{amps:25},d2:{amps:15},o1:{dial:12.3},o2:{dial:6.7},m1:{hp:10,dr:"pump"},m2:{hp:5,dr:"tower",top:true},td:{sec:10}})},
 wyd:{n:"Wye-delta starter",b:"Wye-delta",h:"Supply fan, 40 hp, started in wye",
  env:envT({cfm:30000}),world:mach3,zones:[{x:270,y:16,w:750,h:380,t:"Wye-delta starter"},{x:370,y:440,w:330,h:260,t:"Air handler"}],
  f:B=>mk(B,`pa panel3 20 40 Panel

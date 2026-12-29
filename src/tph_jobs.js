@@ -189,7 +189,7 @@ wl lamp 130 470 Work light`,st:{pa:{amps:15,v:240},la:{v:120},wl:{v:120},f2:{amp
 
 {n:"Two-wire control",h:"A fan that a contact starts and stops",
  ask:"The motor circuit is done. The contact of the building system closes when it wants the fan. Wire it to the contactor's coil, and make sure that the overload relay can stop the fan.",
- parts:J3BOX("Fan motor","ba bas 600 600 Automation contact"),st:{pa:{amps:20},di:{amps:12.5},ol:{dial:6.7},mo:{hp:5,dr:"fan"},ba:{in:false}},zones:J3Z("Air handler"),given:J3IN+J3OUT+J3TR(),
+ parts:J3BOX("Fan motor","ba bas 600 600 Automation contact"),st:{pa:{amps:20},di:{amps:15},ol:{dial:6.7},mo:{hp:5,dr:"fan"},ba:{in:false}},zones:J3Z("Air handler"),given:J3IN+J3OUT+J3TR(),
  sol:["fc.2 ba.1 rd","ba.2 cc.A1 rd","cc.A2 ol.95 wh","ol.96 tr.X2 wh"],
  tests:[["A call",B=>{jOn(B);jSet(B,"ba",{in:true});B.run(8);const o=B.key("ol"),t=jMot(B,{n:"The fan"})+(!jIn(B)&&!jBad(B)&&[["cc","A1"],["cc","A2"],["ba","1"],["ba","2"]].some(([k,q])=>[B.netOf(o,"97"),B.netOf(o,"98")].includes(B.netOf(B.key(k),q)))?" 97-98 is open until the relay trips. The coil needs 95-96.":"");return t?[false,t]:[true,`The contactor pulls in and the fan runs: ${jRun(B)}.`]}],
   ["No call",B=>{jOn(B);jSet(B,"ba",{in:false});B.run(2);const t=jBad(B);return t?[false,t]:jIn(B)?[false,"The contactor is in without a call. The current finds a way around the contact."]:[true,"The contactor is out."]}],
@@ -224,7 +224,7 @@ wl lamp 130 470 Work light`,st:{pa:{amps:15,v:240},la:{v:120},wl:{v:120},f2:{amp
 
 {n:"Hand-Off-Auto",h:"A Hand-Off-Auto switch with safeties",
  ask:"In Auto the building system runs the fan, in Hand it runs by itself, in Off it stands still. The smoke detector and the freezestat must be able to stop it in Hand <b>and</b> in Auto.",
- parts:J3BOX("Fan motor","sm smk 800 60 Smoke detector\nfz fstat 800 200 Freezestat\nho hoa 800 340 Hand-Off-Auto\nba bas 800 530 Automation contact"),st:{pa:{amps:20},di:{amps:12.5},ol:{dial:6.7},mo:{hp:5,dr:"fan"},ba:{in:false},ho:{at:"off"}},zones:J3Z("Air handler"),given:J3IN+J3OUT+J3TR()+"cc.A2 ol.95 wh\nol.96 tr.X2 wh",
+ parts:J3BOX("Fan motor","sm smk 800 60 Smoke detector\nfz fstat 800 200 Freezestat\nho hoa 800 340 Hand-Off-Auto\nba bas 800 530 Automation contact"),st:{pa:{amps:20},di:{amps:15},ol:{dial:6.7},mo:{hp:5,dr:"fan"},ba:{in:false},ho:{at:"off"}},zones:J3Z("Air handler"),given:J3IN+J3OUT+J3TR()+"cc.A2 ol.95 wh\nol.96 tr.X2 wh",
  sol:["fc.2 sm.1 rd","sm.2 fz.1 rd","fz.2 ho.1 rd","ho.1 ho.3 rd","ho.4 ba.1 rd","ba.2 cc.A1 rd","ho.2 cc.A1 rd"],
  tests:[["Auto, with a call",B=>{jOn(B);jSet(B,"ho",{at:"auto"});jSet(B,"ba",{in:true});B.run(8);const t=jMot(B,{n:"The fan"});return t?[false,t]:[true,"The fan runs."]}],
   ["Auto, no call",B=>{jOn(B);jSet(B,"ho",{at:"auto"});jSet(B,"ba",{in:false});B.run(2);return jBad(B)?[false,jBad(B)]:jIn(B)?[false,"The contactor is in without a call."]:[true,"The contactor is out."]}],
@@ -302,7 +302,7 @@ tr.X1 fc.1 rd
 
 {n:"One after the other",h:"Pump first, fan ten seconds later",
  ask:"One START for both: the pump starts at once, the fan ten seconds after it. If the pump's overload relay trips, both stop. If the fan's relay trips, only the fan stops. The timer's contact 15-18 closes when its time is up.",
- parts:J3SEQ,st:{pa:{amps:60},d1:{amps:25},d2:{amps:12.5},o1:{dial:12.3},o2:{dial:6.7},m1:{hp:10,dr:"pump"},m2:{hp:5,dr:"tower",top:true},td:{sec:3}},set:{td:["sec"]},solSet:{td:{sec:10}},env:{kind:"tower",Tout:92,wet:76,water:86},zones:J3SZ,given:J3SP+"fc.2 st.1 rd\no1.96 tr.X2 wh",
+ parts:J3SEQ,st:{pa:{amps:60},d1:{amps:25},d2:{amps:15},o1:{dial:12.3},o2:{dial:6.7},m1:{hp:10,dr:"pump"},m2:{hp:5,dr:"tower",top:true},td:{sec:3}},set:{td:["sec"]},solSet:{td:{sec:10}},env:{kind:"tower",Tout:92,wet:76,water:86},zones:J3SZ,given:J3SP+"fc.2 st.1 rd\no1.96 tr.X2 wh",
  sol:["st.2 st.3 rd","st.4 c1.A1 rd","st.3 c1.13 rd","c1.14 c1.A1 rd","c1.A1 td.A1 rd","td.A1 td.15 rd","td.18 c2.A1 rd","c1.A2 o1.95 wh","td.A2 c1.A2 wh","c2.A2 o2.95 wh","o2.96 o1.95 wh"],
  tests:[["Press START",B=>{const t=jHold(B,"start","c1",.5);if(t)return [false,t];if(jIn(B,"c2"))return [false,"Contactor 2M pulls in at once, not after ten seconds."];let s=1;while(s<40&&!jIn(B,"c2")){B.run(.25);s+=.25}if(!jIn(B,"c2"))return [false,`The pump runs, but the fan never starts. The coil of 2M gets ${jV(B,"c2","A1","A2")}.`];if(s<8||s>12)return [false,`The fan starts after ${Math.floor(s)} seconds. Set the timer to ten.`];B.run(14);const a=jMot(B,{k:"m1",ol:"o1",cc:"c1",n:"The pump"})||jMot(B,{k:"m2",ol:"o2",cc:"c2",n:"The fan"});return a?[false,a]:[true,`The pump at once, the fan after ${Math.floor(s)} seconds.`]}],
   ["Press STOP",B=>{jOn(B);B.run(1);jTap(B,"start",14);if(!jIn(B,"c1")||!jIn(B,"c2"))return [false,"They don't both run yet."];jTap(B,"stop",1);return jIn(B,"c1")||jIn(B,"c2")?[false,`Contactor ${jIn(B,"c1")?"1M":"2M"} stays in.`]:[true,"Both stop."]}],

@@ -28,4 +28,4 @@ Object.assign(SHP,{
  m3:mot(p=>p.st.hp+" HP"),m6:mot(p=>p.st.hp+" HP"),m9:mot(p=>p.st.hp+" HP"),sc3:mot("COMP"),cpw:mot("COMP"),
  heat3:p=>shB(0,0,200,170)+shL("M30 0V130M70 0V80M110 0V130")+[[30,130,110,130],[30,60,70,60],[70,100,110,100]].map(([a,y,b])=>{const m=(a+b)/2,k=y===130?1:.62;return shL(`M${a} ${y}H${m-22*k}M${m+22*k} ${y}H${b}`)+`<g transform="translate(${m} ${y}) scale(${k})">${ladSym("heat",null)}</g>`}).join("")+shL("M70 80V100")+[[30,60],[70,60],[70,100],[110,100]].map(q=>shD(...q)).join("")+rt("tl",200,50,100,168)})}
 /* the parts of this page: its own and those of the Wiring Board that go with them */
-const TPH_TYPES=new Set("panel3 disc3 fdisc3 fh2 fh1 cpt rot3 cont3 ol3 tdr pmon sta2 sta3 hoa sel2 bas fstat smk vib afs m3 m6 m9 sc3 cpw heat3 cch xfmr tstat relay hps lps toggle start stop lamp cont cfan cap1 tb nut".split(" "));
+const TPH_TYPES=new Set("panel3 disc3 fdisc3 fh2 fh1 cpt rot3 cont3 ol3 tdr pmon sta2 sta3 hoa sel2 bas fstat smk vib afs m3 m6 m9 sc3 cpw heat3 cch xfmr tstat relay hps lps lpc fuse toggle start stop lamp cont cfan cap1 tb nut".split(" "));
