@@ -26,14 +26,17 @@ const ampsHp=(hp,v)=>HP3[hp].a*({460:1,230:2,200:2.3})[v];
 const DR3={fan:{n:"a fan",t:5,f:.8},pump:{n:"a pump",t:.8,f:.82},tower:{n:"a cooling tower fan",t:9,f:.72},bare:{n:"nothing",t:.22,f:0}};
 const M3S=new Map();
 /* join: how its phases are made up of what comes out of the frame. "y" wye inside, "d" six leads, made for delta, "n" nine leads */
-const motM=(hp,v,join,dr)=>{const k=[hp,v,join,dr].join();if(!M3S.has(k)){const h=HP3[hp],a=ampsHp(hp,v),W=hp*746,T0=W/(h.w/1800);M3S.set(k,MOT3.of(join==="d"?v:v/Math.sqrt(3),join==="d"?a/Math.sqrt(3):a,{W,T:T0,J:DR3[dr].t*T0,rub:.02*T0},h.q))}return M3S.get(k)};
+const motM=(hp,v,join,dr,sat)=>{const k=[hp,v,join,dr,(sat||1).toFixed(2)].join();if(!M3S.has(k)){const h=HP3[hp],a=ampsHp(hp,v),W=hp*746,T0=W/(h.w/1800);M3S.set(k,MOT3.of(join==="d"?v:v/Math.sqrt(3),join==="d"?a/Math.sqrt(3):a,{W,T:T0,J:DR3[dr].t*T0,rub:.02*T0},sat?{...h.q,xm:h.q.xm/sat}:h.q))}return M3S.get(k)};
+/* far too many volts on a winding drive its iron into saturation: it takes a flood of amps even without a load. sat: how many times more than the test sheet says */
+const iron3=(p,S,e)=>{const s=p.st,[[f]]=MOT3.g(e.M,s.w||0),[v]=MOT3.field(e.P,e.Vp),x=cx.abs(f)*cx.abs(v)/e.M.v,k=Math.log(s.sat||1),n=Math.round((k+.4*(Math.log(x>1.2?1+25*(x-1.2):1)-k))*10)/10;
+ if(Math.abs(n-k)>.05){s.sat=n>.05?Math.exp(n):0;S.flip()}};
 const load3=p=>{const s=p.st,q=DR3[s.dr],f=s.belt==="gone"?.01:(s.f||q.f)*(s.belt==="slip"?.45:1);return M=>{const n=M.W/M.T;return w=>M.T*(f*(w/n)**2*(w<0&&s.dr==="fan"?1.3:1)+(s.brg?.55:0))}};
 /* the amps of every coil next to what it can carry for good */
 const coilX=e=>Math.max(...e.P.map((q,i)=>cx.abs(e.Ip[i])/((e.M.top||e.M.a)*q.s)));
 /* what somebody beside it notices. hum: it draws a lot and doesn't get going, brk: it still turns the old way against a field that was turned around. w: its speed before this step */
 const feel3=(s,w,big,dt)=>{const n=s.w||0,g=dt>0?(Math.abs(n)-Math.abs(w))/dt:0;s.hum=big&&Math.abs(n)<.2&&Math.abs(g)<.01;s.brk=big&&Math.abs(n)>.02&&g<-.02};
 /* time for one motor: its speed, its heat, and the smoke. The name of the point behind a broken winding is _x: nothing is joined to it */
-const step3=(p,S,B,load)=>{const s=p.st,e=S.e(p,"m"),x=coilX(e),M=e.M,w=s.w||0;spin3(p,S,B,e,load(M));feel3(s,w,x>2.2,S.dt);s.h=heatUp(s.h||0,x,S.dt,600);
+const step3=(p,S,B,load)=>{const s=p.st,e=S.e(p,"m"),x=coilX(e);iron3(p,S,e);const M=e.M,w=s.w||0;spin3(p,S,B,e,load(M));feel3(s,w,x>2.2,S.dt);s.h=heatUp(s.h||0,x,S.dt,600);
  if(!s.burnt&&s.h>=2){s.burnt=true;s.wo=s.wo||1;s.gr=s.gr||900;S.flip();B.say("Smoke. The windings of the motor burned out.","bad")}};
 const vis3=p=>{const s=p.st,w=s.w||0;return (Math.abs(w)>.45?w>0===(s.ar!==-1)?"turning the way its arrow points":"turning against its arrow":s.hum?"hums, but doesn't turn":Math.abs(w)>.03?"slowing down":s.burnt?"burnt":"standing still")+(s.belt==="gone"?", its belt is gone":s.belt==="slip"?", its belt squeals":"")+(s.felt?`, by hand its shaft ${s.stuck?"doesn't move":s.brg?"feels rough and stiff":"turns freely"}`:"")};
 const DO3=[["Turn the shaft by hand",p=>{p.st.felt=true},p=>!p.st.felt&&Math.abs(p.st.w||0)<.05,1],["Put on a new belt",p=>{p.st.belt="";p.st.felt=false},p=>!!p.st.belt,1]];
@@ -55,6 +58,7 @@ const tag3=(p,d="M")=>{const m=/(?:^|\s)([A-Z0-9]{1,4})$/.exec(p.label||"");retu
 const mate3=(p,B)=>{let m=null,d=1e9;if(p.st.mi)B.parts.forEach(q=>{if(q!==p&&q.type==="cont3"&&q.st.mi){const r=Math.hypot(q.x-p.x,q.y-p.y);if(r<d){d=r;m=q}}});return m};
 /* a button is down while a finger is on it, or when it was left pressed */
 const dn3=(s,b)=>s.in===b||s.keep===b;
+const fuses3=l=>l.length<2?"Fuse "+l[0]:`Fuses ${l.slice(0,-1).join(", ")} and ${l[l.length-1]}`;
 const shut3=p=>!!(p.st.in||p.st.weld||p.st.push);
 /* line to line volts at three terminals, what is wrong with them, and which way round they come */
 const three=(p,S,B)=>{const v=[["L1","L2"],["L2","L3"],["L3","L1"]].map(([a,b])=>S.v(p,a,b)),av=(v[0]+v[1]+v[2])/3,un=av>1?100*Math.max(...v.map(x=>Math.abs(x-av)))/av:0,q=["L1","L2","L3"].map(t=>B.phasor(tkey(p.id,t))||[0,0]);
@@ -77,12 +81,12 @@ fdisc3:{name:"Fused disconnect, 3-pole",short:"Fused disconnect",cat:"Power",w:1
  init:()=>({on:true,amps:25,h1:0,h2:0,h3:0}),set:[["amps","Fuses",[3,5,6,10,15,20,25,30,35,40,45,50,60,70,80,90,100],"A"]],
  el(p,c){const s=p.st;L123.forEach(n=>{c.sw("L"+n,"P"+n,(s.on||s["w"+n])&&!s["o"+n],{k:"d"+n,sym:"no",nm:"DISC",pw:1});c.sw("P"+n,"T"+n,!s["b"+n],{r:.003,k:"f"+n,sym:"fuse",nm:"F"+n,pw:1})})},
  /* time-delay fuses: they carry five times their amps for 10 seconds, so a motor can start */
- step(p,S,B){const s=p.st,l=[];L123.forEach(n=>{if(s["b"+n])return;const x=S.i(p,"f"+n)/s.amps;s["h"+n]=heatUp(s["h"+n]||0,x,S.dt,150);if(x>13||s["h"+n]>1.6){s["b"+n]=true;l.push(n);S.flip()}});if(l.length)B.say(`Fuse ${l.map(n=>"F"+n).join(" and ")} in the disconnect blew.`,"bad")},
+ step(p,S,B){const s=p.st,l=[];L123.forEach(n=>{if(s["b"+n])return;const x=S.i(p,"f"+n)/s.amps;s["h"+n]=heatUp(s["h"+n]||0,x,S.dt,150);if(x>13||s["h"+n]>1.6){s["b"+n]=true;l.push(n);S.flip()}});if(l.length)B.say(`${fuses3(l.map(n=>"F"+n))} in the disconnect blew.`,"bad")},
  vis:p=>p.st.on?"on":"off",flip:p=>{p.st.on=!p.st.on},do:[["Put in new fuses",p=>{L123.forEach(n=>{p.st["b"+n]=false;p.st["h"+n]=0})},p=>L123.some(n=>p.st["b"+n]),1]]},
 fh2:{name:"Fuse block, two fuses",short:"Primary fuses",cat:"Power",w:100,h:110,lab:[50,-8],
  terms:[["1",30,0,"1"],["3",70,0,"3"],["2",30,110,"2"],["4",70,110,"4"]],init:()=>({amps:1,h1:0,h2:0}),set:[["amps","Fuses",[.5,1,2,3,5],"A"]],
  el(p,c){const s=p.st;c.sw("1","2",!s.b1,{r:.4,k:"f1",sym:"fuse",nm:"FU1"});c.sw("3","4",!s.b2,{r:.4,k:"f2",sym:"fuse",nm:"FU2"})},
- step(p,S,B){const s=p.st,l=[];[1,2].forEach(n=>{if(s["b"+n])return;const x=S.i(p,"f"+n)/s.amps;s["h"+n]=heatUp(s["h"+n]||0,x,S.dt,40);if(x>18||s["h"+n]>1.6){s["b"+n]=true;l.push("FU"+n);S.flip()}});if(l.length)B.say(`Fuse ${l.join(" and ")} blew.`,"bad")},
+ step(p,S,B){const s=p.st,l=[];[1,2].forEach(n=>{if(s["b"+n])return;const x=S.i(p,"f"+n)/s.amps;s["h"+n]=heatUp(s["h"+n]||0,x,S.dt,40);if(x>18||s["h"+n]>1.6){s["b"+n]=true;l.push("FU"+n);S.flip()}});if(l.length)B.say(`${fuses3(l)} blew.`,"bad")},
  /* the body of these fuses is paper or ceramic: nothing to see */
  vis:()=>"",do:[["Put in new fuses",p=>{const s=p.st;s.b1=s.b2=false;s.h1=s.h2=0},p=>p.st.b1||p.st.b2,1]]},
 fh1:{name:"Fuse block, one fuse",short:"Control fuse",cat:"Power",w:60,h:110,lab:[30,-8],
@@ -184,16 +188,16 @@ m3:{name:"Motor, 3 leads",short:"Motor",cat:"Loads",w:270,h:190,lab:[135,206],in
  /* its conduit box sits on the side, or on top */
  terms:[["T1",270,50,"T1"],["T2",270,80,"T2"],["T3",270,110,"T3"],["SH",164,170,"","p"]],top:[["T1",30,0,"T1"],["T2",70,0,"T2"],["T3",110,0,"T3"]],at:s=>(s.top?T.m3.top:T.m3.terms.slice(0,3)).concat([shAt("m3",s)]),
  init:()=>({hp:10,v:460,dr:"fan",w:0,h:0,top:false}),set:[SETM[0],["v","Made for",[200,230,460],"V"],SETM[1],["top","Conduit box",[false,true],v=>v?"on top":"on the side"]],
- el(p,c){const s=p.st;c.mot3(coils(s,[["T1","_n",0],["T2","_n",1],["T3","_n",2]]),motM(s.hp,s.v,"y",s.dr),s.w||0,{k:"m",sym:"mo",nm:"MOTOR",pw:1});frame3(p,c)},
+ el(p,c){const s=p.st;c.mot3(coils(s,[["T1","_n",0],["T2","_n",1],["T3","_n",2]]),motM(s.hp,s.v,"y",s.dr,s.sat),s.w||0,{k:"m",sym:"mo",nm:"MOTOR",pw:1});frame3(p,c)},
  step(p,S,B){step3(p,S,B,load3(p))},vis:vis3,do:DO3},
 m6:{name:"Motor, 6 leads, runs in delta",short:"Motor",cat:"Loads",w:270,h:190,lab:[135,206],inner:["_x"],
  terms:[1,2,3,4,5,6].map((n,i)=>["T"+n,30+40*i,0,"T"+n]).concat([["SH",20,164,"","p"]]),at:s=>T.m6.terms.slice(0,6).concat([shAt("m6",s)]),init:()=>({hp:40,v:460,dr:"fan",w:0,h:0}),set:[SETM[0],["v","Made for",[230,460],v=>v+" V delta"],SETM[1]],
- el(p,c){const s=p.st;c.mot3(coils(s,[["T1","T4",0],["T2","T5",1],["T3","T6",2]]),motM(s.hp,s.v,"d",s.dr),s.w||0,{k:"m",sym:"mo",nm:"MOTOR",pw:1});frame3(p,c)},
+ el(p,c){const s=p.st;c.mot3(coils(s,[["T1","T4",0],["T2","T5",1],["T3","T6",2]]),motM(s.hp,s.v,"d",s.dr,s.sat),s.w||0,{k:"m",sym:"mo",nm:"MOTOR",pw:1});frame3(p,c)},
  step(p,S,B){step3(p,S,B,load3(p))},vis:vis3,do:DO3},
 /* nine leads, wye inside. Each phase is two coils. One behind the other for 460 V, side by side for 230 V */
 m9:{name:"Motor, 9 leads, 230/460 V",short:"Motor",cat:"Loads",w:300,h:190,lab:[150,206],inner:["_n","_x"],
  terms:[1,2,3,4,5,6,7,8,9].map((n,i)=>["T"+n,30+30*i,0,"T"+n]).concat([["SH",24,164,"","p"]]),at:s=>T.m9.terms.slice(0,9).concat([shAt("m9",s)]),init:()=>({hp:10,dr:"fan",w:0,h:0}),set:SETM,
- el(p,c){const s=p.st;c.mot3(coils(s,[["T1","T4",0,.5],["T2","T5",1,.5],["T3","T6",2,.5],["T7","_n",0,.5],["T8","_n",1,.5],["T9","_n",2,.5]]),motM(s.hp,230,"y",s.dr),s.w||0,{k:"m",sym:"mo",nm:"MOTOR",pw:1});frame3(p,c)},
+ el(p,c){const s=p.st;c.mot3(coils(s,[["T1","T4",0,.5],["T2","T5",1,.5],["T3","T6",2,.5],["T7","_n",0,.5],["T8","_n",1,.5],["T9","_n",2,.5]]),motM(s.hp,230,"y",s.dr,s.sat),s.w||0,{k:"m",sym:"mo",nm:"MOTOR",pw:1});frame3(p,c)},
  step(p,S,B){step3(p,S,B,load3(p))},vis:vis3,do:DO3},
 /* Copeland ZP51K3E-TF5, 4 tons, R-410A: 13.6 A at 45/130°F, 9.8 A at 50/100°F, 110 A with a locked rotor */
 sc3:{name:"Scroll compressor, 3-phase, 4 tons",short:"Compressor",cat:"Loads",w:160,h:200,lab:[80,84,null],inner:["_n","_1","_2","_3","_x"],
