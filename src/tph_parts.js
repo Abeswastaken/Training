@@ -70,7 +70,7 @@ panel3:{name:"Breaker panel, 3-phase",short:"Panel",cat:"Power",w:210,h:150,lab:
  terms:[["L1",30,150,"L1"],["L2",70,150,"L2"],["L3",110,150,"L3"],["N",150,150,"N"],["G",180,150,"G"]],
  init:()=>({on:true,amps:40,v:480,h:0}),set:[["amps","Breaker",[15,20,25,30,35,40,45,50,60,70,80,90,100,125,150],"A"],["v","Service",[208,240,480],v=>SVC[v].n]],
  el(p,c){const s=p.st;legsOf(s).forEach(([v,d],i)=>{const a="_"+"abc"[i],b="L"+(i+1);if(v>1)c.src(a,"gnd",v,d,.02,.02,{k:"s"+(i+1),pw:1});c.sw(a,b,s.on&&s.lost!==b,{r:+s["r"+(i+1)]||RON,k:"b"+(i+1),sym:"brk",pw:1})});c.z("N","gnd",{r:.01,x:0});c.z("G","gnd",{r:.005,x:0})},
- step(p,S,B){const s=p.st;if(!s.on)return;const x=Math.max(...L123.map(n=>S.i(p,"b"+n)))/s.amps;s.h=heatUp(s.h||0,x,S.dt,60);if(x>9||s.h>1.35){s.on=false;s.trip=true;s.h=0;S.flip();B.say(brkTxt("The",x),"bad")}},
+ step(p,S,B){const s=p.st;if(!s.on)return;const x=Math.max(...L123.map(n=>S.i(p,"b"+n)))/s.amps;s.h=heatUp(s.h||0,x,S.dt,60);if(x>9||s.h>1.35){s.on=false;s.trip=true;s.was=x*s.amps;s.h=0;S.flip();B.say(brkTxt("The",x),"bad")}},
  vis:p=>p.st.trip?"tripped":p.st.on?"on":"off",flip:p=>{const s=p.st;s.on=!s.on;s.trip=false;s.h=0}},
 disc3:{name:"Disconnect, 3-pole",short:"Disconnect",cat:"Power",w:140,h:130,lab:[70,-8,null],
  terms:[["L1",30,0,"L1"],["L2",70,0,"L2"],["L3",110,0,"L3"],["T1",30,130,"T1"],["T2",70,130,"T2"],["T3",110,130,"T3"]],init:()=>({on:true}),

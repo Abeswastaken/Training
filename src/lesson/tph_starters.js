@@ -191,7 +191,7 @@ const got30=W=>(W.res||{})["30s"]||["trip",19,87];
 const cls=WL.step({t:"How long may a start take?",h:300,low:.5,meter:false,near:true,make:()=>slow(10,false),start(W){W.c=10;W.S.speed=2;W.S.run=true},
  body:"<p>While a motor gets up to speed it takes about six times its amps. A pump is there in less than a second. A fan with a big wheel can take ten seconds and more, and all that time the relay heats up.</p><p>The <b>trip class</b> says how patient it is. At six times the amps of the dial, a relay of class <b>10</b> trips within 10 seconds, class <b>20</b> within 20 and class <b>30</b> within 30.</p>",
  btns:W=>[["-","Class"],...[10,20,30].map(c=>["c"+c,c,W.c===c]),["-","Fan"],["turn","turns",!W.stuck],["stuck","is stuck",!!W.stuck]],up:()=>true,
- press(k,W){if(k[0]==="c")W.c=+k.slice(1);else W.stuck=k==="stuck";const old=W.M.B.log.run,B=slow(W.c,W.stuck);B.log.run=old;W.set(B,{keep:true});TL.press(B,"st","start",.6)},
+ press(k,W){if(k[0]==="c")W.c=+k.slice(1);else W.stuck=k==="stuck";const B=TL.carry(W.M.B,slow(W.c,W.stuck));W.set(B,{keep:true});TL.press(B,"st","start",.6)},
  under:W=>TL.chart(W,{title:"AMPS IN L1",T:22,unit:"s",Y:125,yt:[0,50,100],lines:[["a","var(--lsC)",""]],vf:A,old:true,line:[DIAL,"dial 15.4 A"],h:TL.where(104,112),left:36})+heats(W,{T:22,unit:"s",h:TL.where(112,120)}),
  each(W){const B=W.M.B,R=B.log.run,d=W.res||(W.res={}),k=W.c+(W.stuck?"s":"");if(R&&B.key("cc")&&!d[k]){const m=B.key("mo").st;if(trip(B))d[k]=["trip",B.simT-R.t0,HEAT.m(B)];else if(m.w>.95)d[k]=["up",B.simT-R.t0]}},
  todo:[["A fan with a heavy wheel, and a relay of class 10. Press <b>START</b>.",W=>!!(W.res||{})[10],["knob:st.0","wait 5"]],
@@ -244,7 +244,7 @@ window.LESSON={id:"tph-starters",sec:"3-Phase Motor Control",secHref:"/threephas
   {t:"Why does it trip?",intro:"Four fans, four relays that have tripped again and again. Clamp the legs and say why.",mount:TL.task("Why does it trip?",{fn:"a"})},
   {t:"Wire the starter",intro:"Buttons, coil, holding contact and overload contact: wire the small circuit yourself.",mount:WL.job({J:WIRE,h:420,small:"pa 0 10,cc 252 10,ol 252 195,st 50 185,mo -14 350"})},
   {t:"Service call",intro:"A 10 hp pump on 480 V. Measure until you can prove what's wrong with it.",mount:WL.call({from:["dolD seal","dolC dial","dolA olC","dolC brg","dolE weld","dolA trO","dolC over","dolD wireS","dolA coilO","dolE stW"],h:560})}],
- job:`<p>Nearly every 3-phase pump, fan and compressor has a starter in front of it. When it doesn't run, look first at who has opened:</p>
+ job:WX.nb(`<p>Nearly every 3-phase pump, fan and compressor has a starter in front of it. When it doesn't run, look first at who has opened:</p>
 <div class="wbTs"><table class="wbTb"><tr><th>What you find</th><th>What it means</th><th>What comes next</th></tr>
 <tr><td>The breaker has tripped, or fuses are blown</td><td>A short, or a winding that touches the frame</td><td>Leave it off. Read the ohms from leg to leg and from each leg to ground first.</td></tr>
 <tr><td>The flag of the overload relay shows</td><td>Too many amps for too long</td><td>Look for the reason, then reset it. See below.</td></tr>
@@ -275,7 +275,7 @@ window.LESSON={id:"tph-starters",sec:"3-Phase Motor Control",secHref:"/threephas
 <ul><li><b>Setting the dial from a table or from the wire size.</b> The tables of the code are for wires and breakers. The relay goes by the nameplate.</li>
 <li><b>Resetting it again and again.</b> Every start heats the windings once more.</li>
 <li><b>Class 30 for a motor that drags.</b> It hides a bad bearing until the motor burns.</li>
-<li><b>Taking the three legs for good because the pump runs.</b> With one leg dead it goes on running, and burns.</li></ul>`,
+<li><b>Taking the three legs for good because the pump runs.</b> With one leg dead it goes on running, and burns.</li></ul>`),
  sources:[["The Engineering Mindset: how electric motors work","https://theengineeringmindset.com/how-electric-motors-work/"],
   ["EEP: inside a thermal overload relay, bimetal strips, slide, release and dial","https://electrical-engineering-portal.com/working-principle-of-thermal-motor-protection-relay"],
   ["DigiKey: an overload relay taken apart, 95-96 and 97-98","https://forum.digikey.com/t/how-does-a-motor-starter-s-thermal-overload-block-work/39292"],

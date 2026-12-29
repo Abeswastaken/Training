@@ -69,7 +69,7 @@ function mkSheet(g){const id="shClip"+ ++shN,NS="http://www.w3.org/2000/svg";g.s
   q(".sp").querySelectorAll("g[data-p]").forEach(e=>parts.set(e.dataset.p,e));
   q(".sn").innerHTML=B.parts.map(p=>{const t=T[p.type],n=V.nameAt(p)||[t.w/2,t.h*.8],s=S.name(B,p);return s&&t.lab&&!SHI[p.type]?`<text class="nm" x="${f1(p.x+n[0])}" y="${f1(p.y+n[1])}" style="text-anchor:${n[2]||"middle"};font-size:${f1(13.5*V.ns)}px">${s}</text>`:""}).join("");S.paint(V)};
  /* two relays are FR1 and FR2 here as on the ladder diagram. p.sy: a part's own short name */
- S.name=(B,p)=>{const s=SHN[p.type]||"",same=B.parts.filter(o=>SHN[o.type]===s&&!o.sy);if(p.sy)return p.sy;return same.length>1&&LROOT[p.type]?s+(/^[A-Z]{2}$/.test(s)?"":" ")+(same.indexOf(p)+1):s};
+ S.name=(B,p)=>{const nm=o=>{const n=SHN[o.type]||"";return typeof n==="function"?n(o):n},s=nm(p),same=B.parts.filter(o=>nm(o)===s&&!o.sy);if(p.sy)return p.sy;return same.length>1&&LROOT[p.type]?s+(/^[A-Z]{2}$/.test(s)?"":" ")+(same.indexOf(p)+1):s};
  S.paint=V=>{parts.forEach((e,k)=>e.classList.toggle("sel",V.sel===k));wires.forEach((e,k)=>{e.classList.toggle("sel",V.sel===k);e.classList.toggle("lit",!!(V.lit&&V.lit.has(k)))})};
  S.clip=(b,f)=>{if(!b)return;const x=b.x+b.w*f;box(cr,f<=0?b.x-400:x,b.y-400,f<=0?b.w+800:b.w*(1-f)+400,b.h+800);box(bg,b.x-400,b.y-400,b.w+800,b.h+800)};
  return S}

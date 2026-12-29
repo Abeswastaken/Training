@@ -158,10 +158,10 @@ const both=WL.step({t:"Two contactors swap two legs",h:430,low:.45,make:()=>fr({
 /* ---------- 5: both in ---------- */
 const BANG=(x,y)=>{WL.defs();return `<ellipse cx="${x}" cy="${y}" rx="34" ry="20" fill="#120d0a" opacity=".5"/><g class="fl"><circle cx="${x}" cy="${y}" r="58" fill="url(#wsBang)"/><path d="M${x} ${y-60}l9 40 38 -22 -22 36 45 7 -45 10 23 36 -39 -22 -9 43 -10 -43 -38 22 22 -36 -44 -10 44 -7 -22 -36 38 22Z" fill="#fff3a8" stroke="#ffb12e" stroke-width="2"/></g>`};
 const supply=B=>Math.max(...[1,2,3].map(n=>B.amps(WX.mWire(B,"pa.L"+n,"cf.L"+n))));
-/* writes down the most amps of the supply until the breaker opens */
-const guard=(W,B,f)=>{let top=0,shot=false;B.each=()=>{top=Math.max(top,supply(B));if(!shot&&!B.key("pa").st.on){shot=true;const c=B.key("cr");TL.over(W,BANG(c.x+70,c.y+105));f(top)}return false};return B};
+/* the flash when the breaker opens, and the amps that opened it */
+const guard=(W,B,f)=>{let shot=false;B.each=()=>{const p=B.key("pa");if(!shot&&!p.st.on){shot=true;const c=B.key("cr");TL.over(W,BANG(c.x+70,c.y+105));f(p.st.was||0)}return false};return B};
 const crash=WL.step({t:"Never both at once",h:430,low:.45,meter:false,near:true,make:()=>fr({lock:""}),start(W){W.set(guard(W,fr({lock:""}),a=>{W.boom=a}),{keep:true})},
- body:"<p>Follow L1 and L3 through both contactors, and you see the danger. Below them they meet on the same screws of the overload relay. As long as only one contactor is in, that's fine. With both of them in, two legs touch each other.</p><p>On this starter somebody has taken out everything that prevents it. The fan is far away, so it's safe to try here.</p>",
+ body:"<p>Follow L1 and L3 through both contactors, and you see the danger. Below them they meet on the same screws of the overload relay. As long as only one contactor is in, that's fine. With both of them in, two legs touch each other.</p><p>On this starter somebody has taken out everything that prevents it. Try here what you must never do on a real one.</p>",
  btns:W=>[["push","Push R in by hand","go"],["new","New starter"]],up:()=>true,
  press(k,W){if(k==="new"){TL.over(W);W.boom=0;W.set(guard(W,fr({lock:""}),a=>{W.boom=a}),{keep:true});return}const c=W.M.B.key("cr");if(!WX.isOn(W.M.B)){W.BN.say("The breaker is off. Take a new starter first.");return}c.st.push=true;W.M.B.changed();if(!inF(W.M.B))W.M.B.after(1.2,C=>{C.key("cr").st.push=false;C.changed()})},
  each(W){if(inF(W.M.B)&&leg(W.M.B)>1&&spd(W.M.B)>.9)W.run=supply(W.M.B)},
@@ -179,7 +179,7 @@ const slip=(B,k)=>{if(k==="weld"){B.key("cf").st.weld=true;B.changed()}if(k==="p
 const ends=B=>!B.key("pa").st.on?"short":inR(B)?"over":"stay";
 const lockB=(W,l,m)=>{const B=fr({lock:l,run:4}),t0=B.simT;let told=false;B.after(.8,C=>slip(C,m));guard(W,B,()=>{});const g=B.each;B.each=()=>{g();if(!told&&(B.simT-t0>2.4||!B.key("pa").st.on)){told=true;(W.res||(W.res={}))[l+m]=ends(B)}return false};return B};
 const locks=WL.step({t:"Three locks, and what each one can't do",h:430,low:.45,meter:false,near:true,make:()=>fr({lock:"b",run:4}),start(W){W.l="b"},
- body:"<p>There are three ways to keep R out while F is in:</p><ul><li><b>Buttons:</b> each button has a second contact that opens the line of the other coil.</li><li><b>Contacts 21-22:</b> each contactor has a contact that is closed while it is out. The other coil gets its voltage through it.</li><li><b>Mechanical:</b> a lever between the two contactors. If one is in, the other can't move.</li></ul><p>Take one lock at a time and see what it holds.</p>",
+ body:"<p>There are three ways to keep R out while F is in:</p><ul><li><b>Buttons:</b> each button has a second contact that opens the line of the other coil.</li><li><b>Contacts 21-22:</b> each contactor has a contact that is closed while it is out. The other coil gets its voltage through it.</li><li><b>Mechanical:</b> a lever between the two contactors. If one is in, the other can't move. On a schematic it's the dashed line between the two coils.</li></ul><p>Take one lock at a time and see what it holds.</p>",
  mathT:"If the lever holds everything, why the contacts?",math:"<p>Because of the coil. If R gets voltage while the lever blocks it, its armature can't close. A coil like that draws about eight times its amps and burns out if it goes on. The contacts 21-22 never let it come to that.</p><p>And a lever can wear out, or be left off when somebody replaces a contactor.</p><p>Can 21-22 close although one of the big contacts sticks? On a contactor with <b>mirror contacts</b> it can't, the maker promises that. On an old one don't count on it: after a weld check all three poles with ohms, power off.</p>",
  btns:W=>[["-","Lock"],...["b","c","m"].map(k=>[k,LOCK[k][0],W.l===k]),["-","What goes wrong"],...["rev","weld","push"].map(k=>[k,SHORT[k],W.m===k])],up:()=>true,
  press(k,W){TL.over(W);if(LOCK[k]){W.l=k;W.m="";W.set(fr({lock:k,run:4}),{keep:true})}else{W.m=k;W.set(lockB(W,W.l,k),{keep:true})}},
@@ -193,13 +193,13 @@ const locks=WL.step({t:"Three locks, and what each one can't do",h:430,low:.45,m
 
 /* ---------- 7: straight over ---------- */
 const PLUG={dr:"tower",cls:20},over=B=>TL.log(B,{on:inR,q:{a:B=>leg(B),h:B=>B.key("ol").st.h/1.44*100,n:B=>Math.round(spd(B)*1800)},T:10,jump:15,step:3});
-const plug=WL.step({t:"Give it time to stop",h:360,low:.45,meter:false,near:true,make:()=>over(fr({...PLUG,lock:"bc",run:40})),
+const plug=WL.step({t:"Give it time to stop",h:430,low:.45,meter:false,near:true,make:()=>over(fr({...PLUG,lock:"bc",run:40})),
  body:"<p>The interlocks allow you to go straight from forward to reverse. But should you?</p><p>The fan still turns forward when the field already runs backward. The motor has to brake the heavy wheel first and then speed it up again, and all that time it takes even more amps than at a normal start. That's called <b>plugging</b>.</p>",
  mathT:"What makers of cooling towers want",math:"<p>One wants <b>two minutes</b> between forward and reverse. Another wants the fan to come to a <b>full stop</b> first. Both also limit how often a motor may start in an hour. So on such starters a timer keeps the second contactor out until the fan stands still.</p>",
  btns:W=>[["again","Run it forward again"],["wait","Wait until it stands still"]],up:()=>true,
- press(k,W){const B=W.M.B;if(k==="again"){const o=B.log.run,C=over(fr({...PLUG,lock:"bc",run:40}));C.log.run=o;W.again=true;W.set(C,{keep:true})}else{if(inF(B)||inR(B)){W.BN.say("Press STOP first.");return}W.S.speed=20;W.slow=true}},
+ press(k,W){const B=W.M.B;if(k==="again"){const C=TL.carry(B,over(fr({...PLUG,lock:"bc",run:40})));W.again=true;W.set(C,{keep:true})}else{if(inF(B)||inR(B)){W.BN.say("Press STOP first.");return}W.S.speed=20;W.slow=true}},
  each(W){const B=W.M.B,R=B.log.run;if(W.slow&&Math.abs(spd(B))<.02){W.slow=false;W.S.speed=1}if(R&&inR(B)&&spd(B)<-.93){const t=B.simT-R.t0,w=R.p[0][3];if(w>1000&&!W.hard)W.hard=t;if(Math.abs(w)<300&&!W.soft)W.soft=t}},
- under:W=>TL.chart(W,{title:"AMPS IN L1 FROM THE MOMENT R PULLS IN",T:10,unit:"s",Y:130,yt:[0,60,120],lines:[["a","var(--lsC)",""]],vf:A,old:true,h:TL.where(110,120),left:36})+TL.chart(W,{title:"SPEED, TURNS A MINUTE",T:10,unit:"s",Y:1800,lo:-1800,yt:[-1800,0,1800],yf:v=>v.toLocaleString("en-US"),lines:[["n","var(--lsB)",""]],vf:v=>Math.round(v).toLocaleString("en-US"),old:true,h:TL.where(116,124),left:36}),
+ under:W=>TL.pair(W,{title:"AMPS IN L1 FROM THE MOMENT R PULLS IN",T:10,unit:"s",Y:130,yt:[0,60,120],lines:[["a","var(--lsC)",""]],vf:A,old:true,h:TL.where(110,136),left:36},{title:"SPEED, TURNS A MINUTE",T:10,unit:"s",Y:1800,lo:-1800,yt:[-1800,0,1800],yf:v=>v.toLocaleString("en-US"),lines:[["n","var(--lsB)",""]],vf:v=>Math.round(v).toLocaleString("en-US"),old:true,h:TL.where(116,136),left:52}),
  todo:[["The fan runs forward at full speed. Press <b>REVERSE</b>, straight away.",W=>!!W.hard,["knob:st.1","wait 9"]],
   [W=>`About 120 A for ${(W.hard||7.5).toFixed(1)} seconds.||Now the other way: <b>Run it forward again</b>, press <b>STOP</b>, and <b>Wait until it stands still</b>.`,W=>!!W.again&&Math.abs(spd(W.M.B))<.02,["btn:again","knob:st.2","btn:wait","wait 5"]],
   ["Now press <b>REVERSE</b>.",W=>!!W.soft,["knob:st.1","wait 5"]]],
@@ -212,7 +212,7 @@ const PERMS=[[1,2,3],[2,1,3],[1,3,2],[3,2,1],[2,3,1],[3,1,2]],odd=p=>[[2,1,3],[1
 const cross=(p,q)=>{const l=[],at=n=>LC[p.indexOf(n)];[1,2,3].forEach(n=>l.push(`pa.L${n} di.L${p[n-1]} ${LC[n-1]}`));[1,2,3].forEach(n=>l.push(`di.T${n} mo.T${q[n-1]} ${at(n)}`));
  return WL.board("pa panel3 0 20 Panel\ndi disc3 330 20 Disconnect\nmo m3 310 300 Fan motor",l.join("\n"),{pa:{v:208,amps:40,on:false},mo:{hp:5,v:200,dr:"fan",top:true}},"pa 0 10,di 290 20,mo 100 320",{},.1)};
 let dealt=[];
-const which=WL.rounds({n:5,h:400,low:.45,meter:false,power:()=>false,handsOff:()=>true,end:"All five right. Count the swaps: one turns it around, two bring it back. And three leads that have all moved over by one count as none.",
+const which=WL.rounds({n:5,h:400,low:.45,meter:false,power:false,end:"All five right. Count the swaps: one turns it around, two bring it back. And three leads that have all moved over by one count as none.",
  make(i){if(!i){const o=PERMS.filter(odd),e=PERMS.slice(4),any=()=>WX.pick(PERMS);dealt=shuffle([[PERMS[0],WX.pick(o)],[WX.pick(o),WX.pick(o)],[WX.pick(e),PERMS[0]],[WX.pick(o),WX.pick(e)],[any(),any()]])}
   const [p,q]=dealt[i],back=odd(p)!==odd(q),on=[1,2,3].map(t=>p.indexOf(q.indexOf(t)+1)+1),list=on.map((l,k)=>`L${l} on T${k+1}`).join(", "),moved=on.filter((l,k)=>l!==k+1).length;
   return {B:cross(p,q),kind:"opts",q:"Which way will it turn?",opts:[["forward","Forward"],["backward","Backward"]],ask:"With L1 on T1, L2 on T2 and L3 on T3 this fan turns forward. Follow the three legs from the panel to the motor. Which way will it turn?",hold:"The power is off. Say first which way it will turn.",hint:"Write down which leg arrives at T1, T2 and T3. The orders 1-2-3, 2-3-1 and 3-1-2 all turn it forward.",
@@ -227,9 +227,9 @@ const REASON=(l,m,r)=>{const b=l.includes("b"),c=l.includes("c"),k=l.includes("m
  if(r==="over")return `The REVERSE button opens the yellow line of F first. F lets go${c?", its contact 21-22 closes,":""} and then R pulls in.`;
  if(r==="stay")return m==="push"?"The lever between the two contactors holds R out, whoever pushes.":c?`The purple line goes through 21-22 of contactor F. ${m==="weld"?"F is stuck in, so this contact stays open":"As long as F is in, this contact is open"}, and the coil of R gets no voltage.`:"The coil of R does get its voltage and pulls, but the lever between the two contactors blocks it. It buzzes and gets hot.";
  return m==="push"?`${c?"The contact 21-22 only keeps voltage away from the coil. A hand needs none.":b?"The buttons only keep voltage away from the coils. A hand needs none.":"Nothing holds R out."} Only a lever between the two could have stopped it.`:m==="weld"?`${b?"The button did open the line of F, but F was stuck.":"Nothing in the purple line asks whether F is in."} R pulled in, and L1 met L3.`:"No contact of F lies in the purple line, no button opens the yellow one, and there's no lever. So R pulled in while F was still in."};
-const what=WL.rounds({n:5,name:"Starter",h:440,low:.45,meter:false,power:()=>false,end:"All five right. Contacts 21-22 and a lever belong on every reversing starter, and buttons with two contacts are handy on top of that.",
+const what=WL.rounds({n:5,name:"Starter",h:440,low:.4,meter:false,power:false,end:"All five right. Contacts 21-22 and a lever belong on every reversing starter, and buttons with two contacts are handy on top of that.",
  make(i){if(!i){const all=[];["","b","c","m","bc"].forEach(l=>["rev","weld","push"].forEach(m=>all.push([l,m,outcome(l,m)])));const of=r=>shuffle(all.filter(q=>q[2]===r)),s=of("short"),t=of("stay");dealt2=shuffle([of("over")[0],s[0],s.find(q=>q[1]!==s[0][1]),t[0],t.find(q=>q[1]!==t[0][1])])}
-  const [l,m,r]=dealt2[i];return {B:fr({lock:l,run:4}),kind:"opts",q:"What happens?",opts:ENDS,ask:ASKS[m]+" Look at this starter: which interlocks does it have?",hold:"Say first what will happen. Then it happens here.",hint:"Follow the purple line from the REVERSE button to the coil of R, and the yellow one to the coil of F. The view <b>Schematic</b> shows it more clearly. A lever between the contactors is drawn with a red zigzag on both of them.",
+  const [l,m,r]=dealt2[i];return {B:fr({lock:l,run:4}),kind:"opts",q:"What happens?",opts:ENDS,ask:ASKS[m]+" Look at this starter: which interlocks does it have?",hold:"Say first what will happen. Then it happens here.",hint:"Follow the purple line from the REVERSE button to the coil of R, and the yellow one to the coil of F. The view <b>Schematic</b> shows it more clearly. A lever between the two contactors is a dashed line from F to R there, and a red zigzag on both of them on the board.",
    right:v=>v===r||(r==="short"?v==="over"?m==="weld"?"F has welded together. Can a button still make it let go?":"What makes F let go here?":"What is there to keep R out? Look at the purple line.":r==="stay"?v==="short"?"Look again. Something keeps R out.":"What would make F let go here?":v==="stay"?"The REVERSE button has a second contact. In which line does it lie?":"Which contact of the REVERSE button moves first, and what does it open?"),
    why:REASON(l,m,r),start(W){TL.over(W);W.S.speed=1},after(W){const B=guard(W,W.M.B,()=>{});B.after(.7,C=>slip(C,m))}}}});
 let dealt2=[];
@@ -261,7 +261,7 @@ window.LESSON={id:"tph-reversing",sec:"3-Phase Motor Control",secHref:"/threepha
   {t:"Where do you swap?",intro:"A pump and a fan on the same panel. Put them right, and don't spoil what is right already.",mount:spot},
   {t:"Wire the interlocks",intro:"Two contactors, three buttons, and never both in.",mount:WL.job({J:WIRE,h:460,small:FRS})},
   {t:"Service call",intro:"A cooling tower fan on 480 V that has to run both ways.",mount:WL.call({from:["revB poleR","revA ncF","revC weldF","revA rbF","revC spW","revA coilR","revA jamR"],h:560})}],
- job:`<p>Two things bring you here: a new motor that may turn the wrong way, and a reversing starter that doesn't change direction.</p>
+ job:WX.nb(`<p>Two things bring you here: a new motor that may turn the wrong way, and a reversing starter that doesn't change direction.</p>
 <h3>A new motor</h3>
 <ol><li><b>Before you take the old one off,</b> mark its leads and look which way it turned. Most fans and pumps have an arrow on the housing.</li>
 <li><b>With a compressor, clip a rotation tester on first.</b> A screw compressor can be ruined within seconds. A scroll stands it for a short time, but why find out?</li>
@@ -273,8 +273,8 @@ window.LESSON={id:"tph-reversing",sec:"3-Phase Motor Control",secHref:"/threepha
 <tr><td>Fan with curved blades</td><td>It blows the right way, but only about a third of the air. The motor may be overloaded</td></tr>
 <tr><td>Pump</td><td>It runs, but moves much less water</td></tr>
 <tr><td>Scroll compressor</td><td>Loud, few amps, and suction and discharge pressure stay together. After some minutes its protector opens</td></tr>
-<tr><td>Everything in the building</td><td>Two legs have changed places in the service or at the transformer</td></tr></table></div>
-<h3>A reversing starter that doesn't do it</h3>
+<tr><td>All motors in the building</td><td>They all turn backward at once: two legs have changed places at the service or at the transformer</td></tr></table></div>
+<h3>When a reversing starter fails</h3>
 <div class="wbTs"><table class="wbTb"><tr><th>What it does</th><th>Where to look</th></tr>
 <tr><td>Forward is fine, in reverse nothing moves</td><td>Hold REVERSE and follow its line: the button, 21-22 of F, the coil of R</td></tr>
 <tr><td>In reverse it hums and trips</td><td>R only passes two legs. Read the volts across each of its three contacts while it is in</td></tr>
@@ -289,7 +289,7 @@ window.LESSON={id:"tph-reversing",sec:"3-Phase Motor Control",secHref:"/threepha
 <ul><li><b>Swapping at the main panel for one motor.</b> Now all the others turn backward.</li>
 <li><b>Moving all three leads over by one.</b> The order stays the same, and so does the direction.</li>
 <li><b>Crossing the legs above and below contactor R.</b> Two swaps cancel each other out, and it turns forward again.</li>
-<li><b>Leaving it to the program.</b> A controller with one output for F and one for R still needs 21-22 in both lines. A stuck output or a hand switch gets past any program.</li></ul>`,
+<li><b>Leaving it to the program.</b> A controller with one output for F and one for R still needs 21-22 in both lines. A stuck output or a hand switch gets past any program.</li></ul>`),
  sources:[["The Engineering Mindset: induction motor basics","https://theengineeringmindset.com/induction-motor-basics/"],["The Engineering Mindset: how electric motors work","https://theengineeringmindset.com/how-electric-motors-work/"],
   ["BCcampus, Basic Motor Control: forward and reverse starters","https://opentextbc.ca/basicmotorcontrol/chapter/forward-reverse-starters/"],["BCcampus, Basic Motor Control: button interlocks and plugging","https://opentextbc.ca/basicmotorcontrol/chapter/forward-reverse-control-circuits/"],
   ["Control.com: mechanical and electrical interlocks, welded contacts, delays","https://control.com/industry-articles/reversing-motor-contactors-interlocking-methods-that-prevent-short-circuits/"],

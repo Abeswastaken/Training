@@ -28,18 +28,18 @@ WL.rounds=o=>(el,done)=>{const F=WL.room(el),n=o.n||5,used=[];let i=-1,R=null,W=
  const head=()=>{F.ask.innerHTML=`<div class="wbN">${o.name||"Round"} ${i+1} of ${n}<span class="wbPip" aria-hidden="true">${Array.from({length:n},(_,k)=>`<i class="${k<i||k===i&&st.done?"ok":k===i?"now":""}"></i>`).join("")}</span></div><div>${WX.nb(tx(R.ask))}</div>`},
   pan=()=>{F.pan.innerHTML=(R.q?`<h3>${R.q}</h3>`:"")+WL.Q[R.kind](R,st)+(R.hint&&!st.done?st.hint?`<p class="wbWhy">${WX.nb(tx(R.hint))}</p>`:`<div class="btns"><button type="button" class="btn sm" data-w="hint">Hint</button></div>`:"")},
   out=h=>{F.out.innerHTML=h||"";if(h&&!WL.wide())F.out.scrollIntoView({block:"nearest",behavior:"smooth"})};
- const right=()=>{st.done=true;if(R.after)R.after(W);marks();head();pan();out(WL.res("ok",`<b>Right.</b> ${tx(R.why)}`)+WL.btns([["next",i===n-1?"Finish":"Next","blue"]]))};
+ const right=()=>{st.done=true;if(R.after)R.after(W);marks();if(W.BN)W.BN.hintLine();head();pan();out(WL.res("ok",`<b>Right.</b> ${tx(R.why)}`)+WL.btns([["next",i===n-1?"Finish":"Next","blue"]]))};
  /* what the question points at, and what has been chosen on the drawing */
  const marks=()=>{if(!R.mark&&R.kind!=="mark")return;W.U.marks=[...(R.mark||[]).filter(p=>!st.sel.has(p)).map(p=>({p,c:"q"})),...(R.kind==="mark"?[...st.sel]:[]).map(p=>({p,c:st.done?"ok":""}))];W.BN.paint(true)};
  const answer=(v,still)=>{if(!R||st.done)return;const r=R.right(v,W);if(r===true)return right();if(still)return;st.miss++;out(WL.res("bad",typeof r==="string"?r:o.no||"Not that one. Look again."))};
  const next=()=>{i++;if(i>=n){i=n-1;F.pan.innerHTML="";out(WL.res("ok",tx(o.end)||`All ${n} right.`)+WL.btns([["again","Again, with others",""]]));F.out.querySelector("button").focus({preventScroll:true});return done(true)}
   R=o.make(i,used,W);st={done:false,miss:0,sel:new Set(),seq:[],v:"",hint:false};
   if(o.scene){if(!W)W=WL.draw(F.left,{...o.scene,S:()=>R.S,tap:(p,S,q)=>{if(st.done)return;if(R.kind==="press")answer({p});else if(R.tap)R.tap(p,S,q)}});else{W.S=R.S;W.draw()}if(R.start)R.start(W);head();pan();out();if(i)F.top();return}
-  if(!W)W=WL.bench(F.left,{/* as long as nobody may touch it, the line under the drawing doesn't say what one can do there */...(o.handsOff?{hintNow:W=>o.handsOff(W)?" ":""}:{}),...o,...R.bench,B:R.B,dock:F.dock,fn:R.fn||o.fn,leads:R.leads||o.leads,tap:(h,lad)=>{if(st.done)return false;if(R.kind==="press"){if(R.probe&&(!h||h.k!=="part"))return false;if(h)answer({h,lad});return true}
+  if(!W)W=WL.bench(F.left,{/* as long as nobody may touch it, the line under the drawing says so, and not what one can do there */hintNow:W=>R&&!st.done&&R.hold||(o.handsOff&&o.handsOff(W)?" ":""),...o,...R.bench,B:R.B,dock:F.dock,fn:R.fn||o.fn,leads:R.leads||o.leads,tap:(h,lad)=>{if(st.done)return false;if(R.kind==="press"){if(R.probe&&(!h||h.k!=="part"))return false;if(h)answer({h,lad});return true}
     if(R.kind==="mark"){const p=h&&h.p;if(p&&R.can.has(p.id)){W.BN.hush();if(st.sel.has(p.id))st.sel.delete(p.id);else st.sel.add(p.id);marks()}else if(p&&R.tip)W.BN.say(R.tip);return true}
     if(R.hold){if(h)W.BN.say(R.hold);return true}return false},on:(k,d)=>{if(k==="note"&&R&&!st.done&&R.kind==="lead")answer(null,true);if(o.on)o.on(k,d,W,st)}});
   else if(R.B&&R.B!==W.M.B)W.set(R.B,{fn:R.fn||o.fn,leads:R.leads||o.leads,keep:R.keep});
-  W.U.marks=[];if(R.start)R.start(W);marks();W.BN.paint(true);head();pan();out();if(i)F.top()};
+  W.U.marks=[];if(R.start)R.start(W);marks();W.BN.paint(true);W.BN.hintLine();head();pan();out();if(i)F.top()};
  el.addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b||b.disabled||!el.contains(b))return;const k=b.dataset.w;
   if(k==="next")next();else if(k==="again"){i=-1;used.length=0;next();F.top()}else if(k==="hint"){st.hint=true;pan()}else if(k==="opt"){st.v=b.dataset.v;pan();answer(st.v)}
   else if(k==="ord"){const v=b.dataset.v;if(v!==R.order[st.seq.length]){st.miss++;out(WL.res("bad",R.tip||"Not yet. Something else has to happen before that."));return}st.seq.push(v);if(st.seq.length===R.order.length)right();else{pan();out();const n=F.pan.querySelector('[data-w="ord"]:not(:disabled)');if(n)n.focus({preventScroll:true})}}

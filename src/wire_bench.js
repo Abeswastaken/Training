@@ -8,7 +8,7 @@
   joins() own() breaks()   wires can be joined, parts can be moved and taken away, faults can be put in     power() there is a button for the power
   quiet()     a test: the meter's number stands without an explanation, nothing is lit up that only a tool can tell       notes() readings are written down now
   settable(p) the settings that may be changed: null for all of them, or a list of their keys
-  low             how small a phone may draw the whole board (0.6 of its size). Below that it shows a piece of it
+  low             how small a phone may draw the whole board (0.6 of its size). Below that it shows a piece of it       hintNow() another text for the line under the board, as long as it gives one
   spot() spots()  the piece of the board a small screen shows first, the pieces to jump to (null: no such buttons)      box() fit() the space of a board of your own, and what to do when it grows
   wide() height() a screen with room for the whole board, the most a board may be high
   tell(B) reads(B) the sentence and the numbers under the board         meter(r) a meter that doesn't read right      meterOn() there is a meter at all
@@ -28,8 +28,8 @@
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const nfmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,","),cap1st=s=>s?s[0].toUpperCase()+s.slice(1):"";
 const touch=()=>matchMedia("(pointer:coarse)").matches;
-/* a number stays on the line of its unit: only in the text, never inside a tag */
-const nb=h=>h.replace(/(^|>)[^<]+/g,t=>t.replace(/(\d) (?=(?:%|V|A|Ω|kΩ|MΩ|ohms?|µF|mA|µA|W|kW|VA|kVA|psig?|°F|s|min|hp|HP|rpm|Hz|ft|lb|cfm)(?![A-Za-z]))/g,"$1\u00a0").replace(/\b([Ll]ines?) (?=\d)/g,"$1\u00a0"));
+/* a number stays on the line of its unit, and the two numbers of a contact (21-22) stay together: only in the text, never inside a tag */
+const nb=h=>h.replace(/(^|>)[^<]+/g,t=>t.replace(/(\d) (?=(?:%|V|A|Ω|kΩ|MΩ|ohms?|µF|mA|µA|W|kW|VA|kVA|psig?|°F|s|min|hp|HP|rpm|Hz|ft|lb|cfm)(?![A-Za-z]))/g,"$1\u00a0").replace(/\b([Ll]ines?) (?=\d)/g,"$1\u00a0").replace(/\b(\d\d)-(?=\d\d\b)/g,"$1-\u2060"));
 const put=(el,s)=>{if(el&&el._s!==s){el._s=s;el.innerHTML=nb(s)}};
 /* a text that changes while things run keeps the height of its longest version: nothing below it moves away from under a finger */
 const keepH=el=>{const h=el.offsetHeight;if(h>(el._h||0)){el._h=h;el.style.boxSizing="border-box";el.style.minHeight=h+"px"}};
@@ -132,7 +132,7 @@ function letGo(){if(dn){clearDrag();dn=null}}
 
 /* ---------- show the board that is on the bench ---------- */
 function show(o={}){U.edit=wiring();U.hid=!!H.quiet();use(BD(),o.stay);if(!o.stay)frame(o.spot===undefined?H.spot():o.spot);closeCard();freeH("mtrS");meterShow();hintLine();bar();H.panel();strip(true);live()}
-function hintLine(){if(!$("hint"))return;if(H.hint){$("hint").innerHTML=H.hint(!!(U.probes.a&&U.probes.b));return}const am=MT.fn==="a",tap=touch()?"Tap":"Click",z=wide()?"":" Two fingers zoom.";if(paper()&&tooled()){$("hint").textContent=`This is the sheet on the door, not the machine. ${tap} a line to see where it goes. Wires are moved on the board.${z}`;return}if(!tooled()&&!H.meterOn()){$("hint").textContent=`${tap} a part or a wire to look at it, a handle to switch it.${z}`;return}
+function hintLine(){if(!$("hint"))return;if(H.hint){$("hint").innerHTML=H.hint(!!(U.probes.a&&U.probes.b));return}const own=H.hintNow&&H.hintNow();if(own){$("hint").textContent=own;return}const am=MT.fn==="a",tap=touch()?"Tap":"Click",z=wide()?"":" Two fingers zoom.";if(paper()&&tooled()){$("hint").textContent=`This is the sheet on the door, not the machine. ${tap} a line to see where it goes. Wires are moved on the board.${z}`;return}if(!tooled()&&!H.meterOn()){$("hint").textContent=`${tap} a part or a wire to look at it, a handle to switch it.${z}`;return}
  if(wiring()&&S.view==="ladder"&&VL){$("hint").textContent=`This drawing follows your wires by itself. ${tap} a part to look at it. Wires are moved on the board.${z}`;return}
  const two=U.probes.a&&U.probes.b,meas=!H.quiet()&&(am?!U.clamp:!two)?"":am?`${tap} a wire to close the clamp around it, the same wire again to look at it. `:two?`${tap} a terminal to put the ${MT.next==="a"?"black":"red"} lead on it, or drag a lead there. `:`${tap} two terminals to measure between them. `;/* the line under the meter says how to start, unless it has to keep quiet */
  $("hint").textContent=(wiring()?touch()?"Tap a terminal, then the one it goes to. Tap a wire to change it or take it off, a part to look at it."+(H.own()?" Drag a part to move it.":""):"Drag from one terminal to another, or click one and then the other. Click a wire to change it or take it off, a part to look at it."+(H.own()?" Drag a part to move it.":"")

@@ -50,11 +50,13 @@ function powPlan(B){
  const G=10,edges=pts=>{const o=[];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],n=Math.round(Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y))/G);for(let j=0;j<n;j++)o.push([a.x+(b.x-a.x)*j/n,a.y+(b.y-a.y)*j/n,a.x+(b.x-a.x)*(j+1)/n,a.y+(b.y-a.y)*(j+1)/n])}return o},ek=e=>e[0]<e[2]||e[1]<e[3]?e.join():[e[2],e[3],e[0],e[1]].join(),cnt=new Map();
  lines.forEach(l=>{l.pts=res.get(l.id);edges(l.pts).forEach(e=>cnt.set(ek(e),(cnt.get(ek(e))||0)+1))});
  lines.forEach(l=>{let best=[],run=[];const flat=e=>e[1]===e[3],end=()=>{if(run.length>best.length)best=run;run=[]};edges(l.pts).forEach(e=>{if(cnt.get(ek(e))>1)return end();if(run.length&&flat(run[0])!==flat(e))end();run.push(e)});end();const e=best[best.length>>1];l.own=e?{x:(e[0]+e[2])/2,y:(e[1]+e[3])/2,flat:flat(e)}:(m=>({x:m.x,y:m.y,flat:m.flat}))(BK.mid(l.pts))});
- return {bl,lines,tees:jn.tees.map(q=>({...q,net:[...no].find(n=>n[1]===q.net)[0]})),by,spot,nets:[...nets.keys()],W,H}}
+ /* the control ladder starts right under the lowest symbol, or the lowest line */
+ const low=Math.max(...bl.map(b=>b.y+pRowY(Math.max((b.d.l||[]).length,(b.d.r||[]).length)-1)+(b.p.type==="panel3"?66:b.d.r?18:48)),...lines.flatMap(l=>l.pts.map(q=>q.y)),0)+6;
+ return {bl,lines,tees:jn.tees.map(q=>({...q,net:[...no].find(n=>n[1]===q.net)[0]})),by,spot,nets:[...nets.keys()],W,H:Math.min(H,low)}}
 
 function mkSView(svg){
  const NS="http://www.w3.org/2000/svg",el=(n,c,par)=>{const e=document.createElementNS(NS,n);if(c)e.setAttribute("class",c);if(par)par.appendChild(e);return e},set=(e,a,v)=>{v=""+v;if(e["_"+a]!==v){e["_"+a]=v;e.setAttribute(a,v)}},html=(e,s)=>{if(e._s!==s){e._s=s;e.innerHTML=s}};
- svg.innerHTML="";const bg=el("rect","bg",svg),gI=el("g","",svg),I=mkLView(gI),gP=el("g","",svg),gH=el("g","ly-lit",gP),gL=el("g","ly-line",gP),gB=el("g","ly-item",gP),gT=el("g","",gP),gM=el("g","ly-probe",svg);
+ svg.innerHTML="";const bg=el("rect","bg",svg),gI=el("g","",svg),I=mkLView(gI),gP=el("g","",svg),gH=el("g","ly-lit",gP),gL=el("g","ly-line",gP),gB=el("g","ly-item",gP),gT=el("g","",gP),gK=el("g","",svg),gM=el("g","ly-probe",svg);
  {const b=gI.querySelector(".bg");if(b)b.remove()}
  const V={probes:{},lift:null,clamp:null};["hid","live","sel","marks","lit","calm","ts","row"].forEach(k=>Object.defineProperty(V,k,{get:()=>I[k],set:v=>{I[k]=v}}));V.cols=I.cols;
  let P=null,ve=-1,hp=0,dx=0,px=0,W=0,H=0,side=false,color=new Map(),groups=new Map(),paths=new Map();const stick={};
@@ -116,6 +118,10 @@ function mkSView(svg){
  /* a line with a gap in its middle, for a wire that is broken or pulled off */
  const cut=pts=>{const m=BK.mid(pts),i=pts.findIndex((q,k)=>k&&BK.near([pts[k-1],q],m.x,m.y).d<.5),fl=m.flat,g=k=>fl?{x:m.x+k*9*Math.sign(pts[i].x-pts[i-1].x),y:m.y}:{x:m.x,y:m.y+k*9*Math.sign(pts[i].y-pts[i-1].y)};return {m,a:[...pts.slice(0,i),g(-1)],b:[g(1),...pts.slice(i)]}};
  const DASH=' stroke-dasharray="7 5"';
+ /* the lever between two contactors: a dashed line from coil to coil with the wedge of a mechanical interlock */
+ const levers=()=>{const done=new Set(),mid=p=>{const a=I.at(tkey(p.id,"A1")),b=I.at(tkey(p.id,"A2"));return a&&b&&{x:(a.x+b.x)/2+dx,y:(a.y+b.y)/2+hp}};let s="";
+  V.B.parts.forEach(p=>{if(p.type!=="cont3"||!p.st.mi||done.has(p.id))return;const q=mate3(p,V.B);if(!q)return;done.add(q.id);let [a,b]=[mid(p),mid(q)];if(!a||!b||Math.abs(a.y-b.y)<50)return;if(a.y>b.y)[a,b]=[b,a];
+   const y=Math.abs(a.x-b.x)<4?(a.y+b.y)/2:b.y-36;s+=lsP(`M${a.x} ${a.y+19}V${y-8}M${a.x} ${y+8}`+(Math.abs(a.x-b.x)<4?`V${b.y-19}`:`H${b.x}V${b.y-19}`),"var(--muted)",1.6,'stroke-dasharray="5 4"')+at(a.x,y,`<path d="M-7 -6H7L0 7Z" fill="var(--paper)" stroke="var(--muted)" stroke-width="1.6" stroke-linejoin="round"/>`)+tx(a.x-13,y+4,"mech. interlock",10.5,"var(--muted)","end",600)});return s};
  V.paint=()=>{const B=V.B;if(!B)return;if(ve!==B.ver)return V.sync();sides();
   let back=false;if(P&&P.bl.length){
    P.lines.forEach(l=>{const w=l.w,off=w.off||w.open&&!V.hid,a=colOf(tkey(l.a.p,l.a.t)),b=colOf(tkey(l.b.p,l.b.t)),st=(pts,c)=>{if(c.f)back=true;return `<path class="lb" d="${BK.round(pts,6)}" stroke="${c.c}"${c.f?DASH:""}/>`};l.col=a;
@@ -125,7 +131,7 @@ function mkSView(svg){
    const s=back?"Dashed amber: joined to no leg. Its volts come back through a motor or a heater.":"";if(V.nt.textContent!==s)V.nt.textContent=s;
    /* lines that are followed or picked */
    let h="";P.lines.forEach(l=>{if(V.lit&&V.lit.has(l.w.id)||V.sel===l.w.id||V.marks.some(m=>m.w===l.w.id))h+=BK.round(l.pts,6)});html(gH,h?`<path d="${h}"/>`:"")}
-  I.paint();marks()};
+  I.paint();html(gK,levers());marks()};
 
  /* ---------- what a meter touches ---------- */
  const inP=()=>P&&P.bl.length;

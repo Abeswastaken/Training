@@ -5,6 +5,7 @@
  TL.log(B,o)   writes down what a board does, from the moment o.on(B) turns true: o.q what it notes [key => (B)=>number], T the seconds it keeps. The run before stays, in gray. B.log has it: {run,old}, each {p:[[t,…]],end}
  TL.chart(W,o)  such runs as a chart: h how high, T and unit ("s" | "min") of its time line, Y the most it shows and lo the least (0), yt its marks, yf how they are written, title, lines [[which number, color, name],…], line [value,text] a dashed one across, old the run before too,
                lanes [[name,(place in q)],…] bars under it that show what was in
+ TL.pair(W,a,b)  two charts, side by side on a wide screen       TL.carry(from,to)  the last run of a board goes along to the next one, as the gray one
  TL.plate(x,y,w,P,o)  the nameplate of a motor, w wide: P {hp v a sf rpm …}, o.lit the lines that are marked
  TL.task(name,o)     rounds with one of the meter exercises of the page (tph_tasks.js), with another answer each time as long as there are any. o.n how many, o.only a filter, o.how a hint of its own
  TL.where(small,desk) one of two values, for a phone and for a desk */
@@ -22,8 +23,10 @@ TL.short=(x,y,d=30)=>{WL.defs();return `<ellipse cx="${x}" cy="${y+d/2}" rx="17"
 /* ---------- a recorder ---------- */
 TL.log=(B,o)=>{const L=B.log=B.log||{run:null,old:null},K=Object.keys(o.q);L.o=o;let was=!!o.on(B);B.each=()=>{const on=!!o.on(B);if(on&&!was){if(L.run&&L.run.p.length>3)L.old=L.run;L.run={t0:B.simT,p:[]}}was=on;const R=L.run;if(!R||R.end)return false;const t=B.simT-R.t0,v=K.map(k=>o.q[k](B)),l=R.p[R.p.length-1];
   if(!l||t-l[0]>=o.T/300||v.some((x,i)=>Math.abs(x-l[i+1])>(o.step||0)&&o.step)){if(l&&v.some((x,i)=>o.jump&&Math.abs(x-l[i+1])>o.jump))R.p.push([t,...l.slice(1)]);R.p.push([t,...v])}if(t>=o.T)R.end=true;return false};return B};
+/* the last run of one board goes along to another one, where it stands in the chart as the old one. It is over: the clock of the other board starts anew */
+TL.carry=(from,to)=>{const R=from.log&&from.log.run;if(R)R.end=true;to.log.run=R||null;return to};
 /* the numbers of a chart may only move, never the chart: its size follows from o alone */
-TL.chart=(W,o)=>{const L=W.M.B.log||{},w=Math.max(300,(W.root.clientWidth||600)-22),min=o.unit==="min",u=min?60:1,lf=o.left||46,rt=o.right||14,tp=26,ln=o.lanes||[],lh=22,h=o.h||140,bt=h-24,H=h+ln.length*lh+(ln.length?6:0),X=t=>Math.round((lf+(w-lf-rt)*Math.min(1,t/o.T))*10)/10,lo=o.lo||0,Y=v=>Math.round((bt-(bt-tp)*Math.min(1.04,(v-lo)/(o.Y-lo)))*10)/10,K=Object.keys((L.o||{q:{}}).q);
+TL.chart=(W,o)=>{const L=W.M.B.log||{},w=Math.max(300,o.half?(W.root.clientWidth-44)/2|0:(W.root.clientWidth||600)-22),min=o.unit==="min",u=min?60:1,lf=o.left||46,rt=o.right||14,tp=26,ln=o.lanes||[],lh=22,h=o.h||140,bt=h-24,H=h+ln.length*lh+(ln.length?6:0),X=t=>Math.round((lf+(w-lf-rt)*Math.min(1,t/o.T))*10)/10,lo=o.lo||0,Y=v=>Math.round((bt-(bt-tp)*Math.min(1.04,(v-lo)/(o.Y-lo)))*10)/10,K=Object.keys((L.o||{q:{}}).q);
  let g="";const step=o.xs||TL.nice(o.T/u,w<520?4:7)*u;for(let t=0;t<=o.T+1e-6;t+=step)g+=`<path d="M${X(t)} ${tp-4}V${bt}" stroke="var(--line)" stroke-width="1" opacity=".55"/>${TL.t(X(t),bt+17,`${Math.round(t/u*10)/10}${t+step>o.T+1e-6?" "+o.unit:""}`,12.5,"var(--muted)",t+step>o.T+1e-6?"end":"middle",600)}`;
  (o.yt||[0,o.Y]).forEach(v=>{g+=`<path d="M${lf} ${Y(v)}H${w-rt}" stroke="var(--line)" stroke-width="1" opacity=".55"/>${TL.t(lf-7,Y(v)+4.5,o.yf?o.yf(v):v,12.5,"var(--muted)","end",600)}`});
  g+=TL.t(lf,14,o.title,13.5,"var(--ink)","start");if(o.line)g+=`<path d="M${lf} ${Y(o.line[0])}H${w-rt}" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="6 5"/>${TL.t(o.lineAt==="start"?lf+6:w-rt-4,Y(o.line[0])-5,o.line[1],12.5,"var(--ink)",o.lineAt==="start"?"start":"end",600)}`;
@@ -34,7 +37,9 @@ TL.chart=(W,o)=>{const L=W.M.B.log||{},w=Math.max(300,(W.root.clientWidth||600)-
  ends.sort((a,b)=>a[1]-b[1]);ends.forEach((e,i)=>{e.y=e[1]-9;if(i&&e.y<ends[i-1].y+16)e.y=ends[i-1].y+16;if(e.y<tp+4)e.y=tp+12});
  ends.forEach(e=>{const s=`${e[3]?e[3]+" ":""}${o.vf?o.vf(e[4]):Math.round(e[4])}`,right=e[0]>w-rt-s.length*7.4-12;g+=`<circle cx="${e[0]}" cy="${e[1]}" r="4.5" fill="${e[2]}" stroke="var(--paper)" stroke-width="2"/><text x="${right?e[0]-7:e[0]+8}" y="${e.y}" style="font:700 13.5px var(--display),sans-serif;text-anchor:${right?"end":"start"};fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round">${s}</text>`});
  ln.forEach(([n,k,c],j)=>{const y=h+4+j*lh,i=K.indexOf(k),R=L.run;g+=`<rect x="${lf}" y="${y}" width="${w-lf-rt}" height="${lh-5}" rx="4" fill="var(--panel-edge)" opacity=".45"/>${TL.t(lf-7,y+13,n,13,"var(--ink)","end",600)}`;if(!R)return;let a=null;const bar=(p,q)=>{g+=`<rect x="${X(p)}" y="${y}" width="${Math.max(2,Math.round((X(q)-X(p))*10)/10)}" height="${lh-5}" rx="4" fill="${c||"var(--lsA)"}"/>`};R.p.forEach(p=>{if(p[i+1]&&a===null)a=p[0];else if(!p[i+1]&&a!==null){bar(a,p[0]);a=null}});if(a!==null)bar(a,Math.min(o.T,R.p[R.p.length-1][0]))});
- return `<svg viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="${o.title}">${g}</svg>`};
+ return `<svg class="tlC" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="${o.title}">${g}</svg>`};
+/* two charts beside each other where there is room for it, else one below the other */
+TL.pair=(W,a,b)=>{const half=W.root.clientWidth>=760;return `<div class="tlTwo">${TL.chart(W,{...a,half})}${TL.chart(W,{...b,half})}</div>`};
 /* a round step for n marks */
 TL.nice=(max,n)=>{const r=max/n,e=10**Math.floor(Math.log10(r));return [1,2,5,10].map(k=>k*e).find(s=>s>=r*.999)};
 /* ---------- the nameplate of a motor ---------- */
