@@ -8,6 +8,7 @@
   joins() own() breaks()   wires can be joined, parts can be moved and taken away, faults can be put in     power() there is a button for the power
   quiet()     a test: the meter's number stands without an explanation, nothing is lit up that only a tool can tell       notes() readings are written down now
   settable(p) the settings that may be changed: null for all of them, or a list of their keys
+  low             how small a phone may draw the whole board (0.6 of its size). Below that it shows a piece of it
   spot() spots()  the piece of the board a small screen shows first, the pieces to jump to (null: no such buttons)      box() fit() the space of a board of your own, and what to do when it grows
   wide() height() a screen with room for the whole board, the most a board may be high
   tell(B) reads(B) the sentence and the numbers under the board         meter(r) a meter that doesn't read right      meterOn() there is a meter at all
@@ -107,7 +108,7 @@ const roomFor=(B,finish)=>{const C=B.clone();finish(C);VB.use(C);return VB.box(1
 const around=(a,b)=>{if(!b)return a;const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);return {x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y}};
 /* all of it on a wide screen as long as it can be read, a readable piece of it on a small one. spot: [x,y,w,h] of the board */
 function frame(spot){shown().forEach(v=>{if(v.measure)return fitDoc(v);const mh=boardH(v);const z=v.Z,w=v.wrap,lad=v===VL,b=lad?v.box(16):(H.box&&H.box())||around(v.box(18),M().room);w.style.height="";z.setBox(b);
-  const fw=w.clientWidth/b.w,f=z.fitScale(),low=lad?wide()||isBig()?Math.min(fw,1):H.stack?.55:.85:wide()||isBig()?Math.min(fw,.7):.6,sp=lad?null:spot;
+  const fw=w.clientWidth/b.w,f=z.fitScale(),low=lad?wide()||isBig()?Math.min(fw,1):H.stack?.55:.85:wide()||isBig()?Math.min(fw,.7):H.low||.6,sp=lad?null:spot;
   if(f>=low){w.style.height=Math.round(isBig()?mh:Math.min(mh,b.h*f))+"px";z.toFit()}
   else{const s=lad?wide()||isBig()?low:Math.max(.85,Math.min(1,fw)):wide()?low:sp?Math.min(1.05,Math.max(.62,w.clientWidth/sp[2])):.7,all=b.h*s;
    /* a board that is only a little too high shows whole, so a finger on it scrolls the page */

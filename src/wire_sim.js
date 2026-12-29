@@ -214,8 +214,8 @@ const spinUp=(p,S,B,e,load)=>{const s=p.st,M=e.M,h=S.dt;let w=s.w||0;const Vm=e.
  const d=1e-3,k=(MOT.tq(M,clampv(w+d,-1,1),Vm,Va)-load(w+d)-T0+L0)/d;/* how the pull changes with speed: makes a long step safe */
  let n=w+h*(T0-L0-(w?0:0))/M.J/Math.max(1,1-h*k/M.J);n=clampv(n,-.9995,.9995);if(Math.abs(n)<.003&&Math.abs(T0)<(M.rub||0)+Math.max(0,load(0)))n=0;
  if(Math.abs(n-w)>2e-5){s.w=n;if(Math.abs(n-w)>4e-4)B.moved=true}};
-/* the same for a 3-phase motor. rub: what it takes to break loose and what is left to slow it down when the power is off */
-const spin3=(p,S,B,e,load)=>{const s=p.st,M=e.M,h=S.dt,w=s.w||0,on=e.Ip.some(i=>cx.abs(i)>1e-3*M.a),L=x=>Math.sign(x)*(load(x)+(M.rub||0));
+/* the same for a 3-phase motor. rub: what it takes to break loose and what is left to slow it down when the power is off. hv: what it turns is that many times heavier */
+const spin3=(p,S,B,e,load)=>{const s=p.st,M=e.M,h=S.dt/(s.hv||1),w=s.w||0,on=e.Ip.some(i=>cx.abs(i)>1e-3*M.a),L=x=>Math.sign(x)*(load(x)+(M.rub||0));
  if(s.stuck){if(w){s.w=0;B.moved=true}return}
  if(!on){if(w){const n=w-Math.sign(w)*Math.min(Math.abs(w),h*(Math.abs(L(w))+.02*M.T)/M.J*(M.coast||1));s.w=Math.abs(n)<.004?0:n;if(Math.abs(s.w-w)>1e-4)B.moved=true}return}
  const T0=MOT3.tq(M,w,e.P,e.Vp),hold=(M.rub||0)+load(0);if(!w&&Math.abs(T0)<=hold)return;

@@ -1,0 +1,14 @@
+/* ============ The lessons of the 3-phase page (lesson/tph_run.js) ============ */
+/* a small table under the board that fills in while one tries things */
+.tlT{width:100%;border-collapse:collapse}.tlT th,.tlT td{padding:4px 9px;height:32px;box-sizing:border-box;text-align:left;border-top:1px solid var(--panel-edge);font:600 15px/1.25 var(--display);letter-spacing:.02em;color:var(--ink)}.tlT tr:first-child>*{border-top:0;height:27px;color:var(--muted);font-size:14px}.tlT td b{font:600 15px var(--mono);letter-spacing:0}
+.tlT .ok{color:var(--ok-t)}.tlT .bad{color:var(--bad-t)}.tlT .now>*{background:color-mix(in srgb,var(--brass) 15%,transparent)}.tlT .now>:first-child{box-shadow:inset 4px 0 0 var(--brass)}
+@media (max-width:899px){.tlT th,.tlT td{padding:4px 5px;font-size:14px}.tlT td b{font-size:14px}.tlT tr:first-child>*{font-size:13px}}
+/* the place where two leads touch */
+.tlBang{pointer-events:none}.tlBang .fl{animation:tlFl .9s ease-out forwards;transform-box:fill-box;transform-origin:center}@keyframes tlFl{0%{opacity:0;transform:scale(.3)}12%{opacity:1;transform:scale(1.25)}100%{opacity:0;transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.tlBang .fl{animation:none;opacity:0}}
+/* a nameplate beside the text */
+.tlP{display:block;width:100%;max-width:330px;height:auto;margin:8px auto 4px}
+/* charts are drawn for the width they have */
+.wbUn svg.tlC{width:auto;max-width:100%}.tlC+.tlC{margin-top:6px}
+/* a message lies on the board, not on the table under it */
+@media (min-width:1000px){.drawing:not(.big) .bBox:has(+.wbUn) .bkSay{bottom:8px}}

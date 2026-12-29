@@ -2,7 +2,7 @@
  WX (wire_pre.js) is the Wiring Board: its model, its drawings and its bench (wire_bench.js). WL puts benches into a lesson page.
  WL.bench(host,o)  a bench inside host. o: B the board, dock where the card of a part opens (default: under the bench), view "board" | "sheet" | "ladder", views the pictures one can switch between (default all three, false for none),
                    stack the ladder diagram under the board (row: its circuits side by side on a wide screen, cols: the fewest columns), wipe a handle that pulls the connection diagram over the board (0 to 1: where it starts),
-                   meter false without a meter, fn the dial, leads ["cc.A1","cc.A2"], wire wires can be joined, sp speed, h how high it may be on a wide screen, big false without Enlarge,
+                   meter false without a meter, fn the dial, leads ["cc.A1","cc.A2"], wire wires can be joined, sp speed, h how high it may be on a wide screen, low how small a phone may draw it so that all of it is in sight (0.6), big false without Enlarge,
                    ref a second board for the diagrams: the way it should be wired, and the hooks of mkBench: tell reads quiet settable breaks tap hit spot spots meterFn. on(kind,data,W) hears what happens: act change note live view wipe
                    gives W {BN, S, M, U, set(B,o) another board, read(fn,P,Q) the meter goes there by itself, got(fn,P,Q,f) the newest reading between two points, off() }
  WL.step(o)        a Learn step with a bench: t, body, make() => the board, todo [[what to do, (W)=>true when it's done, how a test does it]] ("what has come out || what to do now": the first half isn't told before), end what it shows, pick(h,W,ladder) a press the step takes for itself,
@@ -16,7 +16,7 @@ WL.place=(B,s)=>{if(s&&!WL.wide())s.split(",").forEach(q=>{const [k,x,y]=q.trim(
 WL.board=(parts,wires,st,small,env,t=1)=>{const B=WX.mk(WX.mkBoard(),parts,wires,st);WL.place(B,small);B.env=WX.newEnv(env||{});B.world=WX.machine;return B.settle(t)};
 /* a ready system that has run for a while: a fresh copy of it is one clone away */
 WL.READY={};WL.ready=k=>(WL.READY[k]||(WL.READY[k]=(()=>{const Y=WX.SYS[k],B=WX.mkBoard();WX.loadSys(B,Y);return B.settle(Y.pre)})())).clone();
-WL.VIEWS=[["board","Board"],["sheet","Diagram"],["ladder","Ladder"]];
+WL.VIEWS=[["board","Board"],["sheet","Diagram"],["ladder",WX.ladName||"Ladder"]];
 WL.html=o=>{const b=(k,t,c="",x="")=>`<button type="button" class="btn sm ${c}" data-b="${k}" ${x}>${t}</button>`,lad=!!WX.ladHooks,vs=lad?[]:o.views===undefined?["board","sheet","ladder"]:o.views||[];return `<div class="drawing" data-b="drawing">
  <div class="bBar" data-b="bar" role="toolbar" aria-label="${lad?"Ladder":"Board"}">${b("power","Power off","red",o.power===false?"hidden":"")}${o.pull?b("pull","Pull a wire","",'data-a="pullW" aria-pressed="false"'):""}
   <span class="bSeg" data-b="views" role="group" aria-label="Show it as"${o.stack||o.wipe!==undefined||vs.length<2?" hidden":""}>${WL.VIEWS.filter(v=>vs.includes(v[0])).map(v=>`<button type="button" data-v="${v[0]}">${v[1]}</button>`).join("")}<button type="button" data-v="both" data-b="vBoth" hidden>Both</button></span>
@@ -31,7 +31,7 @@ WL.bench=(host,o)=>{const p="wb"+(++WL.n)+"_",root=document.createElement("div")
  sh.className="sheet dock";sh.hidden=true;sh.setAttribute("role","region");sh.setAttribute("aria-labelledby",p+"T");sh.innerHTML=`<button type="button" class="btn x" data-b="sheetX">Close</button><h2 id="${p}T" data-b="sheetT"></h2><div data-b="sheetB"></div>`;els.sheet=sh;if(o.dock)o.dock.prepend(sh);else root.append(sh);
  [...root.querySelectorAll("[data-b]"),...sh.querySelectorAll("[data-b]")].forEach(e=>{els[e.dataset.b]=e});
  const S={view:o.stack?"both":o.view||"board",tool:o.wire?"wire":"meter",paused:false,speed:o.sp||1,card:null,ctab:null},M={B:o.B,reads:[],acts:[],undo:[],room:null},W={S,M,o,root,sheet:sh,zones:[root,sh],p,seen:true,w:0},say=(k,d)=>{if(o.on)o.on(k,d,W);if(W.hear)W.hear(k,d)};
- const h={at:()=>M,id:p,stack:o.stack,wide:WL.wide,power:()=>o.power!==false,joins:()=>!!o.wire&&!W.shut,meterOn:()=>o.meter!==false,ref:o.ref&&(()=>o.ref(W)),
+ const h={at:()=>M,id:p,stack:o.stack,low:o.low,wide:WL.wide,power:()=>o.power!==false,joins:()=>!!o.wire&&!W.shut,meterOn:()=>o.meter!==false,ref:o.ref&&(()=>o.ref(W)),
   /* the most a picture may be high, so that board and meter fit on the screen together */
   height:v=>{const lad=v===W.BN.VL,ih=innerHeight,no=o.meter===false;if(WL.wide()&&o.stack){const l=Math.min(360,W.BN.VL.box(16).h);return lad?l:Math.max(340,Math.min(460,ih-(no?300:400)-l))}if(WL.wide())return Math.max(300,Math.min(o.h||480,ih-(no?220:310)));return o.stack?lad?360:Math.max(260,Math.min(420,ih*.5)):Math.max(280,Math.min(ih*(no?.66:.58),560))},
   acted:a=>say("act",a),changed:()=>say("change"),tuned:d=>say("tune",d),noted:e=>say("note",e),live:()=>say("live"),viewed:()=>say("view"),panel:()=>say("panel"),busy:()=>!!W.busy,meter:r=>o.meterFn?o.meterFn(r,W):r,
@@ -39,7 +39,7 @@ WL.bench=(host,o)=>{const p="wb"+(++WL.n)+"_",root=document.createElement("div")
   tap:(t,v,u)=>{if(o.tap&&o.tap(t,v===W.BN.VL,u,W))return true;if(o.meter===false&&!o.wire&&t&&(t.k==="term"||t.k==="loose")){if(t.p)W.BN.openCard({p:t.p});return true}return false}};
  ["tell","reads","quiet","settable","breaks","hit","spot","spots","notes","handsOff","hintNow"].forEach(k=>{if(o[k])h[k]=(...a)=>o[k](...a,W)});if(!o.reads)h.reads=()=>[];if(!o.tell)h.tell=()=>"";
  /* the bench asks for its height while it is being made */
- W.BN={};const BN=W.BN=WX.mkBench(k=>els[k]||null,S,WX.ladHooks?(W.LH=WX.ladHooks({...h,bn:()=>W.BN,draws:()=>false})).hooks:h);if(W.LH)Object.assign(BN.ACT,W.LH.ACTS);W.U=BN.U;W.MT=BN.MT;W.$=k=>els[k];if(o.nm||!WL.wide())BN.VB.ns=o.nm||1.25;if(o.meter===false)BN.VB.noG=true;if(o.fn)BN.MT.fn=o.fn;if(o.cols&&BN.VL)BN.VL.cols=o.cols;if(BN.VL)BN.VL.row=!!o.row&&WL.wide();if(o.stack&&!WL.wide())BN.VL.ts=1.22;
+ W.BN={};if(WX.mkLad)h.mkLad=WX.mkLad;const BN=W.BN=WX.mkBench(k=>els[k]||null,S,WX.ladHooks?(W.LH=WX.ladHooks({...h,bn:()=>W.BN,draws:()=>false})).hooks:h);if(W.LH)Object.assign(BN.ACT,W.LH.ACTS);W.U=BN.U;W.MT=BN.MT;W.$=k=>els[k];if(o.nm||!WL.wide())BN.VB.ns=o.nm||1.25;if(o.meter===false)BN.VB.noG=true;if(o.fn)BN.MT.fn=o.fn;if(o.cols&&BN.VL)BN.VL.cols=o.cols;if(BN.VL)BN.VL.row=!!o.row&&WL.wide();if(o.stack&&!WL.wide())BN.VL.ts=1.22;
  if(S.view==="sheet")BN.VB.setPaper(0);if(S.view==="ladder"||S.view==="both"){els.wrap.hidden=S.view==="ladder";els.wrapL.hidden=false;els.box.classList.toggle("two",S.view==="both")}
  W.lead=l=>{BN.U.probes={};if(l){const [a,b]=l.map(s=>s&&WX.jK(M.B,s));Object.assign(BN.U.probes,a?{a}:{},b?{b}:{});BN.MT.next=a&&!b?"b":b&&!a?"a":"b"}BN.meterShow();BN.paint(true)};
  /* the meter by itself: read("v","cc.L1","cc.L2") puts the leads there, read("a","cc.T1","co.C",turns) the clamp around that wire. Gives what it shows */
@@ -83,9 +83,9 @@ WL.step=o=>({t:o.t,body:o.body,math:o.math,mathT:o.mathT,wb:1,own(el,ctl,dock){c
  if(o.under){const e=document.createElement("div");e.className="wbUn";/* near: right under the drawing, over the meter */W.$(o.near?"box":"drawing").after(e);W.under=()=>{const h=o.under(W);if(e._h!==h){e._h=h;e.innerHTML=h}}}
  WL.side(W,o,ctl);if(W.under)W.under();return ()=>W.off()}});
 /* beside a step: its buttons o.btns(W) => [[key,text,on]] with o.press(key,W), and the list of things to do. on: true, false, nothing, or "go" for the one that starts something. Both are left out when the step has none.
- On a phone the buttons stand under the drawing, where one sees what they do. They are written again only when they change: a button that is replaced under a finger loses the press */
+ On a phone the buttons stand under the drawing, where one sees what they do. up(key,W): after this one something happens on the drawing that one has to watch, so a phone goes back up to it. They are written again only when they change: a button that is replaced under a finger loses the press */
 WL.side=(W,o,ctl)=>{if(o.btns){ctl.hidden=false;ctl.innerHTML=`<div class="btns wbBt"></div><div class="wbTd"></div>`;const box=ctl.firstChild,draw=()=>{const h=o.btns(W).map(([k,t,on])=>k==="-"?`<span class="wbBh">${t}</span>`:`<button type="button" class="btn sm${on==="go"?" blue":""}" data-w="${k}"${on===undefined||on==="go"?"":` aria-pressed="${!!on}"`}>${t}</button>`).join("");if(box._h!==h){box._h=h;box.innerHTML=h}};draw();W.redo=draw;W.seat=()=>WL.wide()?ctl.prepend(box):W.root.querySelector(".wbWatch").before(box);W.seat();
-  box.addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;o.press(b.dataset.w,W);draw();const n=box.querySelector(`[data-w="${b.dataset.w}"]`);if(n)n.focus({preventScroll:true});W.hear("btn",b.dataset.w)})}
+  box.addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;o.press(b.dataset.w,W);draw();if(o.up&&!WL.wide()&&o.up(b.dataset.w,W))W.root.scrollIntoView({block:"start",behavior:"smooth"});const n=box.querySelector(`[data-w="${b.dataset.w}"]`);if(n)n.focus({preventScroll:true});W.hear("btn",b.dataset.w)})}
  if(o.start)o.start(W);if(o.todo){ctl.hidden=false;WL.todo(ctl.querySelector(".wbTd")||ctl,W,o.todo,o.end)}};
 /* ---------- See it: a ready system, its circuits, and things that can go wrong with it ---------- */
 /* o: k, paths and tries the numbers of those of the system that are shown, or lists of its own, start(W), begin(B) what has happened to the system some time (run seconds, 20) before one looks at it */

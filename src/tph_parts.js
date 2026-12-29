@@ -131,8 +131,8 @@ ol3:{name:"Overload relay",short:"Overload relay",cat:"Relays",w:210,h:110,lab:[
  terms:[["L1",30,0,"L1"],["L2",70,0,"L2"],["L3",110,0,"L3"],["T1",30,110,"T1"],["T2",70,110,"T2"],["T3",110,110,"T3"],["95",210,10,"95"],["96",210,40,"96"],["97",210,70,"97"],["98",210,100,"98"]],
  init:()=>({dial:12.3,cls:20,man:true,h:0}),set:[["dial","Dial",[2,60,.1,"A"]],["cls","Trip class",[10,20,30]],["man","Reset",[true,false],v=>v?"by hand":"by itself"]],
  el(p,c){const s=p.st;L123.forEach(n=>c.sw("L"+n,"T"+n,s.o!==n,{r:s.loose===n?.55:.01,k:"h"+n,sym:"ol",nm:"OL",pw:1}));c.sw("95","96",!s.trip&&!s.ncf||!!s.ncw,{k:"nc",sym:"nc",nm:"OL"});c.sw("97","98",!!s.trip,{k:"no",sym:"no",nm:"OL"})},
- /* loose: a lug that sits loose makes heat of its own right beside the heater */
- step(p,S,B){const s=p.st,x=Math.max(...L123.map(n=>S.i(p,"h"+n)))/s.dial;s.x=x;s.h=heatUp(s.h||0,s.loose?x*1.65:x,S.dt,24.3*s.cls);
+ /* loose: a lug that sits loose makes heat of its own right beside the heater. A short is over before the strips have bent: their heat counts 40 times the dial at most */
+ step(p,S,B){const s=p.st,x=Math.max(...L123.map(n=>S.i(p,"h"+n)))/s.dial;s.x=x;s.h=heatUp(s.h||0,Math.min(40,s.loose?x*1.65:x),S.dt,24.3*s.cls);
   if(!s.trip&&s.h>=1.44){s.trip=true;s.was=x;S.flip();B.say(`${p.label} tripped: ${(x*s.dial).toFixed(x*s.dial<20?1:0)} A through it, and its dial says ${s.dial} A.`,"warn")}
   else if(s.trip&&!s.man&&s.h<.6){s.trip=false;S.flip();B.say(`${p.label} has cooled down and reset itself.`)}},
  vis:p=>p.st.trip?"tripped: its yellow flag shows":"its flag is hidden",
