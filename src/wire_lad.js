@@ -48,6 +48,7 @@ function ladPlan(B,hid){
  for(let i=0;i<20;i++){const bad=G.filter(e=>!rail.has(e.u)||!rail.has(e.v));if(!bad.length)break;const mid=e=>+rail.has(e.u)+ +rail.has(e.v),e=bad.sort((x,y)=>mid(x)-mid(y)||(x.t.load-y.t.load)||y.t.o-x.t.o)[0];extra.push(e);G=G.filter(q=>q!==e);fold()}
  /* one section for each pair of rails of a source */
  const secs=[];const take=(l,r,o)=>{const m=G.filter(e=>e.u===l&&e.v===r||e.u===r&&e.v===l);if(!m.length)return;G=G.filter(e=>!m.includes(e));let t=null;m.forEach(e=>{const q=e.u===l?e.t:flip(e.t);t=t?para(t,q):q});secs.push({...o,l,r,t})};
+ /* global SVC, svcOf, legNo -- from tph_parts.js. Without a 3-phase panel on the board nobody asks for them */
  if(feed.size){const sv=svcOf(B),no=o=>o.t==="N"?3:o.t==="G"?4:legNo(o.t),nm=o=>o.t.length<2?o.t:(near(o.p,o.t)%2?"T":"L")+(no(o)+1),two=new Map();
   G.forEach(e=>{const a=feed.get(e.u),b=feed.get(e.v);if(!a||!b)return;const [l,r]=no(a)<=no(b)?[e.u,e.v]:[e.v,e.u],k=l+"-"+r;if(!two.has(k)||two.get(k).o>e.t.o)two.set(k,{l,r,o:e.t.o})});
   [...two.values()].sort((x,y)=>x.o-y.o).forEach(({l,r})=>{const a=feed.get(l),b=feed.get(r),c=[a,b].find(o=>near(o.p,o.t)===1);take(l,r,{p:a.p,tl:a.t,tr:b.t,p2:b.p,pw:1,ln:nm(a),rn:nm(b),v:no(b)<3?sv:Math.round(SVC[sv].legs[no(a)%3][0]),tt:c?"behind "+(c.p.label||"the contactor"):""})})}

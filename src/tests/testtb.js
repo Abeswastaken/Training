@@ -11,9 +11,10 @@ if(!want){const {spawn}=require("child_process"),todo=[...SECT];let bad=0,run=0;
 
 /* ---------- the model of the page, without its pictures ---------- */
 const files=["wire_sim","wire_parts","tph_parts","lad_sym","wire_lad","tph_lad","wire_tools","wire_mk","tph_sys","tph_jobs","tph_tasks","call_kit","tph_calls","wire_src","wire_cards","tph_cards","wire_check","tph_check"];
+const benchSrc=(()=>{const s=fs.readFileSync(S+"wire_bench.js","utf8"),l=n=>{const q=s.split("\n").find(x=>x.startsWith("const "+n+"="));if(!q)throw new Error("no line in wire_bench.js begins with const "+n);return q};return ["esc","PNAME","tName","pName","isF"].map(l).join("\n")+"\n"+/const WCOL=.*?\};/s.exec(fs.readFileSync(S+"wire_art.js","utf8"))[0]})();
 const nfmtSrc=/const nfmt=.*?(?=,cap1st)/.exec(fs.readFileSync(S+"wire_bench.js","utf8"))[0];
 const TYPES=/TPH_TYPES=new Set\("([^"]+)"/.exec(fs.readFileSync(S+"tph_set.js","utf8"))[1].split(" ");
-vm.runInThisContext(files.map(f=>fs.readFileSync(S+f+".js","utf8")).join("\n")+"\n;"+nfmtSrc+`
+vm.runInThisContext(files.map(f=>fs.readFileSync(S+f+".js","utf8")).join("\n")+"\n;"+nfmtSrc+";const cap1st=s=>s?s[0].toUpperCase()+s.slice(1):'';\n"+benchSrc+`
 ;globalThis.M={T,CARD,WSRC,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,SL,mkBoard,loadSys,restB,mk,envT,mach3,MOT3,HP3,ampsHp,ohmTxt,termsOf,tkey,jK,mWire,wLine,doTo,readOn,showR,textOf,callBoard,callMend,twinRun,seeAll,gaugeAt,vary,jobLoad,jobSolve,amps2,cx,shut3,boardCheck:typeof tphCheck==="undefined"?null:tphCheck};`,{filename:"model.js"});
 const {T,CARD,WSRC,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,SL,mkBoard,loadSys,termsOf,tkey,jK,mWire,doTo,readOn,showR,textOf,callBoard,callMend,twinRun,seeAll,gaugeAt,vary,jobLoad,jobSolve}=M;
 const F=[],ok=(c,m)=>{if(!c)F.push(m);return !!c},strip=s=>String(s).replace(/<[^>]+>/g,""),clean=(s,m)=>ok(!/NaN|undefined|null|\[object|Infinity|—|  /.test(strip(s)),m+": "+strip(s).slice(0,160));
@@ -286,6 +287,103 @@ DO["broken wires"]=()=>{let n=0;const ST={dolA:"hold st start",dolB:"do ol 0 | h
   /* mended: what the customer has now */
   const B=callMend({g,s});B.tick(.02);for(let q=0;q<160;q++)B.tick(.25);const bad=B.msgs.filter(q=>q[1]);ok(!bad.length,`${g}, mended: ${bad.map(q=>strip(q[0])).join(" / ")}`);
   B.parts.filter(p=>/^(m[369]|cpw|sc3)$/.test(p.type)).forEach(p=>ok(!p.st.hum&&!p.st.burnt&&!p.st.belt,`${g}, mended: ${p.label} ${T[p.type].vis(p)}`));B.parts.filter(p=>p.type==="ol3").forEach(p=>ok(!p.st.trip,`${g}, mended: ${p.label} has tripped`))}return n+" wires"};
+
+/* mistakes on a board of your own: [ready starter or number of a solved job, what is wrong, wires that are missing, wires that are there instead, {settings, "-": parts that are gone, "+": parts that are there as well}, what the check has to say, …]
+   A text that begins with ! must not come up. "nothing bad" as the only one: it works, however odd it looks */
+const OWN=[
+["dol","L1 and L2 joined","","pa.L1 pa.L2",{},/L1 and L2 are joined by wire alone/],
+["dol","L3 on N","","pa.L3 pa.N",{},/L3 and N are joined/],
+["dol","L1 to ground","","pa.L1 pa.G",{},/L1 goes straight to G/],
+["dol","N and G joined","","pa.N pa.G",{},/N and G are joined on your board/],
+["dol","no contactor in the power circuit","di.T1 cc.L1,di.T2 cc.L2,di.T3 cc.L3,cc.T1 ol.L1,cc.T2 ol.L2,cc.T3 ol.L3","di.T1 ol.L1,di.T2 ol.L2,di.T3 ol.L3,di.T1 cc.L1,di.T2 cc.L2",{},/no contactor sits in front of it/,"!no power in any test"],
+["dol","one lead goes around contactor and overload relay","ol.T3 mo.T3","di.T3 mo.T3",{},/T3 goes around the contactor/,/T3 goes around the overload relay/],
+["dol","no overload relay in the power circuit","cc.T1 ol.L1,cc.T2 ol.L2,cc.T3 ol.L3,ol.T1 mo.T1,ol.T2 mo.T2,ol.T3 mo.T3","cc.T1 mo.T1,cc.T2 mo.T2,cc.T3 mo.T3",{},/no overload relay/],
+["dol","no disconnect","pa.L1 di.L1,pa.L2 di.L2,pa.L3 di.L3,di.T1 cc.L1,di.T2 cc.L2,di.T3 cc.L3","pa.L1 cc.L1,pa.L2 cc.L2,pa.L3 cc.L3",{"-":"di",pa:{amps:35}},/no disconnect/,"!its breaker has"],
+["dol","fuses far too big","","",{di:{amps:80}},/fuses have 80 A\. .* the code allows 25 A/],
+["dol","only a breaker, far too big","pa.L1 di.L1,pa.L2 di.L2,pa.L3 di.L3,di.T1 cc.L1,di.T2 cc.L2,di.T3 cc.L3","pa.L1 cc.L1,pa.L2 cc.L2,pa.L3 cc.L3",{"-":"di",pa:{amps:80}},/breaker has 80 A\. .* the code allows 35 A/],
+["dol","X1 and X2 joined","","tr.X1 tr.X2",{},/X1 and X2 are joined by wire alone/,"!it gives nothing"],
+["dol","a leg on X1","","pa.L1 tr.X1",{},/one of the three legs is joined to its 120 V side/,"!in place of 120 V"],
+["dol","X2 not grounded","","",{tr:{g:false}},/X2 isn't grounded/],
+["dol","no primary fuses","cc.L1 fu.1,cc.L2 fu.3,fu.2 tr.H1,fu.4 tr.H4","cc.L1 tr.H1,cc.L2 tr.H4",{"-":"fu"},/no fuses of its own on the line side/],
+["dol","no control fuse","tr.X1 fc.1,fc.2 st.1","tr.X1 st.1",{"-":"fc"},/no fuse between X1 and the control circuit/],
+["dol","no link","tr.H3 tr.H2","",{},/it gives nothing\. On 480 V.*joins H2 and H3/,"!no voltage in any test"],
+["dol","the transformer has only one leg","cc.L2 fu.3","",{},/it gives nothing, because only one of the legs gets to it/,"!joins H2 and H3"],
+["dol","the transformer has no legs","cc.L1 fu.1,cc.L2 fu.3","",{},/none of the legs gets to it/,"!no voltage in any test"],
+["dol","links for 240 V on 480 V","tr.H3 tr.H2","tr.H1 tr.H3,tr.H2 tr.H4",{},/On 480 V.*joins H2 and H3/],
+["dol","links for 480 V on 240 V","","",{pa:{v:240},ol:{dial:24.6},di:{amps:50},pa2:0},/it gives 6\d V in place of 120 V\. On 240 V/],
+["dol","STOP on the X2 side","fc.2 st.1,st.2 st.3,ol.96 tr.X2","fc.2 st.3,ol.96 st.1,st.2 tr.X2",{},/sits on the X2 side/],
+["dol","a wire around STOP","","st.1 st.2",{},/a wire goes around STOP, so it can't stop anything/,"!doesn't stop"],
+["dol","a loose wire","","",{f:B=>{B.wires.find(w=>w.a.t==="14"||w.b.t==="14").off="a"}},/hangs loose/,/runs only as long as you press START/,"!loses its power"],
+["dol","a part broken on purpose","","",{cc:{coil:"open"}},/You broke/,"!no voltage"],
+["dol","no holding contact","st.3 cc.13,cc.14 cc.A1","",{},/runs only as long as you press START/,"!loses its power"],
+["dol","the holding contact goes around STOP","st.3 cc.13","fc.2 cc.13",{},/STOP doesn't stop <b>Pump motor/],
+["dol","no STOP","fc.2 st.1,st.2 st.3","fc.2 st.3",{},/There is a START button but no STOP/],
+["dol","holding contact 21-22","st.3 cc.13,cc.14 cc.A1","st.3 cc.21,cc.22 cc.A1",{},/chatters|runs although nothing calls/],
+["dol","a lead missing at the motor","ol.T2 mo.T2","",{},/hums and doesn't turn\. A leg is missing/],
+["dol","turns backward","ol.T1 mo.T1,ol.T2 mo.T2","ol.T1 mo.T2,ol.T2 mo.T1",{},/turns against its arrow\. Swap any two of its leads\.$/],
+["dol","a 230 V motor on 480 V","","",{mo:{v:230}},/it is made for 230 V and gets 480 V\. It takes far too many/],
+["dol","a 460 V motor on 240 V","tr.H3 tr.H2","tr.H1 tr.H3,tr.H2 tr.H4",{pa:{v:240}},/it is made for 460 V and gets 240 V\. It has little torque/],
+["dol","dial too high","","",{ol:{dial:20}},/its dial says 20 A\. The nameplate of Pump motor says 12\.3 A\. Set like this it can't protect/],
+["dol","dial too low","","",{ol:{dial:8}},/its dial says 8 A\. .* it trips although nothing is wrong/],
+["dol","the overload contact isn't in the circuit","cc.A2 ol.95,ol.96 tr.X2","cc.A2 tr.X2",{},/95-96 isn't in any circuit/],
+["dol","97-98 in place of 95-96","cc.A2 ol.95,ol.96 tr.X2","cc.A2 tr.X2,fc.2 ol.97,ol.98 la.1",{},/97-98 only closes when it trips/],
+["dol","a wire around 95-96","","ol.95 ol.96",{},/a wire goes around 95 and 96\. When it trips, the motor runs on/,"!isn't in any circuit"],
+["dol","a 24 V coil on 120 V","","",{cc:{v:24}},/it gets 1\d\d V, but it is made for 24 V/],
+["dol","a 480 V coil on 120 V","","",{cc:{v:480}},/it gets 1\d\d V at most, but it is made for 480 V\. That is what the control transformer gives/],
+["dol","a 120 V coil between two legs","st.4 cc.A1,cc.14 cc.A1,cc.A2 ol.95","pa.L1 cc.A1,cc.A2 pa.L2",{},/it gets 4\d\d V, but it is made for 120 V/],
+["dol","the coil has no way back","cc.A2 ol.95","",{},/only its A1 has a wire/],
+["dol","the coil hangs behind the light","la.2 tr.X2,cc.A2 ol.95","la.2 cc.A2",{f:B=>{}},/Current needs a way in|no voltage in any test|in series/],
+["dol","a lead of the motor through the contact of a light switch","ol.T3 mo.T3","ol.T3 sw.1,sw.2 mo.T3",{"+":"sw bas 300 700 Light switch"},/1\d\.\d A go through it\. That is too much for its contact/],
+["dol","nothing on the control side","fc.2 st.1","",{},/no power in any test|no voltage in any test/],
+["rev","no contacts 21-22, bars only","st.F4 cr.21,cr.22 cf.A1,st.R4 cf.21,cf.22 cr.A1","st.F4 cf.A1,st.R4 cr.A1",{},/only the mechanical interlock keeps them apart/],
+["rev","neither contacts nor bars","st.F4 cr.21,cr.22 cf.A1,st.R4 cf.21,cf.22 cr.A1","st.F4 cf.A1,st.R4 cr.A1",{cf:{mi:false},cr:{mi:false}},/nothing keeps them apart/],
+["rev","contacts, but no bars","","",{cf:{mi:false},cr:{mi:false}},"nothing bad"],
+["rev","each coil through its own 21-22","st.F4 cr.21,cr.22 cf.A1,st.R4 cf.21,cf.22 cr.A1","st.F4 cf.21,cf.22 cf.A1,st.R4 cr.21,cr.22 cr.A1",{},/chatters/],
+["rev","R doesn't swap anything","cr.T1 ol.L3,cr.T3 ol.L1","cr.T1 ol.L1,cr.T3 ol.L3",{},/FORWARD and REVERSE turn it the same way/],
+["rev","F and R the wrong way round","ol.T1 mo.T1,ol.T3 mo.T3","ol.T1 mo.T3,ol.T3 mo.T1",{},/FORWARD turns it against its arrow and REVERSE with it/],
+["rev","R joins two legs by itself","cf.L1 cr.L1,cr.T1 ol.L3","cf.L3 cr.L1,cr.T1 ol.L3,cr.T3 cr.T2",{},/when it pulls in, L\d and L\d meet through its poles/],
+["wyd","D and S: no contacts between them","td.16 c2.21,c2.22 c3.A1,td.18 c3.21,c3.22 c2.A1","td.16 c3.A1,td.18 c2.A1",{c2:{mi:false},c3:{mi:false}},/<b>Contactor D<\/b> and <b>Contactor S<\/b>: nothing keeps them apart/],
+["wyd","D has no coil circuit","td.18 c3.21,c3.22 c2.A1","",{},/starts in wye and then loses its power/,/only its A2 has a wire/,"!no power in any test"],
+["wyd","it never leaves wye","c1.A1 td.A1,td.A1 td.15","c1.A1 td.15",{},/ends up in wye\. Each of its windings gets 27\d V/,/only its A2 has a wire/,"!its dial"],
+["wyd","D on the wrong legs","c2.T1 mo.T6,c2.T2 mo.T4,c2.T3 mo.T5","c2.T1 mo.T4,c2.T2 mo.T5,c2.T3 mo.T6",{},/both ends of each winding sit on the same leg/,"!no power in any test"],
+["wyd","the dial set to the full amps","","",{ol:{dial:48}},/in delta only 58 % of that goes through the relay: 27\.\d A/],
+["wyd","the timer's contacts swapped","td.16 c2.21,td.18 c3.21","td.18 c2.21,td.16 c3.21",{},/ends up in wye/,"!its dial"],
+["pws","one half on the wrong legs","o2.T1 co.T7,o2.T2 co.T8","o2.T1 co.T8,o2.T2 co.T7",{},/hums|pull against|winding/],
+["pws","one half never comes in","td.18 c2.A1","",{},/runs on half of its winding/,/only its A2 has a wire/],
+["dol","primary fuses far too big","","",{fu:{amps:5}},/they have 5 A\. 100 VA at 480 V are only 0\.21 A, and the code allows up to five times that: 1 A/],
+["rtu","phase monitor set for 480 V","","",{pm:{nv:480}},/Phase monitor<\/b>: it is set for 480 V and gets 208 V/],
+["rtu","phase monitor with two legs swapped","di.T1 pm.L1,di.T2 pm.L2","di.T1 pm.L2,di.T2 pm.L1",{},/its three legs come in the wrong order/],
+["dol","a light from the high leg to N","la.2 tr.X2,st.4 la.1","di.T2 la.1,la.2 pa.N",{pa:{v:240}},/it gets 208 V, but it is made for 120 V\. That is the high leg/],
+[8,"halves against each other","mo.T4 mo.T7","",{},/hums|carries|wrong terminal|winding/],
+[8,"connected for 240 V on 480 V","mo.T4 mo.T7,mo.T5 mo.T8,mo.T6 mo.T9","mo.T1 mo.T7,mo.T2 mo.T8,mo.T3 mo.T9,mo.T4 mo.T5,mo.T5 mo.T6",{},/connected for the low voltage, 230 V, and gets 480 V/],
+[9,"connected for 480 V on 240 V","mo.T1 mo.T7,mo.T2 mo.T8,mo.T3 mo.T9,mo.T4 mo.T5,mo.T5 mo.T6","mo.T4 mo.T7,mo.T5 mo.T8,mo.T6 mo.T9",{},/connected for the high voltage, 460 V, and gets 240 V/],
+["pws","high pressure switch only in front of the timer","lc.2 hp.1,hp.2 c1.A1,c1.A1 td.A1","lc.2 c1.A1,c1.A1 hp.1,hp.2 td.A1",{},/High pressure switch<\/b>: when it opens, <b>Compressor<\/b> runs on\. It belongs in front of every coil/],
+["hoa","freezestat only in Auto","sm.2 fz.1,fz.2 ho.1,ho.1 ho.3,ho.4 ba.1","sm.2 ho.1,ho.1 ho.3,ho.4 fz.1,fz.2 ba.1",{},/Freezestat<\/b>: in Hand, <b>Fan motor<\/b> runs on when it opens/],
+["hoa","smoke detector in the light's circuit","fc.2 sm.1,sm.2 fz.1,cc.14 la.1","fc.2 fz.1,cc.14 sm.1,sm.2 la.1",{},/Smoke detector<\/b>: when it opens, nothing stops/],
+["hoa","a wire around the freezestat","","fz.1 fz.2",{},/Freezestat<\/b>: a wire goes around it, so it can't stop anything/,"!nothing stops"],
+["hoa","a wire around the hand switch","","ho.1 ho.2",{},/runs although nothing calls/],
+["rtu","the scroll turns backward","cc.T1 co.T1,cc.T2 co.T2","cc.T1 co.T2,cc.T2 co.T1",{},/turns the wrong way round\. A scroll/],
+["rtu","high pressure switch in the fan's circuit","ts.Y hp.1,hp.2 lp.1,ts.G ol.95","ts.Y lp.1,ts.G hp.1,hp.2 ol.95",{},/High pressure switch<\/b>: when it opens, <b>Compressor<\/b> runs on/],
+["rtu","24 V coil without C","cc.A2 cb.A2","",{},/only its A1 has a wire/,/Compressor<\/b>: it got no power in any test\. <b>Contactor C<\/b> never pulled in/],
+["rtu","no high pressure switch","ts.Y hp.1,hp.2 lp.1","ts.Y lp.1",{"-":"hp"},/there is no high pressure switch/],
+["dol","a missing leg on the line side of the contactor","di.T2 cc.L2","",{},/only one of the legs gets to it/,/Contactor M<\/b> never pulled in/],
+["dol","the motor hangs on nothing","ol.T1 mo.T1,ol.T2 mo.T2,ol.T3 mo.T3","mo.T1 mo.T2",{},/None of its wires leads back to the panel/],
+["heat","airflow switch left out","","",{f:B=>{const p=B.key("af")||B.parts.find(q=>q.type==="afs");const [a,b]=B.wires.filter(w=>w.a.p===p.id||w.b.p===p.id);const o=w=>w.a.p===p.id?w.b:w.a,x=o(a),y=o(b);B.join(B.byId(x.p),x.t,B.byId(y.p),y.t,"rd");B.cut(a);B.cut(b)}},/it has no wires yet/,/doesn't ask whether air moves/],
+["heat","limit left out","","",{f:B=>{const p=B.ofType("heat3")[0];B.join(p,"1",p,"2","rd")}},/a wire goes around its contact, so it can't stop anything/],
+["jog","JOG holds","","",{f:B=>{const p=B.key("se");B.join(p,"1",p,"2","rd")}},/a wire goes around it/],
+];
+DO["check of your own board"]=async()=>{let n=0;const say=(l,nm)=>{if(LOG)console.log(`== ${nm}\n`+l.map(q=>`   ${q[0].padEnd(4)} ${strip(q[1])}`).join("\n"))};
+ const solved=i=>{const J=JOBS[i-1];if(!J)return null;const B=jobLoad(mkBoard(),J);jobSolve(B,J);Object.entries(J.solSet||{}).forEach(([k,o])=>Object.assign(B.key(k).st,o));return B};
+ /* the ready starters and the solved jobs: nothing on them is wrong */
+ for(const k in SYS){if(item&&!k.includes(item))continue;const B=ready(k),l=await M.boardCheck(B);n++;say(l,k);l.forEach(q=>clean(q[1],k));const bad=l.filter(q=>q[0]==="bad");ok(!bad.length,`${k}: ${bad.map(q=>strip(q[1])).join(" | ")}`)}
+ for(let i=0;i<JOBS.length;i++){const J=JOBS[i],m="job "+(i+1)+" "+J.n;if(item&&!m.includes(item))continue;const B=solved(i+1),l=await M.boardCheck(B);n++;say(l,m);l.forEach(q=>clean(q[1],m));const bad=l.filter(q=>q[0]==="bad");ok(!bad.length,`${m}: ${bad.map(q=>strip(q[1])).join(" | ")}`)}
+ /* the mistakes */
+ const norm=s=>s.trim().split(/\s+/).slice(0,2).sort().join(" "),cutting=(B,s)=>{const [a,b]=norm(s).split(" ").map(q=>{const [k,t]=q.split(".");return B.key(k).id+":"+t}),w=B.wires.find(w=>{const x=w.a.p+":"+w.a.t,y=w.b.p+":"+w.b.t;return x===a&&y===b||x===b&&y===a});if(ok(w,"no wire "+s))B.cut(w)};
+ for(const [k,name,out,inn,o,...want] of OWN){const m=k+": "+name;if(item&&!m.includes(item))continue;n++;const B=solved(k)||ready(k);out.split(",").filter(Boolean).forEach(s=>cutting(B,s));
+  Object.entries(o).forEach(([q,v])=>{if(q==="-")v.split(" ").forEach(x=>B.drop(B.key(x)));else if(q==="+")v.split(",").forEach(x=>{const [key,t,a,b,...l]=x.split(" ");B.add(t,+a,+b,l.join(" "),{}).k=key});else if(v&&typeof v==="object")Object.assign(B.key(q).st,v)});inn.split(",").filter(Boolean).forEach(s=>{const [a,b]=s.trim().split(/\s+/),[p,t]=a.split("."),[q,u]=b.split(".");B.join(B.key(p),t,B.key(q),u,"bk")});if(o.f)o.f(B);B.changed();
+  const l=await M.boardCheck(B);say(l,m);l.forEach(q=>clean(q[1],m));const all=l.filter(q=>q[0]!=="ok").map(q=>q[1]);
+  want.forEach(w=>{if(w==="nothing bad")ok(!l.some(q=>q[0]==="bad"),`${m}: ${all.map(strip).join(" | ")}`);else if(typeof w==="string")ok(!all.some(t=>t.includes(w.slice(1))),`${m}: says "${w.slice(1)}"`);else ok(all.some(t=>w.test(t)),`${m}: nobody says ${w}. ${all.map(strip).join(" | ")||"It says nothing at all"}`)})}
+ return n+" boards"};
 
 (async()=>{for(const s of SECT){if(!s.includes(want))continue;const t=Date.now(),k=F.length;let r;try{r=await DO[s]()}catch(e){F.push(s+": "+e.stack.split("\n").slice(0,4).join(" | "))}
  console.log(s.padEnd(30),((Date.now()-t)/1000).toFixed(1).padStart(6)+" s ",r||"",F.length>k?"\n  "+F.slice(k,k+40).join("\n  ")+(F.length-k>40?`\n  and ${F.length-k-40} more`:""):"")}

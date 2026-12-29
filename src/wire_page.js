@@ -4,11 +4,13 @@
   old oldTheme             where an earlier version of the page kept a board and the theme
   mkLad view               another drawing in place of the ladder diagram, and what it is called
   slH ownSl(B)             the heading over the sliders, and which of them a board of your own has
-  cats has(type)           the groups of the part list, and whether a part belongs on this page
+  cats types               the groups of the part list, and the parts of this page in the order of the list, if it isn't all of them
   world(B)                 the machine around a board of your own          empty   what an empty board says
-  howto                    how to go about a service call, step by step */
+  howto                    how to go about a service call, step by step
+  check(B) checkT          what looks a board of your own over, if not boardCheck, and what the Check tab says about it. It may take its time (async) */
 const PG={k:"wb",old:"wt-board",oldTheme:"wt-theme",first:"cond",name:"Wiring Board",tag:"Wiring",file:"wiring-board.json",view:"ladder view",slH:"Weather and room",
- cats:["Power","Controls","Safeties","Relays","Loads","Joints"],has:()=>true,ownSl:B=>B.env&&B.env.kind==="box"?["box","out"]:["room","out"],
+ cats:["Power","Controls","Safeties","Relays","Loads","Joints"],ownSl:B=>B.env&&B.env.kind==="box"?["box","out"]:["room","out"],
+ checkT:"Runs a copy of your board, with every call and with each safety switch open. Then it lists shorts, wrong voltages, parts that get no power, and fuses and safety switches that are missing.",
  empty:"The board is empty. Put a breaker panel and some parts on it, or start from a ready system.",
  howto:["Look first. What runs, what is pulled in, what does the thermostat ask for? Everything that works tells you which wires are fine.",
   "Follow the call from the thermostat to the part that should run, and see to it that it should be running right now.",

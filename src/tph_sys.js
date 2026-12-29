@@ -578,4 +578,4 @@ function swap3(B,a,b){const f=s=>mWire(B,...s.split(" ")),x=f(a),y=f(b),e=(w,s)=
 /* sliders: [name, unit, from, to, step, get, set] */
 const SL={out:["Outdoors","°F",-10,115,1,B=>B.env.Tout,(B,v)=>{B.env.Tout=v}],room:["Room","°F",50,95,1,B=>B.env.room,(B,v)=>{B.env.room=v}],box:["Box","°F",-20,60,1,B=>B.env.box,(B,v)=>{B.env.box=v}],
  mix:["Air before the coil","°F",0,80,1,B=>B.env.mix,(B,v)=>{B.env.mix=v}],air:["Air flow","%",0,100,5,B=>B.env.air*100,(B,v)=>{B.env.air=v/100}],ice:["Ice on the fill","%",0,100,5,B=>B.env.ice*100,(B,v)=>{B.env.ice=v/100}],
- valve:["Pump valve open","%",0,100,5,B=>{const f=B.key("mo").st.f;return f==null?100:(f-.38)/.44*100},(B,v)=>{B.key("mo").st.f=.38+.44*v/100}],l3:["Volts of leg L3","%",85,105,1,B=>(B.key("pa").st.l3??1)*100,(B,v)=>{B.key("pa").st.l3=v/100;B.changed()}]};
+ valve:["Pump valve open","%",0,100,5,B=>{const f=B.key("mo").st.f;return f==null?100:(f-.38)/.44*100},(B,v)=>{B.key("mo").st.f=.38+.44*v/100}],l3:["Volts of leg L3","%",85,105,1,B=>(B.ofType("panel3")[0].st.l3??1)*100,(B,v)=>{B.ofType("panel3")[0].st.l3=v/100;B.changed()}]};
