@@ -29,7 +29,7 @@ WL.rounds=o=>(el,done)=>{const F=WL.room(el),n=o.n||5,used=[];let i=-1,R=null,W=
  const head=()=>{F.ask.innerHTML=`<div class="wbN">${o.name||"Round"} ${i+1} of ${n}<span class="wbPip" aria-hidden="true">${Array.from({length:n},(_,k)=>`<i class="${k<i||k===i&&st.done?"ok":k===i?"now":""}"></i>`).join("")}</span></div><div>${WX.nb(tx(R.ask))}</div>`},
   pan=()=>{F.pan.innerHTML=(R.q?`<h3>${R.q}</h3>`:"")+WL.Q[R.kind](R,st)+(R.hint&&!st.done?st.hint?`<p class="wbWhy">${WX.nb(tx(R.hint))}</p>`:`<div class="btns"><button type="button" class="btn sm" data-w="hint">Hint</button></div>`:"")},
   out=h=>{F.out.innerHTML=h||"";if(h&&!WL.wide())F.out.scrollIntoView({block:"nearest",behavior:"smooth"})};
- const right=()=>{st.done=true;if(R.after)R.after(W);marks();if(W.BN)W.BN.hintLine();head();pan();out(WL.res("ok",`<b>Right.</b> ${tx(R.why)}`)+WL.btns([["next",i===n-1?"Finish":"Next","blue"]]))};
+ const right=()=>{st.done=true;if(R.after)R.after(W);marks();if(!o.scene)W.BN.hintLine();head();pan();out(WL.res("ok",`<b>Right.</b> ${tx(R.why)}`)+WL.btns([["next",i===n-1?"Finish":"Next","blue"]]))};
  /* what the question points at, and what has been chosen on the drawing */
  const marks=()=>{if(!R.mark&&R.kind!=="mark")return;W.U.marks=[...(R.mark||[]).filter(p=>!st.sel.has(p)).map(p=>({p,c:"q"})),...(R.kind==="mark"?[...st.sel]:[]).map(p=>({p,c:st.done?"ok":""}))];W.BN.paint(true)};
  const answer=(v,still)=>{if(!R||st.done)return;const r=R.right(v,W);if(r===true)return right();if(still)return;st.miss++;out(WL.res("bad",typeof r==="string"?r:o.no||"Not that one. Look again."))};

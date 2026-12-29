@@ -225,7 +225,7 @@ function setRow(p,s){const [k,n,a]=s,v=p.st[k],id=`se-${H.id}${p.id}-${k}`,d=`da
  return `<div class="setR num"><label for="${id}">${n}</label><output>${valTxt(s,+v||0)}</output><span class="stp"><button class="btn sm" ${d} data-by="-1" aria-label="${n}, less">−</button><input type="range" id="${id}" ${d} min="${a[0]}" max="${a[1]}" step="${a[2]}" value="${v}"><button class="btn sm" ${d} data-by="1" aria-label="${n}, more">+</button></span></div>`}
 function setTo(p,k,v,done){if(p.st[k]===v)return;if(done&&joins())undoPut();act({k:"set",p:p.id,s:k,v});H.tuned()}
 /* where the wires on a terminal go */
-const goesTo=(p,t)=>{const B=BD(),l=B.wiresAt(p,t).filter(w=>!(w.off==="a"&&w.a.p===p.id&&w.a.t===t||w.off==="b"&&w.b.p===p.id&&w.b.t===t));return l.map(w=>{const o=w.a.p===p.id&&w.a.t===t?w.b:w.a,q=B.byId(o.p);return `<i class="wc c-${w.c}"></i>${pName(q)} ${tName(q,o.t)}`}).join(", ")};
+const goesTo=(p,t)=>{const B=BD(),l=B.wiresAt(p,t).filter(w=>!(w.off==="a"&&w.a.p===p.id&&w.a.t===t||w.off==="b"&&w.b.p===p.id&&w.b.t===t));return l.map(w=>{const o=w.a.p===p.id&&w.a.t===t?w.b:w.a,q=B.byId(o.p);/* on a crowded board a wire is easier to find here than under a finger */return `<button class="wGo" data-a="wire" data-v="${w.id}"><i class="wc c-${w.c}"></i>${pName(q)} ${tName(q,o.t)}</button>`}).join(", ")};
 /* the faults a part can have: which one it has now, and to give it another one */
 const faultsOf=p=>everyF(p).filter(f=>!f[2]||isF(p,f)||f[2].split(" ").some(t=>BD().wiresAt(p,t).length)),faultNow=p=>faultsOf(p).findIndex(f=>isF(p,f));
 function setFault(p,i){const h=T[p.type].init(),F=faultsOf(p);everyF(p).forEach(f=>Object.keys(f[1]).forEach(k=>{if(k in h)p.st[k]=h[k];else delete p.st[k]}));["burnt","trip","trip2","swell","burst"].forEach(k=>delete p.st[k]);if(p.st.ol){p.st.ol=false;p.st.h=0}if(i>=0)Object.assign(p.st,F[i][1]);BD().changed()}
@@ -328,7 +328,7 @@ const ACT={
  ctab(d){S.ctab=d.v;card();const b=$("sheetB").querySelector('[data-a="ctab"][aria-selected="true"]');if(b)b.focus({preventScroll:true})},
  newP(){const p=S.card.p;if(H.own())undoPut();renew(BD(),p);H.acted({k:"new"});sync(false);paint(true);live();card()},
  fault(d){const p=S.card.p;if(H.own())undoPut();setFault(p,+d.i);H.acted({k:"fault"});sync(false);paint(true);live();card()},
- cut(){cutWire(S.card.w)},color(d){undoPut();S.card.w.c=d.v;redraw();card()},straight(){undoPut();delete S.card.w.via;redraw();card()},wOff(d){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"off",w:w.id,e:d.v});card()},wOn(){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"on",w:w.id});card()},
+ wire(d){const w=BD().wires.find(w=>String(w.id)===d.v);if(w)openCard({w})},cut(){cutWire(S.card.w)},color(d){undoPut();S.card.w.c=d.v;redraw();card()},straight(){undoPut();delete S.card.w.via;redraw();card()},wOff(d){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"off",w:w.id,e:d.v});card()},wOn(){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"on",w:w.id});card()},
  wBad(d){const w=S.card.w;if(H.own())undoPut();delete w.open;delete w.bad;if(d.i==="1")w.open=true;if(d.i==="2")w.bad=2.5;BD().changed();H.acted({k:"fault"});sync(false);paint(true);live();card()} };
 /* a click anywhere on the page: true when it was meant for this bench */
 function click(e){const b=e.target.closest("[data-a]");if(b&&!b.disabled&&ACT[b.dataset.a]){ACT[b.dataset.a](b.dataset,b);return true}
