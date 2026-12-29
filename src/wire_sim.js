@@ -118,6 +118,8 @@ function mkBoard(){
     mot:(run,com,st,M,w,o)=>{const e=put("mot",run,com,{M,w,...o});e.tc=st;e.kc=K(p,st);e.c=at(e.kc);e.kd=e.kb;e.d=e.b;return e},dc:(a,b,r,o)=>put("dc",a,b,{r,...o})},B)});
   /* two wires that touch where their insulation is worn. Both ends of a wire are one point, so any end that is still on will do */
   B.wires.forEach(w=>{const q=w.sh&&B.wires.find(x=>x.id===w.sh);if(!q)return;const f=x=>x.off==="a"?"~"+x.id:tkey(x.a.p,x.a.t),ka=f(w),kb=f(q);E.push({t:"z",w,sh:1,ka,kb,a:N.get(ka),b:N.get(kb),r:.1,x:0})});
+  /* one that touches bare metal: gr ohms to ground */
+  B.wires.forEach(w=>{if(!w.gr)return;const ka=w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t);E.push({t:"z",w,sh:1,ka,kb:null,a:N.get(ka),b:-1,r:w.gr,x:0})});
   B.wires.forEach(w=>{if(!w.bad||w.open)return;const ka=w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t),kb=w.off==="b"?"~"+w.id:tkey(w.b.p,w.b.t);E.push({t:"z",w,ka,kb,a:N.get(ka),b:N.get(kb),r:w.bad,x:0})});
   return E};
  /* element to its admittance: one port [y], or two ports [y11,y12,y21,y22] */
@@ -185,7 +187,7 @@ function mkBoard(){
   const m=id.size,A=new Float64Array(m*m),Z=new Float64Array(m*m),r=new Float64Array(m),s=new Float64Array(m);id.forEach((i,nd)=>{if(nd===b){A[i*m+i]=1;return}adj.get(nd).forEach(([j,g])=>{A[i*m+i]+=g;A[i*m+id.get(j)]-=g})});r[0]=1;csolve(m,A,Z,r,s);return {uf:1/r[0]}};
 
  /* ---------- time ---------- */
- const step1=dt=>{B.solve();let again=false;B.slow=false;/* a part that moves slowly asks for steps of a tenth of a second */
+ const step1=dt=>{B.solve();let again=false;B.slow=false;B.soon=0;/* a part that moves slowly asks for steps of a tenth of a second. soon: in so many seconds something is going to switch, and a step should end there */
   const S={dt,env:B.env,v:(p,a,b)=>B.v(p,a,b),e:(p,k)=>B.el(p,k),i:(p,k)=>B.iOf(p,k),flip:()=>{again=true}};
   B.parts.forEach(p=>{const t=T[p.type];if(t.step)t.step(p,S,B)});
   if(B.world)B.world(B,dt);B.simT+=dt;
@@ -193,7 +195,7 @@ function mkBoard(){
  B.after=(s,f)=>{B.todo.push({t:B.simT+s,f})};
  /* motors that change speed and contacts that move need short steps. When everything stands still a step can be a second long */
  B.busy=0;
- B.tick=dt=>{let left=dt,n=0,end=false;while(left>1e-9&&n++<4000&&!end){let h=Math.min(left,B.busy>0?.012:B.slow?.1:B.idle||1);B.todo.forEach(q=>{h=Math.min(h,Math.max(.001,q.t-B.simT))});const b=B.busy;B.moved=false;const again=step1(h);B.busy=again||B.moved?.05:Math.max(0,b-h);left-=h;if(B.each){B.solve();end=!!B.each(B)}}B.solve()};
+ B.tick=dt=>{let left=dt,n=0,end=false;while(left>1e-9&&n++<4000&&!end){let h=Math.min(left,B.busy>0?.012:B.slow?.1:B.idle||1);if(B.soon)h=Math.min(h,Math.max(.001,B.soon));B.todo.forEach(q=>{h=Math.min(h,Math.max(.001,q.t-B.simT))});const b=B.busy;B.moved=false;const again=step1(h);B.busy=again||B.moved?.05:Math.max(0,b-h);left-=h;if(B.each){B.solve();end=!!B.each(B)}}B.solve()};
  B.run=s=>{for(let i=0;i<s;i+=5)B.tick(Math.min(5,s-i))};
  /* it has been running for s seconds when somebody gets there: big steps, and the last seconds in small ones, so that nothing is caught halfway. The clock starts then */
  B.settle=(s=0)=>{const f=Math.min(4,s);B.idle=5;B.run(s-f);B.idle=.2;B.run(f);B.idle=1;B.todo.forEach(q=>{q.t-=B.simT});B.simT=0;B.msgs=[];return B};

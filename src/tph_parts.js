@@ -97,7 +97,7 @@ fh1:{name:"Fuse block, one fuse",short:"Control fuse",cat:"Power",w:60,h:110,lab
 /* two primary windings of 240 V and one of 120 V. One behind the other they are made for 480 V, side by side for 240 V */
 cpt:{name:"Control transformer, 100 VA",short:"Control transformer",cat:"Power",w:180,h:120,lab:[90,60,null],
  terms:[["H1",30,0,"H1"],["H3",70,0,"H3"],["H2",110,0,"H2"],["H4",150,0,"H4"],["X1",50,120,"X1"],["X2",130,120,"X2"]],init:()=>({h:0,g:true}),set:[["g","X2",[true,false],v=>v?"grounded":"not grounded"]],
- el(p,c){const s=p.st;[["H1","H2","a"],["H3","H4","b"]].forEach(([a,b,k])=>{const op=s.open===k||s.open==="pri";c.xf(a,b,"X1","X2",.525,op||s.open==="sec"?1e9:12,6,op?0:s["sat"+k]?.05:1.2e-4,{dc:[op?null:22,s.open==="sec"?null:6],k,sym:"xf",nm:"CPT"})});if(s.g)c.sw("X2","gnd",true,{r:.01,k:"g",sym:"wire"})},
+ el(p,c){const s=p.st;[["H1","H2","a"],["H3","H4","b"]].forEach(([a,b,k])=>{const op=s.open===k||s.open==="pri";c.xf(a,b,"X1","X2",.525,op||s.open==="sec"?4e10:12,6,op?0:s["sat"+k]?.05:1.2e-4,{dc:[op?null:22,s.open==="sec"?null:6],k,sym:"xf",nm:"CPT"})});if(s.g)c.sw("X2","gnd",true,{r:.01,k:"g",sym:"wire"})},
  step(p,S,B){const s=p.st;if(s.open)return;const a=S.v(p,"H1","H2"),b=S.v(p,"H3","H4");[["a",a],["b",b]].forEach(([k,v])=>{const on=v>330;if(on!==!!s["sat"+k]){s["sat"+k]=on;S.flip()}});
   const i=cx.abs(cx.add(S.e(p,"a").I2,S.e(p,"b").I2))/.83;s.h=heatUp(s.h||0,Math.max(i,s.sata||s.satb?14:0),S.dt,40);
   if(s.h>60){s.open="pri";s.burnt=true;s.h=0;s.sata=s.satb=false;S.flip();B.say(a>330||b>330?"Smoke. The control transformer burned out: its 240 V windings got 480 V.":"Smoke. The control transformer burned out: too much current for too long.","bad")}},
@@ -130,8 +130,9 @@ cont3:{name:"Contactor, 3-pole, with auxiliary contacts",short:"Contactor",cat:"
 ol3:{name:"Overload relay",short:"Overload relay",cat:"Relays",w:210,h:110,lab:[70,58,null],
  terms:[["L1",30,0,"L1"],["L2",70,0,"L2"],["L3",110,0,"L3"],["T1",30,110,"T1"],["T2",70,110,"T2"],["T3",110,110,"T3"],["95",210,10,"95"],["96",210,40,"96"],["97",210,70,"97"],["98",210,100,"98"]],
  init:()=>({dial:12.3,cls:20,man:true,h:0}),set:[["dial","Dial",[2,60,.1,"A"]],["cls","Trip class",[10,20,30]],["man","Reset",[true,false],v=>v?"by hand":"by itself"]],
- el(p,c){const s=p.st;L123.forEach(n=>c.sw("L"+n,"T"+n,s.o!==n,{r:.01,k:"h"+n,sym:"ol",nm:"OL",pw:1}));c.sw("95","96",!s.trip&&!s.ncf||!!s.ncw,{k:"nc",sym:"nc",nm:"OL"});c.sw("97","98",!!s.trip,{k:"no",sym:"no",nm:"OL"})},
- step(p,S,B){const s=p.st,x=Math.max(...L123.map(n=>S.i(p,"h"+n)))/s.dial;s.x=x;s.h=heatUp(s.h||0,x,S.dt,24.5*s.cls);
+ el(p,c){const s=p.st;L123.forEach(n=>c.sw("L"+n,"T"+n,s.o!==n,{r:s.loose===n?.55:.01,k:"h"+n,sym:"ol",nm:"OL",pw:1}));c.sw("95","96",!s.trip&&!s.ncf||!!s.ncw,{k:"nc",sym:"nc",nm:"OL"});c.sw("97","98",!!s.trip,{k:"no",sym:"no",nm:"OL"})},
+ /* loose: a lug that sits loose makes heat of its own right beside the heater */
+ step(p,S,B){const s=p.st,x=Math.max(...L123.map(n=>S.i(p,"h"+n)))/s.dial;s.x=x;s.h=heatUp(s.h||0,s.loose?x*1.65:x,S.dt,24.5*s.cls);
   if(!s.trip&&s.h>=1.44){s.trip=true;s.was=x;S.flip();B.say(`${p.label} tripped: ${(x*s.dial).toFixed(x*s.dial<20?1:0)} A through it, and its dial says ${s.dial} A.`,"warn")}
   else if(s.trip&&!s.man&&s.h<.6){s.trip=false;S.flip();B.say(`${p.label} has cooled down and reset itself.`)}},
  vis:p=>p.st.trip?"tripped: its yellow flag shows":"its flag is hidden",
@@ -160,13 +161,13 @@ sta2:{name:"Start and stop station",short:"Station",cat:"Controls",w:110,h:150,l
  el(p,c){const s=p.st;c.sw("3","4",dn3(s,"start")&&!s.f3||!!s.w3,{k:"a",sym:"pbno",nm:"START"});c.sw("1","2",(!dn3(s,"stop")||s.w1)&&!s.f1,{k:"b",sym:"pbnc",nm:"STOP"})},vis:()=>""},
 sta3:{name:"Forward, reverse and stop station",short:"Station",cat:"Controls",w:130,h:230,lab:[65,-8],btn:["fwd","rev","stop"],
  terms:[["F3",0,30,"3"],["F4",130,30,"4"],["F1",0,60,"1"],["F2",130,60,"2"],["R3",0,100,"3"],["R4",130,100,"4"],["R1",0,130,"1"],["R2",130,130,"2"],["S1",0,190,"1"],["S2",130,190,"2"]],init:()=>({}),hold:true,
- el(p,c){const s=p.st,f=dn3(s,"fwd"),r=dn3(s,"rev");c.sw("F3","F4",f&&!s.ff,{k:"a",sym:"pbno",nm:"FWD"});c.sw("F1","F2",!f,{k:"an",sym:"pbnc",nm:"FWD"});c.sw("R3","R4",r&&!s.rf,{k:"b",sym:"pbno",nm:"REV"});c.sw("R1","R2",!r,{k:"bn",sym:"pbnc",nm:"REV"});c.sw("S1","S2",!dn3(s,"stop")&&!s.sf,{k:"s",sym:"pbnc",nm:"STOP"})},vis:()=>""},
+ el(p,c){const s=p.st,f=dn3(s,"fwd"),r=dn3(s,"rev");c.sw("F3","F4",f&&!s.ff,{k:"a",sym:"pbno",nm:"FWD"});c.sw("F1","F2",!f,{k:"an",sym:"pbnc",nm:"FWD"});c.sw("R3","R4",r&&!s.rf,{k:"b",sym:"pbno",nm:"REV"});c.sw("R1","R2",!r,{k:"bn",sym:"pbnc",nm:"REV"});c.sw("S1","S2",!dn3(s,"stop")&&!s.sf||!!s.ws,{k:"s",sym:"pbnc",nm:"STOP"})},vis:()=>""},
 hoa:{name:"Hand-Off-Auto switch",short:"Hand-Off-Auto",cat:"Controls",w:120,h:130,lab:[60,-8],
  terms:[["1",0,40,"1"],["2",120,40,"2"],["3",0,90,"3"],["4",120,90,"4"]],init:()=>({at:"auto"}),
  el(p,c){const s=p.st;c.sw("1","2",s.at==="hand"&&!s.hf,{k:"h",sym:"sel",nm:"HAND"});c.sw("3","4",s.at==="auto"&&!s.af,{k:"a",sym:"sel",nm:"AUTO"})},
  flips:p=>["hand","off","auto"].map(k=>[`Turn it to ${k[0].toUpperCase()+k.slice(1)}`,q=>{q.st.at=k},k===p.st.at]),vis:p=>`in ${p.st.at[0].toUpperCase()+p.st.at.slice(1)}`},
 sel2:{name:"Run and jog switch",short:"Run-Jog",cat:"Controls",w:110,h:90,lab:[55,-8],terms:[["1",0,45,"1"],["2",110,45,"2"]],init:()=>({at:"run"}),
- el(p,c){c.sw("1","2",p.st.at==="run"&&!p.st.fail,{k:"c",sym:"sel",nm:"RUN"})},flips:p=>[[p.st.at==="run"?"Turn it to Jog":"Turn it to Run",q=>{q.st.at=q.st.at==="run"?"jog":"run"}]],vis:p=>p.st.at==="run"?"in Run":"in Jog"},
+ el(p,c){c.sw("1","2",p.st.at==="run"&&!p.st.fail||!!p.st.stuck,{k:"c",sym:"sel",nm:"RUN"})},flips:p=>[[p.st.at==="run"?"Turn it to Jog":"Turn it to Run",q=>{q.st.at=q.st.at==="run"?"jog":"run"}]],vis:p=>p.st.at==="run"?"in Run":"in Jog"},
 bas:{name:"Building automation contact",short:"Automation contact",cat:"Controls",w:110,h:80,lab:[55,-8],terms:[["1",0,40,"1"],["2",110,40,"2"]],init:()=>({in:true}),
  el(p,c){c.sw("1","2",p.st.in&&!p.st.fail||!!p.st.stuck,{k:"c",sym:"no",nm:"BAS"})},vis:p=>p.st.in?"its light is on":"its light is off",flip:p=>{p.st.in=!p.st.in}},
 fstat:{name:"Freezestat, manual reset",short:"Freezestat",cat:"Safeties",w:110,h:90,lab:[55,-8],terms:[["1",0,45,"1"],["2",110,45,"2"]],init:()=>({sp:38}),
@@ -239,15 +240,20 @@ const PMF={loss:"a phase is lost",reverse:"the phases are in the wrong order",hi
 const PT404=[[-40,4.3],[-30,9.6],[-20,16],[-10,23.6],[0,32.6],[10,43.1],[20,55.3],[30,69.3],[40,85.4],[50,103.6],[60,124.2],[70,147.4],[80,173.4],[90,202.4],[100,234.7],[110,270.4],[120,309.9],[130,353.6],[150,455]];
 const psat404=t=>{const a=PT404;t=clampv(t,-40,150);for(let i=1;i<a.length;i++)if(t<=a[i][0]){const [x,p]=a[i-1],[y,q]=a[i];return p+(q-p)*(t-x)/(y-x)}return a[a.length-1][1]};
 const envT=o=>newEnv({air:0,mix:58,coil:58,duct:62,water:85,cfm:4000,...(o||{})});
-const moves=p=>{const w=(p.st.w||0)*(p.st.ar||1);return p.st.belt==="gone"?0:(p.st.belt==="slip"?.55:1)*(w>0?w/.98:-w*.35/.98)};
-function mach3(B,dt){const e=B.env;if(!e)return;const go=(k,tg,tau)=>{e[k]+=(tg-e[k])*(1-Math.exp(-dt/tau))},mot=B.parts.filter(p=>/^m[369]$/.test(p.type)),fans=mot.filter(p=>p.st.dr==="fan"),h=B.ofType("heat3")[0],c=B.ofType("sc3")[0]||B.ofType("cpw")[0];
+/* clog: how much of its air a fan still gets through the filters */
+const moves=p=>{const w=(p.st.w||0)*(p.st.ar||1);return p.st.belt==="gone"?0:(p.st.clog||1)*(p.st.belt==="slip"?.55:1)*(w>0?w/.98:-w*.35/.98)};
+/* what a pressure switch feels, and at which of its settings it moves */
+const PSWS={hps:["pd","hi","re"],lps:["ps","lo","hi"],lpc:["ps","cin","cout"]};
+function mach3(B,dt){const e=B.env,aim={};if(!e)return;const go=(k,tg,tau)=>{aim[k]=[tg,tau,e[k]];e[k]+=(tg-e[k])*(1-Math.exp(-dt/tau))},mot=B.parts.filter(p=>/^m[369]$/.test(p.type)),fans=mot.filter(p=>p.st.dr==="fan"),h=B.ofType("heat3")[0],c=B.ofType("sc3")[0]||B.ofType("cpw")[0];
  e.air=fans.length?Math.max(...fans.map(moves)):e.air;/* no fan, no more cold air from outside */go("coil",e.air>.2?e.mix:Math.max(e.mix+8,50),e.air>.2?25:90);
  if(h){const q=(h.st.q||0)*3412/(1.08*e.cfm),t=62+q/Math.max(e.air,.05);if(Math.abs(t-e.duct)>4&&(h.st.q||0)>.5)B.slow=true;go("duct",Math.min(t,900),e.air>.3?6:e.duct<t?60:200)}
  if(e.kind==="tower"){const f=mot.find(p=>p.st.dr==="tower"),q=f?moves(f):0;go("water",e.wet+(q>.6&&f.st.w>0?7+q*2:24),240);if(e.ice!=null)e.ice=clampv(e.ice+dt*(f&&f.st.w*(f.st.ar||1)<-.4?-1/600:0),0,1)}
  if(c){const run=c.type==="cpw"?Math.abs(c.st.w||0)>.45:(c.st.w||0)>.45,cf=!B.ofType("cfan").length||turning(B,"cfan");
   if(e.kind==="rtu"){const a=clampv(e.air,.05,1.1);go("pd",run?e.lost?30:psat410(e.Tout+(cf?20:66)):psat410((e.Tout+e.room)/2),run?16:34);go("ps",run?e.lost?4:psat410(e.room-20-14/a):psat410((e.Tout+e.room)/2),run?12:32);
    if(e.hold==null)e.room+=dt/3600*(.1*(e.Tout-e.room)-(run&&!e.lost?11*Math.min(1,a):0));else e.room=e.hold}
-  else{go("pd",run?psat404(e.Tout+(cf?22:60)):psat404(e.Tout),run?14:60);go("ps",run?e.lost?-2:psat404((e.box||36)-11):Math.min(psat404(e.box||36),e.ps+2),run?9:30);if(e.box!=null)e.box+=dt/3600*(.12*(e.Tout-e.box)-(run?15:0))}}}
+  else{go("pd",run?psat404(e.Tout+(cf?22:60)):psat404(e.Tout),run?14:60);go("ps",run?e.lost?-2:psat404((e.box||36)-11):Math.min(psat404(e.box||36),e.ps+2),run?9:30);if(e.box!=null)e.box+=dt/3600*(.12*(e.Tout-e.box)-(run?15:0))}
+  /* the next step ends where a pressure reaches the setting of a switch, and the one after it is short. So a compressor that goes on and off all the time does it at the same moments, however fast time runs */
+  let n=1e9;B.parts.forEach(p=>{const q=PSWS[p.type],a=q&&aim[q[0]];if(a)q.slice(1).forEach(k=>{const l=p.st[k],x=e[q[0]];if((l-a[2])*(l-x)<=0)B.moved=true;else if((a[0]-l)*(l-x)>0)n=Math.min(n,a[1]*Math.log((a[0]-x)/(a[0]-l)))})});if(n<1e8)B.soon=n+.002}}
 
 /* ---------- what the drawing of the board, the cards and the line under the board need to know about them ----------
  volt(p,t) h line voltage and 120 V, l 24 V, null: whatever it is wired to       grp  terminals that switch each other, to find that out

@@ -56,7 +56,7 @@ function boardCheck(B){
  if(box&&has("lpc")&&comps.length)list.push(["When it starts again after a pump-down",25,C=>{calls(C);C.env.pd=190;C.env.ps=24}]);
  const got=new Map(),on=p=>MOVERS.includes(p.type)||p.type==="efan"?Math.abs(p.st.w||0)>.45||!!p.st.on:/^(cont|relay)$/.test(p.type)?!!p.st.in:/^(sol|rv)$/.test(p.type)?!!p.st.on:p.type==="lamp"?p.st.l>.5:false,runs=C=>C.parts.filter(on).map(p=>p.id),ends=[],burnt=new Set(),worked=new Set();let trip=false;
  list.forEach(([name,secs,set],k)=>{const C=mkBoard();C.load(B.dump());C.world=machine;C.env=newEnv(box?{kind:"box",Tout:90,box:41,ps:100,pd:120,coil:30,min:480}:{min:480});if(C.parts.some(p=>p.st.zone!=null))C.env.zones=[66,66];
-  C.wires.forEach(w=>{delete w.open;delete w.bad;delete w.sh});C.parts.forEach(p=>{p.st=freshSt(p)});set(C);C.changed();const dry=new Map();
+  C.wires.forEach(w=>{delete w.open;delete w.bad;delete w.sh;delete w.gr});C.parts.forEach(p=>{p.st=freshSt(p)});set(C);C.changed();const dry=new Map();
   for(let t=0;t<secs;t+=.25){C.tick(.25);
    C.parts.forEach(p=>{const F=FEED[p.type];if(F){const g=got.get(p.id)||{v:0,m:1,i:0,t:F[0]};F.forEach(q=>{if(F.length>1&&!B.isWired(p,q[0]))return;const v=C.v(p,q[0],q[1]),m=madeFor(p,q[0]);if(v/m>g.v/g.m)Object.assign(g,{v,m,t:q})});got.set(p.id,g);if(on(p)&&t>5)worked.add(p.id)}
     if(POLES[p.type]){const i=Math.max(0,...C.els.filter(e=>e.p===p&&e.t==="sw").map(e=>cx.abs(e.I)));/* a motor may take a lot for a moment when it starts */if(i>POLES[p.type][1]){const n=(dry.get("i"+p.id)||0)+1;dry.set("i"+p.id,n);if(n>12)got.set("i"+p.id,i)}else dry.delete("i"+p.id)}

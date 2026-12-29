@@ -1,0 +1,140 @@
+dolA leg12 | v di.L1 di.L2 480 | v cc.L1 cc.L2 0 | v di.P2 di.T1 0
+dolA fuB | v fu.1 fu.3 480 | v tr.H1 tr.H4 0
+dolA trO | v tr.H1 tr.H4 480 | v tr.X1 tr.X2 0
+dolA coilSh | v tr.X1 tr.X2 126 | v fc.2 tr.X2 0 | off | pull st.4 cc.A1 cc.A1 | o cc.A1 cc.A2 2.5
+dolA cabSh | v fc.2 tr.X2 0 | off | pull st.4 cc.A1 cc.A1 | o cc.A1 cc.A2 42 | o ~ tr.X2 .1
+dolA spF | v st.2 tr.X2 0 | hold st start | v st.1 st.2 126
+dolA stF | v st.3 tr.X2 126 | hold st start | v st.3 st.4 126 | v st.4 tr.X2 0
+dolA olC | hold st start | v cc.A1 tr.X2 126 | v ol.95 ol.96 126
+dolA coilO | hold st start | v cc.A1 cc.A2 126 | let st | off | pull st.4 cc.A1 cc.A1 | o cc.A1 cc.A2 OL
+dolA jam | hold st start | v cc.A1 cc.A2 113 | see cc buzzes | let st | off | pull st.4 cc.A1 cc.A1 | o cc.A1 cc.A2 42
+dolB leg3 | v di.L1 di.L3 480 | v di.L2 di.T3 0 | off | o di.P3 di.T3 OL
+dolB blade3 | v di.L1 di.L3 480 | v di.L1 di.P3 0 | off | o di.P3 di.T3 0
+dolB pole | v cc.L2 cc.L3 480 | v cc.L3 cc.L1 480 | do ol 0 | hold st start | wait 1 | v cc.L1 cc.T1 416 | let st
+dolB heater | off | o ol.L1 ol.T1 OL
+dolB wo | off | pull ol.T1 mo.T1 mo.T1 | keep | pull ol.T2 mo.T2 mo.T2 | keep | pull ol.T3 mo.T3 mo.T3 | o mo.T1 mo.T2 OL | o mo.T2 mo.T3 1.1 | o mo.T3 mo.T1 OL
+dolB stuck | do ol 0 | hold st start | wait 1 | a ol.T1 mo.T1 85 | a ol.T2 mo.T2 85 | a ol.T3 mo.T3 85
+dolC dial | do ol 0 | hold st start | wait 1 | let st | wait 8 | a ol.T1 mo.T1 10.2 | a ol.T2 mo.T2 10.2 | a ol.T3 mo.T3 10.2 | v ol.L1 ol.T1 0 | v ol.L2 ol.T2 0 | v ol.L3 ol.T3 0
+dolC brg | do ol 0 | press st start | wait 8 | a ol.T1 mo.T1 15.6 | a ol.T2 mo.T2 15.6 | a ol.T3 mo.T3 15.6 | off | wait 9 | do mo 0
+dolC over | do ol 0 | press st start | wait 8 | a ol.T1 mo.T1 16.9 | a ol.T2 mo.T2 16.9 | a ol.T3 mo.T3 16.9 | off | wait 9 | do mo 0
+dolC unb | v pa.L1 pa.L2 456 | v pa.L2 pa.L3 480 | v pa.L3 pa.L1 456
+dolC sht | v pa.L1 pa.L2 480 | v pa.L2 pa.L3 480 | v pa.L3 pa.L1 480 | do ol 0 | press st start | wait 8 | a ol.T1 mo.T1 18.1 | a ol.T2 mo.T2 11.2 | a ol.T3 mo.T3 14
+dolC lug | do ol 0 | press st start | wait 8 | a ol.T1 mo.T1 10 | a ol.T2 mo.T2 10.9 | v ol.L1 ol.T1 5.5
+dolD seal | off | pull cc.14 cc.A1 cc.14 | on | hold st start | see cc pulled_in | v cc.13 tr.X2 124 | v cc.14 tr.X2 0
+dolD wrongS | v cc.21 tr.X2 126 | v cc.13 tr.X2 0
+dolE weld | hold st stop | wait 1 | v cc.A1 cc.A2 0 | see cc pulled_in
+dolE spW | hold st stop | wait 1 | v cc.A1 cc.A2 124 | see cc pulled_in | let st | off | pull fc.2 st.1 st.1 | hold st stop | o st.1 st.2 0
+dolE cabSp | hold st stop | wait 1 | v cc.A1 cc.A2 124 | see cc pulled_in | let st | off | pull fc.2 st.1 st.1 | hold st stop | o st.1 st.2 OL
+dolE stW | hold st stop | wait 1 | v cc.A1 cc.A2 0 | see cc out | let st | wait 2 | see cc pulled_in
+dolF gnd | off | pull ol.T1 mo.T1 mo.T1 | keep | pull ol.T2 mo.T2 mo.T2 | keep | pull ol.T3 mo.T3 mo.T3 | o mo.T1 mo.SH .6 | o ~1 pa.G OL
+dolF cabG | off | pull ol.T1 mo.T1 mo.T1 | keep | pull ol.T2 mo.T2 mo.T2 | keep | pull ol.T3 mo.T3 mo.T3 | o mo.T1 mo.SH OL | o ~1 pa.G .3
+dolF cabS | off | pull ol.T1 mo.T1 mo.T1 | keep | pull ol.T2 mo.T2 mo.T2 | keep | pull ol.T3 mo.T3 mo.T3 | o ~1 ~2 .1 | o mo.T1 mo.SH OL | o ~1 pa.G OL
+hoaA noCall | see ba its_light_is_off | v ho.4 tr.X2 126
+hoaA baF | v ba.1 ba.2 126 | v ba.1 tr.X2 126
+hoaA afF | v ho.3 ho.4 126
+hoaB fzT | see fz popped_out | v fz.1 fz.2 126
+hoaB fzF | see fz is_in | v fz.1 fz.2 126
+hoaB smT | see sm red_light | v sm.1 sm.2 126
+hoaB smF | see sm green_light | v sm.1 sm.2 126
+hoaB coilSh | v fc.2 tr.X2 0 | off | pull ho.2 cc.A1 cc.A1 | o cc.A1 cc.A2 2.5
+hoaB coilO | v cc.A1 cc.A2 126 | off | pull ho.2 cc.A1 cc.A1 | o cc.A1 cc.A2 OL
+hoaB jam | v cc.A1 cc.A2 114 | see cc buzzes
+hoaB olC | v cc.A1 tr.X2 126 | v ol.95 ol.96 126
+hoaC hand | see ho in_Hand | v ho.2 tr.X2 124
+hoaC baW | v ba.1 ba.2 0 | off | pull ho.4 ba.1 ba.1 | o ba.1 ba.2 0
+hoaC weld | v cc.A1 cc.A2 0 | see cc pulled_in
+hoaC cabA | v ba.1 ba.2 0 | off | pull ho.4 ba.1 ba.1 | o ba.1 ba.2 OL | o ~ ba.2 .1
+hoaD back | see mo against_its_arrow | a ol.T1 mo.T2 6.7
+hoaD beltG | see mo belt_is_gone | a ol.T1 mo.T1 3.5
+hoaD beltS | see mo squeals | a ol.T1 mo.T1 4.1
+hoaD clog | see mo the_way_its_arrow_points | a ol.T1 mo.T1 4.2
+revA rbF | v st.R3 tr.X2 126 | hold st rev | v st.R3 st.R4 126
+revA ncF | hold st rev | v cf.21 cf.22 126
+revA coilR | hold st rev | v cr.A1 cr.A2 126 | let st | off | pull cf.22 cr.A1 cr.A1 | o cr.A1 cr.A2 OL
+revA jamR | hold st rev | v cr.A1 cr.A2 114 | see cr buzzes
+revB poleR | v cr.L1 cr.L2 480 | v cr.L2 cr.L3 480 | press st rev | v cr.L1 cr.T1 416 | v cr.L2 cr.T2 0
+revC weldF | hold st stop | wait 1 | v cf.A1 cf.A2 0 | see cf pulled_in
+revC spW | hold st stop | wait 1 | v cf.A1 cf.A2 124 | see cf pulled_in | let st | off | pull fc.2 st.S1 st.S1 | hold st stop | o st.S1 st.S2 0
+revC cabSp | hold st stop | wait 1 | v cf.A1 cf.A2 124 | see cf pulled_in | let st | off | pull fc.2 st.S1 st.S1 | hold st stop | o st.S1 st.S2 OL
+seqA tdD | v td.A1 td.A2 126 | see td light_is_off
+seqA tdC | see td light_is_on | v td.15 td.18 126
+seqA coil2 | v c2.A1 c2.A2 126 | off | pull td.18 c2.A1 c2.A1 | o c2.A1 c2.A2 OL
+seqA jam2 | v c2.A1 c2.A2 113 | see c2 buzzes
+seqA o2C | v o2.95 o2.96 126
+seqB dial1 | do o1 0 | press st start | wait 8 | a o1.T1 m1.T1 10.2 | a o1.T2 m1.T2 10.2 | a o1.T3 m1.T3 10.2 | v o1.L1 o1.T1 0 | v o1.L2 o1.T2 0 | v o1.L3 o1.T3 0
+seqB brg1 | do o1 0 | press st start | wait 8 | a o1.T1 m1.T1 15.6 | a o1.T2 m1.T2 15.6
+seqB sht1 | v pa.L1 pa.L2 480 | v pa.L2 pa.L3 480 | v pa.L3 pa.L1 480 | do o1 0 | press st start | wait 8 | a o1.T1 m1.T1 18.1 | a o1.T2 m1.T2 11.2
+seqB unb1 | v pa.L1 pa.L2 456 | v pa.L2 pa.L3 480 | v pa.L3 pa.L1 456
+seqB lug1 | do o1 0 | press st start | wait 8 | a o1.T1 m1.T1 10 | v o1.L1 o1.T1 5.5
+wydA tdD | press st start | wait 11 | v td.A1 td.A2 126 | see td light_is_off
+wydA tdC | press st start | wait 11 | see td light_is_on | v td.15 td.18 126
+wydA coilD | press st start | wait 11 | v c2.A1 c2.A2 126 | off | pull c3.22 c2.A1 c2.A1 | o c2.A1 c2.A2 OL
+wydA ncS | press st start | wait 11 | see c3 out | v c3.21 c3.22 126
+wydA jamD | press st start | wait 11 | see c2 buzzes | v c2.A1 c2.A2 113
+wydA weldS | off | see c3 pulled_in
+wydB tdN | press st start | wait 1 | v td.15 td.16 126
+wydB ncD | press st start | wait 1 | v c2.21 c2.22 126
+wydB coilS | press st start | wait 1 | v c3.A1 c3.A2 126 | off | pull c2.22 c3.A1 c3.A1 | o c3.A1 c3.A2 OL
+wydB jamS | press st start | wait 1 | v c3.A1 c3.A2 113 | see c3 buzzes
+wydB poleS | press st start | wait 1 | see c3 pulled_in | a ol.T1 mo.T1 0 | a ol.T2 mo.T2 103
+wydC swapD | o c2.T1 mo.T4 0 | o c2.T2 mo.T6 0
+wydC both | see c3 pulled_in | off | o c3.21 c3.22 0
+wydC gndD | off | pull c2.T1 mo.T6 mo.T6 | o ~ pa.G .3
+pwsA tdD | v td.A1 td.A2 126 | see td light_is_off
+pwsA tdC | see td light_is_on | v td.15 td.18 126
+pwsA coil2 | v c2.A1 c2.A2 126 | off | pull td.18 c2.A1 c2.A1 | o c2.A1 c2.A2 OL
+pwsA jam2 | v c2.A1 c2.A2 113 | see c2 buzzes
+pwsA coil1 | v c1.A1 c1.A2 126 | off | pull hp.2 c1.A1 c1.A1 | o c1.A1 c1.A2 OL
+pwsA jam1 | see c1 buzzes | v c1.A1 c1.A2 113
+pwsA dial1 | a o1.T1 co.T1 17 | a o1.T2 co.T2 17 | a o2.T1 co.T7 17
+pwsB lost | v lc.1 lc.2 126
+pwsB lpF | v lc.1 lc.2 126
+pwsB hpF | v hp.1 hp.2 126
+pwsB trO | v tr.H1 tr.H4 480 | v tr.X1 tr.X2 0
+pwsB coilSh | v fc.2 tr.X2 0 | v tr.X1 tr.X2 126 | off | pull td.18 c2.A1 c2.A1 | o c2.A1 c2.A2 2.5
+pwsB o1C | v o1.95 o1.96 126
+pwsB o2C | v o2.95 o2.96 126
+pwsC swap | on | wait 1 | a o1.T1 co.T1 123.5 | a o1.T2 co.T2 112 | a o1.T3 co.T3 89
+pwsC stuck | on | wait 1 | a o1.T1 co.T1 113 | a o1.T2 co.T2 113 | a o2.T2 co.T8 113
+pwsC leg3 | on | v pa.L1 pa.L2 474 | v pa.L2 pa.L3 237 | v pa.L3 pa.L1 237
+rtuA leg | see pm a_phase_is_lost | v pa.L1 pa.G 121 | v pa.L1 pa.L2 3 | flip di 0 | v pa.L1 pa.G 0 | v pa.L2 pa.G 120
+rtuA low | see pm too_low | v pa.L1 pa.L2 177
+rtuA rev | see pm wrong_order | v pa.L1 pa.L2 208 | v pa.L2 pa.L3 208 | v pa.L3 pa.L1 208
+rtuA pmF | see pm green_light | v pm.1 pm.2 26
+rtuA xfO | v x.COM x.208 208 | v x.R x.C 0
+rtuA coilSh | see fs blown | off | pull ol.96 cb.A1 cb.A1 | o cb.A1 cb.A2 .4
+rtuB coRev | see co rattling | a cc.T1 co.T2 5
+rtuB mbRev | see mb against_its_arrow | a ol.T1 mb.T2 6.1
+rtuB beltG | see mb belt_is_gone
+rtuB beltS | see mb squeals
+rtuB fanCap | off | pull ca.2 fa.BN ca.2 | c ca.1 ca.2 0
+rtuB lost | a ol.T1 mb.T1 5.1 | wait 60
+rtuC poleC | v cc.L1 cc.L2 207 | v cc.T1 cc.T2 0 | v cc.L1 cc.T1 207
+rtuC wo | v co.T1 co.T2 207 | v co.T2 co.T3 207 | off | wait 130 | pull cc.T1 co.T1 co.T1 | keep | pull cc.T2 co.T2 co.T2 | keep | pull cc.T3 co.T3 co.T3 | o co.T2 co.T3 .7 | o co.T1 co.T2 OL
+rtuC stuck | v co.T1 co.T2 207 | v co.T2 co.T3 207 | until co hums | a cc.T1 co.T1 96 | a cc.T2 co.T2 96 | a cc.T3 co.T3 96
+rtuD coilB | v cb.A1 cb.A2 26 | off | pull ol.96 cb.A1 cb.A1 | o cb.A1 cb.A2 OL
+rtuD jamB | see cb buzzes
+rtuD olC | v ol.95 ol.96 26
+rtuD tsG | v ts.R ts.G 26
+rtuD belt | see mb belt_is_gone
+rtuD poleB | do ol 0 | wait 1 | v cb.L1 cb.T1 180 | v cb.L2 cb.T2 0
+rtuD woB | off | pull ol.T1 mb.T1 mb.T1 | keep | pull ol.T2 mb.T2 mb.T2 | keep | pull ol.T3 mb.T3 mb.T3 | o mb.T1 mb.T2 OL | o mb.T2 mb.T3 2
+heatA noAir | v af.1 af.2 126
+heatA afF | v af.1 af.2 126
+heatA man | see he popped_out | v he.1 he.2 126
+heatA coilO | v cc.A1 cc.A2 126 | off | pull he.2 cc.A1 cc.A1 | o cc.A1 cc.A2 240 | keep | pull cc.A1 la.1 cc.A1 | o cc.A1 cc.A2 OL
+heatA baF | v ba.1 ba.2 126
+heatA coilSh | v fc.2 tr.X2 0 | v tr.X1 tr.X2 126 | off | pull he.2 cc.A1 cc.A1 | o cc.A1 cc.A2 2.5
+heatB el | a cc.T1 he.L1 10.4 | a cc.T2 he.L2 10.4 | a cc.T3 he.L3 18
+heatB leg3 | v pa.L1 pa.L2 480 | v pa.L2 pa.L3 240 | v pa.L3 pa.L1 240
+heatB pole | a cc.T1 he.L1 0 | v cc.L1 cc.T1 416
+heatB low | v cc.L1 cc.L2 408 | a cc.T1 he.L1 15.3
+heatC weld | v cc.A1 cc.A2 0 | see cc pulled_in
+heatC baW | v ba.1 ba.2 0 | off | pull fc.2 ba.1 ba.1 | o ba.1 ba.2 0
+heatC cabB | v ba.1 ba.2 0 | off | pull fc.2 ba.1 ba.1 | o ba.1 ba.2 OL | o ~ ba.2 .1
+jogA seal | off | pull cc.14 cc.A1 cc.14 | on | hold st start | see cc pulled_in | v cc.13 tr.X2 124 | v cc.14 tr.X2 0
+jogA seF | off | pull st.3 se.1 se.1 | o se.1 se.2 OL
+jogB seW | off | pull st.3 se.1 se.1 | o se.1 se.2 0
+jogB cabJ | off | pull st.3 se.1 se.1 | o se.1 se.2 OL | o ~ se.2 .1
+jogB wrongJ | off | o se.1 se.2 OL | o st.3 cc.13 0
+jogB stW | see cc pulled_in | hold st stop | wait 1 | see cc out | let st | wait 1 | see cc pulled_in
