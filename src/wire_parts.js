@@ -282,7 +282,7 @@ tb:{name:"Terminal strip",short:"Terminal strip",cat:"Joints",w:140,h:60,lab:[70
 nut:{name:"Wire nut",short:"",cat:"Joints",w:20,h:20,lab:null,terms:[["1",10,20,""]],init:()=>({}),el(){},vis:()=>""}
 };
 /* the terminals of a part as it stands: turned around or upside down */
-function termsOf(p){const t=T[p.type],s=p.st||{};let q=t.terms;if(s.flip)q=q.map(r=>[r[0],t.w-r[1],...r.slice(2)]);if(s.up)q=q.map(r=>[r[0],r[1],t.h-r[2],...r.slice(3)]);return q}
+function termsOf(p){const t=T[p.type],s=p.st||{};let q=t.at?t.at(s):t.terms;if(s.flip)q=q.map(r=>[r[0],t.w-r[1],...r.slice(2)]);if(s.up)q=q.map(r=>[r[0],r[1],t.h-r[2],...r.slice(3)]);return q}
 
 /* ---------- the machine: what the running parts do to the room, the refrigerant, the furnace and the boiler ---------- */
 function machine(B,dt){const e=B.env;if(!e)return;const go=(k,tg,tau)=>{e[k]+=(tg-e[k])*(1-Math.exp(-dt/tau))},lls=B.ofType("sol")[0],flow=!lls||lls.st.on||lls.st.leak,/* unit: the condensing unit stands somewhere else, on its own circuit, and pumps down by itself */run=e.unit?flow:turning(B,"comp"),cf=turning(B,"cfan"),bl=turning(B,"blower"),ef=turning(B,"efan"),has=t=>B.parts.some(p=>p.type===t),rv=B.ofType("rv")[0],heatMode=!!rv&&!rv.st.on,air=has("efan")?ef:has("blower")?bl:true;

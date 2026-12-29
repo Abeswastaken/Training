@@ -60,8 +60,8 @@ function mkWView(svg){
   const z=(B.zones||[]).map(q=>`<g class="zn ${q.k||""}"><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="10"/><text x="${q.x+11}" y="${zoneLab(q).y+15}">${q.t}</text></g>`).join("");if(LY.zone._s!==z){LY.zone._s=z;LY.zone.innerHTML=z}
   const ids=new Set(B.parts.map(p=>p.id));pe.forEach((o,id)=>{if(!ids.has(id)){o.g.remove();o.n.remove();pe.delete(id)}});
   B.parts.forEach(p=>{const t=T[p.type];let o=pe.get(p.id);if(!o){const g=el("g","part",LY.part);g.dataset.p=p.id;g.setAttribute("tabindex","0");g.setAttribute("role","button");
-     const hit=el("rect","hit",g);set(hit,"x",-3);set(hit,"y",-3);set(hit,"width",t.w+6);set(hit,"height",t.h+6);const bd=el("g","bd",g),rt=el("g","rt",g),hl=el("rect","hl",g);set(hl,"x",-5);set(hl,"y",-5);set(hl,"width",t.w+10);set(hl,"height",t.h+10);set(hl,"rx",7);
-     o={g,bd,rt,hl,n:el("text","nm",LY.name),a:[],s:null,r:null};pe.set(p.id,o)}
+     const hit=el("rect","hit",g);set(hit,"x",-3);set(hit,"y",-3);set(hit,"width",t.w+6);set(hit,"height",t.h+6);const bd=el("g","bd",g),rt=el("g","rt",g),ov=el("g","ov",g),hl=el("rect","hl",g);set(hl,"x",-5);set(hl,"y",-5);set(hl,"width",t.w+10);set(hl,"height",t.h+10);set(hl,"rx",7);
+     o={g,bd,rt,ov,hl,n:el("text","nm",LY.name),a:[],s:null,r:null,q:null};pe.set(p.id,o)}
    set(o.g,"transform",`translate(${p.x} ${p.y})`);set(o.g,"aria-label",p.label||t.name);
    const l=fixLab(p)||own.get(p.id);o.n.style.display=l?"":"none";if(l){set(o.n,"x",p.x+l[0]);set(o.n,"y",p.y+l[1]);o.n.style.textAnchor=l[2]||"middle";o.n.style.fontSize=V.ns===1?"":13.5*V.ns+"px";if(o.n.textContent!==p.label)o.n.textContent=p.label}});
   const wid=new Set(B.wires.map(w=>w.id));we.forEach((o,id)=>{if(!wid.has(id)){o.g.remove();o.gl.remove();o.e.remove();we.delete(id)}});
@@ -83,7 +83,7 @@ function mkWView(svg){
  V.liveAt=(key,low)=>{const B=V.B;return low&&cRef.length?Math.max(...cRef.map(r=>B.between(key,r))):B.between(key,null)};
  V.paint=force=>{const B=V.B;if(!B)return;const e=B.env||{},v={hid:V.hid,room:e.room,zones:e.zones,min:e.min,fire:e.flame||e.fire,blink:(performance.now()/420|0)%4===0};svg.classList.toggle("edit",!!V.edit);
   B.parts.forEach(p=>{const o=pe.get(p.id);if(!o)return;const s=WA[p.type](p,v);if(s!==o.s){o.s=s;o.bd.innerHTML=s}
-   const r=WROT[p.type]?WROT[p.type](p):null,rk=r?r.map(q=>q[3]).join("|"):"";if(rk!==o.r){o.r=rk;o.rt.innerHTML=r?r.map(q=>`<g transform="translate(${q[0]} ${q[1]}) scale(1 ${q[2]})"><g>${q[3]}</g></g>`).join(""):""}o.sp=r?r.map(q=>q[4]):[];o.g.classList.toggle("sel",V.sel===p.id)});
+   const r=WROT[p.type]?WROT[p.type](p):null,rk=r?r.map(q=>q[3]).join("|"):"";if(rk!==o.r){o.r=rk;o.rt.innerHTML=r?r.map(q=>`<g transform="translate(${q[0]} ${q[1]}) scale(1 ${q[2]})"><g>${q[3]}</g></g>`).join(""):""}o.sp=r?r.map(q=>q[4]):[];const over=WOV[p.type]?WOV[p.type](p,v):null;if(over!==o.q){o.q=over;o.ov.innerHTML=over||""}o.g.classList.toggle("sel",V.sel===p.id)});
   refs();const show=V.live&&!V.hid;B.wires.forEach(w=>{const o=we.get(w.id);if(!o)return;o.g.classList.toggle("sel",V.sel===w.id);const lit=V.lit&&V.lit.has(w.id);o.gl.classList.toggle("lit",!!lit);let on=false,i=0;
    if(show){const k=w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t),k2=w.off==="b"?"~"+w.id:tkey(w.b.p,w.b.t);on=Math.max(V.liveAt(k,o.low),w.open?V.liveAt(k2,o.low):0)>(o.low?8:40);i=B.amps(w)}
    o.gl.classList.toggle("on",on);const fl=i>(o.low?.012:.05);o.v=fl?14+Math.min(46,(o.low?26:9)*Math.sqrt(i)):0;o.g.classList.toggle("fl",fl)});

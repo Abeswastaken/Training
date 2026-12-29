@@ -1,9 +1,6 @@
 /* ============ WIRING BOARD: the ready systems ============
- mk(B,parts,wires)  puts parts and wires on a board
-  parts: "key type x y label" in one line each, wires: "a.T b.T color" (a and b are keys, a third pair of numbers x,y is a point it runs through)
+ mk(B,parts,wires) is in wire_mk.js
  SYS[k]: n name (b shorter, for the service calls), one sentence, f(B) the board, zones, env, tell(B) the line under it, reads(B) the numbers, foc the piece a phone shows first, tries [button, what to watch, what it does] */
-const wLine=(B,s)=>{const q=s.trim().split(/\s+/),[a,at]=q[0].split("."),[b,bt]=q[1].split("."),pa=B.key(a),pb=B.key(b);if(!pa||!pb)throw new Error("no part for wire "+s);return B.join(pa,at,pb,bt,q[2]||"bk",q.length>3?q.slice(3).map(v=>v.split(",").map(Number)):undefined)};
-function mk(B,parts,wires,st={}){parts.trim().split("\n").forEach(l=>{const m=l.trim().match(/^(\S+) (\S+) (-?\d+) (-?\d+)(?: (.*))?$/);if(!m)throw new Error("bad part line: "+l);const o={...st[m[1]]},{sy,lab}=o;delete o.sy;delete o.lab;const p=B.add(m[2],+m[3],+m[4],m[5],o);p.k=m[1];if(sy)p.sy=sy;if(lab)p.lab=lab});wires.trim().split("\n").forEach(l=>{if(l.trim())wLine(B,l)});return B}
 
 const SYS={
 cond:{n:"Air conditioner",h:"Air conditioner, outdoor unit",
@@ -301,8 +298,6 @@ pa.H re.4 bk
 re.6 fa.1 bk
 fa.2 pa.N wh`,{la:{v:24},re:{sy:"CR"},fa:{v:120,sy:"EXH FAN"},x:{lab:[60,-14]}})}
 };
-/* a fresh board of a system */
-function loadSys(B,y){B.clear();y.f(B);B.zones=(y.zones||[]).map(z=>({...z}));B.env=newEnv(y.env);B.world=machine;return B}
 
 /* ---------- what the page says about each system ----------
  one   the idea in a sentence or two
@@ -313,15 +308,6 @@ function loadSys(B,y){B.clear();y.f(B);B.zones=(y.zones||[]).map(z=>({...z}));B.
  pr    the two points the meter is on when you get there
  spots [name, x, y, w, h] pieces of the board to look at on a small screen, foc: the one a phone shows first
  sl    sliders, sp: how fast time runs at the start, pre: seconds it has been running when you get there */
-const A1=(B,k,e)=>{const p=B.key(k);return p?B.iOf(p,e):0};
-const pw=(B,k)=>{const p=B.key(k);return Math.abs(p.st.w||0)>.45};
-/* what a compressor or a motor with an overload draws, both windings together */
-const amps2=(B,k)=>{const p=B.key(k),e=p&&B.el(p,"m");return e?cx.abs(cx.add(e.I,e.I2||[0,0])):0};
-const compTxt=(B,k="co")=>{const s=B.key(k).st;return s.hum?`The compressor <b>hums at ${amp(amps2(B,k))}</b> and doesn't turn. `:Math.abs(s.w)>.5?amps2(B,k)<.5?"The compressor is stopping. ":`The compressor runs at <b>${amp(amps2(B,k))}</b>. `:s.ol?"The compressor is hot and its <b>overload is open</b>. ":"The compressor is off. "};
-const minTxt=m=>{const h=Math.floor(m/60)%24,q=Math.floor(m%60);return `${h%12||12}:${String(q).padStart(2,"0")} ${h<12?"AM":"PM"}`};
-const press2=(B,k,on,t=.6)=>{const p=B.key(k);p.st.in=on;B.changed();B.after(t,C=>{C.key(k).st.in=!on;C.changed()})};
-/* power off and on again, so that everything has to start from rest */
-const restB=(B,f)=>{const p=B.parts.find(q=>/^panel/.test(q.type));p.st.on=false;if(p.type==="panel2")p.st.on2=false;B.tick(.3);B.parts.forEach(q=>{if(q.st.w)q.st.w=0});if(f)f(B);p.st.on=true;if(p.type==="panel2")p.st.on2=true;B.changed()};
 
 Object.assign(SYS.cond,{sp:1,pre:240,job:3,pr:["cc.A1","cc.A2"],
  one:"A 24 V circuit decides, a 240 V circuit does the work. They meet in the contactor: its coil belongs to the first, its contacts to the second.",
@@ -460,5 +446,3 @@ Object.assign(SYS.seal,{sp:1,pre:1,job:7,pr:["re.1","re.3"],
 const SL={out:["Outdoors","°F",-10,115,1,B=>B.env.Tout,(B,v)=>{B.env.Tout=v}],room:["Room","°F",50,95,1,B=>B.env.room,(B,v)=>{B.env.room=v}],box:["Box","°F",-20,60,1,B=>B.env.box,(B,v)=>{B.env.box=v}],
  boil:["Boiler water","°F",70,185,1,B=>B.env.boil,(B,v)=>{B.env.boil=v}],z1:["Zone 1","°F",55,80,1,B=>B.env.zones[0],(B,v)=>{B.env.zones[0]=v}],z2:["Zone 2","°F",55,80,1,B=>B.env.zones[1],(B,v)=>{B.env.zones[1]=v}],
  frost:["Frost on the coil","%",0,100,5,B=>B.env.frost*100,(B,v)=>{B.env.frost=v/100}]};
-/* the wires of a path */
-const pathOf=(B,s)=>s.split(",").map(l=>{const [a,b]=l.trim().split(/\s+/).map(q=>q.split(".")),pa=B.key(a[0]),pb=B.key(b[0]),w=B.wires.find(w=>w.a.p===pa.id&&w.a.t===a[1]&&w.b.p===pb.id&&w.b.t===b[1]||w.b.p===pa.id&&w.b.t===a[1]&&w.a.p===pb.id&&w.a.t===b[1]);if(!w)throw new Error("no wire "+l);return w.id});

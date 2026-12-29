@@ -61,8 +61,8 @@ const TURN=[[1,0],[-.5,Math.sqrt(.75)],[-.5,-Math.sqrt(.75)]];
 const MOT3={
  /* the shape is fitted to the test sheet of a Baldor EM3774T, 10 hp, 460 V: 12.3 A, power factor 83 %, 4.67 A with no load, 85.9 A and 171 % torque standing still, 282 % at most, 1763 rpm */
  pu:{r1:.0308,x1:.0452,xm:2.554,gc:.0231,r2:.02252,x2:.1767,kr:.289,kx:.5,p:.6},
- /* v and a: volts across one phase and amps through it at full load */
- of(v,a,o){const z=v/a,q=MOT3.pu,M={v,a,W:3*v*a*.761,p:q.p,kr:q.kr,kx:q.kx,gc:q.gc/z};["r1","x1","xm","r2","x2"].forEach(k=>{M[k]=q[k]*z});M.dc=q.r1*.83*z;M.T=M.W/.979;return Object.assign(M,o)},
+ /* v and a: volts across one phase and amps through it at full load. q: the shape of another motor */
+ of(v,a,o,q=MOT3.pu){const z=v/a,M={v,a,W:3*v*a*.761,p:q.p,kr:q.kr,kx:q.kx,gc:q.gc/z};["r1","x1","xm","r2","x2"].forEach(k=>{M[k]=q[k]*z});M.dc=q.r1*.83*z;M.T=M.W/.979;return Object.assign(M,o)},
  rot(M,s){s=Math.max(s,1e-5);const q=Math.pow(Math.min(s,1),M.p),yr=cx.inv([M.r2*(1+M.kr*q)/s,M.x2*(1-M.kx*q)]);return {yr,z:cx.inv(cx.add([M.gc,-1/M.xm],yr))}},
  g(M,w){const z=[M.r1,M.x1];return [MOT3.rot(M,1-w),MOT3.rot(M,1+w)].map(q=>[cx.div(q.z,cx.add(z,q.z)),q.yr[0]])},
  /* amps into coil i for one volt across coil j */
