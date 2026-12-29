@@ -14,7 +14,7 @@ const mains=B=>B.parts.filter(p=>/^(panel|line)/.test(p.type)),isOn=B=>mains(B).
 function doTo(B,a){const p=a.p&&B.byId(a.p),w=a.w&&B.wires.find(x=>x.id===a.w);switch(a.k){
  case "power":mains(B).forEach(q=>{const s=q.st;s.on=a.v;if(q.type==="panel2")s.on2=a.v;if(a.v){s.trip=s.trip2=false;s.h=s.h2=0}});break;
  case "flip":if(p){const t=T[p.type];if(t.flips)t.flips(p)[a.i||0][1](p,B);else t.flip(p,B)}break;
- case "in":if(p)p.st.in=a.v;break;case "do":if(p)T[p.type].do[a.i][1](p,B);break;case "set":if(p){if(T[p.type].sets)T[p.type].sets(p,a.s,a.v,B);else p.st[a.s]=a.v}break;
+ case "in":if(p)p.st.in=a.v;break;case "keep":if(p)p.st.keep=a.v;break;case "do":if(p)T[p.type].do[a.i][1](p,B);break;case "set":if(p){if(T[p.type].sets)T[p.type].sets(p,a.s,a.v,B);else p.st[a.s]=a.v}break;
  case "off":if(w)w.off=a.e;break;case "on":if(w)delete w.off;break}B.changed();B.busy=.05}
 const num=(x,d=1)=>x.toFixed(d);
 const ohmTxt=o=>o==null?["---","Ω"]:o===Infinity?["OL","MΩ"]:o<99.95?[num(o),"Ω"]:o<999.5?[num(o,0),"Ω"]:o<99950?[num(o/1e3,o<9995?2:1),"kΩ"]:o<999500?[num(o/1e3,0),"kΩ"]:[num(o/1e6,2),"MΩ"];
@@ -54,7 +54,7 @@ const mWire=(B,a,b)=>{const p=jK(B,a),q=jK(B,b);return B.wires.find(w=>{const x=
 /* ---------- the boards ---------- */
 const WARM=new Map();
 /* a board that has had this fault for a while. key null: a healthy one */
-function callBoard(c,key,i=0){const id=[c.g,key,i].join();if(!WARM.has(id)){const G=GROUPS[c.g],B=mkBoard();loadSys(B,SYS[G.s]);if(G.set)G.set(B);if(key)CAUSES[G.s][key].f(B,i);B.changed();WARM.set(id,B.settle(G.pre))}
+function callBoard(c,key,i=0){const id=[c.g,key,i].join();if(!WARM.has(id)){const G=GROUPS[c.g],B=mkBoard();loadSys(B,SYS[G.s]);if(G.set)G.set(B);if(key)CAUSES[G.s][key].f(B,i);B.changed();const W=B.settle(G.pre);if(G.at0)G.at0(W);WARM.set(id,W)}
  const C=WARM.get(id).clone();C.simT=0;C.idle=1;return C}
 /* the same system in good order, just switched on */
 function callMend(c){const G=GROUPS[c.g],B=mkBoard();loadSys(B,SYS[G.s]);if(G.set)G.set(B);if(G.mend)G.mend(B,c);B.changed();if(G.warm){B.run(G.warm);B.simT=0;B.msgs=[]}return B}
@@ -68,9 +68,13 @@ const NEAR={v:[2.5,.06],a:[.15,.12],c:[.4,.04],o:[.3,.12]};
 const sameR=(r,q)=>{if((r.bad||"")!==(q.bad||""))return false;if(r.bad)return true;const a=r.x,b=q.x,big=v=>v>4e6;if(a===undefined||b===undefined)return a===b;if(big(a)||big(b))return big(a)===big(b);const [u,k]=NEAR[r.fn];return Math.abs(a-b)<=Math.max(u*(r.o.wrap||1),k*Math.max(a,b))};
 const showR=q=>q.bad==="live"?"live":q.bad==="par"||q.bad==="short"?"nothing the meter can read":`${q.n} ${q.u}`;
 /* one version of a cause, held against everything the learner did, read and saw. Gives null when it all fits, or the sentence that rules it out */
-function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,now=C.B.simT,see=GROUPS[C.c.g].see;let said=null,gi=0,did=0;
- const look=()=>{seeAll(B,saw);if(see&&!said&&gi<C.gauge.length&&B.simT>=C.gauge[gi].t-1e-6){const v=see(B),w=C.gauge[gi++].v,k=v.findIndex((q,n)=>Math.abs(q[1]-w[n])>(q[3]||Math.max(8,.18*Math.max(Math.abs(q[1]),Math.abs(w[n])))));
-   if(k>=0){const f=v[k][2]||psg;said=`${v[k][0]}: you saw <b>${f(w[k])}</b>. With that fault it would be <b>${f(v[k][1])}</b>.`}}},
+function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,now=C.B.simT,see=GROUPS[C.c.g].see,tg=[];let said=null,gi=0,did=0;
+ /* the gauges: a pressure may be early or late against the twin's, the more so the longer nothing was done. So it counts as different when it lies outside of everything the twin showed around that time */
+ const gauge=end=>{while(!said&&gi<C.gauge.length){const {t,v:w}=C.gauge[gi],a=L.filter(q=>q.a&&q.t<=t+.01).pop(),sl=1.5+.08*(t-(a?a.t:0));if(B.simT<t+sl&&!end)return;gi++;
+   const near=tg.filter(q=>Math.abs(q.t-t)<=sl+.5),at=near.reduce((p,q)=>p&&Math.abs(p.t-t)<=Math.abs(q.t-t)?p:q,null);if(!at)continue;
+   const k=at.v.findIndex((q,n)=>{const l=near.map(r=>r.v[n][1]),x=Math.min(...l),y=Math.max(...l),d=q[3]||Math.max(8,.18*Math.max(Math.abs(q[1]),Math.abs(w[n])));return w[n]<x-d||w[n]>y+d});
+   if(k>=0){const f=at.v[k][2]||psg;said=`${at.v[k][0]}: you saw <b>${f(w[k])}</b>. With that fault it would be <b>${f(at.v[k][1])}</b>.`}}},
+  look=()=>{seeAll(B,saw);if(see){tg.push({t:B.simT,v:see(B)});gauge()}},
   to=t=>{while(B.simT<t-1e-6){B.tick(Math.min(B.simT-did<6?.4:1,t-B.simT));look()}};
  /* a wire on the wrong terminal is something you see */
  if(CAUSES[C.c.s][key].moves&&B.wires.some(w=>{const o=C.B.wires.find(q=>q.id===w.id);return o&&(o.a.t!==w.a.t||o.b.t!==w.b.t)}))return "You can see on the board that every wire sits on its right terminal.";
@@ -80,7 +84,7 @@ function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,no
   const r=e.r,pa=L.slice(0,n).reverse().find(q=>q.a),prev=Math.min(e.t,pa?pa.t+.4:0),nx=L.slice(n+1).find(q=>q.a),end=nx?nx.t:now,sl=Math.max(1,.04*(e.t-(pa?pa.t:0)));let ok=false,last=null;
   for(const t of [Math.max(prev,e.t-sl),e.t-sl/2,e.t,Math.min(end,e.t+sl/2),Math.min(end,e.t+sl)]){if(t<B.simT-1e-6)continue;to(t);const q=readOn(B,r.fn,r.o);if(t<=e.t+1e-6||!last)last=q;if(sameR(r,q)){ok=true;break}}
   if(!ok){if(!last)last=readOn(B,r.fn,r.o);if(!sameR(r,last))said=`${r.n}: you read <b>${r.s}</b>. With that fault it would read <b>${showR(last)}</b>.`}}
- if(!said)to(now);if(said)return said;
+ if(!said){to(now);gauge(true)}if(said)return said;
  for(const p of B.parts){const m=C.seen.get(p.id),t=saw.get(p.id);if(!m||!t)continue;const n=p.label||T[p.type].name,x=oddOne(m,t,L,now),y=x?null:oddOne(t,m,L,now);
   if(x){const q=t.find(r=>r.b>=(x.a+x.b)/2)||t[t.length-1];return `${n}: ${x.b<now-1?"you saw":"you see"} “${x.v}”. With that fault ${q.v&&q.v!==x.v?`it would ${x.b<now-1?"have been":"be"} “${q.v}”`:"that wouldn't happen"}.`}
   if(y)return `${n}: with that fault you would ${y.b<now-1?"have seen":"see"} “${y.v}”.`}

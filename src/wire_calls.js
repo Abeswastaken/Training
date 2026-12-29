@@ -5,14 +5,9 @@
             moves the wires of this one sit on other terminals: that can be seen,
             see(B) numbers on the gauges that are connected, mend(B) what gets the repaired system going
  CALLS      every cause of every group is one call: {id,g,s,a,c}
- How an answer is held against the readings is in wire_tools.js (twinTest) */
+ How an answer is held against the readings is in wire_tools.js (twinTest). K has rub snap wEnd wName2 come from call_kit.js */
 
 /* ---------- faults ---------- */
-const K=(B,k)=>B.key(k).st,has=(k,o)=>B=>{Object.assign(K(B,k),o)},
- rub=(a,b)=>B=>{mWire(B,...a.split(" ")).sh=mWire(B,...b.split(" ")).id},
- wEnd=(B,s)=>{const [k,t]=s.split("."),p=B.key(k),q=termsOf(p).find(r=>r[0]===t);return `${p.label} ${q[3]||t}`},wName2=(B,s)=>s.split(" ").map(q=>wEnd(B,q)).join(" to "),
- /* one of these wires is broken inside: another one each time */
- snap=(t,v,l,fix,more)=>({t,n:l.length,l,f:(B,i)=>{mWire(B,...l[i].split(" ")).open=true},why:(i,B)=>`${v?`The full ${v} stand`:"There's a voltage"} between the two ends of the wire from ${wName2(B,l[i])}, and with one end pulled off the wire itself reads OL. It's broken inside.${more?" "+more(i):""}`,fix:fix||"Put in a new wire. Broken inside with the insulation still whole is common where a wire was bent too often or squeezed under a staple."});
 const dead24=(t,v,p)=>({t,f:has("x",{open:"pri"}),why:`${v} go in, and nothing comes out between R and C. With the power off and one of its wires pulled, its primary, ${p}, reads OL: the winding is burnt through.`,fix:"Before you put in a new one, look for what killed it: a short on the 24 V side without a fuse, or the wrong tap."}),
  stuckY=(t,r,k,more)=>({t,f:has("ts",{[k]:true}),why:`${more} The full 24 V stand between its terminals ${r}. The contact inside doesn't close.`,fix:`Pull both wires off and hold them together for a moment. If everything starts now, that's the proof. Then put in a new thermostat.`}),
  deadPole=(why)=>({t:"One pole of the breaker is dead",n:2,f:(B,i)=>{K(B,"pa").lost=["L1","L2"][i]},why,fix:"New breaker. With the panel open, check the bus bar behind the old one for burn marks."});

@@ -10,17 +10,19 @@
 const pts2len=pts=>{let s=0;for(let i=1;i<pts.length;i++)s+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);return s};
 /* cut the first u units off a line of points. Gives the new points and the way it runs there */
 const cutStart=(pts,u)=>{const p=pts.map(q=>({x:q.x,y:q.y}));while(p.length>1){const l=Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y);if(l>u||p.length===2){const k=Math.min(.9,u/(l||1));p[0]={x:p[0].x+(p[1].x-p[0].x)*k,y:p[0].y+(p[1].y-p[0].y)*k};break}u-=l;p.shift()}return p};
-/* which circuit a terminal belongs to: 24 V (l), line voltage (h) or whatever it is wired to (null) */
+/* which circuit a terminal belongs to: 24 V (l), line voltage (h) or whatever it is wired to (null). Parts of other pages say it themselves: volt(p,t) */
 const LOWT={tstat:1,tstathp:1,gasv:1,rv:1,zv:1,fuse:1,hps:2,lps:2,float:2,limit:2,roll:2,psw:2,dft:2,start:2,stop:2,toggle:0,boxstat:0,lpc:0,tb:0,nut:0};
-const voltOf=(p,t)=>{if(p.type in LOWT)return LOWT[p.type]===1?"l":null;switch(p.type){case "cont":return t==="A1"||t==="A2"?p.st.v===24?"l":"h":"h";case "relay":return t==="A"||t==="B"?"l":null;case "seq":return t[0]==="H"?"l":"h";case "xfmr":case "xfmr1":return t==="R"||t==="C"?"l":"h";case "ifc":return /^(L1|XF|N\d?|HEAT|COOL|IND|HSI)$/.test(t)?"h":"l";case "dfb":return /^DF[12]$/.test(t)?"h":"l";case "aqua":return /^[TB]/.test(t)?"l":"h";case "sol":case "lamp":return p.st.v===24?"l":"h";default:return "h"}};
+const voltOf=(p,t)=>{if(T[p.type].volt)return T[p.type].volt(p,t);if(p.type in LOWT)return LOWT[p.type]===1?"l":null;switch(p.type){case "cont":return t==="A1"||t==="A2"?p.st.v===24?"l":"h":"h";case "relay":return t==="A"||t==="B"?"l":null;case "seq":return t[0]==="H"?"l":"h";case "xfmr":case "xfmr1":return t==="R"||t==="C"?"l":"h";case "ifc":return /^(L1|XF|N\d?|HEAT|COOL|IND|HSI)$/.test(t)?"h":"l";case "dfb":return /^DF[12]$/.test(t)?"h":"l";case "aqua":return /^[TB]/.test(t)?"l":"h";case "sol":case "lamp":return p.st.v===24?"l":"h";default:return "h"}};
 /* what a wire is fastened with: s under a screw, t a push-on connector, n a wire nut on the part's own lead */
 const LEADS={xfmr:/COM|208|240/,xfmr1:/H|N/,cfan:/./,blower:/./,inducer:/./,hsi:/./,sol:/./,rv:/./,efan:/./,pump:/./,zv:/./,dtfd:/./};
 const SCREWS={panel:/./,panel1:/./,panel2:/./,pblk:/^[12]$/,disc:/./,fdisc:/./,xfmr:/^[RC]$/,xfmr1:/^[RC]$/,tstat:/./,tstathp:/./,boxstat:/./,lpc:/./,clock:/./,aqua:/./,tb:/./,cont:/^[LT]/};
-const fastOf=(p,t)=>LEADS[p.type]&&LEADS[p.type].test(t)?"n":SCREWS[p.type]&&SCREWS[p.type].test(t)?"s":p.type==="nut"?"":"t";
+const fastOf=(p,t)=>T[p.type].fast||(LEADS[p.type]&&LEADS[p.type].test(t)?"n":SCREWS[p.type]&&SCREWS[p.type].test(t)?"s":p.type==="nut"?"":"t");
 
 let dotN=0;
 /* where the name of a zone stands: at the top on the left, or at the bottom (b:1) where wires come in from above */
 const zoneLab=z=>({x:z.x+4,y:z.b?z.y+z.h-21:z.y+2,w:Math.min(z.w-8,z.t.length*8.5+16),h:18});
+/* the jaw of a clamp meter around a line that runs flat through 0,0, and the meter below it */
+const CLAMP_S=`<path d="M-7 10Q-17 6 -17 -4Q-17 -17 0 -18Q17 -17 17 -4Q17 6 7 10" fill="none" stroke="#14181a" stroke-width="9" stroke-linecap="round"/><path d="M-7 10Q-17 6 -17 -4Q-17 -17 0 -18Q17 -17 17 -4Q17 6 7 10" fill="none" stroke="#e8b521" stroke-width="6" stroke-linecap="round"/><path d="M0 -22V-14" stroke="#14181a" stroke-width="1.6"/><path d="M-15 12H15L18 24V74H-18V24Z" fill="#e8b521" stroke="#14181a" stroke-width="1.6"/><path d="M-11 22H11V38H-11Z" fill="#b9d3bf" stroke="#14181a" stroke-width="1.2"/><circle cy="54" r="9" fill="#23282b"/><path d="M0 54V47" stroke="#fff" stroke-width="1.8"/>`;
 function mkWView(svg){
  const NS="http://www.w3.org/2000/svg",el=(n,c,par)=>{const e=document.createElementNS(NS,n);if(c)e.setAttribute("class",c);if(par)par.appendChild(e);return e},set=(e,a,v)=>{v=""+v;if(e["_"+a]!==v){e["_"+a]=v;e.setAttribute(a,v)}};
  const V={B:null,edit:false,hid:false,live:true,sel:null,from:null,ghost:null,marks:[],probes:{},lift:null,clamp:null,only:null,lit:null,/* how large the names are */ns:1,calm:!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)};
@@ -47,10 +49,12 @@ function mkWView(svg){
  const lkey=l=>[l.a.x,l.a.y,l.a.d,l.b.x,l.b.y,l.b.d,(l.via||[]).map(v=>v.x+","+v.y).join(";")].join();
  /* 24 V or line voltage, for every joined point: from the parts that are only one or the other, then on through switches that can be either */
  const classes=()=>{const B=V.B,N=B.nets().net,c=new Map();B.parts.forEach(p=>termsOf(p).forEach(q=>{const v=voltOf(p,q[0]);if(v)c.set(N.get(tkey(p.id,q[0])),v)}));
-  for(let i=0;i<6;i++){let n=0;B.parts.forEach(p=>{const ts=termsOf(p);if(!ts.length||voltOf(p,ts[0][0])!==null&&p.type!=="relay")return;(p.type==="relay"?[["1","2","3"],["4","5","6"]]:p.type==="tb"?[["1","1b"],["2","2b"],["3","3b"],["4","4b"]]:[ts.map(q=>q[0])]).forEach(g=>{const ns=g.map(t=>N.get(tkey(p.id,t))),h=ns.find(k=>c.has(k));if(h!=null)ns.forEach(k=>{if(!c.has(k)){c.set(k,c.get(h));n++}})})});if(!n)break}
+  for(let i=0;i<6;i++){let n=0;B.parts.forEach(p=>{const ts=termsOf(p),own=T[p.type].grp;if(!ts.length||!own&&voltOf(p,ts[0][0])!==null&&p.type!=="relay")return;(own||(p.type==="relay"?[["1","2","3"],["4","5","6"]]:p.type==="tb"?[["1","1b"],["2","2b"],["3","3b"],["4","4b"]]:[ts.map(q=>q[0])])).forEach(g=>{const ns=g.map(t=>N.get(tkey(p.id,t))),h=ns.find(k=>c.has(k));if(h!=null)ns.forEach(k=>{if(!c.has(k)){c.set(k,c.get(h));n++}})})});if(!n)break}
   /* nothing decides it yet: a safety switch is in the 24 V circuit most of the time */
   B.parts.forEach(p=>{if(LOWT[p.type]===2)termsOf(p).forEach(q=>{const k=N.get(tkey(p.id,q[0]));if(!c.has(k))c.set(k,"l")})});return c};
- V.isLow=w=>{const B=V.B,N=B.nets().net;return (cls.get(N.get(tkey(w.a.p,w.a.t)))||cls.get(N.get(tkey(w.b.p,w.b.t))))==="l"};
+ const clsOf=w=>{const N=V.B.nets().net;return cls.get(N.get(tkey(w.a.p,w.a.t)))||cls.get(N.get(tkey(w.b.p,w.b.t)))};V.isLow=w=>clsOf(w)==="l";
+ /* a control wire is thinner than those that carry the motor */
+ const thin=e=>{const p=V.B.byId(e.p),d=T[p.type];return !!(d.thin&&d.thin(p,e.t))};V.isCtl=w=>!V.isLow(w)&&(thin(w.a)||thin(w.b));
 
  V.sync=all=>{const B=V.B;walls();cls=classes();const L=lines();L.forEach(l=>{const k=lkey(l);if(!all&&keys.get(l.id)===k&&V.res.has(l.id)&&R.free(V.res.get(l.id)))l.pts=V.res.get(l.id);keys.set(l.id,k)});
   V.res=R.route(L,all?3:1);V.L=L;let left=names();
@@ -60,13 +64,13 @@ function mkWView(svg){
   const z=(B.zones||[]).map(q=>`<g class="zn ${q.k||""}"><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="10"/><text x="${q.x+11}" y="${zoneLab(q).y+15}">${q.t}</text></g>`).join("");if(LY.zone._s!==z){LY.zone._s=z;LY.zone.innerHTML=z}
   const ids=new Set(B.parts.map(p=>p.id));pe.forEach((o,id)=>{if(!ids.has(id)){o.g.remove();o.n.remove();pe.delete(id)}});
   B.parts.forEach(p=>{const t=T[p.type];let o=pe.get(p.id);if(!o){const g=el("g","part",LY.part);g.dataset.p=p.id;g.setAttribute("tabindex","0");g.setAttribute("role","button");
-     const hit=el("rect","hit",g);set(hit,"x",-3);set(hit,"y",-3);set(hit,"width",t.w+6);set(hit,"height",t.h+6);const bd=el("g","bd",g),rt=el("g","rt",g),hl=el("rect","hl",g);set(hl,"x",-5);set(hl,"y",-5);set(hl,"width",t.w+10);set(hl,"height",t.h+10);set(hl,"rx",7);
-     o={g,bd,rt,hl,n:el("text","nm",LY.name),a:[],s:null,r:null};pe.set(p.id,o)}
+     const hit=el("rect","hit",g);set(hit,"x",-3);set(hit,"y",-3);set(hit,"width",t.w+6);set(hit,"height",t.h+6);const bd=el("g","bd",g),rt=el("g","rt",g),ov=el("g","ov",g),hl=el("rect","hl",g);set(hl,"x",-5);set(hl,"y",-5);set(hl,"width",t.w+10);set(hl,"height",t.h+10);set(hl,"rx",7);
+     o={g,bd,rt,ov,hl,n:el("text","nm",LY.name),a:[],s:null,r:null,q:null};pe.set(p.id,o)}
    set(o.g,"transform",`translate(${p.x} ${p.y})`);set(o.g,"aria-label",p.label||t.name);
    const l=fixLab(p)||own.get(p.id);o.n.style.display=l?"":"none";if(l){set(o.n,"x",p.x+l[0]);set(o.n,"y",p.y+l[1]);o.n.style.textAnchor=l[2]||"middle";o.n.style.fontSize=V.ns===1?"":13.5*V.ns+"px";if(o.n.textContent!==p.label)o.n.textContent=p.label}});
   const wid=new Set(B.wires.map(w=>w.id));we.forEach((o,id)=>{if(!wid.has(id)){o.g.remove();o.gl.remove();o.e.remove();we.delete(id)}});
   L.forEach(l=>{const w=B.wires.find(x=>x.id===l.id);let o=we.get(l.id);if(!o){const g=el("g","wi",LY.wire);g.dataset.w=l.id;o={g,gl:el("path","gl",LY.glow),e:el("g","we",LY.end),h:[],off:0};["o","c","s","f"].forEach(c=>o[c]=el("path",c,g));we.set(l.id,o)}
-   LY.wire.appendChild(o.g);const low=V.isLow(w);o.g.setAttribute("class","wi "+(low?"lo ":"hi ")+"c-"+w.c+(we._sel===w.id?" sel":""));o.gl.setAttribute("class","gl "+(low?"lo":"hi"));o.low=low;o.w=w;
+   LY.wire.appendChild(o.g);const low=V.isLow(w);o.g.setAttribute("class","wi "+(low?"lo ":V.isCtl(w)?"hi ctl ":"hi ")+"c-"+w.c+(we._sel===w.id?" sel":""));o.gl.setAttribute("class","gl "+(low?"lo":"hi"));o.low=low;o.w=w;
    let pts=V.res.get(l.id);o.pts=pts;if(w.off){const r=w.off==="a"?pts:[...pts].reverse(),c=cutStart(r,26);o.free=c[0];pts=w.off==="a"?c:c.reverse()}else o.free=null;o.show=pts;
    o.h.forEach(h=>h.remove());o.h=(J.over.get(l.id)||[]).map(q=>{const h=el("path","h");h.setAttribute("d",q.flat?`M${q.x-7} ${q.y}h14`:`M${q.x} ${q.y-7}v14`);o.g.insertBefore(h,o.g.firstChild);return h});
    const d=BK.round(pts,7);["o","c","s","f"].forEach(c=>set(o[c],"d",d));set(o.gl,"d",d);o.e.innerHTML=ends(w,l,o)});
@@ -83,7 +87,7 @@ function mkWView(svg){
  V.liveAt=(key,low)=>{const B=V.B;return low&&cRef.length?Math.max(...cRef.map(r=>B.between(key,r))):B.between(key,null)};
  V.paint=force=>{const B=V.B;if(!B)return;const e=B.env||{},v={hid:V.hid,room:e.room,zones:e.zones,min:e.min,fire:e.flame||e.fire,blink:(performance.now()/420|0)%4===0};svg.classList.toggle("edit",!!V.edit);
   B.parts.forEach(p=>{const o=pe.get(p.id);if(!o)return;const s=WA[p.type](p,v);if(s!==o.s){o.s=s;o.bd.innerHTML=s}
-   const r=WROT[p.type]?WROT[p.type](p):null,rk=r?r.map(q=>q[3]).join("|"):"";if(rk!==o.r){o.r=rk;o.rt.innerHTML=r?r.map(q=>`<g transform="translate(${q[0]} ${q[1]}) scale(1 ${q[2]})"><g>${q[3]}</g></g>`).join(""):""}o.sp=r?r.map(q=>q[4]):[];o.g.classList.toggle("sel",V.sel===p.id)});
+   const r=WROT[p.type]?WROT[p.type](p):null,rk=r?r.map(q=>q[3]).join("|"):"";if(rk!==o.r){o.r=rk;o.rt.innerHTML=r?r.map(q=>`<g transform="translate(${q[0]} ${q[1]}) scale(1 ${q[2]})"><g>${q[3]}</g></g>`).join(""):""}o.sp=r?r.map(q=>q[4]):[];const over=WOV[p.type]?WOV[p.type](p,v):null;if(over!==o.q){o.q=over;o.ov.innerHTML=over||""}o.g.classList.toggle("sel",V.sel===p.id)});
   refs();const show=V.live&&!V.hid;B.wires.forEach(w=>{const o=we.get(w.id);if(!o)return;o.g.classList.toggle("sel",V.sel===w.id);const lit=V.lit&&V.lit.has(w.id);o.gl.classList.toggle("lit",!!lit);let on=false,i=0;
    if(show){const k=w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t),k2=w.off==="b"?"~"+w.id:tkey(w.b.p,w.b.t);on=Math.max(V.liveAt(k,o.low),w.open?V.liveAt(k2,o.low):0)>(o.low?8:40);i=B.amps(w)}
    o.gl.classList.toggle("on",on);const fl=i>(o.low?.012:.05);o.v=fl?14+Math.min(46,(o.low?26:9)*Math.sqrt(i)):0;o.g.classList.toggle("fl",fl)});
@@ -107,7 +111,7 @@ function mkWView(svg){
  V.tip=k=>({x:stick[k][0].x,y:stick[k][0].y,d:stick[k][3]});
  /* the jaw of the clamp around one wire */
  const jaw=k=>{const o=we.get(k.w);if(!o)return "";const n=BK.near(o.show,k.x,k.y),x=n.x,y=n.y;let flat=true;for(let i=1;i<o.show.length;i++){const a=o.show[i-1],b=o.show[i];if(Math.abs(BK.near([a,b],k.x,k.y).d-n.d)<.01){flat=Math.abs(a.y-b.y)<1;break}}
-  return `<g class="pb" transform="translate(${f1(x)} ${f1(y)}) rotate(${flat?0:-90})"><path d="M-7 10Q-17 6 -17 -4Q-17 -17 0 -18Q17 -17 17 -4Q17 6 7 10" fill="none" stroke="#14181a" stroke-width="9" stroke-linecap="round"/><path d="M-7 10Q-17 6 -17 -4Q-17 -17 0 -18Q17 -17 17 -4Q17 6 7 10" fill="none" stroke="#e8b521" stroke-width="6" stroke-linecap="round"/><path d="M0 -22V-14" stroke="#14181a" stroke-width="1.6"/><path d="M-15 12H15L18 24V74H-18V24Z" fill="#e8b521" stroke="#14181a" stroke-width="1.6"/><path d="M-11 22H11V38H-11Z" fill="#b9d3bf" stroke="#14181a" stroke-width="1.2"/><circle cy="54" r="9" fill="#23282b"/><path d="M0 54V47" stroke="#fff" stroke-width="1.8"/></g>`};
+  return `<g class="pb" transform="translate(${f1(x)} ${f1(y)}) rotate(${flat?0:-90})">${CLAMP_S}</g>`};
  V.spin=dt=>{if(V.calm)return;pe.forEach(o=>{(o.sp||[]).forEach((s,i)=>{if(!s)return;const g=o.rt.children[i];if(!g)return;o.a[i]=((o.a[i]||0)+s*360*dt*.62)%360;g.firstChild.setAttribute("transform",`rotate(${o.a[i].toFixed(1)})`)})});we.forEach(o=>{if(o.v){o.off=(o.off-o.v*dt)%960;o.f.setAttribute("stroke-dashoffset",o.off.toFixed(1))}})};
 
  V.box=(m=20)=>{const B=V.B;let a=1e9,b=1e9,c=-1e9,d=-1e9;const add=r=>{a=Math.min(a,r.x);b=Math.min(b,r.y);c=Math.max(c,r.x+r.w);d=Math.max(d,r.y+r.h)};B.parts.forEach(p=>{const t=T[p.type];add({x:p.x,y:p.y,w:t.w,h:t.h});const n=nameBox(p);if(n)add(n)});(B.zones||[]).forEach(z=>add({x:z.x,y:z.y,w:z.w,h:z.h}));V.res.forEach(pts=>pts.forEach(p=>add({x:p.x-4,y:p.y-4,w:8,h:8})));if(a>c)return {x:0,y:0,w:800,h:500};return {x:a-m,y:b-m,w:c-a+2*m,h:d-b+2*m}};

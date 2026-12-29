@@ -56,7 +56,7 @@ function boardCheck(B){
  if(box&&has("lpc")&&comps.length)list.push(["When it starts again after a pump-down",25,C=>{calls(C);C.env.pd=190;C.env.ps=24}]);
  const got=new Map(),on=p=>MOVERS.includes(p.type)||p.type==="efan"?Math.abs(p.st.w||0)>.45||!!p.st.on:/^(cont|relay)$/.test(p.type)?!!p.st.in:/^(sol|rv)$/.test(p.type)?!!p.st.on:p.type==="lamp"?p.st.l>.5:false,runs=C=>C.parts.filter(on).map(p=>p.id),ends=[],burnt=new Set(),worked=new Set();let trip=false;
  list.forEach(([name,secs,set],k)=>{const C=mkBoard();C.load(B.dump());C.world=machine;C.env=newEnv(box?{kind:"box",Tout:90,box:41,ps:100,pd:120,coil:30,min:480}:{min:480});if(C.parts.some(p=>p.st.zone!=null))C.env.zones=[66,66];
-  C.wires.forEach(w=>{delete w.open;delete w.bad;delete w.sh});C.parts.forEach(p=>{p.st=freshSt(p)});set(C);C.changed();const dry=new Map();
+  C.wires.forEach(w=>{delete w.open;delete w.bad;delete w.sh;delete w.gr});C.parts.forEach(p=>{p.st=freshSt(p)});set(C);C.changed();const dry=new Map();
   for(let t=0;t<secs;t+=.25){C.tick(.25);
    C.parts.forEach(p=>{const F=FEED[p.type];if(F){const g=got.get(p.id)||{v:0,m:1,i:0,t:F[0]};F.forEach(q=>{if(F.length>1&&!B.isWired(p,q[0]))return;const v=C.v(p,q[0],q[1]),m=madeFor(p,q[0]);if(v/m>g.v/g.m)Object.assign(g,{v,m,t:q})});got.set(p.id,g);if(on(p)&&t>5)worked.add(p.id)}
     if(POLES[p.type]){const i=Math.max(0,...C.els.filter(e=>e.p===p&&e.t==="sw").map(e=>cx.abs(e.I)));/* a motor may take a lot for a moment when it starts */if(i>POLES[p.type][1]){const n=(dry.get("i"+p.id)||0)+1;dry.set("i"+p.id,n);if(n>12)got.set("i"+p.id,i)}else dry.delete("i"+p.id)}
@@ -92,7 +92,7 @@ function boardCheck(B){
 
 /* ---------- saved boards ---------- */
 /* what makes a part what it is, whether it runs or not: its settings and trip points, how it lies, its handles. And what you broke */
-const ownKeys=p=>[...(T[p.type].set||[]).map(q=>q[0]),"flip","up","zone",...({hps:["hi","re"],lps:["lo","hi"]}[p.type]||[])],hand=p=>/^(panel|disc|fdisc)/.test(p.type)?["on","on2"]:/^(toggle|door)$/.test(p.type)?["in"]:[],brokeKeys=p=>((CARD[p.type]||{}).faults||[]).flatMap(q=>Object.keys(q[1]));
+const ownKeys=p=>[...(T[p.type].set||[]).map(q=>q[0]),"flip","up","zone",...({hps:["hi","re"],lps:["lo","hi"]}[p.type]||[])],hand=p=>/^(panel|disc|fdisc)/.test(p.type)?["on","on2"]:/^(toggle|door|bas)$/.test(p.type)?["in"]:/^(hoa|sel2)$/.test(p.type)?["at"]:[],brokeKeys=p=>{const f=(CARD[p.type]||{}).faults||[];return (typeof f==="function"?f(p):f).flatMap(q=>Object.keys(q[1]))};
 const keepSt=p=>{const z=T[p.type].init(),o={};[...ownKeys(p),...hand(p),...brokeKeys(p)].forEach(k=>{if(p.st[k]!==undefined&&p.st[k]!==z[k])o[k]=p.st[k]});if(p.sy)o.sy=p.sy;return o};
 /* the same part, new out of the box: everything you set stays, everything you broke is whole */
 const freshSt=p=>{const h=T[p.type].init();ownKeys(p).forEach(k=>{if(p.st[k]!==undefined)h[k]=p.st[k]});return h};
@@ -109,7 +109,7 @@ function boardRead(d){
  const old=d.wires.some(w=>w&&/^#/.test(w.c))||d.parts.some(p=>p&&OLDP[p.type]&&!T[p.type]),B=mkBoard(),id=new Map(),tm=new Map();
  d.parts.forEach(q=>{if(!q||typeof q!=="object"||B.parts.length>150)return;let ty=q.type,s=q.st&&typeof q.st==="object"?q.st:{},x=num(q.x,0,1600),y=num(q.y,0,1100);
   if(old){const o=OLDP[ty];if(!o)return;if(ty==="fuse")note.push("A single 30 A fuse isn't a part any more. Its two wires are joined.");if(o[1])tm.set(q.id,o[1]);s={...o[2],...(ty==="tstat"||ty==="tstatHP"?s.mode==="fan"?{mode:"off",fan:"on"}:{mode:{cool:"cool",heat:"heat",em:"em heat"}[s.mode]||"off"}:{}),...(ty==="toggle"?{in:!!s.on}:{}),...(ty==="disc"?{on:s.on!==false}:{}),...(ty==="supply"?{on:false,amps:50}:{})};ty=o[0];x*=1.33;y*=1.36}
-  const t=T[ty];if(!t)return;const st=t.init(),can=new Set([...ownKeys({type:ty}),...hand({type:ty}),...brokeKeys({type:ty})]);Object.keys(s).forEach(k=>{const v=s[k];if(can.has(k)&&["string","number","boolean"].includes(typeof v)&&(typeof v!=="number"||isFinite(v)))st[k]=typeof v==="string"?v.replace(/[^\w. -]/g,"").slice(0,16):v});
+  const t=T[ty];if(!t)return;const st=t.init(),can=new Set([...ownKeys({type:ty}),...hand({type:ty}),...brokeKeys({type:ty,st:{...st,...s}})]);Object.keys(s).forEach(k=>{const v=s[k];if(can.has(k)&&["string","number","boolean"].includes(typeof v)&&(typeof v!=="number"||isFinite(v)))st[k]=typeof v==="string"?v.replace(/[^\w. -]/g,"").slice(0,16):v});
   /* a setting only takes the values it has on the page */
   (t.set||[]).forEach(([k,,o])=>{const z=t.init()[k];st[k]=isRange(o)?num(st[k],o[0],o[1],z):o.includes(st[k])?st[k]:z});
   const p=B.add(ty,clampv(Math.round(x/10)*10,0,1600-t.w),clampv(Math.round(y/10)*10,0,1100-t.h),txt(q.label),st),sy=q.sy||s.sy;if(typeof sy==="string")p.sy=txt(sy,12);id.set(q.id,p)});

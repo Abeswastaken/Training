@@ -10,8 +10,8 @@ const SHN={panel:"PANEL",panel1:"PANEL",panel2:"PANEL",disc:"DISC",fdisc:"DISC",
 /* the letters of a color: on a wire, and on the leads of a motor */
 const SHC={bk:"BLK",rd:"RED",wh:"WHT",gn:"GRN",bl:"BLU",ye:"YEL",or:"ORN",pu:"VIO",br:"BRN",bw:"BRN/WHT",gy:"GRY"},SHL={black:"BLK",white:"WHT",brown:"BRN","brn/wht":"BRN/WHT",blue:"BLU",red:"RED",yellow:"YEL",coil:""};
 /* run on the job: from the panel, to the thermostat, and from one cabinet to another */
-const SHF=/^(panel|panel1|panel2|disc|fdisc|tstat|tstathp)$/,shZone=(B,p)=>(B.zones||[]).findIndex(z=>p.x>=z.x-20&&p.y>=z.y-20&&p.x<z.x+z.w&&p.y<z.y+z.h),
- shField=(B,w)=>{const a=B.byId(w.a.p),b=B.byId(w.b.p);return SHF.test(a.type)||SHF.test(b.type)||(B.zones||[]).length>1&&shZone(B,a)!==shZone(B,b)};
+const SHF={panel:1,panel1:1,panel2:1,disc:1,fdisc:1,tstat:1,tstathp:1},shZone=(B,p)=>(B.zones||[]).findIndex(z=>p.x>=z.x-20&&p.y>=z.y-20&&p.x<z.x+z.w&&p.y<z.y+z.h),
+ shField=(B,w)=>{const a=B.byId(w.a.p),b=B.byId(w.b.p);return a.type in SHF||b.type in SHF||(B.zones||[]).length>1&&shZone(B,a)!==shZone(B,b)};
 const shL=(d,w=1.7)=>`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,shB=(x,y,w,h,r=5)=>`<rect class="ot" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`,shO=(x,y,r)=>`<circle class="ot" cx="${x}" cy="${y}" r="${r}"/>`,
  shY=(k,x,y,a=0)=>`<g transform="translate(${x} ${y})${a?` rotate(${a})`:""}">${ladSym(k,null)}</g>`,shD=(x,y)=>`<circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/>`;
 /* a contact or a coil that stands up between two terminals, one that lies between two on the sides, one over two at the bottom and one under two at the top */

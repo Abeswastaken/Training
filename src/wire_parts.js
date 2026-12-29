@@ -182,8 +182,8 @@ comp:{name:"Compressor, 3 tons",short:"Compressor",cat:"Loads",w:150,h:180,lab:[
  /* it has to push against the pressure difference from the first turn on */
  /* a scroll lets go of its pressure when it stops, so it starts with little load */
  load:(e,s)=>w=>{const f=(880+9.7*Math.max(0,(e?e.pd-e.ps:150)-25))*(s&&s.scroll?.3+.7*w*w:1);return w<0?-f:f},
- step(p,S,B){const s=p.st,e=S.e(p,"m"),I=cx.abs(cx.add(e.I,e.I2));s.i=I;if(!s.ol)spinUp(p,S,B,e,T.comp.load(S.env,s));else if(s.w){s.w=0;B.moved=true}
-  s.hum=I>3&&Math.abs(s.w)<.2;s.h=s.ol?s.h*Math.exp(-S.dt/600):heatUp(s.h||0,I/27,S.dt,100);
+ step(p,S,B){const s=p.st,e=S.e(p,"m"),I=cx.abs(cx.add(e.I,e.I2)),w=s.w;s.i=I;if(!s.ol)spinUp(p,S,B,e,T.comp.load(S.env,s));else if(s.w){s.w=0;B.moved=true}
+  s.hum=I>3&&Math.abs(s.w)<.2&&!picksUp(w,s.w,S.dt);s.h=s.ol?s.h*Math.exp(-S.dt/600):heatUp(s.h||0,I/27,S.dt,100);
   if(!s.ol&&s.h>1.3){s.ol=true;s.w=0;S.flip();B.say("The compressor's overload opened: it drew too much current and got hot.","warn")}else if(s.ol&&s.h<.4){s.ol=false;S.flip();B.say("The compressor has cooled down and its overload closed again.")}},
  vis:p=>p.st.hum?"hums, but doesn't start":Math.abs(p.st.w)>.5?"running":p.st.ol?"silent, and its shell is hot":"silent"},
 cfan:{name:"Condenser fan motor, 1/4 hp",short:"Condenser fan",cat:"Loads",w:150,h:150,lab:[75,60,null],inner:["_c","_r","_s"],
@@ -191,7 +191,7 @@ cfan:{name:"Condenser fan motor, 1/4 hp",short:"Condenser fan",cat:"Loads",w:150
  terms:[["BK",30,150,"black"],["WH",60,150,"white"],["BN",90,150,"brown"],["BW",120,150,"brn/wht"],["SH",150,30,"","p"]],init:()=>({w:0,h:0}),
  el(p,c){const s=p.st;c.sw("BK","_c",!s.ol&&s.wo!=="com",{k:"ol",sym:"ol",nm:"OL"});c.sw("WH","_r",s.wo!=="run",{k:"sr",sym:"wire"});c.sw("BN","_s",s.wo!=="start",{k:"ss",sym:"wire"});c.sw("WH","BW",true,{r:.05,k:"sb",sym:"wire"});c.mot("_r","_c","_s",T.cfan.M,s.w||0,{k:"m",sym:"mot",nm:"COND FAN"});c.z("SH","gnd",{r:.01,x:0});if(s.gr)c.z("_r","gnd",{r:s.gr,x:0,k:"gr"})},
  load:w=>260*w*Math.abs(w),
- step(p,S,B){const s=p.st,e=S.e(p,"m"),I=cx.abs(cx.add(e.I,e.I2));s.i=I;spinUp(p,S,B,e,s.brg?w=>T.cfan.load(w)+Math.sign(w||1)*230:T.cfan.load);s.hum=I>2&&Math.abs(s.w)<.15;s.h=s.ol?s.h*Math.exp(-S.dt/240):heatUp(s.h||0,I/1.9,S.dt,60);
+ step(p,S,B){const s=p.st,e=S.e(p,"m"),I=cx.abs(cx.add(e.I,e.I2)),w=s.w;s.i=I;spinUp(p,S,B,e,s.brg?w=>T.cfan.load(w)+Math.sign(w||1)*230:T.cfan.load);s.hum=I>2&&Math.abs(s.w)<.15&&!picksUp(w,s.w,S.dt);s.h=s.ol?s.h*Math.exp(-S.dt/240):heatUp(s.h||0,I/1.9,S.dt,60);
   if(!s.ol&&s.h>1.45){s.ol=true;S.flip();B.say("The fan motor got hot and its overload opened.","warn")}else if(s.ol&&s.h<.4){s.ol=false;S.flip()}},
  vis:p=>(Math.abs(p.st.w)>.5?"turning":p.st.hum?"hums, but doesn't turn":"standing still")+(p.st.felt?`, by hand its blade ${p.st.stuck?"doesn't move":"turns freely"}`:""),
  do:[["Push the blade with a stick",(p,B)=>{p.st.felt=true;if(!p.st.stuck&&Math.abs(p.st.w)<.05){p.st.w=.16;B.changed()}},p=>Math.abs(p.st.w)<.05]]},
@@ -211,7 +211,7 @@ blower:{name:"Blower motor, 3 speeds",short:"Blower",cat:"Loads",w:180,h:170,lab
  el(p,c){const s=p.st,q=s.v===120?1:4,M=s.v===120?T.blower.M1:T.blower.M2;c.sw("WH","_c",!s.ol&&s.wo!=="com",{k:"ol",sym:"ol",nm:"OL"});c.sw("BK","_m",s.wo!=="run",{r:.02,k:"hi",sym:"wire",nm:"HIGH"});c.xf("BU","_c","_m","_c",1/1.2,.12*q,.1*q,0,{dc:null,k:"med",sym:"tap",nm:"MED"});c.xf("RD","_c","_m","_c",1/1.42,.12*q,.1*q,0,{dc:null,k:"lo",sym:"tap",nm:"LOW"});c.dc("BU","_m",.5*q);c.dc("RD","_m",1.1*q);
   c.sw("K1","_m",!s.capoff,{r:.02,k:"k",sym:"wire"});c.cap("K1","K2",10*s.k,{k:"cap",sym:"cap",nm:"CAP"});c.mot("_m","_c","K2",M,s.w||0,{k:"m",sym:"mot",nm:"BLOWER"})},
  load:w=>520*w*Math.abs(w),
- step(p,S,B){const s=p.st,e=S.e(p,"m"),I=S.i(p,"ol");s.i=I;const r=s.v===120?8.2:4.2;spinUp(p,S,B,e,T.blower.load);s.hum=I>r&&Math.abs(s.w)<.15;s.h=s.ol?s.h*Math.exp(-S.dt/240):heatUp(s.h||0,I/r,S.dt,60);
+ step(p,S,B){const s=p.st,e=S.e(p,"m"),I=S.i(p,"ol"),w=s.w;s.i=I;const r=s.v===120?8.2:4.2;spinUp(p,S,B,e,T.blower.load);s.hum=I>r&&Math.abs(s.w)<.15&&!picksUp(w,s.w,S.dt);s.h=s.ol?s.h*Math.exp(-S.dt/240):heatUp(s.h||0,I/r,S.dt,60);
   if(!s.ol&&s.h>1.45){s.ol=true;S.flip();B.say("The blower motor got hot and its overload opened.","warn")}else if(s.ol&&s.h<.4){s.ol=false;S.flip()}
   if(I>r*6){s.hb=(s.hb||0)+S.dt;if(s.hb>1.5){s.wo="com";s.burnt=true;S.flip();B.say(s.v===120?"Smoke. The blower motor burned out.":"Smoke. The blower motor burned out: two speeds had power at the same time.","bad")}}},
  vis:p=>(Math.abs(p.st.w)>.3?"turning":p.st.hum?"hums, but doesn't turn":p.st.burnt?"burnt":"standing still")+(p.st.felt?`, by hand its wheel ${p.st.stuck?"doesn't move":"turns freely"}`:""),
@@ -282,7 +282,7 @@ tb:{name:"Terminal strip",short:"Terminal strip",cat:"Joints",w:140,h:60,lab:[70
 nut:{name:"Wire nut",short:"",cat:"Joints",w:20,h:20,lab:null,terms:[["1",10,20,""]],init:()=>({}),el(){},vis:()=>""}
 };
 /* the terminals of a part as it stands: turned around or upside down */
-function termsOf(p){const t=T[p.type],s=p.st||{};let q=t.terms;if(s.flip)q=q.map(r=>[r[0],t.w-r[1],...r.slice(2)]);if(s.up)q=q.map(r=>[r[0],r[1],t.h-r[2],...r.slice(3)]);return q}
+function termsOf(p){const t=T[p.type],s=p.st||{};let q=t.at?t.at(s):t.terms;if(s.flip)q=q.map(r=>[r[0],t.w-r[1],...r.slice(2)]);if(s.up)q=q.map(r=>[r[0],r[1],t.h-r[2],...r.slice(3)]);return q}
 
 /* ---------- the machine: what the running parts do to the room, the refrigerant, the furnace and the boiler ---------- */
 function machine(B,dt){const e=B.env;if(!e)return;const go=(k,tg,tau)=>{e[k]+=(tg-e[k])*(1-Math.exp(-dt/tau))},lls=B.ofType("sol")[0],flow=!lls||lls.st.on||lls.st.leak,/* unit: the condensing unit stands somewhere else, on its own circuit, and pumps down by itself */run=e.unit?flow:turning(B,"comp"),cf=turning(B,"cfan"),bl=turning(B,"blower"),ef=turning(B,"efan"),has=t=>B.parts.some(p=>p.type===t),rv=B.ofType("rv")[0],heatMode=!!rv&&!rv.st.on,air=has("efan")?ef:has("blower")?bl:true;
