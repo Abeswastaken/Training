@@ -10,7 +10,7 @@
 const pts2len=pts=>{let s=0;for(let i=1;i<pts.length;i++)s+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);return s};
 /* cut the first u units off a line of points. Gives the new points and the way it runs there */
 const cutStart=(pts,u)=>{const p=pts.map(q=>({x:q.x,y:q.y}));while(p.length>1){const l=Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y);if(l>u||p.length===2){const k=Math.min(.9,u/(l||1));p[0]={x:p[0].x+(p[1].x-p[0].x)*k,y:p[0].y+(p[1].y-p[0].y)*k};break}u-=l;p.shift()}return p};
-/* which circuit a terminal belongs to: 24 V (l), line voltage (h) or whatever it is wired to (null). Parts of other pages say it themselves: volt(p,t), which may give 120 V control (c) as well */
+/* which circuit a terminal belongs to: 24 V (l), line voltage (h) or whatever it is wired to (null). Parts of other pages say it themselves: volt(p,t) */
 const LOWT={tstat:1,tstathp:1,gasv:1,rv:1,zv:1,fuse:1,hps:2,lps:2,float:2,limit:2,roll:2,psw:2,dft:2,start:2,stop:2,toggle:0,boxstat:0,lpc:0,tb:0,nut:0};
 const voltOf=(p,t)=>{if(T[p.type].volt)return T[p.type].volt(p,t);if(p.type in LOWT)return LOWT[p.type]===1?"l":null;switch(p.type){case "cont":return t==="A1"||t==="A2"?p.st.v===24?"l":"h":"h";case "relay":return t==="A"||t==="B"?"l":null;case "seq":return t[0]==="H"?"l":"h";case "xfmr":case "xfmr1":return t==="R"||t==="C"?"l":"h";case "ifc":return /^(L1|XF|N\d?|HEAT|COOL|IND|HSI)$/.test(t)?"h":"l";case "dfb":return /^DF[12]$/.test(t)?"h":"l";case "aqua":return /^[TB]/.test(t)?"l":"h";case "sol":case "lamp":return p.st.v===24?"l":"h";default:return "h"}};
 /* what a wire is fastened with: s under a screw, t a push-on connector, n a wire nut on the part's own lead */
@@ -21,6 +21,8 @@ const fastOf=(p,t)=>T[p.type].fast||(LEADS[p.type]&&LEADS[p.type].test(t)?"n":SC
 let dotN=0;
 /* where the name of a zone stands: at the top on the left, or at the bottom (b:1) where wires come in from above */
 const zoneLab=z=>({x:z.x+4,y:z.b?z.y+z.h-21:z.y+2,w:Math.min(z.w-8,z.t.length*8.5+16),h:18});
+/* the jaw of a clamp meter around a line that runs flat through 0,0, and the meter below it */
+const CLAMP_S=`<path d="M-7 10Q-17 6 -17 -4Q-17 -17 0 -18Q17 -17 17 -4Q17 6 7 10" fill="none" stroke="#14181a" stroke-width="9" stroke-linecap="round"/><path d="M-7 10Q-17 6 -17 -4Q-17 -17 0 -18Q17 -17 17 -4Q17 6 7 10" fill="none" stroke="#e8b521" stroke-width="6" stroke-linecap="round"/><path d="M0 -22V-14" stroke="#14181a" stroke-width="1.6"/><path d="M-15 12H15L18 24V74H-18V24Z" fill="#e8b521" stroke="#14181a" stroke-width="1.6"/><path d="M-11 22H11V38H-11Z" fill="#b9d3bf" stroke="#14181a" stroke-width="1.2"/><circle cy="54" r="9" fill="#23282b"/><path d="M0 54V47" stroke="#fff" stroke-width="1.8"/>`;
 function mkWView(svg){
  const NS="http://www.w3.org/2000/svg",el=(n,c,par)=>{const e=document.createElementNS(NS,n);if(c)e.setAttribute("class",c);if(par)par.appendChild(e);return e},set=(e,a,v)=>{v=""+v;if(e["_"+a]!==v){e["_"+a]=v;e.setAttribute(a,v)}};
  const V={B:null,edit:false,hid:false,live:true,sel:null,from:null,ghost:null,marks:[],probes:{},lift:null,clamp:null,only:null,lit:null,/* how large the names are */ns:1,calm:!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)};
@@ -50,7 +52,9 @@ function mkWView(svg){
   for(let i=0;i<6;i++){let n=0;B.parts.forEach(p=>{const ts=termsOf(p),own=T[p.type].grp;if(!ts.length||!own&&voltOf(p,ts[0][0])!==null&&p.type!=="relay")return;(own||(p.type==="relay"?[["1","2","3"],["4","5","6"]]:p.type==="tb"?[["1","1b"],["2","2b"],["3","3b"],["4","4b"]]:[ts.map(q=>q[0])])).forEach(g=>{const ns=g.map(t=>N.get(tkey(p.id,t))),h=ns.find(k=>c.has(k));if(h!=null)ns.forEach(k=>{if(!c.has(k)){c.set(k,c.get(h));n++}})})});if(!n)break}
   /* nothing decides it yet: a safety switch is in the 24 V circuit most of the time */
   B.parts.forEach(p=>{if(LOWT[p.type]===2)termsOf(p).forEach(q=>{const k=N.get(tkey(p.id,q[0]));if(!c.has(k))c.set(k,"l")})});return c};
- const clsOf=w=>{const N=V.B.nets().net;return cls.get(N.get(tkey(w.a.p,w.a.t)))||cls.get(N.get(tkey(w.b.p,w.b.t)))};V.isLow=w=>clsOf(w)==="l";/* thinner than the wires that carry the motor */V.isCtl=w=>clsOf(w)==="c";
+ const clsOf=w=>{const N=V.B.nets().net;return cls.get(N.get(tkey(w.a.p,w.a.t)))||cls.get(N.get(tkey(w.b.p,w.b.t)))};V.isLow=w=>clsOf(w)==="l";
+ /* a control wire is thinner than those that carry the motor */
+ const thin=e=>{const p=V.B.byId(e.p),d=T[p.type];return !!(d.thin&&d.thin(p,e.t))};V.isCtl=w=>!V.isLow(w)&&(thin(w.a)||thin(w.b));
 
  V.sync=all=>{const B=V.B;walls();cls=classes();const L=lines();L.forEach(l=>{const k=lkey(l);if(!all&&keys.get(l.id)===k&&V.res.has(l.id)&&R.free(V.res.get(l.id)))l.pts=V.res.get(l.id);keys.set(l.id,k)});
   V.res=R.route(L,all?3:1);V.L=L;let left=names();
@@ -107,7 +111,7 @@ function mkWView(svg){
  V.tip=k=>({x:stick[k][0].x,y:stick[k][0].y,d:stick[k][3]});
  /* the jaw of the clamp around one wire */
  const jaw=k=>{const o=we.get(k.w);if(!o)return "";const n=BK.near(o.show,k.x,k.y),x=n.x,y=n.y;let flat=true;for(let i=1;i<o.show.length;i++){const a=o.show[i-1],b=o.show[i];if(Math.abs(BK.near([a,b],k.x,k.y).d-n.d)<.01){flat=Math.abs(a.y-b.y)<1;break}}
-  return `<g class="pb" transform="translate(${f1(x)} ${f1(y)}) rotate(${flat?0:-90})"><path d="M-7 10Q-17 6 -17 -4Q-17 -17 0 -18Q17 -17 17 -4Q17 6 7 10" fill="none" stroke="#14181a" stroke-width="9" stroke-linecap="round"/><path d="M-7 10Q-17 6 -17 -4Q-17 -17 0 -18Q17 -17 17 -4Q17 6 7 10" fill="none" stroke="#e8b521" stroke-width="6" stroke-linecap="round"/><path d="M0 -22V-14" stroke="#14181a" stroke-width="1.6"/><path d="M-15 12H15L18 24V74H-18V24Z" fill="#e8b521" stroke="#14181a" stroke-width="1.6"/><path d="M-11 22H11V38H-11Z" fill="#b9d3bf" stroke="#14181a" stroke-width="1.2"/><circle cy="54" r="9" fill="#23282b"/><path d="M0 54V47" stroke="#fff" stroke-width="1.8"/></g>`};
+  return `<g class="pb" transform="translate(${f1(x)} ${f1(y)}) rotate(${flat?0:-90})">${CLAMP_S}</g>`};
  V.spin=dt=>{if(V.calm)return;pe.forEach(o=>{(o.sp||[]).forEach((s,i)=>{if(!s)return;const g=o.rt.children[i];if(!g)return;o.a[i]=((o.a[i]||0)+s*360*dt*.62)%360;g.firstChild.setAttribute("transform",`rotate(${o.a[i].toFixed(1)})`)})});we.forEach(o=>{if(o.v){o.off=(o.off-o.v*dt)%960;o.f.setAttribute("stroke-dashoffset",o.off.toFixed(1))}})};
 
  V.box=(m=20)=>{const B=V.B;let a=1e9,b=1e9,c=-1e9,d=-1e9;const add=r=>{a=Math.min(a,r.x);b=Math.min(b,r.y);c=Math.max(c,r.x+r.w);d=Math.max(d,r.y+r.h)};B.parts.forEach(p=>{const t=T[p.type];add({x:p.x,y:p.y,w:t.w,h:t.h});const n=nameBox(p);if(n)add(n)});(B.zones||[]).forEach(z=>add({x:z.x,y:z.y,w:z.w,h:z.h}));V.res.forEach(pts=>pts.forEach(p=>add({x:p.x-4,y:p.y-4,w:8,h:8})));if(a>c)return {x:0,y:0,w:800,h:500};return {x:a-m,y:b-m,w:c-a+2*m,h:d-b+2*m}};

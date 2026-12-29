@@ -1,3 +1,7 @@
 /* ============ 3-PHASE PAGE ============ */
+/* the third leg on the schematic. --lsA and --lsB are the first two (wboard.css). All three can be told apart by color-blind eyes, on light and on dark paper */
+:root{--lsC:#a11d6b}
+:root[data-theme="dark"]{--lsC:#d85fa6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lsC:#d85fa6}}
 /* a control wire is thinner than one that carries the motor */
 .wi.ctl .o{stroke-width:5}.wi.ctl .c{stroke-width:3.4}.wi.ctl .s{stroke-width:.8}.wi.ctl .h{stroke-width:8.5}.wi.ctl .f{stroke-width:1.6;stroke-dasharray:3 11}

@@ -28,10 +28,12 @@ const M3S=new Map();
 /* join: how its phases are made up of what comes out of the frame. "y" wye inside, "d" six leads, made for delta, "n" nine leads */
 const motM=(hp,v,join,dr)=>{const k=[hp,v,join,dr].join();if(!M3S.has(k)){const h=HP3[hp],a=ampsHp(hp,v),W=hp*746,T0=W/(h.w/1800);M3S.set(k,MOT3.of(join==="d"?v:v/Math.sqrt(3),join==="d"?a/Math.sqrt(3):a,{W,T:T0,J:DR3[dr].t*T0,rub:.02*T0},h.q))}return M3S.get(k)};
 const load3=p=>{const s=p.st,q=DR3[s.dr],f=s.belt==="gone"?.01:(s.f||q.f)*(s.belt==="slip"?.45:1);return M=>{const n=M.W/M.T;return w=>M.T*(f*(w/n)**2*(w<0&&s.dr==="fan"?1.3:1)+(s.brg?.55:0))}};
-/* the amps of every coil next to what it is made for */
-const coilX=e=>Math.max(...e.P.map((q,i)=>cx.abs(e.Ip[i])/(e.M.a*q.s)));
+/* the amps of every coil next to what it can carry for good */
+const coilX=e=>Math.max(...e.P.map((q,i)=>cx.abs(e.Ip[i])/((e.M.top||e.M.a)*q.s)));
+/* what somebody beside it notices. hum: it draws a lot and doesn't get going, brk: it still turns the old way against a field that was turned around. w: its speed before this step */
+const feel3=(s,w,big,dt)=>{const n=s.w||0,g=dt>0?(Math.abs(n)-Math.abs(w))/dt:0;s.hum=big&&Math.abs(n)<.2&&Math.abs(g)<.01;s.brk=big&&Math.abs(n)>.02&&g<-.02};
 /* time for one motor: its speed, its heat, and the smoke. The name of the point behind a broken winding is _x: nothing is joined to it */
-const step3=(p,S,B,load)=>{const s=p.st,e=S.e(p,"m"),x=coilX(e),M=e.M;spin3(p,S,B,e,load(M));s.hum=x>2.2&&Math.abs(s.w||0)<.2;s.h=heatUp(s.h||0,x,S.dt,600);
+const step3=(p,S,B,load)=>{const s=p.st,e=S.e(p,"m"),x=coilX(e),M=e.M,w=s.w||0;spin3(p,S,B,e,load(M));feel3(s,w,x>2.2,S.dt);s.h=heatUp(s.h||0,x,S.dt,600);
  if(!s.burnt&&s.h>=2){s.burnt=true;s.wo=s.wo||1;s.gr=s.gr||900;S.flip();B.say("Smoke. The windings of the motor burned out.","bad")}};
 const vis3=p=>{const s=p.st,w=s.w||0;return (Math.abs(w)>.45?w>0===(s.ar!==-1)?"turning the way its arrow points":"turning against its arrow":s.hum?"hums, but doesn't turn":Math.abs(w)>.03?"slowing down":s.burnt?"burnt":"standing still")+(s.belt==="gone"?", its belt is gone":s.belt==="slip"?", its belt squeals":"")+(s.felt?`, by hand its shaft ${s.stuck?"doesn't move":s.brg?"feels rough and stiff":"turns freely"}`:"")};
 const DO3=[["Turn the shaft by hand",p=>{p.st.felt=true},p=>!p.st.felt&&Math.abs(p.st.w||0)<.05,1],["Put on a new belt",p=>{p.st.belt="";p.st.felt=false},p=>!!p.st.belt,1]];
@@ -198,19 +200,20 @@ sc3:{name:"Scroll compressor, 3-phase, 4 tons",short:"Compressor",cat:"Loads",w:
  terms:[["T1",30,0,"T1"],["T2",70,0,"T2"],["T3",110,0,"T3"],["SH",150,150,"","p"]],init:()=>({w:0,h:0}),
  M:()=>M3S.get("sc3")||(M3S.set("sc3",MOT3.of(230/Math.sqrt(3),13.6,{W:4325,T:4446,J:1100,rub:60},{r1:.0398,x1:.0362,xm:2.668,gc:.0259,r2:.0291,x2:.0976,kr:.183,kx:.332,p:.847})),M3S.get("sc3")),
  el(p,c){const s=p.st;c.mot3(coils(s,[["T1","_1",0],["T2","_2",1],["T3","_3",2]]),T.sc3.M(),s.w||0,{k:"m",sym:"mo",nm:"COMP",pw:1});L123.forEach(n=>c.sw("_"+n,"_n",!s.ol,{r:.002,k:"o"+n,sym:"wire",pw:1}));frame3(p,c)},
- /* 345 psi between suction and discharge at 45/130°F. The wrong way round it moves nothing */
- load:e=>M=>w=>M.T*(w<0?.14:.12+.88*Math.max(0,e?e.pd-e.ps:200)/345),
- step(p,S,B){const s=p.st,e=S.e(p,"m"),i=Math.max(...e.Ip.map(cx.abs));s.i=i;if(!s.ol)spin3(p,S,B,e,T.sc3.load(S.env)(e.M));else if(s.w){s.w=0;B.moved=true}if(Math.abs(s.w||0)>.02)s.bk=s.w<0;
-  s.hum=i>45&&Math.abs(s.w||0)<.2;/* no gas comes back to cool it when it runs backward or without refrigerant */const hot=Math.abs(s.w||0)>.45&&(s.w<0||S.env&&S.env.lost);s.h=s.ol?s.h*Math.exp(-S.dt/700):hot?s.h+(1.9-s.h)*(1-Math.exp(-S.dt/260)):heatUp(s.h||0,i/24.9,S.dt,100);
+ /* what it takes depends on the head and hardly on the suction. 1 at 45/130°F, .7 at 50/100°F. The wrong way round it moves nothing */
+ load:e=>{const f=e?.03+.93*(e.pd+15)/490+.04*(e.ps+15)/145:.8;return M=>w=>M.T*(w<0?.14:.12+Math.max(0,f-.12)*w*w)},
+ step(p,S,B){const s=p.st,e=S.e(p,"m"),i=Math.max(...e.Ip.map(cx.abs)),w0=s.w||0;s.i=i;if(!s.ol)spin3(p,S,B,e,T.sc3.load(S.env)(e.M));else if(s.w){s.w=0;B.moved=true}if(Math.abs(s.w||0)>.02)s.bk=s.w<0;
+  feel3(s,w0,i>45,S.dt);/* no gas comes back to cool it when it runs backward or without refrigerant */const hot=Math.abs(s.w||0)>.45&&(s.w<0||S.env&&S.env.lost);s.h=s.ol?s.h*Math.exp(-S.dt/700):hot?s.h+(1.9-s.h)*(1-Math.exp(-S.dt/260)):heatUp(s.h||0,i/24.9,S.dt,100);
   if(!s.ol&&s.h>1.3){s.ol=true;s.w=0;S.flip();B.say(`The protector inside ${p.label.toLowerCase()} opened all three windings: it got too hot.`,"warn")}else if(s.ol&&s.h<.4){s.ol=false;S.flip();B.say(`${p.label} has cooled down and its protector closed again.`)}},
  vis:p=>p.st.hum?"hums, but doesn't start":Math.abs(p.st.w||0)>.45?p.st.w<0?"runs loud and rattling":"running":p.st.ol?"silent, and its shell is hot":"silent"},
-/* Carlyle 06E-265, 25 hp, 460 V: 223 A with a locked rotor, 134 A when only the first winding has power */
+/* Carlyle 06E-265, 25 hp, 460 V: 223 A with a locked rotor, 134 A when only the first winding has power, 56 A at most while it runs */
 cpw:{name:"Semi-hermetic compressor with two windings",short:"Compressor",cat:"Loads",w:270,h:210,lab:[135,226],inner:["_n","_m","_x"],
  terms:[["T1",30,0,"1"],["T2",70,0,"2"],["T3",110,0,"3"],["T7",150,0,"7"],["T8",190,0,"8"],["T9",230,0,"9"],["SH",244,190,"","p"]],init:()=>({w:0,h:0}),
- M:()=>M3S.get("cpw")||(M3S.set("cpw",MOT3.of(460/Math.sqrt(3),40,{W:24950,T:25670,J:20000,rub:700},{r1:.035,x1:.1224,xm:2.384,gc:.0178,r2:.0259,x2:.0537,kr:.863,kx:.31,p:.618})),M3S.get("cpw")),
+ M:()=>M3S.get("cpw")||(M3S.set("cpw",MOT3.of(460/Math.sqrt(3),40,{W:24950,T:25670,J:20000,rub:700,top:56},{r1:.035,x1:.1224,xm:2.384,gc:.0178,r2:.0259,x2:.0537,kr:.863,kx:.31,p:.618})),M3S.get("cpw")),
  el(p,c){const s=p.st;c.mot3(coils(s,[["T1","_n",0,.5],["T2","_n",1,.5],["T3","_n",2,.5],["T7","_m",0,.5],["T8","_m",1,.5],["T9","_m",2,.5]]),T.cpw.M(),s.w||0,{k:"m",sym:"mo",nm:"COMP",pw:1});frame3(p,c)},
- /* pistons: they compress whichever way the shaft turns. It starts without load, its suction is held back until it is up to speed */
- load:e=>M=>w=>M.T*(.1+.9*Math.abs(w)**6*Math.max(0,e?e.pd-e.ps:170)/185),
+ /* pistons compress whichever way the shaft turns. The less gas comes back and the lower the head, the less work: r is the compression ratio, the bracket behind it what clearance leaves of a stroke.
+ It starts without load, its suction is held back until it is up to speed */
+ load:e=>{const s=(e?e.ps:62)+15,r=Math.max(1,((e?e.pd:278)+15)/s),f=s*(r**.1-1)*Math.max(0,1-.05*(r**.91-1))/9.27;return M=>w=>M.T*(.1+.9*Math.abs(w)**6*f)},
  step(p,S,B){const s=p.st;step3(p,S,B,T.cpw.load(S.env));s.i=s.h},vis:p=>p.st.hum?"hums, but doesn't start":Math.abs(p.st.w||0)>.45?"running":p.st.burnt?"burnt":"silent"},
 heat3:{name:"Duct heater, 3-phase",short:"Duct heater",cat:"Loads",w:200,h:170,lab:[100,186],
  terms:[["L1",30,0,"L1"],["L2",70,0,"L2"],["L3",110,0,"L3"],["1",200,50,"1"],["2",200,100,"2"]],init:()=>({kw:15,v:480}),set:[["kw","Size",[5,10,15,20],"kW"],["v","Made for",[208,240,480],"V"]],
@@ -233,7 +236,7 @@ const psat404=t=>{const a=PT404;t=clampv(t,-40,150);for(let i=1;i<a.length;i++)i
 const envT=o=>newEnv({air:0,mix:58,coil:58,duct:62,water:85,cfm:4000,...(o||{})});
 const moves=p=>{const w=(p.st.w||0)*(p.st.ar||1);return p.st.belt==="gone"?0:(p.st.belt==="slip"?.55:1)*(w>0?w/.98:-w*.35/.98)};
 function mach3(B,dt){const e=B.env;if(!e)return;const go=(k,tg,tau)=>{e[k]+=(tg-e[k])*(1-Math.exp(-dt/tau))},mot=B.parts.filter(p=>/^m[369]$/.test(p.type)),fans=mot.filter(p=>p.st.dr==="fan"),h=B.ofType("heat3")[0],c=B.ofType("sc3")[0]||B.ofType("cpw")[0];
- e.air=fans.length?Math.max(...fans.map(moves)):e.air;go("coil",e.air>.2?e.mix:e.mix+8,25);
+ e.air=fans.length?Math.max(...fans.map(moves)):e.air;/* no fan, no more cold air from outside */go("coil",e.air>.2?e.mix:Math.max(e.mix+8,50),e.air>.2?25:90);
  if(h){const q=(h.st.q||0)*3412/(1.08*e.cfm),t=62+q/Math.max(e.air,.05);if(Math.abs(t-e.duct)>4&&(h.st.q||0)>.5)B.slow=true;go("duct",Math.min(t,900),e.air>.3?6:e.duct<t?60:200)}
  if(e.kind==="tower"){const f=mot.find(p=>p.st.dr==="tower"),q=f?moves(f):0;go("water",e.wet+(q>.6&&f.st.w>0?7+q*2:24),240);if(e.ice!=null)e.ice=clampv(e.ice+dt*(f&&f.st.w*(f.st.ar||1)<-.4?-1/600:0),0,1)}
  if(c){const run=c.type==="cpw"?Math.abs(c.st.w||0)>.45:(c.st.w||0)>.45,cf=!B.ofType("cfan").length||turning(B,"cfan");
@@ -279,4 +282,8 @@ Object.entries({
  sc3:{...mot,val:(p,B,n)=>[[n,amps3(iT(B,p,["T1","T2","T3"]))]]},cpw:{...mot,val:(p,B,n)=>[["First winding",amps3(iT(B,p,["T1","T2","T3"]))],["Second winding",amps3(iT(B,p,["T7","T8","T9"]))]]},
  heat3:{fast:"s",volt:(p,t)=>t[0]==="L"?"h":null,thin:(p,t)=>t[0]!=="L",grp:[["1","2"]],sum:(p,B,n)=>[1,`${n} is ${p.st.q>.3?"hot":"cold"}`],val:(p,B,n)=>[[n,amps3(iT(B,p,["L1","L2","L3"]))]]},
  cch:{fast:"n",volt:()=>"h",thin:()=>true}
-}).forEach(([k,o])=>{Object.assign(T[k],{col:(p,t,B)=>isLeg(t)?LEGC[svcOf(B)][legNo(t)]:t==="N"||t==="X2"||t==="A2"||t==="96"?"wh":t==="G"?"gn":t[0]==="H"?LEGC[svcOf(B)][+(t==="H2"||t==="H4")]:"rd"},o)})}
+}).forEach(([k,o])=>{Object.assign(T[k],{col:(p,t,B)=>isLeg(t)?LEGC[svcOf(B)][legNo(t)]:t==="N"||t==="X2"||t==="A2"||t==="96"?"wh":t==="G"?"gn":t[0]==="H"?LEGC[svcOf(B)][+(t==="H2"||t==="H4")]:"rd"},o)});
+/* pt: the terminals that belong to the power circuit, thru: its legs go straight on */
+Object.entries({panel3:"L1 L2 L3",disc3:"L1 L2 L3 T1 T2 T3",fdisc3:"L1 L2 L3 T1 T2 T3",cont3:"L1 L2 L3 T1 T2 T3",ol3:"L1 L2 L3 T1 T2 T3",m3:"T1 T2 T3",sc3:"T1 T2 T3",m6:"T1 T2 T3 T4 T5 T6",m9:"T1 T2 T3 T4 T5 T6 T7 T8 T9",cpw:"T1 T2 T3 T7 T8 T9",heat3:"L1 L2 L3",pmon:"L1 L2 L3",rot3:"L1 L2 L3"}).forEach(([k,l])=>{T[k].pt=l.split(" ");T[k].thru=/^(panel3|f?disc3|ol3)$/.test(k)});
+/* parts of the Wiring Board that sit in a control circuit here */
+["start","stop","lamp","toggle","hps","lps","relay","fuse"].forEach(k=>{T[k].thin=()=>true})}

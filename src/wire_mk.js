@@ -16,3 +16,12 @@ const press2=(B,k,on,t=.6)=>{const p=B.key(k);p.st.in=on;B.changed();B.after(t,C
 const restB=(B,f)=>{const p=B.parts.find(q=>/^panel/.test(q.type));p.st.on=false;if(p.type==="panel2")p.st.on2=false;B.tick(.3);B.parts.forEach(q=>{if(q.st.w)q.st.w=0});if(f)f(B);p.st.on=true;if(p.type==="panel2")p.st.on2=true;B.changed()};
 /* the wires of a path */
 const pathOf=(B,s)=>s.split(",").map(l=>{const [a,b]=l.trim().split(/\s+/).map(q=>q.split(".")),pa=B.key(a[0]),pb=B.key(b[0]),w=B.wires.find(w=>w.a.p===pa.id&&w.a.t===a[1]&&w.b.p===pb.id&&w.b.t===b[1]||w.b.p===pa.id&&w.b.t===a[1]&&w.a.p===pb.id&&w.a.t===b[1]);if(!w)throw new Error("no wire "+l);return w.id});
+
+/* ---------- a job on a board: JOBS is explained in wire_jobs.js ---------- */
+function jobLoad(B,J){B.clear();mk(B,J.parts,J.given||"",JSON.parse(JSON.stringify(J.st||{})));B.wires.forEach(w=>{w.lock=true});B.zones=(J.zones||[]).map(z=>({...z}));B.env=newEnv(J.env||{});B.world=J.world||machine;jOn(B,false);return B}
+/* the learner's wires and settings on new parts */
+const jobFresh=(B,J)=>{const C=jobLoad(mkBoard(),J);C.wires=JSON.parse(JSON.stringify(B.wires));C.nid=B.nid;Object.keys(J.set||{}).forEach(k=>J.set[k].forEach(s=>{C.key(k).st[s]=B.key(k).st[s]}));C.changed();return C};
+const jobMade=J=>{J.tests=J.tests.map(([t,f])=>({t,run:B=>f(jobFresh(B,J))}));return J};
+const jobEnds=(B,s)=>{const [a,b,c]=s.split(" "),[k,at]=a.split("."),[q,bt]=b.split(".");return [B.key(k),at,B.key(q),bt,c]},jobHas=(B,s)=>{const [a,at,b,bt]=jobEnds(B,s);return B.netOf(a,at)===B.netOf(b,bt)};
+/* the wires that are still missing: the next one, or all of them */
+function jobSolve(B,J,one){let w=null;for(const s of J.sol){if(jobHas(B,s))continue;const [a,at,b,bt,c]=jobEnds(B,s);w=B.join(a,at,b,bt,c);if(one)return w}return one?null:w}

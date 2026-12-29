@@ -330,12 +330,4 @@ const jRun=B=>{jOn(B);B.run(1);jPush(B,"st",true);B.run(.6);jPush(B,"st",false);
 const jZone=(B,n)=>{const k="t"+n,z=B.key("z"+n),o=B.key("z"+(3-n));jOn(B);["t1","t2"].forEach(q=>jSet(B,q,{sp:50}));B.run(12);if(pw(B,"pu"))return [false,"The pump runs before anybody calls."];jSet(B,k,{sp:80});B.run(6);let t=jBad(B);if(t)return [false,t];
  if(pw(B,"pu"))return [false,"The pump starts at once and pushes against a valve that is still shut. T T may only get the end switch."];B.run(20);t=jBad(B);if(t)return [false,t];
  return z.st.pos<.9?[false,`Valve ${n} doesn't open: its yellow wires get ${vlt(B.v(z,"Y1","Y2"))}.`]:o.st.pos>.1?[false,"The other valve opens too."]:!pw(B,"pu")?[false,`Valve ${n} is open, but the boiler control doesn't pull in. Its end switch, the red wires, belongs across T T.`]:B.key("gv").st.on?[true,`Valve ${n} opens in about 15 s, then its end switch starts the pump and the burners.`]:[false,"The pump runs, but the burners don't light."]};
-
-/* ---------- a job on a board ---------- */
-function jobLoad(B,J){B.clear();mk(B,J.parts,J.given||"",JSON.parse(JSON.stringify(J.st||{})));B.wires.forEach(w=>{w.lock=true});B.zones=(J.zones||[]).map(z=>({...z}));B.env=newEnv(J.env||{});B.world=machine;jOn(B,false);return B}
-/* the learner's wires and settings on new parts */
-const jobFresh=(B,J)=>{const C=jobLoad(mkBoard(),J);C.wires=JSON.parse(JSON.stringify(B.wires));C.nid=B.nid;Object.keys(J.set||{}).forEach(k=>J.set[k].forEach(s=>{C.key(k).st[s]=B.key(k).st[s]}));C.changed();return C};
-const jobMade=J=>{J.tests=J.tests.map(([t,f])=>({t,run:B=>f(jobFresh(B,J))}));return J};JOBS.forEach(jobMade);
-const jobEnds=(B,s)=>{const [a,b,c]=s.split(" "),[k,at]=a.split("."),[q,bt]=b.split(".");return [B.key(k),at,B.key(q),bt,c]},jobHas=(B,s)=>{const [a,at,b,bt]=jobEnds(B,s);return B.netOf(a,at)===B.netOf(b,bt)};
-/* the wires that are still missing: the next one, or all of them */
-function jobSolve(B,J,one){let w=null;for(const s of J.sol){if(jobHas(B,s))continue;const [a,at,b,bt,c]=jobEnds(B,s);w=B.join(a,at,b,bt,c);if(one)return w}return one?null:w}
+JOBS.forEach(jobMade);
