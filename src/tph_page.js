@@ -1,5 +1,6 @@
 /* ============ 3-PHASE PAGE: what this page has of its own ============ (PG is explained in wire_page.js) */
-const PG={k:"tb3",first:"dol",name:"3-Phase Motor Control",tag:"3-phase",file:"starter-board.json",view:"schematic",mkLad:mkSView,slH:"Around it",
+const OLD3=["pbnc pbno ol mcoil no|no lamp|nc lamp","pbnc pbnc pbno nc ol mcoil no|pbnc pbnc pbno nc ol mcoil no|no lamp|no lamp","pbnc pbno ol mcoil no sel|no lamp","pbnc pbno ol mcoil no|no td|tdno ol mcoil","pbnc pbno ol mcoil no|no td|no tdnc nc mcoil|no tdno nc mcoil"];
+const PG={k:"tb3",oldLad:"ld3-board",oldOwn:d=>{const l=(Array.isArray(d.rungs)?d.rungs:[]).map(r=>[...(r.cells||[]),...(r.br||(r.branch?[r.branch]:[])).flatMap(b=>b.cells||[])].filter(Boolean).map(c=>c.k).join(" ")).filter(Boolean);return l.length>0&&!OLD3.includes(l.join("|"))},first:"dol",name:"3-Phase Motor Control",tag:"3-phase",file:"starter-board.json",view:"schematic",mkLad:mkSView,slH:"Around it",
  cats:["Power","Controls","Safeties","Relays","Loads","Joints"],types:[...TPH_TYPES],
  /* sliders of a board of your own: what its machines feel */
  ownSl(B){const h=t=>B.parts.some(p=>p.type===t),k=B.env&&B.env.kind,fan=ownFan(B);return [...(k==="rtu"?["out","room"]:k==="cooler"?["out","box"]:[]),...(h("fstat")&&fan?["mix"]:[]),...((h("heat3")||h("afs"))&&!fan?["air"]:[]),...(h("panel3")?["l3"]:[])]},

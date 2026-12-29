@@ -4,7 +4,7 @@
    Run: node src/tests/testtb.js [part of a section's name] [part of an item's name]   LOG=1 prints the readings   (exits 1 on any failure)
    Without a name the sections run side by side. tests/testwp.js with PAGE=tph does the same things on the page, with real presses */
 const fs=require("fs"),path=require("path"),vm=require("vm"),S=path.join(__dirname,"..")+"/",LOG=!!process.env.LOG;
-const SECT=["part cards","numbers on the cards","experiments","faults on the ready starters","build jobs","mistakes on the build jobs","meter exercises","service calls","broken wires","check of your own board"];
+const SECT=["part cards","numbers on the cards","experiments","faults on the ready starters","build jobs","mistakes on the build jobs","meter exercises","service calls","broken wires","check of your own board","saved boards"];
 const want=process.argv[2]||"",item=process.argv[3]||"";
 if(!want){const {spawn}=require("child_process"),todo=[...SECT];let bad=0,run=0;const next=()=>{const s=todo.shift();if(!s){if(!run){console.log(bad?"FAILED":"all good");process.exit(bad?1:0)}return}
   run++;let out="";const c=spawn(process.execPath,[__filename,s]);c.stdout.on("data",d=>out+=d);c.stderr.on("data",d=>out+=d);c.on("close",k=>{if(k)bad++;process.stdout.write(out.replace(/\nall good\n$/,"\n"));run--;next()})};for(let i=0;i<4;i++)next();return}
@@ -15,7 +15,7 @@ const benchSrc=(()=>{const s=fs.readFileSync(S+"wire_bench.js","utf8"),l=n=>{con
 const nfmtSrc=/const nfmt=.*?(?=,cap1st)/.exec(fs.readFileSync(S+"wire_bench.js","utf8"))[0];
 const TYPES=/TPH_TYPES=new Set\("([^"]+)"/.exec(fs.readFileSync(S+"tph_set.js","utf8"))[1].split(" ");
 vm.runInThisContext(files.map(f=>fs.readFileSync(S+f+".js","utf8")).join("\n")+"\n;"+nfmtSrc+";const cap1st=s=>s?s[0].toUpperCase()+s.slice(1):'';\n"+benchSrc+`
-;globalThis.M={T,CARD,WSRC,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,SL,mkBoard,loadSys,restB,mk,envT,mach3,MOT3,HP3,ampsHp,ohmTxt,termsOf,tkey,jK,mWire,wLine,doTo,readOn,showR,textOf,callBoard,callMend,twinRun,seeAll,gaugeAt,vary,jobLoad,jobSolve,amps2,cx,shut3,boardCheck:typeof tphCheck==="undefined"?null:tphCheck};`,{filename:"model.js"});
+;globalThis.M={T,CARD,WSRC,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,SL,mkBoard,loadSys,restB,mk,envT,mach3,MOT3,HP3,ampsHp,ohmTxt,termsOf,tkey,jK,mWire,wLine,doTo,readOn,showR,textOf,callBoard,callMend,twinRun,seeAll,gaugeAt,vary,jobLoad,jobSolve,amps2,cx,shut3,boardRead,boardSlim,keepSt,boardCheck:typeof tphCheck==="undefined"?null:tphCheck};`,{filename:"model.js"});
 const {T,CARD,WSRC,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,SL,mkBoard,loadSys,termsOf,tkey,jK,mWire,doTo,readOn,showR,textOf,callBoard,callMend,twinRun,seeAll,gaugeAt,vary,jobLoad,jobSolve}=M;
 const F=[],ok=(c,m)=>{if(!c)F.push(m);return !!c},strip=s=>String(s).replace(/<[^>]+>/g,""),clean=(s,m)=>ok(!/NaN|undefined|null|\[object|Infinity|—|  /.test(strip(s)),m+": "+strip(s).slice(0,160));
 const log=(...a)=>{if(LOG)console.log("  ",...a)},A=(B,k,id)=>B.iOf(B.key(k),id),V=(B,a,b)=>B.volts(jK(B,a),jK(B,b));
@@ -384,6 +384,13 @@ DO["check of your own board"]=async()=>{let n=0;const say=(l,nm)=>{if(LOG)consol
   const l=await M.boardCheck(B);say(l,m);l.forEach(q=>clean(q[1],m));const all=l.filter(q=>q[0]!=="ok").map(q=>q[1]);
   want.forEach(w=>{if(w==="nothing bad")ok(!l.some(q=>q[0]==="bad"),`${m}: ${all.map(strip).join(" | ")}`);else if(typeof w==="string")ok(!all.some(t=>t.includes(w.slice(1))),`${m}: says "${w.slice(1)}"`);else ok(all.some(t=>w.test(t)),`${m}: nobody says ${w}. ${all.map(strip).join(" | ")||"It says nothing at all"}`)})}
  return n+" boards"};
+
+/* every ready starter and every solved job, saved as a file and as a link, comes back as it was: parts, settings, wires */
+DO["saved boards"]=()=>{let n=0;const key=(B,w)=>{/* nothing on a board of your own lies left of its edge */const f=q=>B.byId(q.p).type+"@"+Math.max(0,B.byId(q.p).x)+","+B.byId(q.p).y+"."+q.t;return [f(w.a),f(w.b)].sort().join(" to ")+" "+w.c};
+ const one=(m,B)=>{n++;[["file",()=>M.boardRead(JSON.parse(B.dump()))],["link",()=>M.boardRead(JSON.parse(M.boardSlim(B)))]].forEach(([how,f])=>{let C;try{C=f()}catch(e){return ok(false,`${m}, ${how}: ${e.message}`)}if(!ok(C,`${m}, ${how}: can't be read`))return;
+   const have=new Set(C.wires.map(w=>key(C,w))),lost=B.wires.map(w=>key(B,w)).filter(k=>!have.has(k));ok(!lost.length&&B.wires.length===C.wires.length,`${m}, ${how}: ${B.wires.length} wires, ${C.wires.length} come back. Lost: ${lost.join(" | ")}`);
+   ok(B.parts.length===C.parts.length,`${m}, ${how}: ${B.parts.length} parts, ${C.parts.length} come back`);B.parts.forEach((p,i)=>{const q=C.parts[i];if(q)ok(q.type===p.type&&JSON.stringify(M.keepSt(p))===JSON.stringify(M.keepSt(q)),`${m}, ${how}: ${p.label} ${JSON.stringify(M.keepSt(p))} comes back as ${q.type} ${JSON.stringify(M.keepSt(q))}`)})})};
+ Object.keys(SYS).forEach(k=>{if(!item||k.includes(item))one(k,ready(k))});JOBS.forEach((J,i)=>{const m="job "+(i+1)+" "+J.n;if(item&&!m.includes(item))return;const B=jobLoad(mkBoard(),J);jobSolve(B,J);Object.entries(J.solSet||{}).forEach(([k,o])=>Object.assign(B.key(k).st,o));one(m,B)});return n+" boards"};
 
 (async()=>{for(const s of SECT){if(!s.includes(want))continue;const t=Date.now(),k=F.length;let r;try{r=await DO[s]()}catch(e){F.push(s+": "+e.stack.split("\n").slice(0,4).join(" | "))}
  console.log(s.padEnd(30),((Date.now()-t)/1000).toFixed(1).padStart(6)+" s ",r||"",F.length>k?"\n  "+F.slice(k,k+40).join("\n  ")+(F.length-k>40?`\n  and ${F.length-k-40} more`:""):"")}

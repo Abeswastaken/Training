@@ -2,6 +2,7 @@
  wiring.js is the page of the Wiring Board and of the 3-Phase page. PG says what differs between them:
   k first name tag file    letters before what is kept in the browser, the system it opens with, its name, the tag of its feedback, the file a board is saved to
   old oldTheme             where an earlier version of the page kept a board and the theme
+  oldLad oldOwn(d)         where it kept a ladder, which only the Ladder Builder can read, and whether that is more than one of its examples
   mkLad view               another drawing in place of the ladder diagram, and what it is called
   slH ownSl(B)             the heading over the sliders, and which of them a board of your own has
   cats types               the groups of the part list, and the parts of this page in the order of the list, if it isn't all of them
