@@ -135,7 +135,7 @@ function mkLView(svg,plan=ladPlan){
    else s=(w>22?lsP(`M${-w} 0H-22`,a)+lsP(`M${w} 0H22`,b):"")+ladSym(e.sym,on,{a,b,t:e.sym==="coil"?e.nm:e.sym==="box"?"":""});
    /* names above, terminal letters below */
    const title=e.sym==="start"||e.sym==="coil"||it.sec?"":nm;
-   s+=(title?tx(0,e.sym==="mot"?-28:/^pb/.test(e.sym)?-27:-19,title,12,"var(--ink)"):"")+(e.sym==="mot"||e.sym==="start"||it.sec?"":L(e,tl(it),-w+5,"start")+L(e,tr(it),w-5,"end"));
+   s+=(title?tx(0,e.sym==="mot"?-28:/^pb/.test(e.sym)?-27:e.sym==="sel"?-34:-19,title,12,"var(--ink)"):"")+(e.sym==="mot"||e.sym==="start"||it.sec?"":L(e,tl(it),-w+5,"start")+L(e,tr(it),w-5,"end"));
    if(it.s!==s){it.s=s;it.bd.innerHTML=s}it.g.classList.toggle("sel",!!(e.p&&V.sel===e.p.id));it.g.classList.toggle("mk",V.marks.some(m=>e.p&&m.p===e.p.id))});
   /* a circuit that is being followed: its lines, and what lies between two of its points */
   let h="";if(V.lit&&V.lit.size){const on=new Set();B.wires.forEach(w=>{if(V.lit.has(w.id)){on.add(P.node(B.byId(w.a.p),w.a.t));on.add(P.node(B.byId(w.b.p),w.b.t))}});bars.forEach(b=>{if(on.has(b.n))h+=`M${b.x1} ${b.y1}L${b.x2} ${b.y2}`});items.forEach(i=>{if(on.has(i.u)&&on.has(i.v)&&i.e.sym!=="box")h+=`M${i.x-i.w/2} ${i.y}H${i.x+i.w/2}`})}
