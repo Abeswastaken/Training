@@ -5,8 +5,14 @@
   mkLad view               another drawing in place of the ladder diagram, and what it is called
   slH ownSl(B)             the heading over the sliders, and which of them a board of your own has
   cats has(type)           the groups of the part list, and whether a part belongs on this page
-  world(B)                 the machine around a board of your own          empty   what an empty board says */
+  world(B)                 the machine around a board of your own          empty   what an empty board says
+  howto                    how to go about a service call, step by step */
 const PG={k:"wb",old:"wt-board",oldTheme:"wt-theme",first:"cond",name:"Wiring Board",tag:"Wiring",file:"wiring-board.json",view:"ladder view",slH:"Weather and room",
  cats:["Power","Controls","Safeties","Relays","Loads","Joints"],has:()=>true,ownSl:B=>B.env&&B.env.kind==="box"?["box","out"]:["room","out"],
  empty:"The board is empty. Put a breaker panel and some parts on it, or start from a ready system.",
+ howto:["Look first. What runs, what is pulled in, what does the thermostat ask for? Everything that works tells you which wires are fine.",
+  "Follow the call from the thermostat to the part that should run, and see to it that it should be running right now.",
+  "On that way measure volts across one thing after the other. The full volts across a switch, a contact or a wire mean that it is open and the rest of the circuit is fine. 0 V mean that it is closed, or that the voltage doesn't even get there.",
+  "A coil or a motor that gets its full volts and does nothing is bad itself, or something holds it.",
+  "Prove it with the power off: pull one wire off the part, so that nothing else is measured along with it, and read its ohms."],
  world(B){B.world=machine;const box=B.parts.some(p=>["boxstat","efan","dheat","lpc","clock"].includes(p.type));if(!B.env)B.env=newEnv(box?{kind:"box",Tout:90}:{});else if(box&&!B.env.kind&&!B.ofType("tstat").length)B.env.kind="box";else if(!box)delete B.env.kind;if(!B.ofType("tstat").some(p=>p.st.zone!=null))delete B.env.zones}};

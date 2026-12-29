@@ -72,8 +72,20 @@ part('build',async()=>{const p=await open('build/1');const sol=await p.evaluate(
  await p.btn('#power');ok(await p.evaluate(()=>/off/i.test(document.getElementById('power').textContent)&&__wr.B.key('pa').st.on),'the power button does nothing');await p.context().close()});
 
 /* what a hand does with the meter: "v a.T b.T", "o …", "c …", "a wire", "off", "on", "pull k1 k2 end", "back", "wait s" */
-const hands=p=>{let loose=[];const pt=async t=>t==='~'?p.xy(await p.evaluate(id=>{const q=__wr.VB.at('~'+id);return {x:q.x,y:q.y}},loose[loose.length-1])):p.term(t),wire=(a,z)=>p.evaluate(([a,z])=>__wr.mWire(__wr.B,a,z).id,[a,z]);
+const hands=p=>{let loose=[],keep=false;const end=t=>loose[t.length>1?+t[1]-1:loose.length-1],pt=async t=>t[0]==='~'?p.xy(await p.evaluate(id=>{const q=__wr.VB.at('~'+id);return {x:q.x,y:q.y}},end(t))):p.term(t),wire=(a,z)=>p.evaluate(([a,z])=>__wr.mWire(__wr.B,a,z).id,[a,z]);
+ /* the card of a part, and a button on it */
+ const onCard=async(k,sel)=>{const id=await p.evaluate(k=>__wr.B.key(k).id,k);await p.down(await p.xy(await p.spot({p:id})));if(!ok(await p.evaluate(id=>{const c=__wr.S.card;return !!(c&&c.p&&c.p.id===id)},id),k+': its card does not open'))return;await p.btn('#sheet '+sel)};
  return async s=>{const q=s.trim().split(/\s+/),op=q[0];
+  /* the 3-phase page writes its calls down in the seconds of the board, and pulls one wire at a time unless it says keep */
+  if(process.env.PAGE==='tph'){if(op==='see')return;if(op==='keep'){keep=true;return}
+   if(op==='wait'){const t=await p.evaluate(()=>__wr.B.simT);return p.until(t=>__wr.B.simT>=t,s,60000,t+ +q[1])}
+   if(op==='until')return p.until(([k,t])=>{const o=__wr.B.key(k);return __wr.T[o.type].vis(o).includes(t)},s,90000,[q[1],q[2].replace(/_/g,' ')]);
+   if(op==='hold'){await onCard(q[1],`[data-a="keepP"][data-v="${q[2]}"]`);ok(await p.evaluate(([k,v])=>__wr.B.key(k).st.keep===v,[q[1],q[2]]),s+': it does not stay pressed');return p.btn('#sheetX')}
+   if(op==='let'){await onCard(q[1],`[data-a="keepP"][data-v="${await p.evaluate(k=>__wr.B.key(k).st.keep,q[1])}"]`);return p.btn('#sheetX')}
+   if(op==='press'){await onCard(q[1],`[data-a="pushP"][data-v="${q[2]}"]`);await p.waitForTimeout(650);return p.btn('#sheetX')}
+   if(op==='do'||op==='flip'){await onCard(q[1],`[data-a="${op}P"][data-i="${q[2]}"]`);return p.btn('#sheetX')}
+   if(op==='pull'&&loose.length&&!keep){const id=loose.pop();await p.evaluate(id=>{const q=document.querySelector('#sheetX');if(q&&q.offsetParent)q.click()},id);await p.down(await p.xy(await p.spot({w:id})));await p.btn('#sheet [data-a="wOn"]');await p.btn('#sheetX')}
+   if(op==='pull')keep=false}
   if(op==='wait')await p.waitForTimeout(q[1]*1000);
   else if(op==='on'||op==='off'){const on=await p.evaluate(()=>/off/i.test(document.getElementById('power').textContent));if(on!==(op==='on'))await p.btn('#power')}
   else if(op==='pull'){const id=await wire(q[1],q[2]);await p.down(await p.xy(await p.spot({w:id})));const e=await p.evaluate(([id,k])=>{const w=__wr.B.wires.find(w=>w.id===id);return __wr.tkey(w.a.p,w.a.t)===__wr.jK(__wr.B,k)?'a':'b'},[id,q[3]]);await p.btn(`#sheet [data-a="wOff"][data-v="${e}"]`);ok(await p.evaluate(([id,e])=>__wr.B.wires.find(w=>w.id===id).off===e,[id,e]),`${s}: the wire stays on`);loose.push(id);await p.btn('#sheetX')}
@@ -107,8 +119,19 @@ else part('meter',async()=>{const p=await open('meter/1'),h=hands(p);
  const w=await p.evaluate(()=>__wr.mWire(__wr.B,'cc.T1','co.C').id);await p.btn('#mtr [data-fn="v"]');await p.down(await p.xy(await p.spot({w})));const wt=await p.$('#sheet .cTabs [data-v="wires"]');if(wt)await p.btn('#sheet .cTabs [data-v="wires"]');if(await p.$('#sheet [data-a="wOff"]')){await p.btn('#sheet [data-a="wOff"][data-v="a"]');ok(await p.evaluate(w=>!__wr.B.wires.find(q=>q.id===w).off,w)&&/live/i.test(await p.txt('#say')),'a live wire can be pulled')}else ok(false,'no way to pull a wire');
  await p.context().close()});
 
-const CL=Object.fromEntries(fs.readFileSync(__dirname+'/wb_calls.txt','utf8').trim().split('\n').map(l=>{const [h,...s]=l.split('|').map(x=>x.trim());return [h,s]}));
-part('call',async()=>{const p=await open('calls');/* always the first variant of a cause: the steps are written for that one */await p.evaluate(()=>{Math.random=()=>.001});await p.btn('[data-a="call"]');await p.until(()=>__wr.S.calls.c&&!__wr.S.calls.busy,'a call does not open',15000);let n=0;
+const CL=Object.fromEntries(fs.readFileSync(__dirname+(process.env.PAGE==='tph'?'/tb_calls.txt':'/wb_calls.txt'),'utf8').trim().split('\n').map(l=>{const [h,...s]=l.split('|').map(x=>x.trim());return [h,s]}));
+/* the 3-phase page: a few calls from the customer's words to the repair. ONE=dolA takes all of that complaint, ALL=1 every one */
+if(process.env.PAGE==='tph')part('call',async()=>{const list=Object.keys(CL).filter(c=>process.env.ALL||(one?c.startsWith(one):['dolB pole','dolC sht','revA ncF','wydA weldS','pwsC leg3','rtuC stuck','heatA coilO','jogB seW','hoaD clog','seqA tdC'].includes(c)));let n=0,p=await open('calls');await p.evaluate(()=>{Math.random=()=>.001});
+ for(const c of list){const [g,a]=c.split(' '),h=hands(p),sight=await p.evaluate(([g,a])=>{const c=__wr.CALLS.find(c=>c.g===g&&c.a===a);__wr.callOpen(c);return !!__wr.CAUSES[c.s][a].sight},[g,a]);
+  if(!await p.until(([g,a])=>__wr.S.calls.c&&__wr.S.calls.c.g===g&&__wr.S.calls.c.a===a&&!__wr.S.calls.busy,`call ${c} does not open`,15000,[g,a]))continue;await p.waitForTimeout(300);
+  if(!sight){await p.btn(`[data-a="ans"][data-v="${a}"]`);ok(await p.evaluate(()=>!__wr.S.calls.done),`call ${c}: the right cause counts without a reading`)}
+  const was=fails.length;for(const s of CL[c]){const r=await h(s),q=s.split(/\s+/);if(process.env.LOG)console.log(' ',c,'|',s,'|',r);if(/^[voac]$/.test(q[0])&&r==null)ok(false,`call ${c}: "${s}" gives no reading`)}
+  await p.waitForTimeout(700);await p.btn(`[data-a="ans"][data-v="${a}"]`);await p.until(()=>!__wr.S.calls.busy,`call ${c}: the check does not end`,40000);const yes=ok(await p.evaluate(()=>__wr.S.calls.done&&__wr.S.calls.own),`call ${c}: the proven cause does not count: ${await p.txt('.ansW')}`);
+  if(!yes||fails.length>was){if(process.env.PIC)await p.screenshot({path:process.env.PIC+c.replace(' ','-')+'.png'})}
+  if(yes){const t=await p.txt('#pan');ok(!/undefined|NaN|null/.test(t),`call ${c}: ${t}`);await p.btn('[data-a="mend"]');await p.waitForTimeout(500);ok(await p.evaluate(()=>__wr.S.calls.fixed),`call ${c}: the repair does nothing`)}n++;
+  if(n%12===0){await p.context().close();p=await open('calls');await p.evaluate(()=>{Math.random=()=>.001})}}
+ await p.context().close();return n+' calls solved by hand'});
+else part('call',async()=>{const p=await open('calls');/* always the first variant of a cause: the steps are written for that one */await p.evaluate(()=>{Math.random=()=>.001});await p.btn('[data-a="call"]');await p.until(()=>__wr.S.calls.c&&!__wr.S.calls.busy,'a call does not open',15000);let n=0;
  for(const c of ['condA hpsO','condB blade','frzA dtOn','hpB jam','furnC doF']){const [g,a]=c.split(' '),h=hands(p);await p.evaluate(([g,a])=>__wr.callOpen(__wr.CALLS.find(c=>c.g===g&&c.a===a)),[g,a]);await p.until(([g,a])=>__wr.S.calls.c&&__wr.S.calls.c.g===g&&__wr.S.calls.c.a===a&&!__wr.S.calls.busy,`call ${c} does not open`,15000,[g,a]);await p.waitForTimeout(300);
   await p.btn(`[data-a="ans"][data-v="${a}"]`);ok(await p.evaluate(()=>!__wr.S.calls.done),`call ${c}: the right cause counts without a reading`);
   for(const s of CL[c])await h(s);await p.waitForTimeout(1200);await p.btn(`[data-a="ans"][data-v="${a}"]`);await p.until(()=>!__wr.S.calls.busy,`call ${c}: the check does not end`,20000);ok(await p.evaluate(()=>__wr.S.calls.done&&__wr.S.calls.own),`call ${c}: the proven cause does not count: ${await p.txt('.ansW')}`);

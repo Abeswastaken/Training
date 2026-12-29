@@ -66,7 +66,7 @@ const gone=p=>p.st.burnt||p.st.burst||(p.type==="lamp"||p.type==="hsi")&&p.st.op
 function renew(B,p){const h=T[p.type].init();(T[p.type].set||[]).forEach(s=>{if(s[0]in p.st)h[s[0]]=p.st[s[0]]});p.st=h;B.changed()}
 const lookTxt=p=>{const v=T[p.type].vis?T[p.type].vis(p):"";return v?`Now: ${v}.`:""};
 /* the faults a part can have, and whether it has that one now */
-const isF=(p,f)=>Object.keys(f[1]).every(k=>p.st[k]===f[1][k]),everyF=p=>(CARD[p.type]||{}).faults||[];
+const isF=(p,f)=>Object.keys(f[1]).every(k=>p.st[k]===f[1][k]),everyF=p=>{const f=(CARD[p.type]||{}).faults;return typeof f==="function"?f(p):f||[]};
 /* the buttons of a station */
 const BTN={start:"START",stop:"STOP",fwd:"FORWARD",rev:"REVERSE"};
 /* parts with a knob or a dial: it stays at the top of the card */

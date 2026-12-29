@@ -113,7 +113,7 @@ rtuC poleC | v cc.L1 cc.L2 207 | v cc.T1 cc.T2 0 | v cc.L1 cc.T1 207
 rtuC wo | v co.T1 co.T2 207 | v co.T2 co.T3 207 | off | wait 130 | pull cc.T1 co.T1 co.T1 | keep | pull cc.T2 co.T2 co.T2 | keep | pull cc.T3 co.T3 co.T3 | o co.T2 co.T3 .7 | o co.T1 co.T2 OL
 rtuC stuck | v co.T1 co.T2 207 | v co.T2 co.T3 207 | until co hums | a cc.T1 co.T1 96 | a cc.T2 co.T2 96 | a cc.T3 co.T3 96
 rtuD coilB | v cb.A1 cb.A2 26 | off | pull ol.96 cb.A1 cb.A1 | o cb.A1 cb.A2 OL
-rtuD jamB | see cb buzzes
+rtuD jamB | see cb buzzes | v cb.A1 cb.A2 23
 rtuD olC | v ol.95 ol.96 26
 rtuD tsG | v ts.R ts.G 26
 rtuD belt | see mb belt_is_gone
