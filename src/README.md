@@ -3,7 +3,7 @@
 Everything the live site is built from. Edit here, then from this folder run `python3 build_all.py`.
 
 - `dist/` (not committed): artifact pages `<name>-trainer.html` (title ends in FB-Enable) and standalone `full*.html` for tests.
-- Tests: `cd dist && node ../tests/<test>.js` (Playwright). Each prints `ERR []` or `all checks passed` when nothing went wrong. `testsvc.js` plays every service call of every trainer.
+- Tests: `cd dist && node ../tests/<test>.js` (Playwright). Each prints `ERR []` or `all checks passed` when nothing went wrong. `testsvc.js` plays every service call of every trainer, `testlessons.js <part of a lesson's name>` does a lesson from the first step to the last call. The tests of the whole site stand at the end of this file.
 - `build_site.py` writes the public folders at the repo root (crumb nav, FB-Enable stripped, Google Form feedback).
 - Home page and `/whats-new/` (`build_home.py`, called by `build_site.py`; `home.css`, `home.js`, card pictures in `home_art.py`):
   - `news.html` is the list of changes, newest on top. **A new release gets its line there**: a short headline (36 letters at most) for the home page, and the long text for `/whats-new/`.
@@ -39,5 +39,21 @@ Everything the live site is built from. Edit here, then from this folder run `py
 - Crosswords (`lesson/xw_tool.js`, `lesson/xw.css`, test `tests/testxw.js`): `build_xw.py` turns `crosswords/words.json` into `dist/xw_data.js` and `crosswords/crossword.js` into `dist/xw_core.js`, then `build_lessons.py xw-tool`. `build_xw.py --words <folder>` takes over new exports of the word lists (one file per subject; the exports themselves are never committed).
   `crosswords/crossword.ts` is shared with a plugin and must stay as it is: the same number, topics, size and filling give the same grid everywhere, and links to old puzzles rely on it. The test compares ten old puzzles. After a change of the word lists they come out different: `PRINT=1 node ../tests/testxw.js build` prints the new ones.
   `TOPIC_LESSONS` in `part_lessons.py` says which lessons belong to a topic ("Stuck? Read"). A tool page can set `about` (its own text behind the About button, without the notice on the first visit) and `where()` (what goes along with feedback) in `window.LESSON`.
-- Shared drawing library: `rz.js` (gradients, parts), `rz_cards.js` (part-card pictures).
+- Shared drawing library: `rz.js` (gradients, parts), `rz_cards.js` (part-card pictures), `card_kit.js`, `real.js` and `real_cards.js` (more of them).
+  - A pointer in a card's picture is one straight line from a white dot to the nearest edge of its words: `zL(x1,y1,x2,y2,tx,ty,text,anchor)`, in `card_kit.js` `L(...)`. Both measure the words with `zTW(text)`.
+  - A card shows the part cut out of the main drawing. `class="foc"` on something inside the part makes it show that instead (the blade and motor of a vent damper, not its whole duct).
+  - Words printed on a part of a cutaway get `on:1` in `HA.l`: they fade in the small picture of its card, where they would be cut off.
+  - `K.legible` (`lesson/kit.js`, `window.KLEG` for the trainers) moves the color of a word until it can be read on what lies behind it. It runs after a redraw. Words on `--brass` are `var(--paper)`, never white: in the dark that color is a light gold. Captions of refrigerant lines use `--r-liq-t` and `--r-suc-t`.
+  - One id per thing. When two things on a page share an id, the code moves only the first one and the other stands still.
+- Fingers (`finger.js`, in every page): a drag in a drawing goes through `FG.drag(selector, {dir, hold, down, move, up})`, because a phone otherwise takes the finger away after a few millimeters to scroll the page (`touch-action` doesn't work inside a drawing). The same file drops a click that lands on the button of a window that has just opened under the finger.
+- Nothing may move under the finger while a system runs. Lines and tables whose length changes keep the most room they ever needed: `K.tall(element)` in lessons, `fwTall` and `fwHold` in `fw_plus.js`.
+- `window.KPARTS = {key: [name, what it is]}` (`lesson/lesson.js`): a part of a lesson's drawing that has no job there still says what it is when it is tapped.
+- Tests that walk through all published pages (`tests/walk.js`; run them in this folder after `python3 build_all.py`, each takes a part of a path: `node tests/testfinger.js tap hx/`):
+  - `testsite.js`: opens everything on a phone and at a desk (`ALL=1`: in the dark, too). Errors, things that stick out, links, shared links, the search list.
+  - `testfinger.js drag|tap`: a real finger drags every handle and taps the parts.
+  - `teststill.js`: which button moves on the screen while a system runs. `W=1280` at a desk.
+  - `testlabels.js`: words on top of each other, cut off or painted over. `W=390` on a phone.
+  - `testcontrast.js`: words that can't be read on what lies behind them, in the dark. `LIGHT=1` in the light, `CARDS=1` with every part card.
+  - `testids.js`: two things with the same id.
+  - `SHARD=2/3` takes the second third of the pages, `LESSONS=1` only lessons, `PICS=<folder>` leaves a picture of every find, `FONTS=<folder with gf.css and its woff2 files>` gives the pages their real fonts. To go on working while they run, run them in a copy of the repository.
 - `oneoff/`: edit scripts that were already applied. Do not rerun.
