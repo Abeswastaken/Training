@@ -2,7 +2,7 @@
    Run it from src after `python3 build_all.py`, then build again so that the home page gets the new list:
      node tests/mkindex.js          writes site_index.json
      node tests/mkindex.js check    says whether site_index.json still fits the pages (testsite.js runs this)
-   It also writes part_names.json, the trainers' words for their parts, for a tap on a part in a lesson's drawing: {system:{part:[name, what it is, picture it is in, if there is more than one]}}
+   It also writes part_names.json, the trainers' words for their parts, for a tap on a part in a lesson's drawing: {page:{system:{part:[name, what it is, picture it is in, if there is more than one]}}}
    site_index.json: {pages:{path:{sys:[[name,hash]],parts:[[name,hash,system]],jobs:[[name,hash]],tabs:[[name,hash]],calls:n}},lessons:{path:{id,tasks:n,steps:[[title,words]]}}}. The words of a step are the ten that set its text apart from all the other steps, and every one of TERMS that is in it */
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
 const SRC=path.join(__dirname,'..'),ROOT=path.join(SRC,'..'),FILE=path.join(SRC,'site_index.json'),NAMES=path.join(SRC,'part_names.json');
@@ -38,7 +38,7 @@ async function tool(rec){const L=window.__ls.L,wait=t=>new Promise(r=>setTimeout
  const one=async()=>{const p=await b.newPage({viewport:{width:1280,height:900}});await p.route(/^https?:/,r=>r.abort());
   await p.addInitScript(()=>{for(const k of ['ld','wb','tb3','mb','ls','rt','pn'])localStorage.setItem(k+'-disc','1');Math.random=()=>.5});
   for(let q;(q=jobs.shift());){try{await p.goto('file://'+path.join(ROOT,q,'index.html'));
-    if(q in TRAIN){await p.waitForFunction(()=>window.__rt);const {names:n,...o}=await p.evaluate(trainer,TRAIN[q]||null);out.pages[q]=o;Object.assign(names,n)}
+    if(q in TRAIN){await p.waitForFunction(()=>window.__rt);const {names:n,...o}=await p.evaluate(trainer,TRAIN[q]||null);out.pages[q]=o;names[q]=n}
     else if(BENCH.includes(q)){await p.waitForFunction(()=>window.__wr||window.__ld||window.__pn);out.pages[q]=await p.evaluate(bench)}
     else{await p.waitForFunction(()=>window.__ls);if(q in TOOLS)out.pages[q]=await p.evaluate(tool,TOOLS[q]);else out.lessons[q]=await p.evaluate(()=>{const L=window.__ls.L,plain=h=>{const d=document.createElement('div');d.innerHTML=String(h||'').replace(/<\/(p|li|td|th|h\d|div)>|<br>/g,' $&');return d.textContent};return {id:L.id,tasks:L.tasks.length,steps:L.steps.map(s=>[s.t,plain(s.body)+' '+plain(s.math)])}})}
    }catch(e){bad++;console.log('NO',q,e.message.split('\n')[0])}}

@@ -60,8 +60,8 @@ def part_names(path):
   import json
   k=next((k for k in sorted(PARTS_OF,key=len,reverse=True) if path.startswith(k)),None)
   if not k:return ''
-  N=json.load(open('part_names.json'));home={h.split('/')[1]:p for p,d in json.load(open('site_index.json'))['pages'].items() for _,h,*_ in d.get('parts',[]) if h.startswith('part/')}
-  return 'window.KTRAIN='+json.dumps([[f'/{home[s]}/#part/{s}/',N[s]] for s in PARTS_OF[k]],ensure_ascii=False,separators=(',',':'))+';\n'
+  N=json.load(open('part_names.json'));at={s:p for p,d in N.items() for s in d}
+  return 'window.KTRAIN='+json.dumps([[f'/{at[s]}/#part/{s}/',N[at[s]][s]] for s in PARTS_OF[k]],ensure_ascii=False,separators=(',',':'))+';\n'
 if __name__=='__main__':
   css=open('base.css').read()+open('lesson/lesson.css').read()
   body=open('lesson/lesson-body.html').read()
