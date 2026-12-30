@@ -28,7 +28,7 @@ const M3S=new Map();
 /* join: how its phases are made up of what comes out of the frame. "y" wye inside, "d" six leads, made for delta, "n" nine leads */
 const motM=(hp,v,join,dr,sat)=>{const k=[hp,v,join,dr,(sat||1).toFixed(2)].join();if(!M3S.has(k)){const h=HP3[hp],a=ampsHp(hp,v),W=hp*746,T0=W/(h.w/1800);M3S.set(k,MOT3.of(join==="d"?v:v/Math.sqrt(3),join==="d"?a/Math.sqrt(3):a,{W,T:T0,J:DR3[dr].t*T0,rub:.02*T0},sat?{...h.q,xm:h.q.xm/sat}:h.q))}return M3S.get(k)};
 /* far too many volts on a winding drive its iron into saturation: it takes a flood of amps even without a load. sat: how many times more than the test sheet says */
-const iron3=(p,S,e)=>{const s=p.st,[[f]]=MOT3.g(e.M,s.w||0),[v]=MOT3.field(e.P,e.Vp),x=cx.abs(f)*cx.abs(v)/e.M.v/(e.M.fq||1),k=Math.log(s.sat||1),n=Math.round((k+.4*(Math.log(x>1.2?1+25*(x-1.2):1)-k))*10)/10;
+const iron3=(p,S,e)=>{const s=p.st,[[f]]=MOT3.g(e.M,s.w||0),[v]=MOT3.field(e.P,e.Vp),x=cx.abs(f)*cx.abs(v)/e.M.v/(e.M.fq||1),k=Math.log(s.sat||1),/* the last bit goes, too, when the volts are fine again */n=x<1.18&&k<.15?0:Math.round((k+.4*(Math.log(x>1.2?1+25*(x-1.2):1)-k))*10)/10;
  if(Math.abs(n-k)>.05){s.sat=n>.05?Math.exp(n):0;S.flip()}};
 const load3=p=>{const s=p.st,q=DR3[s.dr],f=s.belt==="gone"?.01:(s.f||q.f)*(s.belt==="slip"?.45:1);return M=>{const n=M.W/M.T;return w=>M.T*(f*(w/n)**2*(w<0&&s.dr==="fan"?1.3:1)+(s.brg===true?.55:s.brg||0))}};/* brg: a bad bearing, as a number how tight */
 /* the amps of every coil next to what it can carry for good */

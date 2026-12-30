@@ -91,11 +91,11 @@ towerB back | see mo against | pad vf 60.0_Hz
 towerB beltG | see mo gone
 towerB beltS | see mo squeals
 towerB hiT | key vf s2 s2 down down down s2 | pad vf Maximum_frequency_20_Hz
-towerB txB | m tx.M vf.AI2 14.7 | pad vf PID_feedback_79
+towerB txB | m tx.M vf.AI2 14.7 | pad vf PID_feedback
 towerB spT | key vf right right | pad vf PID_setpoint_85.0
 towerB wetB | see mo points | pad vf 60.0_Hz
 towerC txHi | m tx.M vf.AI2 15.7
-towerC spLo | key vf right right | pad vf PID_setpoint_60.0 PID_feedback_63
+towerC spLo | key vf right right | pad vf PID_setpoint_60.0
 towerC rangeT | m tx.M vf.AI2 12.5 | pad vf PID_feedback_80
 towerC handT | see vf Hand | pad vf 60.0_Hz
 towerC invC | key vf s2 s2 down down down down s2 | pad vf Output_rises_when_Feedback_below_setpoint

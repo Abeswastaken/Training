@@ -6,7 +6,7 @@ const fs=require("fs"),path=require("path"),S=path.join(__dirname,"..")+"/",X=C.
  names:"envM,motW,megTxt,kpAt,kpRead,kpCalm,boardCheck:motCheck",cards:"mot_cards.js",types:[],sourced:/^(vfd|ddc|pot|tx|dmp|hstat|dob|x24)/,moving:/^m[39]$/,experts:"./mot_experts.js",calls:__dirname+"/mt_calls.txt",start:{}});
 /* a repaired system runs again: the motor turns the right way, the drive shows nothing, and the loop holds its setpoint or comes closer to it */
 X.mended=(B,g)=>{const {ok}=X,m=B.parts.find(p=>/^m[39]$/.test(p.type)),v=B.key("vf"),s=X.M.GROUPS[g].s;ok(m.st.w>(s==="tower"?.15:.6),`${g}, mended: the motor turns at ${m.st.w.toFixed(2)} of its speed`);
- if(v&&!/dark/.test(X.M.T.vfd.vis(v)))ok(!v.st.flt&&!v.st.warn,`${g}, mended: ${X.M.T.vfd.vis(v)}`);if(s==="pump")ok(Math.abs(B.env.psi-12)<.5,`${g}, mended: ${B.env.psi.toFixed(1)} psi`);if(s==="tower")ok(Math.abs(B.env.water-80)<8,`${g}, mended: the water is at ${B.env.water.toFixed(0)}°F`)};
+ if(v&&!/dark/.test(X.M.T.vfd.vis(v)))ok(!v.st.flt&&!v.st.warn,`${g}, mended: ${X.M.T.vfd.vis(v)}`);if(s==="pump")ok(Math.abs(B.env.psi-12)<.5,`${g}, mended: ${B.env.psi.toFixed(1)} psi`);if(s==="tower"){/* so much water takes its time */for(let q=0;q<240;q++)B.tick(.25);ok(Math.abs(B.env.water-80)<8,`${g}, mended: the water is at ${B.env.water.toFixed(0)}°F`)}};
 const {M,item,DO,ok,strip,clean,log,A,V,ready,until,alone,txt,jK2,trials}=X,{T,CARD,SYS,SL,mkBoard,mWire}=M;
 
 /* does each thing to try do what its text says? */

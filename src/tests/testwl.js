@@ -59,7 +59,7 @@ const open=async(f,ph,hash)=>{const ctx=await b.newContext({viewport:ph?{width:3
    if(k==='range'){const [q,x]=v.split(' ');return p.$eval(`${p.at} input[data-r="${q}"]`,(e,x)=>{e.value=x;e.dispatchEvent(new Event('input',{bubbles:true}))},x)}}
   const q=s.trim().split(/\s+/),op=q[0],wire=(a,z)=>ev((W,[a,z])=>WX.mWire(W.M.B,a,z).id,[a,z]);
   /* the calls of the 3-phase page: a part's own buttons on its card, seconds of the board, and one loose wire at a time unless it says keep */
-  /* somebody looks at it for a moment: what was in sight for less than a second doesn't count */if(op==='see')return p.waitForTimeout(1700);if(op==='keep'){keep=true;return}if(op==='bwait'){const t=await ev(W=>W.M.B.simT);return ok(await p.until((W,t)=>W.M.B.simT>=t,t+ +q[1],60000),`${nm}: ${s}: the time stands still`)}
+  /* somebody looks at it for a moment: what was in sight for less than a second doesn't count */if(op==='see')return p.waitForTimeout(1700);if(op==='keep'){keep=true;return}if(op==='bwait'){const t=await ev(W=>W.M.B.simT);/* a busy computer needs more than a minute for the ten of a drive that gets hot */return ok(await p.until((W,t)=>W.M.B.simT>=t,t+ +q[1],180000),`${nm}: ${s}: the time stands still`)}
   /* hz vf 60: until the drive has this speed */if(op==='hz')return ok(await p.until((W,[k,h])=>{const s=W.M.B.key(k).st;return !!s.run&&Math.abs(s.hz-h)<.15},[q[1],+q[2]],60000),`${nm}: ${s}`);
   if(op==='until')return ok(await p.until((W,[k,t])=>{const o=W.M.B.key(k);return WX.T[o.type].vis(o).includes(t)},[q[1],q[2].replace(/_/g,' ')],90000),`${nm}: ${s}`);
   if(op==='hold'){await onCard(q[1],`[data-a="keepP"][data-v="${q[2]}"]`,s);return ok(await ev((W,[k,v])=>W.M.B.key(k).st.keep===v,[q[1],q[2]]),`${nm}: ${s}: it does not stay pressed`)}

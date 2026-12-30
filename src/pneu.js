@@ -356,7 +356,7 @@ const ACT={
  fault(d){const p=S.card.p;p.st.fault=d.v||null;p.st.over=0;if(!d.v){p.st.lock=false;p.st.wet=0;p.st.water=0}if(p.st.fault==="stuck"||p.st.fault==="linkage")p.st.stuckAt=p.st.open;if(S.mode==="own")ownSave();V.paint(true);card()},
  flip(){const p=S.card.p;undoPut();if(p.type==="tee")p.st.up=!p.st.up;else if(p.type==="plen")p.st.down=!p.st.down;else p.st.flip=!p.st.flip;BD().changed();redraw();card()},
  copy(){const p=S.card.p,q=ownAdd(p.type);const st=JSON.parse(JSON.stringify(p.st));Object.assign(q.st,st);BD().changed();redraw();openCard({p:q})},drop(){const p=S.card.p;undoPut();BD().drop(p);closeCard();redraw();say(`<b>${esc(p.label)}</b> is off the board.`,"",{t:"Undo",f:undo})}};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&!b.disabled&&ACT[b.dataset.a]){ACT[b.dataset.a](b.dataset,b);return}
+document.addEventListener("click",e=>{if(S.calls.busy)return;const b=e.target.closest("[data-a]");if(b&&!b.disabled&&ACT[b.dataset.a]){ACT[b.dataset.a](b.dataset,b);return}
  const s=e.target.closest("button[data-set]");if(s){const p=BD().byId(s.dataset.p),k=s.dataset.set,d=p&&T[p.type].settings.find(q=>q[0]===k);if(!d)return;if(d[2]==="sel")setTo(p,k,d[3][s.dataset.i][0],true);else setTo(p,k,+clampv((+p.st[k]||0)+s.dataset.by*d[5],d[3],d[4]).toFixed(2),true);redo(s);return}
  const m=e.target.closest("#modes button");if(m){setMode(m.dataset.m);return}
  switch(e.target.id){case "run":pause(!S.paused);break;case "airOff":{const B=BD();B.off=!B.off;offLabel();if(S.paused)pause(false);break}case "zIn":Z.zoom(Z.s*1.25);break;case "zOut":Z.zoom(Z.s/1.25);break;case "undo":undo();break;case "sheetX":closeCard();break;
