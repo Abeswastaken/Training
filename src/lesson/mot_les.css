@@ -1,0 +1,10 @@
+/* ============ The lessons of the Motors page (lesson/mot_run.js) ============ */
+/* a nameplate between the paragraphs of a step */
+.mlPl .mPl{max-width:340px;margin:8px 0 10px}
+.mlCo{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
+/* a table in a text */
+.wbTb.nar{width:auto}
+/* a meter that only has the functions a step needs, and one with all eight */
+.wbB .mtrF{grid-template-columns:repeat(auto-fit,minmax(56px,1fr))}
+.wbB.f8.l .drawing:not(.big)>.mtr{grid-template:"lcd knob fn leads" auto/210px 58px 300px minmax(0,1fr)}.wbB.f8.l .mtrF,.wbB.f8.m .mtrF{grid-template-columns:repeat(4,1fr)}
+.wbB.f8.s .drawing:not(.big)>.mtr{grid-template:"lcd lcd" auto "fn fn" auto "leads leads" auto/1fr 1fr}.wbB.f8.s .mtrF{grid-template-columns:repeat(8,1fr)}

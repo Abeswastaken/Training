@@ -54,8 +54,11 @@ if __name__=='__main__':
   rz=open('rz.js').read()+open('txv_art.js').read()+open('rz_cards.js').read()+open('real.js').read()+open('real_cards.js').read()
   eng=open('lesson/lesson.js').read()
   css0=css
+  import sys as _sys
+  only=_sys.argv[1] if len(_sys.argv)>1 else ''   # build_lessons.py mot- builds only the lessons whose name has that in it
   for slug,title,path,files in LESSONS+TOOLS:
-    css=css0+(open('air_sheet.css').read()+open('hx.css').read() if 'hx_core.js' in files else '')+(open('chill.css').read() if 'chill.js' in files else '')+(open('pid.css').read() if 'pid_art.js' in files else '')+(''.join(open(f).read() for f in ('board_page.css','wboard.css')+(('lad_board.css',) if 'lad_bench.js' in files else ())+('wiring.css',)+(('tph.css',) if 'tph_parts.js' in files else ())+(('ladder.css','lesson/wire_les.css','lesson/lad_les.css') if 'lad_bench.js' in files else ('lesson/wire_les.css',)+(('lesson/tph_les.css',) if 'tph_parts.js' in files else ()))) if 'wire_bench.js' in files else '')
+    if only not in slug:continue
+    css=css0+(open('air_sheet.css').read()+open('hx.css').read() if 'hx_core.js' in files else '')+(open('chill.css').read() if 'chill.js' in files else '')+(open('pid.css').read() if 'pid_art.js' in files else '')+(''.join(open(f).read() for f in ('board_page.css','wboard.css')+(('lad_board.css',) if 'lad_bench.js' in files else ())+('wiring.css',)+(('tph.css',) if 'tph_parts.js' in files else ())+(('mot.css',) if 'mot_parts.js' in files else ())+(('ladder.css','lesson/wire_les.css','lesson/lad_les.css') if 'lad_bench.js' in files else ('lesson/wire_les.css',)+(('lesson/tph_les.css',) if 'tph_parts.js' in files else ())+(('lesson/mot_les.css',) if 'mot_parts.js' in files else ()))) if 'wire_bench.js' in files else '')
     js='(()=>{\n'+rz+'\nrzEnsureDefs();\n'+''.join(open(f).read()+'\n' for f in files)+'})();\n'+nav(slug,path)+eng
     hd=f'''<title>{title} FB-Enable</title>
   <meta name="claude:viewport-fit-sides" content="cover">

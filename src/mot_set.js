@@ -48,3 +48,7 @@ Object.assign(SHP,{
  x24:()=>shB(0,0,120,120)+shL("M30 0V34M90 0V34M30 120V86M90 120V86")+shWave(30,90,34,false)+shL("M36 56H84M36 62H84",1.5)+shWave(30,90,86,true)})}
 /* the parts of this page: its own and those of the other two pages that go with them */
 const MOT_TYPES=new Set("vfd ddc pot tx dmp hstat dob x24 panel3 disc3 fdisc3 fh2 fh1 cpt cont3 ol3 start stop toggle hoa bas fstat smk vib relay lamp m3 m9 tb nut".split(" "));
+/* no ladder diagram here: around a drive the connection diagram is what its manual shows. This stands in for it */
+const noLad=svg=>{const V={svg,noLad:true,B:null,box:()=>({x:0,y:0,w:100,h:100}),hit:()=>null,at:()=>null,spots:()=>[]};["use","sync","paint","spin","setView","near"].forEach(k=>{V[k]=()=>{}});V.use=B=>{V.B=B};return V};
+/* the functions of its meter, as they stand on its buttons */
+const MFNS=[["v","V AC"],["f","V filter"],["d","V DC"],["o","Ohms"],["t","Diode"],["a","Amps"],["m","mA"],["g","Megger"]];

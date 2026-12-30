@@ -1,6 +1,4 @@
 /* ============ MOTORS PAGE: what this page has of its own ============ (PG is explained in wire_page.js) */
-/* no ladder diagram here: around a drive the connection diagram is what its manual shows. This stands in for it */
-const noLad=svg=>{const V={svg,noLad:true,B:null,box:()=>({x:0,y:0,w:100,h:100}),hit:()=>null,at:()=>null,spots:()=>[]};["use","sync","paint","spin","setView","near"].forEach(k=>{V[k]=()=>{}});V.use=B=>{V.B=B};return V};
 const PG={k:"mb",first:"fan",mkLad:noLad,name:"Motors + VFD",tag:"motors",file:"motor-board.json",view:"diagram",slH:"Around it",
  cats:["Drive","Power","Controls","Safeties","Relays","Loads","Joints"],types:[...MOT_TYPES],
  ownSl(B){const h=t=>B.parts.some(p=>p.type===t),k=B.env&&B.env.kind;return [...(k==="vav"?["vav"]:k==="loop"?["vo"]:k==="twr"?["wet","load"]:[]),...(h("fstat")&&(k==="vav"||k==="damp")?["mix"]:[]),...(h("panel3")?["l3"]:[])]},
