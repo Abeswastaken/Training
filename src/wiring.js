@@ -63,7 +63,7 @@ function nav(){const m=S.mode,n=$("nav"),b=(i,s,on)=>`<button data-a="pick" data
 const READY={},ready=k=>(READY[k]||(READY[k]=(()=>{const B=mkBoard();loadSys(B,SYS[k]);return B.settle(SYS[k].pre)})())).clone();
 function runLoad(k){Object.assign(S.run,{k,B:ready(k),tr:-1,path:-1,log:[]});S.run.B.tick(.01);speedTo(SYS[k].sp||1);watchLine();nav();show();const p=SYS[k].pr;if(p){MT.fn=SYS[k].fn||"v";MT.next="b";U.probes={a:ptKey(S.run.B,p[0]),b:ptKey(S.run.B,p[1])};if(SYS[k].cl){const w=mWire(S.run.B,...SYS[k].cl);const [,,x,y]=SYS[k].cl;U.clamp={w:w.id,...(x?{x,y}:VB.mid(w.id))}}meterShow();paint(true);live()}hash()}
 function runTry(i){const Y=SYS[S.run.k],y=Y.tries[i],again=S.run.tr===i,B=ready(S.run.k);S.run.B=B;S.run.log=[];S.run.tr=again?-1:i;S.run.path=-1;B.tick(.01);
- if(again)speedTo(Y.sp||1);else{y[2](B);B.msgs=B.msgs.slice(-1);speedTo(y[3]||Y.sp||1);if(y[3]<1)B.after(.7,()=>{if(S.run.B===B&&S.speed===y[3])speedTo(1)})}
+ if(again)speedTo(Y.sp||1);else{y[2](B);B.changed();B.msgs=B.msgs.slice(-1);speedTo(y[3]||Y.sp||1);if(y[3]<1)B.after(.7,()=>{if(S.run.B===B&&S.speed===y[3])speedTo(1)})}
  show({stay:true});pause(false);watchLine();if(!again&&!wide())$("drawing").scrollIntoView({block:"start",behavior:"smooth"})}
 /* on a small screen what to watch for stands right under the board */
 function watchLine(){const y=S.mode==="run"&&S.run.tr>=0?SYS[S.run.k].tries[S.run.tr]:null,p=S.mode==="run"&&S.run.path>=0?SYS[S.run.k].path[S.run.path]:null,el=$("watch");el.hidden=!y&&!p;el.innerHTML=y?`<b>${y[0]}.</b> ${y[1]}`:p?`<b>${p[0]}.</b> ${p[1]}`:""}

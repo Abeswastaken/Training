@@ -22,7 +22,7 @@ const three=WL.step({t:"Dark, waiting, or tripped?",h:520,low:.5,near:true,fns:"
  btns:W=>[1,2,3].map(n=>["f"+n,"Fan "+n,W.no===n]),press(k,W){const n=+k[1];if(n===W.no)return;W.fans[W.no]=W.M.B;W.no=n;swap(W,W.fans[n]=W.fans[n]||fanNo(n))},
  todo:[["Three fans stand still. This is <b>Fan 1</b>, and its display is dark. Does it get any volts? Read from <b>L1</b> to <b>L2</b> at the drive.",W=>W.no===1&&!!W.got("v","vf.L1","vf.L2",r=>r.x<30),["v vf.L1 vf.L2"]],
   ["0 V, so the drive isn't to blame.||Go one step back toward the panel: <b>L1</b> to <b>L2</b> at the disconnect, above its fuses.",W=>W.no===1&&!!W.got("v","di.L1","di.L2",r=>r.x>400),["v di.L1 di.L2"]],
-  ["480 V above, nothing below: two of its fuses have blown.||Now <b>Fan 2</b>. Its display is lit and says <b>Start interlock 1</b>: a safety switch has opened, and the drive waits for it. Press that <b>switch</b>.",W=>W.no===2&&WL.card("fz")(W),["btn:f2","part:fz"]],
+  ["480 V above, nothing below: fuses have blown, and at least two of them. With only one gone the display would still be lit.||Now <b>Fan 2</b>. Its display is lit and says <b>Start interlock 1</b>: a safety switch has opened, and the drive waits for it. Press that <b>switch</b>.",W=>W.no===2&&WL.card("fz")(W),["btn:f2","part:fz"]],
   ["It's the freezestat, and its red button has popped out. The drive is fine.||Find out why it got so cold before you go on. Here the coil is warm again, so push its <b>reset button</b>.",W=>W.no===2&&!!vf(W).run,["do fz 0"]],
   ["The 24 V are back at DI4, and the fan starts by itself.||Now <b>Fan 3</b>. A red light and a code: it has tripped. Press the drive, then <b>Reset</b> on its keypad, and see if it holds.",W=>W.no===3&&vf(W).log.length>1&&!!vf(W).flt,["btn:f3","key vf s2","wait 4"]]],
  end:"It comes right back: <b>3381 Output phase loss</b>. A lead of the motor has come loose, and no Reset puts it back on. So there are three jobs: <b>dark</b>, follow the 480 V. <b>Waiting</b>, follow the 24 V. <b>Tripped</b>, go where the code points."});
@@ -92,7 +92,7 @@ const legs=WL.step({t:"A leg is gone: in front or behind?",h:420,low:.5,near:tru
   ["<b>3130 Input phase loss</b>, so it's in <b>front</b>.||Which leg? Read the volts at the drive for all three pairs, <b>L1-L2</b>, <b>L2-L3</b> and <b>L1-L3</b>. Then press the leg.",W=>!!W.done[1],W=>[...P3.map(([a,b])=>`v vf.L${a} vf.L${b}`),"btn:n"+W.leg]],
   ["Only the pair without the lost leg has 480 V. The half in the other two comes back through the drive, so that leg isn't dead: careful.||The fuse is new again. Now press <b>Break a motor lead</b>.",W=>W.part===2&&vf(W).flt==="3381",["btn:p2","wait 3"]],
   ["<b>3381 Output phase loss</b>, so it's <b>behind</b>. The drive stands still, and there are no volts to measure.||Open the <b>disconnect</b>, wait until the bus is empty, and read the <b>ohms</b> from T to T. Then press the lead.",W=>!!W.done[2],W=>["knob:di","bwait 2","btn:wait",...P3.map(([a,b])=>`o vf.T${a} vf.T${b}`),"btn:n"+W.leg]]],
- end:"From one good lead through the winding and back out: about 1 Ω. With the broken lead: OL. You did all of it at the drive, without opening the motor. Next you'd open its conduit box, because a wire nut has let go far more often than a wire is broken."});
+ end:"From one good lead through the winding and back out: about 1 Ω. With the broken lead: OL. You did all of it at the drive, without opening the motor. Next you'd lock it out and open the conduit box of the motor: first look at the splices, then at the wire."});
 
 /* ---------- 6: a way to ground ---------- */
 const leak=()=>{const B=ML.drive({wide:true,vf:{mode:"off",hr:45,acc:5},run:6});WX.vTrip(B,"2330",3);B.key("vf").st.mode="hand";leads(B)[1].gr=1.5;B.changed();return B};
@@ -125,6 +125,125 @@ const hot=WL.step({t:"4310: it can't get rid of its heat",h:430,low:.5,near:true
   ["The dust lies between them like felt.||Press <b>Clean</b>, and let it run for half an hour.",W=>!!W.ok,["btn:f0","bwait 1560"]]],
  end:"It settles at about 145°F, far below its limit. Now try the dusty fins at <b>45 Hz</b>: it doesn't trip at all. So a dirty drive works through the spring, and gives up on the first hot day, when the fan has the most to do."});
 
+/* ---------- See it: a whole system to break ---------- */
+const wire=(B,a,b)=>WX.mWire(B,a,b);
+const wreck=WL.see({k:"fan",h:560,spots:[["Drive",288,34,374,310],["Power side",20,30,290,470],["Terminals",330,480,320,260],["Safeties",800,330,190,370],["Fan",460,660,330,250]],begin:B=>{B.key("bc").st.pct=95},paths:[],
+ intro:"<p>The supply fan of a building runs at 57 Hz, nearly as fast as it can. Each line breaks something else. Say out loud what the display will show, press the line, and then see if you were right. Three of them never give you a code.</p>",
+ tries:[
+  ["Blow a fuse at full speed","Two legs can't keep the DC bus full. Its volts swing, and after 3 seconds the drive gives up: 3130 Input phase loss.",B=>{B.key("di").st.b2=true},1],
+  ["Blow the same fuse at 40 % speed","Nothing happens: with so little load two legs are enough. After 15 seconds the controller asks for 95 % again, and on its way up the drive trips. By then nobody thinks of a fuse that blew hours ago.",B=>{B.key("bc").st.pct=40;B.changed();B.run(30);B.key("di").st.b2=true;B.after(15,C=>{C.key("bc").st.pct=95;C.changed()})},1],
+  ["Take a lead off at the motor","The drive misses the amps of one leg: 3381 Output phase loss, after a second and a half. The fan coasts.",B=>{wire(B,"vf.T2","mo.T2").off="b"},1],
+  ["Rub a motor wire through to its conduit","Amps get away to ground, and the three legs don't add up any more: 2330 Earth leakage, at once.",B=>{wire(B,"vf.T2","mo.T2").gr=8},1],
+  ["Let the line sag for one second","Next door a big machine starts, and half of the volts are gone for a second. The bus falls under 400 V: 3220 DC link undervoltage. Nothing is broken here, and Reset is the right answer this time.",B=>{const v=(C,x)=>{const s=C.key("pa").st;s.l1=s.l2=s.l3=x;C.changed()};v(B,.5);B.after(1,C=>v(C,1))},1],
+  ["Stop it within 3 seconds","The wheel pushes its power back into the drive, and the bus shoots past 840 V: 3210 DC link overvoltage.",B=>{Object.assign(B.key("vf").st,{dec:3,ovc:"off"});B.key("bc").st.in=false},1],
+  ["Type 6.7 A in place of 12.3 A","The motor draws 9 A, and that's fine for it. But now the drive thinks it looks after a 5 hp motor. After five minutes: 7122 Motor overload. A healthy fan, and one wrong number.",B=>{B.key("vf").st.mA=6.7},20],
+  ["Fill its cooling fins with dust","The heat stays inside. Look at System info on the keypad: it gets hotter and hotter, and after 13 minutes comes 4310 Excess temperature.",B=>{B.key("vf").st.fins=true},60],
+  ["Let in air of 20°F","At 38°F the freezestat opens. That's no fault: the drive says Start interlock 1 and waits. Reset doesn't help here. Warm air and the red button do.",B=>{B.env.mix=20},10],
+  ["Take off the belt","57 Hz, no fault, and no air. Only the amps tell you: 4.7 in place of 9.0. The motor has nothing to do.",B=>{B.key("mo").st.belt="gone"},1],
+  ["Break the wire of the speed signal","0 V mean 0 Hz, so the drive slows down and stops, and it has no idea that something is wrong. With 0-10 V nobody can tell a broken wire from a low speed.",B=>{wire(B,"bc.AO","vf.AI1").open=true},1]]});
+
+/* ---------- the tasks ---------- */
+const any=l=>l[Math.floor(Math.random()*l.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+/* the drive with what starts and stops it: a contact of the controller, and two safeties one after the other */
+const CTL={p:"ba bas 800 26 Automation contact\nfz fstat 800 146 Freezestat\nhs hstat 800 270 High static switch",w:"vf.DG vf.DCOM wh\nvf.P24 ba.1 rd\nba.2 vf.DI1 bl\nvf.P24 fz.1 rd\nfz.2 hs.1 rd\nhs.2 vf.DI4 bl",s:"mo 10 940,ba 310 925,fz 310 1035,hs 310 1145"};
+let runs=null;const small=(f,t=4)=>{if(!runs)runs=ML.drive({wide:true,more:{...CTL,st:{ba:{in:true}}},vf:{mode:"auto",ref:"const",cf:57,d4:"lock",acc:5,dec:30},run:30});const B=runs.clone();B.tick(.01);f(B);B.changed();if(t)B.run(t);B.msgs=[];return B};
+const trips=(code,hz,v,f)=>B=>{if(f)f(B);WX.vTrip(B,code,hz,v)};
+/* k the parts that are right, w the wires that are right as well ("L" in front of the drive, "T" behind it), no what a press on something else gets to hear ("" for all the others) */
+const GO={
+ fuse:{f:B=>{B.key("di").st["b"+ri(1,3)]=true},k:["di"],w:"L",why:"<b>3130 Input phase loss</b>: a leg is missing in front of the drive, and the fuses are the first thing there. One of them has blown.",no:{pa:"In front of the drive is right. But something stands closer to it, and that's made to blow.","":"Read the code again: <b>input</b>. Which side of the drive is that?"}},
+ lead:{f:B=>{leads(B)[ri(0,2)].open=true},k:["mo"],w:"T",why:"<b>3381 Output phase loss</b>: a leg is missing behind the drive. It can be a splice in the conduit box of the motor, a wire or a winding. Lock out, wait until the bus is empty, and read the ohms from T to T.",no:{"":"Read the code again: <b>output</b>. What hangs on that side of the drive?"}},
+ load:{f:trips("7122",57,652,B=>{B.key("mo").st.fx=1.9}),k:["mo"],w:"T",why:"<b>7122 Motor overload</b>: too many amps, for minutes. See what the motor has to turn: bearings, belt, pulleys. Then compare the settings of the drive with the nameplate.",no:{vf:"Its settings can be wrong, that's true. But they don't change by themselves. Look first at what can have changed.","":"The drive has counted the amps of the motor for minutes. Who makes them so high?"}},
+ fz:{f:B=>{B.key("fz").st.open=true},c:"safe",k:["fz"],why:"<b>Start interlock 1</b> is no fault: the drive waits for its 24 V. They get no farther than the freezestat, and its red button has popped out. Find out why the coil got so cold before you push it.",no:{hs:"This one is closed, its button is in. What else is on that wire?",vf:"The drive is fine. It waits. For what?","":"Start interlock 1 is what hangs on <b>DI4</b>. Follow that wire."}},
+ hs:{f:B=>{B.key("hs").st.open=true},c:"safe",k:["hs"],why:"<b>Start interlock 1</b> is no fault: the drive waits for its 24 V. They get no farther than the high static switch, and its red button has popped out. The fan blew against something shut. Find that first, then push the button.",no:{fz:"This one is closed, its button is in. What else is on that wire?",vf:"The drive is fine. It waits. For what?","":"Start interlock 1 is what hangs on <b>DI4</b>. Follow that wire."}},
+ call:{f:B=>{B.key("ba").st.in=false},t:40,k:["ba"],why:"<b>Auto</b>, 0 Hz, no code and no warning: nobody asks it to run. The contact of the automation system is open. Maybe that's right, and the building is closed. Ask the controller, not the drive.",no:{"":"It stands in Auto, and nothing is wrong with it. Who tells it to start?"}},
+ hot:{f:trips("4310",57,652,B=>{Object.assign(B.key("vf").st,{t:94,fins:true})}),k:["vf"],why:"<b>4310 Excess temperature</b> is about the drive itself: dust in its fins, its own small fan, or a hot room.",no:{mo:"For a hot motor there's another code. This one is about the box that shows it.","":"What has become too hot here? Not the motor, for that there's another code."}},
+ dark:{f:B=>{const l=[1,2,3];l.splice(ri(0,2),1);l.forEach(n=>{B.key("di").st["b"+n]=true})},t:500,k:["di"],w:"L",why:"A dark display means: no volts. The breaker in the panel is on, so follow the 480 V toward the drive. Two fuses have blown. When two go at once, look for a short behind them before you put in new ones.",no:{pa:"Its breaker is on, you can see that. Go on toward the drive.",vf:"Maybe. But first find out if it gets any volts.","":"Without volts no display. Where do they come from?"}},
+ belt:{f:B=>{B.key("mo").st.belt="gone"},k:["mo"],why:"57 Hz and no fault, but only 4.7 A in place of 9. The motor turns, and nothing hangs on it: the belt is off. A drive has no code for that.",no:{"":"The drive says that the motor turns, and it's right. What comes after the motor?"}},
+ off:{f:B=>{B.key("vf").st.mode="off"},t:40,k:["vf"],why:"The first word on the display is <b>Off</b>. Somebody has pressed it, and nobody has pressed Auto again. First find out who it was and why. Maybe somebody is working on that fan.",no:{"":"Nothing is broken. What's the first word on the display?"}}};
+const point=WL.rounds({n:6,name:"Fan",h:520,low:.5,meter:false,power:false,quiet:()=>true,spot:()=>WL.wide()?null:[20,302,380,300],spots:()=>WL.wide()?null:[["Display",20,302,380,300],["In front",0,20,450,280],["Behind",0,880,450,370]],
+ end:"All six right. The first word, the code, the Hz and the amps: each time the display told you where to go, before you had a tool in your hand.",
+ make(i,used){const k=any(Object.keys(GO).filter(q=>!used.includes(GO[q].c||q))),G=GO[k];used.push(G.c||k);
+  return {B:small(G.f,G.t),kind:"press",ask:"No air comes. What does the display of the drive say? Read it, then press the <b>part you'd look at first</b>.",
+   right:({h})=>{const p=h.p&&h.p.k;if(p?G.k.includes(p):[h.w.a,h.w.b].some(e=>runs.byId(e.p).k===({L:"di",T:"mo"})[G.w]))return true;return G.no[p]||G.no[""]},
+   why:G.why,way:()=>["part:"+G.k[0]],wrong:k==="call"?"mo":"ba"}}});
+
+/* what the numbers in the log mean. hz and v: from, to */
+const WHY={dec:"It slows down too fast",acc:"It speeds up too fast",line:"The volts of the line are too high",sag:"The volts of the line drop for a moment",load:"The motor has too much to do, all the time",jam:"At full speed something catches the wheel",leg:"A leg of the line is missing"};
+const LOGS=[
+ {c:"3210",hz:[36,49],v:[842,852],a:"dec",o:["line","acc","load"],why:"The fan runs at 60 Hz, and it has never tripped there. Each time it was on its way <b>down</b>, somewhere between 36 and 49 Hz. Give it a longer deceleration time, or let it coast."},
+ {c:"3210",hz:[60,60],v:[841,846],a:"line",o:["dec","acc","sag"],why:"Always at 60 Hz: it wasn't slowing down, so no power came back from the wheel. These volts come from outside. Read L1 to L2, and let a meter that keeps the highest value watch the line for some days."},
+ {c:"2310",hz:[7,16],v:[628,646],a:"acc",o:["jam","load","leg"],why:"It never got beyond 16 Hz: each time it had only just started. Either the acceleration time is too short, or the wheel is hard to turn. Turn it by hand first, locked out."},
+ {c:"2310",hz:[59,60],v:[630,648],a:"jam",o:["acc","dec","load"],why:"At 60 Hz there's no ramp any more. Something makes the amps jump: a wheel that hits its housing, a bearing that seizes, a belt that climbs. Listen, and turn it by hand, locked out."},
+ {c:"7122",hz:[60,60],v:[634,646],a:"load",o:["acc","jam","sag"],why:"Overload isn't a jump. The drive has counted too many amps for minutes. Clamp all three legs, compare with the nameplate, and look at pulleys, belt and bearings."},
+ {c:"3220",hz:[41,60],v:[386,398],a:"sag",o:["line","leg","load"],why:"The bus fell under 400 V, at any speed, and then the volts were back, or the display would be dark. Something pulls the line down for a moment. Find out what starts at that time of the day. With a leg missing for good, the code would be 3130."}];
+const inLog=W=>WX.kpAt(W.M.B.key("vf"))==="flog";
+const story=WL.rounds({n:4,name:"Drive",h:520,low:.5,meter:false,power:false,quiet:()=>true,spot:SPOT,spots:ML.dsp,on(k,d,W){if(W&&inLog(W))W.saw=true},
+ end:"All four right. The same code can have two reasons, and the Hz tell them apart: on the way up, on the way down, or at full speed.",
+ make(i,used){let l=LOGS.filter(q=>!used.includes(q));/* one of the two that share a code comes early */if(i===1&&/^(3210|2310)$/.test(used[0].c))l=l.filter(q=>q.c===used[0].c);const q=any(l);used.push(q);
+  const B=ML.drive({wide:true,vf:{mode:"off",hr:60,acc:5},run:6}),e=n=>[n,q.c,ri(...q.hz),ri(...q.v)],L=[e(300),e(190),e(80),e(20)];WX.vTrip(B,q.c,L[0][2],L[0][3]);WX.vLog(B,L);B.msgs=[];B.changed();
+  return {B,kind:"opts",q:"What happens?",ask:"This fan runs at <b>60 Hz</b> all day. This week it has tripped four times. Press the drive, look into its <b>fault log</b>, and say what happens.",hint:"On its keypad: <b>Hide</b>, <b>Menu</b>, <b>Diagnostics</b>, <b>Fault log</b>.",
+   opts:[q.a,...q.o].map(k=>[k,WHY[k]]).sort(()=>Math.random()-.5),start:W=>{W.saw=false},right:(v,W)=>!W.saw&&!inLog(W)?"Look into the fault log first. The code alone isn't enough.":v===q.a||(q.c+" at "+(L.every(x=>x[2]>58)?"full speed":L.map(x=>x[2]+" Hz").join(", "))+". Does that fit?"),why:q.why,way:()=>["key vf s1 s2 down down s2 down down down s2",`css:[data-w="opt"][data-v="${q.a}"]`]}}});
+
+/* a fan whose ramps are both far too short */
+const live=B=>{B.key("pa").st.on=true;B.changed();B.run(6);return B.key("vf").st};
+const RAMP={n:"The right ramps",ask:"This fan trips each time it starts, and it trips again each time it stops. Somebody has set both ramps much too short. Switch the power on and find better ones on the keypad: Menu, Primary settings, Ramps. The fan has to be at <b>60 Hz within 30 s</b>, and stand still <b>within 45 s</b> after somebody presses Off. And it may never trip.",
+ parts:ML.DRVW.p,given:ML.DRVW.w,env:{kind:"vav",vav:.8},st:{pa:{v:480,amps:40},di:{amps:25,on:true},mo:{hp:10,v:460,dr:"fan",top:true},vf:{hp:10,mA:12.3,mRpm:1763,mHp:10,mode:"off",hr:60,d2:"none",d3:"none",d4:"none",acc:1,dec:5,ovc:"off"}},
+ sol:[],solSet:{vf:{acc:15,dec:30}},
+ tests:[{t:"Press Hand",run(B){const s=live(B);s.mode="hand";s.hr=60;B.changed();let t=0,a=0;while(t<90&&!s.flt&&s.hz<59.5){B.run(.1);t+=.1;a=Math.max(a,s.i||0)}if(s.flt)return [false,`${s.flt} ${WX.VF[s.flt]} after ${t.toFixed(1)} s, at ${R(s.log[0][2])} Hz. The wheel can't follow such a short ramp.`];return t>30?[false,`It takes ${R(t)} s to get to 60 Hz. The room can't wait that long.`]:[true,`At 60 Hz after ${R(t)} s, and never more than ${vA(a)}.`]}},
+  {t:"Press Off at 60 Hz",run(B){const s=live(B);s.mode="hand";s.hr=60;s.flt=0;B.changed();const acc=s.acc;s.acc=15;B.run(30);s.acc=acc;if(s.flt||s.hz<59)return [false,"It didn't get to 60 Hz."];s.mode="off";B.changed();let t=0,v=0;while(t<120&&!s.flt&&(s.run||Math.abs(B.key("mo").st.w||0)>.02)){B.run(.1);t+=.1;v=Math.max(v,s.vdc)}if(s.flt)return [false,`${s.flt} ${WX.VF[s.flt]} after ${t.toFixed(1)} s, at ${R(s.log[0][2])} Hz. The wheel pushed the bus over 840 V.`];return t>45?[false,`It turns for another ${R(t)} s. That's too long.`]:[true,`It stands still after ${R(t)} s, and the bus never went over ${R(v)} V.`]}}],
+ hints:["Press the drive to get at its keypad. Then: Menu, Select on Primary settings, two lines down to Ramps.","Edit opens a line. Left and right choose the digit, up and down change it, Save keeps it.","From the steps before: in 8 s the wheel can follow easily. To slow down it needs far more time, here at least 25 s. Or switch the overvoltage control on, and let the drive decide."],
+ done:"There's no table for this. A bigger wheel wants longer ramps. So start with long ones, watch the amps on the way up and the volts of the DC bus on the way down, and shorten them only when somebody really can't wait."};
+
 window.LESSON={id:"mot-faults",sec:"Motors + VFD",secHref:"/motors/",title:"Common drive faults",lead:"A code says what the drive felt, not which part is broken. Make a drive trip in seven ways, and learn where each code sends you.",
- steps:[three,log,decel,many,legs,ground,hot],see:null,tryIntro:"",tasks:[],job:"",sources:[]};
+ steps:[three,log,decel,many,legs,ground,hot],see:wreck,tryIntro:"Find out where a code sends you, read a fault log, choose the ramps of a heavy fan, follow the 24 V, and take two service calls.",
+ tasks:[{t:"Where does the display send you?",intro:"Six fans that give no air. Read the display, and press the part you'd look at first.",mount:point},
+  {t:"Read the log",intro:"Four drives that trip now and then. The Hz in the fault log say why.",mount:story},
+  {t:"The right ramps",intro:"A fan that trips when it starts and when it stops. Its keypad is all you need.",mount:WL.job({J:RAMP,h:520,small:ML.DRV.s,spot:()=>WL.wide()?null:[20,302,380,300],spots:()=>WL.wide()?null:ML.DSP})},
+  {t:"Follow the 24 V",intro:"The controller calls, and the drive waits. Follow its 24 V with the meter until you know where they end.",mount:TL.task("Follow the 24 V",{n:2})},
+  {t:"Move the leads",intro:"Three legs with three different amps. Is it the drive or the motor? Move the leads over by one, and see if the odd one moves along.",mount:TL.task("Move the leads",{n:2})},
+  {t:"Service call: it trips",intro:"Fans with a code on the display. Find what's really behind it.",mount:WL.call({from:["fanD fu","fanD bl","fanD leg","fanD rx","fanI decS","fanI lineH","fanI fins","fanI cfan","fanI room","fanF brg","fanF sht"],h:560})},
+  {t:"Service call: no code",intro:"No air, or hardly any, and the drive has no fault to show.",mount:WL.call({from:["fanA fzT","fanA fzF","fanA smT","fanA smF","fanA hsT","fanA hsF","fanA com","fanA p24","fanA cab24","fanB noCall","fanB bcF","fanB d1x","fanB off","fanH back","fanH rot","fanH beltG","fanH beltS","fanH clog"],h:560})}],job:WX.nb(`<p>Every maker has numbers of its own, but they all mean the same ten things. So learn what the drive felt, and look the number up in its manual.</p>
+<div class="wbTs"><table class="wbTb cod"><tr><th>What it felt, and where you look first</th><th>ABB</th><th>Danfoss</th><th>Yaskawa</th></tr>
+<tr><td><b>Amps far too high</b><br>While it starts: ramp too short, wheel stuck. At speed: a wheel that rubs, a bearing</td><td>2310</td><td>13</td><td>oC</td></tr>
+<tr><td><b>A short</b><br>Motor leads and motor, taken off the drive</td><td>2340</td><td>16</td><td>oC</td></tr>
+<tr><td><b>Amps to ground</b><br>Split the line: drive, wires, motor</td><td>2330</td><td>14</td><td>GF</td></tr>
+<tr><td><b>A leg missing in front</b><br>Fuses, blades, loose lugs</td><td>3130</td><td>4</td><td>PF</td></tr>
+<tr><td><b>A leg missing behind</b><br>Splices in the conduit box, wires, winding</td><td>3381</td><td>30 to 32</td><td>LF</td></tr>
+<tr><td><b>DC bus too high</b><br>While it slows down: ramp too short. At full speed: volts of the line</td><td>3210</td><td>7</td><td>ov</td></tr>
+<tr><td><b>DC bus too low</b><br>Volts of the line, and what starts next door</td><td>3220</td><td>8</td><td>Uv1</td></tr>
+<tr><td><b>Drive too hot</b><br>Dust in the fins, its small fan, the room</td><td>4310</td><td>29</td><td>oH</td></tr>
+<tr><td><b>Motor overloaded</b><br>Amps against the nameplate: load, bearings, settings</td><td>7122</td><td>10</td><td>oL1</td></tr>
+<tr><td><b>Signal gone</b><br>Transmitter, its wires, its 24 V</td><td>80A0</td><td>2</td><td>none</td></tr></table></div>
+<h3>In front of a drive that has tripped</h3>
+<ol><li><b>Read the display</b> before you press anything. Off, Hand or Auto? A code, a warning, or nothing?</li>
+<li><b>Take a picture of the fault log</b>: codes, Hz, volts of the DC bus, times.</li>
+<li><b>When does it happen?</b> On the way up, at full speed, on the way down. At night, in the heat, when the chiller starts. And what has been changed lately?</li>
+<li><b>Reset it once</b>, and watch. If the code comes back, something is wrong, and Reset won't mend it.</li>
+<li><b>Lock out, wait, measure.</b> Then split the line: first the drive without its motor leads, then the wires, then the motor.</li>
+<li><b>After the repair</b> clamp all three legs at full speed and compare them with the nameplate. Write down the code, the cause and what you did.</li></ol>
+<h3>No code, and still no air</h3>
+<ul><li><b>0 Hz in Auto:</b> nobody calls, or the speed signal is gone.</li>
+<li><b>Hz as always, but few amps:</b> the belt or the coupling is off.</li>
+<li><b>Hz as always, but weak air:</b> it turns backward, the belt slips, or something is shut or clogged.</li></ul>
+<h3>What makes it worse</h3>
+<ul><li><b>Reset, again and again.</b> With a short or a ground each new start sends another blow through the drive.</li>
+<li><b>Switching the line off and on</b>, again and again. ABB allows five times in ten minutes at most, or the part that fills the capacitors burns out. Danfoss asks for it after its worst alarms, called trip lock, but only when the cause is mended.</li>
+<li><b>Switching a protection off</b>, or typing in more amps than the nameplate has. The code is gone, and next the motor is.</li>
+<li><b>A jumper across a safety.</b> The drive runs, and the coil freezes or the duct bursts.</li>
+<li><b>A megger on the drive.</b> Its leads have to be off at the drive first.</li></ul>`),
+ sources:[["The Engineering Mindset: variable frequency drives explained (diodes that let current through one way, capacitors, switches)","https://theengineeringmindset.com/variable-frequency-drives-explained/"],
+  ["ABB ACS580: codes 2310, 2330, 2340, 3130, 3210, 3220, 3381, and what to check","https://www.manualslib.com/manual/1636864/Abb-Acs580.html?page=394"],
+  ["ABB ACS580: 4310, cooling, fan and load","https://www.manualslib.com/manual/1636864/Abb-Acs580.html?page=395"],
+  ["ABB ACS580: the event log keeps each fault with its time","https://www.manualslib.com/manual/1621417/Abb-Acs580.html?page=362"],
+  ["ABB ACH580: cleaning the heatsink","https://www.manualslib.com/manual/2936072/Abb-Ach580-01.html?page=216"],
+  ["ABB ACH580: no more than five power-ups in ten minutes","https://library.e.abb.com/public/b039a4daed764f3782cfb7012dac708d/ACH580-01%20HW_revA_screen_A5.pdf"],
+  ["Danfoss FC 102: the list of alarms","https://www.manualslib.com/manual/839351/Danfoss-102.html?page=59"],
+  ["Danfoss VLT: causes of the alarms","https://www.manualslib.com/manual/1601502/Danfoss-Vlt.html?page=270"],
+  ["Yaskawa Z1000: the list of faults","https://www.manualslib.com/manual/1243736/Yaskawa-Z1000.html?page=226"],
+  ["Yaskawa Z1000: a lost input leg isn't noticed with little load","https://www.manualslib.com/manual/1280666/Yaskawa-Z1000.html?page=183"],
+  ["Eaton: the ten most common fault codes (take the motor leads off, ramps, phases, heat)","https://www.eaton.com/content/dam/eaton/products/industrialcontrols-drives-automation-sensors/variable-frequency-drives/vfd-training/services/10-most-common-fault-codes-and-how-to-solve.pdf"],
+  ["AutomationDirect: overvoltage on the DC bus, and what the moment of the trip tells you","https://library.automationdirect.com/wp-content/uploads/2024/12/DCBusOvervoltage-white-paper.pdf"],
+  ["Inverter Drive Supermarket: drive trips, coasting to a stop, a test without the motor","https://inverterdrive.com/help-and-guidance/vsd-trips"],
+  ["Pumps & Systems: note when it trips, split wires and motor, never megger the drive","https://www.pumpsandsystems.com/troubleshooting-vfd-problems"],
+  ["Schneider Electric: drive or motor? Run it without the motor, then megger the leads","https://www.se.com/us/en/faqs/FA241414/"]]};
 })();

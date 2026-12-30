@@ -4,6 +4,8 @@
 .mlCo{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
 /* a table in a text */
 .wbTb.nar{width:auto}
+/* the codes of three makers: narrow columns, so that the words keep their room on a phone */
+.wbTs .wbTb.cod th,.wbTs .wbTb.cod td{min-width:0;padding-right:14px}.wbTs .wbTb.cod td+td{font:600 15px/1.45 var(--mono)}.wbTb.cod td:first-child{max-width:520px}@media(max-width:560px){.wbTs .wbTb.cod th,.wbTs .wbTb.cod td{font-size:14px;padding-right:9px}.wbTs .wbTb.cod td+td{font-size:13px}}
 /* a meter that only has the functions a step needs, and one with all eight */
 .wbB .mtrF{grid-template-columns:repeat(auto-fit,minmax(56px,1fr))}
 .wbB.f8.l .drawing:not(.big)>.mtr{grid-template:"lcd knob fn leads" auto/210px 58px 300px minmax(0,1fr)}.wbB.f8.l .mtrF,.wbB.f8.m .mtrF{grid-template-columns:repeat(4,1fr)}
