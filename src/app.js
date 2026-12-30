@@ -1747,6 +1747,32 @@ const HP=Object.assign({},SPLIT,{id:"hp",p:"h_",name:"Heat pump",
  lampOn:S=>({call:S.calling,aux:S.w2call,rv:S.comp&&(S.mode==="cool"||S.defrost),defrost:S.defrost,delay:S.delay>0&&S.calling,comp:S.comp,fan:S.fanOut,blower:S.blowerOn,hps:S.hps,lps:S.lps,ol:S.ol,lock:S.lock})
 });
 HP.parts=Object.assign({},SPLIT.parts,{
+ /* the parts it shares with the split AC, in both seasons */
+ fan:Object.assign({},SPLIT.parts.fan,{n:"Outdoor fan",s:"Pulls outdoor air through the outdoor coil.",
+  w:"A motor and propeller blade on top of the outdoor unit. It runs with the compressor and rests during a defrost.",
+  y:"In cooling the outdoor air carries the heat away. In heating it brings the heat in.",
+  f:"Dead in cooling: head pressure climbs until the high pressure switch opens. Dead in heating: the coil finds no heat, suction pressure drops and frost covers it.",
+  src:["em_hp","dfx"]}),
+ contactor:Object.assign({},SPLIT.parts.contactor,{
+  y:"The thermostat's call (Y), for cooling or for heating, goes through the safety switches and the delay to energize the coil.",
+  f:"Arcing pits the contacts over time. If they weld shut, the outdoor unit keeps running even with the thermostat off: the house gets too cold in cooling mode and too warm in heating mode."}),
+ hps:Object.assign({},SPLIT.parts.hps,{
+  f:"Common trips in cooling: dead outdoor fan, dirty outdoor coil, overcharge, non-condensables. In heating the indoor coil is the condenser, so look at the filter and the blower first. Failed closed (or jumped out), nothing stops the head pressure but the compressor's own internal protection."}),
+ lps:Object.assign({},SPLIT.parts.lps,{
+  f:"Trips on low charge, a restriction, or an evaporator without air: iced over, or its fan dead. In cooling that is the indoor coil, in heating the outdoor coil. If the pressure recovers when the compressor stops, the system short-cycles on the switch."}),
+ gauges:Object.assign({},SPLIT.parts.gauges,{
+  w:SPLIT.parts.gauges.w+" In heating the vapor line carries hot gas, so take the low side at the common suction port."}),
+ blower:Object.assign({},SPLIT.parts.blower,{s:"Moves room air across the indoor coil.",
+  y:"Airflow sets how much heat the indoor coil can move. Residential systems want about 400 CFM per ton.",
+  f:"In cooling, low airflow lowers suction pressure and can freeze the coil. In heating it raises head pressure, up to the high pressure switch."}),
+ filter:Object.assign({},SPLIT.parts.filter,{y:"Keeps dust off the indoor coil and the blower wheel.",
+  f:"A dirty filter is the most common cause of low airflow. In cooling: low suction and eventually a frozen coil. In heating: high head pressure, because the indoor coil can't get rid of its heat."}),
+ tstat:Object.assign({},SPLIT.parts.tstat,{s:"Calls for cooling or for heating.",
+  w:"Y runs the compressor and G the blower, in both modes. O holds the reversing valve in cooling.",
+  y:"In heating a second call, W2, brings in the heat strips when the room falls about 2°F below the setpoint. Emergency heat runs the strips alone."}),
+ room:Object.assign({},SPLIT.parts.room,{s:"Gains heat in summer, loses it in winter.",
+  w:"Heat leaks in when it is hot outdoors, and out when it is cold.",
+  y:"The colder it gets, the more heat the house needs and the less the heat pump brings in. Where the two meet is the balance point. Below it the heat strips have to help."}),
  accum:{n:"Suction accumulator",s:"Tank in the suction line that catches liquid before it reaches the compressor.",
   w:"A steel tank between the reversing valve S port and the compressor suction. Vapor leaves through a U-tube near the top; a small hole at the bottom of the U-tube meters oil (and a little liquid) back so it does not pile up.",
   y:"Heat pumps flood back more than straight AC: at every switch into and out of defrost, and on cold starts, liquid can rush toward the compressor. The accumulator holds it so it boils off slowly.",

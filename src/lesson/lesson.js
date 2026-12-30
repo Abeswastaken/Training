@@ -62,7 +62,7 @@ $("lsSvg").addEventListener("click",e=>{const s=L.steps&&L.steps[ST.step],p=e.ta
 const NOPN=".lsTap,.lsBox,.lsAsk",OWN=window.KPARTS||{},PN=window.KTRAIN||[],pnAny=!!(window.KPARTS||PN.length),pnHl=document.createElement("style");let pnTold=false;try{pnTold=localStorage.getItem("ls-pn")==="1"}catch(e){}
 function pnSet(v){if(PN.length<2)return PN[0]||["",{}];const k=new Set([...v.querySelectorAll("[data-p]")].map(e=>e.dataset.p)),n=x=>[...k].filter(q=>x[1][q]).length;return PN.reduce((a,b)=>n(b)>n(a)?b:a)}
 function pnOf(t){let g=pnAny&&t.closest&&t.closest("#lsMain svg [data-p]");const d=g&&g.closest(".drawing");if(!d||g.closest(NOPN))return null;let v=g;while(v.ownerSVGElement)v=v.ownerSVGElement;const [url,P]=pnSet(v);
- for(;g;g=g.parentNode.closest("[data-p]")){const k=g.dataset.p,b=P[k],a=OWN[k]||!b&&OWN[k.replace(/\d$/,"")];if(a||b)return {d,k,g,p:a||b,url:b&&url+k+(b[2]?"/"+b[2]:"")}}return null}
+ for(;g;g=g.parentNode.closest("[data-p]")){const k=g.dataset.p,b=P[k],a=OWN[k]||!b&&OWN[k.replace(/\d$/,"")];if(a||b)return {d,v,k,g,p:a||b,url:b&&url+k+(b[2]?"/"+b[2]:"")}}return null}
 /* the part that the words are about glows, also after the drawing was made anew */
 const pnGlow=()=>{pnHl.textContent=[...new Set([...document.querySelectorAll(".drawing[data-pn]")].map(d=>d.dataset.pn))].map(k=>`.drawing[data-pn="${k}"] svg [data-p="${k}"]`).join(",")+"{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 3px #f5b400)}"};
 function pnSay(d,html,k){let n=d.querySelector(":scope>.lsPn");if(!html){if(n)n.remove();delete d.dataset.pn;return pnGlow()}if(!n){n=document.createElement("div");n.setAttribute("aria-live","polite");d.append(n)}n.className="lsPn"+(k?"":" hint");n.innerHTML=html;if(k)d.dataset.pn=k;pnGlow()}
@@ -77,7 +77,7 @@ if(pnAny){document.body.classList.add("lsNm");const st=document.createElement("s
  const go=e=>{const x=e.type==="click"&&e.detail&&pnDn&&pnDn.d.contains(e.target)?pnDn:pnOf(e.target);if(!x)return;if(e.type==="keydown")e.preventDefault();if(x.d.dataset.pn===x.k)return pnSay(x.d,"");pnTold=true;try{localStorage.setItem("ls-pn","1")}catch(_){}
   pnSay(x.d,`<p><b>${x.p[0]}.</b> ${NB(x.p[1])}${x.url?` <a href="${x.url}">More on the trainer</a>`:""}</p><button type="button" class="pnX" aria-label="Close">\u00d7</button>`,x.k);
   /* the words stick to the lower edge of the window when the drawing reaches below it: not on top of the part they are about */
-  const b=x.d.querySelector(".lsPn").getBoundingClientRect(),g=(x.g.isConnected?x.g:e.target).getBoundingClientRect(),low=Math.min(g.bottom,g.top+90);if(low>b.top&&g.top<b.bottom)scrollBy({top:low-b.top+10,behavior:"smooth"})};
+  const b=x.d.querySelector(".lsPn").getBoundingClientRect(),g=(x.g.isConnected?x.g:e.target).getBoundingClientRect(),low=Math.min(g.bottom,g.top+90,x.v.getBoundingClientRect().bottom);if(low>b.top&&g.top<b.bottom)scrollBy({top:low-b.top+10,behavior:"smooth"})};
  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".pnX");if(b)pnSay(b.closest(".drawing"),"");else go(e)});document.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")go(e)})}
 $("lsSvg").addEventListener("keydown",e=>{const s=L.steps&&L.steps[ST.step],p=e.target.closest("[data-p]");if(s&&s.tap&&p&&(e.key==="Enter"||e.key===" ")){e.preventDefault();const k=p.dataset.p;s.tap(k,stepState);ctlSync();drawStep();const n=$("lsSvg").querySelector(`[data-p="${k}"]`);if(n)n.focus()}});
 /* a step with frame(st,svg,seconds) keeps its fans and dashes moving between redraws */

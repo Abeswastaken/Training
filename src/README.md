@@ -47,7 +47,10 @@ Everything the live site is built from. Edit here, then from this folder run `py
   - One id per thing. When two things on a page share an id, the code moves only the first one and the other stands still.
 - Fingers (`finger.js`, in every page): a drag in a drawing goes through `FG.drag(selector, {dir, hold, down, move, up})`, because a phone otherwise takes the finger away after a few millimeters to scroll the page (`touch-action` doesn't work inside a drawing). The same file drops a click that lands on the button of a window that has just opened under the finger.
 - Nothing may move under the finger while a system runs. Lines and tables whose length changes keep the most room they ever needed: `K.tall(element)` in lessons, `fwTall` and `fwHold` in `fw_plus.js`.
-- `window.KPARTS = {key: [name, what it is]}` (`lesson/lesson.js`): a part of a lesson's drawing that has no job there still says what it is when it is tapped.
+- Tap a part in a lesson's drawing and it says what it is (`lesson/lesson.js`, the box `.lsPn` in the drawing). The words are the trainer's own: `tests/mkindex.js` writes them to `part_names.json`, and `PARTS_OF` in `build_lessons.py` says which systems a lesson draws. `window.KPARTS = {key: [name, what it is]}` in a lesson's file adds a part that the trainer doesn't have; it has to stand before `window.LESSON=`, because each file is a function of its own.
+  - It keeps out of drawings where a tap does something else (`lsTap`, `lsBox`) or where the parts are the question (`lsAsk`, `K.tap`).
+  - The names on a part's card (`n`) and the line under it (`s`) are read alone there, so "the same as above" doesn't work.
+- Words in a lesson's drawing on a phone (`lesson/grow.js`, `KGROW`): the drawing shrinks to the width of the phone, and its small words then grow back towards 9.6 px, as far as there is room: not into another word, a line or the edge, and not out of the box they stand in. `class="noG"` leaves a word alone. A plate behind a word (`class="lsTg"`) grows along.
 - Tests that walk through all published pages (`tests/walk.js`; run them in this folder after `python3 build_all.py`, each takes a part of a path: `node tests/testfinger.js tap hx/`):
   - `testsite.js`: opens everything on a phone and at a desk (`ALL=1`: in the dark, too). Errors, things that stick out, links, shared links, the search list.
   - `testfinger.js drag|tap`: a real finger drags every handle and taps the parts.
@@ -55,5 +58,6 @@ Everything the live site is built from. Edit here, then from this folder run `py
   - `testlabels.js`: words on top of each other, cut off or painted over. `W=390` on a phone.
   - `testcontrast.js`: words that can't be read on what lies behind them, in the dark. `LIGHT=1` in the light, `CARDS=1` with every part card.
   - `testids.js`: two things with the same id.
+  - `testnames.js`: taps parts in the drawings of the lessons and reads what they say they are. `W=390` with a finger on a phone, `LINKS=1` also opens the links to the trainers.
   - `SHARD=2/3` takes the second third of the pages, `LESSONS=1` only lessons, `PICS=<folder>` leaves a picture of every find, `FONTS=<folder with gf.css and its woff2 files>` gives the pages their real fonts. To go on working while they run, run them in a copy of the repository.
 - `oneoff/`: edit scripts that were already applied. Do not rerun.
