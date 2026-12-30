@@ -2691,7 +2691,7 @@ function fwSetup(){const rd=$("reads");if(!rd||$("stLine"))return;
 function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"The equipment failed. Press Reset to start over.":cur.status?cur.status(S):"";if(el.textContent!==t)el.textContent=t;const L=$("stLine");L.hidden=!t&&!$("stF").textContent;
   const busy=cur.call&&!cur.call.done,on=busy?[]:cur.faults.filter(f=>cur.F[f[0]]).map(f=>f[1]),n=busy?"Service call open: one hidden fault":on.length?`${on.length>1?on.length+" failures on":"Failure on"}: ${on.join(", ")}`:"";if($("stF").textContent!==n)$("stF").textContent=n;
   /* the line keeps the greatest height it has needed for this system, or everything below it would go up and down */
-  const two=innerWidth>=1000&&cur.lines||0,w=cur.id+innerWidth+(two&&n?"F":""),k=t+n;if(L._k!==k||L._w!==w){L._k=k;fwTall(L,w,two?two*20+(n?22:0):0)}fwHold()}
+  const two=innerWidth>=1000&&cur.lines||0,w=cur.id+innerWidth+(two&&n?"F":""),k=t+n;if(L._k!==k||L._w!==w){L._k=k;fwTall(L,w,two?two*20+(n?22:0):0)}}
 /* el never gets lower again, as long as what stays the same. from: the room it gets right away (a system whose sentence runs over two lines sets lines:2) */
 function fwTall(el,what,from=0){if(el._w!==what){el._w=what;el._h=from;el.style.minHeight=from?from+"px":"";el.style.boxSizing="border-box"}const h=el.offsetHeight;if(h>el._h){el._h=h;el.style.minHeight=h+"px"}}
 /* On a phone all is in one column. When something above the tabs or the comparison still gets taller (a reset button, a longer line), the page scrolls along, so that the button under a finger stays there. Not all browsers do that by themselves */
@@ -3301,10 +3301,13 @@ function computeBoxes(){boxes={};small={};const svg=$("svg");
     gs.forEach(g=>{const q=rect(g);if(!q)return;const A=(q[2]-q[0])*(q[3]-q[1]);if(!top||A>top.A)top={A,q};x1=Math.min(x1,q[0]);y1=Math.min(y1,q[1]);x2=Math.max(x2,q[2]);y2=Math.max(y2,q[3])});
     if(x2<x1)continue;
     /* a part that sits in many places (test ports): its card shows the biggest one, not the whole system. class="foc" on something in the part: the card shows that (the damper in a long vent pipe) */const box=([x1,y1,x2,y2])=>{let w=x2-x1,h=y2-y1,cx=(x1+x2)/2,cy=(y1+y2)/2;w=Math.max(w+40,h*4/3+40,120);h=w*3/4;const vb=svg.viewBox.baseVal,fit=(c,s,a,l)=>s<l?Math.max(a+s/2,Math.min(a+l-s/2,c)):a+l/2;if(vb&&vb.width){cx=fit(cx,w,vb.x,vb.width);cy=fit(cy,h,vb.y,vb.height)}return [cx-w/2,cy-h/2,w,h]},q=top.q,U=[x1,y1,x2,y2];boxes[k]=box(U);small[k]=foc?box(rect(foc)):Math.max(q[2]-q[0],q[3]-q[1])<.23*Math.max(x2-x1,y2-y1)?box(q):boxes[k]}}
-const thumb=(k,cls="")=>{const b=(cls?boxes:small)[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use href="#draw-${cur.id}"/></svg>`:""};
+/* a cut-out of the running drawing. The browser builds the whole drawing anew for each of them whenever a number in it changes, and with ten cards a slow phone stutters: a card has its drawing only while it is on the screen */
+const thumb=(k,cls="")=>{const b=(cls?boxes:small)[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use ${cls||!thumbIO?"":"data-"}href="#draw-${cur.id}"/></svg>`:""},
+ thumbIO=window.IntersectionObserver&&new IntersectionObserver(l=>l.forEach(e=>{const u=e.target.firstChild;if(e.isIntersecting)u.setAttribute("href",u.dataset.href);else u.removeAttribute("href")}),{rootMargin:"150px"});
 function renderParts(){const sim=cur;
   $("p-parts").innerHTML=`<p class="photoNote">Tap a part for what it does, where it sits in the system, how it fails, a photo search, and the sources.</p>
-   <div class="parts">${Object.entries(sim.parts).filter(([k])=>!(sim.hide&&sim.hide(k))).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`}
+   <div class="parts">${Object.entries(sim.parts).filter(([k])=>!(sim.hide&&sim.hide(k))).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`;
+  if(thumbIO){thumbIO.disconnect();$("p-parts").querySelectorAll("use[data-href]").forEach(u=>thumbIO.observe(u.parentNode))}}
 function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k)+(k==="rv"&&!sim.ownIll&&typeof rvToggle==="function"?rvToggle():"");const ph=PHOTOS[sim.id][k]||[],at=thumb(k,"thumb");let h=im?im+`<div class="illNote">Drawing of a typical part.${ph.length?" Photo search link below.":""}</div>`:at;
   if(d.w)h+=`<h4>What it is</h4><p>${d.w}</p>`;if(d.y)h+=`<h4>In the system</h4><p>${d.y}</p>`;if(im&&at)h+=`<h4>Where it is</h4>`+at;
   if(d.f)h+=`<h4>When it goes wrong</h4><p>${d.f}</p>`;
@@ -3346,7 +3349,7 @@ function syncStrip(){const S=cur.S;fwStatus();fwSheet(performance.now());
   const on=cur.lampOn(S);cur.lamps.forEach(l=>{const e=$("L_"+l[0]);if(e)e.classList.toggle("on",!!on[l[0]])});
   const rs=cur.resets(S),sig=rs.map(r=>r[0]).join("|");
   if(sig!==lastAlerts){lastAlerts=sig;$("alerts").innerHTML=rs.map((r,i)=>`<button class="btn red" data-reset="${i}">${r[0]}</button>`).join("")}
-  document.querySelectorAll("[data-act]").forEach(b=>{const a=cur.actions.find(x=>x.id===b.dataset.act);b.hidden=!a.show(S)});
+  document.querySelectorAll("[data-act]").forEach(b=>{const a=cur.actions.find(x=>x.id===b.dataset.act);b.hidden=!a.show(S)});fwHold();
 }
 
 // events
@@ -3384,9 +3387,12 @@ let startSim="split";try{startSim=localStorage.getItem("rt-sim")||"split"}catch(
 cur=SIMS[startSim]||SPLIT;switchSim(cur.id);showTab(startTab);setSpeed(10);
 
 let last=performance.now();
+let stripT=0,stripOf=null;
 function frame(now){const real=Math.min(0.1,(now-last)/1000);last=now;
   if(running){for(const sim of Object.values(SIMS)){if(sim!==cur&&sim.S.t>0)continue;let t=real*speed;while(t>0&&!sim.S.dead){const d=Math.min(0.5,t);sim.step(d);t-=d}}}
-  cur.draw(running?real:0);syncStrip();if(tab==="controls"){syncSwitches();syncChargeSlider()}
+  cur.draw(running?real:0);
+  /* ten times a second is enough for words and numbers, and on a slow phone it leaves the time to the drawing */
+  if(now-stripT>95||stripOf!==cur){stripT=now;stripOf=cur;syncStrip();if(tab==="controls"){syncSwitches();syncChargeSlider()}}
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 /* a link to a part, from the search on the home page: #part/split/txv opens that system with the card of the part. A fourth word picks the view, where a system has several */

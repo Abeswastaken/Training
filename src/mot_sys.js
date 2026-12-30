@@ -204,7 +204,7 @@ Object.assign(SYS.damp,{sp:1,pre:90,pr:["dm.1","dm.2"],sl:["sig"],foc:0,
   ["Press Hand","In Hand it waits for the damper just the same. That is why this belongs into the drive and not into the building system.",B=>{B.key("bc").st.in=false;vfS(B).hr=40;B.changed();B.after(34,C=>key1(C,"hand"))},1],
   ["The shaft slips in its clamp","The actuator turns and its end switch closes, but the blades stay shut. The fan starts against a closed damper. Only a look at the blades shows it, or the amps.",B=>{B.key("dm").st.slip=true},1]],
  spots:[["Damper relay",-18,40,400,590],["Damper",20,660,250,260],["Control side",560,40,470,560],["Fan",460,660,330,250]]});
-Object.assign(SYS.tower,{sp:10,pre:900,pr:["vf.AI2","vf.AG6"],fn:"m",cl:["tx.M","vf.AI2",818,250],sl:["wet","load"],foc:0,
+Object.assign(SYS.tower,{sp:10,pre:480,pr:["vf.AI2","vf.AG6"],fn:"m",cl:["tx.M","vf.AI2",818,250],sl:["wet","load"],foc:0,
  one:"The warmer the water, the faster the fan. On a pump more pressure means slower. So a tower needs the other direction: the output has to rise when the feedback is above the setpoint.",
  tell:B=>drvTxt(B)+`The water leaves the tower at <b>${fdeg(B.env.water)}</b>. `+(B.key("vi").st.open?"The vibration switch is <b>open</b>. ":"")+turnTxt(B,"mo","The fan"),
  reads:B=>[...outR(B),["Current on AI2",(B.dcI(B.key("vf"),"a2")*1e3).toFixed(1)+" mA"],["Water",fdeg(B.env.water)],["Wet bulb outdoors",fdeg(B.env.wet)]],

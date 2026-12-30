@@ -14,7 +14,7 @@ const vfdVis=p=>{const s=p.st;if(s.burnt)return "its display is dark, and it sme
  /* what somebody sees who looks at its back */
  vfdFins=s=>s.look?`, its cooling fins are ${s.fins?"full of dust":"clean"}, its own fan ${s.pw&&!s.cfan&&!s.burnt?"turns":"stands still"}`:"";
 Object.assign(T,{
-vfd:{name:"Variable frequency drive",short:"Drive",cat:"Drive",w:360,h:560,lab:[180,-8],inner:[],prog:VPROG,
+vfd:{name:"Variable frequency drive",short:"Drive",lag:.2,cat:"Drive",w:360,h:560,lab:[180,-8],inner:[],prog:VPROG,
  terms:[["L1",70,560,"L1"],["L2",110,560,"L2"],["L3",150,560,"L3"],["T1",210,560,"T1/U"],["T2",250,560,"T2/V"],["T3",290,560,"T3/W"],["DP",160,500,"UDC+","p"],["DM",200,500,"UDC-","p"],["PE",332,540,"","p"],
   ...["AI1","AG3","P10","AI2","AG6","AO1","AO2","AG9","P24","DG","DCOM","DI1","DI2","DI3","DI4","DI5","DI6"].map((t,i)=>[t,360,40+30*i,({AG3:"AGND",AG6:"AGND",AG9:"AGND",P10:"+10V",P24:"+24V",DG:"DGND"})[t]||t]),
   ["R1C",0,60,"C"],["R1A",0,90,"A"],["R1B",0,120,"B"],["R2C",0,170,"C"],["R2A",0,200,"A"],["R2B",0,230,"B"],["R3C",0,280,"C"],["R3A",0,310,"A"],["R3B",0,340,"B"]],

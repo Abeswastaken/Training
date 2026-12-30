@@ -195,7 +195,8 @@ function mkBoard(){
  /* ---------- direct current: 24 V controls, signals, the DC bus of a drive ----------
   For it a winding is just a piece of wire and a capacitor is a gap. D.v: volts to earth for every point that has a way to a DC source or to earth, D.i(e): amps through an element */
  const dcOhm=e=>e.t==="z"?e.dc===undefined?e.r:e.dc:e.t==="sw"?e.on?Math.max(e.r,.004):null:e.t==="dc"||e.t==="src"||e.t==="dcv"?e.r:null;
- const dcs=()=>{now();const E=B.els;let k=B.ver+"";E.forEach(e=>{k+=e.t==="sw"?+e.on:e.t==="dc"?"d"+e.r:e.t==="dcv"?"v"+e.v.toFixed(3)+"/"+e.r:e.t==="dci"||e.t==="loop"?"i"+e.i.toPrecision(5):e.t==="z"&&e.dc!==undefined?"z"+e.dc:""});if(k===dkey)return B.D;dkey=k;B.J=null;
+ let dE=null;/* the elements it was last worked out for: every step asks many times */
+ const dcs=()=>{now();const E=B.els;if(E===dE)return B.D;dE=E;let k=B.ver+"";E.forEach(e=>{k+=e.t==="sw"?+e.on:e.t==="dc"?"d"+e.r:e.t==="dcv"?"v"+e.v.toFixed(3)+"/"+e.r:e.t==="dci"||e.t==="loop"?"i"+e.i.toPrecision(5):e.t==="z"&&e.dc!==undefined?"z"+e.dc:""});if(k===dkey)return B.D;dkey=k;B.J=null;
   if(!E.some(e=>e.t==="dcv"||e.t==="dci"))return B.D=null;const n=B.nets().n,G=[],put=(a,b,r,e)=>{if(r!=null&&isFinite(r)&&a!==b)G.push([a,b,1/Math.max(r,1e-3),e.t==="dcv"?e.v:0,e])};
   E.forEach(e=>{if(e.t==="xf"){if(e.dc!==null){put(e.a,e.b,(e.dc||[])[0],e);put(e.c,e.d,(e.dc||[])[1],e)}}else if(e.P){if(e.dc!==null)e.P.forEach(q=>put(q.a,q.b,(e.M.dc||e.M.r1)*q.t/q.s,e))}else if(e.t==="mot"){if(e.dc!==null){put(e.a,e.b,e.M.rm,e);put(e.c,e.d,e.M.ra,e)}}else put(e.a,e.b,dcOhm(e),e)});
   const C=E.filter(e=>e.t==="dci"||e.t==="loop"),par=Array.from({length:n},(_,i)=>i),f=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i},live=new Set(),gnd=new Set();
@@ -248,10 +249,12 @@ function mkBoard(){
  B.after=(s,f)=>{B.todo.push({t:B.simT+s,f})};
  /* motors that change speed and contacts that move need short steps. When everything stands still a step can be a second long */
  B.busy=0;
- B.tick=dt=>{let left=dt,n=0,end=false;while(left>1e-9&&n++<4000&&!end){let h=Math.min(left,B.busy>0?.012:B.slow?.1:B.idle||1);if(B.soon)h=Math.min(h,Math.max(.001,B.soon));B.todo.forEach(q=>{h=Math.min(h,Math.max(.001,q.t-B.simT))});const b=B.busy;B.moved=false;const again=step1(h);B.busy=again||B.moved?.05:Math.max(0,b-h);left-=h;if(B.each){B.solve();end=!!B.each(B)}}B.solve()};
+ B.tick=dt=>{let left=dt,n=0,end=false;while(left>1e-9&&n++<4000&&!end){let h=Math.min(left,B.busy>0?.012+B.rough/5:B.slow?.1+B.rough:B.idle||1);if(B.soon)h=Math.min(h,Math.max(.001,B.soon));B.todo.forEach(q=>{h=Math.min(h,Math.max(.001,q.t-B.simT))});const b=B.busy;B.moved=false;const again=step1(h);B.busy=again||B.moved?.05:Math.max(0,b-h);left-=h;if(B.each){B.solve();end=!!B.each(B)}}B.solve()};
  B.run=s=>{for(let i=0;i<s;i+=5)B.tick(Math.min(5,s-i))};
- /* it has been running for s seconds when somebody gets there: big steps, and the last seconds in small ones, so that nothing is caught halfway. The clock starts then */
- B.settle=(s=0)=>{const f=Math.min(4,s);B.idle=5;B.run(s-f);B.idle=.2;B.run(f);B.idle=1;B.todo.forEach(q=>{q.t-=B.simT});B.simT=0;B.msgs=[];return B};
+ /* it has been running for s seconds when somebody gets there: big steps, and the last seconds in small ones, so that nothing is caught halfway. The clock starts then.
+  rough: seconds that a slow step may be longer meanwhile. A type that is always about to change something, like a drive with its PID loop, says so (lag), or a phone would work on it for ten seconds */
+ B.rough=0;
+ B.settle=(s=0)=>{const f=Math.min(4,s);B.idle=5;B.rough=Math.max(0,...B.parts.map(p=>T[p.type].lag||0));B.run(s-f);B.rough=0;B.idle=.2;B.run(f);B.idle=1;B.todo.forEach(q=>{q.t-=B.simT});B.simT=0;B.msgs=[];return B};
  return B}
 
 /* ---------- what most parts do ---------- */
