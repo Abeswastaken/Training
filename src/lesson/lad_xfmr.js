@@ -103,13 +103,15 @@ const LEADS=[["120","wh","WHITE"],["208","rd","RED"],["240","or","ORANGE"]],pic=
 /* a small sign with a number on it */
 const pill=(x,y,t,c="var(--ink)",w=66)=>`<g pointer-events="none"><rect x="${r1(x-w/2)}" y="${y-13}" width="${w}" height="26" rx="7" fill="var(--paper)" stroke="var(--brass)" stroke-width="1.6"/>${WL.word(x,y+5.5,t,{z:16,w:700,c})}</g>`;
 /* where everything stands, on a desk and on a phone */
-const PL={d:{sup:[12,104],l1:154,l2:248,lx:118,hx:236,h:[154,204,252,300],tr:[318,112,1.08],dv:[8,26],dr:[608,26],co:[596,232,.92],cw:760},p:{sup:[2,112],l1:158,l2:238,lx:84,hx:166,h:[158,204,250,296],tr:[226,112,.93],dv:[4,30],dr:[306,24],co:[166,356,.8],cw:452}};
+const PL={d:{sup:[12,104],l1:154,l2:248,lx:118,hx:230,h:[154,204,252,300],tr:[318,112,1.08],dv:[8,26],dr:[608,26],co:[596,232,.92],cw:760},p:{sup:[2,112],l1:158,l2:238,lx:84,hx:156,h:[158,204,250,296],tr:[226,112,.93],dv:[4,30],dr:[306,24],co:[166,356,.8],cw:452}};
+/* a lead of the primary: from the coil over the corner of the iron, down beside the other leads, and to its sign at the height P.h[i] */
+const down=(P,w,X,Y,i)=>{const x0=X(120-18*i),t=Y(-14+i*11),c=P.hx+(w?68:52)+i*(w?6:5.5),h=P.h[i],r=13;return `M${x0} ${Y(34)}C${x0} ${r1(t-4)} ${r1(x0-14)} ${t} ${r1(x0-40)} ${t}H${c+r}Q${c} ${t} ${c} ${r1(t+r)}V${h-r}Q${c} ${h} ${c-r} ${h}H${P.hx}`};
 /* the supply, the transformer with its leads, and a contactor on its 24 V.
  S: sup, tap which lead is on L2 (0 none), va, a amps of all loads at 24 V, off seconds without power, dead, meas volts of the spare leads, names of the leads l, spares bare or capped (caps), black where the common lead is */
 const volts=S=>S.dead||S.off>0||!S.tap?XF.run({sup:0}):XF.run(S);
 const panel=(S,w,o={})=>{const P=w?PL.d:PL.p,[tx,ty,k]=P.tr,R=o.R||volts(S),X=q=>r1(tx+q*k),Y=q=>r1(ty+q*k),live=!(S.off>0),L=S.l||LEADS,[bx,by]=P.sup,[cx,cy,ck]=P.co,bw=w?106:80,on=R.v>=18;
- /* a primary lead from the coil over the corner of the iron to its home h, and on to a terminal at e */
- const way=(i,h,e)=>{const x0=X(120-18*i),y0=Y(34),t=Y(-14+i*11),x1=X(12),c=P.hx+(w?64:46);return `M${x0} ${y0}C${x0} ${r1(t-4)} ${r1(x0-14)} ${t} ${r1(x0-40)} ${t}L${x1} ${t}C${r1(x1-30)} ${t} ${c} ${h} ${P.hx+(w?30:22)} ${h}L${P.hx} ${h}${e===undefined?"":`C${P.hx-(w?46:26)} ${h} ${P.lx+(w?46:26)} ${e} ${P.lx-6} ${e}`}`};
+ /* a primary lead to its home, and on to a terminal at e */
+ const way=(i,h,e)=>{return `${down(P,w,X,Y,i)}${e===undefined?"":`C${P.hx-(w?46:26)} ${h} ${P.lx+(w?46:26)} ${e} ${P.lx-6} ${e}`}`};
  const flag=(i,t,c)=>`<g><rect x="${P.hx+(w?6:-2)}" y="${P.h[i]-12}" width="${w?56:50}" height="24" rx="3" fill="#fbfaf4" stroke="${INK[c]==="#f1efe8"?"#8a8f8c":INK[c]}" stroke-width="2"/><text x="${P.hx+(w?34:23)}" y="${P.h[i]+5.5}" style="font:700 ${w?16:15.5}px var(--display),sans-serif;text-anchor:middle;fill:#23282b">${t}</text></g>`;
  const A=x=>x.join("");
  const sec=w?[`M${X(146)} ${Y(33)}C${X(150)} ${Y(-26)} ${X(190)} ${Y(-24)} ${X(232)} ${Y(-22)}C${cx-26} ${Y(-22)} ${cx-22} ${cy} ${cx-22} ${r1(cy+100*ck)}H${cx+2}`,`M${X(154)} ${Y(33)}C${X(158)} ${Y(-14)} ${X(196)} ${Y(-12)} ${X(230)} ${Y(-10)}C${cx+150} ${Y(-10)} ${r1(cx+130*ck+20)} ${cy-10} ${r1(cx+130*ck+20)} ${r1(cy+100*ck)}H${r1(cx+130*ck-2)}`]
@@ -307,7 +309,7 @@ const size=WL.rounds({n:4,name:"Unit",scene:{label:"What hangs on the 24 V of a 
 const COLORS=[["bk","BLACK"],["wh","WHITE"],["rd","RED"],["or","ORANGE"],["br","BROWN"]];
 const GL={d:{lab:[606,120,146],nut:[604,300,150,84],dv:[8,26,124],dr:[608,26,138],box:[760,400]},p:{lab:[286,308,160],nut:[8,330,262,84],dv:[4,30,116],dr:[306,24,138],box:[452,470]}};
 const wireIt=(S,w)=>{const G=w?GL.d:GL.p,P=w?PL.d:PL.p,[tx,ty,k]=P.tr,X=q=>r1(tx+q*k),Y=q=>r1(ty+q*k),[bx,by]=P.sup,bw=w?106:80,A=x=>x.join(""),hot=S.live;
- const way=(i,e)=>{const h=P.h[i],x0=X(120-18*i),t=Y(-14+i*11),x1=X(12),c=P.hx+(w?64:46);return `M${x0} ${Y(34)}C${x0} ${r1(t-4)} ${r1(x0-14)} ${t} ${r1(x0-40)} ${t}L${x1} ${t}C${r1(x1-30)} ${t} ${c} ${h} ${P.hx+(w?30:22)} ${h}L${P.hx} ${h}${e===undefined?"":`C${P.hx-(w?46:26)} ${h} ${P.lx+(w?46:26)} ${e} ${P.lx-6} ${e}`}`};
+ const way=(i,e)=>{const h=P.h[i];return `${down(P,w,X,Y,i)}${e===undefined?"":`C${P.hx-(w?46:26)} ${h} ${P.lx+(w?46:26)} ${e} ${P.lx-6} ${e}`}`};
  const flag=(i,c)=>`<rect x="${P.hx+(w?2:-4)}" y="${P.h[i]-13}" width="${w?62:50}" height="26" rx="3" fill="#fbfaf4" stroke="${c==="wh"?"#8a8f8c":INK[c]}" stroke-width="2.4"/><text x="${P.hx+(w?33:21)}" y="${P.h[i]+5.5}" style="font:700 ${w?15.5:13.5}px var(--display),sans-serif;text-anchor:middle;fill:#23282b">${S.L[i][2]}</text>`;
  const box=`<rect x="${bx}" y="${by}" width="${bw}" height="${w?200:176}" rx="4" fill="url(#r_cabF)" stroke="#5c646a"/><path d="M${bx} ${by}L${bx+10} ${by-9}H${bx+bw+10}L${bx+bw} ${by}Z" fill="url(#r_cabT)" stroke="#5c646a"/><path d="M${bx+bw} ${by}L${bx+bw+10} ${by-9}V${by+(w?191:167)}L${bx+bw} ${by+(w?200:176)}Z" fill="url(#r_cabS)" stroke="#5c646a"/>${lever(bx+(w?28:22),by+(w?100:86),hot)}`;
  const term=(n,y)=>WL.hot("t:"+n,`Terminal L${n}`,`<rect x="${P.lx-40}" y="${y-22}" width="44" height="44" rx="4" fill="url(#r_blackF)" stroke="#000"/><rect x="${P.lx-24}" y="${y-11}" width="22" height="22" rx="2" fill="url(#r_brassF)" stroke="#4c3407"/><circle cx="${P.lx-13}" cy="${y}" r="8" fill="url(#r_chromeV)" stroke="#23282b"/><path d="M${P.lx-18} ${y}h10" stroke="#23282b" stroke-width="2.2"/><text x="${P.lx-32}" y="${y+5.5}" style="font:700 15px var(--display),sans-serif;text-anchor:middle;fill:#fff">L${n}</text>`,[P.lx-44,y-26,58,52]);

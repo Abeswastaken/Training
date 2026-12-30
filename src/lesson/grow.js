@@ -66,7 +66,7 @@ const KGROW=(()=>{
   T.forEach(t=>{if(t._go)return;const p=t.previousElementSibling;t._go={f:1,st:t.style.fontSize,dy:t.hasAttribute("dy"),pl:p&&p.classList.contains("lsTg")?{e:p,x:num(p,"x"),y:num(p,"y"),w:num(p,"width"),h:num(p,"height")}:null}});
   /* those that are where they were get the size they had */
   const N=[],old=[],seen={};T.forEach(t=>{const g=G&&G.m.get(key(t)),c=cls(t),i=seen[c]=(seen[c]||0)+1;t._go.was=G&&G.o[c]&&G.o[c][i-1];if(g&&len(t)<=g.n)old.push([t,g]);else N.push(t)});
-  const all=!G||N.length>T.length/2,todo=all?T:N,keep=()=>{const o={};T.forEach(t=>{const c=cls(t);(o[c]=o[c]||[]).push(t._go.f)});svg._gr.o=o};
+  const woke=G&&N.some(t=>{const g=G.m.get(key(t));return g&&!g.n&&t.textContent.trim()&&t.getClientRects().length&&getComputedStyle(t).visibility!=="hidden"}),all=!G||woke||N.length>T.length/2,todo=all?T:N,keep=()=>{const o={};T.forEach(t=>{const c=cls(t);(o[c]=o[c]||[]).push(t._go.f)});svg._gr.o=o};
   if(!all){old.forEach(([t,g])=>{t._go.fs=g.fs;if(t._go.f!==g.f||g.f>1&&t.style.fontSize!==g.fs*g.f+"px")put(t,g.f,g.d)});if(!N.length)return}
   todo.forEach(t=>{if(t._go.f>1)put(t,1,0)});const A=todo.map(t=>word(t,V)).filter(Boolean),B=labels(A);
   if(all){const S=sets(B),near=B.filter(b=>b.want>1.03);B.forEach(b=>{b.one=box(b,1,V)});if(near.length){shapes(svg,near,V);near.forEach(b=>clear(b,V,B));pick(B,S)}even(S,"want");grow(B,[],V);even(S,"f");kin(B);svg._gr=G={w,m:new Map(),o:{}}}
