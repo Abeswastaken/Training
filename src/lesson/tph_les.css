@@ -1,6 +1,6 @@
 /* ============ The lessons of the 3-phase page (lesson/tph_run.js) ============ */
 /* a small table under the board that fills in while one tries things */
-.tlT{width:100%;border-collapse:collapse}.tlT th,.tlT td{padding:4px 9px;height:32px;box-sizing:border-box;text-align:left;border-top:1px solid var(--panel-edge);font:600 15px/1.25 var(--display);letter-spacing:.02em;color:var(--ink)}.tlT tr:first-child>*{border-top:0;height:27px;color:var(--muted);font-size:14px}.tlT td b{font:600 15px var(--mono);letter-spacing:0}
+.tlT{width:100%;border-collapse:collapse}.tlT th,.tlT td{padding:4px 9px;height:32px;box-sizing:border-box;text-align:left;border-top:1px solid var(--panel-edge);font:600 15px/1.25 var(--display);letter-spacing:.02em;color:var(--ink)}.tlT tr:first-child>*{border-top:0;height:27px;color:var(--muted);font-size:14px}.tlT td b{font:600 15px var(--mono);letter-spacing:0}.tlT td small{margin-left:6px;font-size:13px;color:var(--muted);white-space:nowrap}
 .tlT .ok{color:var(--ok-t)}.tlT .bad{color:var(--bad-t)}.tlT .now>*{background:color-mix(in srgb,var(--brass) 15%,transparent)}.tlT .now>:first-child{box-shadow:inset 4px 0 0 var(--brass)}
 @media (max-width:899px){.tlT th,.tlT td{padding:4px 5px;font-size:14px}.tlT td b{font-size:14px}.tlT tr:first-child>*{font-size:13px}}
 /* the place where two leads touch */

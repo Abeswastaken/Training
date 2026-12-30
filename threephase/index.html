@@ -484,6 +484,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .numQ{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}.numQ label{flex:1 1 100%;font-weight:600}.numQ input{font:500 19px var(--mono);width:110px;padding:7px 9px;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink)}
 .selQ{display:flex;flex-direction:column;gap:8px}.selQ label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}.selQ select{font:600 16px var(--body);min-height:40px;min-width:92px;padding:4px 8px;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink)}.selQ .btn{align-self:flex-start}
 .ft .wc{display:inline-block;width:13px;height:7px;border-radius:3px;border:1px solid rgba(0,0,0,.45);margin-right:5px;vertical-align:1px}
+.wGo{font:inherit;color:inherit;background:none;border:0;margin:0;padding:5px 0;text-align:left;cursor:pointer;text-decoration:underline dotted var(--muted);text-underline-offset:4px}.wGo:hover{text-decoration-style:solid}
 .ft.two li{grid-template-columns:minmax(0,1fr) auto auto}
 .wc.c-bk,.colB.c-bk{background:#23282b}.wc.c-rd,.colB.c-rd{background:#cf3526}.wc.c-wh,.colB.c-wh{background:#f4f1e9}.wc.c-gn,.colB.c-gn{background:#2c9147}.wc.c-bl,.colB.c-bl{background:#2f6fd6}.wc.c-ye,.colB.c-ye{background:#ecc531}.wc.c-or,.colB.c-or{background:#e67a22}.wc.c-pu,.colB.c-pu{background:#7a4fb0}.wc.c-br,.colB.c-br{background:#84552b}.wc.c-bw,.colB.c-bw{background:repeating-linear-gradient(90deg,#84552b 0 6px,#f1efe8 6px 9px)}.wc.c-gy,.colB.c-gy{background:#8b9499}
 .cols{display:flex;flex-wrap:wrap;gap:7px;margin:7px 0}.colB{width:38px;height:38px;border-radius:50%;border:2px solid rgba(0,0,0,.35);cursor:pointer;padding:0}.colB[aria-pressed="true"]{box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--brass)}
@@ -1092,6 +1093,8 @@ BK.zoomer=(wrap,svg,o={})=>{const Z={s:1,box:{x:0,y:0,w:100,h:100},fit:1};const 
  wrap.addEventListener("touchstart",e=>{if(e.touches.length===2){e.preventDefault();pin={...two(e),s:Z.s};if(o.pinch)o.pinch()}},{passive:false});
  wrap.addEventListener("touchmove",e=>{if(pin&&e.touches.length===2){e.preventDefault();const t=two(e);wrap.scrollLeft-=t.x-pin.x;wrap.scrollTop-=t.y-pin.y;Z.zoom(pin.s*t.d/pin.d,t.x,t.y);pin.x=t.x;pin.y=t.y}},{passive:false});
  const end=e=>{if(e.touches.length<2)pin=null};wrap.addEventListener("touchend",end);wrap.addEventListener("touchcancel",end);
+ /* a tap on the drawing can open a card, and the browser sends its click only after that: it would press whatever the card has put under the finger */
+ svg.addEventListener("touchend",e=>{if(!e.cancelable||e.touches.length)return;e.preventDefault();const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))a.blur()},{passive:false});
  return Z};
 
 /* ---------- messages and questions ---------- */
@@ -1329,8 +1332,8 @@ const spinUp=(p,S,B,e,load)=>{const s=p.st,M=e.M,h=S.dt;let w=s.w||0;const Vm=e.
  const d=1e-3,k=(MOT.tq(M,clampv(w+d,-1,1),Vm,Va)-load(w+d)-T0+L0)/d;/* how the pull changes with speed: makes a long step safe */
  let n=w+h*(T0-L0-(w?0:0))/M.J/Math.max(1,1-h*k/M.J);n=clampv(n,-.9995,.9995);if(Math.abs(n)<.003&&Math.abs(T0)<(M.rub||0)+Math.max(0,load(0)))n=0;
  if(Math.abs(n-w)>2e-5){s.w=n;if(Math.abs(n-w)>4e-4)B.moved=true}};
-/* the same for a 3-phase motor. rub: what it takes to break loose and what is left to slow it down when the power is off */
-const spin3=(p,S,B,e,load)=>{const s=p.st,M=e.M,h=S.dt,w=s.w||0,on=e.Ip.some(i=>cx.abs(i)>1e-3*M.a),L=x=>Math.sign(x)*(load(x)+(M.rub||0));
+/* the same for a 3-phase motor. rub: what it takes to break loose and what is left to slow it down when the power is off. hv: what it turns is that many times heavier */
+const spin3=(p,S,B,e,load)=>{const s=p.st,M=e.M,h=S.dt/(s.hv||1),w=s.w||0,on=e.Ip.some(i=>cx.abs(i)>1e-3*M.a),L=x=>Math.sign(x)*(load(x)+(M.rub||0));
  if(s.stuck){if(w){s.w=0;B.moved=true}return}
  if(!on){if(w){const n=w-Math.sign(w)*Math.min(Math.abs(w),h*(Math.abs(L(w))+.02*M.T)/M.J*(M.coast||1));s.w=Math.abs(n)<.004?0:n;if(Math.abs(s.w-w)>1e-4)B.moved=true}return}
  const T0=MOT3.tq(M,w,e.P,e.Vp),hold=(M.rub||0)+load(0);if(!w&&Math.abs(T0)<=hold)return;
@@ -1716,7 +1719,7 @@ panel3:{name:"Breaker panel, 3-phase",short:"Panel",cat:"Power",w:210,h:150,lab:
  terms:[["L1",30,150,"L1"],["L2",70,150,"L2"],["L3",110,150,"L3"],["N",150,150,"N"],["G",180,150,"G"]],
  init:()=>({on:true,amps:40,v:480,h:0}),set:[["amps","Breaker",[15,20,25,30,35,40,45,50,60,70,80,90,100,125,150],"A"],["v","Service",[208,240,480],v=>SVC[v].n]],
  el(p,c){const s=p.st;legsOf(s).forEach(([v,d],i)=>{const a="_"+"abc"[i],b="L"+(i+1);if(v>1)c.src(a,"gnd",v,d,.02,.02,{k:"s"+(i+1),pw:1});c.sw(a,b,s.on&&s.lost!==b,{r:+s["r"+(i+1)]||RON,k:"b"+(i+1),sym:"brk",pw:1})});c.z("N","gnd",{r:.01,x:0});c.z("G","gnd",{r:.005,x:0})},
- step(p,S,B){const s=p.st;if(!s.on)return;const x=Math.max(...L123.map(n=>S.i(p,"b"+n)))/s.amps;s.h=heatUp(s.h||0,x,S.dt,60);if(x>9||s.h>1.35){s.on=false;s.trip=true;s.h=0;S.flip();B.say(brkTxt("The",x),"bad")}},
+ step(p,S,B){const s=p.st;if(!s.on)return;const x=Math.max(...L123.map(n=>S.i(p,"b"+n)))/s.amps;s.h=heatUp(s.h||0,x,S.dt,60);if(x>9||s.h>1.35){s.on=false;s.trip=true;s.was=x*s.amps;s.h=0;S.flip();B.say(brkTxt("The",x),"bad")}},
  vis:p=>p.st.trip?"tripped":p.st.on?"on":"off",flip:p=>{const s=p.st;s.on=!s.on;s.trip=false;s.h=0}},
 disc3:{name:"Disconnect, 3-pole",short:"Disconnect",cat:"Power",w:140,h:130,lab:[70,-8,null],
  terms:[["L1",30,0,"L1"],["L2",70,0,"L2"],["L3",110,0,"L3"],["T1",30,130,"T1"],["T2",70,130,"T2"],["T3",110,130,"T3"]],init:()=>({on:true}),
@@ -1777,8 +1780,8 @@ ol3:{name:"Overload relay",short:"Overload relay",cat:"Relays",w:210,h:110,lab:[
  terms:[["L1",30,0,"L1"],["L2",70,0,"L2"],["L3",110,0,"L3"],["T1",30,110,"T1"],["T2",70,110,"T2"],["T3",110,110,"T3"],["95",210,10,"95"],["96",210,40,"96"],["97",210,70,"97"],["98",210,100,"98"]],
  init:()=>({dial:12.3,cls:20,man:true,h:0}),set:[["dial","Dial",[2,60,.1,"A"]],["cls","Trip class",[10,20,30]],["man","Reset",[true,false],v=>v?"by hand":"by itself"]],
  el(p,c){const s=p.st;L123.forEach(n=>c.sw("L"+n,"T"+n,s.o!==n,{r:s.loose===n?.55:.01,k:"h"+n,sym:"ol",nm:"OL",pw:1}));c.sw("95","96",!s.trip&&!s.ncf||!!s.ncw,{k:"nc",sym:"nc",nm:"OL"});c.sw("97","98",!!s.trip,{k:"no",sym:"no",nm:"OL"})},
- /* loose: a lug that sits loose makes heat of its own right beside the heater */
- step(p,S,B){const s=p.st,x=Math.max(...L123.map(n=>S.i(p,"h"+n)))/s.dial;s.x=x;s.h=heatUp(s.h||0,s.loose?x*1.65:x,S.dt,24.3*s.cls);
+ /* loose: a lug that sits loose makes heat of its own right beside the heater. A short is over before the strips have bent: their heat counts 40 times the dial at most */
+ step(p,S,B){const s=p.st,x=Math.max(...L123.map(n=>S.i(p,"h"+n)))/s.dial;s.x=x;s.h=heatUp(s.h||0,Math.min(40,s.loose?x*1.65:x),S.dt,24.3*s.cls);
   if(!s.trip&&s.h>=1.44){s.trip=true;s.was=x;S.flip();B.say(`${p.label} tripped: ${(x*s.dial).toFixed(x*s.dial<20?1:0)} A through it, and its dial says ${s.dial} A.`,"warn")}
   else if(s.trip&&!s.man&&s.h<.6){s.trip=false;S.flip();B.say(`${p.label} has cooled down and reset itself.`)}},
  vis:p=>p.st.trip?"tripped: its yellow flag shows":"its flag is hidden",
@@ -2298,14 +2301,14 @@ function mkWView(svg){
  V.use=B=>{V.B=B;Object.values(LY).forEach(g=>{if(g===LY.sheet)return;g.textContent="";g._s=null});pe=new Map();we=new Map();keys=new Map();V.res=new Map();own=new Map();V.sel=V.from=V.ghost=V.lit=null;V.marks=[];V.probes={};V.lift=V.clamp=null;if(B)V.sync(true)};
  /* where a part's name stands: a fixed place, which the wires keep clear of, or (null in the part's list) the first free spot around it once the wires lie */
  const boxOf=(p,l)=>{const k=V.ns,w=p.label.length*6.4*k;return {x:p.x+l[0]-(l[2]==="start"?0:l[2]==="end"?w:w/2),y:p.y+l[1]-12*k,w,h:16*k}};
- const fixLab=p=>{const l=p.lab||T[p.type].lab;return !l||!p.label||l[2]===null?null:l};let own=new Map();
+ /* p.lab: where this part has its name, false: it shows none */const fixLab=p=>{const l=p.lab||T[p.type].lab;return p.lab===false||!l||!p.label||l[2]===null?null:l};let own=new Map();
  const nameBox=p=>{const l=fixLab(p)||own.get(p.id);return l?boxOf(p,l):null};V.nameBox=nameBox;V.nameAt=p=>fixLab(p)||own.get(p.id);
  const meets=(r,a,b,m)=>Math.max(a.x,b.x)>r.x-m&&Math.min(a.x,b.x)<r.x+r.w+m&&Math.max(a.y,b.y)>r.y-m&&Math.min(a.y,b.y)<r.y+r.h+m;
  /* gives the parts that found no free spot, each with the spot that the fewest wires cross */
  const names=()=>{const was=own,B=V.B,bx=[],ln=[],left=[];own=new Map();B.parts.forEach(p=>{const t=T[p.type],l=fixLab(p);bx.push({x:p.x,y:p.y,w:t.w,h:t.h},...termsOf(p).filter(q=>q[4]!=="p").map(q=>({x:p.x+q[1]-11,y:p.y+q[2]-11,w:22,h:22})));if(l)bx.push(boxOf(p,l))});
   (B.zones||[]).forEach(z=>{const a={x:z.x,y:z.y},b={x:z.x+z.w,y:z.y},c={x:z.x+z.w,y:z.y+z.h},d={x:z.x,y:z.y+z.h};bx.push(zoneLab(z),...[[a,b],[b,c],[c,d],[d,a]].map(q=>({x:Math.min(q[0].x,q[1].x)-3,y:Math.min(q[0].y,q[1].y)-3,w:Math.abs(q[1].x-q[0].x)+6,h:Math.abs(q[1].y-q[0].y)+6})))});
   V.res.forEach(q=>{for(let i=1;i<q.length;i++)ln.push([q[i-1],q[i]])});
-  B.parts.forEach(p=>{const t=T[p.type];if(!t.lab||!p.label||fixLab(p))return;const w=t.w,h=t.h,at=[[w/2,-8],[w/2,h+17],[0,-8,"start"],[w,-8,"end"],[0,h+17,"start"],[w,h+17,"end"]];if(was.has(p.id))at.unshift(was.get(p.id));[13,9].forEach(d=>[.5,.3,.7,.12,.9].forEach(k=>at.push([w+d,h*k+5,"start"],[-d,h*k+5,"end"])));
+  B.parts.forEach(p=>{const t=T[p.type];if(!t.lab||!p.label||p.lab===false||fixLab(p))return;const w=t.w,h=t.h,at=[[w/2,-8],[w/2,h+17],[0,-8,"start"],[w,-8,"end"],[0,h+17,"start"],[w,h+17,"end"]];if(was.has(p.id))at.unshift(was.get(p.id));[13,9].forEach(d=>[.5,.3,.7,.12,.9].forEach(k=>at.push([w+d,h*k+5,"start"],[-d,h*k+5,"end"])));
    let l=null,n=99;for(const q of at){const r=boxOf(p,q);if(bx.some(b=>b.x<r.x+r.w+2&&b.x+b.w>r.x-2&&b.y<r.y+r.h&&b.y+b.h>r.y))continue;const c=ln.filter(s=>meets(r,s[0],s[1],5)).length;if(c<n){n=c;l=q;if(!c)break}}
    if(l&&!n){own.set(p.id,l);bx.push(boxOf(p,l))}else if(l)left.push([p,l])});return left};
  const walls=()=>{R.clear();V.B.parts.forEach(p=>{const t=T[p.type];R.box({x:p.x,y:p.y,w:t.w,h:t.h});const l=fixLab(p)||own.get(p.id);if(l)R.box(boxOf(p,l),15)});(V.B.zones||[]).forEach(z=>{R.box(zoneLab(z),15)})};
@@ -2463,7 +2466,7 @@ function mkSheet(g){const id="shClip"+ ++shN,NS="http://www.w3.org/2000/svg";g.s
   q(".sp").querySelectorAll("g[data-p]").forEach(e=>parts.set(e.dataset.p,e));
   q(".sn").innerHTML=B.parts.map(p=>{const t=T[p.type],n=V.nameAt(p)||[t.w/2,t.h*.8],s=S.name(B,p);return s&&t.lab&&!SHI[p.type]?`<text class="nm" x="${f1(p.x+n[0])}" y="${f1(p.y+n[1])}" style="text-anchor:${n[2]||"middle"};font-size:${f1(13.5*V.ns)}px">${s}</text>`:""}).join("");S.paint(V)};
  /* two relays are FR1 and FR2 here as on the ladder diagram. p.sy: a part's own short name */
- S.name=(B,p)=>{const s=SHN[p.type]||"",same=B.parts.filter(o=>SHN[o.type]===s&&!o.sy);if(p.sy)return p.sy;return same.length>1&&LROOT[p.type]?s+(/^[A-Z]{2}$/.test(s)?"":" ")+(same.indexOf(p)+1):s};
+ S.name=(B,p)=>{const nm=o=>{const n=SHN[o.type]||"";return typeof n==="function"?n(o):n},s=nm(p),same=B.parts.filter(o=>nm(o)===s&&!o.sy);if(p.sy)return p.sy;return same.length>1&&LROOT[p.type]?s+(/^[A-Z]{2}$/.test(s)?"":" ")+(same.indexOf(p)+1):s};
  S.paint=V=>{parts.forEach((e,k)=>e.classList.toggle("sel",V.sel===k));wires.forEach((e,k)=>{e.classList.toggle("sel",V.sel===k);e.classList.toggle("lit",!!(V.lit&&V.lit.has(k)))})};
  S.clip=(b,f)=>{if(!b)return;const x=b.x+b.w*f;box(cr,f<=0?b.x-400:x,b.y-400,f<=0?b.w+800:b.w*(1-f)+400,b.h+800);box(bg,b.x-400,b.y-400,b.w+800,b.h+800)};
  return S}
@@ -2681,11 +2684,13 @@ function powPlan(B){
  const G=10,edges=pts=>{const o=[];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],n=Math.round(Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y))/G);for(let j=0;j<n;j++)o.push([a.x+(b.x-a.x)*j/n,a.y+(b.y-a.y)*j/n,a.x+(b.x-a.x)*(j+1)/n,a.y+(b.y-a.y)*(j+1)/n])}return o},ek=e=>e[0]<e[2]||e[1]<e[3]?e.join():[e[2],e[3],e[0],e[1]].join(),cnt=new Map();
  lines.forEach(l=>{l.pts=res.get(l.id);edges(l.pts).forEach(e=>cnt.set(ek(e),(cnt.get(ek(e))||0)+1))});
  lines.forEach(l=>{let best=[],run=[];const flat=e=>e[1]===e[3],end=()=>{if(run.length>best.length)best=run;run=[]};edges(l.pts).forEach(e=>{if(cnt.get(ek(e))>1)return end();if(run.length&&flat(run[0])!==flat(e))end();run.push(e)});end();const e=best[best.length>>1];l.own=e?{x:(e[0]+e[2])/2,y:(e[1]+e[3])/2,flat:flat(e)}:(m=>({x:m.x,y:m.y,flat:m.flat}))(BK.mid(l.pts))});
- return {bl,lines,tees:jn.tees.map(q=>({...q,net:[...no].find(n=>n[1]===q.net)[0]})),by,spot,nets:[...nets.keys()],W,H}}
+ /* the control ladder starts right under the lowest symbol, or the lowest line */
+ const low=Math.max(...bl.map(b=>b.y+pRowY(Math.max((b.d.l||[]).length,(b.d.r||[]).length)-1)+(b.p.type==="panel3"?66:b.d.r?18:48)),...lines.flatMap(l=>l.pts.map(q=>q.y)),0)+6;
+ return {bl,lines,tees:jn.tees.map(q=>({...q,net:[...no].find(n=>n[1]===q.net)[0]})),by,spot,nets:[...nets.keys()],W,H:Math.min(H,low)}}
 
 function mkSView(svg){
  const NS="http://www.w3.org/2000/svg",el=(n,c,par)=>{const e=document.createElementNS(NS,n);if(c)e.setAttribute("class",c);if(par)par.appendChild(e);return e},set=(e,a,v)=>{v=""+v;if(e["_"+a]!==v){e["_"+a]=v;e.setAttribute(a,v)}},html=(e,s)=>{if(e._s!==s){e._s=s;e.innerHTML=s}};
- svg.innerHTML="";const bg=el("rect","bg",svg),gI=el("g","",svg),I=mkLView(gI),gP=el("g","",svg),gH=el("g","ly-lit",gP),gL=el("g","ly-line",gP),gB=el("g","ly-item",gP),gT=el("g","",gP),gM=el("g","ly-probe",svg);
+ svg.innerHTML="";const bg=el("rect","bg",svg),gI=el("g","",svg),I=mkLView(gI),gP=el("g","",svg),gH=el("g","ly-lit",gP),gL=el("g","ly-line",gP),gB=el("g","ly-item",gP),gT=el("g","",gP),gK=el("g","",svg),gM=el("g","ly-probe",svg);
  {const b=gI.querySelector(".bg");if(b)b.remove()}
  const V={probes:{},lift:null,clamp:null};["hid","live","sel","marks","lit","calm","ts","row"].forEach(k=>Object.defineProperty(V,k,{get:()=>I[k],set:v=>{I[k]=v}}));V.cols=I.cols;
  let P=null,ve=-1,hp=0,dx=0,px=0,W=0,H=0,side=false,color=new Map(),groups=new Map(),paths=new Map();const stick={};
@@ -2747,6 +2752,10 @@ function mkSView(svg){
  /* a line with a gap in its middle, for a wire that is broken or pulled off */
  const cut=pts=>{const m=BK.mid(pts),i=pts.findIndex((q,k)=>k&&BK.near([pts[k-1],q],m.x,m.y).d<.5),fl=m.flat,g=k=>fl?{x:m.x+k*9*Math.sign(pts[i].x-pts[i-1].x),y:m.y}:{x:m.x,y:m.y+k*9*Math.sign(pts[i].y-pts[i-1].y)};return {m,a:[...pts.slice(0,i),g(-1)],b:[g(1),...pts.slice(i)]}};
  const DASH=' stroke-dasharray="7 5"';
+ /* the lever between two contactors: a dashed line from coil to coil with the wedge of a mechanical interlock */
+ const levers=()=>{const done=new Set(),mid=p=>{const a=I.at(tkey(p.id,"A1")),b=I.at(tkey(p.id,"A2"));return a&&b&&{x:(a.x+b.x)/2+dx,y:(a.y+b.y)/2+hp}};let s="";
+  V.B.parts.forEach(p=>{if(p.type!=="cont3"||!p.st.mi||done.has(p.id))return;const q=mate3(p,V.B);if(!q)return;done.add(q.id);let [a,b]=[mid(p),mid(q)];if(!a||!b||Math.abs(a.y-b.y)<50)return;if(a.y>b.y)[a,b]=[b,a];
+   const y=Math.abs(a.x-b.x)<4?(a.y+b.y)/2:b.y-36;s+=lsP(`M${a.x} ${a.y+19}V${y-8}M${a.x} ${y+8}`+(Math.abs(a.x-b.x)<4?`V${b.y-19}`:`H${b.x}V${b.y-19}`),"var(--muted)",1.6,'stroke-dasharray="5 4"')+at(a.x,y,`<path d="M-7 -6H7L0 7Z" fill="var(--paper)" stroke="var(--muted)" stroke-width="1.6" stroke-linejoin="round"/>`)+tx(a.x-13,y+4,"mech. interlock",10.5,"var(--muted)","end",600)});return s};
  V.paint=()=>{const B=V.B;if(!B)return;if(ve!==B.ver)return V.sync();sides();
   let back=false;if(P&&P.bl.length){
    P.lines.forEach(l=>{const w=l.w,off=w.off||w.open&&!V.hid,a=colOf(tkey(l.a.p,l.a.t)),b=colOf(tkey(l.b.p,l.b.t)),st=(pts,c)=>{if(c.f)back=true;return `<path class="lb" d="${BK.round(pts,6)}" stroke="${c.c}"${c.f?DASH:""}/>`};l.col=a;
@@ -2756,7 +2765,7 @@ function mkSView(svg){
    const s=back?"Dashed amber: joined to no leg. Its volts come back through a motor or a heater.":"";if(V.nt.textContent!==s)V.nt.textContent=s;
    /* lines that are followed or picked */
    let h="";P.lines.forEach(l=>{if(V.lit&&V.lit.has(l.w.id)||V.sel===l.w.id||V.marks.some(m=>m.w===l.w.id))h+=BK.round(l.pts,6)});html(gH,h?`<path d="${h}"/>`:"")}
-  I.paint();marks()};
+  I.paint();html(gK,levers());marks()};
 
  /* ---------- what a meter touches ---------- */
  const inP=()=>P&&P.bl.length;
@@ -4931,6 +4940,7 @@ function tphWorld(B){B.world=mach3;const h=t=>B.parts.some(p=>p.type===t),k=h("s
   joins() own() breaks()   wires can be joined, parts can be moved and taken away, faults can be put in     power() there is a button for the power
   quiet()     a test: the meter's number stands without an explanation, nothing is lit up that only a tool can tell       notes() readings are written down now
   settable(p) the settings that may be changed: null for all of them, or a list of their keys
+  low             how small a phone may draw the whole board (0.6 of its size). Below that it shows a piece of it       hintNow() another text for the line under the board, as long as it gives one
   spot() spots()  the piece of the board a small screen shows first, the pieces to jump to (null: no such buttons)      box() fit() the space of a board of your own, and what to do when it grows
   wide() height() a screen with room for the whole board, the most a board may be high
   tell(B) reads(B) the sentence and the numbers under the board         meter(r) a meter that doesn't read right      meterOn() there is a meter at all
@@ -4950,8 +4960,8 @@ function tphWorld(B){B.world=mach3;const h=t=>B.parts.some(p=>p.type===t),k=h("s
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const nfmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,","),cap1st=s=>s?s[0].toUpperCase()+s.slice(1):"";
 const touch=()=>matchMedia("(pointer:coarse)").matches;
-/* a number stays on the line of its unit: only in the text, never inside a tag */
-const nb=h=>h.replace(/(^|>)[^<]+/g,t=>t.replace(/(\d) (?=(?:%|V|A|Ω|kΩ|MΩ|ohms?|µF|mA|µA|W|kW|VA|kVA|psig?|°F|s|min|hp|HP|rpm|Hz|ft|lb|cfm)(?![A-Za-z]))/g,"$1\u00a0").replace(/\b([Ll]ines?) (?=\d)/g,"$1\u00a0"));
+/* a number stays on the line of its unit, and the two numbers of a contact (21-22) stay together: only in the text, never inside a tag */
+const nb=h=>h.replace(/(^|>)[^<]+/g,t=>t.replace(/(\d) (?=(?:%|V|A|Ω|kΩ|MΩ|ohms?|µF|mA|µA|W|kW|VA|kVA|psig?|°F|s|min|hp|HP|rpm|Hz|ft|lb|cfm)(?![A-Za-z]))/g,"$1\u00a0").replace(/\b([Ll]ines?) (?=\d)/g,"$1\u00a0").replace(/\b(\d\d)-(?=\d\d\b)/g,"$1-\u2060"));
 const put=(el,s)=>{if(el&&el._s!==s){el._s=s;el.innerHTML=nb(s)}};
 /* a text that changes while things run keeps the height of its longest version: nothing below it moves away from under a finger */
 const keepH=el=>{const h=el.offsetHeight;if(h>(el._h||0)){el._h=h;el.style.boxSizing="border-box";el.style.minHeight=h+"px"}};
@@ -5030,7 +5040,7 @@ const roomFor=(B,finish)=>{const C=B.clone();finish(C);VB.use(C);return VB.box(1
 const around=(a,b)=>{if(!b)return a;const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);return {x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y}};
 /* all of it on a wide screen as long as it can be read, a readable piece of it on a small one. spot: [x,y,w,h] of the board */
 function frame(spot){shown().forEach(v=>{if(v.measure)return fitDoc(v);const mh=boardH(v);const z=v.Z,w=v.wrap,lad=v===VL,b=lad?v.box(16):(H.box&&H.box())||around(v.box(18),M().room);w.style.height="";z.setBox(b);
-  const fw=w.clientWidth/b.w,f=z.fitScale(),low=lad?wide()||isBig()?Math.min(fw,1):H.stack?.55:.85:wide()||isBig()?Math.min(fw,.7):.6,sp=lad?null:spot;
+  const fw=w.clientWidth/b.w,f=z.fitScale(),low=lad?wide()||isBig()?Math.min(fw,1):H.stack?.55:.85:wide()||isBig()?Math.min(fw,.7):H.low||.6,sp=lad?null:spot;
   if(f>=low){w.style.height=Math.round(isBig()?mh:Math.min(mh,b.h*f))+"px";z.toFit()}
   else{const s=lad?wide()||isBig()?low:Math.max(.85,Math.min(1,fw)):wide()?low:sp?Math.min(1.05,Math.max(.62,w.clientWidth/sp[2])):.7,all=b.h*s;
    /* a board that is only a little too high shows whole, so a finger on it scrolls the page */
@@ -5054,7 +5064,7 @@ function letGo(){if(dn){clearDrag();dn=null}}
 
 /* ---------- show the board that is on the bench ---------- */
 function show(o={}){U.edit=wiring();U.hid=!!H.quiet();use(BD(),o.stay);if(!o.stay)frame(o.spot===undefined?H.spot():o.spot);closeCard();freeH("mtrS");meterShow();hintLine();bar();H.panel();strip(true);live()}
-function hintLine(){if(!$("hint"))return;if(H.hint){$("hint").innerHTML=H.hint(!!(U.probes.a&&U.probes.b));return}const am=MT.fn==="a",tap=touch()?"Tap":"Click",z=wide()?"":" Two fingers zoom.";if(paper()&&tooled()){$("hint").textContent=`This is the sheet on the door, not the machine. ${tap} a line to see where it goes. Wires are moved on the board.${z}`;return}if(!tooled()&&!H.meterOn()){$("hint").textContent=`${tap} a part or a wire to look at it, a handle to switch it.${z}`;return}
+function hintLine(){if(!$("hint"))return;if(H.hint){$("hint").innerHTML=H.hint(!!(U.probes.a&&U.probes.b));return}const own=H.hintNow&&H.hintNow();if(own){$("hint").textContent=own;return}const am=MT.fn==="a",tap=touch()?"Tap":"Click",z=wide()?"":" Two fingers zoom.";if(paper()&&tooled()){$("hint").textContent=`This is the sheet on the door, not the machine. ${tap} a line to see where it goes. Wires are moved on the board.${z}`;return}if(!tooled()&&!H.meterOn()){$("hint").textContent=`${tap} a part or a wire to look at it, a handle to switch it.${z}`;return}
  if(wiring()&&S.view==="ladder"&&VL){$("hint").textContent=`This drawing follows your wires by itself. ${tap} a part to look at it. Wires are moved on the board.${z}`;return}
  const two=U.probes.a&&U.probes.b,meas=!H.quiet()&&(am?!U.clamp:!two)?"":am?`${tap} a wire to close the clamp around it, the same wire again to look at it. `:two?`${tap} a terminal to put the ${MT.next==="a"?"black":"red"} lead on it, or drag a lead there. `:`${tap} two terminals to measure between them. `;/* the line under the meter says how to start, unless it has to keep quiet */
  $("hint").textContent=(wiring()?touch()?"Tap a terminal, then the one it goes to. Tap a wire to change it or take it off, a part to look at it."+(H.own()?" Drag a part to move it.":""):"Drag from one terminal to another, or click one and then the other. Click a wire to change it or take it off, a part to look at it."+(H.own()?" Drag a part to move it.":"")
@@ -5147,7 +5157,7 @@ function setRow(p,s){const [k,n,a]=s,v=p.st[k],id=`se-${H.id}${p.id}-${k}`,d=`da
  return `<div class="setR num"><label for="${id}">${n}</label><output>${valTxt(s,+v||0)}</output><span class="stp"><button class="btn sm" ${d} data-by="-1" aria-label="${n}, less">−</button><input type="range" id="${id}" ${d} min="${a[0]}" max="${a[1]}" step="${a[2]}" value="${v}"><button class="btn sm" ${d} data-by="1" aria-label="${n}, more">+</button></span></div>`}
 function setTo(p,k,v,done){if(p.st[k]===v)return;if(done&&joins())undoPut();act({k:"set",p:p.id,s:k,v});H.tuned()}
 /* where the wires on a terminal go */
-const goesTo=(p,t)=>{const B=BD(),l=B.wiresAt(p,t).filter(w=>!(w.off==="a"&&w.a.p===p.id&&w.a.t===t||w.off==="b"&&w.b.p===p.id&&w.b.t===t));return l.map(w=>{const o=w.a.p===p.id&&w.a.t===t?w.b:w.a,q=B.byId(o.p);return `<i class="wc c-${w.c}"></i>${pName(q)} ${tName(q,o.t)}`}).join(", ")};
+const goesTo=(p,t)=>{const B=BD(),l=B.wiresAt(p,t).filter(w=>!(w.off==="a"&&w.a.p===p.id&&w.a.t===t||w.off==="b"&&w.b.p===p.id&&w.b.t===t));return l.map(w=>{const o=w.a.p===p.id&&w.a.t===t?w.b:w.a,q=B.byId(o.p);/* on a crowded board a wire is easier to find here than under a finger */return `<button class="wGo" data-a="wire" data-v="${w.id}"><i class="wc c-${w.c}"></i>${pName(q)} ${tName(q,o.t)}</button>`}).join(", ")};
 /* the faults a part can have: which one it has now, and to give it another one */
 const faultsOf=p=>everyF(p).filter(f=>!f[2]||isF(p,f)||f[2].split(" ").some(t=>BD().wiresAt(p,t).length)),faultNow=p=>faultsOf(p).findIndex(f=>isF(p,f));
 function setFault(p,i){const h=T[p.type].init(),F=faultsOf(p);everyF(p).forEach(f=>Object.keys(f[1]).forEach(k=>{if(k in h)p.st[k]=h[k];else delete p.st[k]}));["burnt","trip","trip2","swell","burst"].forEach(k=>delete p.st[k]);if(p.st.ol){p.st.ol=false;p.st.h=0}if(i>=0)Object.assign(p.st,F[i][1]);BD().changed()}
@@ -5250,7 +5260,7 @@ const ACT={
  ctab(d){S.ctab=d.v;card();const b=$("sheetB").querySelector('[data-a="ctab"][aria-selected="true"]');if(b)b.focus({preventScroll:true})},
  newP(){const p=S.card.p;if(H.own())undoPut();renew(BD(),p);H.acted({k:"new"});sync(false);paint(true);live();card()},
  fault(d){const p=S.card.p;if(H.own())undoPut();setFault(p,+d.i);H.acted({k:"fault"});sync(false);paint(true);live();card()},
- cut(){cutWire(S.card.w)},color(d){undoPut();S.card.w.c=d.v;redraw();card()},straight(){undoPut();delete S.card.w.via;redraw();card()},wOff(d){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"off",w:w.id,e:d.v});card()},wOn(){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"on",w:w.id});card()},
+ wire(d){const w=BD().wires.find(w=>String(w.id)===d.v);if(w)openCard({w})},cut(){cutWire(S.card.w)},color(d){undoPut();S.card.w.c=d.v;redraw();card()},straight(){undoPut();delete S.card.w.via;redraw();card()},wOff(d){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"off",w:w.id,e:d.v});card()},wOn(){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"on",w:w.id});card()},
  wBad(d){const w=S.card.w;if(H.own())undoPut();delete w.open;delete w.bad;if(d.i==="1")w.open=true;if(d.i==="2")w.bad=2.5;BD().changed();H.acted({k:"fault"});sync(false);paint(true);live();card()} };
 /* a click anywhere on the page: true when it was meant for this bench */
 function click(e){const b=e.target.closest("[data-a]");if(b&&!b.disabled&&ACT[b.dataset.a]){ACT[b.dataset.a](b.dataset,b);return true}
@@ -5283,12 +5293,12 @@ BENCHES.push(BN);return BN}
 
 /* ============ 3-PHASE PAGE: its parts in the tables of the Wiring Board ============
  KNOB   where the handle or the button of a part is, in units of the part. A station has one place for each of its buttons, the hand switch one for each position
- FLIPT  what the button on its card says      SHN SHP  its name and its outline on the connection diagram */
+ FLIPT  what the button on its card says      SHN SHP  its name (or how to get it from its label: contactors have the letter there that they have on the schematic) and its outline on the connection diagram */
 Object.assign(KNOB,{panel3:[[44,18,86,66]],disc3:[[14,16,126,88]],fdisc3:[[14,16,126,58]],sta2:[[32,16,48,58],[32,84,48,58]],sta3:[[40,14,50,54],[40,84,50,56],[40,158,50,58]],hoa:[[14,10,28,56],[43,10,30,30],[74,10,28,56]],sel2:[[18,12,72,66]],bas:[[14,10,80,56]]});
 Object.assign(FLIPT,{panel3:["Switch the breaker on","Switch the breaker off"],disc3:["Switch it on","Switch it off"],fdisc3:["Switch it on","Switch it off"],bas:["Let the building system call","End the call"]});
 Object.assign(PNAME,{P3:"top of fuse 3"});
 Object.assign(SHF,{panel3:1,sta2:1,sta3:1,bas:1,m3:1,m6:1,m9:1});
-Object.assign(SHN,{panel3:"PANEL",disc3:"DISC",fdisc3:"DISC",fh2:"FU1 FU2",fh1:"FU3",cpt:"CPT",rot3:"ROTATION",cont3:"M",ol3:"OL",tdr:"TR",pmon:"PHASE MONITOR",sta2:"STATION",sta3:"STATION",hoa:"H-O-A",sel2:"RUN-JOG",bas:"BAS",fstat:"FREEZE",smk:"SMOKE",vib:"VIB",afs:"AIRFLOW",m3:"MOTOR",m6:"MOTOR",m9:"MOTOR",sc3:"COMP",cpw:"COMP",heat3:"HEATER",cch:"CCH"});
+Object.assign(SHN,{panel3:"PANEL",disc3:"DISC",fdisc3:"DISC",fh2:"FU1 FU2",fh1:"FU3",cpt:"CPT",rot3:"ROTATION",cont3:p=>tag3(p),ol3:p=>/\bOL\d?$/.test(p.label)?tag3(p):"OL",tdr:"TR",pmon:"PHASE MONITOR",sta2:"STATION",sta3:"STATION",hoa:"H-O-A",sel2:"RUN-JOG",bas:"BAS",fstat:"FREEZE",smk:"SMOKE",vib:"VIB",afs:"AIRFLOW",m3:"MOTOR",m6:"MOTOR",m9:"MOTOR",sc3:"COMP",cpw:"COMP",heat3:"HEATER",cch:"CCH"});
 {const pole=(k,h,a=0,b=h,y)=>[30,70,110].map(x=>shV(k,x,a,b,y)).join(""),
  /* a contact between two terminals on the right edge */
  rt=(k,w,a,b,x)=>{const m=(a+b)/2;return shL(`M${w} ${a}H${x}V${m-13}M${w} ${b}H${x}V${m+13}`)+`<g transform="translate(${x} ${m}) rotate(90) scale(.6)">${ladSym(k,null)}</g>`},
