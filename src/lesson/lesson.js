@@ -29,7 +29,7 @@ lsFoot();
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
  L.tabs.forEach(t=>{const sc=document.createElement("section");sc.className="lsPanel";sc.id="tab-"+t.id;sc.hidden=true;sc.innerHTML=`<div id="tb-${t.id}"></div>`;$("lsMain").appendChild(sc)});
- if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul>`;$("lsMain").appendChild(sc)}
+ if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<details><summary>Sources</summary><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul></details>`;$("lsMain").appendChild(sc)}
  if(!L.tabs.some(t=>t.id===ST.tab))ST.tab=L.tabs[0].id}
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}

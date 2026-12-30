@@ -142,5 +142,5 @@ function mountPractice(el){const T=[RF.plotJob({intro:"New readings every time. 
 setFault("ok");
 window.__ph={get CH(){return CH},setFault,cycOf,CV};
 window.LESSON={id:"ph-tool",sec:"P-H charts",secHref:"/",title:"Pressure-enthalpy chart",lead:"Plot the refrigeration cycle on a real P-H chart, drag it around, break it, and fill in your class sheet from gauge readings.",
- tabs:[{id:"chart",label:"Chart",mount:mountChart},{id:"calc",label:"Calculator",mount:mountCalc},{id:"table",label:"Property table",mount:mountTable},{id:"practice",label:"Practice",mount:mountPractice}],steps:[],tasks:[],sources:[]};
+ tabs:[{id:"chart",label:"Chart",mount:mountChart},{id:"calc",label:"Calculator",mount:mountCalc},{id:"table",label:"Property table",mount:mountTable},{id:"practice",label:"Practice",mount:mountPractice}],steps:[],tasks:[],sources:[["The Engineering Mindset: R410A pressure enthalpy chart","https://theengineeringmindset.com/r410a-pressure-enthalpy-chart/"],["The Engineering Mindset: design a refrigeration system","https://theengineeringmindset.com/design-a-refrigeration-system/"],["NIST Chemistry WebBook: thermophysical properties of fluids","https://webbook.nist.gov/chemistry/fluid/"],["CoolProp: open property library used for these tables","http://www.coolprop.org/"]]};
 })();

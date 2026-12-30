@@ -91,7 +91,8 @@ const FW={none:["Nothing is broken.","Watch the speed: it runs hard while the ro
  comp:["A compressor winding is grounded.","The compressor never starts and it stops on P3."],
  drain:["The drain is plugged.","The pan fills while it cools. After half an hour or so the float switch stops it on E6."]};
 /* the empty graphs are there from the start, or everything below would jump when they come */
-function trend(S){const h=S.hist.length?S.hist:[{t:S.t/60,tin:[...S.tin],sp:[...S.sp],hz:S.Hz}],t0=h[0].t,t1=Math.max(h[h.length-1].t,t0+10),span=t1-t0,st=span>100?30:span>40?20:span>20?10:5,xt=[];for(let v=Math.ceil(t0/st)*st;v<=t1;v+=st)xt.push(v);
+/* the last point is now, so the numbers over the graphs are those of the readings */
+function trend(S){const h=[...S.hist.filter(p=>p.t<S.t/60),{t:S.t/60,tin:[...S.tin],sp:[...S.sp],hz:S.Hz}],t0=h[0].t,t1=Math.max(h[h.length-1].t,t0+10),span=t1-t0,st=span>100?30:span>40?20:span>20?10:5,xt=[];for(let v=Math.ceil(t0/st)*st;v<=t1;v+=st)xt.push(v);
  const all=h.flatMap(p=>[p.tin[ZN],p.sp[ZN]]),lo=Math.floor((Math.min(...all)-1)/5)*5,hi=Math.ceil((Math.max(...all)+1)/5)*5,yt=[];for(let v=lo;v<=hi;v+=5)yt.push(v);const mx=S.hyper?130:100,last=h[h.length-1];
  const C=(lab,o)=>`<svg viewBox="0 0 440 196" class="lsHist" role="img" aria-label="${lab}">`+K.chart({x:44,y:28,w:382,h:118,X:[t0,t1],xt,xl:"minutes",...o})+`</svg>`;
  return C("Room temperature over time",{Y:[lo,hi],yt,yf:v=>v+"°",title:"ROOM"+(S.heads>1?", ZONE "+MS.ZN[ZN]:"")+": "+f1(last.tin[ZN])+"°F",series:[{pts:h.map(p=>[p.t,p.sp[ZN]]),c:"var(--muted)",w:2,dash:"6 5"},{pts:h.map(p=>[p.t,p.tin[ZN]]),c:"#3f83dc"}]})+C("Compressor speed over time",{Y:[0,mx],yt:[0,mx/2,mx],yf:f0,title:"COMPRESSOR: "+f0(last.hz)+" HZ",series:[{pts:h.map(p=>[p.t,p.hz]),c:"#d9722e"}]})}
@@ -131,8 +132,9 @@ function mountRun(el){
   const need=PEROZ*Math.max(0,S.len-PRELEN)*S.heads,off=haveOz(S)-reqOz(S);$("msChg").innerHTML=`The factory charge covers ${PRELEN} ft per head. ${need?`This line set needs <b>${f1(need)} oz</b> more (${PEROZ} oz for each foot past ${PRELEN}${S.heads>1?", every head":""}).`:"This line set needs nothing added."} ${Math.abs(off)<.6?"You have it right.":off<0?`You are <b>${f1(-off)} oz short</b>.`:`You are <b>${f1(off)} oz over</b>.`}`;
   const w=FW[S.fault];$("msFw").innerHTML=`<p class="lsRes ${S.fault==="none"?"ok":"mid"}"><b>${w[0]}</b> ${w[1]}</p>`;lcd()};
  function draw(full){const S=SIM,R=S.R||MS.solve(S),now=Date.now();
-  if(full||now-lastScene>900){lastScene=now;$("msSvg").setAttribute("viewBox",innerWidth<620?crop(S.heads):MS.VB);paint($("msSvg"),MS.scene(S,R,{therm:PREF.therm}));const T=$("msTr");T.innerHTML=trend(S);T.querySelectorAll("svg").forEach(K.legible)}
-  $("msR").innerHTML=K.reads(readsOf(S,R));K.tall($("msR"));const [k,t]=whyNote(S,R);if(k!==whyK||full){whyK=k;$("msWhy").innerHTML=t;K.tall($("msWhy"))}}
+  /* drawing, readings and graphs change at the same moment: they show the same numbers */
+  if(full||now-lastScene>800){lastScene=now;$("msR").innerHTML=K.reads(readsOf(S,R));K.tall($("msR"));$("msSvg").setAttribute("viewBox",innerWidth<620?crop(S.heads):MS.VB);paint($("msSvg"),MS.scene(S,R,{therm:PREF.therm}));const T=$("msTr");T.innerHTML=trend(S);T.querySelectorAll("svg").forEach(K.legible)}
+  const [k,t]=whyNote(S,R);if(k!==whyK||full){whyK=k;$("msWhy").innerHTML=t;K.tall($("msWhy"))}}
  const redo=()=>{savePref();SIM.R=MS.solve(SIM);sync();draw(true)};
  const restart=()=>{SIM=fresh(PREF);ZN=Math.min(ZN,SIM.heads-1);SIM.R=MS.solve(SIM);sync();draw(true)};
  const setMode=m=>{const S=SIM;PREF.mode=S.mode=m;S.I=0;S.defrost=0;S.clr=0;S.hold=0;S.cold=0;S.frost=0;S.ice=0;S.test=0;S.code=null;S.lock=0;if(m==="heat"&&PREF.tout>65)PREF.tout=S.tout=35;if(m==="cool"&&PREF.tout<70)PREF.tout=S.tout=95;PREF.sp=m==="heat"?70:74;S.sp=S.sp.map(()=>PREF.sp);PREF.tin=m==="heat"?62:80;S.tin=S.tin.map(()=>PREF.tin);S.hist=[];S.lastH=-1e9};

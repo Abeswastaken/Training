@@ -619,7 +619,7 @@ drier:{s:(()=>{const win="M120 100 H220 V160 H120 Z";
  return `${rSh(170,212,132,6)}${rCylH(0,60,130,5,"cu")}${rCylH(280,340,130,5,"cu")}
  <path d="M60 124 Q74 92 90 92 H250 Q266 92 280 124 V136 Q266 168 250 168 H90 Q74 168 60 136 Z" fill="url(#r_blueH)"/>
  ${rCut(win)}${rClip("rq_bd",win,`<rect x="96" y="96" width="148" height="68" fill="#b9d8ef"/><rect x="126" y="104" width="88" height="52" rx="3" fill="#d8cfa8" stroke="#8c7b4c"/>${Array.from({length:52},(_,i)=>`<circle cx="${129+(i*37)%82}" cy="${107+(i*17)%46}" r="2.6" fill="#c4b58a" stroke="#9c8b60" stroke-width=".5"/>`).join("")}<rect x="126" y="125" width="80" height="10" fill="#b9d8ef" stroke="#8c7b4c" stroke-width=".7"/>${[[133,101],[150,100],[171,101],[190,100],[141,159],[163,160],[184,159],[203,160]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#4a3210"/>`).join("")}${v(108,1)}${v(232,-1)}`)}
- ${rArr("M106 184 H234","#c0281c")}${rArr("M234 200 H106","#2f6fd6")}<text x="100" y="188" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Cooling</text><text x="240" y="204" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Heating</text>
+ ${rArr("M106 184 H234","#c0281c")}${rArr("M234 200 H106","#2f6fd6")}<text class="cLb" x="100" y="188" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Cooling</text><text class="cLb" x="240" y="204" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Heating</text>
  ${rL(108,112,72,58,6,54,"Check valves at both ends")}${rL(170,112,232,58,336,54,"Solid core, hollow inside","end")}${rL(163,160,150,216,6,228,"Dirt stays on the outside of the core,")}${RT(6,243,"whichever way the liquid flows")}`})()},
 
 /* ---------- TXV ---------- */
@@ -1744,7 +1744,7 @@ const HP=Object.assign({},SPLIT,{id:"hp",p:"h_",name:"Heat pump",
   {l:"Burnout: blower dead in heat, high pressure switch and overload fail",f:["blower","hpsFail","olFail"],v:{out:40}},
   {l:"Cold air in heat mode: reversing valve stuck",f:["rvStuck"],v:{out:35}}],
  lamps:[["call","Call Y","g"],["aux","Aux call (W2)","a"],["rv","Rev. valve (O)","a"],["defrost","Defrost","a"],["delay","Delay","a"],["comp","Compressor","g"],["fan","Outdoor fan","g"],["blower","Blower","g"],["hps","High press.","r"],["lps","Low press.","r"],["ol","Overload","r"],["lock","Lockout","r"]],
- lampOn:S=>({call:S.calling,aux:S.w2call,rv:S.rv==="cool"&&S.comp,defrost:S.defrost,delay:S.delay>0&&S.calling,comp:S.comp,fan:S.fanOut,blower:S.blowerOn,hps:S.hps,lps:S.lps,ol:S.ol,lock:S.lock})
+ lampOn:S=>({call:S.calling,aux:S.w2call,rv:S.comp&&(S.mode==="cool"||S.defrost),defrost:S.defrost,delay:S.delay>0&&S.calling,comp:S.comp,fan:S.fanOut,blower:S.blowerOn,hps:S.hps,lps:S.lps,ol:S.ol,lock:S.lock})
 });
 HP.parts=Object.assign({},SPLIT.parts,{
  accum:{n:"Suction accumulator",s:"Tank in the suction line that catches liquid before it reaches the compressor.",
@@ -1872,9 +1872,9 @@ HP.step=function(dt){const sim=this,S=this.S,F=this.F,V=this.V;S.t+=dt;const Tam
   if(!S.comp&&wasRun){S.delay=V.asc*60;if(S.defrost){S.defrost=false;log(sim,"Defrost cancelled: compressor stopped.","w")}log(sim,`Compressor stopped.${V.asc>0?` ${V.asc}-minute delay before it can restart.`:""}`)}
   if(S.hum&&!S.humLogged){S.humLogged=true;log(sim,"Compressor hums but won't start. Drawing locked-rotor amps.","b")}if(!S.hum)S.humLogged=false;
   // reversing valve: needs the compressor running to shift
-  if(F.rvStuck&&S.comp&&S.rv!=="cool"){S.rv="cool";log(sim,"Reversing valve stuck in the cooling position.","b")}
+  if(F.rvStuck&&S.comp&&S.rv!=="cool"){S.rv="cool";/* a service call is for finding out */if(!sim.call||sim.call.done)log(sim,"Reversing valve stuck in the cooling position.","b")}
   const want=(S.mode==="cool"||S.defrost)?"cool":"heat";
-  if(S.comp&&S.runT>3&&S.rv!==want&&(S.Pd-S.Ps)>50){if(F.rvStuck&&want==="heat"){if(!S.rvLogged){S.rvLogged=true;log(sim,"Reversing valve was told to shift to heating, but it is stuck in cooling.","b")}}else{S.rv=want;log(sim,`Reversing valve shifted to ${want==="cool"?"cooling":"heating"}.`)}}
+  if(S.comp&&S.runT>3&&S.rv!==want&&(S.Pd-S.Ps)>50){if(F.rvStuck&&want==="heat"){if(!S.rvLogged){S.rvLogged=true;if(!sim.call||sim.call.done)log(sim,"Reversing valve was told to shift to heating, but it is stuck in cooling.","b")}}else{S.rv=want;log(sim,`Reversing valve shifted to ${want==="cool"?"cooling":"heating"}.`)}}
   if(!F.rvStuck)S.rvLogged=false;
   S.fanOut=power&&!F.condFan&&!S.defrost;
   // refrigerant side
@@ -2284,7 +2284,7 @@ function mkWalk(lt){
   {k:"lpi",l:"Low pressure control cut-in",u:" psig",min:5,max:80,step:1,v:20,n:[15,lt?22:45],note:"Typically about 20 psig",more:1},
   {k:"hps",l:"High pressure control cut-out",u:" psig",min:250,max:600,step:5,v:450,n:[400,460],note:"Typically 450 psig, resets at 375",more:1});
  const lamps=[["call","Box call","g"],["lls","Solenoid","g"],["comp","Compressor","g"],["fan","Cond. fan","g"],["efan","Evap fans","g"],["def","Defrost","a"]];
- if(lt)lamps.push(["heat","Heaters","a"]);
+ if(lt)lamps.push(["drip","Drip time","a"]);
  lamps.push(["lp","LP open","a"],["hp","HP open","r"],["ol","Overload","r"],["cch","Crankcase htr","a"]);
 
  const sim={id:lt?"freezer":"cooler",p,lt,name:lt?"Walk-in freezer":"Walk-in cooler",svg:wiSvg(p,lt),sliders,faults,
@@ -2545,7 +2545,7 @@ function mkWalk(lt){
      <li class="f"><b>Missed</b>Zero superheat at the coil outlet. A superheat check would have caught it.</li></ul>
      <small>Simplified: the sim fails the compressor after sustained heavy floodback.</small>`,wreck:1};
   }};
- sim.lampOn=S=>({call:S.calling,lls:S.llsOpen,comp:S.comp,fan:S.fanOut,efan:S.efanOn,def:S.def===1,heat:S.heatOn,lp:S.lp,hp:S.hp,ol:S.ol,cch:S.cchOn});
+ sim.lampOn=S=>({call:S.calling,lls:S.llsOpen,comp:S.comp,fan:S.fanOut,efan:S.efanOn,def:S.def===1,drip:S.def===2,lp:S.lp,hp:S.hp,ol:S.ol,cch:S.cchOn});
  return sim}
 const COOLER=mkWalk(false),FREEZER=mkWalk(true);
 /* ---- checks for the service calls: tests that don't show on the gauges. [id, label, what you find, 1 = always worth doing] ---- */
