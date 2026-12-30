@@ -171,7 +171,7 @@ function meterShow(){const on=!tooled()&&H.meterOn();if(on)hintLine();$("mtr").h
  const w=U.clamp&&BD().wires.find(x=>x.id===U.clamp.w);
  $("leads").innerHTML=isCl()?`<div class="lead cl"><i></i><span>${w?wName(w):`Clamp: ${touch()?"tap":"click"} a wire`}</span></div>${MT.fn==="a"?`<span class="bSeg"><button data-wrap="1" aria-pressed="${MT.wrap===1}">1 turn</button><button data-wrap="10" aria-pressed="${MT.wrap===10}">10 turns</button></span>`:""}`:chip("a","Black")+chip("b","Red")+(MF[MT.fn].ui?MF[MT.fn].ui(MT,U):"");lcdWas="";if(on)lcd()}
 const wName=w=>{if(H.wName)return H.wName(w);const B=BD(),a=B.byId(w.a.p),b=B.byId(w.b.p);return `${cap1st(WCOL[w.c][0])} wire, ${pName(a)} ${tName(a,w.a.t)} to ${pName(b)} ${tName(b,w.b.t)}`};
-function setLead(key,k){k=k||MT.next;U.probes[k]=key;MT.next=U.probes.a?"b":"a";U.from=null;meterShow();paint();jot()}
+function setLead(key,k){k=k||MT.next;U.probes[k]=key;/* what a megger has found holds for the points it was on */MT.mg=null;MT.next=U.probes.a?"b":"a";U.from=null;meterShow();paint();jot()}
 function setClamp(w,at){U.clamp={w:w.id,x:at.x,y:at.y};meterShow();paint();jot()}
 /* a clamp on the diagram: the wire at that part that carries what the part takes */
 function clampPart(p){const B=BD();let best=null,bd=1e9;const e=B.els.filter(q=>q.p===p&&q.t!=="dc"&&q.sym!=="wire").sort((a,b)=>cx.abs(b.I)-cx.abs(a.I))[0],i=e?cx.abs(e.I):0;B.wires.forEach(w=>{if(w.a.p!==p.id&&w.b.p!==p.id)return;const d=Math.abs(B.amps(w)-i);if(d<bd){bd=d;best=w}});if(best)setClamp(best,VB.mid(best.id))}

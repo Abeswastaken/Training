@@ -385,7 +385,7 @@ try{const t=localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme")
 /* a board in a link takes a moment to unpack: things start to move when it is there */
 fromHash().then(()=>requestAnimationFrame(loop));
 /* the real fonts change how high the header is */
-document.fonts&&document.fonts.ready.then(()=>{if(Z.isFit||wide())frame();V.paint(true)});
+document.fonts&&document.fonts.ready.then(()=>{if(Z.isFit||wide())frame();V.paint(true);nav()});
 window.__pn={S,V,Z,T,SYS,JOBS,CALLS,FIGS,WHY,CARD,PSRC,BK,simText:[mkBoard,xmtrAir,relay].join("\n"),mkBoard,loadSys,jobLoad,figBuild,drillTests,callLoad,callProved,press,setMode,jobSolve,drillSolve,callOpen,callAnswer,callMend,boardRead,boardCheck,ownAdd,setTo,get B(){return BD()}};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

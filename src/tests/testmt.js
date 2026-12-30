@@ -1,9 +1,9 @@
 /* Motors page, content, without a browser. The sections that it shares with the 3-phase page are in content.js, which also says how to run this file */
-const C=require("./content.js"),SECT=["build jobs","mistakes on the build jobs"];
+const C=require("./content.js"),SECT=["build jobs","mistakes on the build jobs","meter exercises"];
 if(C.sideBySide(__filename,SECT))return;
 const fs=require("fs"),path=require("path"),S=path.join(__dirname,"..")+"/",X=C.load({
  files:["wire_sim","wire_parts","tph_parts","mot_drive","mot_keys","mot_parts","lad_sym","wire_lad","wire_tools","mot_meter","wire_mk","mot_sys","tph_kit","mot_jobs","mot_tasks","call_kit","mot_calls","wire_src","wire_cards","tph_cards","mot_cards","wire_check"],
- names:"envM,motW,boardCheck:typeof motCheck==='undefined'?null:motCheck",cards:"mot_cards.js",types:[],sourced:/^(vfd|ddc|pot|tx|dmp|hstat|dob|x24)/,moving:/^m[39]$/,experts:"./mot_experts.js",calls:__dirname+"/mt_calls.txt",start:{}});
+ names:"envM,motW,megTxt,boardCheck:typeof motCheck==='undefined'?null:motCheck",cards:"mot_cards.js",types:[],sourced:/^(vfd|ddc|pot|tx|dmp|hstat|dob|x24)/,moving:/^m[39]$/,experts:"./mot_experts.js",calls:__dirname+"/mt_calls.txt",start:{}});
 const {M,item,DO,ok,strip,clean,log,A,V,ready,until,alone,txt,jK2}=X,{T,CARD,SYS,SL,mkBoard,mWire}=M;
 
 /* the usual mistakes on the build jobs (how to write them: content.js) */

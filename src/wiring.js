@@ -49,12 +49,13 @@ async function fromHash(){const h=decodeURIComponent(location.hash.slice(1)),[m,
  if(v==="diagram"||a==="diagram"){S.view="sheet";VB.setPaper(0)}
  if(["run","build","meter","calls","own"].includes(m))setMode(m,a);else setMode("run")}
 
-/* the row of buttons under the title */
+/* the row of buttons under the title. On a phone the chosen one is moved into view, once more when the real fonts are there */
+function navTo(){const n=$("nav"),on=n.querySelector('[aria-pressed="true"]');if(on&&!wide()){const r=on.getBoundingClientRect(),w=n.getBoundingClientRect();if(r.left<w.left+10||r.right>w.right-10)n.scrollLeft+=r.left-w.left-24}}
 function nav(){const m=S.mode,n=$("nav"),b=(i,s,on)=>`<button data-a="pick" data-i="${i}" aria-pressed="${on}">${s}</button>`,ck=on=>on?'<i class="ck" aria-label="done">✓</i>':"";
  n.hidden=m==="own";
  n.innerHTML=m==="run"?Object.keys(SYS).map(k=>b(k,SYS[k].n,k===S.run.k)).join(""):m==="build"?JOBS.map((J,i)=>b(i,`${i+1} ${J.n}`+ck(DONE.has(i)),i===S.build.i)).join(""):m==="meter"?MTASKS.map((q,i)=>b(i,`${i+1} ${q.n}`+ck(METERED.has(i)),i===S.meter.i)).join("")
   :m==="calls"?[["","Any system"],...Object.keys(SYS).filter(k=>CALLS.some(c=>c.s===k)).map(k=>[k,SYS[k].b||SYS[k].n])].map(([k,s])=>{const l=CALLS.filter(c=>!k||c.s===k),d=l.filter(c=>SOLVED.has(c.id)).length;return b(k,`${s} <small>${d}/${l.length}</small>`,S.calls.sys===k)}).join(""):"";
- const on=n.querySelector('[aria-pressed="true"]');if(on&&!wide()){const r=on.getBoundingClientRect(),w=n.getBoundingClientRect();if(r.left<w.left+10||r.right>w.right-10)n.scrollLeft+=r.left-w.left-24}}
+ navTo()}
 
 
 /* ---------- ready systems ---------- */
@@ -117,7 +118,7 @@ function taskAnswer(v){const m=S.meter,t=m.t;const miss=t.need&&t.need(m.reads,m
 function taskDone(own){const m=S.meter,t=m.t;m.done=true;U.hid=false;meterShow();if(own){METERED.add(m.i);keep.set(PG.k+"-meter",[...METERED]);nav()}const nx=m.i+1<MTASKS.length?m.i+1:-1;
  m.out=`<div class="resG"><b>${own?"Right.":"The answer"}</b><p>${t.why}</p><div class="btns">${nx>=0?`<button class="btn go" data-a="pick" data-i="${nx}">Next: ${MTASKS[nx].n}</button>`:`<button class="btn go" data-a="mode" data-m="calls">Next: service calls</button>`}</div></div>`;panel();hintLine();paint(true);if(!wide()){const o=$("pan").querySelector(".resG");if(o)o.scrollIntoView({block:"nearest",behavior:"smooth"})}}
 /* in the meter practice a meter may be dead, and its clamp is off by a few tenths of an amp */
-function oddMeter(r){const t=testing()&&S.meter.t;if(!t||r.x===undefined)return r;if(t.deadMeter)return {...r,n:"0.0",u:r.u==="V"?"V":r.u,x:0};if(t.clampErr&&r.u==="A"){const x=Math.max(0,r.x+t.clampErr);return {n:num(x),u:"A",x}}return r}
+function oddMeter(r){const t=testing()&&S.meter.t;if(!t||r.x===undefined)return r;if(t.deadMeter)return {...r,n:"0.0",x:0,sub:""};if(t.clampErr&&r.u==="A"){const x=Math.max(0,r.x+t.clampErr);return {n:num(x),u:"A",x}}return r}
 
 /* ---------- service calls ---------- */
 /* the next one: not solved yet as long as there are any, and about something else than the last one. Every system comes up as often as the others */
@@ -220,7 +221,7 @@ try{const t=localStorage.getItem("hvac-theme")||PG.oldTheme&&localStorage.getIte
 /* a board in a link takes a moment to unpack: things start to move when it is there */
 placeMeter();fromHash().then(()=>requestAnimationFrame(loop));
 /* the real fonts change how high the header is */
-document.fonts&&document.fonts.ready.then(()=>{if(VB.B){frame(spotNow());paint(true)}});
+document.fonts&&document.fonts.ready.then(()=>{if(VB.B){frame(spotNow());paint(true);navTo()}});
 window.__wr={BN,S,U,MT,VB,VL,ZB,ZL,T,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,CARD,WSRC,BK,mkBoard,loadSys,ready,jobLoad,jobSolve,callBoard,twinTest,callMend,boardRead,boardSlim,boardCheck,ladPlan,press,setMode,setLead,setClamp,setView,act,taskOpen,callOpen,callAnswer,ownAdd,setFault,readOn,readNow,live,openCard,wLine,jK,mWire,doTo,vary,textOf,twinRun,seeAll,gaugeAt,showR,tkey,termsOf,cx,KNOB,knobAt,hitOpt,get B(){return BD()}};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

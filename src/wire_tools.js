@@ -47,7 +47,7 @@ const jPush=(B,k,v)=>{B.key(k).st.in=v;B.changed()};
 
 /* ---------- readings, wires and points ---------- */
 const mPick=l=>l[Math.floor(Math.random()*l.length)],mRnd=(a,b)=>a+Math.random()*(b-a),/* bare metal and the bars in the panel are ground */
-mIs=(B,m,k)=>k==="gnd"?m.some(q=>{const [id,t]=q.split(":"),p=B.byId(id);return p&&(t==="SH"||/^(panel|line)/.test(p.type)&&/^[GN]$/.test(t))}):m.includes(k);
+mIs=(B,m,k)=>k==="gnd"?m.some(q=>{const [id,t]=q.split(":"),p=B.byId(id);return p&&(t==="SH"||t==="PE"||/^(panel|line)/.test(p.type)&&/^[GN]$/.test(t))}):m.includes(k);
 /* the readings between two points, newest first. A point is "key.TERMINAL" or "gnd" */
 const mFind=(B,reads,fn,P,Q,f)=>{const p=P==="gnd"?P:jK(B,P),q=Q==="gnd"?Q:jK(B,Q);return reads.filter(r=>r.fn===fn&&r.x!==undefined&&(mIs(B,r.A,p)&&mIs(B,r.B,q)||mIs(B,r.A,q)&&mIs(B,r.B,p))&&(!f||f(r))).reverse()};
 /* nothing else hung on one of the two points, so the ohms are those of the part alone */

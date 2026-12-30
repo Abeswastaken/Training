@@ -2,10 +2,11 @@
    every part, wire, terminal and handle of every ready system answers, on the board and in the ladder diagram, wires are joined by
    dragging, clicking and tapping, a build job, meter exercises and service calls from start to end, my own board with file, link and
    undo, a phone.   Run from src/dist: node ../tests/testwp.js [part [system]]   parts: press ladder still build meter call own phone   (exits 1 on any failure)
-   PAGE=tph: the same on the 3-Phase Motor Control page, whose diagram is a schematic with the power circuit on top */
+   PAGE=tph: the same on the 3-Phase Motor Control page, whose diagram is a schematic with the power circuit on top. PAGE=mot: on the Motors + VFD page */
 const {chromium}=require('playwright'),fs=require('fs'),os=require('os'),path=require('path');
 /* what differs: the file, its storage keys, its ready systems */
-const PAGES={wire:{file:'fullwire.html',k:'wb',sy:['cond','ah','furn','hp','cool','frz','hard','boil','seal'],cc:'Contactor',size:'cont'},tph:{file:'fulltph.html',k:'tb3',sy:['dol','hoa','rev','seq','wyd','pws','rtu','heat','jog'],cc:'Contactor M',size:'cont3'}},PG=PAGES[process.env.PAGE||'wire'];
+const PAGES={wire:{file:'fullwire.html',k:'wb',sy:['cond','ah','furn','hp','cool','frz','hard','boil','seal'],cc:'Contactor',size:'cont'},tph:{file:'fulltph.html',k:'tb3',sy:['dol','hoa','rev','seq','wyd','pws','rtu','heat','jog'],cc:'Contactor M',size:'cont3',ex:'tph_experts',calls:'tb_calls',dead:1},
+ mot:{file:'fullmot.html',k:'mb',sy:['fan','pump','damp','tower','byp','nine'],ex:'mot_experts',calls:'mt_calls',dead:0}},PG=PAGES[process.env.PAGE||'wire'],/* the pages whose exercises and calls are solved from a list */LIST=!!PG.ex;
 const only=process.argv[2],one=process.argv[3],url='file://'+process.cwd()+'/'+PG.file,fails=[],ok=(c,m)=>{if(!c)fails.push(m);return c};
 (async()=>{const b=await chromium.launch();
 const open=async(hash0,o={})=>{const hash=hash0,hs=hash.slice(0,14),ctx=await b.newContext({viewport:{width:o.w||1440,height:o.h||900},hasTouch:!!o.touch,acceptDownloads:true}),p=await ctx.newPage();
@@ -76,8 +77,8 @@ const hands=p=>{let loose=[],keep=false;const end=t=>loose[t.length>1?+t[1]-1:lo
  /* the card of a part, and a button on it */
  const onCard=async(k,sel)=>{const id=await p.evaluate(k=>__wr.B.key(k).id,k);await p.down(await p.xy(await p.spot({p:id})));if(!ok(await p.evaluate(id=>{const c=__wr.S.card;return !!(c&&c.p&&c.p.id===id)},id),k+': its card does not open'))return;await p.btn('#sheet '+sel)};
  return async s=>{const q=s.trim().split(/\s+/),op=q[0];
-  /* the 3-phase page writes its calls down in the seconds of the board, and pulls one wire at a time unless it says keep */
-  if(process.env.PAGE==='tph'){if(op==='see')return;if(op==='keep'){keep=true;return}
+  /* these pages write their calls down in the seconds of the board, and pull one wire at a time unless they say keep */
+  if(LIST){if(op==='see')return;if(op==='keep'){keep=true;return}
    if(op==='wait'){const t=await p.evaluate(()=>__wr.B.simT);return p.until(t=>__wr.B.simT>=t,s,60000,t+ +q[1])}
    if(op==='until')return p.until(([k,t])=>{const o=__wr.B.key(k);return __wr.T[o.type].vis(o).includes(t)},s,90000,[q[1],q[2].replace(/_/g,' ')]);
    if(op==='hold'){await onCard(q[1],`[data-a="keepP"][data-v="${q[2]}"]`);ok(await p.evaluate(([k,v])=>__wr.B.key(k).st.keep===v,[q[1],q[2]]),s+': it does not stay pressed');return p.btn('#sheetX')}
@@ -85,16 +86,20 @@ const hands=p=>{let loose=[],keep=false;const end=t=>loose[t.length>1?+t[1]-1:lo
    if(op==='press'){await onCard(q[1],`[data-a="pushP"][data-v="${q[2]}"]`);await p.waitForTimeout(650);return p.btn('#sheetX')}
    if(op==='do'||op==='flip'){await onCard(q[1],`[data-a="${op}P"][data-i="${q[2]}"]`);return p.btn('#sheetX')}
    if(op==='pull'&&loose.length&&!keep){const id=loose.pop();await p.evaluate(id=>{const q=document.querySelector('#sheetX');if(q&&q.offsetParent)q.click()},id);await p.down(await p.xy(await p.spot({w:id})));await p.btn('#sheet [data-a="wOn"]');await p.btn('#sheetX')}
-   if(op==='pull')keep=false}
+   if(op==='pull')keep=false;
+   /* keys of a keypad, one after the other */
+   if(op==='key'){await onCard(q[1],'[data-a="key"][data-v="'+q[2]+'"]');for(const k of q.slice(3))await p.btn(`#sheet [data-a="key"][data-v="${k}"]`);await p.waitForTimeout(150);return p.btn('#sheetX')}}
   if(op==='wait')await p.waitForTimeout(q[1]*1000);
   else if(op==='on'||op==='off'){const on=await p.evaluate(()=>/off/i.test(document.getElementById('power').textContent));if(on!==(op==='on'))await p.btn('#power')}
   else if(op==='pull'){const id=await wire(q[1],q[2]);await p.down(await p.xy(await p.spot({w:id})));const e=await p.evaluate(([id,k])=>{const w=__wr.B.wires.find(w=>w.id===id);return __wr.tkey(w.a.p,w.a.t)===__wr.jK(__wr.B,k)?'a':'b'},[id,q[3]]);await p.btn(`#sheet [data-a="wOff"][data-v="${e}"]`);ok(await p.evaluate(([id,e])=>__wr.B.wires.find(w=>w.id===id).off===e,[id,e]),`${s}: the wire stays on`);loose.push(id);await p.btn('#sheetX')}
   else if(op==='back'){const id=loose.pop();await p.down(await p.xy(await p.spot({w:id})));await p.btn('#sheet [data-a="wOn"]');ok(await p.evaluate(id=>!__wr.B.wires.find(w=>w.id===id).off,id),`${s}: the wire stays off`);await p.btn('#sheetX')}
-  else{await p.btn(`#mtr [data-fn="${op}"]`);if(op==='a')await p.down(await p.xy(await p.spot({w:await wire(q[1],q[2])})));else{await p.btn('#mtr [data-lead="a"]');await p.down(await pt(q[1]));await p.btn('#mtr [data-lead="b"]');await p.down(await pt(q[2]))}await p.waitForTimeout(80);return p.evaluate(()=>{const r=__wr.readNow();return r.x===Infinity?'OL':r.x})}}};
-/* the 3-phase page: every exercise from the first reading to the tick, by somebody who sees only the meter. PIC=/path/ex- takes a picture of each */
-if(process.env.PAGE==='tph')part('meter',async()=>{const X=require('./tph_experts.js');for(let i=0;i<X.length;i++){if(one&&+one!==i+1)continue;const n=i+1,p=await open('meter/'+n),h=hands(p),num=x=>x==='OL'?Infinity:x,T=f=>p.evaluate(`(()=>{const t=__wr.S.meter.t,B=__wr.B;return ${f}})()`);
- if(i===1)for(let k=0;k<40&&await T('!!t.deadMeter');k++)await p.evaluate(()=>__wr.taskOpen(1));
- const m={ask:await T('t.ask'),v:async(a,b)=>num(await h(`v ${a} ${b}`)),o:async(a,b)=>num(await h(`o ${a} ${b}`)),a:async(a,b)=>h(`a ${a} ${b}`),at:l=>T(`"mo."+__wr.termsOf(B.key("mo")).find(q=>q[3]===${JSON.stringify(l)})[0]`),roll:async()=>{const was=await T('t.moved');await p.btn('#pan [data-a="tact"]');ok(await T('t.moved')===was+1,'exercise '+n+': the leads were not moved')}};
+  else{await p.btn(`#mtr [data-fn="${op}"]`);/* DC and the diode test: the red lead first */const [bl,rd]=op==='d'||op==='t'?[q[2],q[1]]:[q[1],q[2]];if(op==='a'||op==='m')await p.down(await p.xy(await p.spot({w:await wire(q[1],q[2])})));else{await p.btn('#mtr [data-lead="a"]');await p.down(await pt(bl));await p.btn('#mtr [data-lead="b"]');await p.down(await pt(rd))}
+   if(op==='g'){await p.btn(`#mtr [data-a="megV"][data-v="${q[3]}"]`);await p.btn(`#mtr [data-a="megT"][data-v="${q[4]}"]`);await p.until(()=>!__wr.MT.mg||__wr.MT.mg.done,s+': the test does not end')}await p.waitForTimeout(80);return p.evaluate(()=>{const r=__wr.readNow();return r.x===Infinity?'OL':r.x})}}};
+/* every exercise from the first reading to the tick, by somebody who sees only the meter. PIC=/path/ex- takes a picture of each */
+if(LIST)part('meter',async()=>{const X=require('./'+PG.ex+'.js');for(let i=0;i<X.length;i++){if(one&&+one!==i+1)continue;const n=i+1,p=await open('meter/'+n),h=hands(p),num=x=>x==='OL'?Infinity:x,T=f=>p.evaluate(`(()=>{const t=__wr.S.meter.t,B=__wr.B;return ${f}})()`);
+ if(i===PG.dead)for(let k=0;k<40&&await T('!!t.deadMeter');k++)await p.evaluate(i=>__wr.taskOpen(i),i);
+ const m={ask:await T('t.ask'),v:async(a,b)=>num(await h(`v ${a} ${b}`)),o:async(a,b)=>num(await h(`o ${a} ${b}`)),a:async(a,b)=>h(`a ${a} ${b}`),f:async(a,b)=>{const x=await h(`f ${a} ${b}`);m.hz=await p.evaluate(()=>__wr.readNow().y);return x},d:(r,b)=>h(`d ${r} ${b}`),di:async(r,b)=>num(await h(`t ${r} ${b}`)),ma:(a,b)=>h(`m ${a} ${b}`),g:(a,b,V,t)=>h(`g ${a} ${b} ${V} ${t}`),
+  pull:async(a,b,e)=>{await h('keep');await h(`pull ${a} ${b} ${e}`)},act:i=>p.btn(`#pan [data-a="tact"][data-i="${i}"]`),fla:async()=>{await p.down(await p.xy(await p.spot({p:'mo'})));const s=await p.evaluate(()=>document.querySelector('#sheet .mPl').getAttribute('aria-label'));await p.btn('#sheetX');return +/AMPS ([\d.]+)/.exec(s)[1]},at:l=>T(`"mo."+__wr.termsOf(B.key("mo")).find(q=>q[3]===${JSON.stringify(l)})[0]`),roll:async()=>{const was=await T('t.moved');await p.btn('#pan [data-a="tact"]');ok(await T('t.moved')===was+1,'exercise '+n+': the leads were not moved')}};
  const kind=await T('t.kind');if(kind==='opts'){await p.btn('[data-a="tans"]');ok(!await p.evaluate(()=>__wr.S.meter.done),`exercise ${n}: an answer without a reading counts`)}
  const a=await X[i](m),list=await p.evaluate(()=>[...document.querySelectorAll('#pan .nb li')].map(e=>e.innerText.replace(/\s+/g,' ')));ok(list.length,`exercise ${n}: the readings are not written down`);if(list.some(x=>/undefined|null|NaN/.test(x)))fails.push(`exercise ${n}: ${list.join(' | ')}`);if(process.env.LOG)console.log(n,JSON.stringify(a),list.join(' | '));
  if(kind==='opts')await p.btn(`[data-a="tans"][data-v="${a}"]`);else if(kind==='num'){await p.fill('#pan input',String(a));await p.btn('[data-a="tnum"]')}else{for(const k of Object.keys(a))await p.selectOption(`[data-ts="${k}"]`,a[k]);await p.btn('[data-a="tsel"]')}
@@ -121,9 +126,9 @@ else part('meter',async()=>{const p=await open('meter/1'),h=hands(p);
  await p.evaluate(()=>__wr.openCard({p:__wr.B.key('cc')}));await p.waitForTimeout(150);{const t=await p.$('#sheet .cTabs [data-v="wires"]');if(t)await p.btn('#sheet .cTabs [data-v="wires"]');const g=await p.$('#sheet .wGo');if(ok(g,'no wires on the card of the contactor')){await p.btn('#sheet .wGo');await p.waitForTimeout(150);ok(/ wire$/i.test(await p.txt('#sheetT')),'a wire on the list of a card does not open: '+await p.txt('#sheetT'))}}
  await p.context().close()});
 
-const CL=Object.fromEntries(fs.readFileSync(__dirname+(process.env.PAGE==='tph'?'/tb_calls.txt':'/wb_calls.txt'),'utf8').trim().split('\n').map(l=>{const [h,...s]=l.split('|').map(x=>x.trim());return [h,s]}));
-/* the 3-phase page: a few calls from the customer's words to the repair. ONE=dolA takes all of that complaint, ALL=1 every one */
-if(process.env.PAGE==='tph')part('call',async()=>{const list=Object.keys(CL).filter(c=>process.env.ALL||(one?c.startsWith(one):['dolB pole','dolC sht','revA ncF','wydA weldS','pwsC leg3','rtuC stuck','heatA coilO','jogB seW','hoaD clog','seqA tdC'].includes(c)));let n=0,p=await open('calls');await p.evaluate(()=>{Math.random=()=>.001});
+const CLF=__dirname+'/'+(PG.calls||'wb_calls')+'.txt',CL=Object.fromEntries((fs.existsSync(CLF)?fs.readFileSync(CLF,'utf8'):'').trim().split('\n').map(l=>{const [h,...s]=l.split('|').map(x=>x.trim());return [h,s]}));
+/* a few calls from the customer's words to the repair. With a group as argument all of that complaint, ALL=1 every one */
+if(LIST)part('call',async()=>{const list=Object.keys(CL).filter(c=>process.env.ALL||(one?c.startsWith(one):['dolB pole','dolC sht','revA ncF','wydA weldS','pwsC leg3','rtuC stuck','heatA coilO','jogB seW','hoaD clog','seqA tdC'].includes(c)));let n=0,p=await open('calls');await p.evaluate(()=>{Math.random=()=>.001});
  for(const c of list){const [g,a]=c.split(' '),h=hands(p),sight=await p.evaluate(([g,a])=>{const c=__wr.CALLS.find(c=>c.g===g&&c.a===a);__wr.callOpen(c);return !!__wr.CAUSES[c.s][a].sight},[g,a]);
   if(!await p.until(([g,a])=>__wr.S.calls.c&&__wr.S.calls.c.g===g&&__wr.S.calls.c.a===a&&!__wr.S.calls.busy,`call ${c} does not open`,15000,[g,a]))continue;await p.waitForTimeout(300);
   if(!sight){await p.btn(`[data-a="ans"][data-v="${a}"]`);ok(await p.evaluate(()=>!__wr.S.calls.done),`call ${c}: the right cause counts without a reading`)}

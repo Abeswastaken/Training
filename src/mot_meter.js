@@ -26,12 +26,12 @@ MF.g={u:"MΩ",m:"Megger",near:[.03,.12],step:.05,live:"<b>There are volts here.<
  idle:(MT)=>MT.mg&&!MT.mg.done?"It pushes and waits. A good winding soaks up current at first, so the number climbs.":"Press one of the two test buttons.",
  mean:(r,a,b,B)=>r.x<1?"Less than 1 MΩ: this may not run. There is damp, dirt or damage between the copper and the frame.":r.x<5?"Low. For a motor like this IEEE 43 asks for at least 5 MΩ after one minute, with the winding at 104°F.":"That is over 5 MΩ, the least that IEEE 43 asks of a motor like this at 104°F. A warm winding reads less, a cool one more.",
  ui:(MT,U)=>`<span class="bSeg">${[250,500,1000].map(v=>`<button data-a="megV" data-v="${v}" aria-pressed="${(MT.V||500)===v}">${v} V</button>`).join("")}</span><span class="megT"><button class="btn sm go" data-a="megT" data-v="1">Test 1 min</button><button class="btn sm" data-a="megT" data-v="10">10 min</button></span>`,
- bench(BN){const {ACT,MT,U}=BN;let tm=0;ACT.megV=d=>{clearInterval(tm);MT.V=+d.v;MT.mg=null;BN.meterShow()};
+ bench(BN){const {ACT,MT,U,H}=BN,{acted}=H;let tm=0;/* a result counts for the leads and the wires as they were */H.acted=a=>{if(a.k!=="meg")MT.mg=null;acted(a)};ACT.megV=d=>{clearInterval(tm);MT.V=+d.v;MT.mg=null;BN.meterShow()};
   ACT.megT=d=>{const {a,b}=U.probes,B=BN.B,V=MT.V||500;clearInterval(tm);if(!a||!b)return BN.say("Put both leads on first.");if(a===b)return BN.say("Both leads are on the same point.");if(B.hot(a,b)){BN.jot();return BN.lcd()}
    BN.act({k:"meg",a,b,V});const q=MT.mg={a,b,V,min:+d.v,t:0,done:false},T=q.min>1?4200:2000,t0=performance.now();BN.meterShow();
    tm=setInterval(()=>{if(MT.mg!==q||BN.B!==B||U.probes.a!==a||U.probes.b!==b||MT.fn!=="g"){clearInterval(tm);return}q.t=Math.min(1,(performance.now()-t0)/T);if(q.t>=1){q.done=true;clearInterval(tm);BN.meterShow();BN.jot()}else BN.lcd()},60)}}};
 /* the volts of a megger go everywhere they find copper. A drive on the same wires doesn't stand them */
-DOK.meg=(B,a)=>{B.ofType("vfd").forEach(p=>{if(p.st.burnt==="all")return;const hit=[a.a,a.b].some(k=>["L1","L2","L3","T1","T2","T3","DP","DM"].some(t=>{const r=B.ohms(k,tkey(p.id,t));return r!=null&&r<1e4}));if(!hit||a.V<250)return;Object.assign(p.st,{burnt:"all",run:false,pw:false,hz:0,flt:0,mode:"off"});B.say(`Snap. ${p.label} was still connected and got the megger's ${a.V} V. Its transistors are dead. Take the motor leads off the drive first.`,"bad")})};
+DOK.meg=(B,a)=>{const N=B.nets(),hot=[a.a,a.b].filter(k=>!mIs(B,N.members[N.net.get(k)]||[],"gnd"));B.ofType("vfd").forEach(p=>{if(p.st.burnt==="all")return;const hit=hot.some(k=>["L1","L2","L3","T1","T2","T3","DP","DM"].some(t=>{const r=B.ohms(k,tkey(p.id,t));return r!=null&&r<1e4}));if(!hit||a.V<250)return;Object.assign(p.st,{burnt:"all",run:false,pw:false,hz:0,flt:0,mode:"off"});B.say(`Snap. ${p.label} was still connected and got the megger's ${a.V} V. Its transistors are dead. Take the motor leads off the drive first.`,"bad")})};
 DOK.key=(B,a,p)=>{if(p)kpKey(p,a.key,B)};
 /* ---------- the keypad: pages that were looked at are readings too ---------- */
 const kpSame=(x,y)=>x.length===y.length&&x.every((q,i)=>{const w=y[i];return q[0]===w[0]&&(q[2]!==undefined&&w[2]!==undefined?Math.abs(q[2]-w[2])<=(q[3]||.5):q[1]===w[1])}),kpLine=l=>l.map(q=>q[0]&&q[1]?`${q[0]} ${q[1]}`:q[0]||q[1]).join(", ");
@@ -40,7 +40,7 @@ MF.k={u:"",m:"",read(B,o){const p=B.byId(o.p),q=kpRead(p,B,o.pg);return {n:"",u:
  bench(BN){const {H,S,ACT}=BN,{acted,live,cardTop}=H;let was=null;
   const note=(p,force)=>{const m=H.at();if(!m.reads||!H.notes())return;const B=BN.B,pg=kpAt(p);if(!pg)return;const q=kpRead(p,B,pg),k="k"+p.id+pg,last=[...m.reads].reverse().find(r=>r.k===k);if(last&&kpSame(last.l,q.l)&&(!force||m.reads[m.reads.length-1]===last)){was=null;return}
    if(!force){const j=k+JSON.stringify(q.l.map(x=>x[2]===undefined?x[1]:Math.round(x[2]*2)));if(was!==j){was=j;return}was=null}
-   const e={k,fn:"k",o:{p:p.id,pg},x:0,l:q.l,n:`${p.label||"Drive"}, ${low1st(q.t)}`,s:kpLine(q.l),t:B.simT,on:isOn(B),A:[],B:[]};m.reads.push(e);if(m.acts)m.acts.push({t:B.simT,r:e});H.noted(e)},
+   const e={k,fn:"k",o:{p:p.id,pg},x:0,l:q.l,n:`${p.label||"Drive"}, ${low1st(q.t)}`,s:kpLine(q.l),t:B.simT,on:isOn(B),A:[],B:[],mv:m.t&&m.t.moved};m.reads.push(e);if(m.acts)m.acts.push({t:B.simT,r:e});H.noted(e)},
    open=()=>S.card&&S.card.p&&S.card.p.type==="vfd"?S.card.p:null;
   H.acted=a=>{acted(a);const p=open();if(p){kpLive(BN,p);if(a.k==="key"||a.k==="flip")note(p,true)}};
   H.live=()=>{live();const p=open();if(p){kpLive(BN,p);note(p)}};
