@@ -23,7 +23,7 @@ const vfdNew=()=>{const s={hp:10,un:"psi",mode:"off",hr:0,vdc:0,hz:0,t:30,log:[]
 const VPROG=[...Object.keys(VP),"un","hp"];
 const V3=["1","2","3"],VPAIR=[["L1","L2"],["L2","L3"],["L3","L1"]];
 /* volts and turns of the output for its Hz: they go up together as far as the bus allows, 460 V at 60 Hz for a 460 V motor */
-const vfdOut=s=>{const top=s.vdc/1.35,v=Math.min(top,s.mV*Math.max(.02,s.hz/s.mHz)+(s.hz<20?6*(1-s.hz/20):0)),m=Math.min(1.155,v/(.612*Math.max(1,s.vdc)));return {v,/* a meter without a filter sees every pulse of the bus */k:Math.max(1.02,s.vdc*Math.sqrt(1.732*m/Math.PI)/Math.max(1,v))}};
+const vfdOut=s=>{const top=s.vdc/1.35,v=Math.min(top,s.mV*s.hz/s.mHz+(s.hz<20?5.5*(1-s.hz/20):0)),m=Math.min(1.155,v/(.612*Math.max(1,s.vdc)));return {v,/* a meter without a filter sees every pulse of the bus */k:Math.max(1.02,s.vdc*Math.sqrt(1.732*m/Math.PI)/Math.max(1,v))}};
 function vfdEl(p,c){const s=p.st,dead=s.burnt==="all",K3=(k,on,o)=>c.sw(k+"C",k+"B",on,{k:k+"n",sym:"no",nm:o}),nc=(k,on,o)=>c.sw(k+"C",k+"A",!on,{k:k+"c",sym:"nc",nm:o});
  c.z("PE","gnd",{r:.01,x:0,pw:1});
  /* the rectifier takes power, whatever the volts are: s.gl is what it lets through right now. A meter that reads true RMS shows more than the power alone needs, because the amps come in lumps */
@@ -40,12 +40,12 @@ function vfdEl(p,c){const s=p.st,dead=s.burnt==="all",K3=(k,on,o)=>c.sw(k+"C",k+
  c.dcv("AO1","AG9",on?s.o1||0:0,20,{k:"o1"});c.dci("AO2","AG9",on?(s.o2||0)/1e3:0,12,{k:"o2"});
  [["R1",s.r1o],["R2",s.r2o],["R3",s.r3o]].forEach(([k,v],i)=>{K3(k,v&&s.rbad!==k||s.rweld===k,"RO"+(i+1));nc(k,v,"RO"+(i+1))})}
 /* it stops, shows a code and keeps it until somebody resets it */
-function vfdTrip(p,S,B,code){const s=p.st;if(s.flt)return;code=String(code);s.flt=code;s.run=false;s.cmd=false;s.hz=0;s.hide=false;s.log=[[B.simT,code,Math.round((s.was||0)*10)/10,Math.round(s.vdc)],...(s.log||[])].slice(0,5);S.flip();B.say(`${p.label} tripped: <b>${code} ${VF[code]}</b>.`,"warn")}
+function vfdTrip(p,S,B,code){const s=p.st;if(s.flt)return;code=String(code);s.flt=code;s.run=false;s.cmd=false;s.hz=0;s.hide=false;s.log=[[B.simT,code,Math.round((s.was||0)*10)/10,Math.round(s.vdc)],...(s.log||[])].slice(0,5);S.flip();if(s.line!==false)B.say(`${p.label} tripped: <b>${code} ${VF[code]}</b>.`,"warn")}
 const vfdKill=(p,S,B,why)=>{const s=p.st;s.burnt="all";s.run=false;s.pw=false;s.hz=0;s.mode="off";s.flt=0;S.flip();B.say(why,"bad")};
 /* the speed signal in percent, null when it is lost. A 4-20 mA signal below 4 mA is not a small speed, it is a broken wire */
 const vfdSig=(p,B,k)=>{const s=p.st,m=s[k],v=B.dcI(p,k)*1e3,u=B.dcV(tkey(p.id,k==="a1"?"AI1":"AI2"),tkey(p.id,k==="a1"?"AG3":"AG6"));return m==="ma"?v<3.2?null:clampv((v-4)/16*100,0,100):clampv(u*10,0,100)};
 function vfdStep(p,S,B){const s=p.st,dt=S.dt,A=VAMP[s.hp],k=t=>tkey(p.id,t);if(s.burnt==="all"){s.vdc*=Math.exp(-dt/60);return}
- const v=VPAIR.map(([a,b])=>S.v(p,a,b)),top=Math.max(...v),low=Math.min(...v),lost=top>100&&low<top*.7;s.lost=lost;
+ const v=VPAIR.map(([a,b])=>S.v(p,a,b)),top=Math.max(...v),low=Math.min(...v),lost=top>100&&low<top*.7;s.lost=lost;s.line=top>100;
  /* the line on the output terminals finds its way through the transistors */
  const back=S.v(p,"T1","T2");if(!s.run&&back>150||s.run&&B.mixed)return vfdKill(p,S,B,s.run?`Bang. Line volts met the output of ${p.label} while it was running. Its transistors are blown.`:`Bang. ${p.label} got line volts on T1, T2 and T3, its output. Its transistors are blown.`);
  const E=s.run&&s.hz>0?V3.map(n=>S.e(p,"u"+n)):[],I=E.map(e=>e?cx.abs(e.I):0),im=Math.max(0,...I),out=E.reduce((a,e)=>e?a-(e.V[0]*e.I[0]+e.V[1]*e.I[1]):a,0),sum=E.length?cx.abs(E.reduce((a,e)=>e?cx.add(a,e.I):a,[0,0])):0;
@@ -57,7 +57,7 @@ function vfdStep(p,S,B){const s=p.st,dt=S.dt,A=VAMP[s.hp],k=t=>tkey(p.id,t);if(s
  /* a motor that is pushed faster than its Hz sends power back: nowhere to go with it but into the bus */
  if(out<-.025*full&&s.run){s.vdc=Math.min(900,Math.sqrt(s.vdc*s.vdc-2*(out+.02*full)*Math.min(dt,.05)/(cap*2.2)))}
  const rs=v.reduce((a,x)=>a+x*x,0)/Math.max(18,(Math.max(0,out)*1.03+(s.pw?22:8))*1.12);if(Math.abs(rs-(s.gl||0))>.004*rs){s.gl=rs}
- const pw=!s.dark&&(s.pw?s.vdc>185:s.vdc>300);if(pw!==!!s.pw){s.pw=pw;s.tb=0;S.flip();if(!pw){s.run=false;s.hz=0;s.flt=0;s.kp=null;s.cmd=false}}
+ const pw=!s.dark&&(s.pw?s.vdc>185:s.vdc>300);if(pw!==!!s.pw){s.pw=pw;s.tb=0;S.flip();if(!pw){s.run=false;s.hz=0;s.flt=0;s.scr=null;s.cmd=false}}
  if(!pw){s.r1o=s.r2o=s.r3o=false;s.o1=s.o2=0;s.di=0;return}
  s.tb=(s.tb||0)+dt;const up=s.tb>3;if(!up)B.slow=true;
  /* digital inputs: on above 8 V, off below 4 V */
@@ -65,11 +65,11 @@ function vfdStep(p,S,B){const s=p.st,dt=S.dt,A=VAMP[s.hp],k=t=>tkey(p.id,t);if(s
  /* may it run, should it run */
  const want=up&&!s.flt&&(s.mode==="hand"||s.mode==="auto"&&!!D(1)),lock=s.d4==="lock"&&!D(4),permit=s.d2!=="permit"||!!D(2),cmd=want&&!lock;if(cmd!==!!s.cmd){s.cmd=cmd;S.flip()}
  let warn=want||s.mode==="auto"&&up?lock?"AFEE":want&&!permit?"AFED":0:0;
- /* the speed that is asked for */
- const a1=vfdSig(p,B,"a1"),a2=vfdSig(p,B,"a2"),span=x=>s.lo+(s.hi-s.lo)*x/100;s.s1=a1;s.s2=a2;let r=s.ref0||0,gone=false;
+ /* the speed that is asked for: 100 % of a signal is the motor's 60 Hz, and the two limits cut off what is below or above them */
+ const a1=vfdSig(p,B,"a1"),a2=vfdSig(p,B,"a2"),span=x=>clampv(s.mHz*x/100,Math.min(s.lo,s.hi),s.hi);s.s1=a1;s.s2=a2;let r=s.ref0||0,gone=false;
  if(s.mode==="hand")r=s.hr;else if(s.d3==="const"&&D(3))r=s.cf;else if(s.ref==="const")r=s.cf;
- else if(s.ref==="pid"){if(a2===null)gone=true;else{const e=(s.sp-a2/100*s.full)/s.full*100*(s.inv==="above"?-1:1),on=s.run||s.nap;if(!on)s.ig=0;const u0=s.kp*e+(s.ig||0);if(on&&!s.nap&&!(u0>100&&e>0)&&!(u0<0&&e<0))s.ig=clampv((s.ig||0)+s.kp*e*dt/s.ti,-100,100);s.err=e;r=span(clampv(s.kp*e+(s.ig||0),0,100));if(on)B.slow=true;
-   if(s.slp){if(!s.nap&&s.run&&r<=Math.max(s.slp,s.lo)+.01){s.nt=(s.nt||0)+dt;if(s.nt>30){s.nap=true;S.flip()}}else if(!s.nap)s.nt=0;else if(e>4){s.nap=false;s.nt=0;s.ig=0;S.flip()}}else s.nap=false}}
+ else if(s.ref==="pid"){if(a2===null)gone=true;else{const e=(s.sp-a2/100*s.full)/s.full*100*(s.inv==="above"?-1:1),on=s.run||s.nap,u1=s.lo/s.mHz*100,u2=s.hi/s.mHz*100;/* it starts to count from the lowest speed */if(!on)s.ig=u1;const u0=s.kp*e+(s.ig||0);if(on&&!s.nap&&!(u0>u2&&e>0)&&!(u0<u1&&e<0))s.ig=clampv((s.ig||0)+s.kp*e*dt/s.ti,-100,u2);s.err=e;r=span(clampv(s.kp*e+(s.ig||0),0,100));if(on)B.slow=true;
+   if(s.slp){if(!s.nap&&s.run&&e<=0&&r<=Math.max(s.slp,s.lo)+.01){s.nt=(s.nt||0)+dt;if(s.nt>30){s.nap=true;S.flip()}}else if(!s.nap)s.nt=0;else if(e>4){s.nap=false;s.nt=0;s.ig=u1;S.flip()}}else s.nap=false}}
  else{const a=s.ref==="ai2"?a2:a1;if(a===null)gone=true;else r=span(a)}
  if(!s.run&&s.ref!=="pid"||s.mode!=="auto")s.nap=false;if(s.nap&&!warn)warn="AF8C";
  if(gone&&s.mode==="auto"){s.gt=(s.gt||0)+dt;if(s.gt>.6){if(s.loss==="fault"&&want){vfdTrip(p,S,B,"80A0");return vfdIo(p,S,s)}warn=warn||(s.loss==="none"?0:"A8A0");if(s.loss==="none")r=s.lo}}else s.gt=0;
@@ -95,9 +95,9 @@ function vfdTurn(p,S,B,o){const s=p.st,dt=S.dt,{im,out,sum,I,A,full,lost}=o,trip
  s.oh=heatUp(s.oh||0,im/s.mA,dt,150);if(s.oh>=VOL)return trip(7122);if(s.oh>.7*VOL)B.slow=true;
  /* ramps: up as long as the amps stay below the limit, down no faster than the motor can follow without feeding back */
  const lim=im>A*s.il/100&&s.acc>=3,h0=s.hz;let h=s.hz;
- if(h<o.to-1e-6){if(!lim)h=Math.min(o.to,h+60/s.acc*dt);else h=Math.max(1,h-1.5*dt)}else if(h>o.to+1e-6){let n=Math.max(o.to,h-60/s.dec*dt);if(s.ovc==="on"){if(s.vdc>780)n=h;const m=h>4&&vfdMot(p,B);if(m)n=Math.max(n,Math.min(h,Math.abs(m.st.w)*60*.992))}h=n}else if(lim)h=Math.max(1,h-3*dt);
- s.lim=lim;s.hz=Math.max(h,.5);if(Math.abs(s.hz-h0)>1e-6){B.slow=true;if(B.busy<=0&&Math.abs(s.hz-h0)>1)B.moved=true}
+ if(h<o.to-1e-6){if(!lim)h=Math.min(o.to,h+60/s.acc*dt);else h=Math.max(1,h-1.5*dt)}else if(h>o.to+1e-6){let n=Math.max(o.to,h-60/s.dec*dt);if(s.ovc==="on"){if(s.vdc>780)n=h;const m=h>4&&vfdMot(p,B);if(m)n=Math.max(n,Math.min(h,Math.abs(m.st.w)*60-.45))}h=n}else if(lim)h=Math.max(1,h-3*dt);
+ s.lim=lim;s.hz=h<.5?o.to<.5?0:.5:h;if(Math.abs(s.hz-h0)>1e-6){B.slow=true;if(B.busy<=0&&Math.abs(s.hz-h0)>1)B.moved=true}
  /* it pushes with all it may and doesn't get anywhere */
  s.st1=im>A*s.il/118&&s.hz<15&&o.to>s.hz+1?(s.st1||0)+dt:Math.max(0,(s.st1||0)-dt);if(s.st1>0)B.slow=true;if(s.st1>20)return trip(7121)}
 function vfdIo(p,S,s){const r1=s.r1==="damper"?!!s.cmd:s.r1==="run"?!!s.run:false,r2=!!s.run,r3=!s.flt;if(r1!==!!s.r1o||r2!==!!s.r2o||r3!==!!s.r3o){s.r1o=r1;s.r2o=r2;s.r3o=r3;S.flip()}
- const o1=clampv((s.run?s.hz:0)/Math.max(1,s.hi)*10,0,10),o2=clampv((s.i||0)/VAMP[s.hp]*20,0,20);if(Math.abs(o1-(s.o1||0))>.01)s.o1=o1;if(Math.abs(o2-(s.o2||0))>.02)s.o2=o2}
+ const o1=clampv((s.run?s.hz:0)/s.mHz*10,0,10),o2=clampv((s.i||0)/VAMP[s.hp]*20,0,20);if(Math.abs(o1-(s.o1||0))>.01)s.o1=o1;if(Math.abs(o2-(s.o2||0))>.02)s.o2=o2}

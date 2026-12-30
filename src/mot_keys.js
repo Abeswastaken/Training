@@ -2,7 +2,7 @@
  kpKey(p,k,B)    one key is pressed: s1 s2 the two soft keys, up down left right, help, hand off auto
  kpView(p,B)     what its screen shows: {hl mode, st what the arrow says, hr speed asked for, t title, big [[name,number,unit]], rows [[name,value]], sel, foot [left,right], code, name, txt}
  kpRead(p,B,pg)  the same numbers as a reading that can be written down and compared: {t title, l [[name, text, number, how far off still counts as the same]]}
- p.st.kp is where one is in the menus: {at screen, sel row, up the screens above it, ed a value that is being changed}. It lives on the drive, so a copy of the board shows the same */
+ p.st.scr is where one is in the menus: {at screen, sel row, up the screens above it, ed a value that is being changed}. It lives on the drive, so a copy of the board shows the same */
 const KPS={
  opt:{t:"Options",go:[["Reference","!ref"],["Active faults","faults"],["Active warnings","warns"],["What keeps it from running","inhib"]]},
  menu:{t:"Main menu",go:[["Primary settings","prim"],["I/O","io"],["Diagnostics","diag"],["System info","info"]]},
@@ -25,16 +25,16 @@ function kpRows(p,B,at){const s=p.st,A=VAMP[s.hp];
  return []}
 /* the three numbers of a home view. The arrows left and right go to the next one */
 const kpHome=(p,B,pg)=>{const s=p.st,o=s.run?vfdOut(s):{v:0},un=VUN[s.un||"psi"];if(pg===1)return [["DC voltage",Math.round(s.vdc),"V",8],["Output voltage",Math.round(o.v),"V",8],["Output power",(+s.kw||0),"kW",.35]];
- if(pg===2)return [["PID setpoint",+s.sp,un,.05],["PID feedback",s.s2==null?null:s.s2/100*s.full,un,Math.max(.6,s.full*.02)],["PID output",s.run?clampv((s.hz-s.lo)/Math.max(1,s.hi-s.lo)*100,0,100):0,"%",5]];
+ if(pg===2)return [["PID setpoint",+s.sp,un,.05],["PID feedback",s.s2==null?null:s.s2/100*s.full,un,Math.max(.6,s.full*.02)],["PID output",s.run?s.hz/s.mHz*100:0,"%",5]];
  return [["Output frequency",s.hz||0,"Hz",1.2],["Motor current",s.i||0,"A",.5],s.ref==="pid"?["PID feedback",s.s2==null?null:s.s2/100*s.full,un,Math.max(.6,s.full*.02)]:["Speed signal "+(s.ref==="ai2"?"AI2":"AI1"),s.ref==="ai2"?s.s2:s.s1,"%",3]]};
 const kpNum=(v,u)=>v==null?"---":u==="V"||u==="%"?v.toFixed(0):v.toFixed(1);
 /* hints for a fault, as its help key gives them */
 const KPH={2310:"Load, ramp times, motor data, motor cable, a contactor in the motor cable, earth fault.",2330:"Motor and motor cable: measure their insulation, with the drive disconnected.",2340:"Motor and motor cable: look for a short.",3130:"Line volts at L1, L2, L3. A fuse or a loose wire.",3181:"Line and motor wires are swapped, or an earth fault.",3210:"Line volts too high, or the deceleration time is too short.",3220:"Line volts too low, a lost phase, a blown fuse, or the rectifier.",3381:"Motor wires T1, T2, T3 and whatever is between drive and motor.",4310:"Room temperature, cooling fan, dust on the heatsink, load.",7121:"The motor doesn't turn. Load, bearings, motor data.",7122:"Motor current is too high for too long. Load, motor data.","80A0":"The signal at an analog input is below its minimum. Its wires and its sender.",
  AFEE:"DI4 is open. The drive can't start until every safety switch on it is closed.",AFED:"DI2 is open. The drive waits for it, for example for the damper.",A8A0:"The signal at an analog input is below its minimum.",AF8C:"Not a fault: there is nothing to do, and it starts by itself.",A783:"Motor current is too high."};
-const kpS=s=>s.kp||{at:"home",pg:0,sel:0,up:[]};
+const kpS=s=>s.scr||{at:"home",pg:0,sel:0,up:[]};
 /* the value that is being changed: digits one by one, or the next one of a list */
 const kpPlaces=k=>{const [,,[a,b,st]]=VP[k],l=[];if(st<1)l.push(-1);l.push(0);if(b>=10)l.push(1);if(b>=100)l.push(2);if(b>=1000)l.push(3);return l};
-function kpKey(p,k,B){const s=p.st;if(!s.pw||s.tb<3||s.burnt)return;const kp=s.kp=JSON.parse(JSON.stringify(kpS(s))),home=()=>{Object.assign(kp,{at:"home",sel:0,up:[],ed:null,help:false})},go=at=>{kp.up.push([kp.at,kp.sel]);kp.at=at;kp.sel=0;kp.help=false},back=()=>{const u=kp.up.pop();if(u){kp.at=u[0];kp.sel=u[1]}else home();kp.help=false};
+function kpKey(p,k,B){const s=p.st;if(!s.pw||s.tb<3||s.burnt)return;const kp=s.scr=JSON.parse(JSON.stringify(kpS(s))),home=()=>{Object.assign(kp,{at:"home",sel:0,up:[],ed:null,help:false})},go=at=>{kp.up.push([kp.at,kp.sel]);kp.at=at;kp.sel=0;kp.help=false},back=()=>{const u=kp.up.pop();if(u){kp.at=u[0];kp.sel=u[1]}else home();kp.help=false};
  if(k==="hand"){if(s.mode!=="hand"){if(s.mode==="auto"&&s.run)s.hr=Math.round(s.hz);s.mode="hand"}return}
  if(k==="off"){s.mode="off";return}if(k==="auto"){s.mode="auto";return}
  if(k==="help"){kp.help=!kp.help;return}
@@ -47,7 +47,7 @@ function kpKey(p,k,B){const s=p.st;if(!s.pw||s.tb<3||s.burnt)return;const kp=s.k
  const G=KPS[kp.at],rows=G.go||kpRows(p,B,kp.at);
  if(k==="up"||k==="left")kp.sel=Math.max(0,kp.sel-1);if(k==="down"||k==="right")kp.sel=Math.min(rows.length-1,kp.sel+1);if(k==="s1")return back();
  if(k==="s2"){if(G.go){const t=G.go[kp.sel][1];if(t==="!ref"){if(s.ref==="pid"&&s.mode!=="hand"){kp.ed={k:"sp",v:s.sp,at:0}}else kp.ed={k:"hr",v:s.hr||0,at:0};return}return go(t)}const q=rows[kp.sel]&&rows[kp.sel][2];if(q){kp.ed=vpIsNum(q)?{k:q,v:s[q],at:0}:{k:q,v:s[q]}}}}
-function kpReset(p,B){const s=p.st;if(!s.flt)return;if(s.flt==="4310"&&s.t>85){B.say("The fault comes right back: the heatsink is still too hot.");return}s.flt=0;s.hide=false;s.oh=Math.min(s.oh||0,.6);s.ti1=s.to1=s.st1=0;s.ig=0;s.gt=0;s.kp=null}
+function kpReset(p,B){const s=p.st;if(!s.flt)return;if(s.flt==="4310"&&s.t>85){B.say("The fault comes right back: the heatsink is still too hot.");return}s.flt=0;s.hide=false;s.oh=Math.min(s.oh||0,.6);s.ti1=s.to1=s.st1=0;s.ig=0;s.gt=0;s.scr=null}
 function kpView(p,B){const s=p.st,kp=kpS(s);if(!s.pw)return {k:"dark"};if(s.tb<3)return {k:"boot",t:"Starting"};
  const r=s.mode==="hand"?s.hr||0:s.ref==="pid"?null:s.ref0||0,V={hl:MODES[s.mode],st:s.flt?"flt":s.run?Math.abs(s.hz-(s.ref0||0))<.4?"run":"ramp":"stop",hr:s.ref==="pid"&&s.mode!=="hand"?`${(+s.sp).toFixed(1)} ${VUN[s.un]}`:HZ(r||0),sel:kp.sel,foot:["",""]};
  const al=s.flt&&!s.hide?s.flt:s.wn&&s.hidw!==s.wn&&!s.flt?s.wn:0;

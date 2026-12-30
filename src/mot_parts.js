@@ -48,3 +48,13 @@ function motW(B,dt){const e=B.env;if(!e)return;const go=(k,tg,tau)=>{const d=tg-
   if(go("sp",4.4*q*q*(d<.3?1.15:1.25-.62*e.vav),1.2)>.02)B.slow=true}
  if(e.kind==="loop"){const [w,m]=mSpeed(B,"pump"),h=m&&!m.st.dry?w>0?w*w:w*w*.25:0,t=30*h/(1+1.5*e.vo*e.vo);if(go("psi",t,1.4)>.05)B.slow=true;e.flow=e.vo*Math.sqrt(Math.max(0,e.psi)/12);if(m)m.st.f=m.st.dry?.12:.38+.44*Math.min(1.1,e.flow/Math.max(.2,Math.abs(w)))}
  if(e.kind==="twr"){const [w,m]=mSpeed(B,"tower"),q=m&&m.st.belt!=="gone"?w>0?w:-w*.4:0;if(go("water",wet+e.load*(6+30/(1+4.2*q)),45)>.2)B.slow=true}}
+/* the insulation of a motor. A megohmmeter reads s.meg megohms (new and dry: 600) after one minute at 40°C. Every 10°C more cut that in half, and damp takes it down.
+ A dry winding keeps soaking up current for ten minutes, so its reading climbs. One that leaks because it is wet or dirty reads the same all the time.
+ s.crk  volts at which a cracked spot flashes over */
+const motT=(p,B)=>B&&B.env&&B.env.tw!=null?(B.env.tw-32)/1.8:25+75*Math.min(2,p.st.h||0);
+const wetOf=(p,B)=>Math.max(p.st.damp||0,B&&B.env&&B.env.damp||0);
+["m3","m6","m9"].forEach(k=>{const el=T[k].el,n=k==="m9"?["T1","T2","T3","T7"]:k==="m6"?["T1","T2","T3"]:["T1"];T[k].el=(p,c,B)=>{el(p,c,B);const s=p.st,d=wetOf(p,B),a=14*(1-d)**3+.15,m=(s.meg||600)*Math.pow(10,-3.2*d)*Math.pow(2,(40-motT(p,B))/10);n.forEach(t=>c.ins(t,"SH",m*(1+a)*n.length,{abs:a,vb:s.crk||0,k:"ins"+t}))}});
+/* 480 V to 24 V, for actuators: a control transformer of its own beside the drive */
+T.x24={name:"Transformer 480 V to 24 V, 50 VA",short:"24 V transformer",cat:"Power",w:120,h:120,lab:[60,60,null],terms:[["H1",30,0,"H1"],["H2",90,0,"H2"],["X1",30,120,"X1"],["X2",90,120,"X2"]],init:()=>({h:0}),
+ el(p,c){const s=p.st;c.xf("H1","H2","X1","X2",26.5/480,s.open?1e9:1.1,.6,s.open==="pri"?0:3e-5,{dc:[s.open==="pri"?null:160,s.open==="sec"?null:.5],k:"t",sym:"xf",nm:"TRANS"})},
+ step(p,S,B){const s=p.st,e=S.e(p,"t");if(s.open)return;s.h=heatUp(s.h||0,cx.abs(e.I2)/2.08,S.dt,40);if(s.h>14){s.open="pri";s.burnt=true;s.h=0;S.flip();B.say("Smoke. The 24 V transformer burned out: its 24 V side was shorted.","bad")}},vis:p=>p.st.burnt?"burnt":""};
