@@ -3,7 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Watch air pressure run a building, then join the tubes yourself. See which way every valve and damper goes when the air is lost.">
+<meta name="description" content="Air pressure runs a building. Join the tubes yourself, and see where everything goes when the air is lost.">
+<link rel="canonical" href="https://training.colvinj.com/pneumatics/">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#e7e9ea" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#14191c" media="(prefers-color-scheme:dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HVAC Trainers">
+<meta property="og:title" content="Pneumatic Builder">
+<meta property="og:description" content="Air pressure runs a building. Join the tubes yourself, and see where everything goes when the air is lost.">
+<meta property="og:url" content="https://training.colvinj.com/pneumatics/">
+<meta property="og:image" content="https://training.colvinj.com/og/pneumatics.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <title>Pneumatic Builder</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,7 +95,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .lamp span{color:var(--plate-ink)}
 .alerts{display:flex;flex-wrap:wrap;gap:6px}
 .alerts:empty{display:none}
-.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px}
 .tabs button{flex:1;font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:0;border-radius:5px;background:transparent;color:var(--muted);padding:8px 4px;cursor:pointer;min-height:40px}
 .tabs button[aria-selected="true"]{background:var(--plate);color:var(--plate-ink)}
 .tabpanel{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px;margin-top:8px}
@@ -2338,9 +2354,10 @@ function setMode(m,arg){if(S.calls.busy)return;BK.hush();V.from=V.ghost=null;S.m
  else{nav();if(!S.own.open){S.own.open=true;const d=keep.get("pn-board",null),C=d&&boardRead(d);if(C)S.own.B=C}show()}hash()}
 const speedTo=(v,quiet)=>{S.speed=v;$("speed").value=v};
 let hashOwn=false;function hash(){const m=S.mode,h=m==="run"?"run/"+S.run.k:m==="build"?"build/"+(S.build.i+1):m==="drill"?"drill/"+S.drill.i:m;hashOwn=true;history.replaceState(null,"","#"+h);hashOwn=false}
-async function fromHash(){const h=decodeURIComponent(location.hash.slice(1)),[m,a]=h.split("/");
+async function fromHash(){const h=decodeURIComponent(location.hash.slice(1)),[m,a,v]=h.split("/");
  if(h.startsWith("own=")){try{const C=boardRead(JSON.parse(await BK.unpack(h.slice(4))));if(C){const old=keep.get("pn-board",null);S.own.open=true;S.own.B=C;S.own.guest=!!(old&&old.parts&&old.parts.length);setMode("own");
    say(S.own.guest?"This is a board from a link. Your own board is still saved, and stays saved until you press <b>Keep this board</b>.":"This is a board from a link.","");return}}catch(e){}setMode("own");say("That link doesn't hold a board this page can read.","bad");return}
+ if(m==="part"&&Object.hasOwn(SYS,a)){/* a link to a part: the first system with one, and its card */setMode("run",a);const p=BD().parts.find(p=>p.type===v);if(p)openCard({p});return}
  if(["run","build","drill","calls","own"].includes(m))setMode(m,a);else setMode("run")}
 
 /* the row of buttons under the title */
@@ -2730,6 +2747,6 @@ document.addEventListener("click",e=>{
 })();
 </script>
 <nav class="wrap lesW" aria-labelledby="lesH"><h2 id="lesH">Lessons that go with this trainer</h2><ol><li><a href="/controls/pneumatic-basics/">Pneumatic basics: main air, thermostat, branch air</a></li><li><a href="/controls/spring-ranges/">Normally open, normally closed and spring ranges</a></li><li><a href="/controls/sequencing/">Sequencing heating and cooling on one signal</a></li></ol></nav>
-
+<script>{const f=()=>{if(performance.now()<8000)return;try{const k="hvac-last",u=location.pathname,l=JSON.parse(localStorage.getItem(k)||"[]").filter(x=>x[0]!==u);l.unshift([u,location.hash,Date.now(),window.__rt?__rt.cur().name:""]);localStorage.setItem(k,JSON.stringify(l.slice(0,12)))}catch(e){}};addEventListener("pagehide",f);document.addEventListener("visibilitychange",()=>{if(document.hidden)f()})}</script>
 </body>
 </html>

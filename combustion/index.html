@@ -3,7 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Gas piping and the meter, orifices and flames, a combustion analyzer, chimney draft and worst-case CAZ testing.">
+<meta name="description" content="Gas piping and the meter, orifices and flames, a combustion analyzer, draft and worst-case CAZ testing.">
+<link rel="canonical" href="https://training.colvinj.com/combustion/">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#e7e9ea" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#14191c" media="(prefers-color-scheme:dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HVAC Trainers">
+<meta property="og:title" content="Combustion and Gas Trainer">
+<meta property="og:description" content="Gas piping and the meter, orifices and flames, a combustion analyzer, draft and worst-case CAZ testing.">
+<meta property="og:url" content="https://training.colvinj.com/combustion/">
+<meta property="og:image" content="https://training.colvinj.com/og/combustion.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <title>Combustion and Gas Trainer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,7 +95,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .lamp span{color:var(--plate-ink)}
 .alerts{display:flex;flex-wrap:wrap;gap:6px}
 .alerts:empty{display:none}
-.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px}
 .tabs button{flex:1;font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:0;border-radius:5px;background:transparent;color:var(--muted);padding:8px 4px;cursor:pointer;min-height:40px}
 .tabs button[aria-selected="true"]{background:var(--plate);color:var(--plate-ink)}
 .tabpanel{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px;margin-top:8px}
@@ -3345,6 +3361,9 @@ function frame(now){const real=Math.min(0.1,(now-last)/1000);last=now;
   cur.draw(running?real:0);syncStrip();if(tab==="controls"){syncSwitches();syncChargeSlider()}
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
+/* a link to a part, from the search on the home page: #part/split/txv opens that system with the card of the part. A fourth word picks the view, where a system has several */
+const goPart=()=>{const [w,s,k,v]=location.hash.slice(1).split("/"),M=w==="part"&&Object.hasOwn(SIMS,s)&&SIMS[s];if(!M)return;if(cur!==M)switchSim(s);if(v&&M.show&&v!==M.view)M.show(v);if(Object.hasOwn(cur.parts,k))openPart(k)};
+addEventListener("hashchange",goPart);addEventListener("DOMContentLoaded",goPart);
 window.__rt={SIMS,reset,openPart:k=>openPart(k),svc:{start:svcStart,guess:svcGuess,hint:svcHint,quit:svcGiveUp,C:COMPLAINTS},cur:()=>cur,step:(n,dt=0.5)=>{for(let i=0;i<n&&!cur.S.dead;i++)cur.step(dt)}};
 
 // Feedback goes to the same Google Form as the boiler trainer (one question; context says which trainer).
@@ -3426,6 +3445,6 @@ document.addEventListener("click",e=>{
 })();
 </script>
 <nav class="wrap lesW" aria-labelledby="lesH"><h2 id="lesH">Lessons that go with this trainer</h2><ol><li><a href="/combustion/sizing-gas-pipe/">Sizing gas pipe</a></li><li><a href="/combustion/clocking-a-meter/">Clocking a meter</a></li><li><a href="/combustion/combustion-analyzer/">Reading a combustion analyzer</a></li><li><a href="/combustion/draft-and-vent-categories/">Draft and vent categories</a></li><li><a href="/combustion/caz-test/">Worst-case CAZ depressurization test</a></li><li><a href="/combustion/co-safety/">CO safety</a></li></ol></nav>
-
+<script>{const f=()=>{if(performance.now()<8000)return;try{const k="hvac-last",u=location.pathname,l=JSON.parse(localStorage.getItem(k)||"[]").filter(x=>x[0]!==u);l.unshift([u,location.hash,Date.now(),window.__rt?__rt.cur().name:""]);localStorage.setItem(k,JSON.stringify(l.slice(0,12)))}catch(e){}};addEventListener("pagehide",f);document.addEventListener("visibilitychange",()=>{if(document.hidden)f()})}</script>
 </body>
 </html>

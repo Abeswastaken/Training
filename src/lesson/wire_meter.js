@@ -357,7 +357,7 @@ const amps3={n:4,name:"Reading",h:480,fn:"a",quiet:()=>true,end:"One wire at a t
  make(i,used,W){if(!i)used.push(...mix([WX.pick(["unit","comp","fan"]),WX.pick(["coil","va"])]),...mix([WX.pick(["strip","kw"]),WX.pick(["all","blow"])]));const D=AMP[used[i]],same=i&&sys===D.s;sys=D.s;const B=same?null:WL.ready(D.s);if(B)B.tick(.05);const v=()=>D.v(B||W.M.B),t=D.two?.016:0;
   return {B,ask:D.ask,kind:"num",unit:D.u||"A",get ans(){return +v().toFixed(D.two?2:1)},way:W=>[...D.way,"num:"+v().toFixed(D.two?2:1)],why:W=>`${v().toFixed(D.two?2:1)} ${D.u||"A"}. ${D.why}`,
    right(x){const g=v();return Math.abs(x-g)<=(D.two?t:Math.max(.16,g*(D.tol||.03)))||D.no&&D.no(x)||(D.u?"That's not it. You need two readings for this one.":"That's not it. Which wire carries only this current, and all of it?")}}}};
-window.LESSON={id:"wire-meter",sec:"Wiring board",secHref:"/wiring/",title:"Using a multimeter safely",
+window.LESSON={id:"wire-meter",sec:"Wiring Board",secHref:"/wiring/",title:"Using a multimeter safely",
  lead:"What the dial and the jacks do, which meter belongs at which place, and how to prove that something is dead before you touch it.",
  steps:[diff,meter,cat,dead,ohms,clamp,load],see:sheet,tryIntro:"Places you have to call safe, parts you have to judge, currents you have to find, and a call from a customer who is cold.",
  tasks:[{t:"Is it dead?",intro:"Four places to work. An answer only counts with the readings that prove it.",mount:WL.rounds(dead1)},

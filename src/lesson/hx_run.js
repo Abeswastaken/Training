@@ -26,7 +26,7 @@ if(typeof XCOIL!=="undefined")HR.add(XCOIL,HXA.coilSvg,HXA.coilLook,HXA.coilB);
 if(typeof XHRV!=="undefined")HR.add(XHRV,HXA.hrvSvg,HXA.hrvLook,HXA.hrvB);
 if(typeof XAHR!=="undefined")HR.add(XAHR,HXA.ahrSvg,HXA.ahrLook,HXA.ahrB);
 /* ---------- the rig as a scene ----------
- cam: the part of the 800 x 372 picture a one-column screen shows, [x,y,w,h]; camW: the same for wide ones. graph:false leaves the temperatures out, graphN:false only on one-column screens. bare:true: without the tools and their dots, for a picture that is only looked at. All of them can also come with the drawing settings (at).
+ W: how wide the scene is on wide screens (800; a one-column screen always has 452). cam: the part of the 800 x 372 picture a one-column screen shows, [x,y,w,h]; camW: the same for wide ones. graph:false leaves the temperatures out, graphN:false only on one-column screens. bare:true: without the tools and their dots, for a picture that is only looked at. All of them can also come with the drawing settings (at).
  over(p, m, narrow): something extra on the picture, in its own coordinates. mv(m, narrow): what moves in it, for HA.set. gr: {t: title, f(m, box, narrow), up} a graph of the lesson's own in place of the rig's; up makes it that much higher on wide screens. chips(m, narrow): a strip of displays under the picture, as for HR.chips. chipsN: the same, only on one-column screens */
 HR.PH=372;HR.GB={x:74,y:34,w:304,h:112,ax:42};
 HR.on=(p,m,n)=>{const s=HR.of(m),old=HR.live[p];s.p=p;s.nar=n;if(old&&old!==s&&old.id===s.id){if(old.S._a&&!s.S._a)s.S._a=old.S._a;if(old.S.px!=null&&!s.S.pxd){s.S.px=old.S.px;s.S.pxd=1}}HR.live[p]=s;return s};

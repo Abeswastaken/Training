@@ -6,7 +6,7 @@
 .lsCrumb a{color:var(--brass-t);text-decoration:none;padding:6px 0}.lsCrumb a:hover{text-decoration:underline}.lsCrumb a:not([href]){color:var(--muted);text-decoration:none}
 .lsHead h1{font-size:30px;margin:2px 0 6px;line-height:1.08}
 .lsHead p{margin:0;color:var(--muted);line-height:1.45;max-width:70ch}
-.lsTabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px;position:sticky;top:0;z-index:5}
+.lsTabs{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px;position:sticky;top:0;z-index:5}
 .lsTabs button{flex:1;font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:0;border-radius:5px;background:transparent;color:var(--muted);padding:8px 4px;cursor:pointer;min-height:42px}
 .lsTabs button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);box-shadow:inset 0 -3px 0 var(--brass)}
 .lsPanel{display:flex;flex-direction:column;gap:12px}

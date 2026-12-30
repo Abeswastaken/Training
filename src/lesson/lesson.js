@@ -6,10 +6,11 @@ const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
-/* links: #learn, #see, #try, #job or a tool page's tab id open that tab; #step3 opens Learn at step 3 */
-const hashTab=()=>{const h=location.hash.slice(1);if(!h)return;const m=/^step(\d+)$/.exec(h);if(m&&!L.tabs){ST.tab="learn";ST.step=Math.max(0,Math.min(L.steps.length-1,m[1]-1));return true}
+/* links: #learn, #see, #try, #job or a tool page's tab id open that tab; #step3 opens Learn at step 3; #in/iv=head/ip=pan opens the tab "in" and presses its buttons data-iv="head" and data-ip="pan" */
+const hashTab=()=>{const h=location.hash.slice(1).split("/")[0];if(!h)return;const m=/^step(\d+)$/.exec(h);if(m&&!L.tabs){ST.tab="learn";ST.step=Math.max(0,Math.min(L.steps.length-1,m[1]-1));return true}
  if((L.tabs?L.tabs.map(t=>t.id):["learn","see","try","job"]).includes(h)){ST.tab=h;return true}};
 hashTab();
+const hashPress=()=>location.hash.slice(1).split("/").slice(1).forEach(q=>{const [a,v]=q.split("="),b=/^[a-z]+$/.test(a)&&[...$("tab-"+ST.tab).querySelectorAll(`button[data-${a}]`)].find(e=>e.getAttribute("data-"+a)===v);if(b)b.click()});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
 document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.secHref==="/"?L.title:L.sec;if(L.secHref&&L.secHref!=="/")$("lsSec").href=L.secHref;else $("lsSec").removeAttribute("href");$("lsH1").innerHTML=L.title.replace(/&/g,"&amp;").replace(/([\d-]+ )?(?<![A-Za-z])(m[AV]|kW|kVA|kΩ|µ[AF])(?![A-Za-z])/g,u=>`<span style="text-transform:none;white-space:nowrap">${u}</span>`);$("lsLead").textContent=L.lead;
@@ -76,8 +77,8 @@ document.addEventListener("click",e=>{const t=e.target;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
 document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight"&&ST.step<L.steps.length-1)goStep(ST.step+1);if(e.key==="ArrowLeft"&&ST.step)goStep(ST.step-1)});
 try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
-if(!L.tabs)showStep(ST.step);showTab(ST.tab);
-window.addEventListener("hashchange",()=>{if(hashTab()){if(!L.tabs)showStep(ST.step);showTab(ST.tab)}});
+if(!L.tabs)showStep(ST.step);showTab(ST.tab);if(L.tabs)hashPress();
+window.addEventListener("hashchange",()=>{if(hashTab()){if(!L.tabs)showStep(ST.step);showTab(ST.tab);if(L.tabs)hashPress()}});
 const setHash=h=>{try{history.replaceState(null,"","#"+h)}catch(e){}};
 /* Phones: drawings fit the screen, so their words are small. Enlarge makes every drawing on the page wide enough to read, then you swipe it sideways. */
 let zoomed=false;try{zoomed=localStorage.getItem("ls-zoom")==="1"}catch(e){}

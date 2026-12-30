@@ -5,6 +5,14 @@ Everything the live site is built from. Edit here, then from this folder run `py
 - `dist/` (not committed): artifact pages `<name>-trainer.html` (title ends in FB-Enable) and standalone `full*.html` for tests.
 - Tests: `cd dist && node ../tests/<test>.js` (Playwright). Each prints `ERR []` or `all checks passed` when nothing went wrong. `testsvc.js` plays every service call of every trainer.
 - `build_site.py` writes the public folders at the repo root (crumb nav, FB-Enable stripped, Google Form feedback).
+- Home page and `/whats-new/` (`build_home.py`, called by `build_site.py`; `home.css`, `home.js`, card pictures in `home_art.py`):
+  - `news.html` is the list of changes, newest on top. **A new release gets its line there**: a short headline (36 letters at most) for the home page, and the long text for `/whats-new/`.
+  - `home_data.py` holds the sections, and for every card its name, description, topics, what is inside, and extra words for the search. The description is also what search engines and shared links show. `WORDS` lists other words for the same thing (TXV, TEV, thermostatic expansion valve).
+  - `site_index.json` is what the search knows: every system, part, exercise and lesson step, read from the built pages by `tests/mkindex.js`. After a change of parts, systems or lessons: `python3 build_all.py`, `node tests/mkindex.js`, `python3 build_site.py`. `testsite.js` says so when the list is old. Numbers (trainers, lessons, service calls) come from it, too.
+  - `pics/` holds the icons and the pictures for shared links (`og/`). `node tests/mkpics.js` draws them from `home_art.py`: run it when a card's name or picture changes.
+  - Links to one thing: `/refrigeration/#part/cooler/txv` (system/part, a third word is the view), `/wiring/#part/furn/hsi`, `/wiring/#run/furn/ladder`, `/steam-traps/#cut/trap=ib` (tab, then the buttons to press), `/refrigeration/superheat/#step3`, `/#in/heating` (the window of a card), `/?q=txv` (a search).
+  - Every page notes in `localStorage` (`hvac-last`) that somebody was there; "Go on where you stopped" reads it. Nothing leaves the device.
+  - Tests: `tests/testhome.js [look|find|open|last|news]`, and `tests/testsite.js` for all published pages.
 - Trainers share one page frame, `app.js` (parts of it are filled in by `inline.py` from `rz*.js`, `ac_svg.js` and `fw_plus.js`: edit those files, not the marked regions). Each `build_*.py` puts its own systems into that frame.
 - A trainer system has three parts: a model without any drawing (`*_sim.js`), a drawing that only shows the model's state (`*_art.js`), and the object that ties them to the page (sliders, switches, faults, checks, part texts).
   - Heating: `furnace*.js`, `oil*.js`, `hyd*.js`, shared drawing helpers in `heat_art.js`. Combustion: `comb_sim.js`, `comb_art.js`, `comb.js`.

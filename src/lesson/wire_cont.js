@@ -283,7 +283,7 @@ pa.N x.N wh`,sol:["x.R sw.1 rd","sw.2 re.A gn","re.B x.C bl","pa.H re.1 bk","re.
  hints:["The coil first: R of the transformer, the fan call, A of the relay, B back to C.","The arm of the relay is 1. It gets L1 from the breaker. At rest it's on 2, pulled in on 3.","3 goes straight to the black lead. 2 goes through the fan control to the red one. The white lead goes to N."],
  done:"The arm can only be in one place. So the two speeds can never have power together, however the switches stand. That is called an interlock, and it's done with the wiring alone."});
 
-window.LESSON={id:"wire-contactor",sec:"Wiring board",secHref:"/wiring/",title:"Contactors and relays",lead:"What moves inside, what NO and NC mean, how to find a bad coil and burnt contacts, and how to pick the new one.",
+window.LESSON={id:"wire-contactor",sec:"Wiring Board",secHref:"/wiring/",title:"Contactors and relays",lead:"What moves inside, what NO and NC mean, how to find a bad coil and burnt contacts, and how to pick the new one.",
  steps:[magnet,two,rest,fits,which,worn,stuck],see,
  tryIntro:"Pick contactors that fit, sort out relays, find burnt contacts, wire one, and take a call.",
  tasks:[{t:"Which one fits?",intro:"Four units with a burnt contactor. Read the plate, then take the right one from the shelf.",mount:fitGame},
