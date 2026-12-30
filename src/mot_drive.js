@@ -37,7 +37,7 @@ function vfdEl(p,c){const s=p.st,dead=s.burnt==="all",K3=(k,on,o)=>c.sw(k+"C",k+
  const on=!!s.pw;c.dcv("P24","DG",on&&!s.no24?24:0,on?8:1e6,{k:"p24"});c.dcv("P10","AG3",on?10:0,on?40:1e6,{k:"p10"});c.sw("AG3","AG6",true,{r:.01,sym:"wire"});c.sw("AG6","AG9",true,{r:.01,sym:"wire"});c.sw("AG9","DG",true,{r:.01,sym:"wire"});c.dc("DG","gnd",1e6);
  [1,2,3,4,5,6].forEach(n=>c.z("DI"+n,"DCOM",{r:3000,x:0,dc:3000,k:"i"+n,sym:"box",nm:"DI"+n}));
  /* aix: "2" an input that is burnt open */
- [["AI1","AG3","a1","1"],["AI2","AG6","a2","2"]].forEach(([a,g,k,n])=>{const r=s.aix===n?2e6:s[k]==="ma"?100:2e5;c.z(a,g,{r,x:0,dc:r,k,sym:"box",nm:a})});
+ [["AI1","AG3","a1","1"],["AI2","AG6","a2","2"]].forEach(([a,g,k,n])=>{const r=s[k]==="ma"?100:2e5;if(s.aix!==n)c.z(a,g,{r,x:0,dc:r,k,sym:"box",nm:a})});
  c.dcv("AO1","AG9",on?s.o1||0:0,20,{k:"o1"});c.dci("AO2","AG9",on?(s.o2||0)/1e3:0,12,{k:"o2"});
  [["R1",s.r1o],["R2",s.r2o],["R3",s.r3o]].forEach(([k,v],i)=>{K3(k,v&&s.rbad!==k||s.rweld===k,"RO"+(i+1));nc(k,v,"RO"+(i+1))})}
 /* it stops, shows a code and keeps it until somebody resets it */
@@ -83,11 +83,15 @@ function vfdStep(p,S,B){const s=p.st,dt=S.dt,A=VAMP[s.hp],k=t=>tkey(p.id,t);if(s
  /* it gets warm with its load. Dust on its fins or a dead fan, and it gets much warmer */
  const rise=(8+42*ld)*(s.fins?2:1)*(s.cfan?2.05:1),amb=s.amb||30;s.t+=(amb+rise-s.t)*(1-Math.exp(-dt/240));if(!s.flt&&s.t>95)vfdTrip(p,S,B,"4310");
  if(!s.flt&&s.run&&s.oh>.9*VOL&&!warn)warn="A783";const w=s.flt?0:warn;if(w!==(s.wn||0)){s.wn=w;S.flip()}
+ /* hq: its speed, smoothed. As long as the two differ, its numbers are on the move */
+ s.hq=(s.hq||0)+((s.run?s.hz:0)-(s.hq||0))*(1-Math.exp(-dt/1.5));
  vfdIo(p,S,s)}
 /* the motor on its output, through whatever is in between: the first one that shares a point with T1, T2 or T3 when all contacts are closed */
 const vfdMot=(p,B)=>{if(!B.fz){const l=B.parts.filter(q=>/^m[369]$/.test(q.type));return l.length===1?l[0]:null}return B.parts.find(q=>/^m[369]$/.test(q.type)&&B.fz.has(B.nets().net.get(tkey(q.id,"T1"))))||null};
 const VOL=1.56;/* 125 % of the motor's amps for good: a fault */
 function vfdTurn(p,S,B,o){const s=p.st,dt=S.dt,{im,out,sum,I,A,full,lost}=o,trip=c=>vfdTrip(p,S,B,c);s.ts=(s.ts||0)+dt;s.was=s.hz;
+ /* it wanted to catch a motor that still turns, but the wrong way round: it begins at the bottom */
+ if(s.ts<.6&&s.hz>3&&im>A*1.4){s.hz=.5;B.moved=true;return}
  if(im>A*7||im>A*3&&s.hz<4||s.sho&&s.sho[0]==="T"&&s.hz>.5)return trip(2340);if(sum>A*.6||s.gf&&s.hz>1)return trip(2330);if(im>A*3)return trip(2310);if(s.vdc>840)return trip(3210);if(s.vdc<400)return trip(3220);
  /* a lost leg of the line: the bus sags between the peaks of the two that are left. A lost leg to the motor: no amps in it */
  s.ti1=lost||s.rx?out>.28*full?(s.ti1||0)+dt:s.ti1||0:0;if(s.ti1>3)return trip(3130);

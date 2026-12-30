@@ -56,7 +56,7 @@ function kpView(p,B){const s=p.st,kp=kpS(s);if(!s.pw)return {k:"dark"};if(s.tb<3
  if(kp.at==="home")return {...V,k:"home",pg:kp.pg,big:kpHome(p,B,kp.pg),txt:kp.help?"Left and right show other numbers. In Hand, up and down change the speed.":"",foot:["Options","Menu"]};
  const G=KPS[kp.at],rows=G.go?G.go.map(q=>[q[0],""]):kpRows(p,B,kp.at).map(q=>[q[0],q[1],q[2]]),ed=!G.go&&rows[kp.sel]&&rows[kp.sel][2];return {...V,k:"list",t:G.t,rows,txt:kp.help?"Up and down choose a line.":"",foot:[kp.up.length>1?"Back":"Exit",G.go?"Select":ed?"Edit":""]}}
 /* its numbers stand still: it doesn't speed up or slow down. Settings and lists always do */
-const kpCalm=p=>{const s=p.st,pg=kpAt(p);return !s.run||Math.abs(s.hz-(s.ref0||0))<.5||!!pg&&!/^(home|io|info)/.test(pg)};
+const kpCalm=p=>{const s=p.st,pg=kpAt(p);return !s.run||Math.abs(s.hz-(s.hq||0))<.4||!!pg&&!/^(home|io|info)/.test(pg)};
 /* the page the screen shows now, null when there is nothing on it to write down */
 const kpAt=p=>{const s=p.st,kp=kpS(s);if(!s.pw||s.tb<3||kp.ed)return null;if(s.flt&&!s.hide)return "faults";if(s.wn&&s.hidw!==s.wn&&!s.flt)return "warns";return kp.at==="home"?"home"+kp.pg:KPS[kp.at].go?null:kp.at};
 function kpRead(p,B,pg){const s=p.st;if(!s.pw)return {t:"Keypad",l:[["","dark"]]};if(/^home/.test(pg))return {t:"Keypad, home view",l:kpHome(p,B,+pg[4]).map(([n,v,u,tol])=>[n,`${kpNum(v,u)} ${u}`,v==null?-999:v,tol])};return {t:"Keypad, "+low1st(KPS[pg].t),l:kpRows(p,B,pg).map(([n,v,,x,tol])=>x===undefined?[n,v]:[n,v,x,tol])}}
