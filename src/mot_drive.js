@@ -107,5 +107,5 @@ function vfdTurn(p,S,B,o){const s=p.st,dt=S.dt,{im,out,sum,I,A,full,lost}=o,trip
  s.lim=lim;s.hz=h<.5?o.to<.5?0:.5:h;if(Math.abs(s.hz-h0)>1e-6){B.slow=true;if(B.busy<=0&&Math.abs(s.hz-h0)>1)B.moved=true}
  /* it pushes with all it may and doesn't get anywhere */
  s.st1=im>A*s.il/118&&s.hz<15&&o.to>s.hz+1?(s.st1||0)+dt:Math.max(0,(s.st1||0)-dt);if(s.st1>0)B.slow=true;if(s.st1>20)return trip(7121)}
-function vfdIo(p,S,s){const r1=s.r1==="damper"?!!s.cmd:s.r1==="run"?!!s.run:false,r2=!!s.run,r3=!s.flt;if(r1!==!!s.r1o||r2!==!!s.r2o||r3!==!!s.r3o){s.r1o=r1;s.r2o=r2;s.r3o=r3;S.flip()}
+function vfdIo(p,S,s){/* the damper stays open until the fan has come down its ramp. When it coasts, relay 1 lets go at once */const r1=s.r1==="damper"?!!(s.cmd||s.run):s.r1==="run"?!!s.run:false,r2=!!s.run,r3=!s.flt;if(r1!==!!s.r1o||r2!==!!s.r2o||r3!==!!s.r3o){s.r1o=r1;s.r2o=r2;s.r3o=r3;S.flip()}
  const o1=clampv((s.run?s.hz:0)/s.mHz*10,0,10),o2=clampv((s.i||0)/VAMP[s.hp]*20,0,20);if(Math.abs(o1-(s.o1||0))>.01)s.o1=o1;if(Math.abs(o2-(s.o2||0))>.02)s.o2=o2}

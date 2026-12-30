@@ -45,7 +45,7 @@ const stood=W=>{const s=vf(W);return s.mode==="off"&&!s.flt&&!s.run};
 /* which way the power goes, as a broad arrow beside the motor leads */
 const power=W=>{const s=vf(W),k=s.run?s.kw:0,back=k<-.05,w=wide(),[x,y]=w?[820,190]:[66,1000],s1=(Math.abs(k)<.95?Math.abs(k).toFixed(2):Math.abs(k).toFixed(1))+" kW",c=back?["var(--bad)","#fff"]:["#ffd257","#2a1d00"],t=(X,Y,q,z)=>`<text x="${X}" y="${Y}" style="font:700 ${z}px var(--display),sans-serif;text-anchor:middle;fill:${w?c[1]:"var(--ink)"}">${q}</text>`;
  TL.over(W,Math.abs(k)<=.05?"":`<g pointer-events="none"><path transform="translate(${x} ${y}) rotate(${(w?0:90)+(back?180:0)}) scale(${w?1:.62})" d="M-150 -34H62V-66L150 0L62 66V34H-150Z" fill="${c[0]}" stroke="#14181a" stroke-width="2" stroke-linejoin="round"/>${w?t(x+(back?20:-20),y+8,back?s1+" comes back":s1+" to the motor",24):t(x,y+118,s1,19)+t(x,y+137,back?"comes back":"to the motor",15)}</g>`)};
-const decel=WL.step({t:"3210: it slows down too fast",h:410,low:.5,near:true,sp:3,meter:false,make:()=>stopper(),spot:()=>wide()?null:[0,826,430,320],spots:ML.dsp,each:power,
+const decel=WL.step({t:"3210: it slows down too fast",h:396,low:.5,near:true,sp:3,meter:false,make:()=>stopper(),spot:()=>wide()?null:[0,826,430,320],spots:ML.dsp,each:power,
  body:"<p>The wheel of a fan is heavy. When the drive lowers its Hz faster than the wheel wants to slow down, the wheel drives the <b>motor</b>, and the motor makes power. That power flows back through the drive into the <b>DC bus</b>. It can't get out to the line, because the diodes in front let it through only one way.</p><p>So the volts climb. At <b>840 V</b> this drive lets go, to save its capacitors. The code is <b>3210 DC link overvoltage</b>.</p>",
  mathT:"A motor that makes power",math:"<p>A motor takes power as long as its rotor turns a little slower than its field. When the Hz fall and the rotor is suddenly the faster one, it works the other way round: a generator.</p><p>Machines that have to stop fast get a <b>brake resistor</b>, which turns this power into heat. A fan has no hurry and doesn't need one.</p><p>And <b>3210</b> at full speed? Then it isn't the ramp. The volts of the line are too high.</p>",
  btns:W=>{const s=vf(W);return [["go",s.mode==="hand"?"Stop the fan":"Run it again",s.mode==="hand"?"go":undefined],["-","Deceleration time"],["d8","8 s",s.dec===8],["d30","30 s",s.dec===30],["-","Overvoltage control"],["ooff","Off",s.ovc==="off"],["oon","On",s.ovc==="on"]]},
@@ -112,7 +112,7 @@ const ground=WL.step({t:"2330: a way to ground",h:480,low:.5,near:true,fns:"v o"
 /* ---------- 7: too hot ---------- */
 const HOT={on:B=>!!B.key("vf").st.run&&B.key("vf").st.hz>1,T:1800,q:{t:B=>B.key("vf").st.t*1.8+32}};
 const warm=(o={},from)=>{const B=TL.log(ML.drive({wide:true,vf:{mode:"hand",hr:60,acc:4,amb:25,t:33,fins:true,...o},run:0}),HOT);return from?TL.carry(from,B):B};
-const hot=WL.step({t:"4310: it can't get rid of its heat",h:430,low:.5,near:true,sp:60,meter:false,make:()=>warm(),spot:SPOT,spots:ML.dsp,
+const hot=WL.step({t:"4310: it can't get rid of its heat",h:392,low:.5,near:true,sp:60,meter:false,make:()=>warm(),spot:SPOT,spots:ML.dsp,
  body:"<p>A drive turns about 3 % of its power into heat. Here that's some 240 W, as much as four old light bulbs in a small box. <b>Cooling fins</b> on its back take the heat up, and a small <b>fan</b> blows air through them.</p><p>Fins full of dust, a dead fan, a hot room: the heat stays inside. At <b>203°F</b> this drive stops: <b>4310 Excess temperature</b>.</p>",
  mathT:"Cleaning the fins",math:"<p>Switch off, wait five minutes, measure. Then blow dry air without oil through the fins from below, and hold a vacuum cleaner at the top, so that the dust doesn't land in the next drive.</p><p>Use one that's made for electronics. An ordinary one can charge up, and the spark kills the boards.</p><p>The small fan wears out. The maker's manual says after how many years it wants a new one.</p>",
  btns:W=>{const s=vf(W);return [["-","Fins"],["f1","Full of dust",!!s.fins],["f0","Clean",!s.fins],["-","Its own fan"],["c0","Runs",!s.cfan],["c1","Dead",!!s.cfan],["-","Speed"],["h60","60 Hz",s.hr===60],["h45","45 Hz",s.hr===45]]},
@@ -213,7 +213,7 @@ window.LESSON={id:"mot-faults",sec:"Motors + VFD",secHref:"/motors/",title:"Comm
 <tr><td><b>DC bus too low</b><br>Volts of the line, and what starts next door</td><td>3220</td><td>8</td><td>Uv1</td></tr>
 <tr><td><b>Drive too hot</b><br>Dust in the fins, its small fan, the room</td><td>4310</td><td>29</td><td>oH</td></tr>
 <tr><td><b>Motor overloaded</b><br>Amps against the nameplate: load, bearings, settings</td><td>7122</td><td>10</td><td>oL1</td></tr>
-<tr><td><b>Signal gone</b><br>Transmitter, its wires, its 24 V</td><td>80A0</td><td>2</td><td>none</td></tr></table></div>
+<tr><td><b>Signal gone</b><br>Transmitter, its wires, its 24 V</td><td>80A0</td><td>2</td><td>FbL</td></tr></table></div>
 <h3>In front of a drive that has tripped</h3>
 <ol><li><b>Read the display</b> before you press anything. Off, Hand or Auto? A code, a warning, or nothing?</li>
 <li><b>Take a picture of the fault log</b>: codes, Hz, volts of the DC bus, times.</li>

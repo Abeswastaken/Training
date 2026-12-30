@@ -31,6 +31,16 @@ const variants=()=>{const v=new Map();const add=p=>{const k=p.type+JSON.stringif
 
 const jK2=(p,t)=>tkey(p.id,t);
 const DO={};
+/* the ready systems: their texts, circuits and sliders, twenty minutes left alone, and whether each thing to try does what its text says.
+   E: for each system a list in the order of its tries, each entry [(board,name)=>its checks] */
+X.trials=E=>{let n=0;
+ for(const k in SYS){if(item&&!k.includes(item))continue;const Y=SYS[k],B0=ready(k);clean(Y.one,k);clean(Y.tell(B0),k);Y.reads(B0).forEach(r=>clean(r.join(" "),k));Y.path.forEach(p=>{clean(p[0]+" "+p[1],k);p[2].split(",").forEach(q=>{const [a,b]=q.trim().split(" ");let w=null;try{w=mWire(B0,a,b)}catch(e){}ok(w,`${k} > ${p[0]}: no wire ${q}`)})});
+  (Y.sl||[]).forEach(s=>ok(SL[s]&&isFinite(SL[s][5](B0)),`${k}: slider ${s}`));
+  /* left alone for twenty minutes nothing may go wrong */
+  {const B=ready(k);for(let t=0;t<1200;t+=.5)B.tick(.5);const m=B.msgs.filter(q=>q[1]);ok(!m.length,`${k}, left alone: ${m.map(q=>strip(q[0])).join(" / ")}`);n++}
+  if(!ok(E[k]&&E[k].length===Y.tries.length,`${k}: ${Y.tries.length} experiments, the test knows ${E[k]&&E[k].length}`))continue;
+  Y.tries.forEach(([name,watch,f,sp],i)=>{const B=ready(k),m=`${k} > ${name}`;clean(watch,m);ok(sp>0,m+": no speed");f(B);B.changed();B.msgs=B.msgs.slice(-1);E[k][i][0](B,m);clean(Y.tell(B),m);Y.reads(B).forEach(r=>clean(r.join(" "),m));B.msgs.forEach(q=>clean(q[0],m))})}
+ return n+" checks"};
 DO["part cards"]=()=>{const used=new Set();let n=0;const own=new Set((fs.readFileSync(S+PG.cards,"utf8").split("\n});")[0].match(/^ (\w+):\[/gm)||[]).map(s=>s.slice(1,-2)));
  variants().forEach(([t,st])=>{const C=CARD[t];if(!ok(C&&C.s,t+": no card"))return;n++;const [B,p]=alone(t,st);
   ["s","w","y","f"].forEach(k=>{const x=txt(p,k);clean(x,`${t}.${k}`);if(x)ok(/[.!?)]$/.test(x),`${t}.${k}: no full stop`)});

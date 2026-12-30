@@ -1,5 +1,5 @@
 /* Motors page, content, without a browser. The sections that it shares with the 3-phase page are in content.js, which also says how to run this file */
-const C=require("./content.js"),SECT=["part cards","build jobs","mistakes on the build jobs","meter exercises","service calls","broken wires","check of your own board","saved boards"];
+const C=require("./content.js"),SECT=["part cards","experiments","faults on the ready starters","build jobs","mistakes on the build jobs","meter exercises","service calls","broken wires","check of your own board","saved boards"];
 if(C.sideBySide(__filename,SECT))return;
 const fs=require("fs"),path=require("path"),S=path.join(__dirname,"..")+"/",X=C.load({
  files:["wire_sim","wire_parts","tph_parts","mot_drive","mot_keys","mot_parts","lad_sym","wire_lad","wire_tools","mot_meter","wire_mk","mot_sys","tph_kit","mot_jobs","mot_tasks","call_kit","mot_calls","wire_src","wire_cards","tph_cards","mot_cards","wire_check","tph_check","mot_check"],
@@ -7,7 +7,49 @@ const fs=require("fs"),path=require("path"),S=path.join(__dirname,"..")+"/",X=C.
 /* a repaired system runs again: the motor turns the right way, the drive shows nothing, and the loop holds its setpoint or comes closer to it */
 X.mended=(B,g)=>{const {ok}=X,m=B.parts.find(p=>/^m[39]$/.test(p.type)),v=B.key("vf"),s=X.M.GROUPS[g].s;ok(m.st.w>(s==="tower"?.15:.6),`${g}, mended: the motor turns at ${m.st.w.toFixed(2)} of its speed`);
  if(v&&!/dark/.test(X.M.T.vfd.vis(v)))ok(!v.st.flt&&!v.st.warn,`${g}, mended: ${X.M.T.vfd.vis(v)}`);if(s==="pump")ok(Math.abs(B.env.psi-12)<.5,`${g}, mended: ${B.env.psi.toFixed(1)} psi`);if(s==="tower")ok(Math.abs(B.env.water-80)<8,`${g}, mended: the water is at ${B.env.water.toFixed(0)}°F`)};
-const {M,item,DO,ok,strip,clean,log,A,V,ready,until,alone,txt,jK2}=X,{T,CARD,SYS,SL,mkBoard,mWire}=M;
+const {M,item,DO,ok,strip,clean,log,A,V,ready,until,alone,txt,jK2,trials}=X,{T,CARD,SYS,SL,mkBoard,mWire}=M;
+
+/* does each thing to try do what its text says? */
+DO.experiments=()=>{const near=(x,w,t,m)=>{log(m,+(+x).toFixed(2),"for",w);return ok(Math.abs(x-w)<=t,`${m}: ${(+x).toFixed(2)} for ${w}`)},yes=(x,m)=>{log(m,!!x);return ok(x,m)},S=(B,k="vf")=>B.key(k).st,w=B=>S(B,"mo").w,rpm=B=>w(B)*1800;
+ /* it runs at this many Hz, or stands still, and has no fault */
+ const amps=(B,a,b)=>B.amps(mWire(B,a,b)),at=(B,hz,m,tol=.6)=>{near(S(B).hz,hz,tol,m+", Hz");yes(!S(B).flt,`${m}: ${S(B).flt||"no fault"}`)};
+ return trials({
+ fan:[
+  [(B,m)=>{B.run(10);yes(S(B).hz>20,m+": no ramp");near(10+until(B,b=>S(b).hz<.3,60),22,2,m+", s");at(B,0,m)}],
+  [(B,m)=>{const a=S(B).i,k=S(B).kw;B.run(30);at(B,24,m);yes(S(B).i<a*.8&&S(B).kw<k*.3,`${m}: ${S(B).i.toFixed(1)} A, ${S(B).kw.toFixed(2)} kW`)}],
+  [(B,m)=>{B.run(30);yes(S(B).mode==="hand",m);at(B,45,m)}],
+  [(B,m)=>{until(B,b=>S(b).wn==="AFEE",300);yes(S(B).wn==="AFEE",m);B.run(60);at(B,0,m);yes(w(B)<.05,m+": it still turns");B.env.mix=55;B.run(120);S(B,"fz").open=false;B.changed();B.run(60);at(B,45,m+", reset",1)}],
+  [(B,m)=>{B.run(40);at(B,0,m);yes(S(B).mode==="auto"&&!S(B).wn,m)}],
+  [(B,m)=>{near(until(B,b=>!S(b).pw,60),6,5.5,m+", s until it goes dark");yes(S(B).vdc>100,m+": the bus is empty at once");near(until(B,b=>S(b).vdc<50,600),200,130,m+", s until 50 V")}]],
+ pump:[
+  [(B,m)=>{B.run(1.5);yes(B.env.psi>13,`${m}: ${B.env.psi.toFixed(1)} psi at first`);B.run(60);near(B.env.psi,12,.3,m+", psi");yes(S(B).hz<45,m)}],
+  [(B,m)=>{B.run(1.5);yes(B.env.psi<11,`${m}: ${B.env.psi.toFixed(1)} psi at first`);B.run(60);near(B.env.psi,12,.3,m+", psi");yes(S(B).hz>55,m)}],
+  [(B,m)=>{B.run(5);yes(S(B).flt==="80A0",`${m}: ${S(B).flt}`)}],
+  [(B,m)=>{B.run(60);let a=99,b=0;for(let i=0;i<120;i++){B.run(.5);a=Math.min(a,B.env.psi);b=Math.max(b,B.env.psi)}yes(b-a>3,`${m}: only from ${a.toFixed(1)} to ${b.toFixed(1)} psi`)}],
+  [(B,m)=>{B.run(60);at(B,60,m);yes(w(B)<0&&B.env.psi>2&&B.env.psi<6,`${m}: ${rpm(B).toFixed(0)} rpm, ${B.env.psi.toFixed(1)} psi`)}],
+  [(B,m)=>{B.run(30);at(B,60,m);near(S(B).i,5,.3,m+", A")}]],
+ damp:[
+  [(B,m)=>{B.run(15);yes(S(B,"dm").pos>.95&&S(B).hz>5,m+": the damper shuts against a running fan");until(B,b=>S(b).hz<.3,60);const t=until(B,b=>S(b).hz>1,120);yes(t>19,`${m}: it runs after ${t.toFixed(0)} s`);yes(S(B,"dm").pos>.8,m+": the damper isn't open");B.run(30);at(B,48,m)}],
+  [(B,m)=>{B.run(40);yes(S(B).wn==="AFED",m);at(B,0,m);yes(S(B,"dm").pos>.9,m)}],
+  [(B,m)=>{B.run(60);yes(S(B).wn==="AFED"&&S(B,"dm").pos<.05,m);at(B,0,m)}],
+  [(B,m)=>{const t=until(B,b=>S(b).mode==="hand"&&S(b).hz>1&&S(b,"dm").pos>.8,200);yes(t<200,m+": it doesn't start");B.run(30);at(B,40,m)}],
+  [(B,m)=>{B.run(30);at(B,48,m);yes(S(B).i<6.5,`${m}: ${S(B).i.toFixed(1)} A`);yes(/blades are closed/.test(strip(SYS.damp.tell(B))),m)}]],
+ tower:[
+  [(B,m)=>{const t=until(B,b=>S(b).wn==="AF8C",400);yes(t<400,m+": it doesn't sleep");B.run(20);at(B,0,m);yes(B.env.water<70,m)}],
+  [(B,m)=>{B.run(900);at(B,60,m);yes(B.env.water>85,`${m}: ${B.env.water.toFixed(0)}°F`)}],
+  [(B,m)=>{B.run(5);yes(S(B).wn==="AFEE",m);at(B,0,m)}],
+  [(B,m)=>{B.run(900);at(B,0,m);yes(B.env.water>88,`${m}: ${B.env.water.toFixed(0)}°F`)}]],
+ byp:[
+  [(B,m)=>{let a=0;for(let i=0;i<60;i++){B.run(.1);a=Math.max(a,amps(B,"ol.T1","mo.T1"))}yes(S(B,"c3").in&&!S(B,"c1").in&&!S(B,"c2").in,m);yes(a>50,`${m}: ${a.toFixed(0)} A at most`);yes(w(B)>.9,m)}],
+  [(B,m)=>{B.run(12);yes(!S(B,"c3").in&&w(B)<.6,m)}],
+  [(B,m)=>{B.run(5);yes(!S(B,"c3").in&&S(B,"c2").in,m);at(B,45,m)}],
+  [(B,m)=>{B.run(3);yes(S(B).burnt,m)}],
+  [(B,m)=>{B.run(6);yes(w(B)>.6,m+": wrong way in Drive");B.run(60);yes(S(B,"c3").in&&w(B)<-.8,m)}]],
+ nine:[
+  [(B,m)=>{let a=0,t=0;while(t<30&&!(w(B)>.9)){B.run(.1);t+=.1;a=Math.max(a,amps(B,"di.T1","mo.T1"))}near(a,85,8,m+", A at the start");yes(t>1.5&&t<12,`${m}: ${t.toFixed(1)} s`);B.run(15);near(amps(B,"di.T1","mo.T1"),10,.6,m+", A")}],
+  [(B,m)=>{const M0=ready("nine"),g=b=>b.meg(jK2(b.key("mo"),"T1"),jK2(b.key("mo"),"SH"),500,1),r=g(M0)/g(B);near(Math.log2(r),(180-77)/18,.7,m+", times it halves")}],
+  [(B,m)=>{const M0=ready("nine"),g=(b,t)=>b.meg(jK2(b.key("mo"),"T1"),jK2(b.key("mo"),"SH"),500,t);yes(g(B,1)<g(M0,1)/20,`${m}: ${(g(B,1)/1e6).toFixed(1)} MΩ`);near(g(B,10)/g(B,1),1.15,.2,m+", index")}],
+  [(B,m)=>{const o=B.ohms(jK2(B.key("mo"),"T1"),jK2(B.key("mo"),"SH"));yes(o<2000,`${m}: ${o.toFixed(0)} ohms`)}]]})};
 
 /* the usual mistakes on the build jobs (how to write them: content.js) */
 X.MIS=[

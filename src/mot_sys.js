@@ -154,7 +154,7 @@ const drvTxt=(B,k="vf")=>{const s=B.key(k).st;return s.burnt?"The drive is <b>bu
 const turnTxt=(B,k,n)=>{const s=B.key(k).st,w=(s.w||0)*(s.ar||1),v=Math.abs(w);return s.burnt?`${n} is <b>burnt</b>. `:v>.04?`${n} turns${w<0?" <b>backward</b>":""} at <b>${Math.round(v*180)*10} rpm</b>. `:`${n} stands still. `};
 const outR=B=>{const s=vfS(B);return [["Output",hz1(s.hz||0)],["Motor",amp(s.i||0)],["DC bus",Math.round(s.vdc)+" V"]]};
 /* turn a key of the drive as a finger would */
-const key1=(B,k)=>{kpKey(B.key("vf"),k,B);B.changed()},rest4=(B,f)=>{const p=B.key("pa");p.st.on=false;B.tick(.5);B.parts.forEach(q=>{if(q.st.w)q.st.w=0;if(q.type==="vfd"){q.st.vdc=0;q.st.pw=false}});if(f)f(B);p.st.on=true;B.changed()};
+const key1=(B,k)=>{kpKey(B.key("vf"),k,B);B.changed()},rest4=(B,f)=>{const p=B.key("pa");p.st.on=false;B.tick(.5);B.parts.forEach(q=>{if(q.st.w)q.st.w=0;if(q.type==="vfd")q.st.vdc=0});/* the drive goes dark by itself */B.tick(.05);if(f)f(B);p.st.on=true;B.changed()};
 const SL={sig:["Speed the automation asks for","%",0,100,5,B=>B.key("bc").st.pct,(B,v)=>{B.key("bc").st.pct=v;B.changed()}],vav:["Boxes open in the building","%",10,100,5,B=>B.env.vav*100,(B,v)=>{B.env.vav=v/100}],mix:["Air before the coil","°F",0,80,1,B=>B.env.mix,(B,v)=>{B.env.mix=v}],
  vo:["Valves open in the building","%",5,100,5,B=>B.env.vo*100,(B,v)=>{B.env.vo=v/100}],set:["Pressure the drive holds","psi",4,25,.5,B=>vfS(B).sp,(B,v)=>{vfS(B).sp=v;B.changed()}],
  wet:["Wet bulb outdoors","°F",20,82,1,B=>B.env.wet,(B,v)=>{B.env.wet=v}],load:["Heat from the building","%",10,100,5,B=>B.env.load*100,(B,v)=>{B.env.load=v/100}],
@@ -189,7 +189,7 @@ Object.assign(SYS.pump,{sp:1,pre:90,pr:["vf.AI2","vf.AG6"],fn:"m",cl:["tx.M","vf
   ["Break a wire of the transmitter","0 mA is not 0 psi. 0 psi would be 4 mA. So the drive knows that something is wrong, and stops with fault 80A0.",B=>{mWire(B,"tx.M","vf.AI2").off="a"},1],
   ["Turn the gain up to 8, the integral down to 1 s","Now it answers far too hard. The pump races up and down, and never finds its pressure: it hunts.",B=>{const s=vfS(B);s.kp=8;s.ti=1;B.env.vo=.5},1],
   ["Swap two motor wires","It pumps with a quarter of the pressure. The drive sees too little, goes up to 60 Hz and stays there. Nothing trips.",B=>rest4(B,b=>swap3(b,"vf.T1 mo.T1","vf.T3 mo.T3")),1],
-  ["Run the pump dry","No water, no pressure. The drive goes to 60 Hz, but look at the amps: 5.5 A, about what this motor takes with nothing to do.",B=>{B.key("mo").st.dry=true},1]],
+  ["Run the pump dry","No water, no pressure. The drive goes to 60 Hz, but look at the amps: 5 A, about what this motor takes with nothing to do.",B=>{B.key("mo").st.dry=true},1]],
  spots:[["Control side",560,40,390,560],["Power side",330,480,320,260],["Pump",460,660,560,250]]});
 Object.assign(SYS.damp,{sp:1,pre:90,pr:["dm.1","dm.2"],sl:["sig"],foc:0,
  one:"A fan that starts against a closed damper can pull a duct flat. So the start command goes to the drive, the drive's relay 1 opens the damper, and only when its end switch closes does DI2 let the fan run.",
@@ -198,7 +198,7 @@ Object.assign(SYS.damp,{sp:1,pre:90,pr:["dm.1","dm.2"],sl:["sig"],foc:0,
  path:[["Damper","24 V AC from a transformer of its own go through relay 1 of the drive (terminals C and B) to the actuator. The +24 V terminal of the drive is only for signals: it can give 250 mA, and this actuator alone takes more.","tf.X1 vf.R1C,vf.R1B dm.1,dm.2 tf.X2"],
   ["End switch","When the damper is nearly open, the switch inside the actuator closes and sends the drive's 24 V DC back to DI2. The drive calls this Run permissive.","vf.P24 dm.S1,dm.S2 vf.DI2,vf.DG vf.DCOM"],
   ["Start and speed","The relay of the automation controller to DI1, its 0-10 V to AI1.","vf.P24 bc.C1,bc.NO1 vf.DI1,bc.AO vf.AI1,bc.CM vf.AG3"],["Power","In at L1, L2 and L3, out at T1, T2 and T3.",PW3+","+MW3]],
- tries:[["Stop it, then start it again","The fan ramps down and the damper's spring closes it. Then: relay 1 clicks, the damper needs 20 seconds, its end switch closes, and the fan ramps up.",B=>{B.key("bc").st.in=false;B.changed();B.after(34,C=>{C.key("bc").st.in=true;C.changed()})},1],
+ tries:[["Stop it, then start it again","The fan ramps down. Only then relay 1 lets go, and the spring closes the damper: it never shuts against a running fan. After 45 seconds it starts again: relay 1 clicks, the damper needs 20 seconds, its end switch closes, and the fan ramps up.",B=>{B.key("bc").st.in=false;B.changed();B.after(45,C=>{C.key("bc").st.in=true;C.changed()})},1],
   ["Break the wire of the end switch","The damper is open, but the drive can't know it. Its keypad says Run permissive, and the fan stops.",B=>{mWire(B,"dm.S2","vf.DI2").off="a"},1],
   ["Blow the transformer","No 24 V AC, so the spring closes the damper. The end switch opens and the fan stops, before the duct gets pulled in.",B=>{B.key("tf").st.open="pri"},1],
   ["Press Hand","In Hand it waits for the damper just the same. That is why this belongs into the drive and not into the building system.",B=>{B.key("bc").st.in=false;vfS(B).hr=40;B.changed();B.after(34,C=>key1(C,"hand"))},1],
@@ -213,7 +213,7 @@ Object.assign(SYS.tower,{sp:10,pre:900,pr:["vf.AI2","vf.AG6"],fn:"m",cl:["tx.M",
  tries:[["A cold night, 35°F wet bulb","The water gets cold without much air. The drive goes down to its minimum of 12 Hz, and after 30 seconds below 15 Hz it goes to sleep. That is no fault: when the water warms up by 5°F it starts by itself.",B=>{B.env.wet=35},10],
   ["A hot, humid day, 80°F wet bulb","60 Hz, and still over 85°F. No tower can cool its water below the wet bulb, and this one needs some degrees more. It isn't broken.",B=>{B.env.wet=80;B.env.load=1},60],
   ["Knock on the vibration switch","The fan coasts to a stop, and the keypad says Start interlock 1.",B=>{T.vib.do[0][1](B.key("vi"),B)},1],
-  ["Turn the direction of the PID around","Set to feedback below setpoint, as for a pump. Warm water now means slower: the fan stops while the water gets hotter and hotter.",B=>{vfS(B).inv="below"},10]],
+  ["Turn the direction of the PID around","Set to feedback below setpoint, as for a pump, on a day that gets a little warmer. Warm water now means slower: the fan slows down until it stops, and the water gets hotter and hotter.",B=>{vfS(B).inv="below";B.env.wet+=3},10]],
  spots:[["Control side",560,40,420,560],["Tower",460,660,560,250],["Power side",330,480,320,260]]});
 Object.assign(SYS.byp,{sp:1,pre:40,pr:["mo.T1","mo.T2"],fn:"f",sl:["cf","vav"],foc:0,
  one:"In Drive, M1 feeds the drive and M2 connects its output to the motor. In Bypass, both are open and M3 puts the motor straight on the line. M2 and M3 must never be closed together: line volts on the output destroy the drive.",

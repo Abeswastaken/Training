@@ -6,7 +6,7 @@ const fs=require("fs"),path=require("path"),S=path.join(__dirname,"..")+"/",X=C.
  names:"envT,mach3,boardCheck:typeof tphCheck==='undefined'?null:tphCheck",cards:"tph_cards.js",types:/TPH_TYPES=new Set\("([^"]+)"/.exec(fs.readFileSync(S+"tph_set.js","utf8"))[1].split(" "),
  sourced:/^(panel3|disc3|fdisc3|fh|cpt|rot3|cont3|ol3|tdr|sta|hoa|sel2|bas|pmon|fstat|smk|vib|afs|m[369]|sc3|cpw|heat3|cch)/,moving:/^(m[369]|cpw|sc3)$/,experts:"./tph_experts.js",calls:__dirname+"/tb_calls.txt",
  start:{dolA:"hold st start",dolB:"do ol 0 | hold st start",revA:"hold st rev",revB:"press st rev",wydA:"press st start | wait 11",wydB:"press st start"}});
-const {M,item,DO,ok,strip,clean,log,A,V,ready,until,alone,txt,jK2}=X,{T,CARD,SYS,SL,mkBoard,mWire}=M;
+const {M,item,DO,ok,strip,clean,log,A,V,ready,until,alone,txt,jK2,trials}=X,{T,CARD,SYS,SL,mkBoard,mWire}=M;
 
 DO["numbers on the cards"]=()=>{let n=0;
  const num=(t,st,k,re,want,tol=.05)=>{const [,p]=alone(t,st),s=txt(p,k),m=re.exec(s),nm=`${t}.${k} ${JSON.stringify(st||{})}`;if(!m)return ok(false,`${nm}: ${re} not in "${s.slice(0,200)}"`);
@@ -49,7 +49,7 @@ DO["numbers on the cards"]=()=>{let n=0;
  return n+" numbers"};
 
 /* what each "Try this" says, measured on the board. Every number in its text is one of these */
-DO.experiments=()=>{let n=0;const near=(x,w,t,m)=>{n++;log(m,+(+x).toFixed(2),"for",w);return ok(Math.abs(x-w)<=(t??Math.max(.6,w*.06)),`${m}: ${(+x).toFixed(2)} in place of ${w}`)},yes=(c,m)=>{n++;return ok(c,m)};
+DO.experiments=()=>{const near=(x,w,t,m)=>{log(m,+(+x).toFixed(2),"for",w);return ok(Math.abs(x-w)<=(t??Math.max(.6,w*.06)),`${m}: ${(+x).toFixed(2)} in place of ${w}`)},yes=(c,m)=>{n++;return ok(c,m)};
  const out=(B,k)=>!M.shut3(B.key(k)),mot=(B,i=1)=>A(B,"ol","h"+i),leg=(B,k="pa")=>["b1","b2","b3"].map(q=>A(B,k,q)),mo=B=>B.key("mo").st,tell=B=>strip(SYS[B.sysK].tell(B)),peak=(B,s,f)=>{let m=0;for(let t=0;t<s;t+=.02){B.tick(.02);m=Math.max(m,f(B))}return m};
  const E={dol:[
    [(B,m)=>{B.run(2);yes(!out(B,"cc")&&!B.key("st").st.in,m+": it lets go with the button");near(mot(B),10.2,.3,m)}],
@@ -104,13 +104,7 @@ DO.experiments=()=>{let n=0;const near=(x,w,t,m)=>{n++;log(m,+(+x).toFixed(2),"f
    [(B,m)=>{B.run(3);yes(!out(B,"cc"),m)}],
    [(B,m)=>{let t=0;for(let q=0;q<4;q+=.05){B.tick(.05);if(!out(B,"cc"))t+=.05}yes(t>.2&&t<2&&out(B,"cc"),`${m}: in for ${t.toFixed(2)} s`);yes(mo(B).w>0,m)}],
    [(B,m)=>{B.run(2);yes(mo(B).w<0,m);yes(/backward/.test(SYS.jog.tell(B)),m)}]]};
- for(const k in SYS){if(item&&!k.includes(item))continue;const Y=SYS[k],B0=ready(k);clean(Y.one,k);clean(Y.tell(B0),k);Y.reads(B0).forEach(r=>clean(r.join(" "),k));Y.path.forEach(p=>{clean(p[0]+" "+p[1],k);p[2].split(",").forEach(q=>{const [a,b]=q.trim().split(" ");let w=null;try{w=mWire(B0,a,b)}catch(e){}ok(w,`${k} > ${p[0]}: no wire ${q}`)})});
-  (Y.sl||[]).forEach(s=>ok(SL[s]&&isFinite(SL[s][5](B0)),`${k}: slider ${s}`));
-  /* left alone for twenty minutes nothing may go wrong */
-  {const B=ready(k);for(let t=0;t<1200;t+=.5)B.tick(.5);const m=B.msgs.filter(q=>q[1]);ok(!m.length,`${k}, left alone: ${m.map(q=>strip(q[0])).join(" / ")}`);n++}
-  if(!ok(E[k]&&E[k].length===Y.tries.length,`${k}: ${Y.tries.length} experiments, the test knows ${E[k]&&E[k].length}`))continue;
-  Y.tries.forEach(([name,watch,f,sp],i)=>{const B=ready(k),m=`${k} > ${name}`;clean(watch,m);ok(sp>0,m+": no speed");f(B);B.msgs=B.msgs.slice(-1);E[k][i][0](B,m);clean(Y.tell(B),m);Y.reads(B).forEach(r=>clean(r.join(" "),m));B.msgs.forEach(q=>clean(q[0],m))})}
- return n+" checks"};
+ return trials(E)};
 
 /* the usual mistakes on the build jobs (how to write them: content.js) */
 X.MIS=[
