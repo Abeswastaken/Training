@@ -166,11 +166,11 @@ mano:(()=>`${rSh(130,236,80,7)}
  ${rLcd(92,66,66,46,["3.50","in. w.c."],18)}
  ${[[106,136],[144,136],[106,164],[144,164]].map(([x,y],i)=>`<rect x="${x-14}" y="${y-9}" width="28" height="18" rx="6" fill="url(#r_paintF)"/><text x="${x}" y="${y+3}" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="7" font-weight="700" fill="#eef">${["ON","ZERO","HOLD","UNITS"][i]}</text>`).join("")}
  <text x="125" y="200" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#e8c33a">MANOMETER</text>
- ${rCylV(102,28,42,5,"chrome",{ry:1.6})}${rCylV(148,28,42,5,"chrome",{ry:1.6})}<text x="102" y="24" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="8" font-weight="700" fill="#333">P1</text>
+ ${rCylV(102,28,42,5,"chrome",{ry:1.6})}${rCylV(148,28,42,5,"chrome",{ry:1.6})}
  ${rHose("M102 28 C102 0 250 -6 262 70",`#cfe3ea`,4.4)}
  ${rBox(236,110,90,56,24,"al",{r:4,grain:true})}${rCylH(326,340,138,8,"iron")}<circle cx="262" cy="82" r="5" fill="url(#r_brassV)"/>${rCylV(262,72,110,3,"brass",{top:false})}
  ${rL(102,34,60,20,6,16,"P1 port")}${rL(200,6,230,24,234,28,"Tubing to the outlet tap")}
- ${rL(150,96,210,200,336,214,"Reads manifold pressure","end")}${rL(144,164,60,230,6,240,"Zero it in open air first")}`)()
+ ${rL(150,96,210,200,336,214,"Reads manifold pressure","end")}${rL(133,142,112,230,6,240,"Zero it in open air first")}`)()
 });
 
 BURN.illL={

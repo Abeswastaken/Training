@@ -102,10 +102,12 @@ HR.call=o=>{const R=HR.R[o.rig],C=Object.fromEntries(R.SIM.checks.map(c=>[c[0],c
  return HL.call({kind:o.rig,rec:false,speeds:HR.SPD,tap:HR.tap,part:m=>m.pick?HR.part(m,true):m.said,scene:HR.scene({graphN:false,...o}),ans:o.f,...o,prove,meas:Object.fromEntries(prove.flat().filter(k=>C[k]&&C[k][3]===2).map(k=>[k,HR.MEAS[o.rig][k].filter(x=>!x.startsWith("vw_")||(o.camsW||[]).length>1).map(x=>/^(vw|sw|go_|w\d)/.test(x)?x:"tap:"+x)])),
   at:m=>HR.cam(o,m),key:m=>m.vw||"",m:{V:o.v,s:o.s},see:m=>HR.of(m).reads(m.S),
   checks:o.use.map(k=>({k,l:C[k][1],say:say(C[k])})),
-  ready:m=>{const s=HR.of(m);s.call={get did(){return m.did||{}},done:false};s.mystery=[o.f];setFault(s,o.f,true);HR.settle(m,o.run||120);s.tested=(id,t)=>{if(t==="done"){m.did[id]=1;return}if(m.tell&&C[id])m.tell(id,hint(C[id][1]),t[0].toUpperCase()+t.slice(1)+".")};if(o.ready)o.ready(m)},
+  ready:m=>{const s=HR.of(m);s.call={get did(){return m.did||{}},done:false};s.mystery=[o.f];setFault(s,o.f,true);HR.settle(m,o.run||120);s.tested=(id,t)=>{if(t==="done"){m.did[id]=1;return}if(m.tell&&C[id])m.tell(id,hint(C[id][1]),t[0].toUpperCase()+t.slice(1)+".")};s.lookIn=id=>{const c=C[id];if(!c)return;const t=say(c)(m);m.pick=null;m.said="";m.tell(id,c[1],t);m.lastK=id;m.lastT=t;m.last=`<b>${c[1]}.</b> ${t}`};if(o.ready)o.ready(m)},
   side:m=>(HR.cams(o).length>1?`<div class="group"><h3>Look at</h3><div class="btns">${HR.cams(o).map(([k,l])=>`<button type="button" class="btn" data-run="vw_${k}" aria-pressed="${HR.eye(o,m)[0]===k}">${l}</button>`).join("")}</div></div>`:"")+(o.own?`<p class="chkO">Tests you do yourself on the drawing:</p><ul class="chkD">${o.own.map(k=>`<li class="${m.did[k]?"ok":""}">${C[k][1]}</li>`).join("")}</ul>`:""),
   ctl:m=>o.ctl?o.ctl(m):[],
   act:(k,m)=>{if(k.startsWith("vw_")){m.pick=null;m.vw=k.slice(3)}else if(!(o.plant&&HR.job(k,m))&&o.act)o.act(k,m)}})};
+/* an OPEN button on the drawing of a plant is the same as its check in the list */
+function fwCheck(sim,id){if(sim.lookIn)sim.lookIn(id)}
 /* the repair is done: the rig shows everything again, and runs on until it has settled. What was found before it stays as it was found */
 HR.mend=(m,sec=300)=>{const s=HR.of(m),f=(s.mystery||[])[0];s.mystery=null;s.tested=null;s.call.done=true;if(f)setFault(s,f,false);HR.settle(m,sec)};
 /* ---------- small things for the pictures ---------- */

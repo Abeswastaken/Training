@@ -33,8 +33,8 @@ js=head+glob+sim+"\n"+fw
 js=js.rstrip();assert js.endswith('})();');js=js[:-5]+'\n'.join(open(f).read() for f in ['ctl_pid.js','ctl_cal.js'])+'})();\n'
 css=''.join(open(f).read() for f in ['base.css','extra.css','air_sheet.css','hx.css','ctl.css','pid.css','ctl_pid.css','ctl_cal.css'])
 body=open('body_ctl.html').read()
-_lay='\n</div>\n</div>\n\n<div class="modal" id="disc"'
-body=rep(body,_lay,'\n</div>\n'+open('ctl_pid.html').read()+open('ctl_cal.html').read()+'</div>\n\n<div class="modal" id="disc"')
+_lay='\n</div>\n</main>\n\n<div class="modal" id="disc"'
+body=rep(body,_lay,'\n</div>\n'+open('ctl_pid.html').read()+open('ctl_cal.html').read()+'</main>\n\n<div class="modal" id="disc"')
 hd='''<title>Controls Trainer FB-Enable</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">

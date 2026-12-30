@@ -30,3 +30,8 @@ const FG=(()=>{const L=[];let g=null;
  addEventListener("pointermove",e=>{if(!g||e.pointerId!==g.id)return;if(!g.f&&!(e.buttons&1))return end(e,true);if(goes(e.clientX,e.clientY))move(e)});
  addEventListener("pointerup",e=>end(e,true));addEventListener("pointercancel",e=>end(e,false));
  return {drag(s,o){for(let i=L.length;i--;)if(L[i].gone&&L[i].gone())L.splice(i,1);L.push({s,...o})},busy:()=>!!(g&&g.on)}})();
+/* The click that follows a tap goes to whatever lies under the finger by then. When a window has opened there in between, its button isn't what the finger meant.
+   near: the buttons around the finger when it went down (the browser may well give a click to one beside it). One that a redraw has replaced counts by its words */
+{const Q="button,a,input,select,label,summary",word=b=>(b.textContent||"").trim();let near=null;
+ addEventListener("pointerdown",e=>{if(e.pointerType!=="touch"){near=null;return}if(!e.isPrimary)return;const x=e.clientX,y=e.clientY;near=[...document.querySelectorAll(Q)].filter(b=>{const r=b.getBoundingClientRect();return r.width&&x>r.left-30&&x<r.right+30&&y>r.top-30&&y<r.bottom+30}).map(b=>[b,word(b)])},true);
+ addEventListener("click",e=>{if(!near||!e.isTrusted||!e.detail||!e.target.closest)return;const b=e.target.closest(Q);if(!b||near.some(([n,w])=>n===b||n.contains(b)||b.contains(n)||!n.isConnected&&w===word(b))||[...b.labels||[]].some(l=>near.some(([n])=>n===l)))return;e.stopImmediatePropagation();e.preventDefault()},true)}

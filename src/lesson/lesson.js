@@ -34,7 +34,7 @@ if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-la
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
  ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
- ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"));if(L.see.intro)$("lsSee").insertAdjacentHTML("afterbegin",`<p class="lsIntro">${L.see.intro}</p>`)}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg:not([data-b])").forEach(KLEG);
+ ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"));if(L.see.intro)$("lsSee").insertAdjacentHTML("afterbegin",`<p class="lsIntro">${L.see.intro}</p>`);const d=window.KPARTS&&$("lsSee").querySelector(".drawing");if(d&&d.querySelector("[data-p]")&&!d.querySelector(".lsTap,.lsBox"))partSay(d).textContent="Tap a part to see what it is."}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg:not([data-b])").forEach(KLEG);
  if(t==="try"&&!$("lsTry").dataset.m){$("lsTry").dataset.m=1;mountTasks()}if(t==="job"&&!$("lsJob").dataset.m){$("lsJob").dataset.m=1;mountJob()}}
 let stepState={};
 /* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */
@@ -56,6 +56,10 @@ function ctlSync(){const s=L.steps[ST.step];if(s.ctl&&s.ctl.sync)s.ctl.sync($("l
 $("lsCtl").addEventListener("input",e=>{const s=L.steps[ST.step];if(s.play&&e.target.dataset.se===s.play[0])playStop();if(s.ctl&&s.ctl.input){s.ctl.input(e.target,stepState);ctlSync();drawStep()}});
 $("lsCtl").addEventListener("click",e=>{const s=L.steps[ST.step],b=e.target.closest("[data-sev]");if(e.target.id==="lcPlay")return play();if(b&&s.ctl&&s.ctl.sync){s.ctl.input(b,stepState);ctlSync();drawStep()}});
 $("lsSvg").addEventListener("click",e=>{const s=L.steps&&L.steps[ST.step],p=e.target.closest("[data-p]");if(s&&s.tap&&p){s.tap(p.dataset.p,stepState);ctlSync();drawStep()}});
+/* a part that has no job in this drawing still has a name. window.KPARTS = {key: [name, what it is]}: a tap writes it under the drawing, a second tap takes it away */
+function partSay(d){let n=d.nextElementSibling;if(!n||!n.classList.contains("lsPn")){n=document.createElement("p");n.className="lsSay lsPn";n.setAttribute("aria-live","polite");d.after(n)}return n}
+if(window.KPARTS){document.body.classList.add("lsNm");document.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest("#lsMain svg [data-p]"),d=g&&g.closest(".drawing");if(!d||g.closest(".lsTap,.lsBox"))return;const k=g.dataset.p,p=KPARTS[k]||KPARTS[k.replace(/\d$/,"")];if(!p)return;
+ const n=partSay(d);n.hidden=!n.hidden&&n.dataset.k===k;n.dataset.k=k;n.innerHTML=`<b>${p[0]}.</b> ${NB(p[1])}`})}
 $("lsSvg").addEventListener("keydown",e=>{const s=L.steps&&L.steps[ST.step],p=e.target.closest("[data-p]");if(s&&s.tap&&p&&(e.key==="Enter"||e.key===" ")){e.preventDefault();const k=p.dataset.p;s.tap(k,stepState);ctlSync();drawStep();const n=$("lsSvg").querySelector(`[data-p="${k}"]`);if(n)n.focus()}});
 /* a step with frame(st,svg,seconds) keeps its fans and dashes moving between redraws */
 if(L.steps&&L.steps.some(s=>s.frame)){let a=0;const go=t=>{requestAnimationFrame(go);const s=L.steps[ST.step],dt=Math.min(.1,(t-a)/1000);a=t;if(s.frame&&ST.tab==="learn")s.frame(stepState,$("lsSvg"),dt)};requestAnimationFrame(go)}

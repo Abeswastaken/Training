@@ -90,7 +90,8 @@ const FW={none:["Nothing is broken.","Watch the speed: it runs hard while the ro
  ipm:["The power module that drives the compressor is shorted.","The compressor never starts and it stops on P3."],
  comp:["A compressor winding is grounded.","The compressor never starts and it stops on P3."],
  drain:["The drain is plugged.","The pan fills while it cools. After half an hour or so the float switch stops it on E6."]};
-function trend(S){const h=S.hist;if(h.length<3)return `<p class="note">Fills in as it runs.</p>`;const t0=h[0].t,t1=Math.max(h[h.length-1].t,t0+10),span=t1-t0,st=span>100?30:span>40?20:span>20?10:5,xt=[];for(let v=Math.ceil(t0/st)*st;v<=t1;v+=st)xt.push(v);
+/* the empty graphs are there from the start, or everything below would jump when they come */
+function trend(S){const h=S.hist.length?S.hist:[{t:S.t/60,tin:[...S.tin],sp:[...S.sp],hz:S.Hz}],t0=h[0].t,t1=Math.max(h[h.length-1].t,t0+10),span=t1-t0,st=span>100?30:span>40?20:span>20?10:5,xt=[];for(let v=Math.ceil(t0/st)*st;v<=t1;v+=st)xt.push(v);
  const all=h.flatMap(p=>[p.tin[ZN],p.sp[ZN]]),lo=Math.floor((Math.min(...all)-1)/5)*5,hi=Math.ceil((Math.max(...all)+1)/5)*5,yt=[];for(let v=lo;v<=hi;v+=5)yt.push(v);const mx=S.hyper?130:100,last=h[h.length-1];
  const C=(lab,o)=>`<svg viewBox="0 0 440 196" class="lsHist" role="img" aria-label="${lab}">`+K.chart({x:44,y:28,w:382,h:118,X:[t0,t1],xt,xl:"minutes",...o})+`</svg>`;
  return C("Room temperature over time",{Y:[lo,hi],yt,yf:v=>v+"°",title:"ROOM"+(S.heads>1?", ZONE "+MS.ZN[ZN]:"")+": "+f1(last.tin[ZN])+"°F",series:[{pts:h.map(p=>[p.t,p.sp[ZN]]),c:"var(--muted)",w:2,dash:"6 5"},{pts:h.map(p=>[p.t,p.tin[ZN]]),c:"#3f83dc"}]})+C("Compressor speed over time",{Y:[0,mx],yt:[0,mx/2,mx],yf:f0,title:"COMPRESSOR: "+f0(last.hz)+" HZ",series:[{pts:h.map(p=>[p.t,p.hz]),c:"#d9722e"}]})}
@@ -131,7 +132,7 @@ function mountRun(el){
   const w=FW[S.fault];$("msFw").innerHTML=`<p class="lsRes ${S.fault==="none"?"ok":"mid"}"><b>${w[0]}</b> ${w[1]}</p>`;lcd()};
  function draw(full){const S=SIM,R=S.R||MS.solve(S),now=Date.now();
   if(full||now-lastScene>900){lastScene=now;$("msSvg").setAttribute("viewBox",innerWidth<620?crop(S.heads):MS.VB);paint($("msSvg"),MS.scene(S,R,{therm:PREF.therm}));const T=$("msTr");T.innerHTML=trend(S);T.querySelectorAll("svg").forEach(K.legible)}
-  $("msR").innerHTML=K.reads(readsOf(S,R));const [k,t]=whyNote(S,R);if(k!==whyK||full){whyK=k;$("msWhy").innerHTML=t}}
+  $("msR").innerHTML=K.reads(readsOf(S,R));K.tall($("msR"));const [k,t]=whyNote(S,R);if(k!==whyK||full){whyK=k;$("msWhy").innerHTML=t;K.tall($("msWhy"))}}
  const redo=()=>{savePref();SIM.R=MS.solve(SIM);sync();draw(true)};
  const restart=()=>{SIM=fresh(PREF);ZN=Math.min(ZN,SIM.heads-1);SIM.R=MS.solve(SIM);sync();draw(true)};
  const setMode=m=>{const S=SIM;PREF.mode=S.mode=m;S.I=0;S.defrost=0;S.clr=0;S.hold=0;S.cold=0;S.frost=0;S.ice=0;S.test=0;S.code=null;S.lock=0;if(m==="heat"&&PREF.tout>65)PREF.tout=S.tout=35;if(m==="cool"&&PREF.tout<70)PREF.tout=S.tout=95;PREF.sp=m==="heat"?70:74;S.sp=S.sp.map(()=>PREF.sp);PREF.tin=m==="heat"?62:80;S.tin=S.tin.map(()=>PREF.tin);S.hist=[];S.lastH=-1e9};
@@ -155,31 +156,7 @@ function mountRun(el){
 
 /* ---------- Look inside ---------- */
 const IN={view:"sys",mode:"cool",Hz:60,pt:1,pick:null};
-const PARTS={sys:[
-  ["ocoil","Outdoor coil","Gives off the heat in cooling and picks it up in heating. Dirt chokes it in summer, frost in winter."],
-  ["ofan","Outdoor fan","A DC motor with its own electronics. The board sets its speed and watches the pulses it sends back. Don't pull its plug with the power on."],
-  ["comp","Compressor","A small rotary. The board feeds it three phases at whatever speed the rooms need, so it slows down instead of cycling."],
-  ["accum","Accumulator","Catches liquid that comes back, so the compressor only takes in vapor."],
-  ["rv","Reversing valve","Decides which coil gets the hot gas. On the manuals we checked its coil has power in heating and none in cooling. Look it up for yours."],
-  ["eev","EEV","A stepper motor turns a needle in and out. The board moves it to hold superheat or a discharge temperature. It sits out here, not at the head."],
-  ["liqpipe","Pipe into the EEV","Warm liquid in cooling. It's the only place you can clamp the liquid before the EEV, and there is no port on it."],
-  ["smline","Small line","In cooling the refrigerant has already been through the EEV, so this line carries a cold mix of liquid and vapor. That is why both lines are insulated. In heating it brings warm liquid back."],
-  ["gasline","Gas line","Cool vapor going back to the compressor in cooling, hot gas going to the head in heating."],
-  ["valves","Service valves","The charge ships shut in behind these. After the vacuum, open both all the way with a hex key. Most units have one port, on the gas valve."],
-  ["board","Control board","Turns AC into DC, then into three phases for the compressor. It also runs the EEV, the fan and the reversing valve."],
-  ["sink","Heat sink","Fins in the fan's air that cool the power module. If you change the board, clean the sink and use fresh heat sink paste."],
-  ["term","Terminal block","Power comes in, power and signal go out to the head. Each number lands on the same number at the other end."],
-  ["cable","Cable to the head","One unbroken cable, block to block. Splices and wire nuts cause communication codes."],
-  ["coil","Indoor coil","Wraps around the blower wheel, so a head this thin still has a lot of coil."],["wheel","Blower wheel","A long, thin wheel. Its small blades pack with dust and the air drops off long before it looks blocked from outside."]],
- head:[
-  ["shell","Front cover","Lifts up for the filters. The display or a lamp behind it shows the codes."],
-  ["filter","Filters","Thin mesh screens. Wash them every few weeks in the season."],
-  ["coil","Coil","Folded around the wheel. Air comes in the top and front, crosses the coil and goes out the bottom."],
-  ["wheel","Blower wheel","Full width, on one motor. Dirt on the blades is the usual reason for weak air."],
-  ["pan","Drain pans","One under each leg of the coil. They drain out the back through a hose that has to run downhill all the way."],
-  ["troom","Room sensor","A bead in the air going in. The board steers the compressor speed by it."],
-  ["tcoil","Coil sensor","In a pocket on the coil. It guards against ice in cooling and holds the fan back in heating until the coil is warm."],
-  ["louver","Louver","Aims down in heating because warm air rises, and out along the ceiling in cooling because cold air falls."]],
+const PARTS={...MSK.PARTS,
  board:[
   ["tp0","1. AC in","240 V AC from the disconnect, through a fuse and a choke to the rectifier."],
   ["tp1","2. DC bus","The rectifier and the big capacitors make about 330 V DC. It stays there after you pull the disconnect. Wait 10 minutes, then measure: under 50 V DC before you touch anything."],
