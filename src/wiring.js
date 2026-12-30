@@ -30,7 +30,7 @@ function placeMeter(){const m=$("mtr"),t=$("mtrS"),side=document.querySelector("
 /* a test result counts only for the board it was made with */
 function stale(){BN.stopTests();if(S.mode!=="build")return;M().out=null;const o=$("out"),b=$("pan").querySelector('[data-a="test"]');if(o)o.innerHTML="";if(b)b.disabled=false}
 /* what a small screen shows first */
-function spotNow(){const k=sysNow();if(S.mode==="meter"&&S.meter.i>=0&&S.meter.t.spot)return S.meter.t.spot;return k&&SYS[k].spots?SYS[k].spots[SYS[k].foc||0].slice(1):null}
+function spotNow(){const k=sysNow();if(S.mode==="meter"&&S.meter.i>=0&&S.meter.t.spot)return S.meter.t.spot;if(S.mode==="build")return jobSpot(S.build.B,JOBS[S.build.i]);return k&&SYS[k].spots?SYS[k].spots[SYS[k].foc||0].slice(1):null}
 /* the ready system a board was made from */
 function sysNow(){return S.mode==="run"?S.run.k:S.mode==="calls"?(S.calls.c||{s:S.calls.sys||PG.first}).s:S.mode==="meter"&&S.meter.i>=0?S.meter.t.sys||null:null}
 
@@ -84,7 +84,10 @@ let slT=null;/* a slider that nobody touches follows the board */
 const slLive=()=>document.querySelectorAll("#pan [data-sl]").forEach(e=>{if(e===slT)return;const k=e.dataset.sl,v=SL[k][5](BD());if(Math.abs(+e.value-v)>=1){e.value=v;$("so-"+k).textContent=SLV(k,v)}});
 
 /* ---------- build jobs ---------- */
-function jobOpen(i){const J=JOBS[i],B=mkBoard();jobLoad(B,J);Object.assign(S.build,{i,B,room:roomFor(B,C=>jobSolve(C,J)),hint:0,out:null,shown:false,undo:[]});S.tool="wire";nav();show({spot:null});hash()}
+/* where the work of a job is: as many of its wires as show at once. A board that is too large for the screen opens there */
+const jobSpot=(B,J)=>{if(J.spot)return J.spot;const at=(p,t)=>{const q=termsOf(p).find(r=>r[0]===t);return [p.x+q[1],p.y+q[2]]},ends=J.sol.map(s=>{const [a,t,b,u]=jobEnds(B,s);return [at(a,t),at(b,u)]}),
+ box=l=>{const X=l.map(q=>q[0]),Y=l.map(q=>q[1]),x=Math.min(...X)-70,y=Math.min(...Y)-60;return [x,y,Math.max(...X)-x+70,Math.max(...Y)-y+60]};for(let n=ends.length;n;n--){const b=box(ends.slice(0,n).flat());if(b[2]<=(wide()?1100:600)&&b[3]<=(wide()?520:700))return b}return null};
+function jobOpen(i){const J=JOBS[i],B=mkBoard();jobLoad(B,J);Object.assign(S.build,{i,B,room:roomFor(B,C=>jobSolve(C,J)),hint:0,out:null,shown:false,undo:[]});S.tool="wire";nav();show({spot:jobSpot(B,J)});hash()}
 /* the settings that may be changed here. null: all of them */
 function settable(p){return S.mode==="build"?((JOBS[S.build.i].set||{})[p.k]||[]):S.mode==="calls"&&calling()?/^tstat/.test(p.type)?["mode","fan","sp"]:[]:testing()?((S.meter.t.set||{})[p.k]||[]):null}
 const ASK={build:()=>{const J=JOBS[S.build.i];return `<h2 class="pnH">${S.build.i+1}. ${J.h}</h2><p class="pnP">${J.ask}</p>`},
@@ -193,7 +196,7 @@ Object.assign(ACT,{
  path(d){const i=+d.i,Y=SYS[S.run.k];S.run.path=S.run.path===i?-1:i;U.lit=S.run.path>=0?new Set(pathOf(BD(),Y.path[i][2])):null;paint(true);watchLine();panel();if(!wide()&&S.run.path>=0)$("drawing").scrollIntoView({block:"start",behavior:"smooth"})},
  async take(){const k=S.run.k;if(!S.own.open)ownOpen();if(S.own.B.parts.length&&!await BK.ask({t:"Take this system to my board?",p:"What is on your board now goes away. Undo brings it back.",yes:"Take it there",no:"Keep my board"}))return;ownFrom(ready(k));say("This is your own copy. Change whatever you like.","ok")},
  test:jobTest,hint(){const J=JOBS[S.build.i];S.build.hint=Math.min(J.hints.length,(S.build.hint||0)+1);panel();const l=$("pan").querySelector(".hints li:last-child");if(l)l.scrollIntoView({block:"nearest",behavior:"smooth"})},
- showme(){const J=JOBS[S.build.i],B=BD();undoPut();doTo(B,{k:"power",v:false});if(J.sol.some(s=>!jobHas(B,s)))B.wires.filter(w=>!w.lock).forEach(B.cut);showMe(C=>jobSolve(C,J,true),"That's one way to do it. Press <b>Start over</b> and do it yourself.")},
+ showme(){const J=JOBS[S.build.i],B=BD();undoPut();doTo(B,{k:"power",v:false});if(J.sol.some(s=>!jobHas(B,s)))B.wires.filter(w=>!w.lock).forEach(B.cut);showMe(C=>jobSolve(C,J,true),()=>jobTold(B,J))},
  again(){jobOpen(S.build.i)},
  tans(d){S.meter.ans.v=d.v;taskAnswer(d.v)},tnum(){const v=$("tNum").value.trim().replace(",",".");S.meter.ans.n=v;const x=parseFloat(v);if(!isFinite(x)){S.meter.out=`<p class="resB">Type a number first.</p>`;return panel()}taskAnswer(x)},tsel(){const a=S.meter.ans;if(S.meter.t.rows.some(([k])=>!a[k])){S.meter.out=`<p class="resB">Choose one for each of them first.</p>`;return panel()}taskAnswer(a)},tact(d){const m=S.meter;m.t.acts[+d.i][1](m.B,m);m.B.changed();show()},tagain(){taskOpen(S.meter.i)},tshow(){taskDone(false)},
  call(){callOpen(callNext())},ans(d){callAnswer(d.v)},giveup(){callDone(false)},mend(){const C=S.calls;C.B=callMend(C.c);C.fixed=true;speedTo(SYS[C.c.s].sp||1);pause(false);show({stay:true});if(!wide())$("drawing").scrollIntoView({block:"start",behavior:"smooth"})},

@@ -32,9 +32,9 @@ function vfdEl(p,c){const s=p.st,dead=s.burnt==="all",K3=(k,on,o)=>c.sw(k+"C",k+
  /* six diodes in front, six behind across the transistors. s.sho s.opn: "L1+" "T3-" one that is shorted or open */
  V3.forEach(n=>["L","T"].forEach(q=>{const t=q+n;[[t,"DP",t+"+"],["DM",t,t+"-"]].forEach(([a,b,k])=>{if(s.sho===k)c.dc(a,b,.05);else if(s.opn!==k)c.dio(a,b,q==="L"?.46:.38)});c.ins(t,"gnd",.4)}));
  /* the output is three voltages against earth: the bus hangs on the line, and the line is grounded */
- if(s.run&&s.hz>0){const o=vfdOut(s),e=s.rot==="uwv"?-1:1;V3.forEach((n,i)=>{if(s.uo!==n)c.src("T"+n,"gnd",o.v/1.732,-120*i*e,.08,.05*Math.min(1,s.hz/60),{f:s.hz,pk:o.k,vd:s.vdc,k:"u"+n,pw:1})})}
+ if(s.run&&s.hz>0){const o=vfdOut(s),e=s.rot==="uwv"?-1:1;V3.forEach((n,i)=>{if(s.uo!==n)c.src("T"+n,"gnd",o.v/1.732*(s.wk===n?.93:1),-120*i*e,.08,.05*Math.min(1,s.hz/60),{f:s.hz,pk:o.k,vd:s.vdc,k:"u"+n,pw:1})})}
  /* control side */
- const on=!!s.pw;c.dcv("P24","DG",on&&!s.no24?24:0,on?8:1e6,{k:"p24"});c.dcv("P10","AG3",on?10:0,on?40:1e6,{k:"p10"});c.sw("AG3","AG6",true,{r:.01,sym:"wire"});c.sw("AG6","AG9",true,{r:.01,sym:"wire"});c.sw("AG9","DG",true,{r:.01,sym:"wire"});c.dc("DG","gnd",2e3);
+ const on=!!s.pw;c.dcv("P24","DG",on&&!s.no24?24:0,on?8:1e6,{k:"p24"});c.dcv("P10","AG3",on?10:0,on?40:1e6,{k:"p10"});c.sw("AG3","AG6",true,{r:.01,sym:"wire"});c.sw("AG6","AG9",true,{r:.01,sym:"wire"});c.sw("AG9","DG",true,{r:.01,sym:"wire"});c.dc("DG","gnd",1e6);
  [1,2,3,4,5,6].forEach(n=>c.z("DI"+n,"DCOM",{r:3000,x:0,dc:3000,k:"i"+n,sym:"box",nm:"DI"+n}));
  c.z("AI1","AG3",{r:s.a1==="ma"?100:2e5,x:0,dc:s.a1==="ma"?100:2e5,k:"a1",sym:"box",nm:"AI1"});c.z("AI2","AG6",{r:s.a2==="ma"?100:2e5,x:0,dc:s.a2==="ma"?100:2e5,k:"a2",sym:"box",nm:"AI2"});
  c.dcv("AO1","AG9",on?s.o1||0:0,20,{k:"o1"});c.dci("AO2","AG9",on?(s.o2||0)/1e3:0,12,{k:"o2"});
@@ -53,7 +53,7 @@ function vfdStep(p,S,B){const s=p.st,dt=S.dt,A=VAMP[s.hp],k=t=>tkey(p.id,t);if(s
  /* the DC bus: the line charges it to its peaks, a little less under load. Without the line the control board lives on what is left, then a resistor empties the rest over minutes */
  const full=A*460*1.732*.8,ld=clampv(out/full,0,1.5),peak=(lost?1.4-.13*ld:1.414-.055*Math.min(1,ld*3))*top,cap=1.2e-4*s.hp,use=Math.max(0,out)*1.03+(s.pw?22:0);
  if(top>60&&(!s.rx||top>60)){const g=s.vdc<peak?1-Math.exp(-dt/.35):out<-.02*full?0:1-Math.exp(-dt/.25);s.vdc+=(peak-s.vdc)*g;if(Math.abs(peak-s.vdc)>6)B.slow=true}
- else if(s.vdc>.5){let u=s.vdc*s.vdc-2*use*dt/cap;s.vdc=Math.sqrt(Math.max(0,u))*Math.exp(-dt/110);if(s.pw)B.slow=true}
+ else if(s.vdc>.5){let u=s.vdc*s.vdc-2*use*dt/cap;/* the output stops at the undervoltage limit, what is left feeds only the control board */if(s.run&&out>0&&s.vdc>390)u=Math.max(u,390*390);s.vdc=Math.sqrt(Math.max(0,u))*Math.exp(-dt/110);if(s.pw)B.slow=true}
  /* a motor that is pushed faster than its Hz sends power back: nowhere to go with it but into the bus */
  if(out<-.025*full&&s.run){s.vdc=Math.min(900,Math.sqrt(s.vdc*s.vdc-2*(out+.02*full)*Math.min(dt,.05)/(cap*2.2)))}
  const rs=v.reduce((a,x)=>a+x*x,0)/Math.max(18,(Math.max(0,out)*1.03+(s.pw?22:8))*1.12);if(Math.abs(rs-(s.gl||0))>.004*rs){s.gl=rs}
@@ -86,7 +86,7 @@ function vfdStep(p,S,B){const s=p.st,dt=S.dt,A=VAMP[s.hp],k=t=>tkey(p.id,t);if(s
 const vfdMot=(p,B)=>{if(!B.fz){const l=B.parts.filter(q=>/^m[369]$/.test(q.type));return l.length===1?l[0]:null}return B.parts.find(q=>/^m[369]$/.test(q.type)&&B.fz.has(B.nets().net.get(tkey(q.id,"T1"))))||null};
 const VOL=1.56;/* 125 % of the motor's amps for good: a fault */
 function vfdTurn(p,S,B,o){const s=p.st,dt=S.dt,{im,out,sum,I,A,full,lost}=o,trip=c=>vfdTrip(p,S,B,c);s.ts=(s.ts||0)+dt;s.was=s.hz;
- if(im>A*7)return trip(2340);if(sum>A*.6)return trip(2330);if(im>A*3)return trip(2310);if(s.vdc>840)return trip(3210);if(s.vdc<400)return trip(3220);
+ if(im>A*7)return trip(2340);if(sum>A*.6||s.gf&&s.hz>1)return trip(2330);if(im>A*3)return trip(2310);if(s.vdc>840)return trip(3210);if(s.vdc<400)return trip(3220);
  /* a lost leg of the line: the bus sags between the peaks of the two that are left. A lost leg to the motor: no amps in it */
  s.ti1=lost||s.rx?out>.28*full?(s.ti1||0)+dt:s.ti1||0:0;if(s.ti1>3)return trip(3130);
  const some=im>A*.12,miss=s.hz>4&&(!some||Math.min(...I)<A*.03);s.to1=miss?(s.to1||0)+dt:0;if(s.to1>(some?1.5:4))return trip(3381);

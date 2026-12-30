@@ -23,5 +23,10 @@ function jobLoad(B,J){B.clear();mk(B,J.parts,J.given||"",JSON.parse(JSON.stringi
 const jobFresh=(B,J)=>{const C=jobLoad(mkBoard(),J);C.wires=JSON.parse(JSON.stringify(B.wires));C.nid=B.nid;Object.keys(J.set||{}).forEach(k=>J.set[k].forEach(s=>{C.key(k).st[s]=B.key(k).st[s]}));/* and what somebody programmed into a part */C.parts.forEach(q=>{const l=T[q.type].prog,p=l&&B.key(q.k);if(p)l.forEach(s=>{q.st[s]=p.st[s]})});C.changed();return C};
 const jobMade=J=>{J.tests=J.tests.map(([t,f])=>({t,run:B=>f(jobFresh(B,J))}));return J};
 const jobEnds=(B,s)=>{const [a,b,c]=s.split(" "),[k,at]=a.split("."),[q,bt]=b.split(".");return [B.key(k),at,B.key(q),bt,c]},jobHas=(B,s)=>{const [a,at,b,bt]=jobEnds(B,s);return B.netOf(a,at)===B.netOf(b,bt)};
-/* the wires that are still missing: the next one, or all of them */
-function jobSolve(B,J,one){let w=null;for(const s of J.sol){if(jobHas(B,s))continue;const [a,at,b,bt,c]=jobEnds(B,s);w=B.join(a,at,b,bt,c);if(one)return w}return one?null:w}
+/* the settings of a job (J.solSet) that aren't right yet: the next one, done */
+const jobSet=(B,J)=>{for(const [k,o] of Object.entries(J.solSet||{})){const p=B.key(k),s=Object.keys(o).find(q=>p.st[q]!==o[q]);if(s){p.st[s]=o[s];B.changed();return p}}return null};
+/* what "Show me" says when it's done */
+const jobTold=(B,J)=>{const l=Object.entries(J.solSet||{}).map(([k,o])=>{const p=B.key(k),t=T[p.type];return `${p.label}: `+Object.keys(o).map(s=>{if(t.setTxt)return t.setTxt(p.st,s);const [,n,,u]=t.set.find(q=>q[0]===s);return `${n} ${typeof u==="function"?u(p.st[s]):p.st[s]+" "+(u||"")}`.trim()}).join(", ")});
+ return `That's one way to do it. ${l.length?`These settings belong to it. ${l.join(". ")}. `:""}Press <b>Start over</b> and do it yourself.`};
+/* the wires that are still missing, and after them the settings: the next one, or all the wires */
+function jobSolve(B,J,one){let w=null;for(const s of J.sol){if(jobHas(B,s))continue;const [a,at,b,bt,c]=jobEnds(B,s);w=B.join(a,at,b,bt,c);if(one)return w}return one?jobSet(B,J):w}

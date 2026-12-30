@@ -58,7 +58,7 @@ WL.job=o=>(el,done)=>{const J=o.J,F=WL.room(el);let W=null,hint=0,shown=false;co
   W.M.room=W.BN.roomFor(B,C=>WX.jobSolve(C,J));W.BN.setTool("wire");W.BN.show();F.ask.innerHTML=`<div>${WX.nb(J.ask)}</div>`;F.out.innerHTML="";pan()};
  el.addEventListener("click",async e=>{const b=e.target.closest("[data-w]");if(!b||b.disabled||!el.contains(b))return;const k=b.dataset.w;
   if(k==="hint"){hint++;pan()}else if(k==="over"){open();F.top()}
-  else if(k==="show"){const B=W.M.B;shown=true;W.BN.undoPut();WX.doTo(B,{k:"power",v:false});if(J.sol.some(s=>!WX.jobHas(B,s)))B.wires.filter(w=>!w.lock).forEach(B.cut);if(!WL.wide())F.top();W.BN.showMe(C=>WX.jobSolve(C,J,true),"That's one way to do it. Press <b>Start over</b> and do it yourself.")}
+  else if(k==="show"){const B=W.M.B;shown=true;W.BN.undoPut();WX.doTo(B,{k:"power",v:false});if(J.sol.some(s=>!WX.jobHas(B,s)))B.wires.filter(w=>!w.lock).forEach(B.cut);if(!WL.wide())F.top();W.BN.showMe(C=>WX.jobSolve(C,J,true),()=>WX.jobTold(B,J))}
   else if(k==="test"){const all=await W.BN.runTests(J.tests,F.out,b);if(all===null)return;const own=!shown;F.out.insertAdjacentHTML("beforeend",all?WL.res("ok",`<b>${own?"It works.":"It works. Now start over and do it without looking."}</b> ${J.done}`):WL.res("bad","Not yet. The lines that failed say what happened."));F.out.lastElementChild.scrollIntoView({block:"nearest",behavior:"smooth"});if(all&&own)done(true)}});open()};
 /* ---------- a service call ---------- */
 WL.call=o=>(el,done)=>{const F=WL.room(el),from=o.from.map(s=>{const [g,a]=s.split(" "),c=WX.CALLS.find(q=>q.g===g&&q.a===a);if(!c)throw new Error("no call "+s);return c});let W=null,last=null;const C=()=>W?W.M:{};el._t={get W(){return W},get C(){return W.M},call:true,from:o.from,go(i,v){open(from[i],v)}};
