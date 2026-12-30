@@ -42,7 +42,7 @@ let hashOwn=false;function hash(){const m=S.mode,h=m==="run"?"run/"+S.run.k:m===
 async function fromHash(){const h=decodeURIComponent(location.hash.slice(1)),[m,a,v]=h.split("/");
  if(h.startsWith("own=")){try{const C=ladRead(JSON.parse(await BK.unpack(h.slice(4))));if(C){const old=keep.get("ld-board",null);S.own.open=true;S.own.B=C;ownWorld(C);S.own.guest=!!(old&&(old.p||old.rungs));setMode("own");
    say(S.own.guest?"This is a ladder from a link. Your own is still saved, and stays saved until you press <b>Keep this ladder</b>.":"This is a ladder from a link.","");return}}catch(e){}setMode("own");say("That link doesn't hold a ladder this page can read.","bad");return}
- if(m==="part"&&Object.hasOwn(SYS,a)){/* a link to a part: the first ladder with one, and its card */setMode("run",a);const p=BD().parts.find(p=>p.type===v);if(p)openCard({p});return}
+ if(m==="part"&&Object.hasOwn(SYS,a)){/* a link to a part: the first ladder with one, and its card */setMode("run",a);const p=BD().parts.find(p=>p.type===v);if(p){if(!wide())$("drawing").scrollIntoView();openCard({p})}return}
  if(["run","read","build","calls","own"].includes(m))setMode(m,a);else setMode("run")}
 
 /* the row of buttons under the title */

@@ -39,7 +39,7 @@ THEME_JS='<script>try{const t=localStorage.getItem("hvac-theme");if(t)document.d
 def head_tags(path,title,text):
     """for the tab, the phone's home screen, search engines, and the picture and title that show when somebody shares the link. path: '' or 'motors/drive-faults'"""
     u=URL+'/'+(path+'/' if path else '');p=owner(path) or 'home'
-    return (f'<link rel="canonical" href="{u}">\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link rel="manifest" href="/site.webmanifest">\n'
+    return (f'<link rel="canonical" href="{u}">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link rel="manifest" href="/site.webmanifest">\n'
      '<meta name="theme-color" content="#e7e9ea" media="(prefers-color-scheme:light)">\n<meta name="theme-color" content="#14191c" media="(prefers-color-scheme:dark)">\n'
      f'<meta property="og:type" content="website">\n<meta property="og:site_name" content="HVAC Trainers">\n<meta property="og:title" content="{e(title)}">\n<meta property="og:description" content="{e(text)}">\n<meta property="og:url" content="{u}">\n'
      f'<meta property="og:image" content="{URL}/og/{p}.jpg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">\n')
@@ -51,7 +51,7 @@ def page(path,title,text,body,js=''):
 # ---------- the cards ----------
 def use(p):return f'<svg viewBox="0 0 320 180" aria-hidden="true"><use href="#a-{p}"/></svg>'
 def card(p):
-    n,d,tags,ins,_=CARDS[p];k=len(lessons(p));art=A.svg(p).replace('<svg class="art"',f'<svg class="art" id="a-{p}"',1)
+    n,d,tags,ins,_=CARDS[p];k=len(lessons(p));art=A.svg(p).replace('<svg class="art"',f'<svg class="art" id="a-{p}" preserveAspectRatio="xMidYMid slice"',1)
     return (f'<div class="card" id="c-{p}"><a href="/{p}/">{art}<div class="tx"><h3>{e(n)}</h3><p class="d">{e(d)}</p><p class="t">{e(", ".join(tags))}</p></div></a>'
      f'<button type="button" data-in="{p}" aria-haspopup="dialog"><span>{f"{k} lesson"+("s" if k>1 else "") if k else "What is inside"}</span></button></div>\n')
 def sheet(p):
@@ -72,9 +72,9 @@ _rules=[(re.compile(r,re.I),w) for r,w in WORDS]
 def more(t):return ' '.join(dict.fromkeys(' '.join(w for r,w in _rules if r.search(t)).split()))
 def index():
     """[pages, lessons, entries]. An entry is [kind, name, page or lesson (its number), hash, where, other words]; kinds: 1 system, 2 part, 3 exercise, 4 tab. The steps of a lesson are kept with it"""
-    P=[[p,CARDS[p][0],' '.join(CARDS[p][2])+' '+CARDS[p][4]] for p in CARD];LS=[];E=[]
+    P=[[p,CARDS[p][0],' '.join(CARDS[p][2])+' '+CARDS[p][4]+' '+more(CARDS[p][0])] for p in CARD];LS=[];E=[]
     for p in sorted(TITLE,key=lambda x:(CARD.index(owner(x)),[y[2] for y in LESSONS].index(x))):
-        q=INDEX['lessons'][p];LS.append([p,TITLE[p],CARD.index(owner(p)),q['id'],q['tasks'],lead_of(FILES[p]),more(TITLE[p]),[[s,more(s)] for s in q['steps']]])
+        q=INDEX['lessons'][p];LS.append([p,TITLE[p],CARD.index(owner(p)),q['id'],q['tasks'],lead_of(FILES[p]),more(TITLE[p]),[[s,(more(s)+' '+w).strip()] for s,w in q['steps']]])
     for i,p in enumerate(CARD):
         I=INDEX['pages'][p]
         for t,h in I.get('sys',[]):E.append([1,t,i,h,'',more(t)])
