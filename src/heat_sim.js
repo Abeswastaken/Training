@@ -5,7 +5,7 @@
 const HM={};
 HM.cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 HM.r=v=>String(Math.round(v));
-/* ---------- gas furnace, single stage, induced draft, 80% or 96%. 80,000 BTU/h input ----------
+/* ---------- gas furnace, single stage, induced draft, 80% or 96%. 80,000 Btu/h input ----------
  Timing and fault codes: Bryant 912S and 310AAV manuals (15 s prepurge, 17 s igniter, flame proved 5 to 7 s after the gas valve opens,
  four tries, blower 25 s after the gas valve, 15 s post-purge, lockouts reset after 3 hours or a power cycle). */
 HM.INPUT=80000;
@@ -262,7 +262,7 @@ HM.oil={
    co2:S.co2,o2:S.o2,co:S.co,eff:S.eff,over:S.over,breech:S.breech,ofBad:on&&S.tm>60&&S.over>-.005,brBad:on&&S.tm>60&&S.breech>-.015,rise:q!==null&&(on||S.fg>.1)?q:null,riseBad:S.st==="run"&&S.tm>240&&q!==null&&(q>HM.OIL.plate[1]+.5||q<HM.OIL.plate[0]-.5),air:S.blowerOn,ret:S.Troom,dash:S.aoff||0}))},
  spin(S,F,dt){if(S.blowerOn)S.ang=((S.ang||0)+dt*(F.bcap?300:800))%360;if(S.run)S.bang=((S.bang||0)+dt*1400)%360;S.aoff=((S.aoff||0)-dt*30)%4800}};
 /* ---------- hydronic air handler: boiler, zone valve, circulator, hot water coil ----------
- The coil follows First Co's table for the HWC1520 (66.3 MBH at 3 GPM, 180°F water, 1200 CFM of 70°F air; 74.3 at 5 GPM; 42.2 at 140°F).
+ The coil follows First Co's table for the HWC1520 (66.3 MBH at 3 gpm, 180°F water, 1200 CFM of 70°F air; 74.3 at 5 gpm; 42.2 at 140°F).
  Blower on when the coil water reaches 130°F, off 30 s after the call: ADP B Series manual. */
 HM.AHU={input:100000,eff:.84,relief:30,zv:30,off:30,top:4};
 /* counterflow coil: heat from gpm, cfm, water in, air in. ua 1 = clean */
@@ -308,12 +308,12 @@ HM.ahu={
   if(S.calling){const open=S.zv>=.95;
    if(!open)return S.tm>4&&S.zv<.02?"A call for heat, but the zone valve doesn't move. Everything after it waits.":`The zone valve is opening: ${s((.95-S.zv)*HM.AHU.zv)} to go. The boiler and the circulator wait for its end switch.`;
    if(!S.es)return "The zone valve is open, but the circulator and the boiler haven't got the call.";
-   if(S.blowerOn){if(S.air>.5)return `The blower runs, but hardly any water moves through the coil: ${S.gpm.toFixed(1)} GPM. It gurgles.`+pr;
+   if(S.blowerOn){if(S.air>.5)return `The blower runs, but hardly any water moves through the coil: ${S.gpm.toFixed(1)} gpm. It gurgles.`+pr;
     if(S.gpm<.05)return "The blower runs, but no water moves through the coil."+pr;
     return S.run<60?"Heating. The coil is still warming up."+pr:`Heating: the water loses ${R(S.ewt-S.lwt)}°F in the coil and the air gains ${R(S.Tsup-S.Troom)}°F.`+pr}
    if(S.gpm<.05)return "The boiler has the call, but the pipe at the coil stays cool: no water moves."+pr;
    if(S.Twc>=V.fdon)return `The coil water is hot (${R(S.Twc)}°F), but the blower hasn't started.`+pr;
-   return (S.air>.5?`Hardly any water moves through the coil: ${S.gpm.toFixed(1)} GPM. It gurgles.`:`Hot water is on its way. The blower waits until the coil water reaches ${V.fdon}°F, so it doesn't blow cold air; it is at ${R(S.Twc)}°F.`)+pr}
+   return (S.air>.5?`Hardly any water moves through the coil: ${S.gpm.toFixed(1)} gpm. It gurgles.`:`Hot water is on its way. The blower waits until the coil water reaches ${V.fdon}°F, so it doesn't blow cold air; it is at ${R(S.Twc)}°F.`)+pr}
   if(S.zv>.5&&S.tm>12)return "No call for heat, but the zone valve is still open, so the circulator and the boiler keep running."+pr;
   if(S.blowerOn&&S.fan!=="on")return S.fctl==="pipe"?`Call over. The pipe aquastat keeps the blower running until the coil water is down to ${V.fdon-10}°F.`:`Call over. The blower takes the last heat out of the coil for ${s(S.off)} more.`;
   return S.mode!=="heat"?"The thermostat is off.":S.fan==="on"&&S.blowerOn?"Fan set to on: the blower runs without heat.":"The house is warm enough. The system waits for a call."+pr},

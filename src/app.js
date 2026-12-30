@@ -913,13 +913,13 @@ Object.assign(RILL,{
  ${rL(160,80,110,40,6,36,"Adjusting screw: about 12 psi")}${rL(246,84,290,80,336,70,"Fast-fill lever","end")}${rL(56,180,40,226,6,238,"Backflow preventer")}`)()},
 "ahu:bal":{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,180,12,"cu")}${rHexH(110,180,14,18,"brass")}${rHexH(216,180,14,18,"brass")}<rect x="124" y="160" width="92" height="40" rx="8" fill="url(#r_brassH)"/>${rCylV(170,110,160,12,"brass",{top:false})}${rCylH(130,210,104,8,"red",{end:true})}
  ${[138,202].map(x=>`${rCylV(x,200,224,5,"brass",{top:false})}<circle cx="${x}" cy="226" r="6" fill="url(#r_redV)"/>`).join("")}<rect x="150" y="164" width="40" height="12" fill="#fbfaf4"/><text x="170" y="174" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="8" fill="#222">0 1 2 3 4</text>
- ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(150,165,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 GPM here","end")}`)()},
+ ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(150,165,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 gpm here","end")}`)()},
 fdelay:{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,150,14,"cu")}${rBox(130,120,70,44,8,"black",{r:4})}<path d="M126 164 Q170 180 214 164" stroke="url(#r_chromeH)" stroke-width="3" fill="none"/>
  ${rWire("M200 130 C240 110 260 80 320 70","#e8c33a")}${rWire("M200 140 C240 120 270 100 330 96","#e8c33a")}
  ${rL(160,140,100,60,6,56,"Strapped to the coil supply")}${rL(310,74,300,40,336,36,"To the control","end")}${RT(6,236,"Blower on at 130°F water, off 10°F lower")}`)()},
 readout:{s:(()=>`${rSh(170,232,150,6)}${rCylH(0,340,120,10,"cu")}${rCylH(0,340,210,10,"cu")}${rTherm(80,110,"171°")}${rTherm(80,200,"138°")}${rBox(220,96,70,48,8,"white",{r:4})}${rLcd(230,106,50,26,["4.0","GPM"],12)}
  ${rArr("M140 120 H200","#d0312d")}${rArr("M200 210 H140","#3d7de0")}
- ${rL(102,76,140,40,150,36,"Water in")}${rL(102,166,140,170,150,170,"Water out: 33°F cooler")}${RT(336,186,"500 × 4 × 33 = 66,000 BTU/h","end")}`)()}
+ ${rL(102,76,140,40,150,36,"Water in")}${rL(102,166,140,170,150,170,"Water out: 33°F cooler")}${RT(336,186,"500 × 4 × 33 = 66,000 Btu/h","end")}`)()}
 });
 /* ---------- controls (pneumatic "pneu", DDC "ddc") ---------- */
 RILL.filter.only=["split","hp","furnace","oil","ahu","air"];RILL.afilter=RILL.filter;
@@ -2663,6 +2663,7 @@ const fwNum=h=>{const m=String(h).replace(/<small>[\s\S]*/,"").replace(/,/g,"").
 const fwCase=(sim,k)=>((((COMPLAINTS[sim.id]||{})[k]||[])[1])||{});
 function fwCompare(sim,faults,base){
   const c=sim.cmp||{},hv={},fv=Object.assign({},base||sim.V),cs={},fs={};let secs=c.t||600,note="";
+  /* what somebody has chosen (which device, which refrigerant, cooling or heating) is the same on both sides */Object.keys(sim.vsw||{}).forEach(k=>{hv[k]=fv[k]});
   sim.sliders.forEach(s=>{const v=fv[s.k];hv[s.k]=outside(sim,s)||(faults.length&&s.fxOnly)?s.v:v});
   faults.forEach(k=>{const q=fwCase(sim,k),fx=q.fx||{};Object.keys(q.s||{}).forEach(x=>{if((c.keep||[]).includes(x))cs[x]=q.s[x]});
     Object.keys(fx.v||{}).forEach(x=>{const d=sim.sliders.find(s=>s.k===x);hv[x]=d?d.v:hv[x];fv[x]=fx.v[x]});Object.assign(fs,fx.s||{});const z=q.cmp;if(z){Object.assign(cs,z.s||{});Object.assign(hv,z.v||{});Object.assign(fv,z.v||{});note=z.note||note}if(z&&z.t)secs=z.t});
@@ -2993,15 +2994,15 @@ const COMPLAINTS={
   endSw:["Customer: \"I hear a little motor hum by the pipes. That's all that happens.\"",{},
    "The valve opens all the way, and still the circulator and the boiler don't start. Jump the two end switch wires and both come on: the call is good and the switch isn't passing it on."],
   circ:["Customer: \"The boiler is so hot I can't touch the pipe on top of it. The house is freezing.\"",{v:{out:10}},
-   "The boiler heats up and shuts off on its aquastat, and the flow reads 0.0 GPM. The heat can't leave the boiler. 120 volts arrive at the circulator and it only hums."],
+   "The boiler heats up and shuts off on its aquastat, and the flow reads 0.0 gpm. The heat can't leave the boiler. 120 volts arrive at the circulator and it only hums."],
   air:["Customer: \"There's a gurgling noise in the closet and hardly any heat. It started after the plumber was here.\"",{},
-   "The pump runs, the boiler is hot and the pressure is normal, but only about 0.2 GPM gets through. The vent spits air for a long time. The system was drained, and the air collected at the high point. Bleed it with the pump off."],
+   "The pump runs, the boiler is hot and the pressure is normal, but only about 0.2 gpm gets through. The vent spits air for a long time. The system was drained, and the air collected at the high point. Bleed it with the pump off."],
   lowP:["Customer: \"Somebody bled it last month and the heat came back. Now the gurgling is back too.\"",{},
    "Air that comes back has a cause. The gauge reads about 6 psi hot when it should be over 12 cold, so the top of the system has too little pressure. The fill valve is plugged and a small leak has been lowering it for weeks. Bleeding alone won't last."],
   wlog:["Customer: \"There's a puddle next to the boiler every morning.\"",{fx:{s:{Tb:140,psi:25}},cmp:{s:{Tb:140,psi:14},note:"Look at the pressure."}},
    "The heat works. But the pressure climbs to 30 psi as the boiler warms up, and the relief valve opens. That valve is doing its job. The tank thuds when you tap it and water comes out of its air valve: no cushion left."],
   strainer:["Customer: \"It heats, but every winter it takes longer.\"",{},
-   "The water loses more than 60°F in the coil when 35 is normal, and the flow is down to 1.4 GPM with the balancing valve where it belongs and the pump running. No gurgling, so it isn't air. The strainer is full of sludge."],
+   "The water loses more than 60°F in the coil when 35 is normal, and the flow is down to 1.4 gpm with the balancing valve where it belongs and the pump running. No gurgling, so it isn't air. The strainer is full of sludge."],
   boiler:["Customer: \"It blew warm air for a few minutes, then cool, then it quit.\"",{fx:{s:{Tb:150}}},
    "The valve, the pump and the blower all did their jobs with the heat that was left in the water. The boiler had its call and never fired. Its panel shows an ignition lockout."],
   coilDirty:["Customer: \"The air keeps getting weaker. I put in a new filter and it didn't help.\"",{},
@@ -3398,7 +3399,7 @@ requestAnimationFrame(frame);
 /* a link to a part, from the search on the home page: #part/split/txv opens that system with the card of the part. A fourth word picks the view, where a system has several */
 const goPart=()=>{const [w,s,k,v]=location.hash.slice(1).split("/"),M=w==="part"&&Object.hasOwn(SIMS,s)&&SIMS[s];if(!M)return;if(cur!==M)switchSim(s);if(v&&M.show&&v!==M.view)M.show(v);if(Object.hasOwn(cur.parts,k))openPart(k)};
 addEventListener("hashchange",goPart);addEventListener("DOMContentLoaded",goPart);
-window.__rt={SIMS,reset,openPart:k=>openPart(k),svc:{start:svcStart,guess:svcGuess,hint:svcHint,quit:svcGiveUp,C:COMPLAINTS},cur:()=>cur,step:(n,dt=0.5)=>{for(let i=0;i<n&&!cur.S.dead;i++)cur.step(dt)}};
+window.__rt={SIMS,reset,compare:(sim,faults)=>fwCompare(sim,faults),plain:h=>fwPlain(h),openPart:k=>openPart(k),svc:{start:svcStart,guess:svcGuess,hint:svcHint,quit:svcGiveUp,C:COMPLAINTS},cur:()=>cur,step:(n,dt=0.5)=>{for(let i=0;i<n&&!cur.S.dead;i++)cur.step(dt)}};
 
 // Feedback goes to the same Google Form as the boiler trainer (one question; context says which trainer).
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};

@@ -284,7 +284,7 @@ function lineCard(l){const B=BD(),a=B.byId(l.a.p),b=B.byId(l.b.p);if(!a||!b)retu
  $("sheetB").innerHTML=`<ul class="ft"><li><span class="ftN">${w(a,l.a.t)}</span><b data-v="a"></b></li><li><span class="ftN">${w(b,l.b.t)}</span><b data-v="b"></b></li></ul><p id="cLook" class="cLook"></p>
  ${edit?`<div class="btns"><button class="btn sm danger" data-a="cut">Take this ${l.k==="air"?"tube":l.k==="water"?"pipe":l.k==="duct"?"duct":"wire"} off</button></div>`:joins()&&l.lock?`<p class="pnS">This one is given. Leave it as it is.</p>`:""}
  ${l.k==="air"&&(S.mode==="run"||S.mode==="own")?`<h4>Break it</h4>${seg("Leak",[[null,"No leak"],["small","Small leak"],["big","Big leak"]],l.leak||null,'data-a="leak"')}<div class="opts"><button class="btn sm" data-a="kink" aria-pressed="${!!l.kink}">Pinched shut</button></div>`:""}`;cardLive()}
-const flowTxt=(B,p,t)=>{const k=B.kind(p,t),q=Math.abs(B.q(p,t));return k==="water"?q>.05?` · ${q.toFixed(1)} gpm`:" · no flow":k==="duct"?` · ${nfmt(q)} cfm`:""};
+const flowTxt=(B,p,t)=>{const k=B.kind(p,t),q=Math.abs(B.q(p,t));return k==="water"?q>.05?` · ${q.toFixed(1)} gpm`:" · no flow":k==="duct"?` · ${nfmt(q)} CFM`:""};
 function cardLive(){const c=S.card;if(!c||$("sheet").hidden)return;const B=BD(),el=$("sheetB");if(c.p){const p=c.p,t=T[p.type];put($("cLook"),t.look?t.look(p):"");if(!calling())el.querySelectorAll("b[data-v]").forEach(b=>put(b,readAt(B,p,b.dataset.v)+flowTxt(B,p,b.dataset.v)))}
  else{const l=c.l,a=B.byId(l.a.p),b=B.byId(l.b.p);if(!a||!b)return;[["a",a,l.a.t],["b",b,l.b.t]].forEach(([k,p,t])=>{const e=el.querySelector(`b[data-v="${k}"]`);if(e)put(e,readAt(B,p,t)+(k==="a"?flowTxt(B,p,t):""))});put($("cLook"),l.k==="air"&&l.leak?"Air hisses out of it.":l.k==="air"&&l.kink?"It is pinched flat.":"")}}
 
