@@ -66,12 +66,14 @@ di.T2 vf.L2 or
 di.T3 vf.L3 ye
 vf.T1 mo.T1 br
 vf.T2 mo.T2 or
-vf.T3 mo.T3 ye`,s:"pa 0 30,di 290 60,vf 30 310,mo 140 940"};
+vf.T3 mo.T3 ye`,s:"pa 0 30,di 290 60 -,vf 30 310,mo 140 940"};
+/* the same with the motor beside the drive: on a desk the whole machine is in sight at once */
+ML.DRVW={...ML.DRV,p:ML.DRV.p.replace("di fdisc3 20 260","di fdisc3 30 260").replace("mo m3 460 680","mo m3 720 420")};
 ML.mach=(D,o,st)=>{const B=WL.board(D.p,D.w,st,o.s||D.s,{kind:"vav",vav:.8,...o.env},.2);if(o.run){B.run(o.run);B.msgs=[]}return B};
 ML.unit=(o={})=>ML.mach(ML.UNIT,o,{pa:{v:480,amps:40,...o.pa},di:{amps:20,on:false,...o.di},mo:{hp:10,v:460,dr:"fan",top:true,...o.mo}});
-ML.drive=(o={})=>ML.mach(ML.DRV,o,{pa:{v:480,amps:40,...o.pa},di:{amps:25,on:true,...o.di},vf:{hp:10,mA:12.3,mRpm:1763,mHp:10,mode:"off",hr:60,d2:"none",d3:"none",d4:"none",acc:8,dec:8,...o.vf},mo:{hp:10,v:460,dr:"fan",top:true,...o.mo}});
+ML.drive=(o={})=>ML.mach(o.wide?ML.DRVW:ML.DRV,o,{pa:{v:480,amps:40,...o.pa},di:{amps:25,on:true,...o.di},vf:{hp:10,mA:12.3,mRpm:1763,mHp:10,mode:"off",hr:60,d2:"none",d3:"none",d4:"none",acc:8,dec:8,...o.vf},mo:{hp:10,v:460,dr:"fan",top:true,...o.mo}});
 /* where a phone looks on the board with the drive */
-ML.DSP=[["Drive",20,302,380,300],["Terminals",20,600,380,300],["Motor",70,820,400,330]];
+ML.DSP=[["Drive",20,302,380,300],["Terminals",20,600,380,300],["Motor",70,820,400,330]];ML.dsp=()=>WL.wide()?null:ML.DSP;
 /* ---------- the insulation ----------
  ML.meg(st,V,min,tf)  megohms from the winding to the frame, as the bench has them: st what is wrong with the motor ({damp:.5}, {meg:8}, {crk:380}), tf its winding in °F */
 ML.meg=(st,V,min,tf)=>{const B=WX.mkBoard();WX.mk(B,"mo m3 0 0 Motor","",{mo:{hp:10,v:460,dr:"fan",...st}});B.env=WX.newEnv({tw:tf==null?77:tf});B.tick(.01);const k=B.key("mo").id;return B.meg(k+":T1",k+":SH",V,min)};

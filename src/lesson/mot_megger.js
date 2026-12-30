@@ -48,7 +48,7 @@ const slot=WL.scene({t:"What the megger sees",label:"A slot of the stator cut op
 
 /* ---------- 3: never through a drive ---------- */
 const PULL=["T1","T2","T3"];
-const drive=WL.step({t:"Never through a drive",h:520,low:.5,near:true,fns:"d g",fn:"d",make:()=>ML.drive({vf:{mode:"hand",ref0:30,hr:30},mo:{gr:3},run:7}),spots:()=>ML.DSP,
+const drive=WL.step({t:"Never through a drive",h:520,low:.5,near:true,fns:"d g",fn:"d",make:()=>ML.drive({vf:{mode:"hand",ref0:30,hr:30},mo:{gr:3},run:7}),spots:ML.dsp,
  body:"<p>This drive stops with <b>2330 Earth leakage</b>: some of its current goes to ground, in the motor or in the wires to it. That's a job for the megger.</p><p>But the 500 volts go wherever they find copper, and that includes the drive. Its transistors don't stand that. So first the motor leads come <b>off the drive</b>.</p><p>And a drive isn't dead when you switch it off. Its capacitors, on the <b>DC bus</b>, keep their charge for minutes. So wait, and then <b>measure</b> it.</p>",
  mathT:"What else must not get the 500 V",math:"<p>Soft starters, control boards, thermostats, and sensors in the motor. Take their wires off too, or leave them out.</p><p>The megger isn't for the drive itself. Its power parts are checked with the diode test of a multimeter, and the next lesson but one shows how.</p>",
  btns:W=>W.fresh?[]:[["test","Let your helper megger it",undefined],["new","Put in a new drive",W.boom?"go":undefined]],

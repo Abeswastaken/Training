@@ -47,7 +47,7 @@ function lcdDigits(s){let x=0,g="";const cells=[];for(const c of s){if(c==="."){
  cells.forEach(k=>{g+=`<g transform="translate(${x} 0)"><path d="${Object.values(SEGS).join("")}" opacity=".06"/><path d="${[...CHAR[k.c]||""].map(q=>SEGS[q]).join("")}"/>${k.dot?`<path d="M13.4 19.4h2.9v2.6h-2.9z"/>`:""}</g>`;x+=17.4});return `<svg viewBox="-3 -1 ${(x+1).toFixed(1)} 24" aria-hidden="true"><g transform="skewX(-6)">${g}</g></svg>`}
 const KNOB_A={v:-66,o:-22,a:22,c:66};
 /* where the knob points: a meter with more functions has them closer together */
-const knobAng=(l,fn)=>l.every(k=>k in KNOB_A)?[Object.values(KNOB_A),KNOB_A[fn]]:(a=>[a,a[l.indexOf(fn)]])(l.map((_,i)=>-112+224/(l.length-1)*i));
+const knobAng=(l,fn)=>l.every(k=>k in KNOB_A)?[Object.values(KNOB_A),KNOB_A[fn]]:(a=>[a,a[l.indexOf(fn)]])(l.map((_,i)=>l.length>1?-112+224/(l.length-1)*i:0));
 const readList=(l,how="Choose Volts, Ohms, Amps or µF on the meter and tap two terminals.")=>`<div class="nbB" tabindex="0" role="region" aria-label="What you measured">${l.length?`<ol class="nb">${l.slice(-30).reverse().map(r=>`<li><span>${r.n}</span><b>${r.s}</b></li>`).join("")}</ol>`:`<p class="pnS">Nothing yet. ${touch()?how:how.replace(/\btap\b/g,"click")}</p>`}</div>`;
 /* what the label of a capacitor says, and what is left of it */
 const capSay=(p,a,b,x)=>{const s=p.st,on=(q,w)=>[a,b].includes(q)&&[a,b].includes(w),n=p.type==="cap"?on("C","HERM")?s.uh:on("C","FAN")?s.uf:0:p.type==="cap1"?s.uf:0,m=v=>num(v);if(p.type==="scap")return `The label says 88-106 µF: this one is <b>${x>=88&&x<=106?"good":"weak"}</b>.`;return n?`The label says ${n} µF ±6%, so ${m(n*.94)} to ${m(n*1.06)} µF. This one is <b>${x>=n*.94&&x<=n*1.06?"good":"weak"}</b>.`:""};
