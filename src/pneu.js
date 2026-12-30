@@ -65,9 +65,10 @@ function setMode(m,arg){if(S.calls.busy)return;BK.hush();V.from=V.ghost=null;S.m
  else{nav();if(!S.own.open){S.own.open=true;const d=keep.get("pn-board",null),C=d&&boardRead(d);if(C)S.own.B=C}show()}hash()}
 const speedTo=(v,quiet)=>{S.speed=v;$("speed").value=v};
 let hashOwn=false;function hash(){const m=S.mode,h=m==="run"?"run/"+S.run.k:m==="build"?"build/"+(S.build.i+1):m==="drill"?"drill/"+S.drill.i:m;hashOwn=true;history.replaceState(null,"","#"+h);hashOwn=false}
-async function fromHash(){const h=decodeURIComponent(location.hash.slice(1)),[m,a]=h.split("/");
+async function fromHash(){const h=decodeURIComponent(location.hash.slice(1)),[m,a,v]=h.split("/");
  if(h.startsWith("own=")){try{const C=boardRead(JSON.parse(await BK.unpack(h.slice(4))));if(C){const old=keep.get("pn-board",null);S.own.open=true;S.own.B=C;S.own.guest=!!(old&&old.parts&&old.parts.length);setMode("own");
    say(S.own.guest?"This is a board from a link. Your own board is still saved, and stays saved until you press <b>Keep this board</b>.":"This is a board from a link.","");return}}catch(e){}setMode("own");say("That link doesn't hold a board this page can read.","bad");return}
+ if(m==="part"&&Object.hasOwn(SYS,a)){/* a link to a part: the first system with one, and its card */setMode("run",a);const p=BD().parts.find(p=>p.type===v);if(p)openCard({p});return}
  if(["run","build","drill","calls","own"].includes(m))setMode(m,a);else setMode("run")}
 
 /* the row of buttons under the title */
