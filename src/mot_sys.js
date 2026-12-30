@@ -176,8 +176,8 @@ Object.assign(SYS.fan,{sp:1,pre:60,pr:["vf.T1","vf.T2"],fn:"f",sl:["sig","vav","
   ["Let in air of 20°F","At 38°F the freezestat opens. DI4 loses its 24 V, the fan coasts, and the keypad says Start interlock 1. Warm the air up and push the red button: the fan starts by itself, because the start command never went away.",B=>{B.env.mix=20},10],
   ["Break the wire of the speed signal","0 V on AI1 means 0 Hz. So the fan slows down and stops turning, without a fault: with 0-10 V a drive can't tell a broken wire from a low speed.",B=>{mWire(B,"bc.AO","vf.AI1").off="a"},1],
   ["Switch the power off","The keypad goes dark after a few seconds, but the capacitors of the DC bus stay charged for minutes. Watch the number, and see how long it takes to get below 50 V.",B=>{B.key("di").st.on=false},10]],
- spots:[["Control terminals",560,40,300,560],["Power terminals",330,480,320,260],["Safeties",800,330,190,370],["Fan",460,660,330,250]]});
-Object.assign(SYS.pump,{sp:1,pre:90,pr:["vf.AI2","vf.AG6"],fn:"m",cl:["tx.M","vf.AI2"],sl:["vo","set"],foc:0,
+ spots:[["Control side",560,40,300,560],["Power side",330,480,320,260],["Safeties",800,330,190,370],["Fan",460,660,330,250]]});
+Object.assign(SYS.pump,{sp:1,pre:90,pr:["vf.AI2","vf.AG6"],fn:"m",cl:["tx.M","vf.AI2",770,600],sl:["vo","set"],foc:0,
  one:"Nobody tells this drive a speed. It gets the pressure in the loop as 4 to 20 mA, compares it with 12 psi, its setpoint, and finds the speed that keeps it there. That is PID control.",
  tell:B=>{const s=vfS(B);return drvTxt(B)+`The loop is at <b>${B.env.psi.toFixed(1)} psi</b>, and the drive ${s.pw?`reads <b>${s.s2==null?"no signal":(s.s2/100*s.full).toFixed(1)+" psi"}</b>`:"reads nothing"}. `+turnTxt(B,"mo","The pump")},
  reads:B=>[...outR(B),["Current on AI2",(B.dcI(B.key("vf"),"a2")*1e3).toFixed(1)+" mA"],["Pressure in the loop",B.env.psi.toFixed(1)+" psi"],["Water that moves",Math.round(B.env.flow*100)+" %"]],
@@ -190,7 +190,7 @@ Object.assign(SYS.pump,{sp:1,pre:90,pr:["vf.AI2","vf.AG6"],fn:"m",cl:["tx.M","vf
   ["Turn the gain up to 8, the integral down to 1 s","Now it answers far too hard. The pump races up and down, and never finds its pressure: it hunts.",B=>{const s=vfS(B);s.kp=8;s.ti=1;B.env.vo=.5},1],
   ["Swap two motor wires","It pumps with a quarter of the pressure. The drive sees too little, goes up to 60 Hz and stays there. Nothing trips.",B=>rest4(B,b=>swap3(b,"vf.T1 mo.T1","vf.T3 mo.T3")),1],
   ["Run the pump dry","No water, no pressure. The drive goes to 60 Hz, but look at the amps: 5.5 A, about what this motor takes with nothing to do.",B=>{B.key("mo").st.dry=true},1]],
- spots:[["Control terminals",560,40,390,560],["Power terminals",330,480,320,260],["Pump and transmitter",460,660,560,250]]});
+ spots:[["Control side",560,40,390,560],["Power side",330,480,320,260],["Pump",460,660,560,250]]});
 Object.assign(SYS.damp,{sp:1,pre:90,pr:["dm.1","dm.2"],sl:["sig"],foc:0,
  one:"A fan that starts against a closed damper can pull a duct flat. So the start command goes to the drive, the drive's relay 1 opens the damper, and only when its end switch closes does DI2 let the fan run.",
  tell:B=>{const d=B.key("dm").st;return drvTxt(B)+`The actuator is <b>${d.pos>.97?"open":d.pos<.03?"closed":Math.round(d.pos*100)+" % open"}</b>${d.slip&&d.pos>.1?", but the blades are <b>closed</b>":""}. `+turnTxt(B,"mo","The fan")},
@@ -203,8 +203,8 @@ Object.assign(SYS.damp,{sp:1,pre:90,pr:["dm.1","dm.2"],sl:["sig"],foc:0,
   ["Blow the transformer","No 24 V AC, so the spring closes the damper. The end switch opens and the fan stops, before the duct gets pulled in.",B=>{B.key("tf").st.open="pri"},1],
   ["Press Hand","In Hand it waits for the damper just the same. That is why this belongs into the drive and not into the building system.",B=>{B.key("bc").st.in=false;vfS(B).hr=40;B.changed();B.after(34,C=>key1(C,"hand"))},1],
   ["The shaft slips in its clamp","The actuator turns and its end switch closes, but the blades stay shut. The fan starts against a closed damper. Only a look at the blades shows it, or the amps.",B=>{B.key("dm").st.slip=true},1]],
- spots:[["Relay and transformer",20,40,400,590],["Damper",20,660,250,260],["Control terminals",560,40,470,560],["Fan",460,660,330,250]]});
-Object.assign(SYS.tower,{sp:10,pre:900,pr:["vf.AI2","vf.AG6"],fn:"m",cl:["tx.M","vf.AI2"],sl:["wet","load"],foc:0,
+ spots:[["Damper relay",20,40,400,590],["Damper",20,660,250,260],["Control side",560,40,470,560],["Fan",460,660,330,250]]});
+Object.assign(SYS.tower,{sp:10,pre:900,pr:["vf.AI2","vf.AG6"],fn:"m",cl:["tx.M","vf.AI2",818,625],sl:["wet","load"],foc:0,
  one:"The warmer the water, the faster the fan. On a pump more pressure means slower. So a tower needs the other direction: the output has to rise when the feedback is above the setpoint.",
  tell:B=>drvTxt(B)+`The water leaves the tower at <b>${fdeg(B.env.water)}</b>. `+(B.key("vi").st.open?"The vibration switch is <b>open</b>. ":"")+turnTxt(B,"mo","The fan"),
  reads:B=>[...outR(B),["Current on AI2",(B.dcI(B.key("vf"),"a2")*1e3).toFixed(1)+" mA"],["Water",fdeg(B.env.water)],["Wet bulb outdoors",fdeg(B.env.wet)]],
@@ -214,7 +214,7 @@ Object.assign(SYS.tower,{sp:10,pre:900,pr:["vf.AI2","vf.AG6"],fn:"m",cl:["tx.M",
   ["A hot, humid day, 80°F wet bulb","60 Hz, and still over 85°F. No tower can cool its water below the wet bulb, and this one needs some degrees more. It isn't broken.",B=>{B.env.wet=80;B.env.load=1},60],
   ["Knock on the vibration switch","The fan coasts to a stop, and the keypad says Start interlock 1.",B=>{T.vib.do[0][1](B.key("vi"),B)},1],
   ["Turn the direction of the PID around","Set to feedback below setpoint, as for a pump. Warm water now means slower: the fan stops while the water gets hotter and hotter.",B=>{vfS(B).inv="below"},10]],
- spots:[["Control terminals",560,40,420,560],["Tower and transmitter",460,660,560,250],["Power terminals",330,480,320,260]]});
+ spots:[["Control side",560,40,420,560],["Tower",460,660,560,250],["Power side",330,480,320,260]]});
 Object.assign(SYS.byp,{sp:1,pre:40,pr:["mo.T1","mo.T2"],fn:"f",sl:["cf","vav"],foc:0,
  one:"In Drive, M1 feeds the drive and M2 connects its output to the motor. In Bypass, both are open and M3 puts the motor straight on the line. M2 and M3 must never be closed together: line volts on the output destroy the drive.",
  tell:B=>`The switch is in <b>${cap1st0(B.key("ds").st.at)}</b>. `+(["c1","c2","c3"].filter(k=>shut3(B.key(k))).length?`${["c1","c2","c3"].filter(k=>shut3(B.key(k))).map(k=>B.key(k).label.split(" ")[1]).join(" and ")} ${["c1","c2","c3"].filter(k=>shut3(B.key(k))).length>1?"are":"is"} in. `:"All contactors are out. ")+drvTxt(B)+(B.key("ol").st.trip?"The overload relay has <b>tripped</b>. ":"")+turnTxt(B,"mo","The fan"),
@@ -228,7 +228,7 @@ Object.assign(SYS.byp,{sp:1,pre:40,pr:["mo.T1","mo.T2"],fn:"f",sl:["cf","vav"],f
   ["Push M3 in while the drive runs","The bar between M2 and M3 holds it out.",B=>{T.cont3.do[0][1](B.key("c3"),B)},1],
   ["Do the same without the bar","Line volts meet the output of the drive. It is destroyed in an instant.",B=>{B.key("c2").st.mi=B.key("c3").st.mi=false;B.after(1,C=>{T.cont3.do[0][1](C.key("c3"),C);C.changed()})},.1],
   ["Swap two legs at the panel, then use both ways","A drive makes its own three phases, so the fan still turns the right way in Drive. In Bypass it turns backward.",B=>{B.key("pa").st.rev=true;B.changed();B.after(12,C=>{C.key("ds").st.at="off";C.changed()});B.after(30,C=>{C.key("ds").st.at="bypass";C.changed()})},1]],
- spots:[["Contactors M1 and M3",20,460,250,580],["M2 and motor",460,560,320,530],["120 V control",770,30,430,370],["Drive",290,30,420,590]]});
+ spots:[["M1 and M3",20,460,250,580],["M2 and motor",460,560,320,530],["120 V control",770,30,430,370],["Drive",290,30,420,590]]});
 Object.assign(SYS.nine,{sp:1,pre:1,pr:["mo.T1","mo.SH"],fn:"g",sl:["tw","damp"],foc:0,
  one:"The disconnect is off. Every phase of this motor has two coils. For 480 V they lie one behind the other: 4 with 7, 5 with 8, 6 with 9. Use Ohms to see the coils, and the megger to see the insulation.",
  tell:B=>isOn(B)&&B.key("di").st.on?turnTxt(B,"mo","The fan"):`The disconnect is <b>off</b>. The winding is at <b>${fdeg(B.env.tw)}</b>. `,

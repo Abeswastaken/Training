@@ -98,7 +98,7 @@ function mkWView(svg){
   let m="";if(V.ghost&&V.from){const a=V.at(V.from.key);m+=`<path class="gh" d="M${a.x} ${a.y}L${V.ghost.x} ${V.ghost.y}"/>`}
   V.marks.forEach(k=>{const p=k.p&&B.byId(k.p);if(p&&k.t){const q=B.pos(p,k.t);m+=`<circle class="mk ${k.c||""}" cx="${q.x}" cy="${q.y}" r="15"/>`}else if(p){const t=T[p.type];m+=`<rect class="mk ${k.c||""}" x="${p.x-7}" y="${p.y-7}" width="${t.w+14}" height="${t.h+14}" rx="9"/>`}else if(k.w&&V.res.get(k.w))m+=`<path class="mkl ${k.c||""}" d="${BK.round(V.res.get(k.w),7)}"/>`});
   if(LY.mark._s!==m){LY.mark._s=m;LY.mark.innerHTML=m}
-  let n="";const pr=V.probes;const dim=(f,s)=>f&&s?`<g opacity=".3">${s}</g>`:s;/* the meter has two leads and a clamp: what isn't measuring right now is faint */n+=dim(V.mt==="cl",["a","b"].map(k=>pr[k]?probe(k,pr[k]):"").join(""))+dim(V.mt==="ld",V.clamp?jaw(V.clamp):"");if(LY.probe._s!==n){LY.probe._s=n;LY.probe.innerHTML=n}};
+  let n="";const pr=V.probes;/* the meter has two leads and a clamp: only what is measuring right now is on the board */if(V.mt!=="cl")n+=["a","b"].map(k=>pr[k]?probe(k,pr[k]):"").join("");if(V.mt!=="ld"&&V.clamp)n+=jaw(V.clamp);if(LY.probe._s!==n){LY.probe._s=n;LY.probe.innerHTML=n}};
  /* where a point is: "p3:T1", or "~w7" for the loose end of a wire. d: the way out of there */
  V.at=key=>{const B=V.B;if(key[0]==="~"){const o=we.get(key.slice(1));if(!o||!o.free)return null;const w=o.w,n=o.show[w.off==="a"?1:o.show.length-2]||o.free,f=o.free,l=Math.hypot(f.x-n.x,f.y-n.y)||1;return {x:f.x+(f.x-n.x)/l*8,y:f.y+(f.y-n.y)/l*8,d:1}}
   const [id,t]=key.split(":"),p=B.byId(id);if(!p)return null;const q=termsOf(p).find(r=>r[0]===t);if(!q)return null;return {x:p.x+q[1],y:p.y+q[2],d:q[4]==="p"?3:tdir(p,q)}};
