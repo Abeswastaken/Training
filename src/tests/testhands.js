@@ -1,15 +1,17 @@
 // Random hands on every page: presses, picks and pulls whatever can be seen and watches for errors and for NaN or undefined in the words.
 //   node tests/testhands.js [part of a page's path ...]     run it in src after python3 build_all.py
-// N=300 more presses on each page (80), SEED=2 other hands (1; the same seed presses the same things), W=390 a phone (1280). Exits 1 on any find, with the last presses before it.
+// N=300 more presses on each page (80), SEED=2 other hands (1; the same seed presses the same things), W=390 a phone (1280), TOP=1 only trainers and tools, without the lessons. Exits 1 on any find, with the last presses before it.
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'../..'),N=+process.env.N||80,SEED=+process.env.SEED||1,W=+process.env.W||1280,only=process.argv.slice(2);
 const PAGES=[];(function walk(d,r){for(const f of fs.readdirSync(d,{withFileTypes:true})){if(f.isDirectory()){if(!/^(src|\.git|node_modules|fonts)$/.test(f.name))walk(d+'/'+f.name,r+f.name+'/')}
- else if(f.name==='index.html'&&fs.statSync(d+'/'+f.name).size>30000&&(!only.length||only.some(q=>r.includes(q))))PAGES.push(r)}})(ROOT,'');
+ else if(f.name==='index.html'&&fs.statSync(d+'/'+f.name).size>30000&&(!process.env.TOP||r.split('/').length<3)&&(!only.length||only.some(q=>r.includes(q))))PAGES.push(r)}})(ROOT,'');
 (async()=>{const b=await chromium.launch(),all=PAGES.length;let bad=0;
  const hands=([N,seed])=>new Promise(async done=>{let q=seed*7919+13;const rnd=()=>{q=(q*1103515245+12345)&0x7fffffff;return q/0x7fffffff},trail=[],out=[],seen={},wrong=/\bNaN\b|undefined|\[object |Infinity/;
   const words=()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(wrong.test(n.data)&&!/^(SCRIPT|STYLE)$/.test(n.parentElement.tagName)&&n.parentElement.getClientRects().length)return n.data.trim().slice(0,120);return ''};
   for(let i=0;i<N;i++){
-   const l=[...document.querySelectorAll('button,select,input,summary,[data-p],[role="button"],textarea')].filter(e=>!e.disabled&&e.getClientRects().length&&getComputedStyle(e).pointerEvents!=='none'&&!e.closest('footer')&&!/feedback|home/i.test(e.textContent.slice(0,40))&&!(e.dataset&&(e.dataset.sim||e.dataset.ltab)&&rnd()<.6));if(!l.length)break;
+   /* nobody can press what lies behind an open window */
+   const box=[...document.querySelectorAll('[aria-modal="true"]')].filter(e=>e.getClientRects().length).pop()||document;
+   const l=[...box.querySelectorAll('button,select,input,summary,[data-p],[role="button"],textarea')].filter(e=>!e.disabled&&e.getClientRects().length&&getComputedStyle(e).pointerEvents!=='none'&&!e.closest('footer')&&!/feedback|home/i.test(e.textContent.slice(0,40))&&!(e.dataset&&(e.dataset.sim||e.dataset.ltab)&&rnd()<.6));if(!l.length)break;
    const e=l[Math.floor(rnd()*l.length)],fire=(...t)=>t.forEach(k=>e.dispatchEvent(new Event(k,{bubbles:true})));
    trail.push([e.tagName.toLowerCase(),e.id,Object.entries(e.dataset||{}).slice(0,2).map(x=>x.join('=')).join(','),(e.textContent||'').trim().replace(/\s+/g,' ').slice(0,26)].filter(Boolean).join(' '));if(trail.length>4)trail.shift();
    try{if(e.tagName==='SELECT'){const o=[...e.options].filter(o=>!o.disabled);if(o.length){e.value=o[Math.floor(rnd()*o.length)].value;fire('change','input')}}

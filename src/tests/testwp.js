@@ -1,7 +1,7 @@
 /* Wiring Board, the page itself, with real presses (100 ms, while everything moves) and real touches:
    every part, wire, terminal and handle of every ready system answers, on the board and in the ladder diagram, wires are joined by
    dragging, clicking and tapping, a build job, meter exercises and service calls from start to end, my own board with file, link and
-   undo, a phone.   Run from src/dist: node ../tests/testwp.js [part [system]]   parts: press ladder still build meter call own phone   (exits 1 on any failure)
+   undo, a phone.   Run from src/dist: node ../tests/testwp.js [part [system]]   parts: press path ladder still build meter call own phone   (exits 1 on any failure)
    PAGE=tph: the same on the 3-Phase Motor Control page, whose diagram is a schematic with the power circuit on top. PAGE=mot: on the Motors + VFD page */
 const {chromium}=require('playwright'),fs=require('fs'),os=require('os'),path=require('path');
 /* what differs: the file, its storage keys, its ready systems */
@@ -47,6 +47,10 @@ const pressSys=async(p,k,n)=>{await p.btn(`#nav [data-i="${k}"]`);await p.waitFo
 [0,1,2].forEach(h=>part('press',async()=>{const p=await open('run/'+PG.sy[0]),n={parts:0,wires:0,terms:0,knobs:0,short:0};for(const k of SY.filter((_,i)=>i%3===h))await pressSys(p,k,n);await p.context().close();return `${n.parts} parts, ${n.wires} wires, ${n.terms} terminals, ${n.knobs} handles pressed`+(n.short?`, ${n.short} wires hidden under others`:'')}));
 
 /* the same on the ladder diagram: a symbol opens the card of its part, a terminal takes the lead */
+/* each circuit to follow, on the system as it is and after each thing to try: all its wires light up */
+part('path',async()=>{const p=await open('run/'+PG.sy[0]);let n=0;for(const k of SY){const r=await p.evaluate(async k=>{const W=__wr,Y=W.SYS[k],out=[],q=s=>document.querySelector('#pan '+s),wait=()=>new Promise(r=>setTimeout(r,20));let n=0;document.querySelector(`[data-a="pick"][data-i="${k}"]`).click();await wait();
+   for(let t=-1;t<Y.tries.length;t++){if(t>=0){q(`[data-a="try"][data-i="${t}"]`).click();await wait()}for(let i=0;i<Y.path.length;i++){const b=q(`[data-a="path"][data-i="${i}"]`);b.click();n++;const want=new Set(Y.path[i][2].split(',').map(s=>s.trim())).size,got=W.U.lit?W.U.lit.size:0;if(got!==want)out.push(`${t<0?'as it is':Y.tries[t][0]}: ${Y.path[i][0]}: ${got} of ${want} wires light up`);await wait()}
+    const on=q('[data-a="path"][aria-pressed="true"]');if(on)on.click()}return {n,out}},k);n+=r.n;r.out.forEach(x=>ok(false,`${k}: ${x}`))}return n+' circuits'});
 part('ladder',async()=>{/* a page whose only diagram is the one with the wires on it */if(PG.dia)return '';const p=await open('run/'+PG.sy[0]+'/ladder');let n=0,m=0;for(const k of SY){await p.btn(`#nav [data-i="${k}"]`);await p.waitForTimeout(150);ok(await p.evaluate(()=>__wr.S.view==='ladder'&&!document.getElementById('ladder').closest('[hidden]')),k+': the diagram is not shown');
   const L=await p.evaluate(()=>{const W=__wr,V=W.VL,z=V.Z.box,s=V.Z.s,got=new Map(),tm=new Map();for(let y=z.y;y<z.y+z.h;y+=5)for(let x=z.x;x<z.x+z.w;x+=5){const h=V.hit(x,y,9/s,W.hitOpt());if(!h||V.leadAt(x,y,7/s)&&h.k!=='term')continue;const m=h.k==='part'?got:h.k==='term'?tm:null,key=h.k==='part'?h.p.id:h.key;if(!m)continue;if(!m.has(key))m.set(key,[]);m.get(key).push([x,y])}
     return {parts:[...got].map(([id,l])=>({u:l[l.length>>1],want:W.B.byId(id).label||W.T[W.B.byId(id).type].name})),terms:[...tm].map(([key,l])=>({u:l[l.length>>1],key})),all:[...document.querySelectorAll('#ladder .part')].length}});ok(L.parts.length>=Math.min(3,L.all),`${k}: only ${L.parts.length} symbols answer`);
@@ -193,5 +197,6 @@ part('phone',async()=>{const p=await open('build/1',{w:390,h:844,touch:true}),c=
  await p.evaluate(()=>{__wr.setMode('own');__wr.ownAdd('lamp',{x:260,y:200});document.getElementById('drawing').scrollIntoView()});await p.waitForTimeout(400);const id=await p.evaluate(()=>__wr.B.parts[__wr.B.parts.length-1].id),was=await p.evaluate(id=>{const q=__wr.B.byId(id);return q.x},id),q=await p.xy(await p.spot({p:id}));await slide(q,[q[0]+50,q[1]+40]);ok(await p.evaluate(([id,x])=>__wr.B.byId(id).x>x+10,[id,was]),'phone: a part does not follow the finger');
  const n=await p.evaluate(()=>__wr.B.parts.length);await tapB('.palB');ok(await p.evaluate(()=>__wr.B.parts.length)===n+1,'phone: a tap on the list adds nothing');await p.context().close()});
 
+if(!PARTS.length){console.log('no such part: '+only);process.exit(1)}
 const t0=Date.now(),q=PARTS.slice(),go=async()=>{while(q.length){const [name,f]=q.shift(),t=Date.now(),n=fails.length;let r='';try{r=await f()||''}catch(e){const at=(e.stack||'').match(/testwp\.js:(\d+)/g);fails.push(`${name}: ${e.message.split('\n')[0]}${at?` (${[...new Set(at)].slice(0,3).join(', ')})`:''}`)}console.log(name.padEnd(8),((Date.now()-t)/1000).toFixed(1)+' s',r,fails.length===n?'':'(see below)')}};
 await Promise.all([go(),go(),go(),go()]);await b.close();console.log(fails.length?'\nFAILED\n'+[...new Set(fails)].join('\n'):'\nall good',((Date.now()-t0)/1000).toFixed(0)+' s');process.exit(fails.length?1:0)})();
