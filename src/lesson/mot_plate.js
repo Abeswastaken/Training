@@ -2,14 +2,7 @@
 (()=>{
 const T=TL.t,r1=ML.r1,A=v=>(v<99.5?v.toFixed(1):String(Math.round(v)))+" A",V=v=>Math.round(v)+" V",FL=12.3,RP=1763,F9=c=>Math.round(c*1.8+32);
 /* ---------- the machine of most steps: a 10 hp fan motor behind a fused disconnect, on 480 V. o: on it runs already, hp fu pa the motor, its fuses and its breaker, fx how much more its fan takes, st more of the motor ---------- */
-const PARTS=`pa panel3 0 30 Panel
-di fdisc3 290 60 Fused disconnect
-mo m3 290 310 Fan motor`,WIRES=`pa.L3 di.L3 ye
-pa.L2 di.L2 or
-pa.L1 di.L1 br
-di.T1 mo.T1 br
-di.T2 mo.T2 or
-di.T3 mo.T3 ye`;
+const PARTS=ML.UNIT.p,WIRES=ML.UNIT.w;
 const unit=(o={})=>{const B=WL.board(PARTS,WIRES,{pa:{v:480,amps:o.pa||40,...o.legs},di:{amps:o.fu||20,on:!!o.on},mo:{hp:o.hp||10,v:460,dr:"fan",top:true,fx:o.fx||1}},"pa 0 30,di 290 60,mo 160 310",{kind:"vav",vav:.8},.2);if(o.on){B.run(15);B.msgs=[]}return B};
 const runs=B=>Math.abs(B.key("mo").st.w||0)>.9,on=B=>!!B.key("di").st.on;
 /* what has been read since the machine was as it is now */
@@ -182,18 +175,7 @@ const frame=WL.scene({t:"The frame: will the new one fit?",label:"A motor with a
  end:"<b>184T:</b> 18 ÷ 4 = 4½ in., bolts 5½ in. apart, a shaft of 1⅛ in. as in the table. With that and the hp, the rpm and the volts any shop can find you a motor. Look at the wires and the fan for the rest."});
 
 /* ---------- 7: the plate goes into the drive ---------- */
-const DP=`pa panel3 0 30 Panel
-di fdisc3 20 260 Fused disconnect
-vf vfd 270 20 Drive
-mo m3 460 680 Fan motor`,DW=`pa.L1 di.L1 br
-pa.L2 di.L2 or
-pa.L3 di.L3 ye
-di.T1 vf.L1 br
-di.T2 vf.L2 or
-di.T3 vf.L3 ye
-vf.T1 mo.T1 br
-vf.T2 mo.T2 or
-vf.T3 mo.T3 ye`;
+const DP=ML.DRV.p,DW=ML.DRV.w;
 const drive=(run,mA=27)=>{const B=WL.board(DP,DW,{pa:{v:480,amps:60},di:{amps:40,on:true},vf:{hp:20,mA,mRpm:mA===27?1750:1763,mHp:mA===27?20:10,mode:run?"hand":"off",hr:60,d2:"none",d3:"none",d4:"none",acc:8,dec:8},mo:{hp:10,v:460,dr:"fan",top:true}},"pa 0 30,di 290 60,vf 30 310,mo 140 940",{kind:"vav",vav:.9},.2);B.run(run?14:6);B.msgs=[];return B};
 const vs=B=>B.key("vf").st,ms=B=>B.key("mo").st,heatLog=B=>TL.log(B,{on:C=>!!ms(C).brg,T:2100,step:.02,q:{m:C=>(ms(C).h||0)/2*100,d:C=>(vs(C).oh||0)/1.56*100}});
 const intoDrive=WL.step({t:"The plate goes into the drive",h:560,low:.42,near:true,fns:"v a",fn:"a",make:()=>heatLog(drive(true)),spot:()=>WL.wide()?null:[20,302,380,300],spots:()=>WL.wide()?null:[["Drive",20,302,380,300],["Motor",70,820,400,330]],

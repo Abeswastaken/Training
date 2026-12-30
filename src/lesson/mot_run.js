@@ -45,3 +45,71 @@ ML.amps=(hp,v,load,law)=>{const {MOT3,cx,motM}=WX.EQ,M=motM(hp,460,"y","bare"),n
  for(let i=0;i<40;i++){const w=(a+b)/2;if(MOT3.tq(M,w,P,A)>M.T*(load*(law?(w/n)**2:1)+.02))a=w;else b=w}
  const w=(a+b)/2,y=cx.inv(cx.add([M.r1,M.x1],MOT3.rot(M,1-w).z)),I=cx.abs(y)*V,pf=y[0]/cx.abs(y),kw=3*V*I*pf/1000,out=M.T*load*(law?(w/n)**2:1)*w/746;return {rpm:w*1800,a:I,pf,kw,hp:out,eff:out*74.6/kw}};
 ML.key=(W,s,k="vf")=>{const B=W.M.B,p=B.key(k);s.split(" ").forEach(x=>WX.kpKey(p,x,B));W.BN.live()};
+/* ---------- the machines of these lessons ----------
+ ML.unit(o)   a fan motor behind a fused disconnect. ML.drive(o)  the same with a drive in between. o: {pa di vf mo} what is different about a part, env the air side, run how many seconds it has run already */
+ML.UNIT={p:`pa panel3 0 30 Panel
+di fdisc3 290 60 Fused disconnect
+mo m3 290 310 Fan motor`,w:`pa.L3 di.L3 ye
+pa.L2 di.L2 or
+pa.L1 di.L1 br
+di.T1 mo.T1 br
+di.T2 mo.T2 or
+di.T3 mo.T3 ye`,s:"pa 0 30,di 290 60,mo 160 310"};
+ML.DRV={p:`pa panel3 0 30 Panel
+di fdisc3 20 260 Fused disconnect
+vf vfd 270 20 Drive
+mo m3 460 680 Fan motor`,w:`pa.L1 di.L1 br
+pa.L2 di.L2 or
+pa.L3 di.L3 ye
+di.T1 vf.L1 br
+di.T2 vf.L2 or
+di.T3 vf.L3 ye
+vf.T1 mo.T1 br
+vf.T2 mo.T2 or
+vf.T3 mo.T3 ye`,s:"pa 0 30,di 290 60,vf 30 310,mo 140 940"};
+ML.mach=(D,o,st)=>{const B=WL.board(D.p,D.w,st,o.s||D.s,{kind:"vav",vav:.8,...o.env},.2);if(o.run){B.run(o.run);B.msgs=[]}return B};
+ML.unit=(o={})=>ML.mach(ML.UNIT,o,{pa:{v:480,amps:40,...o.pa},di:{amps:20,on:false,...o.di},mo:{hp:10,v:460,dr:"fan",top:true,...o.mo}});
+ML.drive=(o={})=>ML.mach(ML.DRV,o,{pa:{v:480,amps:40,...o.pa},di:{amps:25,on:true,...o.di},vf:{hp:10,mA:12.3,mRpm:1763,mHp:10,mode:"off",hr:60,d2:"none",d3:"none",d4:"none",acc:8,dec:8,...o.vf},mo:{hp:10,v:460,dr:"fan",top:true,...o.mo}});
+/* where a phone looks on the board with the drive */
+ML.DSP=[["Drive",20,302,380,300],["Terminals",20,600,380,300],["Motor",70,820,400,330]];
+/* ---------- the insulation ----------
+ ML.meg(st,V,min,tf)  megohms from the winding to the frame, as the bench has them: st what is wrong with the motor ({damp:.5}, {meg:8}, {crk:380}), tf its winding in °F */
+ML.meg=(st,V,min,tf)=>{const B=WX.mkBoard();WX.mk(B,"mo m3 0 0 Motor","",{mo:{hp:10,v:460,dr:"fan",...st}});B.env=WX.newEnv({tw:tf==null?77:tf});B.tick(.01);const k=B.key("mo").id;return B.meg(k+":T1",k+":SH",V,min)};
+/* "1697 MΩ" */
+ML.mo=x=>WX.megTxt(x).join(" ");
+/* ---------- a megger, 220 x 296 ----------
+ ML.mega(x,y,s,{mo, V, t})  mo what it reads (null: nothing yet), V its test volts, t how long the button has been down ("1:00"). Its leads leave at ML.jack(x,y,s,"bk"|"rd") */
+ML.jack=(x,y,s,c)=>[ML.r1(x+(c==="bk"?56:164)*s),ML.r1(y+286*s)];
+ML.mega=(x,y,s,o)=>{WL.defs();const T=TL.t,mo=o.mo,P=(a,r)=>[ML.r1(110+r*Math.sin(a*Math.PI/180)),ML.r1(140-r*Math.cos(a*Math.PI/180))],A=v=>-56+112*Math.max(0,Math.min(1,(Math.log10(Math.max(.01,v))+2)/6)),a=mo==null?-56:A(mo),[n,u]=mo==null?["---","MΩ"]:WX.megTxt(mo),ink="#1f2a22",
+ tick=[[.01,"0"],[.1,""],[1,"1"],[10,"10"],[100,"100"],[1e3,"1G"],[1e4,"∞"]].map(([v,l])=>{const q=A(v),[x1,y1]=P(q,96),[x2,y2]=P(q,88),[x3,y3]=P(q,78);return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${ink}" stroke-width="1.800"/>`+(l?T(x3,y3+4,l,11,ink):"")}).join(""),arc=(p,q,r)=>{const [x1,y1]=P(p,r),[x2,y2]=P(q,r);return `M${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}`},[nx,ny]=P(a,92),[mx,my]=P(a,34);
+ return `<g transform="translate(${x} ${y}) scale(${s})">${rSh(114,292,104,8)}
+  <path d="M26 4H194Q216 4 216 28V252Q216 290 182 290H38Q4 290 4 252V28Q4 4 26 4Z" fill="url(#r_blackF)" stroke="var(--bk-rim)" stroke-width="1.600"/><path d="M34 13H186Q206 13 206 34V250Q206 280 178 280H42Q14 280 14 250V34Q14 13 34 13Z" fill="url(#wsJaw)" stroke="#5d0f06" stroke-width="1.400"/><path d="M22 60V36Q22 21 38 21H150" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="3" stroke-linecap="round"/>
+  <rect x="22" y="30" width="176" height="130" rx="10" fill="#14181a" stroke="#000" stroke-width="1"/><rect x="29" y="37" width="162" height="116" rx="5" fill="url(#wsLcd)"/>
+  <path d="${arc(-56,56,96)}" fill="none" stroke="${ink}" stroke-width="2"/><path d="${arc(-56,a,92)}" fill="none" stroke="${mo!=null&&mo<5?"#a42a15":ink}" stroke-width="5" opacity=".6"/>${tick}<path d="M${mx} ${my}L${nx} ${ny}" stroke="${mo!=null&&mo<5?"#a42a15":ink}" stroke-width="2.600" stroke-linecap="round"/>
+  <text x="122" y="136" style="font:700 27px var(--mono),monospace;text-anchor:end;fill:${ink}">${n}</text>${T(127,136,u,15,ink,"start")}${T(35,149,`${o.V||500} V`,11.5,ink,"start",600)}${T(185,149,o.t||"",11.5,ink,"end",600)}
+  <rect x="29" y="37" width="162" height="116" rx="5" fill="url(#rGlass)" opacity=".5"/>
+  ${[250,500,1000].map((v,i)=>`<rect x="${24+i*60}" y="172" width="52" height="24" rx="7" fill="${v===(o.V||500)?"#ffd257":"url(#wsFace)"}" stroke="#0b0d0f" stroke-width="1.200"/>${T(50+i*60,189,v+" V",13,v===(o.V||500)?"#1d2327":"#e8ecee")}`).join("")}
+  <circle cx="110" cy="238" r="33" fill="#1b1f22" stroke="#000" stroke-width="1"/><circle cx="110" cy="238" r="27" fill="url(#wsYel)" stroke="#6a4a00" stroke-width="1.400"/><circle cx="103" cy="229" r="11" fill="#fff" opacity=".25"/>${T(110,243,"TEST",14,"#2a1d00")}
+  ${[["56","#14181a","−"],["164","#c0281c","+"]].map(([X,c,g])=>`<circle cx="${X}" cy="262" r="13" fill="#0c0e10" stroke="#59636a" stroke-width="1.600"/><circle cx="${X}" cy="262" r="8" fill="${c}" stroke="#000" stroke-width="1"/>${T(+X+(g==="+"?22:-22),268,g,18,"#fff")}`).join("")}</g>`};
+/* a test lead along a path, and the clip at its end: x y what it bites, a where the lead comes from (degrees, 0 from below) */
+ML.lead=(d,c)=>`<path d="${d}" fill="none" stroke="var(--bk-rim)" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c==="rd"?"#b3261b":"#171b1e"}" stroke-width="5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity="${c==="rd"?.35:.22}" stroke-width="1.300" stroke-linecap="round" transform="translate(-1 -1)"/>`;
+ML.clip=(x,y,a,c)=>`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M-6 -3L-9 22L-4 30H4L9 22L6 -3L2.500 1V12H-2.500V1Z" fill="url(#r_chromeV)" stroke="#23282b" stroke-width="1"/><path d="M-8 20L-5.500 54Q0 60 5.500 54L8 20Q0 27 -8 20Z" fill="${c==="rd"?"#c0281c":"#22272b"}" stroke="${c==="rd"?"#5d0f06":"var(--bk-rim)"}" stroke-width="1"/><path d="M-4 27L-2.500 48" stroke="#fff" stroke-opacity=".35" stroke-width="1.600" stroke-linecap="round"/></g>`;
+/* ---------- one slot of the stator, cut across, 320 x 350 ----------
+ ML.slot(x,y,s,{c,fl})  c: dry, damp, dirty or crack. fl: the group that ML.flow fills with what gets through */
+ML.WIRE=[];[54,77,100,123,163,186,209,232].forEach((y,r)=>{for(let i=0;i<(r%2?3:4);i++)ML.WIRE.push([(r%2?125:112)+i*25,y])});
+ML.slot=(x,y,s,o)=>{const c=o.c,U="M88 300V262Q88 250 94 244V62Q94 24 128 24H172Q206 24 206 62V244Q212 250 212 262V300Z",L="M97 246V64Q97 31 130 31H170Q203 31 203 64V246",W=([a,b],i)=>{const bad=c==="crack"&&a===112&&b===100;return `<circle cx="${a}" cy="${b}" r="11.600" fill="#4b2410" stroke="#241005" stroke-width=".8"/><circle cx="${a}" cy="${b}" r="8.600" fill="url(#mlCu)"/><path d="M${a-6} ${b-3.500}A7 7 0 0 1 ${a+1.500} ${b-7}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.400" stroke-linecap="round"/>${bad?`<path d="M${a-12.500} ${b-3}L${a-7.500} ${b-1}L${a-8.500} ${b+2.500}L${a-13} ${b+3.500}Z" fill="#e7a56a"/><path d="M${a-9} ${b-9}l3 5 -4 3 3 6" fill="none" stroke="#120802" stroke-width="1.600"/>`:""}`};
+ const drops=c==="damp"?[[124,64],[149,66],[174,63],[137,88],[163,90],[112,82],[188,84],[124,111],[150,112],[176,110],[138,142],[165,145],[112,146],[190,143],[124,174],[150,176],[175,173],[137,198],[163,199],[112,222],[124,220],[150,222],[176,221],[189,196],[137,240],[163,241]].map(([a,b],i)=>`<path d="M${a} ${b-5}q4.500 5.500 0 9.500q-4.500 -4 0 -9.500Z" fill="#57b4f0" stroke="#1c5f92" stroke-width=".6" opacity=".95"/><circle cx="${a-1}" cy="${b+1}" r=".9" fill="#fff"/>`).join(""):"";
+ return `<defs><radialGradient id="mlCu" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ffd9a8"/><stop offset=".45" stop-color="#d9813a"/><stop offset="1" stop-color="#8a4313"/></radialGradient></defs><g transform="translate(${x} ${y}) scale(${s})">
+  ${rBox(0,0,300,300,16,"iron",{r:2,grain:true})}<path d="${U}" fill="#0f1316" stroke="#0b0d0f" stroke-width="1.600"/><path d="${U}" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1"/>
+  <path d="${L}" fill="none" stroke="#7a6a45" stroke-width="8.600" stroke-linejoin="round"/><path d="${L}" fill="none" stroke="#f0e6c4" stroke-width="6.400" stroke-linejoin="round"/>${c==="crack"?`<path d="M91.500 94L102.500 97.500L102.500 103L91.500 107Z" fill="#0f1316"/>`:""}
+  ${c==="damp"?`<path d="M101 244V66Q101 36 131 36H169Q199 36 199 66V244Z" fill="#3b93cf" opacity=".28"/>`:""}<rect x="101" y="139" width="98" height="7" rx="2" fill="#f0e6c4" stroke="#7a6a45" stroke-width="1"/>
+  ${ML.WIRE.map(W).join("")}${drops}
+  ${c==="dirty"?`<path d="M101 246V196Q112 208 126 200T152 214T178 202T199 214V246Z" fill="#17110a" opacity=".78"/>`:""}
+  <path d="M95 248H205L211 262V276H89V262Z" fill="url(#r_tanV)" stroke="#4a3a1c" stroke-width="1.200"/>
+  ${c==="dirty"?`<path d="M186 240Q204 238 210 252Q220 270 214 286Q222 300 246 299H88Q84 286 92 278H206Q200 262 196 254Z" fill="#1d150b" opacity=".93"/><path d="M200 246q9 8 10 22M150 288h52M110 292h24" fill="none" stroke="#6b5430" stroke-width="1.600" stroke-linecap="round" opacity=".8"/>`:""}
+  <path d="M0 312H300" stroke="none"/><path d="M0 314Q150 308 300 314V342H0Z" fill="url(#r_ironV)" stroke="#0b0d0f" stroke-width="1.400"/>${[36,92,150,208,264].map(q=>`<ellipse cx="${q}" cy="328" rx="13" ry="8" fill="url(#r_alF)" stroke="#23282b" stroke-width="1"/>`).join("")}
+  <g class="mlFl">${o.fl||""}</g></g>`};
+/* what gets through: dots from the copper to the iron, more and faster the more current. k: 0 to 1 how far they have come */
+ML.flow=(c,ua,k,arc)=>{const P=c==="crack"?arc?[[104,100,64,100]]:[]:c==="dirty"?[[188,236,206,248,214,270,218,290,246,300]]:[[104,64,56,64],[104,112,56,112],[104,174,56,174],[104,220,56,220],[196,64,244,64],[196,112,244,112],[196,174,244,174],[196,220,244,220]];
+ const n=c==="crack"?6:c==="dirty"?9:Math.max(1,Math.min(5,Math.round(1.6+1.7*Math.log10(Math.max(.1,ua))))),dot=(x,y)=>`<circle cx="${ML.r1(x)}" cy="${ML.r1(y)}" r="4" fill="#ffd257" stroke="#6a4a00" stroke-width="1.100"/>`,at=(p,q)=>{const l=[];let S=0;for(let i=2;i<p.length;i+=2){const d=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]);l.push(d);S+=d}let z=q*S;for(let i=0;i<l.length;i++){if(z<=l[i]){const f=z/l[i];return [p[2*i]+(p[2*i+2]-p[2*i])*f,p[2*i+1]+(p[2*i+3]-p[2*i+1])*f]}z-=l[i]}return p.slice(-2)};
+ return P.map((p,j)=>Array.from({length:n},(_,i)=>dot(...at(p,(k+i/n+j*.13)%1))).join("")).join("")+(c==="crack"&&arc?`<circle cx="97" cy="100" r="26" fill="url(#wsBang)"/><path d="M106 100l-5 -5 -2 7 -6 -6 -1 6 -6 -3" fill="none" stroke="#fff" stroke-width="2.600" stroke-linejoin="round"/>`:"")};
