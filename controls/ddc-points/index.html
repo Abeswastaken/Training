@@ -4,7 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="A digital controller knows a building only through pairs of wires. Four kinds of them, how to test each, and why the screen isn&#x27;t proof.">
-<title>DDC points: AI, DI, AO and DO | HVAC Lessons</title>
+<link rel="canonical" href="https://training.colvinj.com/controls/ddc-points/">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#e7e9ea" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#14191c" media="(prefers-color-scheme:dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HVAC Trainers">
+<meta property="og:title" content="DDC points: AI, DI, AO and DO | Controls">
+<meta property="og:description" content="A digital controller knows a building only through pairs of wires. Four kinds of them, how to test each, and why the screen isn&#x27;t proof.">
+<meta property="og:url" content="https://training.colvinj.com/controls/ddc-points/">
+<meta property="og:image" content="https://training.colvinj.com/og/controls.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<title>DDC points: AI, DI, AO and DO | Controls</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -79,7 +95,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .lamp span{color:var(--plate-ink)}
 .alerts{display:flex;flex-wrap:wrap;gap:6px}
 .alerts:empty{display:none}
-.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px}
 .tabs button{flex:1;font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:0;border-radius:5px;background:transparent;color:var(--muted);padding:8px 4px;cursor:pointer;min-height:40px}
 .tabs button[aria-selected="true"]{background:var(--plate);color:var(--plate-ink)}
 .tabpanel{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px;margin-top:8px}
@@ -255,7 +271,7 @@ details .group{gap:10px}
 .lsCrumb a{color:var(--brass-t);text-decoration:none;padding:6px 0}.lsCrumb a:hover{text-decoration:underline}.lsCrumb a:not([href]){color:var(--muted);text-decoration:none}
 .lsHead h1{font-size:30px;margin:2px 0 6px;line-height:1.08}
 .lsHead p{margin:0;color:var(--muted);line-height:1.45;max-width:70ch}
-.lsTabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px;position:sticky;top:0;z-index:5}
+.lsTabs{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px;position:sticky;top:0;z-index:5}
 .lsTabs button{flex:1;font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:0;border-radius:5px;background:transparent;color:var(--muted);padding:8px 4px;cursor:pointer;min-height:42px}
 .lsTabs button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);box-shadow:inset 0 -3px 0 var(--brass)}
 .lsPanel{display:flex;flex-direction:column;gap:12px}
@@ -2987,7 +3003,7 @@ const ctShow=(sim,v)=>{if(!CTV[sim.id][v]||v===sim.view&&cur===sim)return;sim.vi
 
 /* ================================================================ pneumatic ================================================================ */
 const PNEU={id:"pneu",p:"pn_",name:"Pneumatic controls",view:"p",txvOnly:[],hidden:["relief","rel2"],svcS:{},vsw:{pipes:"2",bp:0},sheet:HXS,sheetName:"Test sheet",ownIll:1,
- get art(){return CTV.pneu[this.view][1]},get svg(){return CTA[this.art](this.p,this.look())},get parts(){return CTPARTS.pneu},allParts:null,get boardAt(){return CTA[this.art+"Bd"]},at:0,
+ views:CTV.pneu,get art(){return CTV.pneu[this.view][1]},get svg(){return CTA[this.art](this.p,this.look())},get parts(){return CTPARTS.pneu},allParts:null,get boardAt(){return CTA[this.art+"Bd"]},at:0,
  get legend(){const AIR=[CTA.pgrad,"Control air, 0 to 20 psi"],W=[CTA.grad,"Water, 45 to 180\u00b0F"],G=["#ffd34d","Gauge"],T=["#ff6a4d","Thermometer"];return {p:[AIR,W,G,T],a:[["linear-gradient(90deg,#b9cdd2,#00566e)","Air in the tank, 0 to 110 psi"],AIR,["#62b1ee","Water in the tank"]],t:[AIR,G,T],v:[AIR,W,G,T]}[this.view]},
  get tip(){return {p:"Tap a part to read about it, a colored dot to put a tool there, a blue button to look inside.",a:"Tap a gauge to write it down, any part to read about it.",t:"Tap the dial's buttons, put a finger on the strip, or put the gauge on a yellow dot.",v:"Put the squeeze bulb on an actuator and squeeze. Tap the scale on the stem to write it down."}[this.view]},
  lamps:[["run","Compressor runs","g"],["heat","Hot water in the coil","a"],["cool","Chilled water in the coil","g"],["low","Main air under 15 psi","r"],["rel","A relief valve blows","r"],["wet","Water in the air lines","a"]],
@@ -3097,7 +3113,7 @@ const CTVM=Object.fromEntries(Object.entries(CTA.VN).map(([k,n])=>[k,"on "+n])),
 /* ohms of a sensor back into degrees, with the table */
 const ctDeg=r=>r===Infinity?null:CT.deg(r);
 const DDC={id:"ddc",p:"dd_",name:"Digital controls (DDC)",view:"p",txvOnly:[],hidden:["fJump"],svcS:{},vsw:{},sheet:HXS,sheetName:"Point check",ownIll:1,
- get art(){return CTV.ddc[this.view][1]},get svg(){return CTA[this.art](this.p,this.look())},get parts(){return CTPARTS.ddc},allParts:null,get boardAt(){return CTA[this.art+"Bd"]||[0,0]},get at(){return {p:0,c:.85,e:0,b:1}[this.view]},
+ views:CTV.ddc,get art(){return CTV.ddc[this.view][1]},get svg(){return CTA[this.art](this.p,this.look())},get parts(){return CTPARTS.ddc},allParts:null,get boardAt(){return CTA[this.art+"Bd"]||[0,0]},get at(){return {p:0,c:.85,e:0,b:1}[this.view]},
  get legend(){const W=[CTA.grad,"Water, 45 to 180\u00b0F"],P=[["AI","sensor in"],["DI","contact in"],["AO","signal out"],["DO","switch out"]].map(([k,t])=>[CTA.pc[k],`${k}: ${t}`]),T=["#ff6a4d","Thermometer"],M=["#ff6f8e","Multimeter"];return {p:[W,...P,T],c:[...P,M],e:[W,M,T],b:P}[this.view]},
  get tip(){return {p:"Tap a part to read about it, a colored dot to put a tool there, a blue button to look inside.",c:"Tap a pair of terminals: the meter's leads go there. Then pick volts or ohms.",e:"Tap a pink dot to measure there, the scale to read the stem, the switch to read its setting.",b:"Tap a line to write its value down. AUTO or HAND takes an output over."}[this.view]},
  lamps:[["fan","Fan runs","g"],["al","Alarm","r"],["heat","Hot water in the coil","a"],["cool","Chilled water in the coil","g"],["eco","Free cooling","g"],["hand","Something is in HAND","a"]],
@@ -3499,7 +3515,7 @@ if(typeof XCOIL!=="undefined")HR.add(XCOIL,HXA.coilSvg,HXA.coilLook,HXA.coilB);
 if(typeof XHRV!=="undefined")HR.add(XHRV,HXA.hrvSvg,HXA.hrvLook,HXA.hrvB);
 if(typeof XAHR!=="undefined")HR.add(XAHR,HXA.ahrSvg,HXA.ahrLook,HXA.ahrB);
 /* ---------- the rig as a scene ----------
- cam: the part of the 800 x 372 picture a one-column screen shows, [x,y,w,h]; camW: the same for wide ones. graph:false leaves the temperatures out, graphN:false only on one-column screens. bare:true: without the tools and their dots, for a picture that is only looked at. All of them can also come with the drawing settings (at).
+ W: how wide the scene is on wide screens (800; a one-column screen always has 452). cam: the part of the 800 x 372 picture a one-column screen shows, [x,y,w,h]; camW: the same for wide ones. graph:false leaves the temperatures out, graphN:false only on one-column screens. bare:true: without the tools and their dots, for a picture that is only looked at. All of them can also come with the drawing settings (at).
  over(p, m, narrow): something extra on the picture, in its own coordinates. mv(m, narrow): what moves in it, for HA.set. gr: {t: title, f(m, box, narrow), up} a graph of the lesson's own in place of the rig's; up makes it that much higher on wide screens. chips(m, narrow): a strip of displays under the picture, as for HR.chips. chipsN: the same, only on one-column screens */
 HR.PH=372;HR.GB={x:74,y:34,w:304,h:112,ax:42};
 HR.on=(p,m,n)=>{const s=HR.of(m),old=HR.live[p];s.p=p;s.nar=n;if(old&&old!==s&&old.id===s.id){if(old.S._a&&!s.S._a)s.S._a=old.S._a;if(old.S.px!=null&&!s.S.pxd){s.S.px=old.S.px;s.S.pxd=1}}HR.live[p]=s;return s};
@@ -3931,10 +3947,11 @@ const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
-/* links: #learn, #see, #try, #job or a tool page's tab id open that tab; #step3 opens Learn at step 3 */
-const hashTab=()=>{const h=location.hash.slice(1);if(!h)return;const m=/^step(\d+)$/.exec(h);if(m&&!L.tabs){ST.tab="learn";ST.step=Math.max(0,Math.min(L.steps.length-1,m[1]-1));return true}
+/* links: #learn, #see, #try, #job or a tool page's tab id open that tab; #step3 opens Learn at step 3; #in/iv=head/ip=pan opens the tab "in" and presses its buttons data-iv="head" and data-ip="pan" */
+const hashTab=()=>{const h=location.hash.slice(1).split("/")[0];if(!h)return;const m=/^step(\d+)$/.exec(h);if(m&&!L.tabs){ST.tab="learn";ST.step=Math.max(0,Math.min(L.steps.length-1,m[1]-1));return true}
  if((L.tabs?L.tabs.map(t=>t.id):["learn","see","try","job"]).includes(h)){ST.tab=h;return true}};
 hashTab();
+const hashPress=()=>location.hash.slice(1).split("/").slice(1).forEach(q=>{const [a,v]=q.split("="),b=/^[a-z]+$/.test(a)&&[...$("tab-"+ST.tab).querySelectorAll(`button[data-${a}]`)].find(e=>e.getAttribute("data-"+a)===v);if(b)b.click()});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
 document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.secHref==="/"?L.title:L.sec;if(L.secHref&&L.secHref!=="/")$("lsSec").href=L.secHref;else $("lsSec").removeAttribute("href");$("lsH1").innerHTML=L.title.replace(/&/g,"&amp;").replace(/([\d-]+ )?(?<![A-Za-z])(m[AV]|kW|kVA|kΩ|µ[AF])(?![A-Za-z])/g,u=>`<span style="text-transform:none;white-space:nowrap">${u}</span>`);$("lsLead").textContent=L.lead;
@@ -4001,8 +4018,8 @@ document.addEventListener("click",e=>{const t=e.target;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
 document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight"&&ST.step<L.steps.length-1)goStep(ST.step+1);if(e.key==="ArrowLeft"&&ST.step)goStep(ST.step-1)});
 try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
-if(!L.tabs)showStep(ST.step);showTab(ST.tab);
-window.addEventListener("hashchange",()=>{if(hashTab()){if(!L.tabs)showStep(ST.step);showTab(ST.tab)}});
+if(!L.tabs)showStep(ST.step);showTab(ST.tab);if(L.tabs)hashPress();
+window.addEventListener("hashchange",()=>{if(hashTab()){if(!L.tabs)showStep(ST.step);showTab(ST.tab);if(L.tabs)hashPress()}});
 const setHash=h=>{try{history.replaceState(null,"","#"+h)}catch(e){}};
 /* Phones: drawings fit the screen, so their words are small. Enlarge makes every drawing on the page wide enough to read, then you swipe it sideways. */
 let zoomed=false;try{zoomed=localStorage.getItem("ls-zoom")==="1"}catch(e){}
@@ -4037,6 +4054,6 @@ document.addEventListener("click",e=>{const id=e.target.id;
 {let seen=null;try{seen=localStorage.getItem("ls-disc")}catch(_){}if(seen!==DISC_VER&&!L.about)$("disc").hidden=false}
 })();
 </script>
-
+<script>{const f=()=>{if(performance.now()<8000)return;try{const k="hvac-last",u=location.pathname,l=JSON.parse(localStorage.getItem(k)||"[]").filter(x=>x[0]!==u);l.unshift([u,location.hash,Date.now(),window.__rt?__rt.cur().name:""]);localStorage.setItem(k,JSON.stringify(l.slice(0,12)))}catch(e){}};addEventListener("pagehide",f);document.addEventListener("visibilitychange",()=>{if(document.hidden)f()})}</script>
 </body>
 </html>

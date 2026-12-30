@@ -4,7 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Motor and pistons in one bolted case: follow the gas, turn the crank by hand, and see why a high compression ratio costs capacity and adds heat.">
-<title>How the 06D works | HVAC Lessons</title>
+<link rel="canonical" href="https://training.colvinj.com/carlyle-06d/how-it-works/">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#e7e9ea" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#14191c" media="(prefers-color-scheme:dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HVAC Trainers">
+<meta property="og:title" content="How the 06D works | Carlyle 06D">
+<meta property="og:description" content="Motor and pistons in one bolted case: follow the gas, turn the crank by hand, and see why a high compression ratio costs capacity and adds heat.">
+<meta property="og:url" content="https://training.colvinj.com/carlyle-06d/how-it-works/">
+<meta property="og:image" content="https://training.colvinj.com/og/carlyle-06d.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<title>How the 06D works | Carlyle 06D</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -79,7 +95,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .lamp span{color:var(--plate-ink)}
 .alerts{display:flex;flex-wrap:wrap;gap:6px}
 .alerts:empty{display:none}
-.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px}
 .tabs button{flex:1;font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:0;border-radius:5px;background:transparent;color:var(--muted);padding:8px 4px;cursor:pointer;min-height:40px}
 .tabs button[aria-selected="true"]{background:var(--plate);color:var(--plate-ink)}
 .tabpanel{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px;margin-top:8px}
@@ -255,7 +271,7 @@ details .group{gap:10px}
 .lsCrumb a{color:var(--brass-t);text-decoration:none;padding:6px 0}.lsCrumb a:hover{text-decoration:underline}.lsCrumb a:not([href]){color:var(--muted);text-decoration:none}
 .lsHead h1{font-size:30px;margin:2px 0 6px;line-height:1.08}
 .lsHead p{margin:0;color:var(--muted);line-height:1.45;max-width:70ch}
-.lsTabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px;position:sticky;top:0;z-index:5}
+.lsTabs{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px;position:sticky;top:0;z-index:5}
 .lsTabs button{flex:1;font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:0;border-radius:5px;background:transparent;color:var(--muted);padding:8px 4px;cursor:pointer;min-height:42px}
 .lsTabs button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);box-shadow:inset 0 -3px 0 var(--brass)}
 .lsPanel{display:flex;flex-direction:column;gap:12px}
@@ -2732,10 +2748,11 @@ const $=id=>document.getElementById(id);
 const L=window.LESSON;const KEY="ls-"+L.id;
 let ST={tab:"learn",step:0,done:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ST={...ST,...s}}catch(e){}
-/* links: #learn, #see, #try, #job or a tool page's tab id open that tab; #step3 opens Learn at step 3 */
-const hashTab=()=>{const h=location.hash.slice(1);if(!h)return;const m=/^step(\d+)$/.exec(h);if(m&&!L.tabs){ST.tab="learn";ST.step=Math.max(0,Math.min(L.steps.length-1,m[1]-1));return true}
+/* links: #learn, #see, #try, #job or a tool page's tab id open that tab; #step3 opens Learn at step 3; #in/iv=head/ip=pan opens the tab "in" and presses its buttons data-iv="head" and data-ip="pan" */
+const hashTab=()=>{const h=location.hash.slice(1).split("/")[0];if(!h)return;const m=/^step(\d+)$/.exec(h);if(m&&!L.tabs){ST.tab="learn";ST.step=Math.max(0,Math.min(L.steps.length-1,m[1]-1));return true}
  if((L.tabs?L.tabs.map(t=>t.id):["learn","see","try","job"]).includes(h)){ST.tab=h;return true}};
 hashTab();
+const hashPress=()=>location.hash.slice(1).split("/").slice(1).forEach(q=>{const [a,v]=q.split("="),b=/^[a-z]+$/.test(a)&&[...$("tab-"+ST.tab).querySelectorAll(`button[data-${a}]`)].find(e=>e.getAttribute("data-"+a)===v);if(b)b.click()});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
 document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
 $("lsSec").textContent=L.secHref==="/"?L.title:L.sec;if(L.secHref&&L.secHref!=="/")$("lsSec").href=L.secHref;else $("lsSec").removeAttribute("href");$("lsH1").innerHTML=L.title.replace(/&/g,"&amp;").replace(/([\d-]+ )?(?<![A-Za-z])(m[AV]|kW|kVA|kΩ|µ[AF])(?![A-Za-z])/g,u=>`<span style="text-transform:none;white-space:nowrap">${u}</span>`);$("lsLead").textContent=L.lead;
@@ -2802,8 +2819,8 @@ document.addEventListener("click",e=>{const t=e.target;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fb").hidden){$("fb").hidden=true;return}});
 document.addEventListener("keydown",e=>{if(ST.tab!=="learn"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight"&&ST.step<L.steps.length-1)goStep(ST.step+1);if(e.key==="ArrowLeft"&&ST.step)goStep(ST.step-1)});
 try{const t=(localStorage.getItem("hvac-theme")||localStorage.getItem("ls-theme"));if(t)document.documentElement.dataset.theme=t}catch(e){}
-if(!L.tabs)showStep(ST.step);showTab(ST.tab);
-window.addEventListener("hashchange",()=>{if(hashTab()){if(!L.tabs)showStep(ST.step);showTab(ST.tab)}});
+if(!L.tabs)showStep(ST.step);showTab(ST.tab);if(L.tabs)hashPress();
+window.addEventListener("hashchange",()=>{if(hashTab()){if(!L.tabs)showStep(ST.step);showTab(ST.tab);if(L.tabs)hashPress()}});
 const setHash=h=>{try{history.replaceState(null,"","#"+h)}catch(e){}};
 /* Phones: drawings fit the screen, so their words are small. Enlarge makes every drawing on the page wide enough to read, then you swipe it sideways. */
 let zoomed=false;try{zoomed=localStorage.getItem("ls-zoom")==="1"}catch(e){}
@@ -2838,6 +2855,6 @@ document.addEventListener("click",e=>{const id=e.target.id;
 {let seen=null;try{seen=localStorage.getItem("ls-disc")}catch(_){}if(seen!==DISC_VER&&!L.about)$("disc").hidden=false}
 })();
 </script>
-
+<script>{const f=()=>{if(performance.now()<8000)return;try{const k="hvac-last",u=location.pathname,l=JSON.parse(localStorage.getItem(k)||"[]").filter(x=>x[0]!==u);l.unshift([u,location.hash,Date.now(),window.__rt?__rt.cur().name:""]);localStorage.setItem(k,JSON.stringify(l.slice(0,12)))}catch(e){}};addEventListener("pagehide",f);document.addEventListener("visibilitychange",()=>{if(document.hidden)f()})}</script>
 </body>
 </html>
