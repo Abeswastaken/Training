@@ -1,0 +1,10 @@
+/* ============ MOTORS PAGE: cards of its own parts, and the keypad of the drive to press ============ The fields are explained in wire_cards.js */
+/* ---------- the keypad in the card ----------
+ Its keys are buttons that stay where they are. Only the screen above them is drawn again (kpLive) */
+const KPB=[["s1",""],["s2",""],["up","Up"],["left","Left"],["right","Right"],["down","Down"],["help","Help"],["hand","Hand"],["off","Off"],["auto","Auto"]];
+const kpCard=(p,B)=>{const V=kpView(p,B),f=V.foot||["",""],sym={up:"M12 5l7 12H5z",down:"M12 19l7 -12H5z",left:"M5 12l12 -7v14z",right:"M19 12l-12 -7v14z"};
+ return `<div class="kpd" data-kp="${p.id}" role="group" aria-label="Keypad of ${pName(p)}"><div class="kpL"><svg viewBox="0 0 200 98" role="img" aria-label="${esc(kpSay(p,B))}">${kpLcd(p,B)}</svg></div><i class="kpI" data-l="${kpLamp(p,B)}"></i>
+ ${KPB.map(([k,t])=>`<button data-a="key" data-v="${k}" class="kp-${k}" aria-label="${k==="s1"||k==="s2"?esc(f[k==="s1"?0:1]||"No function now"):t}">${sym[k]?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${sym[k]}"/></svg>`:k==="help"?"?":k==="s1"||k==="s2"?"":t}</button>`).join("")}</div>`};
+/* the screen in words, for those who can't see it */
+const kpSay=(p,B)=>{const V=kpView(p,B);return V.k==="dark"?"The screen is dark":V.k==="boot"?"Starting":V.k==="alarm"?`${V.t} ${V.code} ${V.name}`:V.k==="home"?`${V.hl}. `+V.big.map(([n,v,u])=>`${n} ${kpNum(v,u)} ${u}`).join(", "):V.k==="num"?`${V.t}: ${V.v} ${V.u}`:`${V.t}: `+V.rows.map((r,i)=>(i===V.sel?"chosen: ":"")+r.slice(0,2).filter(x=>x).join(" ")).join(", ")};
+function kpLive(BN,p){const e=BN.$("sheetB").querySelector(".kpd");if(!e||e.dataset.kp!==p.id)return;const B=BN.B,s=kpLcd(p,B),v=e.querySelector(".kpL svg");e.querySelector(".kpI").dataset.l=kpLamp(p,B);if(e._s===s)return;e._s=s;v.innerHTML=s;v.setAttribute("aria-label",kpSay(p,B));const f=(kpView(p,B).foot)||["",""];["s1","s2"].forEach((k,i)=>e.querySelector(".kp-"+k).setAttribute("aria-label",f[i]||"No function now"))}

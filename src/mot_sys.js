@@ -13,7 +13,7 @@ vf.DG vf.DCOM bk
 `,MOT10={mA:12.3,mRpm:1763,mHp:10,hp:10};
 const SYS={
 fan:{n:"Fan on 0-10 V",b:"Supply fan",h:"Supply fan, 10 hp. The automation system starts it and asks for a speed with 0-10 V. Three safety switches can stop it",
- env:envM({kind:"vav",vav:.8}),world:motW,zones:[{x:270,y:16,w:430,h:620,t:"Electrical room"},{x:450,y:660,w:360,h:260,t:"Air handler"}],
+ env:envM({kind:"vav",vav:.8}),world:motW,zones:[{x:270,y:16,w:430,h:620,t:"Electrical room"},{x:450,y:660,w:360,h:260,t:"Air handler",b:1}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di fdisc3 40 270 Fused disconnect
 vf vfd 300 40 Drive
@@ -32,7 +32,7 @@ fz.2 sm.1 rd
 sm.2 hs.1 rd
 hs.2 vf.DI4 bl`,{pa:{amps:40},di:{amps:25},mo:{hp:10,dr:"fan",top:true},bc:{pct:75},hs:{sp:5},vf:{...MOT10,mode:"auto",d3:"none",dec:30}})},
 pump:{n:"Pump on 4-20 mA",b:"Pump",h:"Hot water pump, 10 hp. A transmitter tells the drive the pressure in the loop, and the drive holds it",
- env:envM({kind:"loop",vo:.7}),world:motW,zones:[{x:270,y:16,w:430,h:620,t:"Drive"},{x:450,y:660,w:560,h:260,t:"Mechanical room"}],
+ env:envM({kind:"loop",vo:.7}),world:motW,zones:[{x:270,y:16,w:430,h:620,t:"Drive"},{x:450,y:660,w:560,h:260,t:"Mechanical room",b:1}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di fdisc3 40 270 Fused disconnect
 vf vfd 300 40 Drive
@@ -43,7 +43,7 @@ tg.2 vf.DI1 bl
 vf.P24 tx.P rd
 tx.M vf.AI2 wh`,{pa:{amps:40},di:{amps:25},mo:{hp:10,dr:"pump",top:true},tx:{q:"dp",full:30},vf:{...MOT10,mode:"auto",ref:"pid",a2:"ma",sp:12,full:30,lo:15,d3:"none",d4:"none",acc:10,dec:10,ti:5}})},
 damp:{n:"Fan waits for its damper",b:"Damper first",h:"Outdoor air fan, 10 hp. The drive opens the damper first and starts the fan when the damper says that it is open",
- env:envM({kind:"damp"}),world:motW,zones:[{x:270,y:16,w:430,h:620,t:"Drive"},{x:450,y:660,w:360,h:260,t:"Outdoor air fan"},{x:10,y:660,w:250,h:260,t:"Outdoor air duct"}],
+ env:envM({kind:"damp"}),world:motW,zones:[{x:270,y:16,w:430,h:620,t:"Drive"},{x:450,y:660,w:360,h:260,t:"Outdoor air fan",b:1},{x:10,y:660,w:250,h:260,t:"Outdoor air duct",b:1}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di fdisc3 40 250 Fused disconnect
 tf x24 50 490 24 V transformer
@@ -62,7 +62,7 @@ bc.NO1 vf.DI1 bl
 bc.AO vf.AI1 wh
 bc.CM vf.AG3 bk`,{pa:{amps:40},di:{amps:25},mo:{hp:10,dr:"fan",top:true},bc:{pct:80},dm:{tr:20},vf:{...MOT10,mode:"auto",d2:"permit",d3:"none",d4:"none",r1:"damper",dec:30}})},
 tower:{n:"Cooling tower fan",b:"Tower fan",h:"Cooling tower fan, 10 hp. The drive holds the water at 80°F. A vibration switch can stop it",
- env:envM({kind:"twr",wet:68,load:.7,water:80}),world:motW,zones:[{x:270,y:16,w:430,h:620,t:"Drive"},{x:450,y:660,w:560,h:260,t:"Cooling tower"}],
+ env:envM({kind:"twr",wet:68,load:.7,water:80}),world:motW,zones:[{x:270,y:16,w:430,h:620,t:"Drive"},{x:450,y:660,w:560,h:260,t:"Cooling tower",b:1}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di fdisc3 40 270 Fused disconnect
 vf vfd 300 40 Drive
@@ -161,7 +161,7 @@ const SL={sig:["Speed the automation asks for","%",0,100,5,B=>B.key("bc").st.pct
  cf:["Speed of the drive","Hz",10,60,1,B=>vfS(B).cf,(B,v)=>{vfS(B).cf=v;B.changed()}],tw:["Temperature of the winding","°F",40,260,5,B=>B.env.tw,(B,v)=>{B.env.tw=v;B.changed()}],damp:["Damp in the winding","%",0,100,5,B=>B.env.damp*100,(B,v)=>{B.env.damp=v/100;B.changed()}],
  l3:["Volts of leg L3","%",85,105,1,B=>(B.ofType("panel3")[0].st.l3??1)*100,(B,v)=>{B.ofType("panel3")[0].st.l3=v/100;B.changed()}]};
 const PW3="pa.L1 di.L1,pa.L2 di.L2,pa.L3 di.L3,di.T1 vf.L1,di.T2 vf.L2,di.T3 vf.L3",MW3="vf.T1 mo.T1,vf.T2 mo.T2,vf.T3 mo.T3";
-Object.assign(SYS.fan,{sp:1,pre:60,pr:["vf.L1","vf.L2"],sl:["sig","vav","mix"],foc:0,
+Object.assign(SYS.fan,{sp:1,pre:60,pr:["vf.T1","vf.T2"],fn:"f",sl:["sig","vav","mix"],foc:0,
  one:"Two questions decide what a drive does. May it run? That is DI1, the start contact, and DI4, the safety switches. How fast? That is the 0-10 V signal on AI1: 0 V is 0 Hz, 10 V is 60 Hz.",
  tell:B=>drvTxt(B)+(B.key("fz").st.open?"The freezestat is <b>open</b>. ":B.key("sm").st.open?"The smoke detector is <b>open</b>. ":B.key("hs").st.open?"The high static switch is <b>open</b>. ":B.key("bc").st.in?`The automation system calls for the fan and asks for <b>${B.key("bc").st.pct} %</b>. `:"The automation system doesn't call. ")+turnTxt(B,"mo","The fan"),
  reads:B=>[...outR(B),["Signal on AI1",volt1(dcOf(B,"vf.AI1","vf.AG3"))],["Duct pressure",B.env.sp.toFixed(1)+" in. w.c."],["Coldest coil",fdeg(B.env.coil)]],
@@ -177,7 +177,7 @@ Object.assign(SYS.fan,{sp:1,pre:60,pr:["vf.L1","vf.L2"],sl:["sig","vav","mix"],f
   ["Break the wire of the speed signal","0 V on AI1 means 0 Hz. So the fan slows down and stops turning, without a fault: with 0-10 V a drive can't tell a broken wire from a low speed.",B=>{mWire(B,"bc.AO","vf.AI1").off="a"},1],
   ["Switch the power off","The keypad goes dark after a few seconds, but the capacitors of the DC bus stay charged for minutes. Watch the number, and see how long it takes to get below 50 V.",B=>{B.key("di").st.on=false},10]],
  spots:[["Control terminals",560,40,300,560],["Power terminals",330,480,320,260],["Safeties",800,330,190,370],["Fan",460,660,330,250]]});
-Object.assign(SYS.pump,{sp:1,pre:90,pr:["vf.AI2","vf.AG6"],sl:["vo","set"],foc:0,
+Object.assign(SYS.pump,{sp:1,pre:90,pr:["vf.AI2","vf.AG6"],fn:"m",cl:["tx.M","vf.AI2"],sl:["vo","set"],foc:0,
  one:"Nobody tells this drive a speed. It gets the pressure in the loop as 4 to 20 mA, compares it with 12 psi, its setpoint, and finds the speed that keeps it there. That is PID control.",
  tell:B=>{const s=vfS(B);return drvTxt(B)+`The loop is at <b>${B.env.psi.toFixed(1)} psi</b>, and the drive ${s.pw?`reads <b>${s.s2==null?"no signal":(s.s2/100*s.full).toFixed(1)+" psi"}</b>`:"reads nothing"}. `+turnTxt(B,"mo","The pump")},
  reads:B=>[...outR(B),["Current on AI2",(B.dcI(B.key("vf"),"a2")*1e3).toFixed(1)+" mA"],["Pressure in the loop",B.env.psi.toFixed(1)+" psi"],["Water that moves",Math.round(B.env.flow*100)+" %"]],
@@ -204,7 +204,7 @@ Object.assign(SYS.damp,{sp:1,pre:90,pr:["dm.1","dm.2"],sl:["sig"],foc:0,
   ["Press Hand","In Hand it waits for the damper just the same. That is why this belongs into the drive and not into the building system.",B=>{B.key("bc").st.in=false;vfS(B).hr=40;B.changed();B.after(34,C=>key1(C,"hand"))},1],
   ["The shaft slips in its clamp","The actuator turns and its end switch closes, but the blades stay shut. The fan starts against a closed damper. Only a look at the blades shows it, or the amps.",B=>{B.key("dm").st.slip=true},1]],
  spots:[["Relay and transformer",20,40,400,590],["Damper",20,660,250,260],["Control terminals",560,40,470,560],["Fan",460,660,330,250]]});
-Object.assign(SYS.tower,{sp:10,pre:900,pr:["vf.AI2","vf.AG6"],sl:["wet","load"],foc:0,
+Object.assign(SYS.tower,{sp:10,pre:900,pr:["vf.AI2","vf.AG6"],fn:"m",cl:["tx.M","vf.AI2"],sl:["wet","load"],foc:0,
  one:"The warmer the water, the faster the fan. On a pump more pressure means slower. So a tower needs the other direction: the output has to rise when the feedback is above the setpoint.",
  tell:B=>drvTxt(B)+`The water leaves the tower at <b>${fdeg(B.env.water)}</b>. `+(B.key("vi").st.open?"The vibration switch is <b>open</b>. ":"")+turnTxt(B,"mo","The fan"),
  reads:B=>[...outR(B),["Current on AI2",(B.dcI(B.key("vf"),"a2")*1e3).toFixed(1)+" mA"],["Water",fdeg(B.env.water)],["Wet bulb outdoors",fdeg(B.env.wet)]],
@@ -215,7 +215,7 @@ Object.assign(SYS.tower,{sp:10,pre:900,pr:["vf.AI2","vf.AG6"],sl:["wet","load"],
   ["Knock on the vibration switch","The fan coasts to a stop, and the keypad says Start interlock 1.",B=>{T.vib.do[0][1](B.key("vi"),B)},1],
   ["Turn the direction of the PID around","Set to feedback below setpoint, as for a pump. Warm water now means slower: the fan stops while the water gets hotter and hotter.",B=>{vfS(B).inv="below"},10]],
  spots:[["Control terminals",560,40,420,560],["Tower and transmitter",460,660,560,250],["Power terminals",330,480,320,260]]});
-Object.assign(SYS.byp,{sp:1,pre:40,pr:["mo.T1","mo.T2"],sl:["cf","vav"],foc:0,
+Object.assign(SYS.byp,{sp:1,pre:40,pr:["mo.T1","mo.T2"],fn:"f",sl:["cf","vav"],foc:0,
  one:"In Drive, M1 feeds the drive and M2 connects its output to the motor. In Bypass, both are open and M3 puts the motor straight on the line. M2 and M3 must never be closed together: line volts on the output destroy the drive.",
  tell:B=>`The switch is in <b>${cap1st0(B.key("ds").st.at)}</b>. `+(["c1","c2","c3"].filter(k=>shut3(B.key(k))).length?`${["c1","c2","c3"].filter(k=>shut3(B.key(k))).map(k=>B.key(k).label.split(" ")[1]).join(" and ")} ${["c1","c2","c3"].filter(k=>shut3(B.key(k))).length>1?"are":"is"} in. `:"All contactors are out. ")+drvTxt(B)+(B.key("ol").st.trip?"The overload relay has <b>tripped</b>. ":"")+turnTxt(B,"mo","The fan"),
  reads:B=>[["Motor",amp(Math.max(...[1,2,3].map(n=>B.wiresAt(B.key("mo"),"T"+n).reduce((a,w)=>a+B.amps(w),0))))],["Drive output",hz1(vfS(B).hz||0)],["DC bus",Math.round(vfS(B).vdc)+" V"],["Coil M2",vlt(B.v(B.key("c2"),"A1","A2"))],["Coil M3",vlt(B.v(B.key("c3"),"A1","A2"))],["Duct pressure",B.env.sp.toFixed(1)+" in. w.c."]],

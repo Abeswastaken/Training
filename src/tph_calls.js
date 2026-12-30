@@ -237,4 +237,4 @@ jog:{
 }};
 const CALLS=Object.keys(GROUPS).flatMap(g=>GROUPS[g].cause.map(a=>({id:g+"-"+a,g,s:GROUPS[g].s,a,c:GROUPS[g].say})));
 /* the volts of this page are high, and two percent of them can be the whole story */
-NEAR.v=[2.5,.02];
+MF.v.near=[2.5,.02];

@@ -32,7 +32,7 @@ function vfdEl(p,c){const s=p.st,dead=s.burnt==="all",K3=(k,on,o)=>c.sw(k+"C",k+
  /* six diodes in front, six behind across the transistors. s.sho s.opn: "L1+" "T3-" one that is shorted or open */
  V3.forEach(n=>["L","T"].forEach(q=>{const t=q+n;[[t,"DP",t+"+"],["DM",t,t+"-"]].forEach(([a,b,k])=>{if(s.sho===k)c.dc(a,b,.05);else if(s.opn!==k)c.dio(a,b,q==="L"?.46:.38)});c.ins(t,"gnd",.4)}));
  /* the output is three voltages against earth: the bus hangs on the line, and the line is grounded */
- if(s.run&&s.hz>0){const o=vfdOut(s),e=s.rot==="uwv"?-1:1;V3.forEach((n,i)=>{if(s.uo!==n)c.src("T"+n,"gnd",o.v/1.732,-120*i*e,.08,.05*Math.min(1,s.hz/60),{f:s.hz,pk:o.k,k:"u"+n,pw:1})})}
+ if(s.run&&s.hz>0){const o=vfdOut(s),e=s.rot==="uwv"?-1:1;V3.forEach((n,i)=>{if(s.uo!==n)c.src("T"+n,"gnd",o.v/1.732,-120*i*e,.08,.05*Math.min(1,s.hz/60),{f:s.hz,pk:o.k,vd:s.vdc,k:"u"+n,pw:1})})}
  /* control side */
  const on=!!s.pw;c.dcv("P24","DG",on&&!s.no24?24:0,on?8:1e6,{k:"p24"});c.dcv("P10","AG3",on?10:0,on?40:1e6,{k:"p10"});c.sw("AG3","AG6",true,{r:.01,sym:"wire"});c.sw("AG6","AG9",true,{r:.01,sym:"wire"});c.sw("AG9","DG",true,{r:.01,sym:"wire"});c.dc("DG","gnd",2e3);
  [1,2,3,4,5,6].forEach(n=>c.z("DI"+n,"DCOM",{r:3000,x:0,dc:3000,k:"i"+n,sym:"box",nm:"DI"+n}));
