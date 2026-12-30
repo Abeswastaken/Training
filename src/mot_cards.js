@@ -25,6 +25,7 @@ Object.assign(WSRC,{
  dfb2:["Danfoss: bypass panel with contactors M1, M2 and M3, and how to check the rotation in both ways","https://files.danfoss.com/test/Drives/BAS-SVX22A-EN_Bypass-Panel_IOM.pdf"],
  irst:["A Stitch in Time: insulation tests, volts to test with, one and ten minutes, discharge the winding afterwards","https://weh.maritime.edu/EN-3111/references/a-stitch-in-time.pdf"],
  irfl:["Fluke: insulation reads half for every 10 °C warmer, values are compared at 40 °C","https://www.fluke.com/en-us/learn/blog/insulation-testers/use-insulation-resistance-testing-data-to-avert-unexpected-downtime"],
+ abDm:["ABB technical note 052: the drive opens the damper, waits for its end switch, and keeps it open until the fan has slowed down","https://library.e.abb.com/public/e22edae5a37d4ab4aa98ae093a4bec2f/Technical_Note_052_Advanced_Damper_Control.pdf"],
  irie:["Reliamag on IEEE 43: at least 5 MΩ for motors under 1,000 V, 100 MΩ for large form-wound ones","https://reliamag.com/articles/insulation-testing-ieee-standards-43-and-p97/"]
 });
 {const HP=p=>`${p.st.hp} hp`,meg="With the megger from any lead to the bare metal: hundreds of MΩ on a dry motor, and never less than 5 MΩ after one minute. Every 18°F that the winding is warmer cut the reading in half, so write down its temperature next to it.",
@@ -49,8 +50,8 @@ tx:{s:p=>`Turns ${{dp:"a pressure",st:"the pressure in a duct",t:"a temperature"
  f:"0 mA: a wire is off, or + and − are swapped. The right mA and the wrong number on the keypad: the drive is set to another range. mA that never move: the line to it is plugged, or its valve is shut.",src:["abX","abT"],
  faults:p=>[["It's dead: no current",{open:true}],["Stuck at 4 mA",{ma:4}],...(p.st.q==="t"?[]:[["The line to it is plugged",{plug:true}]]),["It reads a fifth too low",{gain:.8}]]},
 dmp:{s:"Opens a damper when it gets 24 V AC, and a spring closes it when it gets none.",
- w:p=>`The motor needs ${p.st.tr} s to open it, and then it holds still against the spring. When it's nearly open, the end switch S1-S2 closes. That's the message a drive waits for before it starts the fan.`,
- y:"1 to 2: 24 V AC as long as it should be open. S1 to S2: closed when it's open, so 0 V across it.",f:"The end switch feels the actuator, not the blades. If the clamp on the shaft slips, the switch says open while the damper is shut. So look at the blades.",src:["abO"],
+ w:p=>`The motor needs ${p.st.tr} s to open it, and then it holds still against the spring. When it's nearly open, the end switch S1-S2 closes. That's the message a drive waits for before it starts the fan. When it stops the fan, it lets go of the damper only after the fan has come down its ramp.`,
+ y:"1 to 2: 24 V AC as long as it should be open. S1 to S2: closed when it's open, so 0 V across it.",f:"The end switch feels the actuator, not the blades. If the clamp on the shaft slips, the switch says open while the damper is shut. So look at the blades.",src:["abDm","abO"],
  faults:[["Its motor is dead",{dead:true}],["The blades are stuck shut",{stuck:true}],["It slips on the shaft",{slip:true}],["The end switch doesn't close",{sf:true},"S1 S2"],["The end switch is stuck closed",{sw:true},"S1 S2"]]},
 hstat:{s:"Stops the fan when the pressure in the duct gets too high, before the duct bursts.",w:p=>`The pressure of the duct pushes on a diaphragm. At ${p.st.sp} in. w.c. it opens the contact, and that stays open until somebody pushes the red button.`,
  y:"Button in: closed, 0 V across it. Button out: open.",f:"Find out why the pressure went up before you push the button: a fire damper has shut, all the boxes closed, or a drive runs flat out because its sensor is lost. Never bridge it.",src:["abT"],faults:[["Has tripped",{open:true}],NOCL]},

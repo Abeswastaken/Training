@@ -239,6 +239,7 @@ window.LESSON={id:"mot-faults",sec:"Motors + VFD",secHref:"/motors/",title:"Comm
   ["ABB ACH580: no more than five power-ups in ten minutes","https://library.e.abb.com/public/b039a4daed764f3782cfb7012dac708d/ACH580-01%20HW_revA_screen_A5.pdf"],
   ["Danfoss FC 102: the list of alarms","https://www.manualslib.com/manual/839351/Danfoss-102.html?page=59"],
   ["Danfoss VLT: causes of the alarms","https://www.manualslib.com/manual/1601502/Danfoss-Vlt.html?page=270"],
+  ["Danfoss VLT: after a trip lock the power has to go off and on again","https://www.manualslib.com/manual/1601502/Danfoss-Vlt.html?page=265"],
   ["Yaskawa Z1000: the list of faults","https://www.manualslib.com/manual/1243736/Yaskawa-Z1000.html?page=226"],
   ["Yaskawa Z1000: a lost input leg isn't noticed with little load","https://www.manualslib.com/manual/1280666/Yaskawa-Z1000.html?page=183"],
   ["Eaton: the ten most common fault codes (take the motor leads off, ramps, phases, heat)","https://www.eaton.com/content/dam/eaton/products/industrialcontrols-drives-automation-sensors/variable-frequency-drives/vfd-training/services/10-most-common-fault-codes-and-how-to-solve.pdf"],

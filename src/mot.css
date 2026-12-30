@@ -16,6 +16,6 @@
 .side>.mtr{grid-template:"lcd knob" 46px "fn knob" auto "leads leads" auto/minmax(0,1fr) 88px}
 .mtrF button{white-space:nowrap}
 .lcdM i{font:600 11.5px var(--mono);font-style:normal;white-space:nowrap}
-.megT{display:flex;gap:6px;justify-self:end}.megT .btn{text-transform:none;letter-spacing:.01em}.megT .btn.go{background:#b3261b;color:#fff;border-color:#5e120b}
+.megT{display:flex;gap:6px;justify-self:end}.megT .btn{text-transform:none;letter-spacing:.01em}/* doubled: also in the dark its words stay white */.megT .btn.btn.btn.go{background:#b3261b;color:#fff;border-color:#5e120b}
 @media (max-width:699px){.drawing>.mtr{grid-template:"lcd lcd" auto "fn fn" auto "leads leads" auto/1fr 1fr}.mtrF{grid-template-columns:repeat(8,1fr)}.mtrF button{font-size:13px;letter-spacing:0;min-height:36px;white-space:normal;line-height:1.05}}
 @media (min-width:700px){.drawing>.mtr{grid-template:"lcd knob fn leads" auto/230px 60px 300px minmax(0,1fr)}}

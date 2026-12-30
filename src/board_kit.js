@@ -3,7 +3,8 @@
  BK.round(pts,r)     a line of corner points as a path with round corners
  BK.zoomer(wrap,svg) fit, zoom, pinch and scroll to a spot. The wrap scrolls by itself
  BK.ask, BK.say      questions and short messages inside the page (no browser dialogs)
- BK.pack, BK.unpack  text small enough to go into a link */
+ BK.pack, BK.unpack  text small enough to go into a link
+ BK.learn(type)      the lessons that go with a type of part, for its card. build_site.py writes them into the page (window.LNAV.types) from part_lessons.py */
 const BK={};
 
 /* ---------- router ----------
@@ -118,6 +119,7 @@ BK.ask=o=>new Promise(res=>{const back=document.activeElement,m=document.createE
  const key=e=>{if(e.key==="Escape"){e.stopPropagation();end(false)}else if(e.key==="Enter"&&inp&&document.activeElement===inp){e.preventDefault();end(true)}else if(e.key==="Tab"){const f=[...m.querySelectorAll("button,input")],i=f.indexOf(document.activeElement),j=(i+(e.shiftKey?-1:1)+f.length)%f.length;e.preventDefault();f[j].focus()}};
  n.onclick=()=>end(false);y.onclick=()=>end(true);m.onclick=e=>{if(e.target===m)end(false)};document.addEventListener("keydown",key,true);document.body.appendChild(m);if(inp){inp.value=o.text;inp.focus();inp.select()}else y.focus()});
 
+BK.learn=t=>{const l=window.LNAV&&LNAV.types&&LNAV.types[t];return l?`<h4>Learn it</h4><ul>${l.map(([n,p])=>`<li><a href="${p}">Lesson: ${n}</a></li>`).join("")}</ul>`:""};
 /* ---------- text in a link ---------- */
 const bk64=u=>{let s="";u.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")},bkUn64=t=>Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
 const bkPipe=async(u,st)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(st)).arrayBuffer());
