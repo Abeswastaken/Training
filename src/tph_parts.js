@@ -50,7 +50,7 @@ const M3AT={side:{m:[196,136,31],o:[112,98,46],l:[72,98,58],k:[214,31],b:[206,34
 const m3at=(k,s)=>M3AT[k==="m3"?s.top?"top":"side":k];
 /* bare metal of the frame: the bolt on its foot */
 const shAt=(k,s)=>{const {m,o,l,k:q}=m3at(k,s),d=s.dr;if(d==="pump"||d==="tower"){const x0=l[0]+(q[0]>l[0]?20:-20);return ["SH",Math.round(x0+Math.sign(q[0]-x0)*Math.max(26,Math.abs(q[0]-x0)*.62)),Math.round(l[1]+(d==="pump"?l[2]*.86+8:l[2]+3)-6),"","p"]}const c=d==="bare"?o:m;return ["SH",Math.round(c[0]-c[2]*1.03),Math.round(c[1]+c[2]+3.5),"","p"]};
-const frame3=(p,c,t)=>{c.z("SH","gnd",{r:.01,x:0,pw:1});if(p.st.gr)c.z(t||"T1","gnd",{r:p.st.gr,x:0,k:"gr",pw:1})};
+const frame3=(p,c,t)=>{c.z("SH","gnd",{r:.01,x:0,pw:1});if(p.st.gr)c.z(t||"T1","gnd",{r:p.st.gr,x:0,k:"gr",pw:1});/* two of its phases touch */if(p.st.pp)c.z("T1","T2",{r:p.st.pp,x:0,k:"pp",pw:1})};
 
 /* ---------- names for the drawing: "Contactor F" is F, "Contactor 2" is 2M ---------- */
 const tag3=(p,d="M")=>{const m=/(?:^|\s)([A-Z0-9]{1,4})$/.exec(p.label||"");return m?/^\d+$/.test(m[1])?m[1]+d:m[1]:d};

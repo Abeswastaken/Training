@@ -67,7 +67,9 @@ DO["meter exercises"]=async()=>{const E=require(PG.experts);let n=0;ok(E.length=
 
 /* the file with the calls: for every cause the steps that its explanation names, what the meter shows, and after them no other cause may be left.
    ops: off on wait N, keep, pull WIRE WIRE END (the last wire goes back first, unless "keep" stands before it), back, hold PART BUTTON, let PART, press PART BUTTON,
-   do PART n, flip PART n, until PART state, see PART state; readings: v o a c with what they show. ~ is the loose end of the last wire, ~1 ~2 count them */
+   do PART n, flip PART n, until PART state, see PART state; readings: v o a c with what they show. ~ is the loose end of the last wire, ~1 ~2 count them.
+   A page with drives also: f volts with the filter (and Hz), d RED BLACK volts DC, t RED BLACK diode test, m WIRE WIRE milliamps, g A B volts minutes MEGOHMS,
+   key PART key key … on a keypad, pad PART text … what its screen shows then */
 DO["service calls"]=()=>{const CL=fs.readFileSync(PG.calls,"utf8").trim().split("\n");let n=0;const known=new Set(CL.map(l=>l.split(" |")[0]));CALLS.forEach(c=>ok(known.has(c.g+" "+c.a)||CAUSES[c.s][c.a].l,`${c.g} ${c.a}: no steps`));
  CALLS.forEach(c=>{const C=CAUSES[c.s][c.a];for(let i=0;i<vary(c.s,c.a);i++){const B=callBoard(c,c.a,i);["why","fix"].forEach(k=>clean(textOf(C[k],i,B,c.g),`${c.g} ${c.a} ${k}`));clean(textOf(C.t,i,B,c.g),`${c.g} ${c.a}`)}});
  CL.forEach(l=>{const [h,...st]=l.split("|").map(s=>s.trim()),[g,k]=h.split(" ");if(item&&!h.startsWith(item))return;n++;if(!ok(GROUPS[g]&&CAUSES[GROUPS[g].s][k],h+": no such call"))return;const s=GROUPS[g].s,B=callBoard({g,s},k,0),C={c:{g,s},B,acts:[],reads:[],seen:new Map(),gauge:[]},look=()=>{seeAll(B,C.seen);gaugeAt(C)},go=t=>{while(B.simT<t-1e-6){B.tick(Math.min(.25,t-B.simT));look()}};look();
@@ -79,15 +81,18 @@ DO["service calls"]=()=>{const CL=fs.readFileSync(PG.calls,"utf8").trim().split(
    else if(op==="back")act({k:"on",w:loose.pop().id});else if(op==="do")act({k:"do",p:id(q[1]),i:+q[2]});else if(op==="flip")act({k:"flip",p:id(q[1]),i:+q[2]});
    else if(op==="hold")act({k:"in",p:id(q[1]),v:q[2]||true});else if(op==="let")act({k:"in",p:id(q[1]),v:false});else if(op==="press"){act({k:"in",p:id(q[1]),v:q[2]});act({k:"in",p:id(q[1]),v:false})}
    else if(op==="see"){const v=T[B.key(q[1]).type].vis(B.key(q[1]));ok(v.includes(q[2].replace(/_/g," ")),`${h}: "${x}" looks like "${v}"`)}
-   else{const o=op==="a"?{w:mWire(B,q[1],q[2]).id,wrap:1}:{a:pt(q[1]),b:pt(q[2])},r=readOn(B,op,o),v=r.x,w=q[3];log(h,x,"→",showR(r));ok(w==="OL"?v===Infinity||v>4e6:v!==undefined&&Math.abs(v-w)<=Math.max({v:1.3,a:.15,c:.4,o:.12}[op],{v:.03,a:.06,c:.03,o:.07}[op]*w),`${h}: "${x}" reads ${showR(r)}`);
+   else if(op==="key"||op==="pad"){const p=B.key(q[1]);if(op==="key")q.slice(2).forEach(k=>act({k:"key",p:p.id,key:k}));const pg=M.kpAt(p),z=pg&&M.kpRead(p,B,pg),s=z?z.l.map(l=>l.slice(0,2).join(" ").trim()).join(", "):"";log(h,x,"→",pg,s);if(op==="pad")q.slice(2).forEach(y=>ok(s.includes(y.replace(/_/g," ")),`${h}: "${x}": the keypad shows "${s}"`));
+    if(z&&M.kpCalm(p)){const e={fn:"k",o:{p:p.id,pg},x:0,l:z.l,s,n:"Keypad "+pg,t:B.simT};C.reads.push(e);C.acts.push({t:B.simT,r:e});go(B.simT+1)}}
+   else{const mg=op==="g",o=/^[am]$/.test(op)?{w:mWire(B,q[1],q[2]).id,wrap:1}:/^[dt]$/.test(op)?{a:pt(q[2]),b:pt(q[1])}:{a:pt(q[1]),b:pt(q[2])};if(mg){Object.assign(o,{V:+q[3],min:+q[4]});act({k:"meg",a:o.a,b:o.b,V:o.V})}
+    const r=readOn(B,op,o),v=r.x,w=q[mg?5:3];log(h,x,"→",showR(r),r.sub||"");ok(w==="OL"?v===Infinity||v>(mg?9e5:4e6):v!==undefined&&Math.abs(v-w)<=Math.max({v:1.3,a:.15,c:.4,o:.12,f:1.3,d:.3,t:.02,m:.2,g:.02}[op],{v:.03,a:.06,c:.03,o:.07,f:.03,d:.03,t:.05,m:.03,g:.08}[op]*Math.abs(w))&&(op!=="f"||!q[4]||Math.abs(r.y-q[4])<1),`${h}: "${x}" reads ${showR(r)} ${r.sub||""}`);
     const e={fn:op,o,x:v,bad:r.bad,s:r.bad||r.n+" "+r.u,n:op,t:B.simT};C.reads.push(e);C.acts.push({t:B.simT,r:e});go(B.simT+1)}}catch(e){ok(false,`${h}: "${x}" ${e.message.slice(0,160)}`)}}
   go(B.simT+3);const me=twinRun(C,k,0);ok(!me,`${h}: the right answer is refused: ${strip(me)}`);const left=GROUPS[g].cause.filter(q=>q!==k&&Array.from({length:vary(s,q)},(_,i)=>i).some(i=>!twinRun(C,q,i)));ok(!left.length,`${h}: these still fit: ${left}`)});return n+" causes proven"};
 
-/* every wire that a call can break: do the volts stand there as its text says, and does it read OL when it is off? Then every complaint once more in good order */
+/* every wire that a call can break: do the volts stand there as its text says (AC, or DC when it says so), and does it read OL when it is off? Then every complaint once more in good order */
 DO["broken wires"]=()=>{let n=0;const ST=PG.start;
  for(const g in GROUPS){if(item&&!g.startsWith(item))continue;const s=GROUPS[g].s;for(const k of GROUPS[g].cause){const C=CAUSES[s][k];if(!C.l)continue;C.l.forEach((w,i)=>{n++;const B=callBoard({g,s},k,i),go=t=>{while(B.simT<t-1e-6)B.tick(Math.min(.25,t-B.simT))},id=q=>B.key(q).id,act=a=>{doTo(B,a);B.tick(.02);go(B.simT+.5)};go(1);
    (ST[g]||"").split("|").map(x=>x.trim().split(" ")).forEach(q=>{if(q[0]==="hold")act({k:"in",p:id(q[1]),v:q[2]});else if(q[0]==="press"){act({k:"in",p:id(q[1]),v:q[2]});act({k:"in",p:id(q[1]),v:false})}else if(q[0]==="do")act({k:"do",p:id(q[1]),i:+q[2]});else if(q[0]==="wait")go(B.simT+ +q[1])});
-   const [a,b]=w.split(" "),t=strip(textOf(C.why,i,B,g)),v=readOn(B,"v",{a:jK(B,a),b:jK(B,b)}).x,m=/full (\d+) V stand/.exec(t),says=m?+m[1]:/there's a voltage/i.test(t)?100:0;log(g,w,v.toFixed(1),"V |",t);
+   const [a,b]=w.split(" "),t=strip(textOf(C.why,i,B,g)),dc=/V DC stand|a DC voltage/.test(t),v=Math.abs(readOn(B,dc?"d":"v",{a:jK(B,a),b:jK(B,b)}).x),m=/full (\d+) V (?:DC )?stand/.exec(t),says=m?+m[1]:dc?1:/there's a voltage/i.test(t)?100:0;log(g,w,v.toFixed(1),"V |",t);
    ok(says?v>=says*.85&&(!m||v<=says*1.15):v<=5,`${g} ${k} ${w}: ${v.toFixed(1)} V, but: ${t}`);act({k:"power",v:false});const W=mWire(B,a,b);act({k:"off",w:W.id,e:tkey(W.a.p,W.a.t)===jK(B,a)?"a":"b"});const o=readOn(B,"o",{a:"~"+W.id,b:jK(B,b)});ok(o.x===Infinity,`${g} ${k} ${w}: reads ${showR(o)}`)})}
   /* mended: what the customer has now */
   const B=callMend({g,s});B.tick(.02);for(let q=0;q<160;q++)B.tick(.25);const bad=B.msgs.filter(q=>q[1]);ok(!bad.length,`${g}, mended: ${bad.map(q=>strip(q[0])).join(" / ")}`);

@@ -27,16 +27,17 @@ const vfdOut=s=>{const top=s.vdc/1.35,v=Math.min(top,s.mV*s.hz/s.mHz+(s.hz<20?5.
 function vfdEl(p,c){const s=p.st,dead=s.burnt==="all",K3=(k,on,o)=>c.sw(k+"C",k+"B",on,{k:k+"n",sym:"no",nm:o}),nc=(k,on,o)=>c.sw(k+"C",k+"A",!on,{k:k+"c",sym:"nc",nm:o});
  c.z("PE","gnd",{r:.01,x:0,pw:1});
  /* the rectifier takes power, whatever the volts are: s.gl is what it lets through right now. A meter that reads true RMS shows more than the power alone needs, because the amps come in lumps */
- VPAIR.forEach(([a,b],i)=>{const open=s.rx&&[a,b].includes("L"+s.rx);c.z(a,b,{r:open?1e7:Math.max(1,s.gl||2e4),x:0,dc:null,k:"r"+(i+1),sym:"box",nm:"DRIVE",pw:1})});
+ VPAIR.forEach(([a,b],i)=>{const has=k=>[a,b].includes(k),open=s.rx&&has("L"+s.rx);/* a shorted input diode joins its leg to the other two */c.z(a,b,{r:s.sho&&s.sho[0]==="L"&&has(s.sho.slice(0,2))?.8:open?1e7:Math.max(1,s.gl||2e4),x:0,dc:null,k:"r"+(i+1),sym:"box",nm:"DRIVE",pw:1})});
  c.dcv("DP","gnd",s.vdc/2,1e5,{k:"bp"});c.dcv("DM","gnd",-s.vdc/2,1e5,{k:"bm"});
  /* six diodes in front, six behind across the transistors. s.sho s.opn: "L1+" "T3-" one that is shorted or open */
- V3.forEach(n=>["L","T"].forEach(q=>{const t=q+n;[[t,"DP",t+"+"],["DM",t,t+"-"]].forEach(([a,b,k])=>{if(s.sho===k)c.dc(a,b,.05);else if(s.opn!==k)c.dio(a,b,q==="L"?.46:.38)});c.ins(t,"gnd",.4)}));
+ V3.forEach(n=>["L","T"].forEach(q=>{const t=q+n;[[t,"DP",t+"+"],["DM",t,t+"-"]].forEach(([a,b,k])=>{if(s.sho===k)c.dc(a,b,.05);else if(s.opn!==k&&!(q==="L"&&s.rx===n))c.dio(a,b,q==="L"?.46:.38)});c.ins(t,"gnd",.4)}));
  /* the output is three voltages against earth: the bus hangs on the line, and the line is grounded */
  if(s.run&&s.hz>0){const o=vfdOut(s),e=s.rot==="uwv"?-1:1;V3.forEach((n,i)=>{if(s.uo!==n)c.src("T"+n,"gnd",o.v/1.732*(s.wk===n?.93:1),-120*i*e,.08,.05*Math.min(1,s.hz/60),{f:s.hz,pk:o.k,vd:s.vdc,k:"u"+n,pw:1})})}
  /* control side */
  const on=!!s.pw;c.dcv("P24","DG",on&&!s.no24?24:0,on?8:1e6,{k:"p24"});c.dcv("P10","AG3",on?10:0,on?40:1e6,{k:"p10"});c.sw("AG3","AG6",true,{r:.01,sym:"wire"});c.sw("AG6","AG9",true,{r:.01,sym:"wire"});c.sw("AG9","DG",true,{r:.01,sym:"wire"});c.dc("DG","gnd",1e6);
  [1,2,3,4,5,6].forEach(n=>c.z("DI"+n,"DCOM",{r:3000,x:0,dc:3000,k:"i"+n,sym:"box",nm:"DI"+n}));
- c.z("AI1","AG3",{r:s.a1==="ma"?100:2e5,x:0,dc:s.a1==="ma"?100:2e5,k:"a1",sym:"box",nm:"AI1"});c.z("AI2","AG6",{r:s.a2==="ma"?100:2e5,x:0,dc:s.a2==="ma"?100:2e5,k:"a2",sym:"box",nm:"AI2"});
+ /* aix: "2" an input that is burnt open */
+ [["AI1","AG3","a1","1"],["AI2","AG6","a2","2"]].forEach(([a,g,k,n])=>{const r=s.aix===n?2e6:s[k]==="ma"?100:2e5;c.z(a,g,{r,x:0,dc:r,k,sym:"box",nm:a})});
  c.dcv("AO1","AG9",on?s.o1||0:0,20,{k:"o1"});c.dci("AO2","AG9",on?(s.o2||0)/1e3:0,12,{k:"o2"});
  [["R1",s.r1o],["R2",s.r2o],["R3",s.r3o]].forEach(([k,v],i)=>{K3(k,v&&s.rbad!==k||s.rweld===k,"RO"+(i+1));nc(k,v,"RO"+(i+1))})}
 /* it stops, shows a code and keeps it until somebody resets it */
@@ -50,9 +51,10 @@ function vfdStep(p,S,B){const s=p.st,dt=S.dt,A=VAMP[s.hp],k=t=>tkey(p.id,t);if(s
  const back=S.v(p,"T1","T2");if(!s.run&&back>150||s.run&&B.mixed)return vfdKill(p,S,B,s.run?`Bang. Line volts met the output of ${p.label} while it was running. Its transistors are blown.`:`Bang. ${p.label} got line volts on T1, T2 and T3, its output. Its transistors are blown.`);
  const E=s.run&&s.hz>0?V3.map(n=>S.e(p,"u"+n)):[],I=E.map(e=>e?cx.abs(e.I):0),im=Math.max(0,...I),out=E.reduce((a,e)=>e?a-(e.V[0]*e.I[0]+e.V[1]*e.I[1]):a,0),sum=E.length?cx.abs(E.reduce((a,e)=>e?cx.add(a,e.I):a,[0,0])):0;
  s.i=im;s.kw=out/1e3;s.is=I;
+ /* noch: the resistor that charges it gently at first is open, so it stays empty */
  /* the DC bus: the line charges it to its peaks, a little less under load. Without the line the control board lives on what is left, then a resistor empties the rest over minutes */
  const full=A*460*1.732*.8,ld=clampv(out/full,0,1.5),peak=(lost?1.4-.13*ld:1.414-.055*Math.min(1,ld*3))*top,cap=1.2e-4*s.hp,use=Math.max(0,out)*1.03+(s.pw?22:0);
- if(top>60&&(!s.rx||top>60)){const g=s.vdc<peak?1-Math.exp(-dt/.35):out<-.02*full?0:1-Math.exp(-dt/.25);s.vdc+=(peak-s.vdc)*g;if(Math.abs(peak-s.vdc)>6)B.slow=true}
+ if(top>60&&!s.noch){const g=s.vdc<peak?1-Math.exp(-dt/.35):out<-.02*full?0:1-Math.exp(-dt/.25);s.vdc+=(peak-s.vdc)*g;if(Math.abs(peak-s.vdc)>6)B.slow=true}
  else if(s.vdc>.5){let u=s.vdc*s.vdc-2*use*dt/cap;/* the output stops at the undervoltage limit, what is left feeds only the control board */if(s.run&&out>0&&s.vdc>390)u=Math.max(u,390*390);s.vdc=Math.sqrt(Math.max(0,u))*Math.exp(-dt/110);if(s.pw)B.slow=true}
  /* a motor that is pushed faster than its Hz sends power back: nowhere to go with it but into the bus */
  if(out<-.025*full&&s.run){s.vdc=Math.min(900,Math.sqrt(s.vdc*s.vdc-2*(out+.02*full)*Math.min(dt,.05)/(cap*2.2)))}
@@ -79,14 +81,14 @@ function vfdStep(p,S,B){const s=p.st,dt=S.dt,A=VAMP[s.hp],k=t=>tkey(p.id,t);if(s
  if(!go&&s.run&&(s.stop==="coast"||!cmd&&lock||s.hz<=.6)){s.run=false;s.hz=0;s.kw=0;S.flip()}
  if(s.run)vfdTurn(p,S,B,{to:go?r:0,im,out,sum,I,A,full,ld,lost,top});else{s.i=0;s.is=[];s.kw=0}
  /* it gets warm with its load. Dust on its fins or a dead fan, and it gets much warmer */
- const rise=(6+30*ld)*(s.dirty||1),amb=s.amb||30;s.t+=(amb+rise-s.t)*(1-Math.exp(-dt/240));if(!s.flt&&s.t>95)vfdTrip(p,S,B,"4310");
+ const rise=(8+42*ld)*(s.fins?2:1)*(s.cfan?2.05:1),amb=s.amb||30;s.t+=(amb+rise-s.t)*(1-Math.exp(-dt/240));if(!s.flt&&s.t>95)vfdTrip(p,S,B,"4310");
  if(!s.flt&&s.run&&s.oh>.9*VOL&&!warn)warn="A783";const w=s.flt?0:warn;if(w!==(s.wn||0)){s.wn=w;S.flip()}
  vfdIo(p,S,s)}
 /* the motor on its output, through whatever is in between: the first one that shares a point with T1, T2 or T3 when all contacts are closed */
 const vfdMot=(p,B)=>{if(!B.fz){const l=B.parts.filter(q=>/^m[369]$/.test(q.type));return l.length===1?l[0]:null}return B.parts.find(q=>/^m[369]$/.test(q.type)&&B.fz.has(B.nets().net.get(tkey(q.id,"T1"))))||null};
 const VOL=1.56;/* 125 % of the motor's amps for good: a fault */
 function vfdTurn(p,S,B,o){const s=p.st,dt=S.dt,{im,out,sum,I,A,full,lost}=o,trip=c=>vfdTrip(p,S,B,c);s.ts=(s.ts||0)+dt;s.was=s.hz;
- if(im>A*7)return trip(2340);if(sum>A*.6||s.gf&&s.hz>1)return trip(2330);if(im>A*3)return trip(2310);if(s.vdc>840)return trip(3210);if(s.vdc<400)return trip(3220);
+ if(im>A*7||im>A*3&&s.hz<4||s.sho&&s.sho[0]==="T"&&s.hz>.5)return trip(2340);if(sum>A*.6||s.gf&&s.hz>1)return trip(2330);if(im>A*3)return trip(2310);if(s.vdc>840)return trip(3210);if(s.vdc<400)return trip(3220);
  /* a lost leg of the line: the bus sags between the peaks of the two that are left. A lost leg to the motor: no amps in it */
  s.ti1=lost||s.rx?out>.28*full?(s.ti1||0)+dt:s.ti1||0:0;if(s.ti1>3)return trip(3130);
  const some=im>A*.12,miss=s.hz>4&&(!some||Math.min(...I)<A*.03);s.to1=miss?(s.to1||0)+dt:0;if(s.to1>(some?1.5:4))return trip(3381);

@@ -1,22 +1,11 @@
 /* ============ 3-PHASE PAGE: service calls ============
  Written like wire_calls.js: GROUPS are the complaints, CAUSES what can be behind them, CALLS every cause of every complaint.
- K has rub snap wEnd wName2 come from call_kit.js, jTap from tph_jobs.js.
+ K has rub snap wEnd wName2 swapW onTo FULL cOpen cJam cShort xfOpen olBad come from call_kit.js, jTap from tph_jobs.js.
  In a call every contactor has its cover on and the duct of the heater is closed: whoever wants to see the contacts or the elements has to switch off and open it.
  The control transformers give 126 V without much load. In conversation that is still "120 V", a text that quotes a reading says 126 */
 
 /* ---------- faults that more than one starter can have ---------- */
-const FULL="The full 126 V stand",
- /* the wire at this end of one connection and the one of another change places: s "di.T1 cc.L1 / di.T2 cc.L2", what is named second moves */
- swapW=(B,s)=>{const [p,q]=s.split(" / ").map(x=>{const [a,b]=x.split(" "),w=mWire(B,a,b);return tkey(w.a.p,w.a.t)===jK(B,b)?w.a:w.b}),t=p.t;p.t=q.t;q.t=t},
- /* one wire sits on another terminal of the same part */
- onTo=(B,s,t)=>{const [a,b]=s.split(" "),w=mWire(B,a,b);(tkey(w.a.p,w.a.t)===jK(B,b)?w.a:w.b).t=t},
- /* w: when it shows ("While you hold Start,"), more: what that does to the machine */
- cOpen=(k,nm,w,more,v=126)=>({t:`The coil of ${nm} is burnt open`,f:has(k,{coil:"open"}),why:`${w?w+" the":"The"} full ${v} V arrive at A1 and A2, and nothing moves. With the power off and everything pulled off A1, the coil reads OL. A good one reads about ${v<30?"6.5":"42"} Ω.${more?" "+more:""}`,fix:"A new coil, or a new contactor. Read the volts on the old coil before you order."}),
- cJam=(k,nm,w,more,v=113)=>({t:`${nm[0].toUpperCase()+nm.slice(1)} is jammed`,f:has(k,{jam:true}),why:`${w?w+" the":"The"} coil hums and pulls, but something holds the armature. Like this a coil draws about eight times its amps. That's too much for the small transformer, so you read only about ${v} V at A1 and A2. The coil itself is good: with everything pulled off A1 it reads about ${v<30?"6.5":"42"} Ω.${more?" "+more:""}`,fix:"Switch off, take the cover off and look: a loose screw, dirt, an insect, or a broken carrier. Don't leave it on like this, or the coil burns out."}),
- cShort=(k,nm,near,v=120)=>({t:`The coil of ${nm} is shorted, and that blew the control fuse`,f:B=>{K(B,k).coil="short";if(v===24)K(B,"fs").blown=true;else K(B,"fc").b1=true},why:`The control fuse has no way through. A new one would blow at once: with a wire pulled, the coil reads ${v===24?"0.4 Ω in place of about 7":"2.5 Ω in place of about 42"}.`,fix:"New coil or contactor first, then the fuse, with the same amps. The fuse did its job: it saved the transformer."}),
- xfOpen=(from)=>({t:"The control transformer is burnt open",n:2,f:(B,i)=>{K(B,"tr").open=["pri","sec"][i]},why:i=>`480 V go in between H1 and H4, and nothing comes out between X1 and X2. With the power off its ${i?"120 V winding, X1 to X2,":"primary, H1 to H4,"} reads OL.`,fix:"Before you put in a new one, find what killed it: a short behind it with too big a fuse, or links that were set for 240 V."}),
- olBad=(k,nm,w)=>({t:`Contact 95-96 of ${nm} is open`,f:has(k,{ncf:true}),why:`${w?w+" the full 126 V stand":FULL} across 95 and 96, but the flag of the relay is hidden: it hasn't tripped. Its contact just doesn't close any more.`,fix:"New overload relay. Set its dial to the amps on the nameplate of the motor. Never bridge 95 and 96: nothing would protect the motor."}),
- /* what follows for the machine */
+const /* what follows for the machine */
  WYE="So the motor stays in wye. There it draws more than its windings can take for long.",NOY="Without S the windings have no star point, so nothing flows. Then D throws the motor straight across the line.",HALF="Only one half of the windings gets its power, and it has to do all the work.",
  /* one leg is missing somewhere between the panel and the motor, and the motor hums */
  pole3=(k,nm,ld,o={})=>({t:`One contact of ${nm} doesn't close`,n:3,f:(B,i)=>{K(B,k)["r"+(i+1)]="open"},why:i=>`All three legs are live at the top of ${nm}. With it pulled in, volts stand across the contact from L${i+1} to T${i+1}, and across the other two nothing. ${ld} gets only two legs.`,fix:"Switch off and take the cover off: the contact is burnt away. New contacts, all three of them, or a new contactor. Don't file them.",...o}),

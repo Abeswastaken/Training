@@ -38,7 +38,7 @@ const kpSame=(x,y)=>x.length===y.length&&x.every((q,i)=>{const w=y[i];return q[0
 MF.k={u:"",m:"",read(B,o){const p=B.byId(o.p),q=kpRead(p,B,o.pg);return {n:"",u:"",x:0,l:q.l}},same:(r,q)=>kpSame(r.l,q.l),
  diff(r,q){const i=r.l.findIndex((x,n)=>!q.l[n]||!kpSame([x],[q.l[n]])),f=x=>x?x[0]&&x[1]?`${x[0]} ${x[1]}`:x[0]||x[1]:"nothing";return i<0?["fewer lines",f(q.l[r.l.length])]:[f(r.l[i]),f(q.l[i])]},
  bench(BN){const {H,S,ACT}=BN,{acted,live,cardTop}=H;let was=null;
-  const note=(p,force)=>{const m=H.at();if(!m.reads||!H.notes())return;const B=BN.B,pg=kpAt(p);if(!pg)return;const q=kpRead(p,B,pg),k="k"+p.id+pg,last=[...m.reads].reverse().find(r=>r.k===k);if(last&&kpSame(last.l,q.l)&&(!force||m.reads[m.reads.length-1]===last)){was=null;return}
+  const note=(p,force)=>{const m=H.at();if(!m.reads||!H.notes())return;const B=BN.B,pg=kpAt(p);if(!pg)return;/* a number that runs away under the eyes is no reading yet */if(!kpCalm(p))force=false;const q=kpRead(p,B,pg),k="k"+p.id+pg,last=[...m.reads].reverse().find(r=>r.k===k);if(last&&kpSame(last.l,q.l)&&(!force||m.reads[m.reads.length-1]===last)){was=null;return}
    if(!force){const j=k+JSON.stringify(q.l.map(x=>x[2]===undefined?x[1]:Math.round(x[2]*2)));if(was!==j){was=j;return}was=null}
    const e={k,fn:"k",o:{p:p.id,pg},x:0,l:q.l,n:`${p.label||"Drive"}, ${low1st(q.t)}`,s:kpLine(q.l),t:B.simT,on:isOn(B),A:[],B:[],mv:m.t&&m.t.moved};m.reads.push(e);if(m.acts)m.acts.push({t:B.simT,r:e});H.noted(e)},
    open=()=>S.card&&S.card.p&&S.card.p.type==="vfd"?S.card.p:null;
