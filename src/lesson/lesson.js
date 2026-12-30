@@ -88,9 +88,12 @@ const setHash=h=>{try{history.replaceState(null,"","#"+h)}catch(e){}};
 let zoomed=false;try{zoomed=localStorage.getItem("ls-zoom")==="1"}catch(e){}
 function zoomBtns(){document.documentElement.classList.toggle("lsZoom",zoomed);
  document.querySelectorAll("#lsMain .drawing").forEach(d=>{if(!d.querySelector("svg")||d.querySelector(".bBar"))return;const h=d.closest(".lsView")?d.closest(".lsSee").querySelector(".lsSide"):d;let b=h.querySelector(":scope>.zoomB");if(!b){b=document.createElement("button");b.className="zoomB";b.type="button";h.prepend(b)}b.textContent=zoomed?"Fit to screen":"Enlarge drawing";b.setAttribute("aria-pressed",zoomed)})}
-document.addEventListener("click",e=>{if(!e.target.closest(".zoomB"))return;zoomed=!zoomed;try{localStorage.setItem("ls-zoom",zoomed?"1":"0")}catch(_){}zoomBtns()});
+document.addEventListener("click",e=>{if(!e.target.closest(".zoomB"))return;zoomed=!zoomed;try{localStorage.setItem("ls-zoom",zoomed?"1":"0")}catch(_){}zoomBtns();regrow()});
 new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&n.namespaceURI!=="http://www.w3.org/2000/svg"&&(n.matches(".drawing")||n.querySelector(".drawing")))))zoomBtns()}).observe($("lsMain"),{childList:true,subtree:true});
 zoomBtns();
+/* the words of a drawing are fitted to its width (K.grow): again when the width changes, and when the fonts have come */
+function regrow(anew){if(window.KLEG)document.querySelectorAll("#lsMain svg:not([data-b])").forEach(s=>{if(s.ownerSVGElement||!s.getClientRects().length)return;if(anew)s._gr=null;KLEG(s)})}
+{let w=innerWidth;addEventListener("resize",()=>{if(innerWidth!==w){w=innerWidth;regrow()}});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>regrow(true))}
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ----------
  L.about {t,html}: what a tool page says about itself in place of the disclaimer, which then doesn't open by itself. L.where(): where one is in it, for the feedback */
