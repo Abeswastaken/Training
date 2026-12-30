@@ -71,7 +71,9 @@ vf.T3 mo.T3 ye`,s:"pa 0 30,di 290 60 -,vf 30 310,mo 140 940"};
 ML.DRVW={...ML.DRV,p:ML.DRV.p.replace("di fdisc3 20 260","di fdisc3 30 260").replace("mo m3 460 680","mo m3 720 420")};
 ML.mach=(D,o,st)=>{const B=WL.board(D.p,D.w,st,o.s||D.s,{kind:"vav",vav:.8,...o.env},.2);if(o.run){B.run(o.run);B.msgs=[]}return B};
 ML.unit=(o={})=>ML.mach(ML.UNIT,o,{pa:{v:480,amps:40,...o.pa},di:{amps:20,on:false,...o.di},mo:{hp:10,v:460,dr:"fan",top:true,...o.mo}});
-ML.drive=(o={})=>ML.mach(o.wide?ML.DRVW:ML.DRV,o,{pa:{v:480,amps:40,...o.pa},di:{amps:25,on:true,...o.di},vf:{hp:10,mA:12.3,mRpm:1763,mHp:10,mode:"off",hr:60,d2:"none",d3:"none",d4:"none",acc:8,dec:8,...o.vf},mo:{hp:10,v:460,dr:"fan",top:true,...o.mo}});
+ML.drive=(o={})=>ML.mach(o.more?ML.add(o.wide?ML.DRVW:ML.DRV,o.more):o.wide?ML.DRVW:ML.DRV,o,{pa:{v:480,amps:40,...o.pa},di:{amps:25,on:true,...o.di},vf:{hp:10,mA:12.3,mRpm:1763,mHp:10,mode:"off",hr:60,d2:"none",d3:"none",d4:"none",acc:8,dec:8,...o.vf},mo:{hp:10,v:460,dr:"fan",top:true,...o.mo},...(o.more||{}).st});
+/* more parts beside the drive: o.more {p, w, s as above, st their states} */
+ML.add=(D,m)=>({p:D.p+"\n"+m.p,w:D.w+"\n"+m.w,s:D.s+","+m.s});
 /* where a phone looks on the board with the drive */
 ML.DSP=[["Drive",20,302,380,300],["Terminals",20,600,380,300],["Motor",70,820,400,330]];ML.dsp=()=>WL.wide()?null:ML.DSP;
 /* ---------- the insulation ----------
