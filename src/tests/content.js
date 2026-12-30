@@ -111,7 +111,7 @@ DO["check of your own board"]=async()=>{let n=0;const say=(l,nm)=>{if(LOG)consol
  for(const [k,name,out,inn,o,...want] of X.OWN){const m=k+": "+name;if(item&&!m.includes(item))continue;n++;const B=solved(k)||ready(k);out.split(",").filter(Boolean).forEach(s=>cutting(B,s));
   Object.entries(o).forEach(([q,v])=>{if(q==="-")v.split(" ").forEach(x=>B.drop(B.key(x)));else if(q==="+")v.split(",").forEach(x=>{const [key,t,a,b,...l]=x.split(" ");B.add(t,+a,+b,l.join(" "),{}).k=key});else if(v&&typeof v==="object")Object.assign(B.key(q).st,v)});inn.split(",").filter(Boolean).forEach(s=>{const [a,b]=s.trim().split(/\s+/),[p,t]=a.split("."),[q,u]=b.split(".");B.join(B.key(p),t,B.key(q),u,"bk")});if(o.f)o.f(B);B.changed();
   const l=await M.boardCheck(B);say(l,m);l.forEach(q=>clean(q[1],m));const all=l.filter(q=>q[0]!=="ok").map(q=>q[1]);
-  want.forEach(w=>{if(w==="nothing bad")ok(!l.some(q=>q[0]==="bad"),`${m}: ${all.map(strip).join(" | ")}`);else if(typeof w==="string")ok(!all.some(t=>t.includes(w.slice(1))),`${m}: says "${w.slice(1)}"`);else ok(all.some(t=>w.test(t)),`${m}: nobody says ${w}. ${all.map(strip).join(" | ")||"It says nothing at all"}`)})}
+  want.forEach(w=>{if(w==="nothing bad")ok(!l.some(q=>q[0]==="bad"),`${m}: ${all.map(strip).join(" | ")}`);else if(typeof w==="string")ok(!all.some(t=>strip(t).includes(w.slice(1))),`${m}: says "${w.slice(1)}"`);else ok(all.some(t=>w.test(t)||w.test(strip(t))),`${m}: nobody says ${w}. ${all.map(strip).join(" | ")||"It says nothing at all"}`)})}
  return n+" boards"};
 
 /* every ready starter and every solved job, saved as a file and as a link, comes back as it was: parts, settings, wires */

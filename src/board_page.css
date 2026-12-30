@@ -50,7 +50,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 /* the line under the board */
 .bdw .stLine{display:block;font-size:15px;line-height:1.4;min-height:2.8em}
 .bdw .stLine b{font-weight:600;color:#ffd98a}
-.bdw .reads b{font-size:18px}
+.bdw .reads b{font-size:18px;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
 @media (min-width:1000px) and (max-width:1279px){.bdw .reads{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.bBar:has(.bSp>span .btn:nth-child(4)) .bSp{order:3;width:100%}}
 @media (max-width:999px){.bdw .stLine{margin-top:8px}.bdw .reads{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:0 0 8px 8px;padding-bottom:8px}}
 @media (max-width:640px){.bdw .reads span{white-space:normal;overflow:visible;font-size:11px}.bdw .reads b{font-size:15px}.bdw .stLine{font-size:14.5px}}

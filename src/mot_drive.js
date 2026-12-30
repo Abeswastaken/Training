@@ -49,13 +49,15 @@ function vfdStep(p,S,B){const s=p.st,dt=S.dt,A=VAMP[s.hp],k=t=>tkey(p.id,t);if(s
  const v=VPAIR.map(([a,b])=>S.v(p,a,b)),top=Math.max(...v),low=Math.min(...v),lost=top>100&&low<top*.7;s.lost=lost;s.line=top>100;
  /* the line on the output terminals finds its way through the transistors */
  const back=S.v(p,"T1","T2");if(!s.run&&back>150||s.run&&B.mixed)return vfdKill(p,S,B,s.run?`Bang. Line volts met the output of ${p.label} while it was running. Its transistors are blown.`:`Bang. ${p.label} got line volts on T1, T2 and T3, its output. Its transistors are blown.`);
+ /* the common of its control side hangs almost free, so any line volts on one of these terminals lift all of them */
+ const lift=S.v(p,"DG","PE");if(lift>60)return vfdKill(p,S,B,`Bang. ${Math.round(lift)} V AC got onto the control terminals of ${p.label}. They are made for 24 V DC, and its control board is burnt.`);
  const E=s.run&&s.hz>0?V3.map(n=>S.e(p,"u"+n)):[],I=E.map(e=>e?cx.abs(e.I):0),im=Math.max(0,...I),out=E.reduce((a,e)=>e?a-(e.V[0]*e.I[0]+e.V[1]*e.I[1]):a,0),sum=E.length?cx.abs(E.reduce((a,e)=>e?cx.add(a,e.I):a,[0,0])):0;
  s.i=im;s.kw=out/1e3;s.is=I;
  /* noch: the resistor that charges it gently at first is open, so it stays empty */
  /* the DC bus: the line charges it to its peaks, a little less under load. Without the line the control board lives on what is left, then a resistor empties the rest over minutes */
  const full=A*460*1.732*.8,ld=clampv(out/full,0,1.5),peak=(lost?1.4-.13*ld:1.414-.055*Math.min(1,ld*3))*top,cap=1.2e-4*s.hp,use=Math.max(0,out)*1.03+(s.pw?22:0);
  if(top>60&&!s.noch){const g=s.vdc<peak?1-Math.exp(-dt/.35):out<-.02*full?0:1-Math.exp(-dt/.25);s.vdc+=(peak-s.vdc)*g;if(Math.abs(peak-s.vdc)>6)B.slow=true}
- else if(s.vdc>.5){let u=s.vdc*s.vdc-2*use*dt/cap;/* the output stops at the undervoltage limit, what is left feeds only the control board */if(s.run&&out>0&&s.vdc>390)u=Math.max(u,390*390);s.vdc=Math.sqrt(Math.max(0,u))*Math.exp(-dt/(s.vdc>60?110:32));if(s.pw)B.slow=true}
+ else if(s.vdc>.05){let u=s.vdc*s.vdc-2*use*dt/cap;/* the output stops at the undervoltage limit, what is left feeds only the control board */if(s.run&&out>0&&s.vdc>390)u=Math.max(u,390*390);s.vdc=Math.sqrt(Math.max(0,u))*Math.exp(-dt/(s.vdc>60?110:24));if(s.pw)B.slow=true}else s.vdc=0;
  /* a motor that is pushed faster than its Hz sends power back: nowhere to go with it but into the bus */
  if(out<-.025*full&&s.run){s.vdc=Math.min(900,Math.sqrt(s.vdc*s.vdc-2*(out+.02*full)*Math.min(dt,.05)/(cap*2.2)))}
  const rs=v.reduce((a,x)=>a+x*x,0)/Math.max(18,(Math.max(0,out)*1.03+(s.pw?22:8))*1.12);if(Math.abs(rs-(s.gl||0))>.004*rs){s.gl=rs}

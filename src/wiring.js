@@ -179,7 +179,7 @@ function panel(){const f=document.activeElement,P=$("pan"),inP=f&&P.contains(f),
  P.innerHTML=nb(PAN[S.mode]());P.dataset.m=S.mode;const ak=ASK[S.mode];$("ask").hidden=!ak;$("ask").innerHTML=ak?nb(ak()):"";const b=id?$(id):ds?P.querySelector(ds):null;if(b)b.focus({preventScroll:true})}
 
 /* ---------- the line and the numbers under the board ---------- */
-function readsNow(){const B=BD(),m=S.mode;if(calling()||testing())return (M().reads||[]).slice(wide()?-4:-3).map(r=>[r.n,r.s]);if(m==="meter"){const t=S.meter.t;return t.reads?t.reads(B):readsAuto(B)}return sysNow()?SYS[sysNow()].reads(B):m==="build"&&JOBS[S.build.i].reads?JOBS[S.build.i].reads(B):readsAuto(B)}
+function readsNow(){const B=BD(),m=S.mode;/* the pages of a keypad are too long for here, and they stand in the notes */if(calling()||testing())return (M().reads||[]).filter(r=>r.fn!=="k").slice(wide()?-4:-3).map(r=>[r.n,r.s]);if(m==="meter"){const t=S.meter.t;return t.reads?t.reads(B):readsAuto(B)}return sysNow()?SYS[sysNow()].reads(B):m==="build"&&JOBS[S.build.i].reads?JOBS[S.build.i].reads(B):readsAuto(B)}
 function tellNow(){const B=BD(),m=S.mode;if(calling()){const G=GROUPS[S.calls.c.g];return `<span class="custT">“${esc(S.calls.c.c)}” </span>${G.at}${G.see?` ${G.seeT||"Your gauges"}: ${G.see(B).map(([n,v,f])=>`${n.toLowerCase()} <b>${(f||psg)(v)}</b>`).join(", ")}.`:""}`}
  if(m==="meter")return S.meter.t.tell?S.meter.t.tell(B):isOn(B)?"The power is on.":"The power is <b>off</b>.";if(m!=="build"&&sysNow())return SYS[sysNow()].tell(B);if(m==="build"){const J=JOBS[S.build.i];return isOn(B)&&J.tell?J.tell(B):tellAuto(B)}
  if(!B.parts.length)return PG.empty;return tellAuto(B)}

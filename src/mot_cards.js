@@ -27,8 +27,8 @@ Object.assign(WSRC,{
  irfl:["Fluke: insulation reads half for every 10 °C warmer, values are compared at 40 °C","https://www.fluke.com/en-us/learn/blog/insulation-testers/use-insulation-resistance-testing-data-to-avert-unexpected-downtime"],
  irie:["Reliamag on IEEE 43: at least 5 MΩ for motors under 1,000 V, 100 MΩ for large form-wound ones","https://reliamag.com/articles/insulation-testing-ieee-standards-43-and-p97/"]
 });
-{const HP=p=>`${p.st.hp} hp`,meg="With the megger from any lead to the bare metal: hundreds of MΩ on a dry motor, and never less than 5 MΩ after one minute.",
- add=(k,q)=>{const c=CARD[k],y=c.y,s=c.src;CARD[k]={...c,y:p=>(typeof y==="function"?y(p):y)+" "+q,src:[...s,"irie","irst"],faults:p=>(typeof c.faults==="function"?c.faults(p):c.faults).concat([["It has got damp",{damp:.65}]])}};
+{const HP=p=>`${p.st.hp} hp`,meg="With the megger from any lead to the bare metal: hundreds of MΩ on a dry motor, and never less than 5 MΩ after one minute. Every 18°F that the winding is warmer cut the reading in half, so write down its temperature next to it.",
+ add=(k,q)=>{const c=CARD[k],y=c.y,s=c.src;CARD[k]={...c,y:p=>(typeof y==="function"?y(p):y)+" "+q,src:[...s,"irie","irst","irfl"],faults:p=>(typeof c.faults==="function"?c.faults(p):c.faults).concat([["It has got damp",{damp:.65}]])}};
 Object.assign(CARD,{
 vfd:{s:p=>`Makes three phases of its own, with any Hz from 0 to 60 and the volts to go with them. This one is for a motor of ${HP(p)}: ${VAMP[p.st.hp].toFixed(1)} A at most, all day long.`,
  w:"Three stages. The rectifier, six diodes, turns the line into direct current. Two capacitors hold it: that is the DC bus, with about 1.4 times the volts of the line. The inverter, six fast switches, chops it into pulses, thousands every second. The motor is a coil, so it feels only their average, and that is a smooth wave. The volts go along with the Hz: 460 V at 60, 230 V at 30. The small terminals on the right tell the drive when to run and how fast. The relays on the left tell others what it does.",

@@ -86,7 +86,9 @@ const MOT3={
 
 function mkBoard(){
  const B={parts:[],wires:[],nid:1,ver:1,simT:0,env:null,net:null,V:null,els:[],I:new Map(),msgs:[],todo:[],meter:null};
- let cache={},hash=null,dc=null,dkey=null;
+ let cache={},hash=null,dc=null,dkey=null,sv=0;
+ /* who asks for volts or amps right after a change gets those of the board as it is now, not old numbers at new points */
+ const now=()=>{if(sv!==B.ver)B.solve()};
  const def=(p,t)=>termsOf(p).find(q=>q[0]===t);
  /* somebody did something: the next moments go in short steps */
  B.changed=()=>{B.ver++;cache={};hash=null;dc=null;B.busy=Math.max(B.busy||0,.05)};
@@ -145,7 +147,7 @@ function mkBoard(){
   const fz=B.fz=new Map(),line=new Set(E.filter(e=>e.t==="src"&&e.f==null&&e.v>1).map(e=>e.a));S.forEach(s=>{const q=[s.a];while(q.length){const i=q.pop();if(i<0||fz.has(i))continue;fz.set(i,s);if(line.has(i))B.mixed=true;(adj.get(i)||[]).forEach(j=>q.push(j))}});
   E.forEach(e=>{const s=(e.P?e.P.flatMap(q=>[q.a,q.b]):[e.a,e.b]).map(i=>fz.get(i)).find(Boolean);if(s)e.q=s.f/60})};
  /* volts at every joined point, amps through every element. Point -1 is the earth */
- B.solve=()=>{const E=collect(),N=B.nets(),n=N.n;zones(E);let h=n+"|"+B.ver;const Y=E.map(e=>{const y=admit(e);if(y)for(const q of y)h+=","+q[0].toPrecision(7)+q[1].toPrecision(7);else h+="-";if(e.t==="src")h+=e.v+"@"+e.deg+(e.f||"");if(e.P)h+=e.w+"/"+e.M.a;return y});
+ B.solve=()=>{sv=B.ver;const E=collect(),N=B.nets(),n=N.n;zones(E);let h=n+"|"+B.ver;const Y=E.map(e=>{const y=admit(e);if(y)for(const q of y)h+=","+q[0].toPrecision(7)+q[1].toPrecision(7);else h+="-";if(e.t==="src")h+=e.v+"@"+e.deg+(e.f||"");if(e.P)h+=e.w+"/"+e.M.a;return y});
   const M=B.meter;if(M)h+=M.a+M.b;B.els=E;
   if(h!==hash){hash=h;dc=null;const Ar=new Float64Array(n*n),Ai=new Float64Array(n*n),br=new Float64Array(n),bi=new Float64Array(n);
    const st=(a,b,c,d,y)=>{/* current into a, out of b, from the volts c minus d */const f=(i,j,s)=>{if(i<0||j<0)return;Ar[i*n+j]+=s*y[0];Ai[i*n+j]+=s*y[1]};f(a,c,1);f(a,d,-1);f(b,c,-1);f(b,d,1)};
@@ -163,17 +165,17 @@ function mkBoard(){
    if(y.length>1){e.V2=cx.sub(vv(e.c),vv(e.d));e.I=cx.add(cx.mul(y[0],e.V),cx.mul(y[1],e.V2));e.I2=cx.add(cx.mul(y[2],e.V),cx.mul(y[3],e.V2))}
    else if(e.t==="src")e.I=cx.mul(y[0],cx.sub(e.V,[e.v*Math.cos(e.deg*RAD),e.v*Math.sin(e.deg*RAD)]));else e.I=cx.mul(y[0],e.V)});
   B.I=null;return B};
- const vat=k=>{const i=k==null?-1:B.nets().net.get(k);return i==null?null:i<0?[0,0]:[B.V[0][i],B.V[1][i]]};
+ const vat=k=>{now();const i=k==null?-1:B.nets().net.get(k);return i==null?null:i<0?[0,0]:[B.V[0][i],B.V[1][i]]};
  /* volts between two terminals of the same part, as step() and the drawings need them */
  B.v=(p,a,b)=>B.V?B.between(tkey(p.id,a),b==null?null:tkey(p.id,b)):0;
  /* volts between two points (null: the earth), 0 when nothing joins them */
- B.between=(P,Q)=>{const N=B.nets(),i=P==null?N.n:N.net.get(P),j=Q==null?N.n:N.net.get(Q);if(i==null||j==null||!B.isl||B.isl[i]!==B.isl[j])return 0;return apart(P,Q)};
+ B.between=(P,Q)=>{now();const N=B.nets(),i=P==null?N.n:N.net.get(P),j=Q==null?N.n:N.net.get(Q);if(i==null||j==null||!B.isl||B.isl[i]!==B.isl[j])return 0;return apart(P,Q)};
  /* two voltages of different Hz don't cancel each other: a meter shows the root of their squares */
- const fzAt=k=>{const i=k==null?null:B.nets().net.get(k);return B.fz&&i!=null&&B.fz.get(i)||null},apart=(P,Q)=>{const a=vat(P),b=vat(Q);return B.fz&&fzAt(P)!==fzAt(Q)&&P!=null&&Q!=null?Math.hypot(cx.abs(a),cx.abs(b)):cx.abs(cx.sub(a,b))};
+ const fzAt=k=>{now();const i=k==null?null:B.nets().net.get(k);return B.fz&&i!=null&&B.fz.get(i)||null},apart=(P,Q)=>{const a=vat(P),b=vat(Q);return B.fz&&fzAt(P)!==fzAt(Q)&&P!=null&&Q!=null?Math.hypot(cx.abs(a),cx.abs(b)):cx.abs(cx.sub(a,b))};
  /* the source whose Hz one of the two points has, null: the line's 60 */
  B.hzAt=(P,Q)=>fzAt(P)||fzAt(Q);
  B.phasor=k=>vat(k);
- B.el=(p,k)=>B.els.find(e=>e.p===p&&e.k===k);
+ B.el=(p,k)=>(now(),B.els).find(e=>e.p===p&&e.k===k);
  B.iOf=(p,k)=>{const e=B.el(p,k);return e?cx.abs(e.I):0};
 
  /* ---------- amps in every wire: what goes in at the terminals has to come out at the others ---------- */
@@ -187,13 +189,13 @@ function mkBoard(){
    ks.forEach((k,i)=>{if(!i)return;const q=inj.get(k)||[0,0];r[i]=-q[0];s[i]=-q[1];if(!A[i*m+i])A[i*m+i]=1});
    csolve(m,A,Z,r,s);ws.forEach(([w,a,b])=>{const i=id.get(a),j=id.get(b);out.set(w.id,[r[i]-r[j],s[i]-s[j]])})});
   return out};
- B.currents=()=>B.I||(B.I=flow(add=>B.els.forEach(e=>{if(e.t==="dc")return;if(e.P){e.P.forEach((q,i)=>{add(q.ka,e.Ip[i],1);add(q.kb,e.Ip[i],-1)});return}add(e.ka,e.I,1);add(e.kb,e.I,-1);if(e.I2){add(e.kc,e.I2,1);add(e.kd,e.I2,-1)}}),e=>e.I));
+ B.currents=()=>(now(),B.I)||(B.I=flow(add=>B.els.forEach(e=>{if(e.t==="dc")return;if(e.P){e.P.forEach((q,i)=>{add(q.ka,e.Ip[i],1);add(q.kb,e.Ip[i],-1)});return}add(e.ka,e.I,1);add(e.kb,e.I,-1);if(e.I2){add(e.kc,e.I2,1);add(e.kd,e.I2,-1)}}),e=>e.I));
  B.amps=w=>cx.abs(B.currents().get(w.id)||[0,0]);
 
  /* ---------- direct current: 24 V controls, signals, the DC bus of a drive ----------
   For it a winding is just a piece of wire and a capacitor is a gap. D.v: volts to earth for every point that has a way to a DC source or to earth, D.i(e): amps through an element */
  const dcOhm=e=>e.t==="z"?e.dc===undefined?e.r:e.dc:e.t==="sw"?e.on?Math.max(e.r,.004):null:e.t==="dc"||e.t==="src"||e.t==="dcv"?e.r:null;
- const dcs=()=>{const E=B.els;let k=B.ver+"";E.forEach(e=>{k+=e.t==="sw"?+e.on:e.t==="dcv"?"v"+e.v.toFixed(3)+"/"+e.r:e.t==="dci"||e.t==="loop"?"i"+e.i.toPrecision(5):e.t==="z"&&e.dc!==undefined?"z"+e.dc:""});if(k===dkey)return B.D;dkey=k;B.J=null;
+ const dcs=()=>{now();const E=B.els;let k=B.ver+"";E.forEach(e=>{k+=e.t==="sw"?+e.on:e.t==="dc"?"d"+e.r:e.t==="dcv"?"v"+e.v.toFixed(3)+"/"+e.r:e.t==="dci"||e.t==="loop"?"i"+e.i.toPrecision(5):e.t==="z"&&e.dc!==undefined?"z"+e.dc:""});if(k===dkey)return B.D;dkey=k;B.J=null;
   if(!E.some(e=>e.t==="dcv"||e.t==="dci"))return B.D=null;const n=B.nets().n,G=[],put=(a,b,r,e)=>{if(r!=null&&isFinite(r)&&a!==b)G.push([a,b,1/Math.max(r,1e-3),e.t==="dcv"?e.v:0,e])};
   E.forEach(e=>{if(e.t==="xf"){if(e.dc!==null){put(e.a,e.b,(e.dc||[])[0],e);put(e.c,e.d,(e.dc||[])[1],e)}}else if(e.P){if(e.dc!==null)e.P.forEach(q=>put(q.a,q.b,(e.M.dc||e.M.r1)*q.t/q.s,e))}else if(e.t==="mot"){if(e.dc!==null){put(e.a,e.b,e.M.rm,e);put(e.c,e.d,e.M.ra,e)}}else put(e.a,e.b,dcOhm(e),e)});
   const C=E.filter(e=>e.t==="dci"||e.t==="loop"),par=Array.from({length:n},(_,i)=>i),f=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i},live=new Set(),gnd=new Set();

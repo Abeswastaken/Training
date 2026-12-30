@@ -66,7 +66,7 @@ pumpD inv | key vf s2 s2 down down down down s2 | pad vf Output_rises_when_Feedb
 pumpD volt | key vf s2 s2 down s2 | pad vf AI2_signal_0-10_V
 pumpE wo | pad vf 3381 | off | do vf 1 | pull vf.T1 mo.T1 mo.T1 | keep | pull vf.T2 mo.T2 mo.T2 | keep | pull vf.T3 mo.T3 mo.T3 | o mo.T1 mo.T2 OL | o mo.T2 mo.T3 1.1 | o mo.T3 mo.T1 OL
 pumpE uo | pad vf 3381 | off | do vf 1 | o vf.T1 vf.T2 1.1 | o vf.T2 vf.T3 1.1 | o vf.T3 vf.T1 1.1
-pumpE stuck | pad vf 7121 | off | wait 60 | do mo 0
+pumpE stuck | pad vf 7121 | off | do vf 1 | do mo 0
 dampA trO | v tf.H1 tf.H2 480 | v tf.X1 tf.X2 0
 dampA r1bad | key vf s1 s2 down s2 | pad vf RO1_Damper_control_1 | v vf.R1C vf.R1B 26.5
 dampA r1none | key vf s1 s2 down s2 | pad vf RO1_Not_used_0
