@@ -53,6 +53,11 @@ Everything the live site is built from. Edit here, then from this folder run `py
   - Ready boards run ahead before they are shown (`pre` seconds, `B.settle` in `wire_sim.js`), in steps as coarse as their slowest part allows: `lag` of a part type, in seconds. Only the last 4 s run in fine steps.
   - Dots on a path take their places from a list made once (`HL.way`), not from `getPointAtLength` in every frame.
   - A task in a lesson (`K.run`) that is not on the screen goes on running, but isn't drawn. A test that reads its words has to scroll to it first.
+- Small steps: a page moves a system sixty times a second, at normal speed in steps of 1/60 s. Most tests take steps of half a second or more. Both have to come out the same:
+  - Nothing may swallow a small step: no "less than 0.004 counts as 0" on a value that grows by 0.003 a step, no rounding of a value the model keeps, no "close enough, so jump to the target".
+  - What goes around in a circle (water that comes back to its mixing valve, air that comes back to its mixing box) is followed once around in a step, not until it settles. Otherwise the loop reacts many times too strongly and hunts.
+  - `FINE=1` in front of `testtb.js` or `testmt.js` runs their experiments and jobs in the small steps of the page (`tests/content.js`).
+- Service calls on the bench pages (wiring, ladder, 3-phase, motors): a reading counts for as long as the meter stays on it and still shows it (`stillSo` in `wire_bench.js`), so "still 0 V after ten seconds" is a proof, too. While an answer is held against the readings (`callAsk` in `wire_tools.js`) no other press is taken.
 - Tap a part in a lesson's drawing and it says what it is (`lesson/lesson.js`, the box `.lsPn` in the drawing). The words are the trainer's own: `tests/mkindex.js` writes them to `part_names.json`, and `PARTS_OF` in `build_lessons.py` says which systems a lesson draws. `window.KPARTS = {key: [name, what it is]}` in a lesson's file adds a part that the trainer doesn't have; it has to stand before `window.LESSON=`, because each file is a function of its own.
   - It keeps out of drawings where a tap does something else (`lsTap`, `lsBox`) or where the parts are the question (`lsAsk`, `K.tap`).
   - The names on a part's card (`n`) and the line under it (`s`) are read alone there, so "the same as above" doesn't work.
@@ -65,5 +70,7 @@ Everything the live site is built from. Edit here, then from this folder run `py
   - `testcontrast.js`: words that can't be read on what lies behind them, in the dark. `LIGHT=1` in the light, `CARDS=1` with every part card.
   - `testids.js`: two things with the same id.
   - `testnames.js`: taps parts in the drawings of the lessons and reads what they say they are. `W=390` with a finger on a phone, `LINKS=1` also opens the links to the trainers.
+  - `testcmp.js`: the comparison with a healthy system, for each failure, both ends of each slider and each choice of every trainer.
+  - `testhands.js`: random hands that press, pick and pull whatever can be seen, and watch for errors and for NaN or undefined. `N=300` more presses on each page, `SEED=2` other hands, `W=390` a phone.
   - `SHARD=2/3` takes the second third of the pages, `LESSONS=1` only lessons, `PICS=<folder>` leaves a picture of every find, `FONTS=<folder with gf.css and its woff2 files>` gives the pages their real fonts. To go on working while they run, run them in a copy of the repository.
 - `oneoff/`: edit scripts that were already applied. Do not rerun.
