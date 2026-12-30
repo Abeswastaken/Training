@@ -161,9 +161,9 @@ ${zScrew(cb.x+4,cb.y+4,2)}${zScrew(cb.x+cb.w-4,cb.y+4,2)}
 ${hp?hpExtras(p):""}
 <g id="${p}labels">
  <text class="st" id="${p}lDis" x="${hp?594:608}" y="${hp?298:232}" ${hp?'text-anchor="end"':""} fill="var(--r-dis)">HOT GAS</text>
- <text class="st" id="${p}lLiq" x="200" y="463" fill="var(--r-liq)">WARM LIQUID, HIGH PRESSURE</text>
+ <text class="st" id="${p}lLiq" x="200" y="463" fill="var(--r-liq-t)">WARM LIQUID, HIGH PRESSURE</text>
  <text class="st" id="${p}lMix" x="196" y="349" fill="var(--r-mix)">COLD LIQUID + FLASH GAS</text>
- <text class="st" id="${p}lVap" x="361" y="278" text-anchor="middle" transform="rotate(-90 361 278)" fill="var(--r-suc)">COOL VAPOR, LOW PRESSURE</text>
+ <text class="st" id="${p}lVap" x="361" y="278" text-anchor="middle" transform="rotate(-90 361 278)" fill="var(--r-suc-t)">COOL VAPOR, LOW PRESSURE</text>
 </g>`}
 function hpExtras(p){return `
 <!-- discharge (compressor to D) and true suction (S port to the accumulator and compressor) -->

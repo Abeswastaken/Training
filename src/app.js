@@ -1226,9 +1226,9 @@ ${zScrew(cb.x+4,cb.y+4,2)}${zScrew(cb.x+cb.w-4,cb.y+4,2)}
 ${hp?hpExtras(p):""}
 <g id="${p}labels">
  <text class="st" id="${p}lDis" x="${hp?594:608}" y="${hp?298:232}" ${hp?'text-anchor="end"':""} fill="var(--r-dis)">HOT GAS</text>
- <text class="st" id="${p}lLiq" x="200" y="463" fill="var(--r-liq)">WARM LIQUID, HIGH PRESSURE</text>
+ <text class="st" id="${p}lLiq" x="200" y="463" fill="var(--r-liq-t)">WARM LIQUID, HIGH PRESSURE</text>
  <text class="st" id="${p}lMix" x="196" y="349" fill="var(--r-mix)">COLD LIQUID + FLASH GAS</text>
- <text class="st" id="${p}lVap" x="361" y="278" text-anchor="middle" transform="rotate(-90 361 278)" fill="var(--r-suc)">COOL VAPOR, LOW PRESSURE</text>
+ <text class="st" id="${p}lVap" x="361" y="278" text-anchor="middle" transform="rotate(-90 361 278)" fill="var(--r-suc-t)">COOL VAPOR, LOW PRESSURE</text>
 </g>`}
 function hpExtras(p){return `
 <!-- discharge (compressor to D) and true suction (S port to the accumulator and compressor) -->
@@ -1987,7 +1987,7 @@ HP.draw=function(dt){const S=this.S,F=this.F,V=this.V,p="h_";
   txt(p+"supTxt",S.blowerOn?`${f0(S.Tsup)}°F`:"blower off");txt(p+"retTxt",`${f0(S.Troom)}°F`);
   // state labels follow the valve
   at(p+"labels","opacity",S.labels===false?0:1);
-  txt(p+"lVap",heat?"HOT GAS TO INDOOR COIL":"COOL VAPOR, LOW PRESSURE");at(p+"lVap","fill",heat?"var(--r-dis)":"var(--r-suc)");
+  txt(p+"lVap",heat?"HOT GAS TO INDOOR COIL":"COOL VAPOR, LOW PRESSURE");at(p+"lVap","fill",heat?"var(--r-dis)":"var(--r-suc-t)");
   txt(p+"lMix",heat?"LIQUID LEAVING INDOOR COIL":"COLD LIQUID + FLASH GAS");at(p+"lMix","fill",heat?"#a34a06":"var(--r-mix)");
   txt(p+"lLiq",heat?"WARM LIQUID → OUTDOOR PISTON":"WARM LIQUID, HIGH PRESSURE");
   at(p+"lDis","opacity",S.labels===false?0:1);
@@ -2211,7 +2211,7 @@ ${zCompressor(560,286,80,104)}<rect x="566" y="308" width="68" height="76" rx="4
  <path d="M488 350 V368 M512 318 C540 300 585 270 600 262" fill="none" stroke="#c87f4f" stroke-width="1.2"/>
  <rect class="hl" x="470" y="318" width="52" height="32" rx="3" fill="url(#zPlasticDk)" stroke="#000" filter="url(#zShadow)"/>
  <circle id="${p}lpLamp" cx="484" cy="334" r="4" fill="var(--lamp-off)"/><circle id="${p}hpLamp" cx="508" cy="334" r="4" fill="var(--lamp-off)"/>
- <text class="tag" x="484" y="346" text-anchor="middle" fill="var(--muted)">LP</text><text class="tag" x="508" y="346" text-anchor="middle" fill="var(--muted)">HP</text>
+ <text class="tag" x="484" y="346" text-anchor="middle" fill="#c9d1d6">LP</text><text class="tag" x="508" y="346" text-anchor="middle" fill="#c9d1d6">HP</text>
  <text class="zt" x="496" y="312" text-anchor="middle">PRESSURE CONTROL</text>
 </g>
 <text class="valD" fill="#1d2327" id="${p}slTxt" x="466" y="392">Suction line 30°F</text>
@@ -2255,9 +2255,9 @@ ${zDrier(548,438,36,16,p+"drierFrost",-1)}
 
 <g id="${p}labels">
  <text class="st" x="608" y="232" fill="var(--r-dis)">HOT GAS</text>
- <text class="st" x="610" y="466" fill="var(--r-liq)">WARM LIQUID, HIGH PRESSURE</text>
+ <text class="st" x="610" y="466" fill="var(--r-liq-t)">WARM LIQUID, HIGH PRESSURE</text>
  <text class="st wiH wiCold" x="150" y="182" fill="var(--r-mix)">COLD LIQUID + FLASH GAS TO COIL</text>
- <text class="st wiH" x="409" y="238" text-anchor="middle" transform="rotate(-90 409 238)" fill="var(--r-suc)">COOL VAPOR, LOW PRESSURE</text>
+ <text class="st wiH" x="409" y="238" text-anchor="middle" transform="rotate(-90 409 238)" fill="var(--r-suc-t)">COOL VAPOR, LOW PRESSURE</text>
 </g>`}
 
 function mkWalk(lt){

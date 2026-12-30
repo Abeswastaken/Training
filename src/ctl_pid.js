@@ -153,7 +153,7 @@ const P="pdR_",hot=[["tune",104,84,64,84],["stem",12,112,66,128],["pipe",98,196,
 function room(){$("pidRoom").innerHTML=A.room(P,{})+`<g id="pidHot">${hot.map(([k,x,y,w,h])=>`<rect data-pck="${k}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6" class="pidSpot"/>`).join("")}</g><rect id="pidDk" data-pgo="door" x="388" y="112" width="62" height="126" class="pidSpot"/>`}
 function look(now){const s=S(),r=s.r;if(!r)return;const x=tab===TR?s.x:null,q=x?x.q:{},t=matchMedia("(prefers-reduced-motion:reduce)").matches?0:now/1000;let l=r;const o={oat:(x?x.c.oat:s.c.oat)??30,t,man:tab===FP&&s.z.man!=null||x&&x.seen.man&&!x.fixed&&r[0]>150,hw:x&&!x.fixed?hwOf(q,r[0]*60):180};
  if(x){l=[...r];if(!x.seen.stem&&!x.fixed)l[9]=r[3]}
- const L=A.roomLook(l,o);if(x&&!x.fixed){if(!x.seen.stem)L.vT={$:"?"};if(!x.seen.pipe){L.hT={$:"?"};const w=CTA.w(180);L.w0={stroke:w};L.w1={stroke:w};L.vA={fill:w}}if(!x.seen.temp)L.rT={$:"?",fill:"#4a4438"};L.aT={$:""}}
+ const L=A.roomLook(l,o);if(x&&!x.fixed){if(!x.seen.stem)L.vT={$:"?"};if(!x.seen.pipe){L.hT={$:"?"};const w=CTA.w(180);L.wa0={stroke:w};L.wa1={stroke:w};L.vA={fill:w}}if(!x.seen.temp)L.rT={$:"?",fill:"#4a4438"};L.aT={$:""}}
  HA.set(P,L);$("pidHot").style.display=x&&!x.right?"":"none";$("pidDk").style.display=tab===FP?"":"none"}
 /* ---------- goals ---------- */
 function goal(){if(tab>=TR)return;const s=S(),L=STEPS[tab],g=L.goals[s.g];if(!g)return;if(g.see)g.see(s);live();if(!g.ok(s)){const a=$("pidAsk");if(a)a.innerHTML="";s.asked=false;return}
