@@ -29,8 +29,8 @@ function ownBox(){const B=S.own.B;let x=1100,y=720;B.parts.forEach(p=>{const t=T
 function placeMeter(){const m=$("mtr"),t=$("mtrS"),side=document.querySelector(".side");if(wide()&&!isBig()){if(m.parentNode!==side){side.prepend(m,t)}}else if(m.parentNode===side)$("hint").before(m,t)}
 /* a test result counts only for the board it was made with */
 function stale(){BN.stopTests();if(S.mode!=="build")return;M().out=null;const o=$("out"),b=$("pan").querySelector('[data-a="test"]');if(o)o.innerHTML="";if(b)b.disabled=false}
-/* what a small screen shows first */
-function spotNow(){const k=sysNow();if(S.mode==="meter"&&S.meter.i>=0&&S.meter.t.spot)return S.meter.t.spot;if(S.mode==="build")return jobSpot(S.build.B,JOBS[S.build.i]);return k&&SYS[k].spots?SYS[k].spots[SYS[k].foc||0].slice(1):null}
+/* what a small screen shows first. S.at: the part that a link points to */
+function spotNow(){if(S.at&&S.at.B===BD())return S.at.b;const k=sysNow();if(S.mode==="meter"&&S.meter.i>=0&&S.meter.t.spot)return S.meter.t.spot;if(S.mode==="build")return jobSpot(S.build.B,JOBS[S.build.i]);return k&&SYS[k].spots?SYS[k].spots[SYS[k].foc||0].slice(1):null}
 /* the ready system a board was made from */
 function sysNow(){return S.mode==="run"?S.run.k:S.mode==="calls"?(S.calls.c||{s:S.calls.sys||PG.first}).s:S.mode==="meter"&&S.meter.i>=0?S.meter.t.sys||null:null}
 
@@ -45,7 +45,7 @@ let hashOwn=false;function hash(){const m=S.mode,h=m==="run"?"run/"+S.run.k:m===
 async function fromHash(){const h=decodeURIComponent(location.hash.slice(1)),[m,a,v]=h.split("/");
  if(h.startsWith("own=")){try{const C=boardRead(JSON.parse(await BK.unpack(h.slice(4))));if(C){const old=keep.get(PG.k+"-board",null);S.own.open=true;S.own.B=C;ownWorld(C);S.own.guest=!!(old&&old.parts&&old.parts.length);setMode("own");
    say(S.own.guest?"This is a board from a link. Your own board is still saved, and stays saved until you press <b>Keep this board</b>.":"This is a board from a link.","");return}}catch(e){}setMode("own");say("That link doesn't hold a board this page can read.","bad");return}
- if(m==="part"&&Object.hasOwn(SYS,a)){/* a link to a part: the first system with one, and its card */setMode("run",a);const p=BD().parts.find(p=>p.type===v);if(p){if(!wide())$("drawing").scrollIntoView();openCard({p})}return}
+ if(m==="part"&&Object.hasOwn(SYS,a)){/* a link to a part: the first system with one, and its card */setMode("run",a);const p=BD().parts.find(p=>p.type===v);if(p){const t=T[p.type],w=Math.max(t.w+150,330);S.at={B:BD(),b:[p.x+t.w/2-w/2,p.y-30,w,t.h+60]};if(!wide()){frame(spotNow());$("drawing").scrollIntoView()}openCard({p})}return}
  if((v==="ladder"||a==="ladder")&&!VL.noLad){S.view="ladder";VB.wrap.hidden=true;VL.wrap.hidden=false}
  if(v==="diagram"||a==="diagram"){S.view="sheet";VB.setPaper(0)}
  if(["run","build","meter","calls","own"].includes(m))setMode(m,a);else setMode("run")}

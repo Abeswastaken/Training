@@ -56,7 +56,9 @@ for d,f,name in SITES:
 # lesson pages (built by build_lessons.py)
 for slug,title,path,files in LESSONS+TOOLS:
     s=open(T+f'lesson-{slug}.html').read()
-    s=re.sub(r'<title>(.*?) FB-Enable</title>',r'<title>\1 | HVAC '+('Trainers' if (slug,title,path,files) in TOOLS else 'Lessons')+'</title>',s,count=1)
+    # the same title that lesson.js sets
+    sec='HVAC Trainers' if (slug,title,path,files) in TOOLS else next(m.group(1) for f in reversed(files) for m in [re.search(r'\bsec:"([^"]+)"',open(f).read())] if m)
+    s=re.sub(r'<title>(.*?) FB-Enable</title>',lambda m:f'<title>{m.group(1)} | {sec}</title>',s,count=1)
     head,body=top(path,s,desc(path) if path in CARDS else lead_of(files))
     page=head+'</head>\n<body>\n'+body+LAST_JS+'</body>\n</html>\n'
     os.makedirs(f'{OUT}/{path}',exist_ok=True);open(f'{OUT}/{path}/index.html','w').write(page)
@@ -72,6 +74,4 @@ for f in os.listdir('pics'):
     else:shutil.copy('pics/'+f,f'{OUT}/{f}')
 open(f'{OUT}/CNAME','w').write('training.colvinj.com\n')
 open(f'{OUT}/.nojekyll','w').write('')  # plain HTML site: skip GitHub's Jekyll step
-NF_CSS=':root{color-scheme:light dark;--bg:#e7e9ea;--card:#fbfaf7;--ink:#1d262c;--mut:#4f5a61;--brass:#86601a}@media(prefers-color-scheme:dark){:root{--bg:#14191c;--card:#1f262b;--ink:#e8ecee;--mut:#aab4ba;--brass:#d2a24c}}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}main{max-width:26rem;margin:1rem;padding:1.6rem 1.8rem;background:var(--card);border-radius:10px;box-shadow:0 2px 10px #0002}h1{margin:0 0 .4rem;font-size:1.4rem}p{margin:.4rem 0;color:var(--mut)}a{color:var(--brass);font-weight:700}'
-open(f'{OUT}/404.html','w').write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | HVAC Trainers</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="8; url=/"><style>'+NF_CSS+'</style></head><body><main><h1>Page not found</h1><p>This page does not exist or has moved.</p><p><a href="/">Go to all trainers</a></p><p>You will be taken there in a few seconds.</p></main></body></html>\n')
 print('site written')

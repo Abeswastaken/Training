@@ -346,7 +346,7 @@ ca.HERM co.S bl`,sol:["pa.L1 cf.BK bk","ca.C cf.WH wh","cf.BN c5.1 br","cf.BW c5
   ["Ten minutes at 95°F",B=>{const t=onRun(B,600),c=B.key("co").st,f=B.key("cf").st;return t?[false,t]:c.ol||f.ol?[false,`The ${c.ol?"compressor":"fan motor"} got too hot, and its overload opened.`]:Math.abs(c.w)>.5&&Math.abs(f.w)>.3?[true,"Both still run, and neither gets too warm."]:[false,"Not everything is running."]}]],
  hints:["Black goes to one leg, white to the other one.","L2 is already on the C terminal of the old can. That's a handy place for white.","Brown goes to one side of the new can, brown/white to the other side. It doesn't matter which."],
  done:"Brown/white is only there to make this easy: inside the motor it's joined to white. With a dual can you wouldn't need it. Then brown goes to FAN, white to C, and brown/white gets a wire nut."});
-window.LESSON={id:"wire-caps",sec:"Wiring board",secHref:"/wiring/",title:"Run and start capacitors",lead:"Why a motor hums without one, how to empty and measure it, which one may take its place, and what a start kit does in a fifth of a second.",
+window.LESSON={id:"wire-caps",sec:"Wiring Board",secHref:"/wiring/",title:"Run and start capacitors",lead:"Why a motor hums without one, how to empty and measure it, which one may take its place, and what a start kit does in a fifth of a second.",
  steps:[why,label,emptyIt,cold,running,push,kitStep],see,
  tryIntro:"Judge loose cans, work out the µF of units that run, pick the right new one, wire a new fan motor, and take a call.",
  tasks:[{t:"Good or bad?",intro:"Four cans out of four units. Don't trust any of them to be empty.",mount:judge},
