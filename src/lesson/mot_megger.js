@@ -1,6 +1,6 @@
 /* ============ Lesson: Megger testing ============ */
 (()=>{
-const T=TL.t,r1=ML.r1,mo=ML.mo,ua=x=>x>=1000?"over 1000":x>=9.95?String(Math.round(x)):x.toFixed(x>=.995?1:2),dc=x=>x.toFixed(x<9.95?1:0)+" V";
+const T=TL.t,r1=ML.r1,mo=ML.mo,ua=x=>x>=1000?"over 1 mA":(x>=9.95?String(Math.round(x)):x.toFixed(x>=.995?1:2))+" µA",dc=x=>x.toFixed(x<9.95?1:0)+" V";
 /* the newest reading of the megger from any lead of the motor to its frame */
 const toG=(W,f)=>{for(const n of ["T1","T2","T3"]){const r=W.got("g","mo."+n,"gnd",f);if(r)return r}return null},enough=r=>r.o.V>=500&&r.x!==undefined,off=B=>!B.key("di").st.on||!B.key("pa").st.on;
 /* are the three leads of the motor off, at the end of part k */
@@ -32,7 +32,7 @@ const slot=WL.scene({t:"What the megger sees",label:"A slot of the stator cut op
  mathT:"The number to remember",math:"<p>After one minute, a motor like this must have at least <b>5 MΩ</b>, with its winding at 104°F. At 500 V that's a current of 100 µA, a tenth of a milliamp.</p><p>Older books say 1 MΩ, plus 1 MΩ for each 1000 V of the motor. For 460 V that's about 1.5 MΩ. If the maker of the motor gives a number, that one counts.</p>",
  S:()=>({v:250,c:"dry",k:0,got:{}}),box:w=>w?[860,392]:[452,632],
  draw(S,W,w){const x=read2(S),I=amps2(S),bad=x<5,sx=w?424:16,sy=w?28:30,ss=w?1.02:.9,mx=w?12:8,my=w?14:372,ms=w?.96:.84,P=(a,b)=>[r1(sx+a*ss),r1(sy+b*ss)],[bx,by]=ML.jack(mx,my,ms,"bk"),[rx,ry]=ML.jack(mx,my,ms,"rd"),top=P(150,36),nx=w?752:318,L=[["Iron core",[262,40],44],["Paper liner",[203,118],w?104:108],["Copper wire",[187,163],w?164:172],["Wedge",[204,268],w?250:240],["Rotor",[288,328],w?356:330]],
-   num=(X,Y,n,v,c)=>T(X,Y,n,13.5,"var(--muted)","start",600)+T(X,Y+26,v,24,c||"","start"),rule=(X,Y,l)=>`<path d="M${X} ${Y}H${X+l}" stroke="var(--ink)" stroke-width="2"/>`,nums=(X,Y,l)=>num(X,Y,"VOLTS",S.v+" V")+num(X,Y+62,"CURRENT",ua(I)+" µA")+rule(X,Y+102,l)+num(X,Y+128,"VOLTS ÷ CURRENT",mo(x),bad?"var(--bad-t)":"var(--ok-t)");
+   num=(X,Y,n,v,c)=>T(X,Y,n,13.5,"var(--muted)","start",600)+T(X,Y+26,v,24,c||"","start"),rule=(X,Y,l)=>`<path d="M${X} ${Y}H${X+l}" stroke="var(--ink)" stroke-width="2"/>`,nums=(X,Y,l)=>num(X,Y,"VOLTS",S.v+" V")+num(X,Y+62,"CURRENT",ua(I))+rule(X,Y+102,l)+num(X,Y+128,"VOLTS ÷ CURRENT",mo(x),bad?"var(--bad-t)":"var(--ok-t)");
   return ML.slot(sx,sy,ss,{c:S.c,fl:ML.flow(S.c,I,S.k,arc2(S))})+L.map(([n,p,y])=>name(nx,sy+y*(w?1:.94),n,P(...p),true)).join("")+
    (w?ML.lead(`M${bx} ${by-20}V${by+44}Q${bx} ${by+66} ${bx+30} ${by+66}H334Q370 ${by+66} 386 ${P(3,264)[1]+40}`,"bk")+ML.lead(`M${rx} ${ry-20}V${ry+16}Q${rx} ${ry+34} ${rx+24} ${ry+34}H326Q346 ${ry+34} 346 ${ry+10}V34Q346 11 370 11H${top[0]-30}Q${top[0]} 11 ${top[0]} 14`,"rd"):"")+
    ML.mega(mx,my,ms,{mo:x,V:S.v,t:"1:00"})+ML.clip(...P(3,264),w?46:-2,"bk")+ML.clip(...top,180,"rd")+(w?nums(232,44,98):nums(214,404,200))},
@@ -70,8 +70,8 @@ const RD={j:[140,60,"JUNE","straight from work"],d:[68,200,"DECEMBER","off for a
 const axes=(x,y,w,h,o)=>{const L=Math.log10,X=v=>r1(x+w*(v-o.X[0])/(o.X[1]-o.X[0])),Y=v=>r1(o.log?y+h-h*(L(Math.max(o.Y[0],v))-L(o.Y[0]))/(L(o.Y[1])-L(o.Y[0])):y+h-h*(v-o.Y[0])/(o.Y[1]-o.Y[0]));
  return {X,Y,g:o.xt.map(([v,s])=>`<path d="M${X(v)} ${y}V${y+h}" stroke="var(--line)" stroke-width="1" opacity=".6"/>${s===""?"":T(X(v),y+h+18,s,13,"var(--muted)","middle",600)}`).join("")+o.yt.map(v=>`<path d="M${x} ${Y(v)}H${x+w}" stroke="var(--line)" stroke-width="1" opacity=".6"/>${T(x-7,Y(v)+4.5,v,13,"var(--muted)","end",600)}`).join("")+T(x,y-10,o.title,13.5,"","start")+(o.xn?T(x+w,y+h+36,o.xn,13,"var(--muted)","end",600):"")}};
 const mark=(x,y,c,s,dx,dy,a)=>`<circle cx="${x}" cy="${y}" r="7" fill="${c}" stroke="var(--paper)" stroke-width="2.500"/>${s?`<text x="${x+dx}" y="${y+dy}" style="font:700 16px var(--display),sans-serif;text-anchor:${a||"middle"};fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round">${s}</text>`:""}`;
-/* the tag that hangs on a motor, 176 x 96 */
-const tag=(x,y,l,c)=>`<g transform="translate(${x} ${y})"><path d="M20 4H176V98H20L4 74V28Z" fill="#000" opacity=".22" transform="translate(2 4)"/><path d="M18 0H172Q176 0 176 4V90Q176 94 172 94H18L0 70V24Z" fill="#e9d5a1" stroke="#8c713c" stroke-width="1.200"/><circle cx="15" cy="47" r="7" fill="var(--paper)" stroke="#a7632b" stroke-width="3"/><path d="M15 47Q-6 40 -2 14" fill="none" stroke="#7b868d" stroke-width="2"/><rect x="30" y="9" width="8" height="18" rx="2" fill="${c}"/>${T(44,25,l[0],17,"#2a2010","start")}${T(30,52,l[1],22,"#2a2010","start")}${T(30,71,l[2],14,"#4a3a1c","start",600)}${T(30,87,l[3],13,"#4a3a1c","start",600)}</g>`;
+/* the tag that hangs on a motor, 176 x 96. tied: its string is drawn by somebody else */
+const tag=(x,y,l,c,tied)=>`<g transform="translate(${x} ${y})"><path d="M20 4H176V98H20L4 74V28Z" fill="#000" opacity=".22" transform="translate(2 4)"/><path d="M18 0H172Q176 0 176 4V90Q176 94 172 94H18L0 70V24Z" fill="#e9d5a1" stroke="#8c713c" stroke-width="1.200"/><circle cx="15" cy="47" r="7" fill="var(--paper)" stroke="#a7632b" stroke-width="3"/>${tied?"":`<path d="M15 47Q-6 40 -2 14" fill="none" stroke="#7b868d" stroke-width="2"/>`}<rect x="30" y="9" width="8" height="18" rx="2" fill="${c}"/>${T(44,25,l[0],17,"#2a2010","start")}${T(30,52,l[1],22,"#2a2010","start")}${T(30,71,l[2],14,"#4a3a1c","start",600)}${T(30,87,l[3],13,"#4a3a1c","start",600)}</g>`;
 const warm=WL.scene({t:"Warm or cold?",label:"Two readings of the same motor at two temperatures, as a chart",keep:[2,3],
  body:"<p>Warm insulation lets more current through. The rule: every <b>18°F</b> (10°C) warmer cuts the MΩ <b>in half</b>. Every 18°F cooler doubles them.</p><p>So a number without a temperature says little. Before you compare two readings, bring both to the same one. Everybody uses <b>104°F</b> (40°C).</p>",
  mathT:"The same with numbers",math:"<table class=\"wbTb nar\"><tr><th>Winding</th><th>To get the MΩ at 104°F</th></tr><tr><td>50°F</td><td>÷ 8</td></tr><tr><td>68°F</td><td>÷ 4</td></tr><tr><td>86°F</td><td>÷ 2</td></tr><tr><td>104°F</td><td>as it is</td></tr><tr><td>122°F</td><td>× 2</td></tr><tr><td>140°F</td><td>× 4</td></tr><tr><td>158°F</td><td>× 8</td></tr></table><p>A motor that has been off for a day is as warm as the room. One that comes straight from work has a winding far hotter than its frame feels.</p><p>Don't test a motor that's colder than the dew point of the room. Then water settles in it, and you measure the dew.</p>",
@@ -139,6 +139,118 @@ const wires=WL.step({t:"The motor or its wires?",h:430,low:.5,near:true,fns:"o g
   ["Two are good, and T2 has gone to ground.||So <b>what do you replace</b>?",W=>W.ans==="w",["btn:w"]]],
  end:"New wires, all three, and the motor stays. If you had only tested at the motor terminals, you'd have bought a motor and blown the next fuse."});
 
+/* ---------- See it: a motor in the test room ----------
+ S: m how old its insulation is, V the volts of the megger, cr 1 with a crack, d damp in %, t the winding in °F, oven it is being dried: h the hours, H what it read since then */
+const AGE={new:{},mid:{meg:60},old:{meg:8}},what=S=>({...AGE[S.m],damp:S.d/100,...(S.cr?CRK:{})}),at104=(x,t)=>x*2**((t-104)/18),small=x=>x<.095?x.toFixed(2):x<.95?x.toFixed(1):x<9.95?x.toFixed(1):x<995?String(Math.round(x)):(x/1000).toFixed(1)+"G";
+const DROPS=[[80,58],[250,150],[92,74],[236,66],[74,160],[252,60],[96,146],[232,154],[120,56],[180,150],[150,144],[208,60],[70,72],[258,74],[164,58],[136,154],[84,150],[244,162]];
+/* what the megger shows after one and after ten minutes */
+const sum=S=>{S.x=ML.meg(what(S),S.V,1,S.t);S.ten=ML.meg(what(S),S.V,10,S.t);return S};
+const lab=WL.lab({intro:"A motor in the test room, with a megger on it. Soak it, heat it, give it a crack, and watch the reading.",label:"A megger on a motor that is cut open, and a chart",
+ S:()=>sum({m:"new",V:500,cr:0,d:0,t:77,oven:false,h:0,H:[]}),box:w=>w?[860,392]:[452,610],
+ sets:[["m","Insulation",[["new","New"],["mid","10 years old"],["old","30 years old"]]],["V","Volts of the megger",[[250,"250 V"],[500,"500 V"],[1000,"1000 V"]]],["cr","Any damage?",[[0,"None"],[1,"A crack"]]]],
+ work:sum,pressed(k,S){if(k==="m"||k==="cr")S.oven=false},
+ draw(S,W,w){const ms=w?.8:.62,mx=8,my=8,ox=w?226:166,oy=w?40:28,os=w?.85:.82,P=(a,b)=>[r1(ox+a*os),r1(oy+b*os)],arc=S.cr&&S.V>CRK.crk,[bx,by]=ML.jack(mx,my,ms,"bk"),[rx,ry]=ML.jack(mx,my,ms,"rd"),g1=w?190:147,g2=w?201:157,box=P(206,17),foot=P(68,195),k=w?1:.8;
+  const run=(X,Y,dy,g,[x,y],c)=>ML.lead(`M${X} ${Y-14}V${r1(Y+dy-12)}Q${X} ${Y+dy} ${X+12} ${Y+dy}H${g-12}Q${g} ${Y+dy} ${g} ${r1(Y+dy-12)}V${r1(y+(Y+dy>y?10:-10))}Q${g} ${y} ${g+10} ${y}H${r1(x-44)}`,c)+ML.clip(x,y,90,c);
+  const n=Math.round(S.d/100*DROPS.length),wet=DROPS.slice(0,n).map(([a,b])=>`<path d="M${a} ${b-9}q8 10 0 17q-8 -7 0 -17Z" fill="#57b4f0" stroke="#12507f" stroke-width=".9"/><circle cx="${a-1.500}" cy="${b+1.500}" r="1.600" fill="#fff"/>`).join("");
+  const [x,y,cw,h]=w?[586,34,258,216]:[52,262,384,146];let g;
+  if(S.oven||S.H.length){const G=axes(x,y,cw,h,{X:[0,14],Y:[.05,5000],log:true,title:w?"MΩ AFTER 1 MINUTE":"MΩ AFTER 1 MINUTE, DURING THE DRYING",xt:[0,2,4,6,8,10,12,14].map(v=>[v,v===14?"14 h":v]),yt:[.1,1,10,100,1000]}),e=S.H[S.H.length-1]||[0,S.x];
+   g=G.g+`<path d="M${x} ${G.Y(5)}H${x+cw}" stroke="var(--bad)" stroke-width="1.600" stroke-dasharray="7 5"/><path d="M${G.X(9)} ${y}V${y+h}" stroke="var(--ink)" stroke-width="1.400" stroke-dasharray="3 5"/>${T(G.X(9)-6,y+h-8,"in the oven",13,"var(--muted)","end",600)}${T(G.X(9)+6,y+h-8,"cools",13,"var(--muted)","start",600)}`+(S.H.length?`<path d="${S.H.map((p,i)=>`${i?"L":"M"}${G.X(p[0])} ${G.Y(p[1])}`).join("")}" fill="none" stroke="var(--lsB)" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round"/>`:"")+mark(G.X(e[0]),G.Y(e[1]),"var(--lsB)",small(e[1]).replace("G"," GΩ"),e[0]>11?-10:10,e[0]>11?-10:-10,e[0]>11?"end":"start")}
+  else{const G=axes(x,y,cw,h,{X:[0,10],Y:[0,5],title:w?"HOW IT CLIMBS (1 MINUTE = 1)":"HOW IT CLIMBS (AFTER 1 MINUTE = 1)",xt:[0,2,4,6,8,10].map(v=>[v,v===10?"10 min":v]),yt:[0,1,2,3,4,5]}),I=S.ten/S.x,pt=Array.from({length:21},(_,i)=>{const t=.1+i*.495;return [t,ML.meg(what(S),S.V,t,S.t)/S.x]});
+   g=G.g+`<path d="M${x} ${G.Y(2)}H${x+cw}" stroke="var(--ok)" stroke-width="1.600" stroke-dasharray="7 5"/>${T(x+6,G.Y(2)-6,"good from here on",12.5,"var(--ok-t)","start",600)}<path d="${pt.map((p,i)=>`${i?"L":"M"}${G.X(p[0])} ${G.Y(p[1])}`).join("")}" fill="none" stroke="var(--lsA)" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round"/>`+mark(G.X(10),G.Y(I),"var(--lsA)",I.toFixed(1),-10,-10,"end")}
+  const tr=(q,X,Y,l,name,text,lab,ticks,max,min,v)=>T(X,Y-22,name,13.5,"","start")+T(X+l,Y-21,lab,16.5,"","end")+WL.track(q,{x:X,y:Y,w:l,min,max,step:1,v,name:text,text:lab,ticks,z:13});
+  return `<g transform="translate(${ox} ${oy}) scale(${os})">${TL.cut({h:Math.max(0,(S.t-60)/200)})}${wet}${S.cr?`<path d="M95 60l7 6 -4 5 6 6" fill="none" stroke="#120802" stroke-width="2.600"/>`:""}${arc?`<circle cx="99" cy="67" r="26" fill="url(#wsBang)"/><path d="M99 67l-10 -9 3 -8M99 67l12 5 5 -6M99 67l-3 13" fill="none" stroke="#fff" stroke-width="2.400"/>`:""}</g>`+
+   (S.oven&&S.h<9?T(ox+164*os,oy+(w?232:220)*os,"in the oven",15,"var(--hot-t)"):"")+run(rx,ry,w?18:12,g1,box,"rd")+run(bx,by,w?30:24,g2,foot,"bk")+ML.mega(mx,my,ms,{mo:S.x,V:S.V,t:"1:00"})+g+
+   tr("d",w?30:36,w?340:474,w?366:380,"DAMP IN THE WINDING","Damp in the winding",Math.round(S.d)+" %",[[0,"dry"],[50,"damp"],[100,"soaked"]],100,0,Math.round(S.d))+
+   tr("t",w?462:36,w?340:562,w?366:380,"ITS TEMPERATURE","Temperature of the winding",Math.round(S.t)+"°F",[[50,"50"],[104,"104"],[150,"150"],[200,"200"]],200,40,Math.round(S.t))},
+ slide(k,v,S){S[k]=v;S.oven=false;S.H=[]},
+ /* an hour in the oven takes a second. After nine hours it cools down */
+ frame(S,W,dt){if(!S.oven)return;const d=Math.min(.1,dt);S.h+=d;const T0=S.h<9?194:77;S.t+=(T0-S.t)*d/(S.h<9?.9:1.3);S.d=Math.max(0,S.d-S.d*d*.62*2**((S.t-194)/36));if(S.d<.4)S.d=0;sum(S);const l=S.H[S.H.length-1];if(!l||S.h-l[0]>.08)S.H.push([Math.min(14,S.h),S.x]);if(S.h>=14)S.oven=false;W.draw()},
+ reads:S=>{const c=at104(S.x,S.t),over=S.x>5000;return [["After 1 minute",mo(S.x)],["Brought to 104°F",mo(c),c<5],["After 10 minutes",mo(S.ten)],["Index",over?"doesn't count":(S.ten/S.x).toFixed(1),!over&&S.ten/S.x<2]]},
+ tries:[["A new motor, dry","1.7 GΩ, that's 1700 MΩ, and it goes on climbing to four times as much.",S=>{Object.assign(S,{m:"new",d:0,t:77,cr:0,V:500})}],
+  ["It stood outside all winter","28 MΩ looks like plenty. But the motor is at 50°F. Brought to 104°F only 3.5 MΩ are left, and it hardly climbs. This one has to be dried first.",S=>{Object.assign(S,{m:"new",d:70,t:50,cr:0,V:500})}],
+  ["Dry it in the oven","At first the number <b>falls</b>, because the winding gets warm. Then the water leaves, and it climbs. It climbs once more as the motor cools down.",S=>{Object.assign(S,{m:"new",d:70,t:50,cr:0,V:500,oven:true,h:0,H:[]})}],
+  ["Straight from work, 176°F","Not even 4 MΩ, and still there's nothing wrong with it. Brought to 104°F it has 60 MΩ, and it climbs to four times its first number.",S=>{Object.assign(S,{m:"mid",d:0,t:176,cr:0,V:500})}],
+  ["A crack, tested with 250 V","1.7 GΩ. A perfect motor, so it seems.",S=>{Object.assign(S,{m:"new",d:0,t:77,cr:1,V:250})}],
+  ["The same crack with 500 V","0 MΩ. These volts jump through the crack, just as those of the line do.",S=>{Object.assign(S,{m:"new",d:0,t:77,cr:1,V:500})}]]});
+
+/* ---------- tasks ---------- */
+const TF=[50,68,86,122,140,158],to104=(r,t)=>r*2**((t-104)/18),sig=v=>v>=100?Math.round(v/5)*5:v>=10?Math.round(v):Math.round(v*10)/10;
+const bring=WL.rounds({n:4,name:"Reading",scene:{label:"A motor with a tag on it",box:w=>w?[760,380]:[452,500],keep:[1,2],
+  draw(S,W,w){const u=w?14.500:11,X=w?130:98,Y=w?352:206,G=axes(w?420:52,w?40:264,w?316:380,w?288:182,{X:[50,158],Y:[S.lo,S.hi],log:true,title:"INSULATION IN MΩ",xt:[50,68,86,104,122,140,158].map(v=>[v,v+"°"]),yt:[.1,1,10,100,1000].filter(v=>v>=S.lo&&v<=S.hi)}),m=t=>S.c*2**((104-t)/18),[tx,ty,ts]=w?[182,14,1.12]:[256,18,1.04],ring=[X+(7+5.250*.12-3.050)/2*u,Y-10.700*u];
+   return ML.side(X,Y,u,"215T")+`<path d="M${ring.map(r1)}Q${w?`${r1(ring[0]-14)} ${ty+70}`:`${tx-30} ${r1(ring[1]+6)}`} ${r1(tx+15*ts)} ${r1(ty+47*ts)}" fill="none" stroke="#7b868d" stroke-width="2.200"/><g transform="translate(${tx} ${ty}) scale(${ts})">${tag(0,0,["MEGGER",S.r+" MΩ",`winding ${S.t}°F`,"500 V, 1 minute"],"var(--lsA)",true)}</g>`+
+    G.g+`<path d="M${G.X(104)} ${G.Y(S.hi)}V${G.Y(S.lo)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 5"/>`+(S.done?`<path d="M${G.X(50)} ${G.Y(m(50))}L${G.X(158)} ${G.Y(m(158))}" stroke="var(--lsA)" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/><path d="M${G.X(S.t)} ${G.Y(m(S.t))}L${G.X(104)} ${G.Y(S.c)}" stroke="var(--lsA)" stroke-width="3"/>`:"")+mark(G.X(S.t),G.Y(m(S.t)),"var(--lsA)",S.r+" MΩ",S.t<60?10:S.t>150?-10:0,-14,S.t<60?"start":S.t>150?"end":"middle")+(S.done?mark(G.X(104),G.Y(S.c),"var(--lsB)",sig(S.c)+" MΩ",S.t>104?-12:12,S.t>104?-10:-10,S.t>104?"end":"start"):"")},
+  note:S=>S.done?"":"The tag says what the megger showed, and how warm the winding was."},
+ make(i,used){const t=mPick2(TF.filter(q=>!used.includes("t"+q))),n=(t-104)/18,c=mPick2((n>0?[3,4,8,12,24,40,60]:[2.5,3.5,4,15,30,45,80]).filter(q=>!used.includes("c"+q)&&q*2**-n>=1)),r=sig(c*2**-n);used.push("t"+t,"c"+c);const x=to104(r,t),lo=Math.min(x,r)<1?.1:Math.min(x,r)<12?1:10,S={t,r,c:x,lo:Math.min(lo,x/12<1?.1:lo),hi:1000,done:false};
+  return {S,kind:"num",unit:"MΩ",ask:`A 460 V motor has <b>${r} MΩ</b> after one minute, with its winding at <b>${t}°F</b>.`,q:"How much is that at 104°F?",ans:sig(x),
+   hint:`From ${t} to 104°F it's ${Math.abs(n)} step${Math.abs(n)>1?"s":""} of 18°F. Each step ${n>0?"cooler doubles the number":"warmer cuts it in half"}.`,
+   right:v=>Math.abs(v-x)<=x*.06||(Math.abs(v-r*2**-n)<=r*2**-n*.06?`The other way round. At 104°F this winding is ${n>0?"cooler, and a cooler winding reads more":"warmer, and a warmer winding reads less"}.`:"Count the steps of 18°F. Each one doubles the number or cuts it in half."),
+   after(W){W.set({done:true})},
+   why:`${Math.abs(n)} step${Math.abs(n)>1?"s":""} of 18°F: ${r} ${n>0?"×":"÷"} ${2**Math.abs(n)} = <b>${sig(x)} MΩ</b>. ${x<5?"That's under 5 MΩ. It must not run before it's dried and cleaned.":"More than 5 MΩ, so it may run."}`}},
+ end:"Now you can compare any two readings. And you know why a cold motor looks better than it is."});
+function mPick2(l){return l[Math.floor(Math.random()*l.length)]}
+
+/* three motors, two years. Only one has lost something: the numbers as they were read say otherwise */
+const NAMES=["Supply fan","Return fan","Exhaust fan","Pump 1","Pump 2","Tower fan"],FR3=["215T","184T","213T"];
+const worse=WL.rounds({n:3,name:"Logbook",scene:{label:"Three motors, each with its readings of two years",box:w=>w?[860,330]:[452,560],keep:[1,2],
+  draw(S,W,w){return S.l.map((q,i)=>{const X=w?10+i*283:8,Y=w?8:8+i*184,ww=w?274:436,hh=w?314:176,me=S.done===i,row=(y,n,r,t)=>`<rect x="${w?X+14:X+190}" y="${y}" width="${w?ww-28:234}" height="${w?58:54}" rx="6" fill="#e9d5a1" stroke="#8c713c" stroke-width="1"/>${T((w?X+26:X+202),y+22,n,14,"#4a3a1c","start",600)}${T((w?X+26:X+202),y+(w?46:43),r+" MΩ",21,"#2a2010","start")}${T(w?X+ww-26:X+412,y+(w?46:43),`at ${t}°F`,16,"#2a2010","end",600)}`;
+    return WL.hot("m:"+i,q.n,`<rect x="${X}" y="${Y}" width="${ww}" height="${hh}" rx="10" fill="${me?"var(--panel-edge)":"var(--panel)"}" stroke="${me?"var(--ok)":"var(--panel-edge)"}" stroke-width="${me?3:1.500}"/>`+T(X+14,Y+26,q.n,17,"","start")+ML.side(w?X+106:X+72,w?Y+164:Y+152,w?9:7.6,FR3[i])+row(w?Y+178:Y+40,"LAST YEAR",q.a[0],q.a[1])+row(w?Y+244:Y+104,"THIS YEAR",q.b[0],q.b[1]),[X,Y,ww,hh],me)}).join("")},
+  note:S=>S.done===undefined?"Press the motor that has lost insulation.":S.l.map(q=>`${q.n}: ${q.c[0]} and ${q.c[1]} MΩ at 104°F.`).join(" ")},
+ make(i,used){const nm=NAMES.slice().sort(()=>Math.random()-.5).slice(0,3),C=[60,80,120,160,240,320].sort(()=>Math.random()-.5),rd=(c,t)=>[sig(c*2**((104-t)/18)),t],
+   /* one that is hot this time and seems to have fallen, one that is about the same, and the bad one: it is cold this time, so its number looks as good as ever */
+   hot=()=>{const c=C.pop(),a=mPick2([68,86]),b=a+mPick2([54,72]);return {a:rd(c,a),b:rd(c*(.94+Math.random()*.12),b)}},same=()=>{const c=C.pop(),a=mPick2([104,122]),b=mPick2([104,122,86]);return {a:rd(c,a),b:rd(c*(.94+Math.random()*.12),b)}},bad=()=>{const c=C.pop(),a=mPick2([122,140]),b=a-mPick2([36,54]),k=(a-b)/18;return {a:rd(c,a),b:rd(c/2**(k-(Math.random()<.5?1:0)),b),bad:true}};
+   const l=[hot(),same(),bad()].sort(()=>Math.random()-.5).map((q,j)=>({...q,n:nm[j],c:[sig(to104(...q.a)),sig(to104(...q.b))]})),k=l.findIndex(q=>q.bad),S={l,done:undefined};
+  return {S,kind:"press",ask:"Three motors of one building. Each was meggered last year and this year. <b>Which one has got much worse?</b>",way:()=>["tap:m:"+k],wrong:"m:"+(k+1)%3,
+   hint:"Bring all six readings to 104°F first. Every 18°F warmer cuts the MΩ in half, so a reading taken hot has to be doubled.",
+   right:({p})=>{const j=+p.slice(2);return j===k||`Brought to 104°F it had ${l[j].c[0]} MΩ last year, and has ${l[j].c[1]} now. That's the same.`},after(W){W.set({done:k})},
+   why:`${l[k].n}: brought to 104°F it had ${l[k].c[0]} MΩ last year, and now it has ${l[k].c[1]}. It was colder this time, and that hid it.`}},
+ end:"Three times the cold winding made the bad motor look good. That's why the temperature belongs in the logbook."});
+
 window.LESSON={id:"mot-megger",sec:"Motors + VFD",secHref:"/motors/",title:"Megger (insulation resistance) testing",lead:"A motor can look fine on the ohmmeter and still blow its fuses. The megger pushes hard enough to find out.",
- steps:[ohms,slot,drive,warm,ten,book,wires],see:null,tasks:[],job:"",sources:[]};
+ steps:[ohms,slot,drive,warm,ten,book,wires],see:lab,
+ tryIntro:"Judge motors with the megger, bring readings to one temperature, read a logbook, and find the place where current gets to ground.",
+ tasks:[{t:"Is it good?",intro:"Motors that stood still for a long time, behind a drive. Get the leads off, megger them, and say if they may run.",mount:TL.task("Megger",{n:3})},
+  {t:"Bring it to 104°F",intro:"Four readings, taken hot and cold. Only at the same temperature can you compare them.",mount:bring},
+  {t:"The index",intro:"One minute and ten minutes on the same motor. Divide, and say what it means.",mount:TL.task("Polarization index",{n:2})},
+  {t:"Read the logbook",intro:"Three motors, two years. One of them has got much worse, and its number doesn't show it.",mount:worse},
+  {t:"Drive, wires or motor?",intro:"Each time it starts, the drive reports earth leakage. Split the circuit until you know where it is.",mount:TL.task("Drive, cable or motor?",{n:3})},
+  {t:"Service call",intro:"Motors that trip or blow their fuses the moment they start. Not all of them have gone to ground.",mount:WL.call({from:["fanE gndM","fanE cabG","fanE gf","fanE cabS","fanE outT","fanE pp","nineB gnd","nineB cabG9"],h:560})}],
+ job:WX.nb(`<p>You need the megger after a blown fuse or a 2330 on a drive, before you start a motor that stood still for months, and once a year for the logbook.</p>
+<h3>The test, step by step</h3>
+<ol><li><b>Lock out</b>, and check for 0 V between the three legs and to ground.</li>
+<li><b>Is there a drive or a soft starter?</b> Wait as long as its label says, measure the DC bus, and take the motor leads off it.</li>
+<li><b>Try the tester</b>: leads apart it shows more than it can count, leads together it shows 0.</li>
+<li><b>Black</b> on bare metal of the frame, not on paint. <b>Red</b> on T1. The winding joins all three leads, so one is enough. With nine loose leads test each group by itself.</li>
+<li><b>500 V</b> for a 460 V motor, or 1000 V. Push for <b>one minute</b>, then read.</li>
+<li><b>Leave the leads on</b> after the test. The winding is charged now, and it needs about four times as long as the test took to empty itself.</li>
+<li><b>Write down</b> the MΩ, the volts, the minutes, the temperature of the winding, and the date.</li></ol>
+<h3>What the number says</h3>
+<div class="wbTs"><table class="wbTb"><tr><th>After 1 minute, brought to 104°F</th><th>What it means</th><th>What you do</th></tr>
+<tr><td>0 MΩ</td><td>The copper touches the frame, or the volts jump across</td><td>Take the leads off at the motor: is it the motor or a wire?</td></tr>
+<tr><td>under 5 MΩ</td><td>Damp, dirt or old insulation</td><td>Don't start it. Clean it, dry it, test again</td></tr>
+<tr><td>over 5 MΩ, less every year</td><td>Something gets into it</td><td>It may run. Find the cause, and plan the repair</td></tr>
+<tr><td>over 5 MΩ, the same every year</td><td>Fine</td><td>Write it down</td></tr>
+<tr><td>over 5000 MΩ</td><td>Like new</td><td>Forget the index</td></tr></table></div>
+<p>The 5 MΩ are for ordinary motors up to 1000 V, with the kind of winding all small motors have. For anything else, ask the maker.</p>
+<h3>Compressors</h3>
+<ul><li>Take <b>all wires</b> off the terminals first.</li>
+<li><b>Never</b> megger a compressor that stands under a vacuum, and never start one like that.</li>
+<li>Its winding lies in oil and refrigerant, so it may read lower than an open motor. The number of its maker counts.</li></ul>
+<h3>Stay safe</h3>
+<ul><li><b>Never on a live circuit.</b></li>
+<li><b>Hands off the leads</b> while it pushes. Tell everybody who works on the other end of these wires.</li>
+<li><b>Not where gas or solvent is in the air.</b> The test can make a spark.</li></ul>
+<h3>Mistakes that cost time</h3>
+<ul><li><b>Through the drive.</b> One press on Test, and you buy a new one.</li>
+<li><b>From lead to lead.</b> That's 0 MΩ on every good motor: the copper of the winding joins them.</li>
+<li><b>Motor and wires together,</b> and then a new motor for a bad wire.</li>
+<li><b>250 V on a 460 V motor.</b> A crack stays hidden.</li>
+<li><b>No temperature in the logbook.</b> Then next year's number can't be compared.</li></ul>`),
+ sources:[["Megger: a stitch in time (what the tester measures, one and ten minutes, half for 10°C, drying, discharging)","https://weh.maritime.edu/EN-3111/references/a-stitch-in-time.pdf"],
+  ["Fluke: insulation test data over the years, 40°C, polarization index","https://www.fluke.com/en-us/learn/blog/insulation-testers/use-insulation-resistance-testing-data-to-avert-unexpected-downtime"],
+  ["Fluke: insulation tests on compressor motors (500 V DC, all wires off, never under a vacuum)","https://www.fluke.com/en-gb/learn/blog/hvac/insulation-resistance-and-electrical-testing-for-hvac-compressor-motors"],
+  ["Megger: how to meg a motor","https://www.megger.com/en/blog/december-2020/how-to-meg-a-motor"],
+  ["Schneider Electric: take the drive or soft starter off before a megger test","https://www.se.com/us/en/faqs/FA246402/"],
+  ["Baldor-Reliance: manual for motors, at least 5 MΩ, storage and drying","https://library.e.abb.com/public/ac387c216b153a0e85257b420074139f/MN417.pdf"],
+  ["ReliaMag: insulation testing after IEEE 43 (5 MΩ, index at least 2, nothing to learn from it above 5000 MΩ)","https://reliamag.com/articles/insulation-testing-ieee-standards-43-and-p97/"],
+  ["Control Engineering: wet or flooded motors, 5 MΩ, and how long to dry them","https://www.controleng.com/how-to-deal-with-wet-or-flooded-motors/"]]};
 })();
