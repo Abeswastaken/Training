@@ -1,76 +1,133 @@
-// Crosswords page: setup, building every size for every subject, same seed = same grid, typing and checks, reveal, solve, share link, print layout, phone, dark
-const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch();const fails=[];const ok=(c,m)=>{if(!c)fails.push(m)};const errs=[];
-const url='file://'+process.cwd()+'/full-tool-xw-tool.html';
-const open=async(vp,q='',init)=>{const p=await b.newPage({viewport:vp,hasTouch:vp.width<600});p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
- await p.addInitScript(init||(()=>{if(!sessionStorage.getItem('x')){localStorage.clear();sessionStorage.setItem('x',1)}localStorage.setItem('ls-disc','1')}));await p.goto(url+q);await p.waitForTimeout(250);if(q)await p.waitForSelector('#xwGrid');return p};
-let p=await open({width:1280,height:900});
-// setup screen: subjects, counts, no answers listed
-const subj=await p.$$eval('[data-subj]',a=>a.map(x=>x.dataset.subj));ok(subj.join()==='Chemistry,Electrical,HVAC,Math,Physics','subjects '+subj);
-const leak=await p.evaluate(()=>{const t=document.getElementById('xwSetupV').innerText.toUpperCase();return window.__xw.ENTRIES.filter(e=>e.letters.length>6&&t.includes(e.answer.toUpperCase())&&!/^[A-Z][a-z-]+$/.test(e.answer)).map(e=>e.answer).slice(0,5)});
-ok(leak.length===0,'answers listed on setup: '+leak);
-// every subject x size builds; same seed twice = identical; timing
-const r=await p.evaluate(()=>{const X=window.__xw,out=[];let slow=0;
- for(const s of [[],['crossword/HVAC'],['crossword/Electrical'],['crossword/Physics'],['crossword/Chemistry'],['crossword/Math'],['crossword/HVAC/Pneumatics','crossword/HVAC/Steam']])for(const z of ['S','M','L','X'])for(const f of [true,false]){
-  const t=performance.now();const a=X.make(4821,s,z,f);slow=Math.max(slow,performance.now()-t);const c=X.make(4821,s,z,f);
-  out.push({s:s.join('+')||'all',z,f,n:a.words.length,same:JSON.stringify(a.cells)===JSON.stringify(c.cells),dup:new Set(a.words.map(w=>w.word.entry.letters)).size!==a.words.length})}
- return {out,slow}});
-for(const o of r.out){ok(o.same,'not deterministic '+JSON.stringify(o));ok(!o.dup,'duplicate answer '+JSON.stringify(o));if(o.f||!/Math|Chemistry/.test(o.s))ok(o.n>=({S:6,M:11,L:18,X:28})[o.z],'too few words '+JSON.stringify(o))}
-ok(r.slow<6000,'slow build '+r.slow);console.log('slowest build ms',Math.round(r.slow));
-// tick a topic, pick size, new puzzle
-await p.click('details.xwSubj:has([data-subj="HVAC"]) summary');await p.check('[data-topic="HVAC/Pneumatics"]');await p.click('[data-size="S"]');await p.click('#xwNew');await p.waitForSelector('#xwGrid');
-let P=await p.evaluate(()=>{const P=window.__xw.P;return {seed:P.seed,topics:P.topics,size:P.size,n:P.pz.words.length,url:location.search}});
-ok(P.topics.join()==='crossword/HVAC/Pneumatics'&&P.size==='S','start opts '+JSON.stringify(P));ok(/p=\d+&s=S&f=1&t=HVAC\/Pneumatics/.test(P.url),'share url '+P.url);
-ok(/Puzzle #\d+/.test(await p.textContent('.xwHead h2')),'header');ok((await p.textContent('.xwHead .meta')).includes('HVAC › Pneumatics · Small'),'meta');
-// type the first word's answer wrong then right, check
-const w0=await p.evaluate(()=>{const P=window.__xw.P,w=P.pz.words[0];return {a:w.word.entry.letters,dir:w.dir,r:w.row,c:w.col}});
-await p.click(`.xwC[data-r="${w0.r}"][data-c="${w0.c}"]`);
-const cur=await p.evaluate(()=>window.__xw.P&&1);
-await p.keyboard.type('Q'.repeat(w0.a.length));await p.click('[data-act="cw"]');
-ok(await p.$$eval('.xwC.bad',a=>a.length)>=w0.a.length-2,'check word marks wrong letters');
-await p.click(`.xwC[data-r="${w0.r}"][data-c="${w0.c}"]`);
-// make sure direction matches the word
-let dir=await p.evaluate(()=>{const P=window.__xw.P;return null});
-await p.evaluate(d=>{},w0.dir);
-for(let i=0;i<w0.a.length;i++)await p.keyboard.press('Backspace');
-await p.click(`.xwC[data-r="${w0.r}"][data-c="${w0.c}"]`);
-await p.keyboard.type(w0.a.toLowerCase());
-let fill=await p.evaluate(w=>{const P=window.__xw.P;return Array.from({length:w.a.length},(_,i)=>w.dir==='A'?P.fill[w.r][w.c+i]:P.fill[w.r+i][w.c]).join('')},w0);
-if(fill!==w0.a){await p.click(`.xwC[data-r="${w0.r}"][data-c="${w0.c}"]`);await p.keyboard.type(w0.a);fill=await p.evaluate(w=>{const P=window.__xw.P;return Array.from({length:w.a.length},(_,i)=>w.dir==='A'?P.fill[w.r][w.c+i]:P.fill[w.r+i][w.c]).join('')},w0)}
-ok(fill===w0.a,'typed word '+fill+' vs '+w0.a);ok(await p.$eval('.xwCl[data-w="0"]',e=>e.classList.contains('done')),'word done mark');
-// arrow, tab, space
-await p.keyboard.press('Tab');const cw=await p.$eval('.xwCl.on',e=>e.dataset.w);ok(cw!=='0','tab moves to next word');
-// reveal word, then reveal all to solve
-await p.click('[data-act="rw"]');ok(await p.$$eval('.xwC.rev',a=>a.length)>0,'reveal word marks blue');
-await p.evaluate(()=>{const P=window.__xw.P;});
-const n=await p.evaluate(()=>window.__xw.P.pz.words.length);
-for(let i=0;i<n;i++){await p.click(`.xwCl[data-w="${i}"]`);await p.click('[data-act="rw"]')}
-await p.waitForTimeout(100);const msg=await p.textContent('#xwDone');ok(/Solved in \d+:\d\d, \d+ letters? revealed/.test(msg),'solve message '+msg);
-await p.screenshot({path:'/tmp/xw-desk-solved.png'});
-// share link rebuilds the identical grid in a fresh page
-const q=await p.evaluate(()=>location.search);const g1=await p.evaluate(()=>JSON.stringify(window.__xw.P.pz.cells));
-const p2=await open({width:1280,height:900},q,()=>{if(!sessionStorage.getItem('y')){localStorage.clear();sessionStorage.setItem('y',1)}localStorage.setItem('ls-disc','1')});ok(await p2.evaluate(()=>JSON.stringify(window.__xw.P.pz.cells))===g1,'link replays same grid');
-// resume after reload keeps letters
-await p2.click('.xwC[data-r]');await p2.keyboard.type('A');await p2.waitForTimeout(300);const before=await p2.evaluate(()=>JSON.stringify(window.__xw.P.fill));
-await p2.goto(url);await p2.waitForTimeout(400);ok(await p2.evaluate(()=>window.__xw.P&&JSON.stringify(window.__xw.P.fill))===before,'resume keeps progress');
-// print layout: two pages, key on second
-await p2.emulateMedia({media:'print'});await p2.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
-const pr=await p2.evaluate(()=>({t:document.getElementById('xwPrint').innerText,svgs:document.querySelectorAll('#xwPrint svg').length,vis:getComputedStyle(document.getElementById('xwPrint')).display}));
-ok(/Crossword #\d+/.test(pr.t)&&/Name:/.test(pr.t)&&/Answer key/.test(pr.t)&&pr.svgs===2&&pr.vis==='block','print '+JSON.stringify(pr).slice(0,200));
-await p2.pdf({path:'/tmp/xw.pdf',format:'Letter'});await p2.emulateMedia({media:'screen'});
-// phone: no page overflow, keyboard input via hidden field, dark mode
-const ph=await open({width:390,height:844},'?p=4821&s=X&f=1',()=>{localStorage.clear();localStorage.setItem('ls-disc','1');localStorage.setItem('hvac-theme','dark')});
-ok(await ph.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'phone page overflow');
-await ph.tap('.xwC[data-r]');ok(await ph.evaluate(()=>document.activeElement.id==='xwKey'),'hidden input focused on tap');
-await ph.keyboard.type('ab');ok(await ph.evaluate(()=>window.__xw.P.fill.flat().filter(Boolean).length===2),'phone typing');
-// Android keyboards: a composing keyboard (CDP IME) must add one letter per key, and Backspace must clear one
-const cdp=await ph.context().newCDPSession(ph);const cnt=()=>ph.evaluate(()=>window.__xw.P.fill.flat().filter(Boolean).length);
-for(const ch of 'cd'){await cdp.send('Input.imeSetComposition',{text:ch,selectionStart:1,selectionEnd:1});await cdp.send('Input.insertText',{text:ch})}
-ok(await cnt()===4,'IME typing adds one letter per key: '+await cnt());
-await cdp.send('Input.imeSetComposition',{text:'e',selectionStart:1,selectionEnd:1});await cdp.send('Input.imeSetComposition',{text:'ef',selectionStart:2,selectionEnd:2});await cdp.send('Input.insertText',{text:'ef'});
-ok(await cnt()===6,'composing word adds each letter once: '+await cnt());
-await ph.keyboard.press('Backspace');ok(await cnt()===5,'backspace clears one: '+await cnt());
-await ph.screenshot({path:'/tmp/xw-phone-dark.png',fullPage:false});
-await p.click('[data-act="new"]');await p.waitForTimeout(150);ok(await p.isVisible('#xwSetupV'),'new puzzle returns to setup');ok(await p.$$eval('.xwRecent li',a=>a.length)>=1,'recent list');
-await p.screenshot({path:'/tmp/xw-desk-setup.png'});
-console.log(fails.length?'FAIL\n'+fails.join('\n'):'ALL OK');console.log('ERR',JSON.stringify(errs));await b.close()})();
+// The crosswords page, used the way a student does. From src/dist: node ../tests/testxw.js [setup|build|type|check|help|keep|print|phone|look]
+const {chromium}=require('playwright'),crypto=require('crypto'),only=process.argv[2];
+const url='file://'+process.cwd()+'/full-tool-xw-tool.html',fails=[],errs=[],ok=(c,m)=>{if(!c)fails.push(m);return !!c};let b;
+/* grids of the first version of this page. Puzzle numbers and links that are out there must go on giving them. They hold for the words of Dec 17, 2026: with a new export of the word lists the numbers give other grids, then these are to be taken anew (PRINT=1) */
+const WORDS='3a20590bc7a7',OLD=[[1,[],"S",true,"a7e5d3fcadb0"],[4821,["HVAC/Pneumatics"],"M",true,"ba26d3c91804"],[77,["Electrical/Motors","Electrical/Transformers"],"M",true,"87388957d525"],[300,["HVAC"],"L",true,"e5233faa7d58"],[99999,["Physics"],"M",false,"7bb66bb0397a"],[12,["Math"],"S",true,"7b9fd8d92ba8"],[2,[],"X",true,"1300645cc63d"],[51234,["HVAC/Steam","HVAC/Hydronics"],"L",false,"aeea59379bae"],[640,["Chemistry","Physics/Gas-Laws"],"M",true,"4bcdbc6efacf"],[8,["Electrical"],"X",true,"6a8434439f0a"]];
+const sha=s=>crypto.createHash('sha1').update(s).digest('hex').slice(0,12),grid=z=>z.cells.map(r=>r.map(c=>c||'.').join('')).join('/')+' '+z.words.map(w=>w.num+w.dir).join();
+async function open(w,h,o={}){const c=await b.newContext({viewport:{width:w,height:h},hasTouch:!!o.touch,isMobile:!!o.touch,colorScheme:o.dark?'dark':'light'}),p=await c.newPage();p.setDefaultTimeout(4000);p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+ if(o.store)await p.addInitScript(s=>{if(!localStorage.getItem('t-in')){localStorage.setItem('t-in','1');for(const k in s)localStorage.setItem(k,s[k])}},o.store);await p.goto(url+(o.q||''));await p.waitForTimeout(150);if(o.q)await p.waitForSelector('#xwGrid');return p}
+const X=(p,f,a)=>p.evaluate(f,a),W=(p,ms)=>p.waitForTimeout(ms);
+/* a press as long as a real one */
+const press=async(p,s)=>{const e=await p.$(s);if(!e)throw Error('not there: '+s);await e.scrollIntoViewIfNeeded();const r=await e.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await W(p,70);await p.mouse.up();await W(p,30)};
+const words=p=>X(p,()=>__xw.P.pz.words.map(w=>({a:w.word.entry.letters,r:w.row,c:w.col,d:w.dir,n:w.num,b:w.word.borrowed,k:__xw.keyOf(w.word.entry)}))),fill=(p,w)=>X(p,w=>Array.from({length:w.a.length},(_,i)=>(w.d==='A'?__xw.P.fill[w.r][w.c+i]:__xw.P.fill[w.r+i][w.c])||'.').join(''),w);
+const cur=p=>X(p,()=>[__xw.cur.r,__xw.cur.c,__xw.cur.dir].join()),clue=(p,i)=>press(p,`.xwCl[data-w="${i}"]>button`),says=p=>X(p,()=>document.getElementById('xwSay').innerText.trim()),sq=(p,r,c)=>press(p,`.xwC[data-r="${r}"][data-c="${c}"]`),done=p=>X(p,()=>[document.querySelectorAll('.xwCl.done').length,document.getElementById('xwN').textContent]);
+
+const S={};
+S.setup=async()=>{const p=await open(1280,900);
+ ok((await p.$$eval('[data-subj]',a=>a.map(x=>x.dataset.subj))).join()==='Chemistry,Electrical,HVAC,Math,Physics','subjects');ok(await p.$$eval('[data-topic]',a=>a.length)===47,'47 topics');
+ ok(!await p.$eval('#disc',e=>!e.hidden),'nothing pops up on this page');await press(p,'#about');ok(/same grid/.test(await p.$eval('#disc',e=>e.innerText)),'About tells about these crosswords');await press(p,'#discOk');ok(await p.$eval('#disc',e=>e.hidden),'About closes');
+ const leak=await X(p,()=>{const t=[...document.querySelectorAll('#xwSetupV [data-topic],#xwSetupV [data-subj]')].reduce((s,x)=>s.replace(x.closest('label').innerText.toUpperCase(),''),document.getElementById('xwSetupV').innerText.toUpperCase());return __xw.ENTRIES.filter(e=>e.letters.length>6&&t.includes(e.answer.toUpperCase())&&!/^[A-Z][a-z-]+$/.test(e.answer)).map(e=>e.answer)});ok(!leak.length,'answers in sight: '+leak);
+ const n=await X(p,()=>[...document.querySelectorAll('[data-topic]')].filter(x=>+x.closest('label').querySelector('small').textContent!==new Set(__xw.ENTRIES.filter(e=>e.deck==='crossword/'+x.dataset.topic).map(e=>e.letters)).size).length);ok(!n,'numbers of words beside the topics');
+ /* a subject ticks its topics */
+ await press(p,'label:has([data-subj="Physics"])');ok(await p.$$eval('[data-topic^="Physics/"]',a=>a.every(x=>x.checked)),'a subject ticks its topics');ok(/Physics/.test(await p.textContent('#xwSel')),'the line under the button names the topics: '+await p.textContent('#xwSel'));
+ await press(p,'label:has([data-topic="Physics/Heat"])');ok(await p.$eval('[data-subj="Physics"]',x=>x.indeterminate||!x.checked),'one topic less: the subject is not fully ticked');await press(p,'label:has([data-subj="Physics"])');if(await p.$eval('[data-subj="Physics"]',x=>x.checked))await press(p,'label:has([data-subj="Physics"])');ok(await p.$$eval('[data-topic]:checked',a=>a.length)===0,'all topics off again');
+ const sub='.xwSubj:has([data-subj="Math"])';await press(p,sub+' [data-a="open"]');ok(await p.$eval(sub+' .xwTopics',e=>e.hidden),'topics fold');await press(p,sub+' [data-a="open"]');
+ await press(p,'label:has([data-topic="HVAC/Pneumatics"])');await press(p,'[data-size="S"]');await press(p,'[data-a="new"]');await p.waitForSelector('#xwGrid');
+ const P=await X(p,()=>({t:__xw.P.topics.join(),s:__xw.P.size,q:location.search,h:document.querySelector('.xwHead').innerText}));ok(P.t==='crossword/HVAC/Pneumatics'&&P.s==='S','topics and size '+JSON.stringify(P));ok(/^\?p=\d+&s=S&f=1&t=HVAC\/Pneumatics$/.test(P.q),'address '+P.q);ok(/Puzzle #\d+/i.test(P.h)&&/HVAC › Pneumatics · Small/.test(P.h),'heading '+P.h);
+ /* what one chose is there the next time */
+ await press(p,'[data-act="new"]');ok(await X(p,()=>document.querySelector('[data-topic="HVAC/Pneumatics"]').checked&&document.querySelector('[data-size="S"]').getAttribute('aria-pressed')==='true'),'the choice stays');
+ await p.fill('#xwNum','4821');await p.keyboard.press('Enter');await p.waitForSelector('#xwGrid');ok(await X(p,()=>__xw.P.seed===4821),'a number opens its puzzle');await p.context().close()};
+
+S.build=async()=>{const p=await open(1280,900);let slow=0,n=0;
+ for(const t of [[],['HVAC'],['Electrical'],['Physics'],['Chemistry'],['Math'],['HVAC/Pneumatics','HVAC/Steam']])for(const z of ['S','M','L','X'])for(const f of [true,false]){n++;
+  const o=await X(p,([t,z,f])=>{const T=t.map(x=>'crossword/'+x),t0=performance.now(),a=__xw.make(4821,T,z,f),ms=performance.now()-t0,again=JSON.stringify(__xw.make(4821,T,z,f).cells)===JSON.stringify(a.cells),bad=[],used=a.cells.map(r=>r.map(()=>0));
+   a.words.forEach(w=>[...w.word.entry.letters].forEach((ch,i)=>{const r=w.dir==='A'?w.row:w.row+i,c=w.dir==='A'?w.col+i:w.col;if((a.cells[r]||[])[c]!==ch)bad.push(w.word.entry.answer);else used[r][c]++}));a.cells.forEach((r,i)=>r.forEach((ch,j)=>{if(ch&&!used[i][j])bad.push('letter without a word')}));
+   /* no letters beside each other that aren't a word */
+   const at=new Map(a.words.map(w=>[w.dir+w.row+','+w.col,w.word.entry.letters.length]));a.cells.forEach((r,i)=>r.forEach((ch,j)=>{if(!ch)return;if(!(r[j-1])&&r[j+1]){let l=0;while(r[j+l])l++;if(at.get('A'+i+','+j)!==l)bad.push('stray letters across')}if(!(a.cells[i-1]||[])[j]&&(a.cells[i+1]||[])[j]){let l=0;while((a.cells[i+l]||[])[j])l++;if(at.get('D'+i+','+j)!==l)bad.push('stray letters down')}}));
+   const pos=a.words.map(w=>[w.row,w.col,w.num]).sort((x,y)=>x[2]-y[2]);pos.forEach((q,i)=>{if(i&&(q[0]<pos[i-1][0]||(q[0]===pos[i-1][0]&&q[1]<pos[i-1][1])))bad.push('numbers out of order')});
+   return {ms,again,bad:[...new Set(bad)],n:a.words.length,dup:new Set(a.words.map(w=>w.word.entry.letters)).size!==a.words.length,own:a.words.filter(w=>!w.word.borrowed).length,out:!f&&a.words.some(w=>w.word.borrowed)}},[t,z,f]);
+  slow=Math.max(slow,o.ms);const m=`${t.join('+')||'everything'} ${z}${f?'':' not filled'}`;ok(o.again,m+': not the same twice');ok(!o.bad.length,m+': '+o.bad);ok(!o.dup,m+': a word twice');ok(!o.out,m+': a word from elsewhere');if(f||!/Math|Chemistry/.test(m))ok(o.n>=({S:6,M:11,L:18,X:28})[z],m+': only '+o.n+' words')}
+ ok(slow<6000,'slowest puzzle '+Math.round(slow)+' ms');
+ /* every topic leads to lessons that exist, every entry has a clue that doesn't contain its answer */
+ const rd=await X(p,()=>Object.entries(__xw.READ).flatMap(([t,l])=>l.map(x=>[t,x[1]])));for(const [t,l] of rd)ok(require('fs').existsSync(process.cwd()+'/../../'+l+'/index.html'),`${t}: no page ${l}`);
+ const h=sha(await X(p,()=>JSON.stringify(__xw.ENTRIES))),now=[];for(const [seed,t,z,f] of OLD){const g=sha(grid(await X(p,([s,t,z,f])=>{const a=__xw.make(s,t.map(x=>'crossword/'+x),z,f);return {cells:a.cells,words:a.words.map(w=>({num:w.num,dir:w.dir}))}},[seed,t,z,f])));now.push([seed,t,z,f,g])}
+ if(process.env.PRINT)console.log(h,JSON.stringify(now));if(h!==WORDS)console.log('the word lists have changed since the grids of old puzzles were noted: '+h);else OLD.forEach((o,i)=>ok(o[4]===now[i][4],`puzzle #${o[0]} ${o[2]} ${o[1]} gives another grid than before`));
+ console.log(`${n} kinds of puzzle, slowest ${Math.round(slow)} ms, ${OLD.length} old ones compared`);await p.context().close()};
+
+S.type=async()=>{const p=await open(1280,900,{q:'?p=4821&s=M&f=1&t=HVAC/Pneumatics'}),ws=await words(p),at=(w,i)=>w.d==='A'?[w.r,w.c+i]:[w.r+i,w.c];
+ /* words that cross: type one, then the other one whole and once only what is missing */
+ const cross=(a,c)=>{for(let i=0;i<a.a.length;i++)for(let j=0;j<c.a.length;j++)if(at(a,i).join()===at(c,j).join())return j;return -1};let A,C,J;ws.forEach(a=>ws.forEach(c=>{const j=cross(a,c);if(a!==c&&j>0&&j<c.a.length-1&&c.a[j]!==c.a[j+1]&&!A){A=a;C=c;J=j}}));
+ const wipe=async w=>{await clue(p,ws.indexOf(w));for(let i=0;i<w.a.length;i++){await sq(p,...at(w,i));if((await cur(p)).slice(-1)!==w.d&&i<0)break;await p.keyboard.press('Delete')}};
+ await clue(p,ws.indexOf(A));await p.keyboard.type(A.a.toLowerCase());ok(await fill(p,A)===A.a,`typed ${A.a}: ${await fill(p,A)}`);ok((await done(p))[0]===1,'one word done');
+ await clue(p,ws.indexOf(C));await p.keyboard.type(C.a);ok(await fill(p,C)===C.a,`the whole word over a crossing letter: ${await fill(p,C)} for ${C.a}`);
+ /* Delete takes the letters back in the order they were typed and leaves the crossing letter alone */
+ for(let i=0;i<C.a.length-1;i++)await p.keyboard.press('Backspace');ok(await fill(p,C)===[...C.a].map((x,i)=>i===J?x:'.').join(''),`taken back: ${await fill(p,C)}`);ok(await fill(p,A)===A.a,'the crossing word is still there');
+ await clue(p,ws.indexOf(C));await p.keyboard.type([...C.a].filter((x,i)=>i!==J).join(''));ok(await fill(p,C)===C.a,`only the missing letters: ${await fill(p,C)}`);
+ /* a word whose first letter is there already */
+ const D=ws.find(w=>ws.some(v=>v!==w&&cross(v,w)===0));if(D){const v=ws.find(v=>v!==D&&cross(v,D)===0);await clue(p,ws.indexOf(v));await p.keyboard.type(v.a);await clue(p,ws.indexOf(D));await p.keyboard.type(D.a);ok(await fill(p,D)===D.a,`first letter was there: ${await fill(p,D)} for ${D.a}`)}
+ /* arrows, space, Tab and Shift Tab */
+ await sq(p,...at(A,1));let c0=await cur(p);if(c0.slice(-1)!==A.d){await sq(p,...at(A,1))}ok((await cur(p)).slice(-1)===A.d,'a second press turns the direction');const k=A.d==='A'?['ArrowRight','ArrowLeft']:['ArrowDown','ArrowUp'];await p.keyboard.press(k[0]);ok((await cur(p))===[...at(A,2),A.d].join(),'arrow: '+await cur(p));await p.keyboard.press(k[1]);await p.keyboard.press(k[1]);ok((await cur(p))===[...at(A,0),A.d].join(),'arrow back');
+ const X0=at(C,J),x=cross(C,A);await sq(p,...at(A,x));const d1=(await cur(p)).slice(-1);await p.keyboard.press(' ');ok((await cur(p)).slice(-1)!==d1,'space turns');
+ const on=()=>p.$eval('.xwCl.on',e=>+e.dataset.w),w1=await on();await p.keyboard.press('Tab');const w2=await on();ok(w2!==w1,'Tab goes on');ok(!(await p.$eval(`.xwCl[data-w="${w2}"]`,e=>e.classList.contains('done'))),'Tab goes to a word that isn\'t done');ok((await fill(p,ws[w2])).includes('.'),'… and is not full');
+ await p.keyboard.press('Shift+Tab');ok(await on()!==w2,'Shift Tab goes back');await press(p,'[data-act="next"]');await press(p,'[data-act="prev"]');
+ /* the clue above the grid is the one of the chosen word */
+ for(let i=0;i<ws.length;i+=3){await clue(p,i);ok(await X(p,i=>document.querySelector('.xwNow .q').innerText.includes(__xw.P.pz.words[i].word.entry.clue),i),'clue above the grid '+i)}
+ /* letters typed elsewhere, such as in the feedback, stay out of the grid */
+ const f0=await X(p,()=>JSON.stringify(__xw.P.fill));await press(p,'#feedback');await p.keyboard.type('hello');ok(await X(p,()=>JSON.stringify(__xw.P.fill))===f0,'typing into the feedback box');await p.context().close()};
+
+S.check=async()=>{const p=await open(1280,900,{q:'?p=4821&s=S&f=1&t=HVAC/Pneumatics'}),ws=await words(p);await press(p,'[data-act="cw"]');ok(/Type some letters/.test(await says(p)),'nothing typed: '+await says(p));
+ await clue(p,1);const w=ws[1],bad=[...w.a].map((x,i)=>i===2?(x==='Q'?'Z':'Q'):x).join('');await p.keyboard.type(w.a.slice(0,2));await press(p,'[data-act="cw"]');ok(/Right so far/.test(await says(p)),'half a word: '+await says(p));
+ await clue(p,1);for(let i=2;i<w.a.length;i++)await p.keyboard.type(bad[i]);await press(p,'[data-act="cw"]');ok(/One letter is wrong/.test(await says(p)),'one wrong: '+await says(p));ok(await p.$$eval('.xwC.bad',a=>a.length)===1,'one red letter');ok((await cur(p)).startsWith((w.d==='A'?[w.r,w.c+2]:[w.r+2,w.c]).join()),'one stands on the wrong letter: '+await cur(p));
+ await p.keyboard.type(w.a[2]);ok(await fill(p,w)===w.a,'typed over: '+await fill(p,w));ok(!await p.$('.xwC.bad'),'no red letter left');await press(p,'[data-act="cw"]');ok((await says(p))==='Right.','right: '+await says(p));
+ ok(!(await X(p,()=>Object.keys(__xw.P.help))).length===false,'the word with a wrong letter counts as helped');
+ /* all full, one wrong */
+ const sqs=w=>[...w.a].map((_,i)=>(w.d==='A'?[w.r,w.c+i]:[w.r+i,w.c]).join()),lone=s=>ws.filter(v=>sqs(v).includes(s)).length===1,zi=ws.findIndex((w,i)=>i!==1&&sqs(w).some(lone)),z=ws[zi],zj=sqs(z).findIndex(lone),wr=z.a[zj]==='Q'?'Z':'Q';
+ for(let i=0;i<ws.length;i++)if(i!==1&&i!==zi){await clue(p,i);await p.keyboard.type(ws[i].a)}await clue(p,zi);await p.keyboard.type([...z.a].map((x,i)=>i===zj?wr:x).join(''));
+ ok(/All squares are full, but not all are right/.test(await says(p)),'all full but one wrong: '+await says(p));await press(p,'#xwSay [data-act="cp"]');ok(/7 of 8 words are right|\d of 8 words are right\. One letter is wrong/.test(await says(p)),'check of the whole puzzle: '+await says(p));
+ await p.keyboard.type(z.a[zj]);await p.waitForSelector('.xwDone');ok(/Solved in/.test(await p.textContent('#xwDone')),'solved');ok(await X(p,()=>!document.querySelector('[data-act="cw"]').offsetParent),'no more checking when solved');await p.context().close()};
+
+S.help=async()=>{const p=await open(1280,900,{q:'?p=4821&s=S&f=1&t=HVAC/Pneumatics'}),ws=await words(p);
+ await clue(p,0);await press(p,'[data-act="rl"]');ok((await fill(p,ws[0]))===ws[0].a[0]+'.'.repeat(ws[0].a.length-1),'one letter: '+await fill(p,ws[0]));ok(await p.$$eval('.xwC.rev',a=>a.length)===1,'blue');await p.keyboard.type(ws[0].a);ok(await fill(p,ws[0])===ws[0].a,'typed over a letter that was shown: '+await fill(p,ws[0]));
+ await clue(p,3);await press(p,'[data-act="rw"]');ok(await fill(p,ws[3])===ws[3].a,'whole word');await press(p,'[data-act="rw"]');ok(/right already/.test(await says(p)),'again: '+await says(p));await p.keyboard.press('Delete');ok(await fill(p,ws[3])===ws[3].a,'a letter that was shown stays');
+ for(const i of [1,2,4,5,6,7]){await clue(p,i);await p.keyboard.type(ws[i].a)}await p.waitForSelector('.xwDone');const t=await p.$eval('#xwDone',e=>e.innerText);ok(/6 of 8 words without help/.test(t),'result: '+t.slice(0,60));const miss=await X(p,()=>[...__xw.missed]);ok(miss.sort().join()===[ws[0].k,ws[3].k].sort().join(),'the two that needed help: '+miss);ok(await p.$$eval('#xwDone .xwRead a',a=>a.length)>0,'lessons to read');
+ /* a puzzle of these words, solved without help: the list is empty again */
+ await press(p,'[data-act="new"]');ok(/2 words needed help/.test(await p.$eval('#xwSetupV',e=>e.innerText)),'list on the first screen');await press(p,'[data-size="S"]');await press(p,'[data-a="miss"]');await p.waitForSelector('#xwGrid');const w2=await words(p);ok(miss.every(k=>w2.some(w=>w.k===k)),'both words are in: '+w2.map(w=>w.a));ok(w2.filter(w=>!w.b).length===2,'the others are marked');
+ for(let i=0;i<w2.length;i++){await clue(p,i);await p.keyboard.type(w2[i].a)}await p.waitForSelector('.xwDone');ok(await X(p,()=>__xw.missed.size)===0,'both got by oneself: gone from the list');
+ /* show all answers asks first */
+ await press(p,'[data-act="new"]');await press(p,'[data-a="new"]');await p.waitForSelector('#xwGrid');await press(p,'[data-act="all"]');await press(p,'.bkAsk [data-v="0"]').catch(()=>ok(false,'question before the answers'));ok(!await X(p,()=>__xw.P.solved),'Go on goes on');await press(p,'[data-act="all"]');await press(p,'.bkAsk [data-v="1"]');await p.waitForSelector('.xwDone');ok(/0 of \d+ words without help/.test(await p.$eval('#xwDone',e=>e.innerText)),'answers shown');ok(await X(p,()=>__xw.missed.size===__xw.P.pz.words.length),'all of them are on the list');
+ await press(p,'[data-act="new"]');await press(p,'.xwLs summary');await press(p,'[data-a="clear"]');await press(p,'.bkAsk [data-v="1"]');ok(await X(p,()=>__xw.missed.size)===0,'list emptied');await p.context().close()};
+
+S.keep=async()=>{const q='?p=77&s=S&f=1&t=Electrical/Motors',p=await open(1280,900,{q}),ws=await words(p);await clue(p,0);await p.keyboard.type(ws[0].a);await clue(p,1);await press(p,'[data-act="rl"]');const f=()=>X(p,()=>__xw.P&&JSON.stringify([__xw.P.fill,__xw.P.rev,Object.keys(__xw.P.help)])),f0=await f();
+ await p.reload();await p.waitForSelector('#xwGrid');ok(await f()===f0,'reload of the link keeps the letters');await p.goto(url);await W(p,400);ok(await f()===f0,'so does the page without a link');
+ /* another puzzle, then back to the first from the list, and with the back button */
+ await press(p,'[data-act="new"]');ok(/isn.t finished/.test(await p.$eval('#xwSetupV',e=>e.innerText)),'the unfinished one is offered');await press(p,'[data-a="new"]');await p.waitForSelector('#xwGrid');ok(await f()!==f0,'another one');const s2=await X(p,()=>__xw.P.seed);await press(p,'[data-act="new"]');ok(await p.$$eval('[data-recent]',a=>a.length)===2,'both are in the list');await press(p,'[data-recent="1"]');await p.waitForSelector('#xwGrid');ok(await f()===f0,'the first one with its letters');
+ await p.goBack();await W(p,600);const s3=await X(p,()=>__xw.P&&__xw.P.seed);ok(s3===s2||s3==null,'back goes to what was there before: '+s3);
+ /* somebody else opens the link */
+ const o=await open(1280,900,{q}),g=x=>X(x,()=>JSON.stringify(__xw.P.pz.cells));await p.goto(url+q);await p.waitForSelector('#xwGrid');ok(await g(o)===await g(p),'the link gives the same grid to others');ok(await X(o,()=>__xw.P.fill.flat().every(x=>!x)),'… and it is empty there');await o.context().close();
+ /* what the first version of the page had saved */
+ const old=await X(p,()=>{const P=__xw.P,fill=P.pz.cells.map(r=>r.map(()=>""));fill[P.pz.words[0].row][P.pz.words[0].col]='Q';return JSON.stringify({seed:77,topics:P.topics,size:'S',filler:true,fill,rev:{},wrong:{},elapsed:61,solved:false,cur:{r:P.pz.words[0].row,c:P.pz.words[0].col,dir:P.pz.words[0].dir}})}),m=await open(1280,900,{store:{'xw-v1-cur':old}});await W(m,500);ok(await X(m,()=>__xw.P&&__xw.P.seed===77&&__xw.P.fill.flat().filter(Boolean).join()==='Q'),'a puzzle begun on the old page goes on');await m.context().close();
+ for(let i=0;i<12;i++){await p.goto(url+`?p=${900+i}&s=S&f=1`);await p.waitForSelector('#xwGrid')}ok(await X(p,()=>JSON.parse(localStorage.getItem('xw-recent')).length)===10,'the list holds ten');await p.context().close()};
+
+S.print=async()=>{const p=await open(1280,900,{q:'?p=4821&s=S&f=1&t=HVAC/Pneumatics',dark:true}),pages=async()=>((await p.pdf({format:'Letter'})).toString('latin1').match(/\/Type\s*\/Page\b(?!s)/g)||[]).length;
+ for(const [q,lo,hi] of [['?p=4821&s=S&f=1',2,2],['?p=4821&s=M&f=1&t=HVAC/Pneumatics',2,2],['?p=12&s=L&f=1',2,3],['?p=300&s=X&f=1',2,3]]){await p.goto(url+q);await p.waitForSelector('#xwGrid');const n=await pages();ok(n>=lo&&n<=hi,`${q}: ${n} pages`);
+  const t=await X(p,()=>{const e=document.getElementById('xwPrint'),s=e.querySelectorAll('svg');return {t:e.textContent,n:s.length,a:[...s[0].querySelectorAll('text')].some(x=>/[A-Z]/.test(x.textContent)),k:[...s[1].querySelectorAll('text')].map(x=>x.textContent).filter(x=>/[A-Z]/.test(x)).length,l:__xw.P.pz.cells.flat().filter(Boolean).length,cl:__xw.P.pz.words.every(w=>e.textContent.includes(w.word.entry.clue)),an:__xw.P.pz.words.every(w=>e.querySelector('.key').textContent.includes(w.word.entry.answer)),vis:getComputedStyle(e).display}});
+  ok(/Crossword #\d+/.test(t.t)&&/Name:/.test(t.t)&&t.n===2&&!t.a&&t.k===t.l&&t.cl&&t.an,`${q} on paper: ${JSON.stringify({...t,t:0})}`);ok(t.vis==='none',q+': the sheet shows on the screen')}
+ await press(p,'[data-act="new"]');ok(await X(p,()=>!document.getElementById('xwPrint').innerHTML),'no old sheet when choosing');await p.context().close()};
+
+/* fingers: real touch events, so that scrolling is scrolling */
+S.phone=async()=>{for(const [w,h] of [[390,844],[360,640],[844,390],[820,1180]]){const m=`${w}×${h}`,p=await open(w,h,{q:'?p=4821&s=M&f=1&t=HVAC/Pneumatics',touch:true}),c=await p.context().newCDPSession(p),ws=await words(p);await W(p,300);
+  const T=(type,pts)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],i)=>({x,y,id:i}))}),mid=async s=>{const r=await (await p.$(s)).boundingBox();return [r.x+r.width/2,r.y+r.height/2]},tap=async s=>{const q=await mid(s);await T('touchStart',[q]);await W(p,40);await T('touchEnd',[]);await W(p,40)};
+  ok(await X(p,()=>document.getElementById('xwRoot').classList.contains('xwT')),m+': letter keys');ok(await X(p,()=>document.documentElement.scrollWidth<=innerWidth),m+': sticks out sideways');
+  const seen=()=>X(p,()=>{const r=document.querySelector('.xwC.cur').getBoundingClientRect(),d=document.getElementById('xwDock').getBoundingClientRect(),g=document.getElementById('xwWrap').getBoundingClientRect();return r.top>=-1&&r.bottom<=(d.left>g.left?innerHeight:d.top)+1&&r.left>=g.left-2&&r.right<=Math.min(g.right,d.left>g.left?d.left:1e4)+2?'':JSON.stringify([r.top,r.bottom,d.top,r.left,r.right].map(Math.round))});
+  let out=await seen();ok(!out,m+': the first square is out of sight '+out);
+  /* the whole puzzle with the keys on the screen */
+  for(let i=0;i<ws.length;i++){for(const ch of ws[i].a){if(await X(p,()=>__xw.P.solved))break;const on=await X(p,()=>+document.querySelector('.xwCl.on').dataset.w);if(on!==i)await X(p,i=>document.querySelector(`.xwCl[data-w="${i}"]>button`).click(),i);await tap(`[data-k="${ch}"]`);out=await seen().catch(()=>'');if(out){ok(false,`${m}: word ${i+1}, letter ${ch}: the square is out of sight ${out}`);break}}
+   ok(await fill(p,ws[i])===ws[i].a,`${m}: ${ws[i].a} came out as ${await fill(p,ws[i])}`);
+   if(i===1){/* two thumbs: the second key goes down before the first one is let go */await X(p,()=>{const l=document.querySelectorAll('.xwCl');l[2].querySelector('button').click()});const n0=await X(p,()=>__xw.P.fill.flat().filter(Boolean).length),a=await mid('[data-k="Q"]'),z=await mid('[data-k="P"]');await T('touchStart',[a]);await W(p,25);await T('touchStart',[a,z]);await W(p,25);await T('touchEnd',[z]);await T('touchEnd',[]);await W(p,60);ok(await X(p,()=>__xw.P.fill.flat().filter(Boolean).length)===n0+2,m+': two thumbs');await tap('[data-k="del"]');await tap('[data-k="del"]');ok(await X(p,()=>__xw.P.fill.flat().filter(Boolean).length)===n0,m+': two letters taken back');
+    /* a finger that scrolls over the grid moves the page and nothing else */
+    const c0=await cur(p),g=await mid('.xwC.cur'),y0=await X(p,()=>scrollY);await T('touchStart',[g]);for(let k=1;k<=8;k++){await T('touchMove',[[g[0],g[1]-k*14]]);await W(p,16)}await T('touchEnd',[]);await W(p,350);ok(await cur(p)===c0,m+': scrolling moved the square');if(h<900)ok(await X(p,()=>scrollY)!==y0,m+': the page didn\'t scroll');
+    /* a finger a little beside a square */
+    const s=await X(p,()=>{const x=[...document.querySelectorAll('.xwC[data-r]')].find(e=>{const r=e.getBoundingClientRect();const d=document.getElementById('xwDock').getBoundingClientRect();return r.top>60&&r.bottom<(d.left>50?innerHeight:d.top)-30&&!e.nextElementSibling?.dataset.r&&!e.classList.contains('cur')});if(!x)return null;const r=x.getBoundingClientRect();return [r.right+r.width*.3,r.top+r.height/2,x.dataset.r+','+x.dataset.c]});if(s){await T('touchStart',[[s[0],s[1]]]);await W(p,40);await T('touchEnd',[]);await W(p,60);ok((await cur(p)).startsWith(s[2]+','),`${m}: beside a square: ${await cur(p)} for ${s[2]}`)}}}
+  await p.waitForSelector('.xwDone');ok(await X(p,()=>document.getElementById('xwDock').offsetParent===null&&document.documentElement.scrollWidth<=innerWidth),m+': keys away when solved');
+  await X(p,()=>document.querySelector('[data-act="new"]').click());await W(p,200);ok(await X(p,()=>document.documentElement.scrollWidth<=innerWidth),m+': first screen sticks out');const small=await X(p,()=>[...document.querySelectorAll('#xwSetupV button,#xwSetupV .xwChk,#xwSetupV summary')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<34).map(e=>e.innerText.slice(0,20)));ok(!small.length,m+': too low for a finger: '+small);await p.context().close()}
+ /* largest puzzle on a small phone: squares large enough to read, larger ones on demand, keys away and back */
+ const p=await open(360,640,{q:'?p=300&s=X&f=1',touch:true});await W(p,300);const cs=()=>X(p,()=>document.querySelector('.xwC').offsetWidth);ok(await cs()>=21,'small phone, squares '+await cs());await X(p,()=>document.querySelector('[data-act="zoom"]').click());ok(await cs()>=36,'larger squares '+await cs());await X(p,()=>document.querySelector('[data-act="fold"]').click());ok(await X(p,()=>document.querySelector('.xwKeys').offsetParent===null),'keys away');await X(p,()=>document.querySelector('[data-act="fold"],[data-act="turn"]').click());await p.context().close()};
+
+/* text that can be read in both themes, in every state */
+S.look=async()=>{for(const dark of [false,true]){const p=await open(1280,900,{q:'?p=4821&s=M&f=1&t=HVAC/Pneumatics',dark}),ws=await words(p),look=async w=>{const l=await X(p,()=>{const cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),rgb=c=>{cv.clearRect(0,0,1,1);cv.fillStyle=c;cv.fillRect(0,0,1,1);const d=cv.getImageData(0,0,1,1).data;return [d[0],d[1],d[2],d[3]/255]},lum=c=>{const f=c.slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*f[0]+.7152*f[1]+.0722*f[2]};
+   const under=e=>{let l=[];for(let q=e;q;q=q.parentElement){const c=rgb(getComputedStyle(q).backgroundColor);if(c[3]>0)l.push(c);if(c[3]>=1)break}let o=[255,255,255];l.reverse().forEach(c=>{o=o.map((v,i)=>v*(1-c[3])+c[i]*c[3])});return o};const out=[];
+   document.querySelectorAll('#xwRoot *').forEach(e=>{if(!e.offsetParent||![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))return;const s=getComputedStyle(e),a=lum(rgb(s.color)),b=lum(under(e)),k=(Math.max(a,b)+.05)/(Math.min(a,b)+.05),big=parseFloat(s.fontSize)>=18.6;if(k<(big?3:4.5))out.push(`${e.className||e.tagName} "${e.textContent.trim().slice(0,24)}" ${k.toFixed(1)}`)});return [...new Set(out)].slice(0,6)});ok(!l.length,`${dark?'dark':'light'}, ${w}: hard to read: ${l.join(' | ')}`)};
+  await look('new');await clue(p,0);await p.keyboard.type(ws[0].a);await clue(p,1);await p.keyboard.type('Q'.repeat(3));await press(p,'[data-act="cw"]');await look('wrong');await clue(p,2);await press(p,'[data-act="rw"]');await look('shown');await press(p,'[data-act="all"]');await look('question');await press(p,'.bkAsk [data-v="1"]');await p.waitForSelector('.xwDone');await look('end');await press(p,'[data-act="new"]');await look('choosing');await p.context().close()}};
+
+(async()=>{b=await chromium.launch();const t0=Date.now();for(const k of Object.keys(S)){if(only&&k!==only)continue;const t=Date.now(),n=fails.length;try{await S[k]()}catch(e){fails.push(`${k}: stopped: ${e.message.split('\n')[0]} (${(e.stack.match(/testxw\.js:\d+:\d+/)||[])[0]||''})`)}console.log(k.padEnd(8),((Date.now()-t)/1000).toFixed(1)+' s',fails.length>n?'FAILED':'ok')}
+ if(errs.length)fails.push('errors on the page: '+[...new Set(errs)].join(' | '));await b.close();console.log(fails.length?'\nFAIL\n'+[...new Set(fails)].join('\n'):`testxw: all good, ${Math.round((Date.now()-t0)/1000)} s`);process.exit(fails.length?1:0)})();

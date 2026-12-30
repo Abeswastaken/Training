@@ -8,7 +8,7 @@
 /* the terminals a part gets its power at, and the volts it is made for */
 const FEED={cont:[["A1","A2"]],relay:[["A","B"]],seq:[["H1","H2"]],comp:[["C","R"]],cfan:[["BK","WH"]],blower:[["BK","WH"],["BU","WH"],["RD","WH"]],strip:[["1","2"]],inducer:[["1","2"]],hsi:[["1","2"]],gasv:[["1","2"]],sol:[["1","2"]],rv:[["1","2"]],
  efan:[["1","2"]],dheat:[["1","2"]],pump:[["1","2"]],zv:[["Y1","Y2"]],lamp:[["1","2"]],clock:[["1","N"]],dfb:[["R","C"]],ifc:[["L1","N"]],aqua:[["L1","L2"]],xfmr:[["240","COM"],["208","COM"]],xfmr1:[["H","N"]]};
-const madeFor=(p,t)=>/^(relay|seq|gasv|rv|zv|dfb)$/.test(p.type)?24:/^(inducer|hsi|pump|ifc|aqua|xfmr1)$/.test(p.type)?120:p.type==="xfmr"?(t==="208"?208:240):p.st.v||240;
+const madeFor=(p,t)=>/^(relay|seq|gasv|rv|zv|dfb|dmp)$/.test(p.type)?24:/^(inducer|hsi|pump|ifc|aqua|xfmr1)$/.test(p.type)?120:p.type==="xfmr"?(t==="208"?208:240):p.st.v||240;
 /* switches: the two sides of every contact, and the amps such a contact is good for. No maker's rating, but far above what a coil takes */
 const POLES={toggle:[[["1","2"]],16],start:[[["3","4"]],10],stop:[[["1","2"]],10],boxstat:[[["1","2"]],16],lpc:[[["1","2"]],16],hps:[[["1","2"]],6],lps:[[["1","2"]],6],float:[[["1","2"]],6],limit:[[["1","2"]],6],roll:[[["1","2"]],6],psw:[[["1","2"]],6],dft:[[["1","2"]],6],door:[[["1","2"]],16],relay:[[["1","3"],["1","2"],["4","6"],["4","5"]],12]};
 const SAFE=["hps","lps","float","limit","roll","psw"],MOVERS=["comp","cfan","blower","strip","dheat","pump","inducer","gasv"];
@@ -92,7 +92,7 @@ function boardCheck(B){
 
 /* ---------- saved boards ---------- */
 /* what makes a part what it is, whether it runs or not: its settings and trip points, how it lies, its handles. And what you broke */
-const ownKeys=p=>[...(T[p.type].set||[]).map(q=>q[0]),"flip","up","zone",...({hps:["hi","re"],lps:["lo","hi"]}[p.type]||[])],hand=p=>/^(panel|disc|fdisc)/.test(p.type)?["on","on2"]:/^(toggle|door|bas)$/.test(p.type)?["in"]:/^(hoa|sel2)$/.test(p.type)?["at"]:[],brokeKeys=p=>{const f=(CARD[p.type]||{}).faults||[];return (typeof f==="function"?f(p):f).flatMap(q=>Object.keys(q[1]))};
+const ownKeys=p=>[...(T[p.type].set||[]).map(q=>q[0]),"flip","up","zone",...(T[p.type].prog||[]),...({hps:["hi","re"],lps:["lo","hi"]}[p.type]||[])],hand=p=>/^(panel|disc|fdisc)/.test(p.type)?["on","on2"]:/^(toggle|door|bas)$/.test(p.type)?["in"]:/^(hoa|sel2|dob)$/.test(p.type)?["at"]:p.type==="vfd"?["mode","hr"]:[],brokeKeys=p=>{const f=(CARD[p.type]||{}).faults||[];return (typeof f==="function"?f(p):f).flatMap(q=>Object.keys(q[1]))};
 const keepSt=p=>{const z=T[p.type].init(),o={};[...ownKeys(p),...hand(p),...brokeKeys(p)].forEach(k=>{if(p.st[k]!==undefined&&p.st[k]!==z[k])o[k]=p.st[k]});if(p.sy)o.sy=p.sy;return o};
 /* the same part, new out of the box: everything you set stays, everything you broke is whole */
 const freshSt=p=>{const h=T[p.type].init();ownKeys(p).forEach(k=>{if(p.st[k]!==undefined)h[k]=p.st[k]});return h};

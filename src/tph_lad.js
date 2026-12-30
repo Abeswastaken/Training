@@ -6,7 +6,7 @@
  A contactor whose other side leads nowhere but to itself ties leads together (the star of a wye-delta starter). It stands under the one it shares its leads with.
  Lines take the color of the leg that they are joined to. Amber and dashed: no leg, but volts that come back through a motor or a heater.
  In a service call (V.hid) everything is ink, and a wire that broke inside is drawn whole, as a paper diagram has it */
-const PROW=30,PBAND=130,PLN=["L1","L2","L3"],PTN=["T1","T2","T3"];
+const PROW=30,PBAND=130;
 /* l r: the terminals on the left and on the right, three to a band. w: how wide (tens). x: other points a meter can touch, [x,y] */
 const PBLK={
  panel3:{r:PLN,w:90,x:{N:[30,88],G:[30,108]}},disc3:{l:PLN,r:PTN,w:70},fdisc3:{l:PLN,r:PTN,w:110,x:{P1:[55,0],P2:[55,30],P3:[55,60]}},

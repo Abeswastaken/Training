@@ -15,17 +15,17 @@
   --brass:#9a6f1f; --plate:#2b3236; --plate-ink:#e9ecee;
   --hot:#d23a26; --cold:#2f6fd6; --lamp-off:#8d979c; --ok:#1e9a4a; --warn:#c77f0a; --bad:#d0312d;
   /* the same colors dark or light enough to read as text */
-  --bk-rim:#000; --hot-t:#b32d1b; --cold-t:#1f55b0; --ok-t:#14703a; --warn-t:#855300; --bad-t:#b3241f;
+  --bk-rim:#000; --brass-t:#825b15; --hot-t:#b32d1b; --cold-t:#1f55b0; --ok-t:#14703a; --warn-t:#855300; --bad-t:#b3241f;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --brass-t:#d2a24c; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --brass-t:#d2a24c; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}
 [hidden]{display:none!important}
 html,body{height:100%}
 .ill{display:block;width:100%;aspect-ratio:4/3;height:auto;background:#eef0ee;border-radius:6px}
@@ -84,7 +84,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .tabs button[aria-selected="true"]{background:var(--plate);color:var(--plate-ink)}
 .tabpanel{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px;margin-top:8px}
 .group{display:flex;flex-direction:column;gap:10px}
-.group h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0}
+.group h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-t);margin:0}
 .group p{margin:0;font-size:13px;color:var(--muted);line-height:1.4}
 .row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px}
 .row label{font-size:14px}
@@ -93,7 +93,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .row small{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-4px}
 .row.out output,.row.out small{color:var(--bad-t);font-weight:600}
 details{border-top:1px solid var(--panel-edge);padding-top:10px}
-summary{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);cursor:pointer;min-height:28px}
+summary{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-t);cursor:pointer;min-height:28px}
 details[open] summary{margin-bottom:10px}
 details .group{gap:10px}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
@@ -115,7 +115,7 @@ details .group{gap:10px}
 .sheet{position:fixed;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:72vh;overflow:auto;background:var(--paper);border:1px solid var(--brass);border-radius:10px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:20}
 @media (min-width:700px){.sheet{left:auto;width:420px;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
 .sheet h2{font-family:var(--display);font-size:22px;letter-spacing:.04em;text-transform:uppercase;margin:0 70px 8px 0}
-.sheet h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 2px}
+.sheet h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-t);margin:12px 0 2px}
 .sheet p{margin:0;line-height:1.45}
 .sheet ul{margin:4px 0 0;padding-left:18px;font-size:13px}
 .sheet a{color:var(--cold-t)}
@@ -149,7 +149,7 @@ details .group{gap:10px}
 .ticket .good{color:var(--ok-t);font-weight:700}.svcmeta{font-size:12px;color:var(--muted)}
 /* System tabs: separate raised buttons so it is obvious there is more than one page */
 .seg{gap:6px;border:0;border-radius:0;overflow:visible;flex-wrap:wrap;align-items:center}
-.seg[aria-label="Simulator"]::before{content:"Systems:";font-family:var(--display);font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
+.seg[aria-label="Simulator"]::before{content:"Systems:";font-family:var(--display);font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brass-t)}
 .seg button{border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);box-shadow:0 2px 0 var(--panel-edge)}
 @media(hover:hover){.seg button:hover{border-color:var(--brass)}}
 .seg button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate);box-shadow:inset 0 -3px 0 var(--brass)}
@@ -207,10 +207,10 @@ details .group{gap:10px}
 .chkD li b{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--ok-t);margin-left:3px}
 .chkR b{font-family:var(--display);letter-spacing:.04em;text-transform:uppercase;font-size:13px;margin-right:3px}
 .ticket label.swSel{display:inline-flex;margin-top:0;color:var(--ink);font-size:14px;font-weight:600;letter-spacing:.03em;min-height:36px}.ticket .swSel select{width:auto;margin:0;border:0;background:transparent;font-size:14px;min-height:34px;padding:0 4px}
-.ticket h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 5px}
+.ticket h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-t);margin:12px 0 5px}
 .ticket>p{font-size:14px;color:var(--ink)}.ticket .svcmeta{color:var(--muted);font-size:12.5px}
-.ticket>b:first-child{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--brass)}
-.ticket label{display:block;font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);font-weight:700;margin-top:12px}
+.ticket>b:first-child{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--brass-t)}
+.ticket label{display:block;font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-t);font-weight:700;margin-top:12px}
 .ticket select{font:inherit;font-size:15px;padding:8px;border:1px solid var(--panel-edge);border-radius:6px;background:var(--bg);color:var(--ink);min-height:40px}
 @media (min-width:1000px){.reads{grid-template-columns:repeat(var(--rc,3),minmax(0,1fr))}}
 /* Phones and tablets: the readings stay in sight while you work the controls below them */
@@ -342,7 +342,7 @@ details .group{gap:10px}
 @media (min-width:1500px){.bdw .layout{grid-template-columns:minmax(0,1fr) 430px}}
 .hxNav{display:flex;flex-wrap:wrap;gap:8px 8px;align-items:flex-end}
 .hxGr{display:flex;gap:5px;align-items:flex-end;position:relative;flex:none;padding-top:17px;margin-right:10px}
-.hxGr>span{position:absolute;top:0;left:1px;font:600 12.5px var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--brass);white-space:nowrap}
+.hxGr>span{position:absolute;top:0;left:1px;font:600 12.5px var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--brass-t);white-space:nowrap}
 .hxNav button{font-family:var(--display);font-size:15px;font-weight:600;letter-spacing:.03em;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);padding:5px 11px;min-height:38px;cursor:pointer;box-shadow:0 2px 0 var(--panel-edge);white-space:nowrap}
 @media(hover:hover){.hxNav button:hover{border-color:var(--brass)}}
 .hxNav button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate);box-shadow:inset 0 -3px 0 var(--brass)}
@@ -363,6 +363,8 @@ details .group{gap:10px}
 .bWrap svg.edit{cursor:crosshair}
 .bWrap.pan,.bWrap.pan svg{cursor:grabbing}
 @media (max-width:640px),(max-height:520px) and (max-width:999px){.bBar{gap:6px}.bSp{order:3;width:calc(100% + 16px);margin-inline:-8px;padding-inline:8px;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bSp::-webkit-scrollbar{display:none}.bSp .btn{flex:none}.bR{flex-wrap:nowrap}}
+/* a small laptop: the bar stays one row */
+@media (min-width:1280px) and (max-width:1439px){.bBar{column-gap:6px;padding-inline:6px}.bBar .btn,.bBar .bSeg button{padding-inline:7px}.bR{gap:4px}}
 /* on a phone two fingers zoom: without these two the bar takes a row less */
 @media (max-width:480px){.bZ{display:none}}
 .bdw .hint{padding:6px 10px 7px;font-size:13px;line-height:1.35;border-top:1px solid var(--panel-edge)}
@@ -387,7 +389,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 /* the line under the board */
 .bdw .stLine{display:block;font-size:15px;line-height:1.4;min-height:2.8em}
 .bdw .stLine b{font-weight:600;color:#ffd98a}
-.bdw .reads b{font-size:18px}
+.bdw .reads b{font-size:18px;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
 @media (min-width:1000px) and (max-width:1279px){.bdw .reads{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.bBar:has(.bSp>span .btn:nth-child(4)) .bSp{order:3;width:100%}}
 @media (max-width:999px){.bdw .stLine{margin-top:8px}.bdw .reads{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:0 0 8px 8px;padding-bottom:8px}}
 @media (max-width:640px){.bdw .reads span{white-space:normal;overflow:visible;font-size:11px}.bdw .reads b{font-size:15px}.bdw .stLine{font-size:14.5px}}
@@ -472,7 +474,8 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
  .ly-port,.ly-mark,.dots{display:none}
 }
 </style>
-<style>.lesW{padding-top:0!important}.lesW h2{font:700 14px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0}.lesW ol{margin:0;padding:10px 14px 10px 36px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;display:grid;gap:0 30px}.lesW li{font-size:15px;line-height:1.35;padding:6px 0;color:var(--muted)}.lesW a{color:var(--cold-t)}@media (min-width:760px){.lesW ol{grid-template-columns:1fr 1fr}}.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
+<style>.lesW{padding-top:0!important}.lesW h2{font:700 14px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--brass-t);margin:0}.lesW ol{margin:0;padding:10px 14px 10px 36px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;display:grid;gap:0 30px}.lesW li{font-size:15px;line-height:1.35;padding:6px 0;color:var(--muted)}.lesW a{color:var(--cold-t)}@media (min-width:760px){.lesW ol{grid-template-columns:1fr 1fr}}.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
+<script>window.LNAV={"types":{"main":[["Pneumatic basics: main air, thermostat, branch air","/controls/pneumatic-basics/"]],"comp":[["Pneumatic basics: main air, thermostat, branch air","/controls/pneumatic-basics/"]],"dryer":[["Pneumatic basics: main air, thermostat, branch air","/controls/pneumatic-basics/"]],"filter":[["Pneumatic basics: main air, thermostat, branch air","/controls/pneumatic-basics/"]],"prv":[["Pneumatic basics: main air, thermostat, branch air","/controls/pneumatic-basics/"]],"gauge":[["Pneumatic basics: main air, thermostat, branch air","/controls/pneumatic-basics/"]],"restrictor":[["Pneumatic basics: main air, thermostat, branch air","/controls/pneumatic-basics/"]],"tstat":[["Pneumatic basics: main air, thermostat, branch air","/controls/pneumatic-basics/"],["Normally open, normally closed and spring ranges","/controls/spring-ranges/"]],"prv2":[["Normally open, normally closed and spring ranges","/controls/spring-ranges/"]],"v2":[["Normally open, normally closed and spring ranges","/controls/spring-ranges/"],["Sequencing heating and cooling on one signal","/controls/sequencing/"]],"v3":[["Normally open, normally closed and spring ranges","/controls/spring-ranges/"],["Sequencing heating and cooling on one signal","/controls/sequencing/"]],"damper":[["Normally open, normally closed and spring ranges","/controls/spring-ranges/"],["Mixed air","/psychrometrics/mixed-air/"]],"ip":[["Sensors and signals: thermistors, RTDs, volts and 4-20 mA","/controls/sensors-and-signals/"]],"boiler":[["Hot water boiler basics","/hydronics/hot-water-basics/"]],"pump":[["Hot water boiler basics","/hydronics/hot-water-basics/"]],"exptank":[["Expansion tank and fill pressure","/hydronics/expansion-tank/"]],"conv":[["Steam converters","/hx/steam-converters/"]],"chiller":[["How a centrifugal chiller works","/chiller/how-it-works/"]],"coil":[["What the coil does to the air","/airflow/what-the-coil-does/"]],"fcoil":[["What the coil does to the air","/airflow/what-the-coil-does/"]],"fan":[["Fan curves and fan laws","/airflow/fan-curves-and-fan-laws/"]],"afilter":[["Static pressure and TESP","/airflow/static-pressure/"]],"plen":[["Mixed air","/psychrometrics/mixed-air/"]],"louver":[["Mixed air","/psychrometrics/mixed-air/"]]}}</script>
 </head>
 <body>
 <nav class="crumb" aria-label="Breadcrumb"><a href="/">← All trainers</a><span aria-hidden="true">/</span><span>Pneumatic Builder</span></nav>
@@ -848,7 +851,8 @@ ZILL.motor3=`
  BK.round(pts,r)     a line of corner points as a path with round corners
  BK.zoomer(wrap,svg) fit, zoom, pinch and scroll to a spot. The wrap scrolls by itself
  BK.ask, BK.say      questions and short messages inside the page (no browser dialogs)
- BK.pack, BK.unpack  text small enough to go into a link */
+ BK.pack, BK.unpack  text small enough to go into a link
+ BK.learn(type)      the lessons that go with a type of part, for its card. build_site.py writes them into the page (window.LNAV.types) from part_lessons.py */
 const BK={};
 
 /* ---------- router ----------
@@ -963,6 +967,7 @@ BK.ask=o=>new Promise(res=>{const back=document.activeElement,m=document.createE
  const key=e=>{if(e.key==="Escape"){e.stopPropagation();end(false)}else if(e.key==="Enter"&&inp&&document.activeElement===inp){e.preventDefault();end(true)}else if(e.key==="Tab"){const f=[...m.querySelectorAll("button,input")],i=f.indexOf(document.activeElement),j=(i+(e.shiftKey?-1:1)+f.length)%f.length;e.preventDefault();f[j].focus()}};
  n.onclick=()=>end(false);y.onclick=()=>end(true);m.onclick=e=>{if(e.target===m)end(false)};document.addEventListener("keydown",key,true);document.body.appendChild(m);if(inp){inp.value=o.text;inp.focus();inp.select()}else y.focus()});
 
+BK.learn=t=>{const l=window.LNAV&&LNAV.types&&LNAV.types[t];return l?`<h4>Learn it</h4><ul>${l.map(([n,p])=>`<li><a href="${p}">Lesson: ${n}</a></li>`).join("")}</ul>`:""};
 /* ---------- text in a link ---------- */
 const bk64=u=>{let s="";u.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")},bkUn64=t=>Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
 const bkPipe=async(u,st)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(st)).arrayBuffer());
@@ -2539,7 +2544,7 @@ function card(){const c=S.card;if(!c)return;if(c.l)return lineCard(c.l);const p=
  const rows=fit.map(q=>{const l=LETTER(p,q),on=B.linkAt(p,q[0]),k=q[4]==="eo"||q[4]==="ei"?"elec":q[4],own=on.filter(x=>!x.lock);
   return `<li><span class="ftL ${q[4]}">${l||""}</span><span class="ftN">${portName(p,q[0])}</span>${hid?`<button class="btn sm" data-a="probe" data-t="${q[0]}">${k==="air"?"Gauge":k==="elec"?"Volt meter":"Thermometer"}</button>`:`<b data-v="${q[0]}"></b>${joins()&&(!kinds||kinds.has(k))?own.length?`<button class="btn sm" data-a="off" data-t="${q[0]}">Take off</button>`:on.length&&k!=="air"&&k!=="elec"?"":`<button class="btn sm" data-a="from" data-t="${q[0]}">Join</button>`:""}`}</li>`}).join("");
  const set=(t.settings||[]).filter(s=>(can===null||can.includes(s[0]))&&setFits(p,s[0])),F=C.faults||[],src=(C.src||[]).map(k=>PSRC[k]).filter(Boolean),
-  about=`${C.w?`<h4>How it works</h4><p>${C.w}</p>`:""}${C.y?`<h4>Normal</h4><p>${C.y}</p>`:""}${C.f?`<h4>What goes wrong</h4><p>${C.f}</p>`:""}${src.length?`<details class="srcs"><summary>Sources</summary><ul>${src.map(q=>`<li>${q[1]?`<a href="${q[1]}" target="_blank" rel="noopener">${esc(q[0])}</a>`:esc(q[0])}</li>`).join("")}</ul></details>`:""}`;
+  about=`${C.w?`<h4>How it works</h4><p>${C.w}</p>`:""}${C.y?`<h4>Normal</h4><p>${C.y}</p>`:""}${C.f?`<h4>What goes wrong</h4><p>${C.f}</p>`:""}${BK.learn(p.type)}${src.length?`<details class="srcs"><summary>Sources</summary><ul>${src.map(q=>`<li>${q[1]?`<a href="${q[1]}" target="_blank" rel="noopener">${esc(q[0])}</a>`:esc(q[0])}</li>`).join("")}</ul></details>`:""}`;
  $("sheetB").innerHTML=`<p>${C.s||esc(t.name)+"."}</p><p id="cLook" class="cLook"></p>${rows?`<ul class="ft">${rows}</ul>`:""}
  ${set.length?`<h4>${hid?"Try it":"Settings"}</h4>${set.map(s=>setRow(p,s)).join("")}`:""}
  ${m==="own"?`<div class="setR"><label for="cName">Name</label><input id="cName" maxlength="40" value="${esc(p.label)}"></div><div class="btns">${fit.length&&!["room","tee"].includes(p.type)||p.type==="tee"?`<button class="btn sm" data-a="flip">Turn it around</button>`:""}<button class="btn sm" data-a="copy">One more of these</button><button class="btn sm danger" data-a="drop">Take it off the board</button></div>`:""}
@@ -2653,7 +2658,7 @@ try{const t=localStorage.getItem("hvac-theme")||localStorage.getItem("wt-theme")
 /* a board in a link takes a moment to unpack: things start to move when it is there */
 fromHash().then(()=>requestAnimationFrame(loop));
 /* the real fonts change how high the header is */
-document.fonts&&document.fonts.ready.then(()=>{if(Z.isFit||wide())frame();V.paint(true)});
+document.fonts&&document.fonts.ready.then(()=>{if(Z.isFit||wide())frame();V.paint(true);nav()});
 window.__pn={S,V,Z,T,SYS,JOBS,CALLS,FIGS,WHY,CARD,PSRC,BK,simText:[mkBoard,xmtrAir,relay].join("\n"),mkBoard,loadSys,jobLoad,figBuild,drillTests,callLoad,callProved,press,setMode,jobSolve,drillSolve,callOpen,callAnswer,callMend,boardRead,boardCheck,ownAdd,setTo,get B(){return BD()}};
 
 /* ---------- disclaimer + feedback (FB-Enable) ---------- */

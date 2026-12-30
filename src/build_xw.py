@@ -52,5 +52,13 @@ core=re.sub(r'^export ','',core,flags=re.M)
 assert 'export' not in re.sub(r'"[^"\n]*"','',core),'unexpected export left in crossword.js'
 os.makedirs('dist',exist_ok=True)
 open('dist/xw_core.js','w').write('/* crossword builder (crosswords/crossword.ts) */\n'+core)
-open('dist/xw_data.js','w').write('const XW_DATA='+open(X+'words.json').read().strip()+';\n')
+data=open(X+'words.json').read().strip()
+# the lessons for each topic, with their titles. A topic or a lesson that doesn't exist stops the build
+from build_lessons import LESSONS
+from part_lessons import TOPIC_LESSONS
+title={p:t for sl,t,p,fs in LESSONS};decks=set(json.loads(data)['decks'])
+for t,l in TOPIC_LESSONS.items():
+    assert 'crossword/'+t in decks,t
+    for p in l:assert p in title,(t,p)
+open('dist/xw_data.js','w').write('const XW_DATA='+data+';\nconst XW_READ='+json.dumps({t:[[title[p],p] for p in l] for t,l in TOPIC_LESSONS.items()},ensure_ascii=False,separators=(',',':'))+';\n')
 print('xw data written')

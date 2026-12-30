@@ -12,13 +12,10 @@ const NECA={2:{460:3.4,230:6.8,200:7.8},3:{460:4.8,230:9.6,200:11},5:{460:7.6,23
 const MOT_T=["m3","m6","m9","sc3","cpw"],SAFE_T=["pmon","fstat","smk","vib","afs","hps","lps","lpc","heat3"];
 const plate=(p,B)=>p.type==="cpw"?56:p.type==="sc3"?13.6:ampsHp(p.st.hp,p.type==="m9"?(svcOf(B)===480?460:230):p.st.v);
 
-async function tphCheck(B){
- const out=[],said=new Set(),N=p=>`<b>${pName(p)}</b>: `,/* late: this only follows from something else, so it comes after the rest */add=(k,s,p,w,late=0)=>{if(said.has(s))return;said.add(s);out.push([k,s,p&&p.id,w&&w.id,late])};
- if(!B.parts.length)return [["warn","There is nothing on the board yet."]];
- if(!B.wires.length)return [["warn","No wire joins anything yet."]];
- const net=B.nets(),at=(p,t)=>net.net.get(tkey(p.id,t)),all=t=>B.ofType(t),wired=p=>termsOf(p).filter(q=>B.isWired(p,q[0])).map(q=>q[0]),panels=all("panel3"),and=l=>l.length<2?l.join(""):`${l.slice(0,-1).join(", ")} and ${l[l.length-1]}`;
- const breathe=()=>new Promise(r=>setTimeout(r,0));
-
+/* the three legs of the panel, and the way that every point gets its power from there. add takes down what is wrong with the wires alone
+ legs  point → {k: its leg, p: the panel}     dist from  how many poles, fuses and heaters lie between a point and the panel, and which leg it is
+ feed(x)  all parts that the power of a point goes through     kind(those, types…)  the ones of these types */
+function powerWays(B,add,N){const net=B.nets(),at=(p,t)=>net.net.get(tkey(p.id,t)),all=t=>B.ofType(t),panels=all("panel3");
  /* ---------- what is joined by wire alone ---------- */
  const legs=new Map(),volt=panels.length?panels[0].st.v:480;
  panels.forEach(p=>{const n=at(p,"N"),g=at(p,"G");L123.forEach(k=>{const x=at(p,"L"+k),o=legs.get(x);
@@ -33,6 +30,17 @@ async function tphCheck(B){
  const dist=new Map([...legs.keys()].map(k=>[k,0]));{let q=[...legs.keys()];while(q.length){const l=[];q.forEach(x=>(nb.get(x)||[]).forEach(([y])=>{if(!dist.has(y)){dist.set(y,dist.get(x)+1);from.set(y,from.get(x));l.push(y)}}));q=l}}
  /* everything that a point gets its power through */
  const feed=x=>{const s=new Set(),seen=new Set(),go=y=>{if(seen.has(y))return;seen.add(y);(nb.get(y)||[]).forEach(([z,e])=>{if(dist.get(z)<dist.get(y)){s.add(e.p);go(z)}})};if(dist.has(x))go(x);return s},kind=(s,...t)=>[...s].filter(p=>t.includes(p.type));
+ return {net,at,all,panels,legs,volt,E,dist,from,feed,kind}}
+
+/* what both checks write their findings with. late: this only follows from something else, so it comes after the rest */
+const checkPad=B=>{const out=[],said=new Set();return {out,N:p=>`<b>${pName(p)}</b>: `,add:(k,s,p,w,late=0)=>{if(said.has(s))return;said.add(s);out.push([k,s,p&&p.id,w&&w.id,late])},wired:p=>termsOf(p).filter(q=>B.isWired(p,q[0])).map(q=>q[0]),/* the browser gets a moment, so that the page stays alive */breathe:()=>new Promise(r=>setTimeout(r,0))}};
+const andList=l=>l.length<2?l.join(""):`${l.slice(0,-1).join(", ")} and ${l[l.length-1]}`;
+async function tphCheck(B){
+ const {out,N,add,wired,breathe}=checkPad(B),and=andList;
+ if(!B.parts.length)return [["warn","There is nothing on the board yet."]];
+ if(!B.wires.length)return [["warn","No wire joins anything yet."]];
+ const {net,at,all,panels,legs,volt,E,dist,from,feed,kind}=powerWays(B,add,N);
+
  const loads=[...B.parts.filter(p=>MOT_T.includes(p.type)||p.type==="heat3")].filter(p=>wired(p).length),info=new Map();
  loads.forEach(p=>{const heat=p.type==="heat3",names=termsOf(p).filter(q=>q[4]!=="p"&&(!heat||q[0][0]==="L")).map(q=>q[0]),on=names.filter(t=>dist.has(at(p,t))),f=new Map(on.map(t=>[t,feed(at(p,t))])),any=new Set([...f.values()].flatMap(s=>[...s]));info.set(p.id,{f,any});if(!on.length||!panels.length)return;
   /* a contactor in each of its leads */
@@ -41,7 +49,8 @@ async function tphCheck(B){
   else if(bare.length)add("bad",N(p)+`${and(bare.map(t=>tName(p,t)))} ${bare.length>1?"go":"goes"} around the contactor. With the contactor out the ${heat?"heater":"motor"} is still live.`,p);
   /* an overload relay for every winding */
   if(!heat&&p.type!=="sc3"){const no=on.filter(t=>!kind(f.get(t),"ol3").length),w=p.type==="m6"?[["T1","T4"],["T2","T5"],["T3","T6"]].filter(q=>q.some(t=>on.includes(t))&&q.filter(t=>on.includes(t)).every(t=>no.includes(t))).map(q=>q.filter(t=>on.includes(t))[0]):no;
-   if(no.length===on.length)add("bad",N(p)+"it has no overload relay. With a leg missing or a stuck shaft, nothing stops it before it burns. The fuses are far too big for that.",p);
+   /* slow fuses of no more than 125 % of its nameplate amps do the same work */const fu=no.length===on.length&&on.every(t=>kind(f.get(t),"fdisc3").some(q=>q.st.amps<=plate(p,B)*1.25));
+   if(fu)add("ok",N(p)+"it has no overload relay, but its slow fuses are small enough to protect it: no more than 125 % of its nameplate amps.",p);else if(no.length===on.length)add("bad",N(p)+"it has no overload relay. With a leg missing or a stuck shaft, nothing stops it before it burns. The fuses are far too big for that.",p);
    else if(w.length)add("bad",N(p)+`${and(w.map(t=>tName(p,t)))} ${w.length>1?"go":"goes"} around the overload relay, so it can't see what that winding carries.`,p)}
   if(!kind(any,"disc3","fdisc3").length)add("warn",N(p)+`there is no disconnect between the panel and the ${heat?"heater":"motor"}. The code wants one within sight of it that you can lock. If the panel is in sight, its breaker will do.`,p)});
  /* fuses: slow ones up to 175 % of the biggest motor and the amps of the others. A breaker up to 250 %. Then the next size there is */

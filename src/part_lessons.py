@@ -1,5 +1,5 @@
 # Which lessons teach each part on a trainer. Shown as "Learn it" links on the part's card.
-# {system id: {part key: [lesson path, ...]}}. A path that is not a real lesson stops the build.
+# {system id: {part key: [lesson path, ...]}}. A path that is not a real lesson stops the build. The bench pages have their own table at the end.
 _R='refrigeration/';_C='controls/';_H='heating/';_A='airflow/';_G='combustion/';_K='chiller/';_M='motors/';_W='wiring/';_S='steam/';_Y='hydronics/';_X='hx/';_P='psychrometrics/'
 _walkin=dict(compressor=[_R+'the-cycle'],condenser=[_R+'the-cycle'],receiver=[_R+'the-cycle'],sglass=[_R+'subcooling'],lls=[_R+'walk-in-pump-down'],txv=[_R+'metering-devices',_R+'superheat'],
  ucool=[_R+'superheat'],timer=[_R+'walk-in-pump-down'],dpc=[_R+'walk-in-pump-down'],tstat=[_R+'walk-in-pump-down'],drain=[_R+'walk-in-pump-down'],gauges=[_R+'pt-charts',_R+'superheat',_R+'subcooling'],
@@ -32,7 +32,6 @@ PART_LESSONS={
   tower=[_K+'cooling-tower'],tfan=[_K+'cooling-tower'],fmot=[_K+'cooling-tower'],belt=[_K+'cooling-tower'],fill=[_K+'cooling-tower'],nozz=[_K+'cooling-tower'],hotp=[_K+'cooling-tower'],outp=[_K+'cooling-tower'],louver=[_K+'cooling-tower'],wall=[_K+'cooling-tower'],casing=[_K+'cooling-tower'],weather=[_K+'cooling-tower'],psych=[_K+'cooling-tower'],
   elim=[_K+'water-treatment'],basin=[_K+'water-treatment'],makeup=[_K+'water-treatment'],mfloat=[_K+'water-treatment'],over=[_K+'water-treatment'],mkm=[_K+'water-treatment'],bdm=[_K+'water-treatment'],bleed=[_K+'water-treatment'],ctl=[_K+'water-treatment'],cond_m=[_K+'water-treatment'],chem=[_K+'water-treatment'],
   panel=[_K+'safeties'],oil=[_K+'safeties'],ofilt=[_K+'safeties'],noz=[_K+'safeties'],relief=[_K+'safeties'],purge=[_K+'purge']),
- 'vfd':dict(contactor=['threephase/starters-and-overloads'],rectifier=[_M+'how-a-vfd-works'],dcbus=[_M+'how-a-vfd-works'],inverter=[_M+'how-a-vfd-works'],keypad=[_M+'drive-faults'],hsfan=[_M+'drive-faults'],motor=[_M+'megger-testing',_M+'reading-a-nameplate'],plate=[_M+'reading-a-nameplate'],scope=[_M+'how-a-vfd-works'],fanload=[_A+'fan-curves-and-fan-laws']),
  'xpipe':{k:[_X+'counterflow-vs-parallel'] for k in ['shell','tube','fourway','hose','loop']}|{k:[_X+'approach-lmtd-effectiveness'] for k in ['thermo','meter']}|{'bleed':[_Y+'air-elimination']},
  'xgask':{k:[_X+'plate-heat-exchangers'] for k in ['plates','pack','frame','ppl','bar','bolts','strain']}|{k:[_X+'approach-lmtd-effectiveness'] for k in ['thermo','clip','flowm','bldg']}|{'vent':[_Y+'air-elimination']},
  'xbraz':{k:[_X+'plate-heat-exchangers'] for k in ['plates','screen','iso','flush','heat']}|{'relief':[_Y+'relief-valves'],'fillv':[_Y+'expansion-tank'],'loop':[_Y+'hot-water-basics'],'clip':[_X+'approach-lmtd-effectiveness']},
@@ -45,3 +44,45 @@ PART_LESSONS={
  'xahr':{k:[_X+'hrv-and-erv'] for k in ['wheel','wmot','seals','hpipe','byp','coilo','coile','lpump','v3','ctrl','clip']}|{'loop':[_Y+'hot-water-basics'],'ltank':[_Y+'expansion-tank'],'lvent':[_Y+'air-elimination'],'filter':[_A+'static-pressure'],'mano':[_A+'static-pressure'],'fan':[_A+'fan-curves-and-fan-laws']},
  'xfurn':dict(prim=[_X+'counterflow-vs-parallel',_H+'temperature-rise'],sec=[_X+'counterflow-vs-parallel'],coll=[_H+'pressure-switches'],ind=[_H+'pressure-switches'],psw=[_H+'pressure-switches'],trap=[_H+'pressure-switches'],lim=[_H+'temperature-rise'],burn=[_G+'combustion-analyzer'],gv=[_G+'clocking-a-meter'],vent=[_G+'draft-and-vent-categories'],cair=[_G+'draft-and-vent-categories'],blow=[_A+'fan-curves-and-fan-laws'],filter=[_A+'static-pressure'],ret=[_H+'temperature-rise'],sup=[_H+'temperature-rise'],cab=[_H+'sequence-of-operation'],ana=[_G+'combustion-analyzer'],clip=[_H+'temperature-rise'],flowm=[_H+'temperature-rise'],mano=[_A+'static-pressure',_H+'pressure-switches']),
 }
+# The bench pages: the lessons for each type of part. The Wiring Board, the 3-phase page and Motors + VFD share their parts, so they share a table. The parts of the Ladder Builder are the symbols of a ladder.
+_L='ladder/';_T='threephase/'
+def _by(d):return {k:l for ks,l in d for k in ks.split()}
+_board=_by([
+ ('panel panel2 panel1 disc fdisc pblk',[_W+'multimeter']),('tb nut',[_W+'reading-diagrams']),
+ ('fuse xfmr xfmr1 cpt x24 fh1 fh2',[_L+'control-transformers']),
+ ('tstat',[_L+'sequence-of-operation',_W+'reading-diagrams']),('hps lps float',[_L+'hopscotch-troubleshooting']),('limit',[_H+'temperature-rise',_L+'hopscotch-troubleshooting']),
+ ('roll door hsi gasv ifc burner',[_H+'sequence-of-operation']),('psw inducer',[_H+'pressure-switches']),
+ ('start stop sta2',[_T+'starters-and-overloads',_L+'reading-ladder-diagrams']),('sta3 rot3 sc3',[_T+'reversing-and-interlocks']),('hoa',[_T+'starters-and-overloads']),
+ ('boxstat lpc clock dtfd dft sol efan dheat cch',[_R+'walk-in-pump-down']),('tstathp dfb rv',[_R+'reversing-valve-and-defrost']),
+ ('cont relay',[_W+'contactors-and-relays']),('potrel cap cap1 scap comp cfan blower',[_W+'run-and-start-capacitors']),
+ ('pump zv aqua',[_Y+'hot-water-basics']),
+ ('panel3 disc3 fdisc3 pmon',[_T+'single-phasing-and-imbalance']),('cont3',[_T+'starters-and-overloads',_W+'contactors-and-relays']),('ol3',[_T+'starters-and-overloads',_T+'single-phasing-and-imbalance']),
+ ('tdr',[_T+'wye-delta-starting',_L+'sequence-of-operation']),('bas fstat dmp',[_C+'ddc-points']),('ddc',[_C+'ddc-points',_M+'how-a-vfd-works']),
+ ('m3 m9',[_M+'reading-a-nameplate',_M+'megger-testing']),('m6',[_T+'wye-delta-starting',_M+'reading-a-nameplate']),
+ ('vfd',[_M+'how-a-vfd-works',_M+'drive-faults']),('pot',[_C+'sensors-and-signals']),('tx',[_C+'sensors-and-signals',_C+'pid']),('hstat',[_M+'drive-faults'])])
+_ladder={k:_board[k] for k in 'tstat hps lps lpc roll dft door comp cfan blower efan inducer pump sol dheat cch xfmr dmp'.split()}|_by([
+ ('no nc jn',[_L+'reading-ladder-diagrams',_W+'contactors-and-relays']),('coil',[_W+'contactors-and-relays',_L+'reading-ladder-diagrams']),('mcoil',[_W+'contactors-and-relays',_T+'starters-and-overloads']),
+ ('lock tno tnc td tdo ty tg tw ty2 tw2 tsc tsh ods',[_L+'sequence-of-operation']),('to tb rvv',[_R+'reversing-valve-and-defrost']),
+ ('ol olh',[_T+'starters-and-overloads']),('pbno pbnc hand auto',[_T+'starters-and-overloads',_L+'reading-ladder-diagrams']),
+ ('lim fsw',[_H+'temperature-rise']),('hl op circ es',[_Y+'hot-water-basics']),('lwco lwn',[_S+'low-water-cutoffs']),('fl',[_L+'hopscotch-troubleshooting']),('fzs',[_C+'ddc-points']),
+ ('bts dtt fdt ck ckr lls',[_R+'walk-in-pump-down']),('aps',[_H+'pressure-switches']),('ign gv',[_H+'sequence-of-operation']),('fu',[_L+'control-transformers']),('line',[_W+'multimeter'])])
+_air=_by([
+ ('main comp dryer filter prv gauge restrictor',[_C+'pneumatic-basics']),('tstat',[_C+'pneumatic-basics',_C+'spring-ranges']),('prv2',[_C+'spring-ranges']),
+ ('v2 v3',[_C+'spring-ranges',_C+'sequencing']),('damper',[_C+'spring-ranges',_P+'mixed-air']),('ip',[_C+'sensors-and-signals']),
+ ('boiler pump',[_Y+'hot-water-basics']),('exptank',[_Y+'expansion-tank']),('conv',[_X+'steam-converters']),('chiller',[_K+'how-it-works']),
+ ('coil fcoil',[_A+'what-the-coil-does']),('fan',[_A+'fan-curves-and-fan-laws']),('afilter',[_A+'static-pressure']),('plen louver',[_P+'mixed-air'])])
+BENCH_LESSONS={'wiring':_board,'ladder':_ladder,'threephase':_board,'motors':_board,'pneumatics':_air}
+# Crosswords: what to read on a topic of its word lists (crosswords/words.json). A topic that no lesson covers isn't here.
+TOPIC_LESSONS={
+ 'Chemistry/Combustion':[_G+'combustion-analyzer'],
+ 'Electrical/Circuits':[_W+'reading-diagrams',_L+'hopscotch-troubleshooting'],'Electrical/Components':[_W+'contactors-and-relays',_W+'run-and-start-capacitors'],
+ 'Electrical/Controls':[_L+'reading-ladder-diagrams',_W+'contactors-and-relays',_T+'starters-and-overloads'],'Electrical/Fundamentals':[_W+'multimeter'],'Electrical/Magnetism':[_W+'contactors-and-relays',_L+'control-transformers'],
+ 'Electrical/Meters':[_W+'multimeter',_M+'megger-testing'],'Electrical/Motors':[_M+'reading-a-nameplate',_W+'run-and-start-capacitors',_M+'how-a-vfd-works'],'Electrical/Safety':[_W+'multimeter'],'Electrical/Transformers':[_L+'control-transformers'],
+ 'HVAC/Pneumatics':[_C+'pneumatic-basics',_C+'spring-ranges',_C+'sequencing'],'HVAC/Controls':[_C+'ddc-points',_C+'sensors-and-signals',_C+'pid'],'HVAC/Air-Side':[_A+'static-pressure',_A+'fan-curves-and-fan-laws',_A+'friction-rate-and-duct-sizing'],
+ 'HVAC/Commercial-HVAC':[_K+'how-it-works',_K+'cooling-tower',_P+'mixed-air'],'HVAC/Commercial-Refrigeration':[_R+'walk-in-pump-down'],'HVAC/Compressors':['carlyle-06d/how-it-works','carlyle-06d/oil-pressure',_K+'surge'],
+ 'HVAC/Gas-Heating':[_H+'sequence-of-operation',_H+'flame-sensing',_G+'draft-and-vent-categories'],'HVAC/Heat-Exchangers':[_X+'counterflow-vs-parallel',_X+'plate-heat-exchangers',_X+'approach-lmtd-effectiveness'],
+ 'HVAC/Heat-Pumps':[_R+'reversing-valve-and-defrost','mini-split/heating-and-defrost'],'HVAC/Hydronics':[_Y+'hot-water-basics',_Y+'expansion-tank',_Y+'air-elimination'],'HVAC/Metering-Devices':[_R+'metering-devices'],
+ 'HVAC/Oil-Heating':[_H+'oil-burner'],'HVAC/Piping':['mini-split/install',_G+'sizing-gas-pipe'],'HVAC/Psychrometrics':[_A+'reading-a-psych-chart',_P+'air-processes',_P+'humidifiers'],
+ 'HVAC/Refrigerants':[_R+'pt-charts','ph-chart/comparing-refrigerants'],'HVAC/Refrigeration-Cycle':[_R+'the-cycle',_R+'superheat',_R+'subcooling'],'HVAC/Safety':[_G+'co-safety'],
+ 'HVAC/Service':[_R+'charging','mini-split/install'],'HVAC/Steam':[_S+'steam-basics',_S+'hartford-loop',_S+'steam-traps'],'HVAC/Tools':[_A+'static-pressure',_A+'balancing-with-a-hood',_G+'combustion-analyzer'],
+ 'Physics/Heat':[_R+'the-cycle','ph-chart/reading-the-chart'],'Physics/Matter':[_R+'the-cycle'],'Physics/Pressure':[_R+'pt-charts',_A+'static-pressure']}

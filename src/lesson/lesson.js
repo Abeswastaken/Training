@@ -12,7 +12,7 @@ const hashTab=()=>{const h=location.hash.slice(1);if(!h)return;const m=/^step(\d
 hashTab();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
 document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
-$("lsSec").textContent=L.secHref==="/"?L.title:L.sec;if(L.secHref&&L.secHref!=="/")$("lsSec").href=L.secHref;else $("lsSec").removeAttribute("href");$("lsH1").innerHTML=L.title.replace(/&/g,"&amp;").replace(/([\d-]+ )?\bm[AV]\b/g,u=>`<span style="text-transform:none;white-space:nowrap">${u}</span>`);$("lsLead").textContent=L.lead;
+$("lsSec").textContent=L.secHref==="/"?L.title:L.sec;if(L.secHref&&L.secHref!=="/")$("lsSec").href=L.secHref;else $("lsSec").removeAttribute("href");$("lsH1").innerHTML=L.title.replace(/&/g,"&amp;").replace(/([\d-]+ )?(?<![A-Za-z])(m[AV]|kW|kVA|kΩ|µ[AF])(?![A-Za-z])/g,u=>`<span style="text-transform:none;white-space:nowrap">${u}</span>`);$("lsLead").textContent=L.lead;
 /* where this page sits: window.LNAV = {name, home, list:[[title, path, id]], i} comes from build_lessons.py */
 const NAV=window.LNAV;
 function doneN(id){try{const s=JSON.parse(localStorage.getItem("ls-"+id)||"null");return s&&s.done?Object.values(s.done).filter(Boolean).length:0}catch(e){return 0}}
@@ -87,13 +87,15 @@ document.addEventListener("click",e=>{if(!e.target.closest(".zoomB"))return;zoom
 new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&n.namespaceURI!=="http://www.w3.org/2000/svg"&&(n.matches(".drawing")||n.querySelector(".drawing")))))zoomBtns()}).observe($("lsMain"),{childList:true,subtree:true});
 zoomBtns();
 window.__ls={ST,showTab,showStep,L};
-/* ---------- disclaimer + feedback (FB-Enable) ---------- */
+/* ---------- disclaimer + feedback (FB-Enable) ----------
+ L.about {t,html}: what a tool page says about itself in place of the disclaimer, which then doesn't open by itself. L.where(): where one is in it, for the feedback */
+if(L.about){$("discT").textContent=L.about.t;document.querySelectorAll("#disc .modalCard>:not(h2):not(.note):not(.modalRow)").forEach(e=>e.remove());$("discT").insertAdjacentHTML("afterend",L.about.html);$("discOk").textContent="Close"}
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};
 const DISC_VER="1";let CM=null,cmState="off";
 (async()=>{try{if(window.claude&&window.claude.use){CM=await window.claude.use("comments");if(CM){try{cmState=await CM.canSendToClaude()}catch(e){cmState="off"}}}}catch(e){CM=null}})();
 async function refreshFb(){if(CM){try{cmState=await CM.canSendToClaude()}catch(e){cmState="off"}}const to=CM&&cmState==="available";$("fbTo").textContent=to?"Sends straight to Claude as a comment on this page.":"No sign-in needed.";$("fbSend").textContent=to?"Send to Claude":"Send"}
 async function sendFb(){const msg=$("fbMsg").value.trim();if(!msg){$("fbStatus").textContent="Please write something first.";return}
- const where=L.tabs?ST.tab:ST.tab==="learn"?`Learn step ${ST.step+1}`:{see:"See it",try:"Try it",job:"On the job"}[ST.tab];
+ const where=L.where?L.where():L.tabs?ST.tab:ST.tab==="learn"?`Learn step ${ST.step+1}`:{see:"See it",try:"Try it",job:"On the job"}[ST.tab];
  const text=`[${$("fbType").value}] ${msg}\n\nFrom: ${$("fbName").value.trim()||"anonymous"}\nContext: Lesson ${L.sec} / ${L.title}, ${where}, ${navigator.userAgent}`;
  $("fbSend").disabled=true;$("fbStatus").textContent="Sending...";
  try{if(CM&&cmState==="available"){try{const anchor=await CM.anchorFor($("lsMain"));await CM.sendToClaude({anchor,text:text.slice(0,3900)});$("fbStatus").textContent="Sent to Claude.";$("fbMsg").value="";setTimeout(()=>$("fb").hidden=true,1500);return}
@@ -103,9 +105,9 @@ async function sendFb(){const msg=$("fbMsg").value.trim();if(!msg){$("fbStatus")
   $("fbStatus").textContent="Thanks, it was sent.";$("fbMsg").value="";setTimeout(()=>$("fb").hidden=true,1200)}
  catch(e){$("fbStatus").innerHTML=`Couldn't send from here. <a href="${FEEDBACK.form}" target="_blank" rel="noopener">Open the feedback form</a>.`}finally{$("fbSend").disabled=false}}
 document.addEventListener("click",e=>{const id=e.target.id;
- if(id==="discOk"){$("disc").hidden=true;try{localStorage.setItem("ls-disc",DISC_VER)}catch(_){}}
+ if(id==="discOk"){$("disc").hidden=true;if(!L.about)try{localStorage.setItem("ls-disc",DISC_VER)}catch(_){}}
  else if(id==="about")$("disc").hidden=false;
  else if(id==="feedback"){$("fbStatus").textContent="";refreshFb();$("fb").hidden=false;$("fbMsg").focus()}
  else if(id==="fbCancel")$("fb").hidden=true;else if(id==="fbSend")sendFb()});
-{let seen=null;try{seen=localStorage.getItem("ls-disc")}catch(_){}if(seen!==DISC_VER)$("disc").hidden=false}
+{let seen=null;try{seen=localStorage.getItem("ls-disc")}catch(_){}if(seen!==DISC_VER&&!L.about)$("disc").hidden=false}
 })();

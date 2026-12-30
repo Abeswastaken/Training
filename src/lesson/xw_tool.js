@@ -1,306 +1,197 @@
 /* ============ Crosswords: study puzzles built in the browser from the class word lists ============
- Uses the shared builder (crosswords/crossword.ts, inlined before this file) and XW_DATA (crosswords/words.json).
- Same puzzle number + topics + size + filler rebuild the same grid here and in the Obsidian plugin. */
+ The builder is crosswords/crossword.ts (inlined before this file). The Obsidian plugin has the same one: the same number, topics, size and filler give the same grid there and here.
+ XW_DATA  the words (crosswords/words.json)      XW_READ  what to read on a topic: {"HVAC/Steam":[[title,path],...]}, from TOPIC_LESSONS in part_lessons.py
+ P        the puzzle on the screen: what makes it {seed,topics,size,filler,miss}, its grid pz, and how far one is
+          {fill,rev letters that were revealed,giv first letters that were given,wrong,help words that needed help,elapsed,solved,gave up}
+ recent   the last ten puzzles, each with its letters, so that nothing is lost when another one is started
+ missed   the words that needed help, as "topic letters". A word leaves the list when it's solved without help in a later puzzle */
 (()=>{
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const get=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const ROOT="crossword/";
-const ENTRIES=XW_DATA.e.map(([d,answer,clue,src],i)=>{const deck=XW_DATA.decks[d];const letters=letterize(answer);
+const ENTRIES=XW_DATA.e.map(([d,answer,clue,src],i)=>{const deck=XW_DATA.decks[d],letters=letterize(answer);
  return{id:hashString(deck+"\u0000"+letters),deck,answer,letters,clue,source:src||"",path:"",line:i,context:[]}}).filter(e=>e.letters.length>=3);
-const short=d=>d.slice(ROOT.length);                       // "HVAC/Pneumatics"
-const nice=d=>short(d).split("/").map(s=>s.replace(/-/g," ")).join(" › ");
-/* topic tree with unique-answer counts */
-const TREE={};
-for(const e of ENTRIES){const [s,t]=short(e.deck).split("/");(TREE[s]=TREE[s]||{});(TREE[s][t]=TREE[s][t]||new Set()).add(e.letters)}
-const SUBJ=Object.keys(TREE);
-const SIZE_KEYS=["S","M","L","X"];
-const LS="xw-v1",LSR="xw-recent";
-let OPT={topics:[],size:"M",filler:true,breaks:true,timer:true};
-try{const o=JSON.parse(localStorage.getItem(LS+"-opt")||"null");if(o)OPT={...OPT,...o}}catch(e){}
-const saveOpt=()=>{try{localStorage.setItem(LS+"-opt",JSON.stringify(OPT))}catch(e){}};
-let recent=[];try{recent=JSON.parse(localStorage.getItem(LSR)||"[]")}catch(e){}
-let P=null;      // {seed,topics,size,filler,pz,fill,rev,wrong,elapsed,solved}
-let cur={r:0,c:0,dir:"A"},tick=null,t0=0;
+const short=d=>d.slice(ROOT.length),/* "HVAC/Pneumatics" */ nice=d=>short(d).split("/").map(s=>s.replace(/-/g," ")).join(" › "),last=d=>nice(d).split(" › ").pop();
+const keyOf=e=>short(e.deck)+" "+e.letters,pl=(n,s)=>`${n} ${s}${n===1?"":"s"}`;
+/* topics, each with its different answers */
+const TREE={};for(const e of ENTRIES){const [s,t]=short(e.deck).split("/");(TREE[s]=TREE[s]||{});(TREE[s][t]=TREE[s][t]||new Set()).add(e.letters)}
+const SUBJ=Object.keys(TREE),SIZE_KEYS=["S","M","L","X"],TOUCH=matchMedia("(pointer:coarse)").matches;
+let OPT={topics:[],size:"M",filler:true,breaks:true,timer:true,first:false,keys:TOUCH,...get("xw-v1-opt",{})};const saveOpt=()=>put("xw-v1-opt",OPT);
+let recent=get("xw-recent",[]),missed=new Set(get("xw-missed",[]));
+/* the page before this one kept the puzzle one was at by itself */
+{const o=get("xw-v1-cur");if(o&&o.seed&&o.fill&&!o.solved){const r=recent.find(r=>same(r,o)),{seed,topics,size,filler,fill,rev,wrong,elapsed,cur}=o;const st={fill,rev:rev||{},wrong:wrong||{},elapsed:elapsed||0,cur,giv:{},help:{}};if(r)r.st=st;else recent.unshift({seed,topics,size,filler,st});put("xw-recent",recent)}if(o)try{localStorage.removeItem("xw-v1-cur")}catch(e){}}
+let P=null,cur={r:0,c:0,dir:"A"},tick=null,t0=0,zoom=false,V=null;
+function same(a,b){return a.seed===b.seed&&a.size===b.size&&a.filler===b.filler&&a.topics.join()===b.topics.join()&&(a.miss||[]).join()===(b.miss||[]).join()}
+const nameOf=p=>p.miss?"Words to go over again":p.topics.length?p.topics.map(nice).join(", "):"Everything";
+const SVG=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`,LEFT=SVG("M15 5l-7 7 7 7"),RIGHT=SVG("M9 5l7 7-7 7"),DOWN=SVG("M5 9l7 7 7-7");
 
-const XCSS=`
-#lsMain .lsTabs{display:none}
-.xw{--cs:34px;--cream:#f6f3ec;--cell-ink:#1d2327;--act:#e4dcf7;--cur:#c3b2f0;--curline:#5b3fc4;--bad:#c0392b;--rev:#1f5fbf;--borrow:#d9822b}
-.xwSetup{display:grid;gap:14px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
-@media(max-width:760px){.xwSetup{grid-template-columns:1fr}}
-.xwBox{background:var(--paper);border:1px solid var(--panel-edge);border-radius:10px;padding:12px 14px}
-.xwBox h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0 0 8px}
-.xwBox p.note{font-size:13px;color:var(--muted);margin:4px 0 0}
-.xwSubj{border-top:1px solid var(--panel-edge);padding:6px 0}
-.xwSubj:first-of-type{border-top:0}
-.xwSubj>summary{display:flex;align-items:center;gap:8px;list-style:none;text-transform:none;letter-spacing:0;font:600 15px var(--body);color:var(--ink)}
-.xwSubj>summary::-webkit-details-marker{display:none}
-.xwSubj>summary::before{content:"▸";color:var(--muted);width:12px}.xwSubj[open]>summary::before{content:"▾"}
-.xwTopics{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 10px;padding:4px 0 4px 20px}
-.xwChk{display:flex;align-items:center;gap:8px;font-size:14px;min-height:32px;cursor:pointer}
-.xwChk input{width:18px;height:18px;accent-color:var(--brass);margin:0}
-.xwChk small{color:var(--muted);font-family:var(--mono);font-size:12px;margin-left:auto}
-.xwSeg{display:flex;flex-wrap:wrap;gap:6px}
-.xwSeg button{flex:1;min-width:70px}
-.xwRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
-.xwRow input[type=text]{font:500 16px var(--mono);width:8em;padding:8px;border:1px solid var(--panel-edge);border-radius:6px;background:var(--bg);color:var(--ink);min-height:40px;box-sizing:border-box}
-.xwGo{width:100%;margin-top:12px;font-size:18px;min-height:48px}
-.xwRecent{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
-.xwRecent button{width:100%;text-align:left;text-transform:none;letter-spacing:0;font:500 13px var(--body);display:flex;gap:8px}
-.xwRecent b{font-family:var(--mono)}
-.xwHead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 8px}
-.xwHead h2{margin:0;font:700 20px var(--display);letter-spacing:.04em}
-.xwHead .meta{color:var(--muted);font-size:14px}
-.xwTime{font:500 18px var(--mono);margin-left:auto;padding:2px 8px;border:1px solid var(--panel-edge);border-radius:6px;background:var(--paper)}
-.xwBar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-.xwBar .btn{min-height:38px;padding:6px 10px;font-size:14px}
-.xwPlay{display:grid;grid-template-columns:auto minmax(260px,1fr);gap:16px;align-items:start}
-.xwPlay>div{min-width:0}
-@media(max-width:900px){.xwPlay{grid-template-columns:1fr}}
-.xwGridWrap{overflow:auto;max-width:100%;padding:4px 2px 8px;position:relative}
-.xwGrid{display:grid;grid-template-columns:repeat(var(--cols),var(--cs));grid-auto-rows:var(--cs);width:max-content;user-select:none;-webkit-user-select:none}
-.xwC{position:relative;background:var(--cream);color:var(--cell-ink);border:1px solid #2b3236;margin:0 -1px -1px 0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:600 calc(var(--cs)*.56) var(--body);text-transform:uppercase;cursor:pointer;touch-action:manipulation}
-.xwC.blk{background:none;border-color:transparent;cursor:default}
-.xwC i{position:absolute;left:2px;top:0;font:600 calc(var(--cs)*.28) var(--body);font-style:normal;line-height:1.1;color:#3b4349}
-.xwC.act{background:var(--act)}
-.xwC.cur{background:var(--cur);outline:2px solid var(--curline);outline-offset:-2px;z-index:1}
-.xwC.bad{color:var(--bad-t)}
-.xwC.bad::after{content:"";position:absolute;right:2px;top:2px;width:0;height:0;border-top:7px solid var(--bad);border-left:7px solid transparent}
-.xwC.rev{color:var(--rev)}
-.xwC.br{border-right:4px solid #1d2327}
-.xwC.bd{border-bottom:4px solid #1d2327}
-.xwKey{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none}
-.xwNow{position:sticky;top:0;z-index:3;background:var(--paper);border:1px solid var(--panel-edge);border-left:4px solid var(--curline);border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:15px;min-height:22px}
-.xwNow b{font-family:var(--mono);margin-right:6px}
-.xwClues{display:grid;gap:12px}
-.xwClues h3{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0 0 4px}
-.xwClues ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.xwCl{display:block;padding:6px 8px;border-radius:6px;border-left:3px solid transparent;cursor:pointer;font-size:14px;line-height:1.35}
-.xwCl:hover{background:color-mix(in srgb,var(--act) 50%,transparent)}
-.xwCl.on{background:var(--act);color:#1d2327}
-.xwCl b{font-family:var(--mono);margin-right:6px}
-.xwCl .en{color:var(--muted);font-family:var(--mono);font-size:12px;white-space:nowrap}
-.xwCl.on .en{color:#4b555b}
-.xwCl.bor{border-left-color:var(--borrow)}
-.xwCl .tag{display:inline-block;font:600 11px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--borrow);border:1px solid var(--borrow);border-radius:4px;padding:0 4px;margin-left:6px}
-.xwCl.done{opacity:.75}.xwCl.done b::after{content:" ✓";color:#2e8b57}
-.xwCl .src{display:block;font-size:12px;color:var(--muted);margin-top:2px}
-.xwCl.on .src{color:#4b555b}
-.xwMsg{margin:0 0 10px;padding:10px 12px;border-radius:8px;border:1px solid #2e8b57;background:color-mix(in srgb,#2e8b57 14%,var(--paper));font-weight:600}
-.xwMsg.warn{border-color:var(--borrow);background:color-mix(in srgb,var(--borrow) 14%,var(--paper))}
-.xwFoot{font-size:12px;color:var(--muted);margin-top:14px}
-@media(max-width:600px){.xwNow{position:sticky;top:0}.xwBar .btn{flex:1 1 30%}}
-#xwPrint{display:none}
-@media print{
- @page{size:letter;margin:.5in}
- body *{visibility:hidden}
- #xwPrint,#xwPrint *{visibility:visible;text-transform:none;letter-spacing:normal}
- #xwPrint{display:block;position:absolute;left:0;top:0;width:100%;color:#000;background:#fff;font:10.5pt Helvetica,Arial,sans-serif}
- #xwPrint h1{font:700 18pt Helvetica,Arial,sans-serif;margin:0}
- #xwPrint .pm{margin:2pt 0 6pt;font-size:10pt}
- #xwPrint .nm{margin:0 0 8pt;font-size:11pt}
- #xwPrint svg{display:block;margin:0 auto 8pt}
- #xwPrint .cols{columns:2;column-gap:18pt;font-size:9.5pt}
- #xwPrint .cols h3{font:700 10.5pt Helvetica,Arial,sans-serif;margin:0 0 3pt;break-after:avoid}
- #xwPrint .cols p{margin:0 0 2.5pt;break-inside:avoid}
- #xwPrint .fn{font-size:8.5pt;margin-top:6pt}
- #xwPrint .key{break-before:page}
- .modal,.sheet{display:none!important}}
-`;
-const st=document.createElement("style");st.textContent=XCSS;document.head.appendChild(st);
+/* ---------- choosing ---------- */
+function mountMain(el){el.innerHTML=`<div class="xw" id="xwRoot"><div id="xwSetupV"></div><div id="xwPlayV" hidden></div></div>`;V=$("xwRoot");
+ /* the sheet for the printer stands beside the page, so that the page itself can be left out on paper */
+ document.body.insertAdjacentHTML("beforeend",`<div id="xwPrint" aria-hidden="true"></div>`);
+ V.classList.toggle("xwT",!!OPT.keys);addEventListener("popstate",()=>route(true));addEventListener("resize",()=>{if(P&&!$("xwPlayV").hidden){sizeGrid();seeCell()}});document.addEventListener("keydown",onKey);route()}
+/* what the address asks for: a puzzle from a link, or the one that isn't finished */
+function route(back){const q=new URLSearchParams(location.search),p=+q.get("p");
+ if(p>=1){const topics=(q.get("t")||"").split(",").map(s=>s.trim()).filter(Boolean).map(s=>ROOT+s).filter(d=>ENTRIES.some(e=>e.deck===d||e.deck.startsWith(d+"/")));
+  return start({seed:p,topics,size:SIZE_KEYS.includes(q.get("s"))?q.get("s"):"M",filler:q.get("f")!=="0"},true)}
+ const r=recent[0];if(!back&&r&&r.st&&!r.st.solved)return start(r,true);showSetup()}
+const missList=()=>{const seen=new Set();return ENTRIES.filter(e=>{const k=keyOf(e);if(!missed.has(k)||seen.has(k))return false;seen.add(k);return true})};
+const missLi=e=>`<li><b>${esc(e.answer)}</b>${esc(e.clue)} <i>${esc(e.source||last(e.deck))}</i></li>`;
+function showSetup(){stopTimer();P=null;$("xwPrint").innerHTML="";$("lsMain").classList.remove("xwOn");V.classList.remove("xwEnd","xwPlaying");$("xwPlayV").hidden=true;$("xwPlayV").innerHTML="";const v=document.createElement("div");v.id="xwSetupV";$("xwSetupV").replaceWith(v);
+ const sel=new Set(OPT.topics),on=(s,t)=>sel.has(ROOT+s+"/"+t)||sel.has(ROOT+s),wide=matchMedia("(min-width:821px)").matches,go=recent[0]&&recent[0].st&&!recent[0].st.solved?recent[0]:null,ml=missList();
+ v.innerHTML=`${go?`<div class="xwBox xwGoOn"><p><b>Puzzle #${go.seed}</b> isn't finished: ${esc(nameOf(go))}, ${SIZES[go.size].label.toLowerCase()}${go.n?`, ${go.n[0]} of ${pl(go.n[1],"word")} done`:""}.</p><button class="btn blue" data-a="go">Go on with it</button></div>`:""}
+ <div class="xwSetup"><div class="xwBox"><h2>What do you want to study?</h2><p class="note" style="margin:0 0 4px">Tick topics. With nothing ticked, the words come from everywhere. The numbers say how many different words there are.</p>
+  ${SUBJ.map(s=>{const tops=Object.keys(TREE[s]);const op=wide||tops.some(t=>on(s,t));return `<div class="xwSubj"><div class="xwHd"><label class="xwChk"><input type="checkbox" data-subj="${esc(s)}"><span>${esc(s)} <small>${new Set(tops.flatMap(t=>[...TREE[s][t]])).size}</small></span></label><button type="button" data-a="open" aria-expanded="${op}">${pl(tops.length,"topic")} ${DOWN}</button></div>
+   <div class="xwTopics"${op?"":" hidden"}>${tops.map(t=>`<label class="xwChk"><input type="checkbox" data-topic="${esc(s+"/"+t)}"${on(s,t)?" checked":""}><span>${esc(t.replace(/-/g," "))} <small>${TREE[s][t].size}</small></span></label>`).join("")}</div></div>`}).join("")}
+  <p class="xwFoot">The words and clues come from the class study notes and were checked against reference sources. If a clue is wrong, press Feedback at the top while its puzzle is open.</p></div>
+ <div class="xwSide"><div class="xwBox"><h2>Size</h2><div class="xwSeg" role="group" aria-label="Puzzle size">${SIZE_KEYS.map(k=>`<button class="btn" data-size="${k}" aria-pressed="${OPT.size===k}">${SIZES[k].label}<small>${SIZES[k].words} words</small></button>`).join("")}</div>
+  <h2>Options</h2>${[["filler","Fill up with other topics when there aren't enough words"],["first","Give me the first letter of every word"],["breaks","Mark where a new word begins inside an answer"],["timer","Timer"],["keys","Letter keys on the screen"]].map(([k,t])=>`<label class="xwChk"><input type="checkbox" data-opt="${k}"${OPT[k]?" checked":""}> ${t}</label>`).join("")}
+  <button class="btn blue xwGo" data-a="new">New puzzle</button><p class="note" id="xwSel" aria-live="polite"></p></div>
+ ${ml.length?`<div class="xwBox"><h2>Go over these again</h2><p class="note">${ml.length===1?"One word needed help.":`${ml.length} words needed help.`} A word leaves this list when you get it by yourself in another puzzle.</p><div class="xwRow"><button class="btn" data-a="miss">Make a puzzle ${ml.length===1?"with it":"of them"}</button></div>
+  <details class="xwLs"><summary>Show ${ml.length===1?"the word":"the words"}</summary><ul class="xwMiss">${ml.map(missLi).join("")}</ul><div class="xwRow"><button class="btn" data-a="clear">Empty this list</button></div></details></div>`:""}
+ <div class="xwBox"><h2>Do one again</h2><div class="xwRow" style="margin-top:0"><label for="xwNum">Puzzle #</label><input type="text" id="xwNum" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="4821"><button class="btn" data-a="replay">Open it</button></div>
+  <p class="note">A number gives the same grid only together with the same topics, size and filling, so set those first. A link has all of it in it.</p>
+  ${recent.length?`<ul class="xwRecent">${recent.map((r,i)=>`<li><button class="btn" data-recent="${i}"><b>#${r.seed}</b><span>${esc(nameOf(r))} · ${SIZES[r.size].label}${r.filler||r.miss?"":" · not filled up"}</span><em>${r.st&&r.st.solved?r.st.gave?"answers shown":"solved":r.n?`${r.n[0]} of ${r.n[1]}`:""}</em></button></li>`).join("")}</ul>`:""}</div></div></div>`;
+ const sync=()=>{const t=new Set([...v.querySelectorAll("[data-topic]")].filter(x=>x.checked).map(x=>ROOT+x.dataset.topic)),out=[];
+  /* a subject with all its topics is kept as the subject itself: the same words either way, but the number of a puzzle belongs to what is written here */
+  for(const s of SUBJ){const all=Object.keys(TREE[s]).map(x=>ROOT+s+"/"+x),k=all.filter(d=>t.has(d)),b=v.querySelector(`[data-subj="${CSS.escape(s)}"]`);if(k.length===all.length)out.push(ROOT+s);else out.push(...k);b.checked=k.length===all.length;b.indeterminate=k.length>0&&k.length<all.length}
+  OPT.topics=out;saveOpt();const n=new Set(ENTRIES.filter(e=>!out.length||out.some(d=>e.deck===d||e.deck.startsWith(d+"/"))).map(e=>e.letters)).size;$("xwSel").textContent=out.length?`${out.map(nice).join(", ")}: ${pl(n,"word")}.`:`Everything: ${n} words.`};
+ const open=(b,y)=>{b.setAttribute("aria-expanded",y);b.closest(".xwSubj").querySelector(".xwTopics").hidden=!y};
+ v.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=b.dataset.a;if(a==="open")open(b,b.getAttribute("aria-expanded")!=="true");if(b.dataset.size){OPT.size=b.dataset.size;saveOpt();v.querySelectorAll("[data-size]").forEach(x=>x.setAttribute("aria-pressed",x===b))}
+  const o={topics:OPT.topics.slice(),size:OPT.size,filler:OPT.filler};
+  if(a==="go")start(recent[0]);if(a==="new")start({seed:newSeed(),...o});if(a==="replay"){const n=parseInt($("xwNum").value,10);if(n>=1)start({seed:n,...o});else $("xwNum").focus()}
+  if(a==="miss")start({seed:newSeed(),topics:[],size:OPT.size,filler:true,miss:missList().map(keyOf)});if(b.dataset.recent)start(recent[+b.dataset.recent]);
+  if(a==="clear")BK.ask({t:"Empty this list?",p:"The words stay in the puzzles, only this list is gone.",yes:"Empty it",no:"Keep it"}).then(y=>{if(y){missed.clear();put("xw-missed",[]);showSetup()}})});
+ v.addEventListener("change",e=>{const x=e.target;if(x.dataset.subj){v.querySelectorAll("[data-topic]").forEach(c=>{if(c.dataset.topic.startsWith(x.dataset.subj+"/"))c.checked=x.checked});open(x.closest(".xwSubj").querySelector("[data-a=open]"),true)}
+  if(x.dataset.opt){OPT[x.dataset.opt]=x.checked;V.classList.toggle("xwT",!!OPT.keys)}sync()});
+ $("xwNum").addEventListener("keydown",e=>{if(e.key==="Enter")v.querySelector('[data-a="replay"]').click()});sync();if(location.search)history.replaceState(null,"",location.pathname)}
 
-/* ---------- setup screen ---------- */
-function mountMain(el){
- el.innerHTML=`<div class="xw" id="xwRoot"><div id="xwSetupV"></div><div id="xwPlayV" hidden></div></div><div id="xwPrint" aria-hidden="true"></div>`;
- const q=new URLSearchParams(location.search);
- const p=+q.get("p");
- if(p>=1){const t=(q.get("t")||"").split(",").map(s=>s.trim()).filter(Boolean).map(s=>ROOT+s).filter(d=>ENTRIES.some(e=>e.deck===d||e.deck.startsWith(d+"/")));
-  const s=SIZE_KEYS.includes(q.get("s"))?q.get("s"):"M";const f=q.get("f")!=="0";start(p,t,s,f);return}
- let saved=null;try{saved=JSON.parse(localStorage.getItem(LS+"-cur")||"null")}catch(e){}
- if(saved&&saved.seed&&!saved.solved){resume(saved);return}
- showSetup()}
-function showSetup(){
- stopTimer();$("xwPlayV").hidden=true;const v=$("xwSetupV");v.hidden=false;
- const sel=new Set(OPT.topics);
- const subjOn=s=>Object.keys(TREE[s]).every(t=>sel.has(ROOT+s+"/"+t)||sel.has(ROOT+s));
- v.innerHTML=`<div class="xwSetup">
- <div class="xwBox"><h3>Topics</h3>
-  <p class="note" style="margin:0 0 6px">Tick the topics to study. Nothing ticked means everything. Numbers are how many different words each topic has.</p>
-  ${SUBJ.map(s=>{const tops=Object.keys(TREE[s]);const n=new Set(tops.flatMap(t=>[...TREE[s][t]])).size;
-   return `<details class="xwSubj"${tops.some(t=>sel.has(ROOT+s+"/"+t))||sel.has(ROOT+s)?" open":""}><summary><label class="xwChk" onclick="event.stopPropagation()"><input type="checkbox" data-subj="${esc(s)}"${subjOn(s)?" checked":""}> ${esc(s)}</label><small style="margin-left:auto;font-family:var(--mono);color:var(--muted)">${n}</small></summary>
-   <div class="xwTopics">${tops.map(t=>`<label class="xwChk"><input type="checkbox" data-topic="${esc(s+"/"+t)}"${sel.has(ROOT+s+"/"+t)||sel.has(ROOT+s)?" checked":""}> ${esc(t.replace(/-/g," "))}<small>${TREE[s][t].size}</small></label>`).join("")}</div></details>`}).join("")}
-  <p class="note" id="xwSel"></p></div>
- <div class="xwBox"><h3>Size</h3>
-  <div class="xwSeg" role="group" aria-label="Puzzle size">${SIZE_KEYS.map(k=>`<button class="btn" data-size="${k}" aria-pressed="${OPT.size===k}">${SIZES[k].label}</button>`).join("")}</div>
-  <p class="note">${SIZE_KEYS.map(k=>`${SIZES[k].label} about ${SIZES[k].words} words`).join(", ")}.</p>
-  <h3 style="margin-top:14px">Options</h3>
-  <label class="xwChk"><input type="checkbox" id="xwFill"${OPT.filler?" checked":""}> Fill from other topics when short</label>
-  <label class="xwChk"><input type="checkbox" id="xwBrk"${OPT.breaks?" checked":""}> Show word breaks</label>
-  <label class="xwChk"><input type="checkbox" id="xwTmr"${OPT.timer?" checked":""}> Timer</label>
-  <button class="btn blue xwGo" id="xwNew">New puzzle</button>
-  <h3 style="margin-top:16px">Replay a puzzle</h3>
-  <div class="xwRow"><label for="xwNum" class="note" style="margin:0">Puzzle #</label><input type="text" id="xwNum" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="4821"><button class="btn" id="xwReplay">Replay</button></div>
-  <p class="note">A number rebuilds the same grid only with the same topics and size, so set those first, or pick one below.</p>
-  ${recent.length?`<ul class="xwRecent">${recent.map((r,i)=>`<li><button class="btn" data-recent="${i}"><b>#${r.seed}</b> ${esc(r.topics.length?r.topics.map(nice).join(", "):"Everything")} · ${SIZES[r.size].label}${r.filler?"":" · no fill"}</button></li>`).join("")}</ul>`:""}
- </div></div>
- <p class="xwFoot">Words and clues come from the class study notes, checked against reference sources. Spot a wrong clue? Use Feedback at the top.</p>`;
- const sync=()=>{const t=[...v.querySelectorAll("[data-topic]")].filter(x=>x.checked).map(x=>ROOT+x.dataset.topic);
-  // a fully ticked subject is stored as the subject itself (same pool either way)
-  const out=[];for(const s of SUBJ){const all=Object.keys(TREE[s]).map(x=>ROOT+s+"/"+x);if(all.every(d=>t.includes(d)))out.push(ROOT+s);else out.push(...all.filter(d=>t.includes(d)))}
-  OPT.topics=out;saveOpt();
-  v.querySelectorAll("[data-subj]").forEach(b=>{const all=Object.keys(TREE[b.dataset.subj]).map(x=>ROOT+b.dataset.subj+"/"+x);const k=all.filter(d=>t.includes(d)).length;b.checked=k===all.length;b.indeterminate=k>0&&k<all.length});
-  $("xwSel").textContent=out.length?"Selected: "+out.map(nice).join(", "):"Selected: everything"};
- v.addEventListener("change",e=>{const x=e.target;
-  if(x.dataset.subj){v.querySelectorAll(`[data-topic^="${CSS.escape(x.dataset.subj)}/"]`).forEach(c=>c.checked=x.checked);x.closest("details").open=true}
-  if(x.id==="xwFill")OPT.filler=x.checked;if(x.id==="xwBrk")OPT.breaks=x.checked;if(x.id==="xwTmr")OPT.timer=x.checked;sync()});
- v.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.size){OPT.size=b.dataset.size;saveOpt();v.querySelectorAll("[data-size]").forEach(x=>x.setAttribute("aria-pressed",x===b))}
-  if(b.id==="xwNew")start(newSeed(),OPT.topics,OPT.size,OPT.filler);
-  if(b.id==="xwReplay"){const n=parseInt($("xwNum").value,10);if(n>=1)start(n,OPT.topics,OPT.size,OPT.filler);else $("xwNum").focus()}
-  if(b.dataset.recent){const r=recent[+b.dataset.recent];start(r.seed,r.topics,r.size,r.filler)}});
- $("xwNum").addEventListener("keydown",e=>{if(e.key==="Enter")$("xwReplay").click()});
- sync();history.replaceState(null,"",location.pathname)}
+/* ---------- a puzzle ---------- */
+function make(o){const r=rng(o.seed);if(!o.miss)return buildPuzzle(buildPool(ENTRIES,{topics:o.topics,filler:o.filler},r),o.size,o.seed);
+ /* the words to go over again come first, then others of their topics */
+ const set=new Set(o.miss),own=ENTRIES.filter(e=>set.has(keyOf(e))),decks=new Set(own.map(e=>e.deck)),rest=ENTRIES.filter(e=>decks.has(e.deck)&&!set.has(keyOf(e))),seen=new Set(),pool=[];
+ [[own,false],[rest,true]].forEach(([l,borrowed])=>{const a=l.map(e=>[r(),e]).sort((x,y)=>x[0]-y[0]);a.forEach(([,entry])=>{if(!seen.has(entry.letters)){seen.add(entry.letters);pool.push({entry,borrowed})}})});return buildPuzzle(pool,o.size,o.seed)}
+const linkFor=p=>{const q=new URLSearchParams({p:p.seed,s:p.size,f:p.filler?1:0});if(p.topics.length)q.set("t",p.topics.map(short).join(","));return location.pathname+"?"+q.toString().replace(/%2F/g,"/").replace(/%2C/g,",")};
+/* a large one takes a phone a moment: it says so first */
+function start(o,stay){stopTimer();$("xwPlayV").hidden=true;const v=$("xwSetupV");v.hidden=false;v.innerHTML=`<p class="xwWarn" role="status">Building puzzle #${o.seed}…</p>`;setTimeout(()=>build(o,stay),30)}
+function build(o,stay){const old=recent.find(r=>same(r,o)),def={seed:o.seed,topics:o.topics,size:o.size,filler:o.filler,...(o.miss?{miss:o.miss}:{})},pz=make(def),ws=pz.words,s=old&&old.st,fits=s&&s.fill&&s.fill.length===pz.rows&&(s.fill[0]||[]).length===pz.cols;
+ P={...def,pz,fill:pz.cells.map(r=>r.map(()=>"")),rev:{},giv:{},wrong:{},help:{},elapsed:0,solved:false,gave:false,...(fits?s:{})};
+ if(!fits&&OPT.first)ws.forEach(w=>{P.fill[w.row][w.col]=pz.cells[w.row][w.col];P.giv[w.row+","+w.col]=1});
+ cur=fits&&s.cur?s.cur:ws[0]?{r:ws[0].row,c:ws[0].col,dir:ws[0].dir}:{r:0,c:0,dir:"A"};zoom=false;
+ if(!P.miss){const l=linkFor(P);if(location.pathname+location.search!==l)history[stay?"replaceState":"pushState"](null,"",l)}else if(!stay)history.pushState(null,"",location.pathname);
+ save();showPlay();if(!P.solved){/* a phone starts at the name of the puzzle, so that the grid has the room over the keys */if(OPT.keys)document.querySelector(".xwHead").scrollIntoView({block:"start"});seeCell(true)}}
+function save(){if(!P)return;const {pz,seed,topics,size,filler,miss,...st}=P,r={seed,topics,size,filler,...(miss?{miss}:{}),n:[pz.words.filter(wordRight).length,pz.words.length],st:{...st,cur}};recent=[r,...recent.filter(q=>!same(q,r))].slice(0,10);put("xw-recent",recent)}
+const cell=(r,c)=>P.pz.cells[r]&&P.pz.cells[r][c]||null,right=(r,c)=>P.fill[r][c]===cell(r,c);
+const cellsOf=w=>Array.from({length:w.word.entry.letters.length},(_,i)=>w.dir==="A"?[w.row,w.col+i]:[w.row+i,w.col]),wordRight=w=>cellsOf(w).every(([r,c])=>right(r,c));
+const wordsAt=(r,c)=>P.pz.words.filter(w=>cellsOf(w).some(q=>q[0]===r&&q[1]===c)),curWord=()=>{const ws=wordsAt(cur.r,cur.c);return ws.find(w=>w.dir===cur.dir)||ws[0]};
+/* in the order of the two lists of clues */
+const inOrder=()=>[..."AD"].flatMap(d=>P.pz.words.filter(w=>w.dir===d)),nr=w=>P.pz.words.indexOf(w),clueN=w=>`${w.num} ${w.dir==="A"?"Across":"Down"}`;
+const held=k=>P.rev[k]||P.giv[k];
+const readOf=decks=>{const seen=new Set(),out=[];decks.forEach(d=>(XW_READ[short(d)]||[]).forEach(l=>{if(!seen.has(l[1])){seen.add(l[1]);out.push(l)}}));return out},readA=l=>`<a href="/${l[1]}/">${esc(l[0])}</a>`;
 
-/* ---------- build + state ---------- */
-function make(seed,topics,size,filler){const pool=buildPool(ENTRIES,{topics,filler},rng(seed));return buildPuzzle(pool,size,seed)}
-function linkFor(p){const q=new URLSearchParams({p:p.seed,s:p.size,f:p.filler?1:0});if(p.topics.length)q.set("t",p.topics.map(short).join(","));return location.pathname+"?"+q.toString().replace(/%2F/g,"/").replace(/%2C/g,",")}
-function start(seed,topics,size,filler){
- // Max puzzles can take a few seconds on a slow phone: show a note first, then build
- const v=$("xwSetupV");$("xwPlayV").hidden=true;v.hidden=false;v.innerHTML=`<p class="xwMsg warn">Building puzzle #${seed}…</p>`;
- setTimeout(()=>build(seed,topics,size,filler),30)}
-function build(seed,topics,size,filler){
- const pz=make(seed,topics,size,filler);
- P={seed,topics,size,filler,pz,fill:pz.cells.map(r=>r.map(()=>"")),rev:{},wrong:{},elapsed:0,solved:false,revealed:0};
- recent=[{seed,topics,size,filler},...recent.filter(r=>!(r.seed===seed&&r.size===size&&r.filler===filler&&r.topics.join()===topics.join()))].slice(0,10);
- try{localStorage.setItem(LSR,JSON.stringify(recent))}catch(e){}
- const w=pz.words[0];cur=w?{r:w.row,c:w.col,dir:w.dir}:{r:0,c:0,dir:"A"};
- save();showPlay()}
-function resume(s){const pz=make(s.seed,s.topics,s.size,s.filler);
- if(pz.rows!==s.fill.length||pz.cols!==(s.fill[0]||[]).length){localStorage.removeItem(LS+"-cur");showSetup();return}
- P={...s,pz};const w=pz.words[0];cur=s.cur||(w?{r:w.row,c:w.col,dir:w.dir}:cur);showPlay()}
-function save(){if(!P)return;const {pz,...rest}=P;try{localStorage.setItem(LS+"-cur",JSON.stringify({...rest,cur}))}catch(e){}}
-const cell=(r,c)=>P.pz.cells[r]&&P.pz.cells[r][c]||null;
-function wordsAt(r,c){return P.pz.words.filter(w=>{const n=w.word.entry.letters.length;return w.dir==="A"?(w.row===r&&c>=w.col&&c<w.col+n):(w.col===c&&r>=w.row&&r<w.row+n)})}
-function curWord(){const ws=wordsAt(cur.r,cur.c);return ws.find(w=>w.dir===cur.dir)||ws[0]}
-function cellsOf(w){const n=w.word.entry.letters.length;return Array.from({length:n},(_,i)=>w.dir==="A"?[w.row,w.col+i]:[w.row+i,w.col])}
-const right=(r,c)=>P.fill[r][c]===cell(r,c);
-const wordRight=w=>cellsOf(w).every(([r,c])=>right(r,c));
-
-/* ---------- puzzle screen ---------- */
-function showPlay(){
- $("xwSetupV").hidden=true;const v=$("xwPlayV");v.hidden=false;const pz=P.pz;
- history.replaceState(null,"",linkFor(P));
- if(!pz.words.length){v.innerHTML=`<p class="xwMsg warn">No words to build a puzzle from with these topics.</p><button class="btn" id="xwBack">← Change topics</button>`;$("xwBack").onclick=()=>{P=null;localStorage.removeItem(LS+"-cur");showSetup()};return}
- const brk={};if(OPT.breaks)for(const w of pz.words)for(const i of breaksOf(w.word.entry.answer)){const [r,c]=cellsOf(w)[i];brk[r+","+c]=(brk[r+","+c]||"")+(w.dir==="A"?" br":" bd")}
- const nums={};for(const w of pz.words)nums[w.row+","+w.col]=w.num;
- const topicTxt=P.topics.length?P.topics.map(nice).join(", "):"Everything";
- v.innerHTML=`<div class="xwHead"><h2>Puzzle #${P.seed}</h2><span class="meta">${esc(topicTxt)} · ${SIZES[P.size].label}${P.filler?"":" · no fill"}</span>
-  <span class="xwTime" id="xwTime"${OPT.timer?"":" hidden"}>0:00</span></div>
- ${pz.short?`<p class="xwMsg warn">Only ${pz.words.length} of ${pz.wanted} words fit${P.filler?"":". Turn on “Fill from other topics” for a fuller grid"}.</p>`:""}
- <div id="xwDone"></div>
- <div class="xwBar" role="toolbar" aria-label="Puzzle tools">
-  <button class="btn" data-act="cw">Check word</button><button class="btn" data-act="cp">Check puzzle</button>
-  <button class="btn" data-act="rl">Reveal letter</button><button class="btn" data-act="rw">Reveal word</button>
-  <button class="btn" data-act="print">Print / PDF</button><button class="btn" data-act="share">Copy link</button>
-  <button class="btn blue" data-act="new">New puzzle</button></div>
- <div class="xwPlay"><div><div class="xwNow" id="xwNow" aria-live="polite"></div>
-  <div class="xwGridWrap" id="xwWrap"><div class="xwGrid" id="xwGrid" style="--cols:${pz.cols}" role="grid" aria-label="Crossword grid">${
-   pz.cells.map((row,r)=>row.map((ch,c)=>ch?`<div class="xwC${brk[r+","+c]||""}" data-r="${r}" data-c="${c}" role="gridcell">${nums[r+","+c]?`<i>${nums[r+","+c]}</i>`:""}<span></span></div>`:`<div class="xwC blk"></div>`).join("")).join("")}</div>
-  <input class="xwKey" id="xwKey" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Type answers here"></div></div>
- <div class="xwClues">${["A","D"].map(d=>`<div><h3>${d==="A"?"Across":"Down"}</h3><ol>${pz.words.filter(w=>w.dir===d).map(w=>`<li class="xwCl${w.word.borrowed?" bor":""}" data-w="${pz.words.indexOf(w)}"><b>${w.num}</b>${esc(w.word.entry.clue)} <span class="en">${enumeration(w.word.entry.answer)}</span>${w.word.borrowed?`<span class="tag">${esc(nice(w.word.entry.deck).split(" › ").pop())}</span>`:""}<span class="src" hidden></span></li>`).join("")}</ol></div>`).join("")}
-  ${pz.words.some(w=>w.word.borrowed)?`<p class="xwFoot">Clues with an orange edge are borrowed from other topics to fill the grid.</p>`:""}</div></div>`;
- sizeGrid();paint();startTimer();if(P.solved)solvedMsg();
- const g=$("xwGrid"),k=$("xwKey");
- g.addEventListener("pointerdown",e=>{const x=e.target.closest(".xwC:not(.blk)");if(!x)return;e.preventDefault();const r=+x.dataset.r,c=+x.dataset.c;
-  if(r===cur.r&&c===cur.c)toggleDir();else{cur.r=r;cur.c=c;if(!wordsAt(r,c).some(w=>w.dir===cur.dir))toggleDir(true)}focusKey();paint()});
- v.querySelector(".xwClues").addEventListener("click",e=>{const li=e.target.closest("[data-w]");if(!li)return;const w=pz.words[+li.dataset.w];
-  const firstEmpty=cellsOf(w).find(([r,c])=>!P.fill[r][c])||cellsOf(w)[0];cur={r:firstEmpty[0],c:firstEmpty[1],dir:w.dir};focusKey();paint()});
- v.querySelector(".xwBar").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)act(b.dataset.act,b)});
- // One path for typed text: the input event. Phone keyboards (Gboard and others) send a letter as keydown + beforeinput + composition,
- // so handling more than one of them doubled letters. Only the newest character counts, because a keyboard that is still
- // composing can resend the whole word so far. The field holds one zero-width space so Backspace has something to delete.
- // While a keyboard is composing, the composition text (e.data) grows one letter per key and is resent on commit: type only what is new.
- k.value="\u200b";let comp=null;
- k.addEventListener("compositionstart",()=>{comp=0});
- k.addEventListener("compositionend",()=>{comp=null;k.value="\u200b";try{k.setSelectionRange(1,1)}catch(e){}});
- k.addEventListener("input",e=>{
-  if(e.isComposing||comp!==null){const d=(e.data||"").replace(/[^a-z]/gi,"");if(comp===null)comp=0;
-   if(d.length>comp)for(const ch of d.slice(comp))type(ch.toUpperCase(),true);else for(let i=d.length;i<comp;i++)back(true);
-   comp=d.length;return}
-  const v=k.value;
-  if(!v.includes("\u200b")&&!v.replace(/\s/g,""))back();
-  else{const ch=v.replace(/\u200b/g,"").slice(-1);if(/[a-z]/i.test(ch))type(ch.toUpperCase());else if(ch===" "){toggleDir();paint()}}
-  k.value="\u200b";try{k.setSelectionRange(1,1)}catch(e){}});
- k.addEventListener("keydown",onKey);
- window.addEventListener("resize",sizeGrid);
- focusKey(true)}
-function focusKey(noScroll){const k=$("xwKey");if(!k)return;
- const x=document.querySelector(`.xwC[data-r="${cur.r}"][data-c="${cur.c}"]`);if(x){k.style.left=x.offsetLeft+"px";k.style.top=x.offsetTop+"px";
-  const w=$("xwWrap"),cs=x.offsetWidth;if(x.offsetLeft<w.scrollLeft+cs)w.scrollLeft=x.offsetLeft-cs*2;else if(x.offsetLeft+cs*2>w.scrollLeft+w.clientWidth)w.scrollLeft=x.offsetLeft+cs*3-w.clientWidth}
- try{k.focus({preventScroll:true})}catch(e){k.focus()}k.value="\u200b";try{k.setSelectionRange(1,1)}catch(e){}}
-function sizeGrid(){const w=$("xwWrap");if(!w||!P)return;const avail=w.clientWidth-6;const cs=Math.max(24,Math.min(40,Math.floor(avail/P.pz.cols)));w.parentNode.closest(".xw").style.setProperty("--cs",cs+"px")}
-function toggleDir(force){const ws=wordsAt(cur.r,cur.c);const other=cur.dir==="A"?"D":"A";if(ws.some(w=>w.dir===other))cur.dir=other;else if(force&&ws[0])cur.dir=ws[0].dir}
-function paint(){if(!P)return;const w=curWord();const inW=new Set(w?cellsOf(w).map(([r,c])=>r+","+c):[]);
- document.querySelectorAll(".xwC[data-r]").forEach(x=>{const r=+x.dataset.r,c=+x.dataset.c,k=r+","+c;
-  x.querySelector("span").textContent=P.fill[r][c];x.classList.toggle("act",inW.has(k));x.classList.toggle("cur",r===cur.r&&c===cur.c);
-  x.classList.toggle("bad",!!P.wrong[k]);x.classList.toggle("rev",!!P.rev[k]);
-  x.setAttribute("aria-label",`Row ${r+1} column ${c+1}${P.fill[r][c]?", "+P.fill[r][c]:", empty"}`)});
- const i=w?P.pz.words.indexOf(w):-1;
- document.querySelectorAll(".xwCl").forEach(li=>{const ww=P.pz.words[+li.dataset.w];const ok=wordRight(ww);li.classList.toggle("on",+li.dataset.w===i);li.classList.toggle("done",ok);
-  const s=li.querySelector(".src");const show=(ok||P.solved)&&ww.word.entry.source;s.hidden=!show;s.textContent=show?ww.word.entry.source:""});
- if(w)$("xwNow").innerHTML=`<b>${w.num}${w.dir==="A"?" Across":" Down"}</b>${esc(w.word.entry.clue)} <span style="color:var(--muted);font-family:var(--mono);font-size:12px">${enumeration(w.word.entry.answer)}</span>`;
- const on=document.querySelector(".xwCl.on");if(on&&matchMedia("(min-width:901px)").matches){const box=on.getBoundingClientRect();if(box.top<0||box.bottom>innerHeight)on.scrollIntoView({block:"nearest"})}}
-function step(d){const w=curWord();if(!w)return;const cs=cellsOf(w);const i=cs.findIndex(([r,c])=>r===cur.r&&c===cur.c);const j=i+d;if(j>=0&&j<cs.length){cur.r=cs[j][0];cur.c=cs[j][1]}}
-function type(ch,keep){if(P.solved)return;const k=cur.r+","+cur.c;
- if(!P.rev[k]){P.fill[cur.r][cur.c]=ch;delete P.wrong[k]}
- const w=curWord();const cs=cellsOf(w);const i=cs.findIndex(([r,c])=>r===cur.r&&c===cur.c);
- const nxt=cs.slice(i+1).find(([r,c])=>!P.fill[r][c])||cs[i+1];if(nxt){cur.r=nxt[0];cur.c=nxt[1]}
- after(keep)}
-function back(keep){if(P.solved)return;const k=cur.r+","+cur.c;
- if(P.fill[cur.r][cur.c]&&!P.rev[k]){P.fill[cur.r][cur.c]="";delete P.wrong[k]}
- else{step(-1);const k2=cur.r+","+cur.c;if(!P.rev[k2]){P.fill[cur.r][cur.c]="";delete P.wrong[k2]}}
- after(keep)}
-function move(dr,dc){let r=cur.r+dr,c=cur.c+dc;while(r>=0&&c>=0&&r<P.pz.rows&&c<P.pz.cols){if(cell(r,c)){cur.r=r;cur.c=c;const want=dr?"D":"A";if(wordsAt(r,c).some(w=>w.dir===want))cur.dir=want;break}r+=dr;c+=dc}paint();focusKey()}
-function nextWord(d=1){const ws=P.pz.words;const i=ws.indexOf(curWord());
- for(let k=1;k<=ws.length;k++){const w=ws[(i+d*k+ws.length*2)%ws.length];const e=cellsOf(w).find(([r,c])=>!P.fill[r][c]);if(e){cur={r:e[0],c:e[1],dir:w.dir};break}}
- paint();focusKey()}
-function onKey(e){if(e.ctrlKey||e.metaKey||e.altKey)return;const K=e.key;
- if(K==="Delete"){e.preventDefault();const k=cur.r+","+cur.c;if(!P.rev[k]){P.fill[cur.r][cur.c]="";delete P.wrong[k]}after();return}
- if(K==="Tab"||K==="Enter"){e.preventDefault();nextWord(e.shiftKey?-1:1);return}
- const m={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[K];if(m){e.preventDefault();move(...m)}}
-function after(keep){save();paint();if(!keep)focusKey();checkSolved()}
-function checkSolved(){if(P.solved)return;if(P.pz.words.every(wordRight)){P.solved=true;stopTimer();save();paint();solvedMsg()}}
-function solvedMsg(){const n=Object.keys(P.rev).length;$("xwDone").innerHTML=`<p class="xwMsg">Solved in ${fmt(P.elapsed)}, ${n} letter${n===1?"":"s"} revealed.</p>`;try{localStorage.removeItem(LS+"-cur")}catch(e){}}
-function act(a,b){const w=curWord();
- if(a==="cw"||a==="cp"){const cs=a==="cw"?(w?cellsOf(w):[]):P.pz.words.flatMap(cellsOf);for(const [r,c] of cs)if(P.fill[r][c]&&!right(r,c))P.wrong[r+","+c]=1;save();paint();focusKey()}
- if(a==="rl"&&!P.solved){const k=cur.r+","+cur.c;P.fill[cur.r][cur.c]=cell(cur.r,cur.c);P.rev[k]=1;delete P.wrong[k];after()}
- if(a==="rw"&&w&&!P.solved){for(const [r,c] of cellsOf(w)){if(!right(r,c)||!P.fill[r][c]){P.fill[r][c]=cell(r,c);P.rev[r+","+c]=1;delete P.wrong[r+","+c]}}after()}
- if(a==="print"){renderPrint();window.print()}
- if(a==="share"){const u=location.origin+linkFor(P);const done=()=>{b.textContent="Link copied";setTimeout(()=>b.textContent="Copy link",1600)};
-  if(navigator.clipboard)navigator.clipboard.writeText(u).then(done,()=>prompt("Copy this link:",u));else prompt("Copy this link:",u)}
- if(a==="new"){if(!P.solved&&P.fill.some(r=>r.some(Boolean))&&!confirm("Start a new puzzle? This one's progress is lost (its number stays in the recent list)."))return;P=null;try{localStorage.removeItem(LS+"-cur")}catch(e){}showSetup();window.scrollTo({top:0})}}
+function showPlay(){const v=$("xwPlayV"),pz=P.pz,K=(ch)=>`<button type="button" data-k="${ch}">${ch}</button>`;$("xwSetupV").hidden=true;$("xwSetupV").innerHTML="";v.hidden=false;$("lsMain").classList.add("xwOn");V.classList.add("xwPlaying");V.classList.toggle("xwEnd",P.solved);
+ if(!pz.words.length){v.innerHTML=`<p class="xwWarn">There are no words for a puzzle in these topics.</p><button class="btn" data-act="new">Choose others</button>`;v.onclick=e=>{if(e.target.closest("[data-act]"))showSetup()};return}
+ const brk={},nums={};pz.words.forEach(w=>{nums[w.row+","+w.col]=w.num;if(OPT.breaks)breaksOf(w.word.entry.answer).forEach(i=>{const k=cellsOf(w)[i].join();brk[k]=(brk[k]||"")+(w.dir==="A"?" br":" bd")})});
+ v.innerHTML=`<div class="xwHead"><h2>Puzzle #${P.seed}</h2><span class="meta">${esc(nameOf(P))} · ${SIZES[P.size].label}${P.filler||P.miss?"":" · not filled up"}</span><span class="xwN" id="xwN"></span><span class="xwTime" id="xwTime"${OPT.timer?"":" hidden"} role="timer">0:00</span></div>
+ ${pz.short?`<p class="xwWarn">Only ${pz.words.length} of ${pz.wanted} words fit into one grid.${P.filler?"":" With filling from other topics it gets fuller."}</p>`:""}<div id="xwDone"></div>
+ <div class="xwPlay"><div class="xwBar" role="toolbar" aria-label="Puzzle tools"><button class="btn noT" data-act="cw">Check word</button><button class="btn" data-act="cp">Check puzzle</button><button class="btn noT" data-act="rl">Reveal letter</button><button class="btn noT" data-act="rw">Reveal word</button><button class="btn" data-act="all">Show all answers</button>
+  <button class="btn onlyT" data-act="zoom">Larger squares</button><button class="btn" data-act="print">Print</button>${P.miss?"":`<button class="btn" data-act="share">Copy link</button>`}<button class="btn blue" data-act="new">Another puzzle</button></div>
+  <div class="xwMain"><div class="xwDock" id="xwDock"><div class="xwNow"><button type="button" class="st" data-act="prev" aria-label="Clue before">${LEFT}</button><button type="button" class="q" data-act="turn" aria-live="polite"></button><button type="button" class="st" data-act="next" aria-label="Next clue">${RIGHT}</button></div><div class="xwSay" id="xwSay" role="status"></div>
+   <div class="xwKeys" role="group" aria-label="Letter keys"><div>${[..."QWERTYUIOP"].map(K).join("")}</div><div style="padding:0 5%">${[..."ASDFGHJKL"].map(K).join("")}</div><div>${[..."ZXCVBNM"].map(K).join("")}<button type="button" class="del" data-k="del" aria-label="Delete">${`<svg viewBox="0 0 24 18" aria-hidden="true"><path d="M7 1.5h15v15H7L1.500 9zM11 6l6 6M17 6l-6 6"/></svg>`}</button></div>
+    <div class="wd"><button type="button" data-act="cw">Check word</button><button type="button" data-act="rl">Reveal letter</button><button type="button" data-act="rw">Reveal word</button><button type="button" class="fold" data-act="fold" aria-label="Put the keys away">${DOWN}</button></div></div></div>
+  <div class="xwGridWrap" id="xwWrap"><div class="xwGrid" id="xwGrid" style="--cols:${pz.cols}" tabindex="0" role="grid" aria-label="Crossword grid. Type letters, move with the arrow keys, Tab goes to the next word">${pz.cells.map((row,r)=>row.map((ch,c)=>ch?`<div class="xwC${brk[r+","+c]||""}" data-r="${r}" data-c="${c}" role="gridcell">${nums[r+","+c]?`<i>${nums[r+","+c]}</i>`:""}<span></span></div>`:`<div class="xwC blk"></div>`).join("")).join("")}</div></div></div>
+ <div class="xwClues">${[..."AD"].map(d=>`<div><h3>${d==="A"?"Across":"Down"}</h3><ol>${pz.words.filter(w=>w.dir===d).map(w=>`<li class="xwCl${w.word.borrowed?" bor":""}" data-w="${nr(w)}"><button type="button"><b>${w.num}</b>${esc(w.word.entry.clue)} <span class="xwEn">${enumeration(w.word.entry.answer)}</span>${w.word.borrowed?`<span class="tag">${esc(last(w.word.entry.deck))}</span>`:""}<span class="src" hidden></span></button><p hidden></p></li>`).join("")}</ol></div>`).join("")}
+  ${pz.words.some(w=>w.word.borrowed)?`<p class="xwFoot">Clues with an orange edge come from other topics. They fill up the grid.</p>`:""}</div></div>`;
+ v.onclick=e=>{const b=e.target.closest("[data-act]");if(b)return act(b.dataset.act,b);const li=e.target.closest(".xwCl>button");if(li)toWord(pz.words[+li.parentNode.dataset.w])};
+ /* the letter keys answer when they are touched, not when they are let go: two thumbs are faster than that */
+ v.onpointerdown=e=>{const b=e.target.closest("[data-k]");if(!b)return;e.preventDefault();press(b.dataset.k)};
+ $("xwDock").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b&&e.detail===0)press(b.dataset.k)});
+ $("xwWrap").addEventListener("click",e=>{const g=$("xwGrid").getBoundingClientRect(),cs=g.width/pz.cols,x=(e.clientX-g.left)/cs,y=(e.clientY-g.top)/cs;let q=null,d0=.95;
+  /* a finger beside a square means the nearest one */
+  pz.cells.forEach((row,r)=>row.forEach((ch,c)=>{if(!ch)return;const d=Math.max(Math.abs(x-c-.5),Math.abs(y-r-.5));if(d<d0){d0=d;q=[r,c]}}));if(!q)return;hush();if(q[0]===cur.r&&q[1]===cur.c)turn();else{go(...q);if(!wordsAt(...q).some(w=>w.dir===cur.dir))turn(true)}$("xwGrid").focus({preventScroll:true});paint();seeCell()});
+ if(window.ResizeObserver)new ResizeObserver(()=>{const d=$("xwDock");if(d)V.style.setProperty("--dock",d.offsetHeight+10+"px")}).observe($("xwDock"));
+ sizeGrid();paint();startTimer();if(P.solved)showDone()}
+/* squares as large as the place allows. On a phone the whole grid is in sight as long as the squares can be read, larger ones scroll sideways */
+function sizeGrid(){const w=$("xwWrap");if(!w||!P)return;const fit=Math.floor((w.clientWidth-6)/P.pz.cols),b=document.querySelector('[data-act="zoom"]');let cs;
+ if(innerWidth>900)cs=Math.max(26,Math.min(40,fit,OPT.keys?40:Math.floor((innerHeight-150)/P.pz.rows)));else{const small=fit>=21?Math.min(40,fit):27;cs=zoom?Math.max(36,small):small;if(b){b.hidden=small>=36;b.textContent=zoom?"Smaller squares":"Larger squares"}}
+ $("xwRoot").style.setProperty("--cs",cs+"px")}
+/* the square one is at stays in sight, over the keys and in a grid that scrolls sideways */
+function seeCell(first){const w=curWord(),g=$("xwGrid"),wr=$("xwWrap");if(!w||!g)return;const at=([r,c])=>g.querySelector(`[data-r="${r}"][data-c="${c}"]`),l=cellsOf(w),x=at([cur.r,cur.c]),cs=x.offsetWidth;
+ const L=x.offsetLeft,W=wr.clientWidth,x0=at(l[0]).offsetLeft,x1=at(l[l.length-1]).offsetLeft+cs;let sl=wr.scrollLeft;if(x1-x0<=W-cs){if(x0<sl+4)sl=x0-cs/2;else if(x1>sl+W-4)sl=x1-W+cs/2}else if(L<sl+cs)sl=L-cs*2;else if(L+cs*2>sl+W)sl=L+cs*3-W;if(Math.abs(sl-wr.scrollLeft)>1)wr.scrollLeft=sl;
+ const over=OPT.keys&&!P.solved,d=$("xwDock").getBoundingClientRect(),lo=over||P.solved?8:d.height+10,hi=over&&d.left<=wr.getBoundingClientRect().left?d.top-44:innerHeight-12,a=at(l[0]).getBoundingClientRect().top,z=at(l[l.length-1]).getBoundingClientRect().bottom,t=x.getBoundingClientRect();
+ let dy=0;if(first?t.top>=lo&&t.bottom<=hi:0);else if(z-a<=hi-lo){if(a<lo)dy=a-lo;else if(z>hi)dy=z-hi}else if(t.top<lo)dy=t.top-lo;else if(t.bottom>hi)dy=t.bottom-hi;if(Math.abs(dy)>1)scrollBy({top:dy,behavior:first||Math.abs(dy)<80?"auto":"smooth"})}
+/* a square is open when it is empty or marked wrong. run: the squares typed in one go, which Delete takes back one by one. skip: letters that stood between the last one and this one. Whoever types the whole word may type them once more, whoever types only what is missing needn't */
+let run=[],skip=[];const open=([r,c])=>!P.fill[r][c]||!!P.wrong[r+","+c],go=(r,c,sk)=>{cur.r=r;cur.c=c;run=[];skip=sk||[]};
+function turn(force){const ws=wordsAt(cur.r,cur.c),o=cur.dir==="A"?"D":"A";if(ws.some(w=>w.dir===o))cur.dir=o;else if(force&&ws[0])cur.dir=ws[0].dir}
+function paint(){if(!P)return;const w=curWord(),inW=new Set(w?cellsOf(w).map(q=>q.join()):[]);
+ document.querySelectorAll(".xwC[data-r]").forEach(x=>{const r=+x.dataset.r,c=+x.dataset.c,k=r+","+c,f=P.fill[r][c],s=x.lastElementChild,cl=x.classList;if(s.textContent!==f)s.textContent=f;cl.toggle("act",inW.has(k));cl.toggle("cur",r===cur.r&&c===cur.c&&!P.solved);cl.toggle("bad",!!P.wrong[k]);cl.toggle("rev",!!P.rev[k]);cl.toggle("giv",!!P.giv[k]);x.setAttribute("aria-label",`Row ${r+1}, column ${c+1}, ${f||"empty"}`)});
+ let done=0;document.querySelectorAll(".xwCl").forEach(li=>{const q=P.pz.words[+li.dataset.w],e=q.word.entry,ok=wordRight(q),on=q===w,s=li.querySelector(".src"),p=li.querySelector("p"),rd=on&&!ok&&!P.solved?(XW_READ[short(e.deck)]||[]):[];if(ok)done++;li.classList.toggle("on",on);li.classList.toggle("done",ok);
+  s.hidden=!(ok||P.solved)||!e.source;s.textContent=e.source;const h=rd.length?"Stuck? Read: "+rd.map(readA).join(", "):"";if(p._h!==h){p._h=h;p.innerHTML=h;p.hidden=!h}});
+ $("xwN").textContent=P.solved?"":`${done} of ${pl(P.pz.words.length,"word")}`;
+ const q=document.querySelector(".xwNow .q");if(w&&q)q.innerHTML=`<b>${clueN(w)}</b>${esc(w.word.entry.clue)} <span class="xwEn">${enumeration(w.word.entry.answer)}</span>`;
+ /* the list of clues scrolls by itself, the page stays where it is */
+ const on=document.querySelector(".xwCl.on"),box=document.querySelector(".xwClues");if(on&&box.scrollHeight>box.clientHeight+4){const a=on.getBoundingClientRect(),b=box.getBoundingClientRect();if(a.top<b.top)box.scrollTop-=b.top-a.top+6;else if(a.bottom>b.bottom)box.scrollTop+=a.bottom-b.bottom+6}}
+/* ---------- what one finds out ---------- */
+let sayT=0;function say(t,k,more){const e=$("xwSay");if(!e)return;e.innerHTML=esc(t)+(more?" "+more:"");e.className="xwSay"+(k?" "+k:"");clearTimeout(sayT);if(OPT.keys&&!more)sayT=setTimeout(hush,4500)}
+const hush=()=>{const e=$("xwSay");if(e&&e.textContent){e.textContent="";e.className="xwSay"}};
+function toWord(w){toOpen(w);hush();$("xwGrid").focus({preventScroll:true});paint();seeCell();save()}
+const toOpen=w=>{const cs=cellsOf(w),i=cs.findIndex(open);cur.dir=w.dir;go(...cs[i<0?0:i],i>0?cs.slice(0,i):[])};
+/* the next clue whose word isn't done. When all are full, simply the next one */
+function nextWord(d){const l=inOrder(),i=l.indexOf(curWord()),at=k=>l[((i+d*k)%l.length+l.length)%l.length];for(let k=1;k<=l.length;k++)if(cellsOf(at(k)).some(open))return toWord(at(k));toWord(at(1))}
+const place=()=>{const cs=cellsOf(curWord());return [cs,cs.findIndex(([r,c])=>r===cur.r&&c===cur.c)]},step=d=>{const [cs,i]=place();if(cs[i+d])[cur.r,cur.c]=cs[i+d]};
+/* on to the next open square of the word, or to the next one if none is open */
+function onward(pre=[]){const [cs,i]=place(),rest=cs.slice(i+1),j=rest.findIndex(open);skip=[...pre,...(j>0?rest.slice(0,j):[])];if(rest.length)[cur.r,cur.c]=rest[Math.max(0,j)];return j>=0}
+function press(ch){if(P.solved)return;hush();const k=()=>cur.r+","+cur.c,wipe=()=>{if(held(k())||!P.fill[cur.r][cur.c])return false;P.fill[cur.r][cur.c]="";delete P.wrong[k()];return true};
+ if(ch==="del"){skip=[];if(run.length){[cur.r,cur.c]=run.pop();wipe()}else if(!wipe()){step(-1);wipe()}}
+ else if(skip.length&&P.fill[skip[0][0]][skip[0][1]]===ch){const [r,c]=skip.shift(),x=document.querySelector(`.xwC[data-r="${r}"][data-c="${c}"]`);x.classList.remove("hit");void x.offsetWidth;x.classList.add("hit");return}
+ else{skip=[];if(held(k())&&P.fill[cur.r][cur.c]!==ch&&!onward())return;if(!held(k())){P.fill[cur.r][cur.c]=ch;delete P.wrong[k()];const l=run[run.length-1];if(!l||l.join()!==k())run.push([cur.r,cur.c])}onward()}
+ after()}
+function move(dr,dc){let r=cur.r+dr,c=cur.c+dc;while(r>=0&&c>=0&&r<P.pz.rows&&c<P.pz.cols){if(cell(r,c)){go(r,c);const want=dr?"D":"A";if(wordsAt(r,c).some(w=>w.dir===want))cur.dir=want;else turn(true);break}r+=dr;c+=dc}hush();paint();seeCell()}
+/* a keyboard works wherever one is on the page, except in a field or on a button that wants the key for itself */
+function onKey(e){if(!P||$("xwPlayV").hidden||!P.pz.words.length||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;const t=e.target,free=t===document.body||t.id==="xwGrid";if(t.matches("input,textarea,select")||t.closest(".modal"))return;const K=e.key,go=()=>e.preventDefault();
+ const m={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[K];if(P.solved)return;
+ if(/^[a-z]$/i.test(K)){go();press(K.toUpperCase())}else if(K==="Backspace"){go();press("del")}else if(m){if(free||t.closest(".xwPlay,.xwBar")){go();move(...m)}}
+ else if(K==="Delete"){go();const k=cur.r+","+cur.c;if(!held(k)){P.fill[cur.r][cur.c]="";delete P.wrong[k];after()}}else if(free&&(K==="Tab"||K==="Enter")){go();nextWord(e.shiftKey?-1:1)}else if(free&&K===" "){go();turn();paint()}}
+function after(){save();paint();seeCell();if(P.pz.words.every(wordRight))finish(false);else if(P.fill.every((row,r)=>row.every((f,c)=>f||!cell(r,c))))say("All squares are full, but not all are right.","no",`<button type="button" class="btn" data-act="cp">Check puzzle</button>`)}
+function check(all){const w=curWord();let bad=0,ok=0,typed=0;const seen=new Set();(all?P.pz.words:[w]).forEach(q=>{let b=0,e=0;cellsOf(q).forEach(([r,c])=>{const k=r+","+c;if(!P.fill[r][c])return e++;if(!held(k))typed++;if(!right(r,c)){b++;P.wrong[k]=1;if(!seen.has(k)){seen.add(k);bad++}}});if(b&&(!e||!all))P.help[nr(q)]=1;if(!b&&!e)ok++});if(cellsOf(w).some(([r,c])=>P.wrong[r+","+c]))toOpen(w);save();paint();
+ if(!typed)return say("Type some letters first.");const n=P.pz.words.length,red=`${bad===1?"One letter is":bad+" letters are"} wrong, marked in red.`;
+ if(all)say(`${ok} of ${n} words are right. ${bad?red:"No wrong letter so far."}`,bad?"no":"good");else if(bad)say(red,"no");else say(ok?"Right.":"Right so far.","good")}
+function reveal(whole){const w=curWord();if(P.solved||!w)return;const sk=skip;run=[];skip=[];let n=0;(whole?cellsOf(w):[[cur.r,cur.c]]).forEach(([r,c])=>{const k=r+","+c;if(right(r,c))return;P.fill[r][c]=cell(r,c);P.rev[k]=1;delete P.wrong[k];n++});if(!n)return say(whole?"This word is right already.":"This letter is right already.");P.help[nr(w)]=1;hush();if(!whole)onward([...sk,[cur.r,cur.c]]);after()}
+/* the end: solved, or all answers shown. Words that needed help go onto the list, the others leave it */
+function finish(gave){const ws=P.pz.words;ws.forEach((w,i)=>{if(gave&&!wordRight(w))P.help[i]=1;const k=keyOf(w.word.entry);if(P.help[i])missed.add(k);else missed.delete(k)});P.n=ws.filter((w,i)=>!P.help[i]).length;
+ if(gave)P.pz.cells.forEach((row,r)=>row.forEach((ch,c)=>{if(ch&&!right(r,c)){P.fill[r][c]=ch;P.rev[r+","+c]=1}}));P.solved=true;P.gave=gave;P.wrong={};stopTimer();put("xw-missed",[...missed]);save();V.classList.add("xwEnd");sizeGrid();paint();showDone();$("xwDone").scrollIntoView({block:"center",behavior:"smooth"})}
+function showDone(){const ws=P.pz.words,n=ws.length,need=ws.filter((w,i)=>P.help[i]),k=P.n==null?n-need.length:P.n,rd=readOf([...new Set((need.length?need:ws.filter(w=>!w.word.borrowed)).map(w=>w.word.entry.deck))]).slice(0,6);document.querySelectorAll('[data-act="cw"],[data-act="cp"],[data-act="rl"],[data-act="rw"],[data-act="all"]').forEach(b=>{b.hidden=true});
+ $("xwDone").innerHTML=`<div class="xwDone"><h3>${P.gave?"Here are the answers":`Solved in ${fmt(P.elapsed)}`}</h3><p>${k===n?`All ${n} words without help.`:`${k} of ${n} words without help.`}</p>
+ ${need.length?`<h4>Go over these again</h4><ul class="xwMiss">${need.map(w=>missLi(w.word.entry)).join("")}</ul><p>${need.length===1?"It waits for you under Another puzzle, until you get it by yourself.":"They wait for you under Another puzzle, until you get them by yourself."}</p>`:""}
+ ${rd.length?`<h4>Read up on it</h4><ul class="xwRead">${rd.map(l=>`<li>${readA(l)}</li>`).join("")}</ul>`:""}
+ <div class="xwRow">${P.miss?"":`<button class="btn blue" data-act="more">${P.topics.length?"New puzzle, same topics":"New puzzle"}</button>`}</div></div>`}
+function act(a,b){if(a==="prev"||a==="next")nextWord(a==="next"?1:-1);if(a==="turn"){turn();$("xwGrid").focus({preventScroll:true});paint();seeCell()}if(a==="cw"||a==="cp")check(a==="cp");if(a==="rl"||a==="rw")reveal(a==="rw");
+ if(a==="fold"){const s=V.classList.toggle("xwShut");if(!s)seeCell()}if(a==="zoom"){zoom=!zoom;sizeGrid();seeCell()}if(a==="print"){renderPrint();window.print()}
+ if(a==="all")BK.ask({t:"Show all answers?",p:"Then this puzzle is over. The words you haven't got yet go onto your list, so that you can go over them again.",yes:"Show them",no:"Go on"}).then(y=>{if(y)finish(true)});
+ if(a==="more")start({seed:newSeed(),topics:P.topics,size:P.size,filler:P.filler});if(a==="new"){showSetup();scrollTo({top:0})}
+ if(a==="share"){const u=location.origin+linkFor(P),no=()=>BK.ask({t:"Link to this puzzle",text:u,yes:"Done",no:"Close"});if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>{b.textContent="Link copied";setTimeout(()=>{b.textContent="Copy link"},1600)},no);else no()}}
 /* ---------- timer ---------- */
 const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
-function startTimer(){stopTimer();if(P.solved){const t=$("xwTime");if(t)t.textContent=fmt(P.elapsed);return}t0=Date.now()-P.elapsed*1000;
- tick=setInterval(()=>{if(document.hidden){t0=Date.now()-P.elapsed*1000;return}P.elapsed=(Date.now()-t0)/1000;const t=$("xwTime");if(t)t.textContent=fmt(P.elapsed);if(Math.floor(P.elapsed)%5===0)save()},500)}
+function startTimer(){stopTimer();const show=()=>{const t=$("xwTime");if(t)t.textContent=fmt(P.elapsed)};show();if(P.solved)return;t0=Date.now()-P.elapsed*1000;let n=0;
+ tick=setInterval(()=>{if(document.hidden){t0=Date.now()-P.elapsed*1000;return}P.elapsed=(Date.now()-t0)/1000;show();if(++n%10===0)save()},500)}
 function stopTimer(){if(tick)clearInterval(tick);tick=null}
-/* ---------- print / PDF ---------- */
-function gridSvg(key){const pz=P.pz,S=Math.max(14,Math.min(32,Math.floor(520/pz.cols),Math.floor(400/pz.rows)));const W=pz.cols*S,H=pz.rows*S;
- const nums={};for(const w of pz.words)nums[w.row+","+w.col]=w.num;
- const brk=[];for(const w of pz.words)for(const i of breaksOf(w.word.entry.answer)){const [r,c]=cellsOf(w)[i];brk.push(w.dir==="A"?`<path d="M${(c+1)*S} ${r*S}V${(r+1)*S}" stroke="#000" stroke-width="3"/>`:`<path d="M${c*S} ${(r+1)*S}H${(c+1)*S}" stroke="#000" stroke-width="3"/>`)}
- let o="";pz.cells.forEach((row,r)=>row.forEach((ch,c)=>{if(!ch)return;o+=`<rect x="${c*S}" y="${r*S}" width="${S}" height="${S}" fill="#fff" stroke="#000" stroke-width="1"/>`;
-  if(nums[r+","+c])o+=`<text x="${c*S+1.5}" y="${r*S+S*.32}" font-size="${S*.3}" font-family="Helvetica,Arial,sans-serif">${nums[r+","+c]}</text>`;
-  if(key)o+=`<text x="${c*S+S/2}" y="${r*S+S*.78}" font-size="${S*.6}" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">${ch}</text>`}));
- return `<svg width="${W+2}" height="${H+2}" viewBox="-1 -1 ${W+2} ${H+2}" xmlns="http://www.w3.org/2000/svg">${o}${OPT.breaks?brk.join(""):""}</svg>`}
-function renderPrint(){const pz=P.pz,bor=pz.words.some(w=>w.word.borrowed);
- const meta=`${esc(P.topics.length?P.topics.map(nice).join(", "):"Everything")} · ${SIZES[P.size].label} · training.colvinj.com/crosswords`;
- const clues=["A","D"].map(d=>`<h3>${d==="A"?"Across":"Down"}</h3>`+pz.words.filter(w=>w.dir===d).map(w=>`<p><b>${w.num}</b> ${w.word.borrowed?"* ":""}${esc(w.word.entry.clue)} ${enumeration(w.word.entry.answer)}</p>`).join("")).join("");
- const key=["A","D"].map(d=>`<h3>${d==="A"?"Across":"Down"}</h3>`+pz.words.filter(w=>w.dir===d).map(w=>`<p><b>${w.num}</b> ${esc(w.word.entry.answer)}${w.word.entry.source?` <i>(${esc(w.word.entry.source)})</i>`:""}</p>`).join("")).join("");
- $("xwPrint").innerHTML=`<h1>Crossword #${P.seed}</h1><p class="pm">${meta}</p><p class="nm">Name: ______________________________</p>${gridSvg(false)}<div class="cols">${clues}</div>${bor?`<p class="fn">* Borrowed from another topic to fill the grid.</p>`:""}
- <div class="key"><h1>Answer key: Crossword #${P.seed}</h1><p class="pm">${meta}</p>${gridSvg(true)}<div class="cols">${key}</div></div>`}
-window.addEventListener("beforeprint",()=>{if(P)renderPrint()});
-window.__xw={get P(){return P},start,ENTRIES,make};
+/* ---------- on paper ---------- */
+function gridSvg(S,key){const pz=P.pz,W=pz.cols*S,H=pz.rows*S,nums={},F='font-family="Helvetica,Arial,sans-serif"';pz.words.forEach(w=>{nums[w.row+","+w.col]=w.num});let o="";
+ pz.cells.forEach((row,r)=>row.forEach((ch,c)=>{if(!ch)return;const k=r+","+c;o+=`<rect x="${c*S}" y="${r*S}" width="${S}" height="${S}" fill="#fff" stroke="#000" stroke-width="1"/>`;if(nums[k])o+=`<text x="${c*S+1.5}" y="${r*S+S*.32}" font-size="${S*.3}" ${F}>${nums[k]}</text>`;
+  if(key||P.giv[k])o+=`<text x="${c*S+S/2}" y="${r*S+S*.78}" font-size="${S*.6}" text-anchor="middle" ${F}>${ch}</text>`}));
+ if(OPT.breaks)pz.words.forEach(w=>breaksOf(w.word.entry.answer).forEach(i=>{const [r,c]=cellsOf(w)[i];o+=w.dir==="A"?`<path d="M${(c+1)*S} ${r*S}V${(r+1)*S}" stroke="#000" stroke-width="3"/>`:`<path d="M${c*S} ${(r+1)*S}H${(c+1)*S}" stroke="#000" stroke-width="3"/>`}));
+ return `<svg width="${W+2}" height="${H+2}" viewBox="-1 -1 ${W+2} ${H+2}" xmlns="http://www.w3.org/2000/svg">${o}</svg>`}
+/* the grid as large as one page with all its clues allows. The squares are 1/4 to 5/16 in., so that one can write in them */
+function renderPrint(){const pz=P.pz,box=$("xwPrint"),meta=`${esc(nameOf(P))} · ${SIZES[P.size].label} · training.colvinj.com/crosswords`,list=f=>[..."AD"].map(d=>`<h3>${d==="A"?"Across":"Down"}</h3>`+pz.words.filter(w=>w.dir===d).map(w=>`<p><b>${w.num}</b> ${f(w)}</p>`).join("")).join("");
+ const page=S=>`<h1>Crossword #${P.seed}</h1><p class="pm">${meta}</p><p class="nm">Name: ______________________________</p>${gridSvg(S)}<div class="cols">${list(w=>`${w.word.borrowed?"* ":""}${esc(w.word.entry.clue)} <span>${enumeration(w.word.entry.answer)}</span>`)}</div>${pz.words.some(w=>w.word.borrowed)?`<p class="fn">* From another topic, to fill up the grid.</p>`:""}`;
+ const most=Math.max(24,Math.min(30,Math.floor(700/pz.cols)));let S=most;box.classList.add("fit");for(;S>=24;S--){box.innerHTML=page(S);if(box.offsetHeight<=948)break}if(S<24)S=most;box.classList.remove("fit");
+ box.innerHTML=page(S)+`<div class="key"><h1>Answer key: Crossword #${P.seed}</h1><p class="pm">${meta}</p>${gridSvg(Math.max(15,Math.min(24,Math.floor(560/pz.cols),Math.floor(400/pz.rows))),true)}<div class="cols c3">${list(w=>`${esc(w.word.entry.answer)}${w.word.entry.source?` <i>(${esc(w.word.entry.source)})</i>`:""}`)}</div></div>`}
+window.addEventListener("beforeprint",()=>{if(P&&P.pz.words.length)renderPrint()});
+window.__xw={get P(){return P},get cur(){return cur},get missed(){return missed},get recent(){return recent},ENTRIES,READ:XW_READ,keyOf,make:(seed,topics,size,filler,miss)=>make({seed,topics,size,filler,miss})};
 
-window.LESSON={id:"xw-tool",sec:"Study",secHref:"/#study",title:"Crosswords",
- lead:"Study crosswords built from the class word lists: pick topics and a size, and every puzzle is new. Share a puzzle by its number or link, and print it with an answer key.",
+window.LESSON={id:"xw-tool",sec:"Study",secHref:"/#study",title:"Crosswords",lead:"Study crosswords built from the class word lists. Pick topics and a size, and every puzzle is new. Words that needed help come back later, and a puzzle can be shared by its link or printed with an answer key.",
+ about:{t:"About these crosswords",html:"<p>The words and clues come from the class study notes and were checked against reference sources. A word can have more than one right meaning: the clue tells the one that is used in class.</p><p>Every puzzle has a number. With the same topics, size and filling it gives everybody the same grid. The link of a puzzle has all of that in it.</p><p>Your letters and your list of words stay in this browser. Nothing is sent anywhere.</p>"},
+ /* what goes along with feedback, so that a wrong clue can be found */
+ where:()=>{const w=P&&P.pz.words.length&&curWord();return P?`puzzle #${P.seed} ${P.size} ${P.miss?"words again":P.topics.map(short).join("+")||"everything"}${w?`, ${clueN(w)}: ${w.word.entry.answer} (${short(w.word.entry.deck)}): ${w.word.entry.clue}`:""}`:"choosing a puzzle"},
  tabs:[{id:"xw",label:"Crossword",mount:mountMain}]};
 })();

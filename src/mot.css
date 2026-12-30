@@ -1,0 +1,21 @@
+/* ============ MOTORS PAGE: the keypad in the card of the drive, a meter with eight functions ============ */
+.kpd{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;max-width:380px;margin:2px auto 12px;padding:10px 12px 12px;border-radius:14px;background:linear-gradient(#3b444a,#1b2024 30%,#0f1315);border:1.5px solid #050708;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.28),0 3px 8px rgba(0,0,0,.3)}
+.kpL{grid-column:1/-1;padding:5px;margin-bottom:2px;border-radius:8px;background:#050708;border:1px solid #4a545a}.kpL svg{display:block;width:100%;height:auto;border-radius:3px}
+.kpd button{font:600 17px var(--display);letter-spacing:.02em;color:#fff;border:1px solid #050708;border-radius:9px;background:linear-gradient(#7c868c,#5b656b 55%,#454e53);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1.5px 0 #050708;min-height:36px;padding:0;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.kpd button:active{transform:translateY(1.5px);box-shadow:inset 0 2px 4px rgba(0,0,0,.45)}
+.kpd button svg{width:22px;height:22px;fill:#fff}
+.kpd .kp-s1{grid-area:2/1/3/5;border-radius:18px}.kpd .kp-s2{grid-area:2/9/3/13;border-radius:18px}
+.kpd .kp-s1::before,.kpd .kp-s2::before{content:"";width:46%;height:3px;border-radius:2px;background:rgba(255,255,255,.55)}
+.kpd .kp-up{grid-area:2/6/3/8}.kpd .kp-left{grid-area:3/4/4/6}.kpd .kp-right{grid-area:3/8/4/10}.kpd .kp-down{grid-area:4/6/5/8}
+.kpd .kp-help{grid-area:3/1/4/3;border-radius:50%;justify-self:start;width:38px}
+.kpd .kp-hand{grid-area:5/1/6/5;min-height:44px;margin-top:4px}.kpd .kp-off{grid-area:5/5/6/9;min-height:44px;margin-top:4px;background:linear-gradient(#e05a4a,#b3261b 55%,#8c1a11)}.kpd .kp-auto{grid-area:5/9/6/13;min-height:44px;margin-top:4px}
+.kpI{grid-area:3/11/4/13;justify-self:end;align-self:center;width:16px;height:16px;margin-right:12px;border-radius:50%;background:#39423d;border:1.5px solid #050708}
+.kpI[data-l="1"]{background:#38d06a;box-shadow:0 0 9px 2px rgba(56,208,106,.55)}.kpI[data-l="2"]{background:#ff4d3a;box-shadow:0 0 9px 2px rgba(255,77,58,.6)}
+.mPl{display:block;width:100%;max-width:380px;height:auto;margin:2px auto 12px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.28))}
+/* the meter: two rows of functions, and what a megger needs under its leads */
+.side>.mtr{grid-template:"lcd knob" 46px "fn knob" auto "leads leads" auto/minmax(0,1fr) 88px}
+.mtrF button{white-space:nowrap}
+.lcdM i{font:600 11.5px var(--mono);font-style:normal;white-space:nowrap}
+.megT{display:flex;gap:6px;justify-self:end}.megT .btn{text-transform:none;letter-spacing:.01em}/* doubled: also in the dark its words stay white */.megT .btn.btn.btn.go{background:#b3261b;color:#fff;border-color:#5e120b}
+@media (max-width:699px){.drawing>.mtr{grid-template:"lcd lcd" auto "fn fn" auto "leads leads" auto/1fr 1fr}.mtrF{grid-template-columns:repeat(8,1fr)}.mtrF button{font-size:13px;letter-spacing:0;min-height:36px;white-space:normal;line-height:1.05}}
+@media (min-width:700px){.drawing>.mtr{grid-template:"lcd knob fn leads" auto/230px 60px 300px minmax(0,1fr)}}

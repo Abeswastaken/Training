@@ -28,9 +28,9 @@ const M3S=new Map();
 /* join: how its phases are made up of what comes out of the frame. "y" wye inside, "d" six leads, made for delta, "n" nine leads */
 const motM=(hp,v,join,dr,sat)=>{const k=[hp,v,join,dr,(sat||1).toFixed(2)].join();if(!M3S.has(k)){const h=HP3[hp],a=ampsHp(hp,v),W=hp*746,T0=W/(h.w/1800);M3S.set(k,MOT3.of(join==="d"?v:v/Math.sqrt(3),join==="d"?a/Math.sqrt(3):a,{W,T:T0,J:DR3[dr].t*T0,rub:.02*T0},sat?{...h.q,xm:h.q.xm/sat}:h.q))}return M3S.get(k)};
 /* far too many volts on a winding drive its iron into saturation: it takes a flood of amps even without a load. sat: how many times more than the test sheet says */
-const iron3=(p,S,e)=>{const s=p.st,[[f]]=MOT3.g(e.M,s.w||0),[v]=MOT3.field(e.P,e.Vp),x=cx.abs(f)*cx.abs(v)/e.M.v,k=Math.log(s.sat||1),n=Math.round((k+.4*(Math.log(x>1.2?1+25*(x-1.2):1)-k))*10)/10;
+const iron3=(p,S,e)=>{const s=p.st,[[f]]=MOT3.g(e.M,s.w||0),[v]=MOT3.field(e.P,e.Vp),x=cx.abs(f)*cx.abs(v)/e.M.v/(e.M.fq||1),k=Math.log(s.sat||1),n=Math.round((k+.4*(Math.log(x>1.2?1+25*(x-1.2):1)-k))*10)/10;
  if(Math.abs(n-k)>.05){s.sat=n>.05?Math.exp(n):0;S.flip()}};
-const load3=p=>{const s=p.st,q=DR3[s.dr],f=s.belt==="gone"?.01:(s.f||q.f)*(s.belt==="slip"?.45:1);return M=>{const n=M.W/M.T;return w=>M.T*(f*(w/n)**2*(w<0&&s.dr==="fan"?1.3:1)+(s.brg?.55:0))}};
+const load3=p=>{const s=p.st,q=DR3[s.dr],f=s.belt==="gone"?.01:(s.f||q.f)*(s.belt==="slip"?.45:1);return M=>{const n=M.W/M.T;return w=>M.T*(f*(w/n)**2*(w<0&&s.dr==="fan"?1.3:1)+(s.brg===true?.55:s.brg||0))}};/* brg: a bad bearing, as a number how tight */
 /* the amps of every coil next to what it can carry for good */
 const coilX=e=>Math.max(...e.P.map((q,i)=>cx.abs(e.Ip[i])/((e.M.top||e.M.a)*q.s)));
 /* what somebody beside it notices. hum: it draws a lot and doesn't get going, brk: it still turns the old way against a field that was turned around. w: its speed before this step */
@@ -50,7 +50,7 @@ const M3AT={side:{m:[196,136,31],o:[112,98,46],l:[72,98,58],k:[214,31],b:[206,34
 const m3at=(k,s)=>M3AT[k==="m3"?s.top?"top":"side":k];
 /* bare metal of the frame: the bolt on its foot */
 const shAt=(k,s)=>{const {m,o,l,k:q}=m3at(k,s),d=s.dr;if(d==="pump"||d==="tower"){const x0=l[0]+(q[0]>l[0]?20:-20);return ["SH",Math.round(x0+Math.sign(q[0]-x0)*Math.max(26,Math.abs(q[0]-x0)*.62)),Math.round(l[1]+(d==="pump"?l[2]*.86+8:l[2]+3)-6),"","p"]}const c=d==="bare"?o:m;return ["SH",Math.round(c[0]-c[2]*1.03),Math.round(c[1]+c[2]+3.5),"","p"]};
-const frame3=(p,c,t)=>{c.z("SH","gnd",{r:.01,x:0,pw:1});if(p.st.gr)c.z(t||"T1","gnd",{r:p.st.gr,x:0,k:"gr",pw:1})};
+const frame3=(p,c,t)=>{c.z("SH","gnd",{r:.01,x:0,pw:1});if(p.st.gr)c.z(t||"T1","gnd",{r:p.st.gr,x:0,k:"gr",pw:1});/* two of its phases touch */if(p.st.pp)c.z("T1","T2",{r:p.st.pp,x:0,k:"pp",pw:1})};
 
 /* ---------- names for the drawing: "Contactor F" is F, "Contactor 2" is 2M ---------- */
 const tag3=(p,d="M")=>{const m=/(?:^|\s)([A-Z0-9]{1,4})$/.exec(p.label||"");return m?/^\d+$/.test(m[1])?m[1]+d:m[1]:d};
@@ -265,6 +265,9 @@ const LEGC={480:["br","or","ye"],240:["bk","or","bl"],208:["bk","rd","bl"]};
 const svcOf=B=>{const p=B.parts.find(q=>q.type==="panel3");return p?p.st.v:480};
 const legNo=t=>/^[LTP]\d$/.test(t)?(+t[1]-1)%3:-1,isLeg=t=>legNo(t)>=0;
 const amps3=(a)=>{const m=Math.max(...a),d=m-Math.min(...a);return m<.05?"0 A":d<=Math.max(.15,m*.03)?amp(m):a.map(x=>x<.05?"0":x<10?x.toFixed(1):Math.round(x*10)/10).join(" / ")+" A"};
+const PLN=["L1","L2","L3"],PTN=["T1","T2","T3"];
+/* amps in the three legs, through the heaters of an overload relay */
+const legA=(B,k="ol")=>["h1","h2","h3"].map(e=>B.iOf(B.key(k),e));
 const mot3Sum=(p,B,n)=>{const s=p.st,w=Math.abs(s.w||0);return [1,s.hum?`${n} <b>hums and doesn't turn</b>`:s.burnt?`${n} is <b>burnt</b>`:w>.45?(s.w<0)!==(s.ar===-1)?`${n} turns <b>backward</b>`:`${n} runs`:w>.03?`${n} is slowing down`:`${n} stands still`]};
 /* leads that belong to one winding, or to one star */
 const COILS={m6:[["T1","T4"],["T2","T5"],["T3","T6"]],m9:[["T1","T4"],["T2","T5"],["T3","T6"],["T7","T8","T9"]],cpw:[["T1","T2","T3"],["T7","T8","T9"]]};

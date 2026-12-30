@@ -10,17 +10,21 @@ const vN=x=>x.toFixed(1)+" V",oN=x=>x===Infinity?"OL":x.toFixed(1)+" Ω";
 
 /* ---------- what can be done to a board, and what a meter reads on it ---------- */
 const mains=B=>B.parts.filter(p=>/^(panel|line)/.test(p.type)),isOn=B=>mains(B).some(p=>p.st.on||p.st.on2);
+/* the functions of the meter: u the unit, m what stands on its display, cl it is a clamp around a wire, near when two readings count as the same: so many units apart, or that part of the bigger one.
+ A page may add more. Those bring read(B,o), and what they need of: live what it says when there is power, mean(r,o,B) what a reading says, ui(BN,chip) what stands beside its display, bench(BN) buttons, same(r,q) and diff(r,q) for a service call.
+ DOK: more things that can be done to a board */
+const MF={v:{u:"V",m:"V~",near:[2.5,.06]},o:{u:"Ω",m:"Ω",near:[.3,.12]},a:{u:"A",m:"A~",cl:1,near:[.15,.12]},c:{u:"µF",m:"µF",near:[.4,.04]}},DOK={};
 /* one thing done to a board. Boards with another cause get the same during a service call */
 function doTo(B,a){const p=a.p&&B.byId(a.p),w=a.w&&B.wires.find(x=>x.id===a.w);switch(a.k){
  case "power":mains(B).forEach(q=>{const s=q.st;s.on=a.v;if(q.type==="panel2")s.on2=a.v;if(a.v){s.trip=s.trip2=false;s.h=s.h2=0}});break;
  case "flip":if(p){const t=T[p.type];if(t.flips)t.flips(p)[a.i||0][1](p,B);else t.flip(p,B)}break;
  case "in":if(p)p.st.in=a.v;break;case "keep":if(p)p.st.keep=a.v;break;case "do":if(p)T[p.type].do[a.i][1](p,B);break;case "set":if(p){if(T[p.type].sets)T[p.type].sets(p,a.s,a.v,B);else p.st[a.s]=a.v}break;
- case "off":if(w)w.off=a.e;break;case "on":if(w)delete w.off;break}B.changed();B.busy=.05}
+ case "off":if(w)w.off=a.e;break;case "on":if(w)delete w.off;break;default:if(DOK[a.k])DOK[a.k](B,a,p)}B.changed();B.busy=.05}
 const num=(x,d=1)=>x.toFixed(d);
 const ohmTxt=o=>o==null?["---","Ω"]:o===Infinity?["OL","MΩ"]:o<99.95?[num(o),"Ω"]:o<999.5?[num(o,0),"Ω"]:o<99950?[num(o/1e3,o<9995?2:1),"kΩ"]:o<999500?[num(o/1e3,0),"kΩ"]:[num(o/1e6,2),"MΩ"];
 /* one reading on a board: {n: digits, u: unit, x: the bare number, bad: what keeps it from reading} */
-function readOn(B,fn,o){if(fn==="a"){const w=o.w&&B.wires.find(q=>q.id===o.w);if(!w)return {n:"---",u:"A"};const x=B.amps(w)*(o.wrap||1);return {n:num(x),u:"A",x}}
- const {a,b}=o;if(!a||!b)return {n:"---",u:{v:"V",o:"Ω",c:"µF"}[fn]};
+function readOn(B,fn,o){if(MF[fn].read)return MF[fn].read(B,o);if(fn==="a"){const w=o.w&&B.wires.find(q=>q.id===o.w);if(!w)return {n:"---",u:"A"};const x=B.amps(w)*(o.wrap||1);return {n:num(x),u:"A",x}}
+ const {a,b}=o;if(!a||!b)return {n:"---",u:MF[fn].u};
  if(fn==="v"){const x=B.volts(a,b);return x==null?{n:"---",u:"V"}:{n:num(x),u:"V",x}}
  if(B.hot(a,b))return {n:"----",u:fn==="o"?"Ω":"µF",bad:"live"};
  if(fn==="o"){const x=B.ohms(a,b),[n,u]=ohmTxt(x);return {n,u,x}}
@@ -43,7 +47,7 @@ const jPush=(B,k,v)=>{B.key(k).st.in=v;B.changed()};
 
 /* ---------- readings, wires and points ---------- */
 const mPick=l=>l[Math.floor(Math.random()*l.length)],mRnd=(a,b)=>a+Math.random()*(b-a),/* bare metal and the bars in the panel are ground */
-mIs=(B,m,k)=>k==="gnd"?m.some(q=>{const [id,t]=q.split(":"),p=B.byId(id);return p&&(t==="SH"||/^(panel|line)/.test(p.type)&&/^[GN]$/.test(t))}):m.includes(k);
+mIs=(B,m,k)=>k==="gnd"?m.some(q=>{const [id,t]=q.split(":"),p=B.byId(id);return p&&(t==="SH"||t==="PE"||/^(panel|line)/.test(p.type)&&/^[GN]$/.test(t))}):m.includes(k);
 /* the readings between two points, newest first. A point is "key.TERMINAL" or "gnd" */
 const mFind=(B,reads,fn,P,Q,f)=>{const p=P==="gnd"?P:jK(B,P),q=Q==="gnd"?Q:jK(B,Q);return reads.filter(r=>r.fn===fn&&r.x!==undefined&&(mIs(B,r.A,p)&&mIs(B,r.B,q)||mIs(B,r.A,q)&&mIs(B,r.B,p))&&(!f||f(r))).reverse()};
 /* nothing else hung on one of the two points, so the ohms are those of the part alone */
@@ -63,10 +67,11 @@ const vary=(s,k)=>CAUSES[s][k].n||1,textOf=(x,i,B,g)=>typeof x==="function"?x(i,
 const gaugeAt=C=>{const G=GROUPS[C.c.g],t=C.B.simT,l=C.gauge;if(G.see&&(!l.length||t-l[l.length-1].t>=5))l.push({t,v:G.see(C.B).map(q=>q[1])})};
 
 /* ---------- twins ---------- */
-/* two readings a learner would call the same: so many units apart, or that part of the bigger one */
-const NEAR={v:[2.5,.06],a:[.15,.12],c:[.4,.04],o:[.3,.12]};
-const sameR=(r,q)=>{if((r.bad||"")!==(q.bad||""))return false;if(r.bad)return true;const a=r.x,b=q.x,big=v=>v>4e6;if(a===undefined||b===undefined)return a===b;if(big(a)||big(b))return big(a)===big(b);const [u,k]=NEAR[r.fn];return Math.abs(a-b)<=Math.max(u*(r.o.wrap||1),k*Math.max(a,b))};
+/* two readings a learner would call the same */
+const sameR=(r,q)=>{if(MF[r.fn].same)return MF[r.fn].same(r,q);if((r.bad||"")!==(q.bad||""))return false;if(r.bad)return true;const a=r.x,b=q.x,big=v=>v>4e6;if(a===undefined||b===undefined)return a===b;if(big(a)||big(b))return big(a)===big(b);const [u,k]=MF[r.fn].near;return Math.abs(a-b)<=Math.max(u*(r.o.wrap||1),k*Math.max(a,b))};
 const showR=q=>q.bad==="live"?"live":q.bad==="par"||q.bad==="short"?"nothing the meter can read":`${q.n} ${q.u}`;
+/* do all wires lie from terminal to terminal the same way on two boards? */
+const sameWires=(X,Y)=>X.wires.length===Y.wires.length&&X.wires.every(w=>{const o=Y.wires.find(q=>q.id===w.id);return o&&["a","b"].every(e=>o[e].p===w[e].p&&o[e].t===w[e].t)});
 /* one version of a cause, held against everything the learner did, read and saw. Gives null when it all fits, or the sentence that rules it out */
 function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,now=C.B.simT,see=GROUPS[C.c.g].see,tg=[];let said=null,gi=0,did=0;
  /* the gauges: a pressure may be early or late against the twin's, the more so the longer nothing was done. So it counts as different when it lies outside of everything the twin showed around that time */
@@ -76,14 +81,14 @@ function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,no
    if(k>=0){const f=at.v[k][2]||psg;said=`${at.v[k][0]}: you saw <b>${f(w[k])}</b>. With that fault it would be <b>${f(at.v[k][1])}</b>.`}}},
   look=()=>{seeAll(B,saw);if(see){tg.push({t:B.simT,v:see(B)});gauge()}},
   to=t=>{while(B.simT<t-1e-6){B.tick(Math.min(B.simT-did<6?.4:1,t-B.simT));look()}};
- /* a wire on the wrong terminal is something you see */
- if(CAUSES[C.c.s][key].moves&&B.wires.some(w=>{const o=C.B.wires.find(q=>q.id===w.id);return o&&(o.a.t!==w.a.t||o.b.t!==w.b.t)}))return "You can see on the board that every wire sits on its right terminal.";
+ /* a wire on the wrong terminal is something you see. Causes with moves put one there, and those with straight can't be it when one sits wrong */
+ const Q=CAUSES[C.c.s][key];if((Q.moves||Q.straight)&&!sameWires(B,C.B))return Q.straight?"You can see on the board that two wires have changed places. With that fault every wire would sit on its right terminal.":sameWires(callMend(C.c),C.B)?"You can see on the board that every wire sits on its right terminal.":"You can see on the board which wires sit wrong. With that fault it would be others.";
  B.tick(.01);look();
  for(let n=0;n<L.length&&!said;n++){const e=L[n];if(e.a){to(e.t);doTo(B,e.a);did=e.t;continue}
   /* a reading: the twin may be a second early or late, and more the longer nothing was done. But not across something that was done, nor in the moment after it */
   const r=e.r,pa=L.slice(0,n).reverse().find(q=>q.a),prev=Math.min(e.t,pa?pa.t+.4:0),nx=L.slice(n+1).find(q=>q.a),end=nx?nx.t:now,sl=Math.max(1,.04*(e.t-(pa?pa.t:0)));let ok=false,last=null;
   for(const t of [Math.max(prev,e.t-sl),e.t-sl/2,e.t,Math.min(end,e.t+sl/2),Math.min(end,e.t+sl)]){if(t<B.simT-1e-6)continue;to(t);const q=readOn(B,r.fn,r.o);if(t<=e.t+1e-6||!last)last=q;if(sameR(r,q)){ok=true;break}}
-  if(!ok){if(!last)last=readOn(B,r.fn,r.o);if(!sameR(r,last))said=`${r.n}: you read <b>${r.s}</b>. With that fault it would read <b>${showR(last)}</b>.`}}
+  if(!ok){if(!last)last=readOn(B,r.fn,r.o);if(!sameR(r,last)){const [x,y]=MF[r.fn].diff?MF[r.fn].diff(r,last):[r.s,showR(last)];said=`${r.n}: you read <b>${x}</b>. With that fault it would read <b>${y}</b>.`}}}
  if(!said){to(now);gauge(true)}if(said)return said;
  for(const p of B.parts){const m=C.seen.get(p.id),t=saw.get(p.id);if(!m||!t)continue;const n=p.label||T[p.type].name,x=oddOne(m,t,L,now),y=x?null:oddOne(t,m,L,now);
   if(x){const q=t.find(r=>r.b>=(x.a+x.b)/2)||t[t.length-1];return `${n}: ${x.b<now-1?"you saw":"you see"} “${x.v}”. With that fault ${q.v&&q.v!==x.v?`it would ${x.b<now-1?"have been":"be"} “${q.v}”`:"that wouldn't happen"}.`}

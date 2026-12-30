@@ -1,9 +1,5 @@
 /* ============ 3-PHASE PAGE: meter practice ============ (MTASKS is explained in wire_tasks.js. New here: acts, buttons for something that is done to the board) */
 const mBoard3=(parts,wires,st,o={})=>{const B=mkBoard();mk(B,parts,wires,st);B.env=envT(o.env);B.world=mach3;B.zones=(o.zones||[]).map(z=>({...z}));if(o.f)o.f(B);B.run(o.run||1);if(o.then){o.then(B);B.changed();B.run(o.wait||20)}B.simT=0;B.msgs=[];return B};
-/* has the pair of points been measured? all: how many of the pairs */
-const mGot=(B,r,fn,a,b,f)=>mFind(B,r,fn,a,b,f).length>0,mPairs=(B,r,fn,l,f)=>l.filter(([a,b])=>mGot(B,r,fn,a,b,f)).length;
-const LL3=k=>[[k+"1",k+"2"],[k+"2",k+"3"],[k+"3",k+"1"]],mean3=l=>(l[0]+l[1]+l[2])/3,/* the newest amps in leg n, in any wire at the terminals l where nothing but this leg goes through */
-mLeg=(B,r,l,n,f)=>{const w=l.flatMap(s=>{const [k,t]=s.split(".");return B.wiresAt(B.key(k),t+n).map(q=>q.id)});return r.filter(q=>q.fn==="a"&&q.x!==undefined&&w.includes(q.w)&&(!f||f(q))).pop()};
 /* the pump of the first starter, already running */
 const M3DOL=J3BOX("Pump motor","st sta2 580 600 Station"),M3W=J3IN+J3OUT+J3TR()+J3SS,M3LEG=["pa.L","di.T","ol.L","ol.T"],MHEAT=["pa.L","he.L"],
 mRun3=(st,o={})=>mBoard3(o.parts||M3DOL,o.wires||M3W,{pa:{amps:40},di:{amps:25},ol:{dial:12.3},...st,mo:{hp:10,dr:"pump",...st.mo}},{zones:J3Z(o.room||"Pump room"),...o,f:B=>{if(o.f)o.f(B);B.run(1);jTap(B,"start",o.run||14)}});

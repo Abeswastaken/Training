@@ -1,7 +1,7 @@
 import re,os,shutil
 T='dist/'
 OUT='..'  # the repo root is the published site
-CRUMB_CSS='<style>.lesW{padding-top:0!important}.lesW h2{font:700 14px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0}.lesW ol{margin:0;padding:10px 14px 10px 36px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;display:grid;gap:0 30px}.lesW li{font-size:15px;line-height:1.35;padding:6px 0;color:var(--muted)}.lesW a{color:var(--cold-t)}@media (min-width:760px){.lesW ol{grid-template-columns:1fr 1fr}}.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>\n'
+CRUMB_CSS='<style>.lesW{padding-top:0!important}.lesW h2{font:700 14px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--brass-t);margin:0}.lesW ol{margin:0;padding:10px 14px 10px 36px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;display:grid;gap:0 30px}.lesW li{font-size:15px;line-height:1.35;padding:6px 0;color:var(--muted)}.lesW a{color:var(--cold-t)}@media (min-width:760px){.lesW ol{grid-template-columns:1fr 1fr}}.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>\n'
 def crumb(name):return f'<nav class="crumb" aria-label="Breadcrumb"><a href="/">← All trainers</a><span aria-hidden="true">/</span><span>{name}</span></nav>\n'
 def wrap(frag):
     m=re.search(r'<title>.*?</title>',frag)
@@ -17,10 +17,10 @@ SITES=[('refrigeration','refrigeration-trainer.html','Refrigeration'),('heating'
  ('wiring','wiring-trainer.html','Wiring Board'),('pneumatics','pneumatics-trainer.html','Pneumatic Builder'),('ladder','ladder-trainer.html','Ladder Builder'),('threephase','threephase-trainer.html','3-Phase Motor Control'),('motors','motors-trainer.html','Motors + VFD'),('boiler-trainer','boiler-trainer.html','Boiler'),('airflow','airflow-trainer.html','Airflow'),('combustion','combustion-trainer.html','Combustion and Gas'),('chiller','chiller-trainer.html','Chiller and Cooling Tower'),('hx','hx-trainer.html','Heat Exchangers')]
 # Hydronics and Steam: the boiler trainer locked to one system (the combined page stays at /boiler-trainer/ for old links).
 from build_lessons import LESSONS,TOOLS,section
-from part_lessons import PART_LESSONS
+from part_lessons import PART_LESSONS,BENCH_LESSONS
 import json
 _LT={p:t for sl,t,p,fs in LESSONS}
-for _s,_m in PART_LESSONS.items():
+for _s,_m in {**PART_LESSONS,**BENCH_LESSONS}.items():
     for _k,_l in _m.items():
         for _p in _l:assert _p in _LT,(_s,_k,_p)
 # lesson links under every trainer: its own section, or the lessons that go with it
@@ -31,10 +31,11 @@ def lesson_row(d):
     if d=='pneumatics':ls=[l for l in ls if l[2] in ('controls/pneumatic-basics','controls/spring-ranges','controls/sequencing')]
     if not ls:return ''
     return '<nav class="wrap lesW" aria-labelledby="lesH"><h2 id="lesH">Lessons that go with this trainer</h2><ol>'+''.join(f'<li><a href="/{p}/">{t}</a></li>' for sl,t,p,fs in ls)+'</ol></nav>\n'
-SIM_IDS={'refrigeration':['split','hp','cooler','freezer'],'heating':['furnace','oil','ahu'],'controls':['pneu','ddc','hw','mau','rel'],'airflow':['air'],'combustion':['gas','burn'],'chiller':['chill'],'hx':['xpipe','xgask','xbraz','xshel','xstm','xcoax','xcoil','xtank','xhrv','xahr','xfurn'],'motors':['vfd'],'boiler-trainer':['hyd','steam','prv','trp'],'hydronics':['hyd'],'steam':['steam','prv','trp']}
+SIM_IDS={'refrigeration':['split','hp','cooler','freezer'],'heating':['furnace','oil','ahu'],'controls':['pneu','ddc','hw','mau','rel'],'airflow':['air'],'combustion':['gas','burn'],'chiller':['chill'],'hx':['xpipe','xgask','xbraz','xshel','xstm','xcoax','xcoil','xtank','xhrv','xahr','xfurn'],'boiler-trainer':['hyd','steam','prv','trp'],'hydronics':['hyd'],'steam':['steam','prv','trp']}
 def lnav(d):
-    ids=SIM_IDS.get(d,[])
-    return '<script>window.LNAV='+json.dumps({'parts':{i:{k:[[_LT[p],f'/{p}/'] for p in l] for k,l in PART_LESSONS[i].items()} for i in ids}},ensure_ascii=False,separators=(',',':'))+'</script>\n' if ids else ''
+    ids=SIM_IDS.get(d,[]);links=lambda m:{k:[[_LT[p],f'/{p}/'] for p in l] for k,l in m.items()}
+    nav={'parts':{i:links(PART_LESSONS[i]) for i in ids}} if ids else {'types':links(BENCH_LESSONS[d])} if d in BENCH_LESSONS else None
+    return '<script>window.LNAV='+json.dumps(nav,ensure_ascii=False,separators=(',',':'))+'</script>\n' if nav else ''
 ONLY={'hydronics':('hyd','Hydronic Boiler Trainer','.seg[aria-label="Simulator"]'),'steam':('steam','Steam Boiler Trainer','#simHyd')}
 SITES+=[('hydronics','boiler-trainer.html','Hydronics'),('steam','boiler-trainer.html','Steam')]
 for d,f,name in SITES:
@@ -90,7 +91,7 @@ EXTRA={'refrigeration':['Gauges, PT charts and six refrigerants','Service calls 
  'wiring':['Air conditioner, air handler, furnace, heat pump, walk-in, freezer defrost, hard start kit, boiler zones, start-stop','Every board is also a ladder diagram, and the ladder draws itself','12 build jobs, 12 meter exercises, 153 service calls that need proof','Your own board: checked for mistakes, saved, shared by link'],
  'ladder':['Ten ladders that run: start-stop, air conditioner, lockout, two furnaces, boiler, freezer, heat pump, two pumps, makeup air','Reading practice, and 15 ladders to draw yourself, tested by running them','178 service calls that need proof','Your own ladder: checked for mistakes, saved, shared by link'],
  'threephase':['Nine starters that run: start-stop, Hand-Off-Auto, reversing, two motors in order, wye-delta, part-winding, rooftop unit, duct heater, jog','Every board is also a schematic, power circuit and control ladder, and it draws itself','17 build jobs, 14 meter exercises, 159 service calls that need proof','Your own board: checked for mistakes, saved, shared by link'],
- 'motors':['Ramps, DC bus, bypass and overloads','Drive fault codes and megger tests'],
+ 'motors':['Five drives and a nine-lead motor that run: 0-10 V, 4-20 mA with PID, damper interlock, cooling tower, bypass','A keypad with its real menus, and a meter with amps, mA, diode test and megger','14 build jobs, 14 meter exercises, 142 service calls that need proof','Your own board: checked for mistakes, saved, shared by link'],
  'mini-split':['<b>Tabs:</b> Run it, Look inside, Service calls, Error codes','1 to 4 wall heads on a working remote, with frost and defrost in winter','19 faults, 22 service calls, gauges, probes and a meter'],
  'carlyle-06d':['<b>Tabs:</b> Run it, Look inside, Take it apart, Service calls, Specs','Start-up, pump-down valve test, unloader and oil switch on a running compressor','Valve plate and bearing head jobs with tools, torques and consequences','12 service calls that need proof'],
  'psychrometrics':['<b>Tabs:</b> Read the air, Before and after, Mixed air, Air handler, Practice','Drag a point, or type any two readings, at your elevation','An air handler with four valves, and its path on the chart','Blank charts to print'],

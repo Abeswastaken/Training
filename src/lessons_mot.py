@@ -1,5 +1,6 @@
-MK=['lesson/kit.js','lesson/mot_kit.js']
-L=[('mot-plate','Reading a motor nameplate','motors/reading-a-nameplate',MK+['lesson/mot_plate.js'])]
-L+=[('mot-megger','Megger (insulation resistance) testing','motors/megger-testing',MK+['lesson/mot_megger.js'])]
-L+=[('mot-vfd','How a VFD works','motors/how-a-vfd-works',MK+['lesson/mot_vfd.js'])]
-L+=[('mot-faults','Common drive faults','motors/drive-faults',MK+['lesson/mot_faults.js'])]
+# WX is the Motors page here: its files (build_mot.py) between wire_pre.js and mot_post.js, on the bench of the wiring lessons (WL). TL (tph_run.js) and ML (mot_run.js) are what these lessons share
+MX=['lesson/kit.js','lesson/wire_pre.js','board_kit.js','wire_sim.js','wire_parts.js','tph_parts.js','mot_drive.js','mot_keys.js','mot_parts.js','lad_sym.js','wire_art.js','tph_art.js','mot_art.js','wire_draw.js','wire_sheet.js','wire_lad.js','wire_tools.js','mot_meter.js','wire_mk.js','mot_sys.js','tph_kit.js','mot_jobs.js','mot_tasks.js','call_kit.js','mot_calls.js','wire_src.js','wire_cards.js','tph_cards.js','mot_cards.js','wire_check.js','tph_check.js','wire_bench.js','tph_set.js','mot_set.js','lesson/mot_post.js','lesson/wire_run.js','lesson/wire_try.js','lesson/wire_scene.js','lesson/tph_run.js','lesson/mot_run.js']
+L=[('mot-plate','Reading a motor nameplate','motors/reading-a-nameplate',MX+['lesson/mot_plate.js'])]
+L+=[('mot-megger','Megger (insulation resistance) testing','motors/megger-testing',MX+['lesson/mot_megger.js'])]
+L+=[('mot-vfd','How a VFD works','motors/how-a-vfd-works',MX+['lesson/mot_vfd.js'])]
+L+=[('mot-faults','Common drive faults','motors/drive-faults',MX+['lesson/mot_faults.js'])]
