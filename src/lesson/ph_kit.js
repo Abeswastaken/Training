@@ -27,6 +27,10 @@ RF.where=(n,P,h)=>{const Tb=RF.Tsat(n,P,"Pb"),Td=RF.Tsat(n,P,"Pd"),hf=RF.at(n,Tb
 RF.Thf=(n,h)=>{let a=RF.Tmin(n),b=RF.Tmax(n);for(let i=0;i<40;i++){const m=(a+b)/2;if(RF.at(n,m,"hf")<h)a=m;else b=m}return (a+b)/2};
 /* standard frame for lesson drawings (viewBox 720 x 400) */
 RF.std=(n,o={})=>RF.chart(n,Object.assign({x:78,y:24,w:600,h:300},o));
+/* the temperatures on the chart's own lines (.isoL) make room: one that lies under a point, its name or a tag goes away. Runs after every redraw, before the picture is painted */
+RF.tidy=v=>{const L=[...v.querySelectorAll(".isoL")];if(!L.length)return;const box=e=>e.getBoundingClientRect(),O=[...v.querySelectorAll('text:not(.isoL),rect[rx="4"],circle:not([fill="transparent"])')].map(box).filter(r=>r.width>1);
+ L.forEach(e=>{const r=box(e),q=r.height*.2;e.style.visibility=O.some(b=>b.left<r.right&&b.right>r.left&&b.top<r.bottom-q&&b.bottom>r.top+q)?"hidden":""})};
+new MutationObserver(m=>{const S=new Set();m.forEach(x=>{const e=x.target,v=e.closest&&e.closest("svg");if(v)S.add(v.ownerSVGElement||v);else if(e.querySelectorAll)e.querySelectorAll("svg").forEach(q=>S.add(q))});S.forEach(v=>{if(v.isConnected)RF.tidy(v)})}).observe(document.documentElement,{childList:true,subtree:true});
 /* corners you can drag in See it. The state holds Te, Tc, sh, sc and eff (percent): up and down moves a pressure, sideways moves superheat (1), efficiency (2) or subcooling (5) */
 RF.corners=(G,c,o={})=>[["1",c.h1,c.Ps,16,20],["2",c.h2,c.Pd,16,-12],["5",c.h5,c.Pd,-16,-12]].map(([k,h,P,dx,dy])=>K.handle(G.X(h),G.Y(P),k)+K.lbl(G.X(h)+dx,G.Y(P)+dy,k,{size:16,halo:1})).join("")+RF.dot(G,c.h6,c.Ps,"",{c:"var(--ink)",r:6})+K.lbl(G.X(c.h6)-16,G.Y(c.Ps)+20,"6",{size:16,halo:1});
 RF.dragCyc=(n,sl,frame)=>(p,S,k)=>{const {h,P}=(frame||RF.std(n,{iso:false,labels:false})).inv(p.x,p.y),set=(key,v)=>{const s=sl.find(x=>x[0]===key);if(s&&isFinite(v))S[key]=Math.max(s[2],Math.min(s[3],Math.round(v/s[4])*s[4]))},T=RF.Tsat(n,P,"Pd");

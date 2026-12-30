@@ -155,7 +155,7 @@ REF.scene0=(r,o={})=>{const C=REF.COL,S=r.o,txv=S.meter==="txv",lab=o.labels!==f
  for(let i=0;i<3;i++)s+=K.arrow(`M${640+i*60} 212 V178`,K.tcol(Math.min(130,S.tout+16)),2.4);
  s+=REF.manifold(610,18,{ps:r.psS,Te:r.Te,st:o.noSH?null:r.suctT,sh:o.noSH?null:r.SH,pd:r.psD,Tc:RF.Tsat(REF.N,r.Pd,"Pb"),lt:o.noSC?null:r.liqT,sc:o.noSC?null:r.SC},{shc:o.hi==="sh"?"#ffd36b":null,scc:o.hi==="sc"?"#ffd36b":null});
  if(lab){s+=`<path d="M100 252 L168 290 M338 342 L${MX+16} ${MY+2}" stroke="var(--muted)" stroke-width="1.2"/>`+K.lbl(14,250,"EVAPORATOR",{size:13,a:"start"})+K.lbl(342,348,txv?"TXV":"PISTON",{size:13,a:"start",fill:"#8c6a1c"})+K.lbl(688,446,"CONDENSER COIL",{size:12})+K.lbl(336,176,"SUCTION LINE",{size:12,a:"start"})+K.lbl(336,266,"LIQUID LINE",{size:12,a:"start"})+K.lbl(415,316,"FILTER DRIER",{size:12});
-  if(txv)s+=K.lbl(318,214,"BULB",{size:12,a:"start",fill:"#8c6a1c"})}
+  if(txv)s+=K.lbl(318,214,"BULB",{size:12,a:"start",fill:"#8c6a1c",halo:1})}
  if(o.tags!==false&&r.flood>0.005)s+=K.tag(300,240,"LIQUID FLOODBACK",{fill:"var(--bad)",w:170});
  if(o.tags!==false&&r.x>0.002)s+=K.tag(388,241,"FLASH GAS IN LIQUID LINE",{fill:"var(--bad)",w:200});
  return s};

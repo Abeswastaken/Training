@@ -40,6 +40,8 @@ PC.over=(M,o={})=>{const {x0,x1,y0,y1,X,Y}=M,cx=v=>Math.max(x0,Math.min(x1,v)),c
  (o.key||[]).forEach(([k,c,t],i)=>{const y=y0+12+i*19;s+=(k==="dot"?`<circle cx="${x0+9}" cy="${y-4}" r="5" fill="${c}" stroke="var(--paper)" stroke-width="1.500"/>`:`<path d="M${x0+9} ${y-12}v15" stroke="${c}" stroke-width="3"/>`)+PC.t(x0+21,y,t,{a:"start",c:"var(--ink)",w:600,s:12.5})});
  const p=o.p,sh=" "+(o.show||"")+" ",on=k=>sh.includes(" "+k+" ");
  if(p){const x=X(p.T),y=Y(p.W),xd=cx(X(p.dp)),D="6 4";let a="",b="";
+  /* a number of the scale that the value's frame would half cover goes away */const wipe=(X0,Y0,w,h)=>`<rect x="${X0.toFixed(1)}" y="${Y0.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" fill="var(--paper)"/>`,t9=Math.round(p.T/10)*10,g9=Math.round(p.gr/20)*20;
+  if(on("db")&&t9>=M.a&&t9<=M.b&&Math.abs(X(t9)-x)<38)b+=wipe(X(t9)-13,y1+3,26,15);if(on("gr")&&g9<=M.g&&Math.abs(Y(g9/7000)-y)<16)b+=wipe(x1+3,Y(g9/7000)-8,M.x+M.w-x1-6,15);
   if(on("db")){a+=PC.ln([[x,y],[x,y1]],PC.C.db,2,D);b+=PC.pill(Math.min(x,x1-14),y1+11,f(p.T)+"\u00b0","db")}
   if(on("gr")){a+=PC.ln([[x,y],[x1,y]],PC.C.gr,2,D);b+=PC.pill(M.x+M.w-3,y,String(Math.round(p.gr)),"gr","end")}
   if(on("dp")){a+=PC.ln([[x,y],[xd,y]],PC.C.gr,2,D)+`<circle cx="${xd.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${PC.C.gr}" stroke="var(--paper)" stroke-width="1.500"/>`;b+=PC.pill(xd-8,y+(on("wb")||on("h")?11:0),f(p.dp)+"\u00b0","gr","end")}

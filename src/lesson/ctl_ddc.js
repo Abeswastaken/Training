@@ -5,9 +5,9 @@
 /* ---------- 1: the wires of the building, lit up ----------
  every point: [its name, its wire from the panel on, where it ends [x, y, radius], where the drawing has its small tag] */
  TR="M124 112V173Q124 179 130 179",UP=TR+"H540Q546 179 546 185",LOW=UP+"V310Q546 316 540 316",
- PT={AI1:["Room",UP+"V302Q546 308 552 308H610V300",[610,277,32],[640,264]],AI2:["Supply air",UP+"V200H537V206",[537,210,19],[528,240]],AI3:["Outdoors","M124 112V176H14V188",[14,198,20],[14,216]],AI4:["Heating valve",LOW+"H206",[182,318,34],[220,348]],
+ PT={AI1:["Room",UP+"V302Q546 308 552 308H610V300",[610,277,32],[650,250]],AI2:["Supply air",UP+"V200H537V206",[537,210,19],[528,240]],AI3:["Outdoors","M124 112V176H14V188",[14,198,20],[14,216]],AI4:["Heating valve",LOW+"H206",[182,318,34],[220,350]],
   DI1:["The fan runs",TR+"H500V206",[500,212,17],[470,212]],DI2:["Freezestat",TR+"H223V186",[223,190,24],[223,167]],DI3:["Filter","M124 112V170Q124 176 118 176H115V180",[115,187,22],[115,167]],
-  AO1:["Heating valve",LOW+"H206",[182,318,34],[220,332]],AO2:["Cooling valve",LOW+"H372",[348,318,34],[386,332]],AO3:["Outdoor damper","M124 112V180H66",[47,178,26],[80,179]],DO1:["Fan",TR+"H500V190",[500,200,24],[466,192]]},
+  AO1:["Heating valve",LOW+"H206",[182,318,34],[220,330]],AO2:["Cooling valve",LOW+"H372",[348,318,34],[386,332]],AO3:["Outdoor damper","M124 112V180H66",[47,178,26],[80,179]],DO1:["Fan",TR+"H500V190",[500,200,24],[466,192]]},
  /* a point's tag in large, over the small one of the drawing */
  tagB=(x,y,t,s)=>`<g transform="translate(${Math.max(x,14.500*s+1)} ${y}) scale(${s})">${A.ptag(0,0,t)}</g>`,
  /* everything else in the shade */

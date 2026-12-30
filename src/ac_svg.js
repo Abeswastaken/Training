@@ -186,7 +186,7 @@ function hpExtras(p){return `
  <text class="zt" x="555" y="258" text-anchor="end">E</text><text class="zt" x="606" y="246">S</text><text class="zt" x="636" y="246">C</text><text class="zt" x="594" y="284" text-anchor="end">D</text>
  <text class="zt" x="650" y="244">REV. VALVE</text>
 </g>
-<g class="part" data-p="ometer" tabindex="0">${zHex(738,430,6)}<rect class="hl" x="740" y="425" width="12" height="10" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".6"/>${zHex(754,430,6)}<text class="zt" x="746" y="463" text-anchor="middle">PISTON</text></g>
+<g class="part" data-p="ometer" tabindex="0">${zHex(738,430,6)}<rect class="hl" x="740" y="425" width="12" height="10" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".6"/>${zHex(754,430,6)}<text class="zt" x="746" y="463" text-anchor="middle" style="fill:var(--ink)">PISTON</text></g>
 <g class="part" data-p="defrost" tabindex="0">
  <rect class="hl" x="648" y="372" width="66" height="30" rx="2" fill="url(#zGreen)" stroke="#0e2414"/>
  <rect x="652" y="376" width="8" height="5" fill="#111"/><rect x="662" y="376" width="8" height="5" fill="#111"/>

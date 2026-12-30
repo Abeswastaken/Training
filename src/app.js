@@ -383,9 +383,9 @@ ZILL.contactor=`
  <rect x="240" y="124" width="22" height="7" rx="1.5" fill="url(#zSteelH)"/><rect x="240" y="146" width="22" height="7" rx="1.5" fill="url(#zSteelH)"/>
  <path d="M262 127 H300 C320 127 322 100 340 96" stroke="url(#zWireYl)" stroke-width="5" fill="none"/>
  <path d="M262 149 H300 C320 149 322 170 340 176" stroke="url(#zWireBl)" stroke-width="5" fill="none"/>
- <text x="244" y="120" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135">A1</text><text x="244" y="166" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135">A2</text>
+ <text class="cLb" x="244" y="120" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">A1</text><text class="cLb" x="244" y="166" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">A2</text>
  ${zL(124,108,60,96,6,92,"Moving contacts")}${zL(150,152,60,170,6,174,"24 V coil")}${zL(210,58,268,40,254,36,"Line in","start")}${zL(210,198,268,222,254,234,"Load out","start")}
- <text x="6" y="244" text-anchor="start" font-family="IBM Plex Sans,sans-serif" font-size="10" font-weight="700" fill="#2a3135">PULLED IN</text>
+ <text class="cLb" x="6" y="244" text-anchor="start" font-family="IBM Plex Sans,sans-serif" font-size="10" font-weight="700" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">PULLED IN</text>
 `;
 
 
@@ -1235,7 +1235,7 @@ function hpExtras(p){return `
  <text class="zt" x="555" y="258" text-anchor="end">E</text><text class="zt" x="606" y="246">S</text><text class="zt" x="636" y="246">C</text><text class="zt" x="594" y="284" text-anchor="end">D</text>
  <text class="zt" x="650" y="244">REV. VALVE</text>
 </g>
-<g class="part" data-p="ometer" tabindex="0">${zHex(738,430,6)}<rect class="hl" x="740" y="425" width="12" height="10" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".6"/>${zHex(754,430,6)}<text class="zt" x="746" y="463" text-anchor="middle">PISTON</text></g>
+<g class="part" data-p="ometer" tabindex="0">${zHex(738,430,6)}<rect class="hl" x="740" y="425" width="12" height="10" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".6"/>${zHex(754,430,6)}<text class="zt" x="746" y="463" text-anchor="middle" style="fill:var(--ink)">PISTON</text></g>
 <g class="part" data-p="defrost" tabindex="0">
  <rect class="hl" x="648" y="372" width="66" height="30" rx="2" fill="url(#zGreen)" stroke="#0e2414"/>
  <rect x="652" y="376" width="8" height="5" fill="#111"/><rect x="662" y="376" width="8" height="5" fill="#111"/>
@@ -1267,7 +1267,7 @@ ZILL.rv=()=>{const c=rvCardMode==="cool",sx=c?96:146;
  ${zL(170,214,170,234,130,248,"S: to compressor")}
  ${zL(220,200,264,226,214,240,c?"C: hot gas to outdoor coil":"C: suction from outdoor coil","start")}
  <text x="6" y="88" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="700" fill="${c?"#2f6fd6":"#c0281c"}">${c?"COOLING":"HEATING"}</text>
- <text x="6" y="74" font-family="IBM Plex Sans,sans-serif" font-size="9.5" fill="#3a4246">${c?"Coil energized (O) on most brands":"Coil off (O system)"}</text>`};
+ <text class="cLb" x="6" y="74" font-family="IBM Plex Sans,sans-serif" font-size="9.5" fill="#3a4246" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">${c?"Coil energized (O) on most brands":"Coil off (O system)"}</text>`};
 const rvToggle=()=>{if(typeof cur!=="undefined"&&cur&&cur.id==="hp"&&(cur.S.mode==="heat"||cur.S.mode==="cool"))rvCardMode=cur.S.mode;
  return `<div class="rvBar"><div class="btns" role="group" aria-label="Reversing valve mode"><button class="btn" data-rvmode="cool" aria-pressed="${rvCardMode==="cool"}">Cooling</button><button class="btn" data-rvmode="heat" aria-pressed="${rvCardMode==="heat"}">Heating</button><button class="btn rvMore" data-rvexpand="1">Show card</button></div></div><p class="illNote">These buttons also switch the heat pump on the main drawing, so you can watch the whole system reverse. The slide moves toward one end when the pilot valve vents that end to suction. The cup always joins S to whichever coil is the evaporator.</p>`};
 document.addEventListener("click",e=>{const ex=e.target.closest&&e.target.closest("[data-rvexpand]");if(ex){document.getElementById("sheet").classList.remove("mini");return}
@@ -1972,7 +1972,7 @@ HP.draw=function(dt){const S=this.S,F=this.F,V=this.V,p="h_";
   // state labels follow the valve
   at(p+"labels","opacity",S.labels===false?0:1);
   txt(p+"lVap",heat?"HOT GAS TO INDOOR COIL":"COOL VAPOR, LOW PRESSURE");at(p+"lVap","fill",heat?"var(--r-dis)":"var(--r-suc)");
-  txt(p+"lMix",heat?"LIQUID LEAVING INDOOR COIL":"COLD LIQUID + FLASH GAS");at(p+"lMix","fill",heat?"var(--r-liq)":"var(--r-mix)");
+  txt(p+"lMix",heat?"LIQUID LEAVING INDOOR COIL":"COLD LIQUID + FLASH GAS");at(p+"lMix","fill",heat?"#a34a06":"var(--r-mix)");
   txt(p+"lLiq",heat?"WARM LIQUID → OUTDOOR PISTON":"WARM LIQUID, HIGH PRESSURE");
   at(p+"lDis","opacity",S.labels===false?0:1);
 };
@@ -2090,7 +2090,7 @@ ${lt?`<g class="part" data-p="heaters" tabindex="0">
 <!-- drain -->
 <g class="part" data-p="drain" tabindex="0">
  <path d="M364 120 H400 V440" fill="none" stroke="#b9c0c6" stroke-width="5"/>
- ${lt?`<path id="${p}dHtr" d="M364 117 H397 V440" fill="none" stroke="#9a6a4a" stroke-width="2.2" stroke-dasharray="5 3"/><text class="zt" x="386" y="250" text-anchor="middle" transform="rotate(-90 386 250)">DRAIN HEATER</text>`:""}
+ ${lt?`<path id="${p}dHtr" d="M364 117 H397 V440" fill="none" stroke="#9a6a4a" stroke-width="2.2" stroke-dasharray="5 3"/><text class="zt" x="386" y="250" text-anchor="middle" transform="rotate(-90 386 250)" style="fill:var(--ink)">DRAIN HEATER</text>`:""}
  <rect class="hl" x="392" y="436" width="18" height="8" rx="2" fill="#7a8288"/>
  <circle id="${p}drip" cx="400" cy="430" r="3" fill="#6fb3e8" opacity="0"/>
  <rect id="${p}dIce" x="395" y="380" width="10" height="60" rx="3" fill="#eaf6ff" stroke="#8fc3e6" opacity="0"/>
@@ -3250,15 +3250,16 @@ function syncFaults(){const sim=cur;document.querySelectorAll("input[data-f]").f
   const sb=$("svcBox"),pk=$("svcPick"),pv=pk&&pk.value;if(sb){sb.innerHTML=svcHTML(sim);const n=$("svcPick");if(n&&pv&&!n.querySelector(`[value="${pv}"]`)?.disabled)n.value=pv;syncSwitches()}
   const cg=$("chkG");if(cg){cg.hidden=!!(sim.call&&!sim.call.done);$("chkBox").innerHTML=cg.hidden?"":chkHTML(sim)}
   const sn=$("svcNew");if(sn)sn.textContent=sim.call&&!sim.call.done?"New call (abandons this one)":"Start service call"}
-let boxes={};
-function computeBoxes(){boxes={};const svg=$("svg");
+let boxes={},small={};
+function computeBoxes(){boxes={};small={};const svg=$("svg");
   for(const k of Object.keys(cur.parts)){const gs=svg.querySelectorAll(`.part[data-p="${k}"]`);if(!gs.length)continue;
-    let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;const C=svg.getScreenCTM();
-    gs.forEach(g=>{const b=g.getBBox(),G=g.getScreenCTM();if(!C||!G||!b.width&&!b.height)return;const m=C.inverse().multiply(G);
-      [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].forEach(([x,y])=>{const X=m.a*x+m.c*y+m.e,Y=m.b*x+m.d*y+m.f;x1=Math.min(x1,X);y1=Math.min(y1,Y);x2=Math.max(x2,X);y2=Math.max(y2,Y)})});
+    let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9,top=null;const C=svg.getScreenCTM();
+    gs.forEach(g=>{const b=g.getBBox(),G=g.getScreenCTM();if(!C||!G||!b.width&&!b.height)return;const m=C.inverse().multiply(G),q=[1e9,1e9,-1e9,-1e9];
+      [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].forEach(([x,y])=>{const X=m.a*x+m.c*y+m.e,Y=m.b*x+m.d*y+m.f;q[0]=Math.min(q[0],X);q[1]=Math.min(q[1],Y);q[2]=Math.max(q[2],X);q[3]=Math.max(q[3],Y)});
+      const A=(q[2]-q[0])*(q[3]-q[1]);if(!top||A>top.A)top={A,q};x1=Math.min(x1,q[0]);y1=Math.min(y1,q[1]);x2=Math.max(x2,q[2]);y2=Math.max(y2,q[3])});
     if(x2<x1)continue;
-    let w=x2-x1,h=y2-y1,cx=(x1+x2)/2,cy=(y1+y2)/2;w=Math.max(w+40,h*4/3+40,120);h=w*3/4;const vb=svg.viewBox.baseVal,fit=(c,s,a,l)=>s<l?Math.max(a+s/2,Math.min(a+l-s/2,c)):a+l/2;if(vb&&vb.width){cx=fit(cx,w,vb.x,vb.width);cy=fit(cy,h,vb.y,vb.height)}boxes[k]=[cx-w/2,cy-h/2,w,h]}}
-const thumb=(k,cls="")=>{const b=boxes[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use href="#draw-${cur.id}"/></svg>`:""};
+    /* a part that sits in many places (test ports): its card shows the biggest one, not the whole system */const box=([x1,y1,x2,y2])=>{let w=x2-x1,h=y2-y1,cx=(x1+x2)/2,cy=(y1+y2)/2;w=Math.max(w+40,h*4/3+40,120);h=w*3/4;const vb=svg.viewBox.baseVal,fit=(c,s,a,l)=>s<l?Math.max(a+s/2,Math.min(a+l-s/2,c)):a+l/2;if(vb&&vb.width){cx=fit(cx,w,vb.x,vb.width);cy=fit(cy,h,vb.y,vb.height)}return [cx-w/2,cy-h/2,w,h]},q=top.q,U=[x1,y1,x2,y2];boxes[k]=box(U);small[k]=Math.max(q[2]-q[0],q[3]-q[1])<.23*Math.max(x2-x1,y2-y1)?box(q):boxes[k]}}
+const thumb=(k,cls="")=>{const b=(cls?boxes:small)[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use href="#draw-${cur.id}"/></svg>`:""};
 function renderParts(){const sim=cur;
   $("p-parts").innerHTML=`<p class="photoNote">Tap a part for what it does, where it sits in the system, how it fails, a photo search, and the sources.</p>
    <div class="parts">${Object.entries(sim.parts).filter(([k])=>!(sim.hide&&sim.hide(k))).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`}

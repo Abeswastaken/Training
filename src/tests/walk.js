@@ -1,8 +1,8 @@
 // What the tests of the whole site share: the list of published pages, a page that is ready to use, and a walk through everything on it that has a drawing
 const fs=require('fs'),path=require('path');const ROOT=path.join(__dirname,'..','..');
-/* the pages with a drawing, as folders ("hx/", "hx/steam-converters/"). part: a piece of the path, or the whole path with "=" behind it. SHARD=2/3 takes the second third */
+/* the pages with a drawing, as folders ("hx/", "hx/steam-converters/"). part: a piece of the path, or the whole path with "=" behind it. SHARD=2/3 takes the second third, LESSONS=1 only the lessons */
 exports.pages=(part='')=>{const o=[],skip=['src','node_modules','boiler-trainer','og','whats-new','crosswords'],[sh,of]=(process.env.SHARD||'1/1').split('/').map(Number);(function walk(d,rel){fs.readdirSync(d,{withFileTypes:true}).forEach(e=>{if(e.name.startsWith('.')||skip.includes(e.name))return;if(e.isDirectory())walk(path.join(d,e.name),rel+e.name+'/');else if(e.name==='index.html'&&rel)o.push(rel)})})(ROOT,'');
- return o.filter(p=>part.endsWith('=')?p===part.slice(0,-1):p.includes(part)).sort().filter((_,i)=>i%of===sh-1)};
+ return o.filter(p=>(part.endsWith('=')?p===part.slice(0,-1):p.includes(part))&&(!process.env.LESSONS||p.split('/').length>2)).sort().filter((_,i)=>i%of===sh-1)};
 exports.NOTICES=['ld','wb','tb3','mb','ls','rt','pn','ht','at','cg','ch','ct','xt','bt'];
 /* opens a page with the notices read. init: a function for the page before it loads */
 exports.open=async(b,pg,{w=390,h=w<700?844:850,dark=false,init}={})=>{const c=await b.newContext({viewport:{width:w,height:h},hasTouch:w<700,isMobile:w<700,colorScheme:dark?'dark':'light'}),p=await c.newPage(),errs=[];p.setDefaultTimeout(30000);p.on('pageerror',e=>errs.push(e.message.split('\n')[0]));

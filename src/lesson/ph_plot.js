@@ -11,7 +11,7 @@ function stage(k){const G=RF.std(n,{labels:k<1});const c={Ps:r.Ps,Pd:r.Pd,h1:r.t
  if(k>=2&&k<6)s+=RF.isoT(n,G,EX.slt,"#d9824a",2.5,true)+RF.dot(G,c.h1,c.Ps,k===2?"1: ENTERING COMP, SLT "+EX.slt+"°F":"1",{dy:26});
  if(k>=3&&k<6)s+=RF.dot(G,c.h2,c.Pd,k===3?"2: LEAVING COMP, DLT "+EX.dlt+"°F":"2",{a:"end",dx:-12,dy:-14});
  if(k>=4&&k<6)s+=RF.dot(G,c.h5,c.Pd,k===4?"5: LIQUID LINE, LLT "+EX.llt+"°F":"5",{a:"end",dx:-12,dy:-14});
- if(k>=5&&k<6){const w=RF.where(n,c.Ps,c.h5);s+=RF.dot(G,c.h5,c.Ps,"6: ENTERING EVAP, "+K.f0(w.x*100)+"% FLASH GAS",{dy:26})}
+ if(k>=5&&k<6){const w=RF.where(n,c.Ps,c.h5);s+=RF.dot(G,c.h5,c.Ps,"6: ENTERING EVAP",{dy:26})+K.tag(G.X(c.h5)+12,G.Y(c.Ps)+49,K.f0(w.x*100)+"% FLASH GAS",{a:"start",fill:"var(--brass)"})}
  if(k>=6){s+=RF.dot(G,c.h5,c.Ps,"",{})+RF.dot(G,c.h1,c.Ps,"",{})+RF.dot(G,c.h2,c.Pd,"",{})+RF.dot(G,c.h5,c.Pd,"",{});
   s+=RF.bracket(G,c.h5,c.h1,G.Y(c.Ps)+36,"NRE "+K.f1(r.t.NRE),"var(--brass)")+RF.bracket(G,c.h1,c.h2,G.Y(c.Pd)-24,"HOC "+K.f1(r.t.HOC),"var(--bad)",true)+K.tag(600,250,"COP "+K.f2(r.t.COP)+" : 1",{c:"v"})}
  return s}

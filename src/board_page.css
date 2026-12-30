@@ -67,7 +67,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 @media(hover:hover){.tryB:hover,.ansB:hover:not(:disabled){border-color:var(--brass)}}
 .tryB[aria-pressed="true"]{border-color:var(--brass);border-left-width:6px;padding-left:8px}
 #pan .tryW,#pan .ansW{font-size:14.5px;line-height:1.45;color:var(--ink);margin:0 0 4px;padding:2px 4px 2px 13px;border-left:3px solid var(--brass)}
-.btn.go{background:var(--brass);border-color:var(--brass);color:#fff}
+.btn.go{background:var(--brass);border-color:var(--brass);color:var(--paper)}
 :root[data-theme="dark"] .btn.go{color:#1b1406}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.go{color:#1b1406}}
 .btn:disabled{opacity:.5;cursor:default}

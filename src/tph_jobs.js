@@ -17,7 +17,7 @@ mo m3 -10 560 ${mo}
 fu fh2 580 70 Primary fuses
 tr cpt 550 220 Control transformer
 fc fh1 570 380 Control fuse
-${more}`,J3Z=t=>[{x:270,y:16,w:480,h:570,t:"Combination starter"},{x:0,y:530,w:262,h:240,t}],
+${more}`,J3Z=t=>[{x:270,y:-20,w:480,h:606,t:"Combination starter"},{x:0,y:530,w:262,h:240,t}],
 /* an ordinary start and stop circuit for contactor M */
 J3SS=`fc.2 st.1 rd
 st.2 st.3 rd
@@ -26,7 +26,7 @@ st.3 cc.13 rd
 cc.14 cc.A1 rd
 cc.A2 ol.95 wh
 ol.96 tr.X2 wh`,
-J3NINE=J3BOX("Fan motor","st sta2 580 600 Station").replace("m3 -10 560","m9 20 650"),J3NZ=[{x:270,y:16,w:480,h:570,t:"Combination starter"},{x:6,y:612,w:334,h:254,t:"Roof"}],
+J3NINE=J3BOX("Fan motor","st sta2 580 600 Station").replace("m3 -10 560","m9 20 650"),J3NZ=[{x:270,y:-20,w:480,h:606,t:"Combination starter"},{x:6,y:612,w:334,h:254,t:"Roof"}],
 J3REV=`pa panel3 20 40 Panel
 di fdisc3 290 60 Fused disconnect
 cf cont3 290 280 Contactor F
@@ -36,7 +36,7 @@ mo m3 -10 560 Tower fan
 fu fh2 840 70 Primary fuses
 tr cpt 810 220 Control transformer
 fc fh1 830 380 Control fuse
-st sta3 620 560 Station`,J3RZ=[{x:270,y:16,w:730,h:570,t:"Reversing starter"},{x:0,y:530,w:262,h:240,t:"Cooling tower"}],J3RP=j3("pa.L di.L,di.T cf.L,cf.T ol.L,ol.T mo.T"),
+st sta3 620 560 Station`,J3RZ=[{x:270,y:-20,w:730,h:606,t:"Reversing starter"},{x:0,y:530,w:262,h:240,t:"Cooling tower"}],J3RP=j3("pa.L di.L,di.T cf.L,cf.T ol.L,ol.T mo.T"),
 J3SEQ=`pa panel3 20 40 Panel
 d1 fdisc3 290 60 Pump disconnect
 d2 fdisc3 540 60 Fan disconnect
@@ -50,7 +50,7 @@ fu fh2 860 70 Primary fuses
 tr cpt 830 220 Control transformer
 fc fh1 850 380 Control fuse
 td tdr 850 540 Timer TR
-st sta2 880 720 Station`,J3SZ=[{x:270,y:16,w:760,h:570,t:"Two starters in one box"},{x:0,y:530,w:262,h:240,t:"Pump room"},{x:520,y:600,w:300,h:250,t:"Cooling tower"}],J3SP=j3("pa.L d1.L,d1.L d2.L,d1.T c1.L,d2.T c2.L,c1.T o1.L,c2.T o2.L,o1.T m1.T,o2.T m2.T")+J3TR("c1.L1","c1.L2"),
+st sta2 880 720 Station`,J3SZ=[{x:270,y:-20,w:760,h:606,t:"Two starters in one box"},{x:0,y:530,w:262,h:240,t:"Pump room"},{x:520,y:600,w:300,h:250,b:1,t:"Cooling tower"}],J3SP=j3("pa.L d1.L,d1.L d2.L,d1.T c1.L,d2.T c2.L,c1.T o1.L,c2.T o2.L,o1.T m1.T,o2.T m2.T")+J3TR("c1.L1","c1.L2"),
 J3WYD=`pa panel3 20 40 Panel
 c1 cont3 290 60 Contactor 1M
 c2 cont3 540 60 Contactor D
@@ -61,7 +61,7 @@ fu fh2 80 260 Primary fuses
 tr cpt 50 410 Control transformer
 fc fh1 70 570 Control fuse
 st sta2 780 540 Station
-td tdr 790 280 Timer TR`,J3WZ=[{x:270,y:16,w:750,h:380,t:"Wye-delta starter"},{x:370,y:440,w:330,h:260,t:"Air handler"}],J3WP=j3("pa.L c1.L,c1.T ol.L,ol.T mo.T")+J3TR("pa.L1","pa.L2"),
+td tdr 790 280 Timer TR`,J3WZ=[{x:270,y:-20,w:750,h:416,t:"Wye-delta starter"},{x:370,y:440,w:330,h:246,b:1,t:"Air handler"}],J3WP=j3("pa.L c1.L,c1.T ol.L,ol.T mo.T")+J3TR("pa.L1","pa.L2"),
 J3HEAT=`pa panel3 20 40 Panel
 cc cont3 290 60 Contactor H
 he heat3 290 270 Duct heater
@@ -70,7 +70,7 @@ tr cpt 550 220 Control transformer
 fc fh1 570 380 Control fuse
 af afs 860 80 Airflow switch
 ba bas 860 260 Heat call
-la lamp 60 300 Heat light`,J3HZ=[{x:270,y:16,w:500,h:480,t:"Heater panel"},{x:790,y:16,w:260,h:480,t:"Duct"}],J3HP=j3("pa.L cc.L,cc.T he.L")+J3TR(),
+la lamp 60 300 Heat light`,J3HZ=[{x:270,y:-20,w:500,h:516,t:"Heater panel"},{x:790,y:-20,w:260,h:516,t:"Duct"}],J3HP=j3("pa.L cc.L,cc.T he.L")+J3TR(),
 J3RTU=`pa panel3 20 40 Panel
 di disc3 290 60 Disconnect
 cc cont3 290 280 Contactor C
@@ -85,7 +85,7 @@ x xfmr 910 300 Transformer
 fs fuse 930 480 Fuse
 hp hps 330 800 High pressure switch
 lp lps 850 780 Low pressure switch
-ts tstat 40 560 Thermostat`,J3UZ=[{x:270,y:16,w:800,h:860,t:"Rooftop unit"},{x:0,y:520,w:255,h:190,t:"Room",k:"in"}],
+ts tstat 40 560 Thermostat`,J3UZ=[{x:270,y:-20,w:800,h:896,t:"Rooftop unit"},{x:0,y:520,w:255,h:190,t:"Room",k:"in"}],
 J3UP=j3("pa.L di.L,di.T cc.L,cc.L cb.L,cc.T co.T,cb.T ol.L,ol.T mb.T","bk rd bl")+`cc.T1 fa.BK bk
 cc.T2 ca.1 rd
 ca.1 fa.WH wh

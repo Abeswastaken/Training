@@ -19,7 +19,7 @@ HA.set=(p,L)=>{for(const id in L){const e=document.getElementById(p+id);if(!e)co
 HA.onoff=v=>v?"inline":"none";
 /* text on the picture */
 HA.DK="#1f2528";HA.MU="#4b555b";
-HA.l=(x,y,t,o={})=>`<text x="${x}" y="${y}" ${o.id||""} style="font:${o.w||600} ${o.s||12.5}px var(--display),sans-serif;letter-spacing:.04em;text-anchor:${o.a||"start"};fill:${o.c||HA.DK}${o.h?`;paint-order:stroke;stroke:${o.h};stroke-width:4px;stroke-linejoin:round`:""}">${t}</text>`;
+HA.l=(x,y,t,o={})=>`<text x="${x}" y="${y}" ${o.id||""} style="font:${o.w||600} ${o.s||12.5}px var(--display),sans-serif;letter-spacing:.04em;text-anchor:${o.a||"start"};fill:${o.c||HA.DK}${o.h?`;paint-order:stroke;stroke:${o.h};stroke-width:4px;stroke-linejoin:round`:""}${o.id||o.on?"":";opacity:var(--lab,1)"}">${t}</text>`;/* --lab:0 hides the names in the small pictures of the Parts tab, where they would be cut off. on:1 = printed on the part, stays */
 HA.LT="#e8edef";
 HA.v=(x,y,A,t,o={})=>`<text x="${x}" y="${y}" ${A} style="font:500 ${o.s||13}px var(--mono),monospace;text-anchor:${o.a||"start"}"${/fill=/.test(A)?"":` fill="${o.c||HA.DK}"`}>${t}</text>`;
 /* a name with a thin line to its part */

@@ -20,7 +20,7 @@ const V3={load:80,sp:44},curve=(vfd)=>{const l=[];for(let t=55;t<=90;t+=2.5)l.pu
  kwG=(B,n,o)=>CR.plot(B,{Y:[.2,.7],yt:.1,yf:v=>v.toFixed(1),yn:"kW",...o}),
  topS=HR.scene({rig:"chill",bare:true,view:"p",cam:[0,0,452,160],camW:[0,0,620,155],chips:m=>[["Tower water",f1(m.S.Tb)+D],["Tower fan",f0(m.S.fn*100)+"%"],["Lift",f0(m.S.Tcs-m.S.Te)+D],["Power per ton",kpt(m.S).toFixed(2),0,"kW"]],
   gr:{t:"Power per ton, by tower water",f:(m,B,n)=>{const v=+m.V.vfd,x=m.S.Tb,k=kpt(m.S),lm=cl(m.lim,55,90);return kwG(B,n,{X:[55,90],xt:5,xf:t=>t+"\u00b0",
-   under:(X,Y)=>lm>55.5?`<rect x="${X(55)}" y="${Y(.7)}" width="${(X(lm)-X(55)).toFixed(1)}" height="${Y(.2)-Y(.7)}" fill="var(--muted)" opacity=".2"/>`+(X(lm)-X(55)>(n?120:150)?gt(X(lm)-7,Y(.7)+16,"out of reach today",{a:"end",s:12.5,c:"--muted"}):""):"",
+   under:(X,Y)=>lm>55.5?`<rect x="${X(55)}" y="${Y(.7)}" width="${(X(lm)-X(55)).toFixed(1)}" height="${Y(.2)-Y(.7)}" fill="var(--muted)" opacity=".2"/>`+(X(lm)-X(55)>(n?120:150)?gt(X(lm)-7,Y(n?.6:.7)+16,"out of reach today",{a:"end",s:12.5,c:"--muted"}):""):"",
    L:[{p:C3[1-v],c:"--line",w:1.6},{p:C3[v],c:"--chr"}],pts:[[x,k,"--chr",k.toFixed(2),x>84?"end":"start",x>84?-10:18]],add:(X,Y)=>[["one speed",Y(C3[0][2][1])-9,"start",56],["with a drive",Y(C3[1][2][1])+16,"start",61]].map(([t,y,a,x],i)=>gt(X(x),y,t,{a,s:12.5,w:i===v?700:500,c:i===v?"--ink":"--muted"})).join("")})}}});
 /* ---------- 4: warmer chilled water ---------- */
 const pw=t=>Math.exp(77.345+.0057*(t+459.67)/1.8-7235/((t+459.67)/1.8))/Math.pow((t+459.67)/1.8,8.2),
