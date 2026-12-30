@@ -1,11 +1,11 @@
 /* ============ 3-PHASE PAGE: its parts in the tables of the Wiring Board ============
  KNOB   where the handle or the button of a part is, in units of the part. A station has one place for each of its buttons, the hand switch one for each position
- FLIPT  what the button on its card says      SHN SHP  its name and its outline on the connection diagram */
+ FLIPT  what the button on its card says      SHN SHP  its name (or how to get it from its label: contactors have the letter there that they have on the schematic) and its outline on the connection diagram */
 Object.assign(KNOB,{panel3:[[44,18,86,66]],disc3:[[14,16,126,88]],fdisc3:[[14,16,126,58]],sta2:[[32,16,48,58],[32,84,48,58]],sta3:[[40,14,50,54],[40,84,50,56],[40,158,50,58]],hoa:[[14,10,28,56],[43,10,30,30],[74,10,28,56]],sel2:[[18,12,72,66]],bas:[[14,10,80,56]]});
 Object.assign(FLIPT,{panel3:["Switch the breaker on","Switch the breaker off"],disc3:["Switch it on","Switch it off"],fdisc3:["Switch it on","Switch it off"],bas:["Let the building system call","End the call"]});
 Object.assign(PNAME,{P3:"top of fuse 3"});
 Object.assign(SHF,{panel3:1,sta2:1,sta3:1,bas:1,m3:1,m6:1,m9:1});
-Object.assign(SHN,{panel3:"PANEL",disc3:"DISC",fdisc3:"DISC",fh2:"FU1 FU2",fh1:"FU3",cpt:"CPT",rot3:"ROTATION",cont3:"M",ol3:"OL",tdr:"TR",pmon:"PHASE MONITOR",sta2:"STATION",sta3:"STATION",hoa:"H-O-A",sel2:"RUN-JOG",bas:"BAS",fstat:"FREEZE",smk:"SMOKE",vib:"VIB",afs:"AIRFLOW",m3:"MOTOR",m6:"MOTOR",m9:"MOTOR",sc3:"COMP",cpw:"COMP",heat3:"HEATER",cch:"CCH"});
+Object.assign(SHN,{panel3:"PANEL",disc3:"DISC",fdisc3:"DISC",fh2:"FU1 FU2",fh1:"FU3",cpt:"CPT",rot3:"ROTATION",cont3:p=>tag3(p),ol3:p=>/\bOL\d?$/.test(p.label)?tag3(p):"OL",tdr:"TR",pmon:"PHASE MONITOR",sta2:"STATION",sta3:"STATION",hoa:"H-O-A",sel2:"RUN-JOG",bas:"BAS",fstat:"FREEZE",smk:"SMOKE",vib:"VIB",afs:"AIRFLOW",m3:"MOTOR",m6:"MOTOR",m9:"MOTOR",sc3:"COMP",cpw:"COMP",heat3:"HEATER",cch:"CCH"});
 {const pole=(k,h,a=0,b=h,y)=>[30,70,110].map(x=>shV(k,x,a,b,y)).join(""),
  /* a contact between two terminals on the right edge */
  rt=(k,w,a,b,x)=>{const m=(a+b)/2;return shL(`M${w} ${a}H${x}V${m-13}M${w} ${b}H${x}V${m+13}`)+`<g transform="translate(${x} ${m}) rotate(90) scale(.6)">${ladSym(k,null)}</g>`},

@@ -70,7 +70,7 @@ panel3:{name:"Breaker panel, 3-phase",short:"Panel",cat:"Power",w:210,h:150,lab:
  terms:[["L1",30,150,"L1"],["L2",70,150,"L2"],["L3",110,150,"L3"],["N",150,150,"N"],["G",180,150,"G"]],
  init:()=>({on:true,amps:40,v:480,h:0}),set:[["amps","Breaker",[15,20,25,30,35,40,45,50,60,70,80,90,100,125,150],"A"],["v","Service",[208,240,480],v=>SVC[v].n]],
  el(p,c){const s=p.st;legsOf(s).forEach(([v,d],i)=>{const a="_"+"abc"[i],b="L"+(i+1);if(v>1)c.src(a,"gnd",v,d,.02,.02,{k:"s"+(i+1),pw:1});c.sw(a,b,s.on&&s.lost!==b,{r:+s["r"+(i+1)]||RON,k:"b"+(i+1),sym:"brk",pw:1})});c.z("N","gnd",{r:.01,x:0});c.z("G","gnd",{r:.005,x:0})},
- step(p,S,B){const s=p.st;if(!s.on)return;const x=Math.max(...L123.map(n=>S.i(p,"b"+n)))/s.amps;s.h=heatUp(s.h||0,x,S.dt,60);if(x>9||s.h>1.35){s.on=false;s.trip=true;s.h=0;S.flip();B.say(brkTxt("The",x),"bad")}},
+ step(p,S,B){const s=p.st;if(!s.on)return;const x=Math.max(...L123.map(n=>S.i(p,"b"+n)))/s.amps;s.h=heatUp(s.h||0,x,S.dt,60);if(x>9||s.h>1.35){s.on=false;s.trip=true;s.was=x*s.amps;s.h=0;S.flip();B.say(brkTxt("The",x),"bad")}},
  vis:p=>p.st.trip?"tripped":p.st.on?"on":"off",flip:p=>{const s=p.st;s.on=!s.on;s.trip=false;s.h=0}},
 disc3:{name:"Disconnect, 3-pole",short:"Disconnect",cat:"Power",w:140,h:130,lab:[70,-8,null],
  terms:[["L1",30,0,"L1"],["L2",70,0,"L2"],["L3",110,0,"L3"],["T1",30,130,"T1"],["T2",70,130,"T2"],["T3",110,130,"T3"]],init:()=>({on:true}),
@@ -131,8 +131,8 @@ ol3:{name:"Overload relay",short:"Overload relay",cat:"Relays",w:210,h:110,lab:[
  terms:[["L1",30,0,"L1"],["L2",70,0,"L2"],["L3",110,0,"L3"],["T1",30,110,"T1"],["T2",70,110,"T2"],["T3",110,110,"T3"],["95",210,10,"95"],["96",210,40,"96"],["97",210,70,"97"],["98",210,100,"98"]],
  init:()=>({dial:12.3,cls:20,man:true,h:0}),set:[["dial","Dial",[2,60,.1,"A"]],["cls","Trip class",[10,20,30]],["man","Reset",[true,false],v=>v?"by hand":"by itself"]],
  el(p,c){const s=p.st;L123.forEach(n=>c.sw("L"+n,"T"+n,s.o!==n,{r:s.loose===n?.55:.01,k:"h"+n,sym:"ol",nm:"OL",pw:1}));c.sw("95","96",!s.trip&&!s.ncf||!!s.ncw,{k:"nc",sym:"nc",nm:"OL"});c.sw("97","98",!!s.trip,{k:"no",sym:"no",nm:"OL"})},
- /* loose: a lug that sits loose makes heat of its own right beside the heater */
- step(p,S,B){const s=p.st,x=Math.max(...L123.map(n=>S.i(p,"h"+n)))/s.dial;s.x=x;s.h=heatUp(s.h||0,s.loose?x*1.65:x,S.dt,24.3*s.cls);
+ /* loose: a lug that sits loose makes heat of its own right beside the heater. A short is over before the strips have bent: their heat counts 40 times the dial at most */
+ step(p,S,B){const s=p.st,x=Math.max(...L123.map(n=>S.i(p,"h"+n)))/s.dial;s.x=x;s.h=heatUp(s.h||0,Math.min(40,s.loose?x*1.65:x),S.dt,24.3*s.cls);
   if(!s.trip&&s.h>=1.44){s.trip=true;s.was=x;S.flip();B.say(`${p.label} tripped: ${(x*s.dial).toFixed(x*s.dial<20?1:0)} A through it, and its dial says ${s.dial} A.`,"warn")}
   else if(s.trip&&!s.man&&s.h<.6){s.trip=false;S.flip();B.say(`${p.label} has cooled down and reset itself.`)}},
  vis:p=>p.st.trip?"tripped: its yellow flag shows":"its flag is hidden",

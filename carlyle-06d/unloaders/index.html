@@ -2770,8 +2770,8 @@ function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=($("lsOwn").h
 function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",(typeof s.vb==="function"?s.vb(stepState):s.vb)||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
 let stepOff=null;
 function showStep(i){playStop();if(stepOff){stepOff();stepOff=null}ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
- $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
- $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").firstElementChild.textContent=s.mathT||"The math";$("lsMath").open=false}
+ $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=NB(s.body);
+ $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=NB(s.math);$("lsMath").firstElementChild.textContent=s.mathT||"The math";$("lsMath").open=false}
  $("lsCtl").innerHTML=s.ctl?s.ctl.html+(s.play?`<div class="btns"><button type="button" class="btn blue" id="lcPlay">▶ Run</button></div>`:""):"";$("lsCtl").hidden=!s.ctl;$("lsCtl").closest(".lsLearn").classList.toggle("ctl",!!(s.ctl||s.tap));ctlSync();
  $("lsBack").disabled=ST.step===0;$("lsNext").textContent=ST.step===L.steps.length-1?"Try it →":"Next →";
  $("lsDots").innerHTML=L.steps.map((_,k)=>`<button class="lsDot${k===ST.step?" on":""}${k<ST.step?" seen":""}" data-ldot="${k}" aria-label="Step ${k+1}"></button>`).join("");
@@ -2793,7 +2793,9 @@ function mountTasks(){const el=$("lsTry");el.innerHTML=`<p class="lsIntro">${L.t
  L.tasks.forEach((t,i)=>t.mount($("lsTB"+i),ok=>{if(ok){ST.done[i]=true;save();$("lsTk"+i).textContent="✓";$("lsTk"+i).classList.add("ok");allDone()}}));
  el.insertAdjacentHTML("beforeend",`<div class="lsRes ok" id="lsAllD" hidden></div>`);allDone()}
 function allDone(){const d=$("lsAllD");if(!d||!L.tasks.every((_,i)=>ST.done[i]))return;const nx=NAV&&NAV.i>=0&&NAV.list[NAV.i+1];d.innerHTML=`All ${L.tasks.length} done. `+(nx?`Next lesson: <a href="${nx[1]}">${nx[0]}</a>`:NAV&&NAV.home?`<a href="${NAV.home[1]}">${NAV.home[0]}</a>`:"");d.hidden=false}
-function mountJob(){$("lsJob").innerHTML=L.job+`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul><p class="note">Drawings are made for this site from manufacturer literature and the sources above. Always follow the equipment manufacturer's manual and your site's procedures.</p>`}
+/* a number and its unit stay on one line */
+const NB=h=>h.replace(/(^|>)[^<]+/g,t=>t.replace(/(\d) (?=(?:%|V|A|mA|µA|Ω|kΩ|MΩ|ohms?|µF|W|kW|VA|kVA|psi[ag]?|°[FC]|s|min|h|hp|HP|rpm|Hz|ft|in\.|lb|cfm|CFM|gpm|GPM|ppm|tons?|Btu)(?![A-Za-z]))/g,"$1\u00a0"));
+function mountJob(){$("lsJob").innerHTML=NB(L.job)+`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul><p class="note">Drawings are made for this site from manufacturer literature and the sources above. Always follow the equipment manufacturer's manual and your site's procedures.</p>`}
 document.addEventListener("click",e=>{const t=e.target;
  const tb=t.closest("[data-ltab]");if(tb){showTab(tb.dataset.ltab);setHash(tb.dataset.ltab);window.scrollTo({top:0});return}
  const d=t.closest("[data-ldot]");if(d){goStep(+d.dataset.ldot);return}

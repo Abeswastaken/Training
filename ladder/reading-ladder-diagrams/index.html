@@ -745,6 +745,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .numQ{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}.numQ label{flex:1 1 100%;font-weight:600}.numQ input{font:500 19px var(--mono);width:110px;padding:7px 9px;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink)}
 .selQ{display:flex;flex-direction:column;gap:8px}.selQ label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}.selQ select{font:600 16px var(--body);min-height:40px;min-width:92px;padding:4px 8px;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink)}.selQ .btn{align-self:flex-start}
 .ft .wc{display:inline-block;width:13px;height:7px;border-radius:3px;border:1px solid rgba(0,0,0,.45);margin-right:5px;vertical-align:1px}
+.wGo{font:inherit;color:inherit;background:none;border:0;margin:0;padding:5px 0;text-align:left;cursor:pointer;text-decoration:underline dotted var(--muted);text-underline-offset:4px}.wGo:hover{text-decoration-style:solid}
 .ft.two li{grid-template-columns:minmax(0,1fr) auto auto}
 .wc.c-bk,.colB.c-bk{background:#23282b}.wc.c-rd,.colB.c-rd{background:#cf3526}.wc.c-wh,.colB.c-wh{background:#f4f1e9}.wc.c-gn,.colB.c-gn{background:#2c9147}.wc.c-bl,.colB.c-bl{background:#2f6fd6}.wc.c-ye,.colB.c-ye{background:#ecc531}.wc.c-or,.colB.c-or{background:#e67a22}.wc.c-pu,.colB.c-pu{background:#7a4fb0}.wc.c-br,.colB.c-br{background:#84552b}.wc.c-bw,.colB.c-bw{background:repeating-linear-gradient(90deg,#84552b 0 6px,#f1efe8 6px 9px)}.wc.c-gy,.colB.c-gy{background:#8b9499}
 .cols{display:flex;flex-wrap:wrap;gap:7px;margin:7px 0}.colB{width:38px;height:38px;border-radius:50%;border:2px solid rgba(0,0,0,.35);cursor:pointer;padding:0}.colB[aria-pressed="true"]{box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--brass)}
@@ -877,6 +878,9 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .wbB{min-width:0;max-width:none}
 .lsPage .wbB .drawing{padding:0}
 .wbB .bBar{padding:6px 8px}
+/* on a phone the power, the three views and Enlarge fit on one line, inside the box of a task too */
+@media (max-width:460px){.wbB .bBar{padding:6px 5px;gap:6px 4px}.wbB .bBar>.btn,.wbB .bR .btn{padding-inline:7px}.wbB .bSeg button{padding:0 5px}}
+
 .wbB .strip{display:flex;margin-top:8px;padding:8px 11px;gap:7px}.wbB .strip:has(.stLine:empty):has(.reads[hidden]){display:none}
 .wbB .stLine{margin:0;padding:0;background:none;min-height:0}.wbB .stLine:empty{display:none}
 .wbB .reads{position:static;box-shadow:none;background:none;padding:0;border-radius:0;grid-template-columns:repeat(var(--rc,3),minmax(0,1fr));gap:4px 12px}
@@ -941,7 +945,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 .shH{font:700 13px var(--display);letter-spacing:.06em;color:var(--brass);background:var(--panel)}.shR{font:500 15px/1.3 var(--body);color:var(--ink);background:none;border:0;border-top:1px solid var(--panel-edge);cursor:pointer;min-height:38px;padding-top:6px;padding-bottom:6px}.shR>span+span{color:var(--muted);font-size:14px}.shR>b{font:600 14.5px var(--mono);display:flex;justify-content:space-between;align-items:center;gap:6px}
 .shR i{font:700 12px/20px var(--body);width:20px;height:20px;border-radius:50%;text-align:center;color:#fff;background:var(--ok);flex:none}.shR.bad i{background:var(--bad)}.shR.bad{background:color-mix(in srgb,var(--bad) 11%,transparent)}.shR:hover{background:var(--panel)}.shR[aria-pressed="true"]{box-shadow:inset 4px 0 0 var(--brass)}.wbSh .wbWhy{margin:0 11px 9px}.shU{display:flex}.shU button{flex:1;padding-left:4px;padding-right:4px}
 .wbNote{margin:8px 0 0;font-size:15.5px;line-height:1.45;background:var(--paper);border:1px solid var(--panel-edge);border-radius:7px;padding:9px 12px}
-.wbBt:empty{display:none}
+.wbBt:empty{display:none}.wbBh{align-self:center;font:600 15px/1.2 var(--display);letter-spacing:.02em;margin-left:4px}.wbBh:first-child{margin-left:0}
 /* what a drawing to play with says in numbers */
 .wbRd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:8px;background:var(--panel-edge);border:1px solid var(--panel-edge);border-radius:7px;overflow:hidden}.wbRd div{background:var(--paper);padding:7px 11px;display:flex;flex-direction:column;gap:1px}.wbRd span{font:600 12.5px var(--display);letter-spacing:.04em;color:var(--muted)}.wbRd b{font:600 17px var(--mono);color:var(--ink)}.wbRd .bad b{color:var(--bad-t)}
 .wbRd :last-child:nth-child(4n+3){grid-column:span 2}.wbRd :last-child:nth-child(4n+2){grid-column:span 3}.wbRd :last-child:nth-child(4n+1){grid-column:span 4}
@@ -2277,6 +2281,8 @@ BK.zoomer=(wrap,svg,o={})=>{const Z={s:1,box:{x:0,y:0,w:100,h:100},fit:1};const 
  wrap.addEventListener("touchstart",e=>{if(e.touches.length===2){e.preventDefault();pin={...two(e),s:Z.s};if(o.pinch)o.pinch()}},{passive:false});
  wrap.addEventListener("touchmove",e=>{if(pin&&e.touches.length===2){e.preventDefault();const t=two(e);wrap.scrollLeft-=t.x-pin.x;wrap.scrollTop-=t.y-pin.y;Z.zoom(pin.s*t.d/pin.d,t.x,t.y);pin.x=t.x;pin.y=t.y}},{passive:false});
  const end=e=>{if(e.touches.length<2)pin=null};wrap.addEventListener("touchend",end);wrap.addEventListener("touchcancel",end);
+ /* a tap on the drawing can open a card, and the browser sends its click only after that: it would press whatever the card has put under the finger */
+ svg.addEventListener("touchend",e=>{if(!e.cancelable||e.touches.length)return;e.preventDefault();const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))a.blur()},{passive:false});
  return Z};
 
 /* ---------- messages and questions ---------- */
@@ -2514,8 +2520,8 @@ const spinUp=(p,S,B,e,load)=>{const s=p.st,M=e.M,h=S.dt;let w=s.w||0;const Vm=e.
  const d=1e-3,k=(MOT.tq(M,clampv(w+d,-1,1),Vm,Va)-load(w+d)-T0+L0)/d;/* how the pull changes with speed: makes a long step safe */
  let n=w+h*(T0-L0-(w?0:0))/M.J/Math.max(1,1-h*k/M.J);n=clampv(n,-.9995,.9995);if(Math.abs(n)<.003&&Math.abs(T0)<(M.rub||0)+Math.max(0,load(0)))n=0;
  if(Math.abs(n-w)>2e-5){s.w=n;if(Math.abs(n-w)>4e-4)B.moved=true}};
-/* the same for a 3-phase motor. rub: what it takes to break loose and what is left to slow it down when the power is off */
-const spin3=(p,S,B,e,load)=>{const s=p.st,M=e.M,h=S.dt,w=s.w||0,on=e.Ip.some(i=>cx.abs(i)>1e-3*M.a),L=x=>Math.sign(x)*(load(x)+(M.rub||0));
+/* the same for a 3-phase motor. rub: what it takes to break loose and what is left to slow it down when the power is off. hv: what it turns is that many times heavier */
+const spin3=(p,S,B,e,load)=>{const s=p.st,M=e.M,h=S.dt/(s.hv||1),w=s.w||0,on=e.Ip.some(i=>cx.abs(i)>1e-3*M.a),L=x=>Math.sign(x)*(load(x)+(M.rub||0));
  if(s.stuck){if(w){s.w=0;B.moved=true}return}
  if(!on){if(w){const n=w-Math.sign(w)*Math.min(Math.abs(w),h*(Math.abs(L(w))+.02*M.T)/M.J*(M.coast||1));s.w=Math.abs(n)<.004?0:n;if(Math.abs(s.w-w)>1e-4)B.moved=true}return}
  const T0=MOT3.tq(M,w,e.P,e.Vp),hold=(M.rub||0)+load(0);if(!w&&Math.abs(T0)<=hold)return;
@@ -4730,6 +4736,7 @@ line:{s:p=>p.st.v===24?"Where the 24 V come in.":"The breaker that feeds the two
   joins() own() breaks()   wires can be joined, parts can be moved and taken away, faults can be put in     power() there is a button for the power
   quiet()     a test: the meter's number stands without an explanation, nothing is lit up that only a tool can tell       notes() readings are written down now
   settable(p) the settings that may be changed: null for all of them, or a list of their keys
+  low             how small a phone may draw the whole board (0.6 of its size). Below that it shows a piece of it       hintNow() another text for the line under the board, as long as it gives one
   spot() spots()  the piece of the board a small screen shows first, the pieces to jump to (null: no such buttons)      box() fit() the space of a board of your own, and what to do when it grows
   wide() height() a screen with room for the whole board, the most a board may be high
   tell(B) reads(B) the sentence and the numbers under the board         meter(r) a meter that doesn't read right      meterOn() there is a meter at all
@@ -4749,8 +4756,8 @@ line:{s:p=>p.st.v===24?"Where the 24 V come in.":"The breaker that feeds the two
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const nfmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,","),cap1st=s=>s?s[0].toUpperCase()+s.slice(1):"";
 const touch=()=>matchMedia("(pointer:coarse)").matches;
-/* a number stays on the line of its unit: only in the text, never inside a tag */
-const nb=h=>h.replace(/(^|>)[^<]+/g,t=>t.replace(/(\d) (?=(?:%|V|A|Ω|kΩ|MΩ|ohms?|µF|mA|µA|W|kW|VA|kVA|psig?|°F|s|min|hp|HP|rpm|Hz|ft|lb|cfm)(?![A-Za-z]))/g,"$1\u00a0").replace(/\b([Ll]ines?) (?=\d)/g,"$1\u00a0"));
+/* a number stays on the line of its unit, and the two numbers of a contact (21-22) stay together: only in the text, never inside a tag */
+const nb=h=>h.replace(/(^|>)[^<]+/g,t=>t.replace(/(\d) (?=(?:%|V|A|Ω|kΩ|MΩ|ohms?|µF|mA|µA|W|kW|VA|kVA|psig?|°F|s|min|hp|HP|rpm|Hz|ft|lb|cfm)(?![A-Za-z]))/g,"$1\u00a0").replace(/\b([Ll]ines?) (?=\d)/g,"$1\u00a0").replace(/\b(\d\d)-(?=\d\d\b)/g,"$1-\u2060"));
 const put=(el,s)=>{if(el&&el._s!==s){el._s=s;el.innerHTML=nb(s)}};
 /* a text that changes while things run keeps the height of its longest version: nothing below it moves away from under a finger */
 const keepH=el=>{const h=el.offsetHeight;if(h>(el._h||0)){el._h=h;el.style.boxSizing="border-box";el.style.minHeight=h+"px"}};
@@ -4829,7 +4836,7 @@ const roomFor=(B,finish)=>{const C=B.clone();finish(C);VB.use(C);return VB.box(1
 const around=(a,b)=>{if(!b)return a;const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);return {x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y}};
 /* all of it on a wide screen as long as it can be read, a readable piece of it on a small one. spot: [x,y,w,h] of the board */
 function frame(spot){shown().forEach(v=>{if(v.measure)return fitDoc(v);const mh=boardH(v);const z=v.Z,w=v.wrap,lad=v===VL,b=lad?v.box(16):(H.box&&H.box())||around(v.box(18),M().room);w.style.height="";z.setBox(b);
-  const fw=w.clientWidth/b.w,f=z.fitScale(),low=lad?wide()||isBig()?Math.min(fw,1):H.stack?.55:.85:wide()||isBig()?Math.min(fw,.7):.6,sp=lad?null:spot;
+  const fw=w.clientWidth/b.w,f=z.fitScale(),low=lad?wide()||isBig()?Math.min(fw,1):H.stack?.55:.85:wide()||isBig()?Math.min(fw,.7):H.low||.6,sp=lad?null:spot;
   if(f>=low){w.style.height=Math.round(isBig()?mh:Math.min(mh,b.h*f))+"px";z.toFit()}
   else{const s=lad?wide()||isBig()?low:Math.max(.85,Math.min(1,fw)):wide()?low:sp?Math.min(1.05,Math.max(.62,w.clientWidth/sp[2])):.7,all=b.h*s;
    /* a board that is only a little too high shows whole, so a finger on it scrolls the page */
@@ -4853,7 +4860,7 @@ function letGo(){if(dn){clearDrag();dn=null}}
 
 /* ---------- show the board that is on the bench ---------- */
 function show(o={}){U.edit=wiring();U.hid=!!H.quiet();use(BD(),o.stay);if(!o.stay)frame(o.spot===undefined?H.spot():o.spot);closeCard();freeH("mtrS");meterShow();hintLine();bar();H.panel();strip(true);live()}
-function hintLine(){if(!$("hint"))return;if(H.hint){$("hint").innerHTML=H.hint(!!(U.probes.a&&U.probes.b));return}const am=MT.fn==="a",tap=touch()?"Tap":"Click",z=wide()?"":" Two fingers zoom.";if(paper()&&tooled()){$("hint").textContent=`This is the sheet on the door, not the machine. ${tap} a line to see where it goes. Wires are moved on the board.${z}`;return}if(!tooled()&&!H.meterOn()){$("hint").textContent=`${tap} a part or a wire to look at it, a handle to switch it.${z}`;return}
+function hintLine(){if(!$("hint"))return;if(H.hint){$("hint").innerHTML=H.hint(!!(U.probes.a&&U.probes.b));return}const own=H.hintNow&&H.hintNow();if(own){$("hint").textContent=own;return}const am=MT.fn==="a",tap=touch()?"Tap":"Click",z=wide()?"":" Two fingers zoom.";if(paper()&&tooled()){$("hint").textContent=`This is the sheet on the door, not the machine. ${tap} a line to see where it goes. Wires are moved on the board.${z}`;return}if(!tooled()&&!H.meterOn()){$("hint").textContent=`${tap} a part or a wire to look at it, a handle to switch it.${z}`;return}
  if(wiring()&&S.view==="ladder"&&VL){$("hint").textContent=`This drawing follows your wires by itself. ${tap} a part to look at it. Wires are moved on the board.${z}`;return}
  const two=U.probes.a&&U.probes.b,meas=!H.quiet()&&(am?!U.clamp:!two)?"":am?`${tap} a wire to close the clamp around it, the same wire again to look at it. `:two?`${tap} a terminal to put the ${MT.next==="a"?"black":"red"} lead on it, or drag a lead there. `:`${tap} two terminals to measure between them. `;/* the line under the meter says how to start, unless it has to keep quiet */
  $("hint").textContent=(wiring()?touch()?"Tap a terminal, then the one it goes to. Tap a wire to change it or take it off, a part to look at it."+(H.own()?" Drag a part to move it.":""):"Drag from one terminal to another, or click one and then the other. Click a wire to change it or take it off, a part to look at it."+(H.own()?" Drag a part to move it.":"")
@@ -4946,7 +4953,7 @@ function setRow(p,s){const [k,n,a]=s,v=p.st[k],id=`se-${H.id}${p.id}-${k}`,d=`da
  return `<div class="setR num"><label for="${id}">${n}</label><output>${valTxt(s,+v||0)}</output><span class="stp"><button class="btn sm" ${d} data-by="-1" aria-label="${n}, less">−</button><input type="range" id="${id}" ${d} min="${a[0]}" max="${a[1]}" step="${a[2]}" value="${v}"><button class="btn sm" ${d} data-by="1" aria-label="${n}, more">+</button></span></div>`}
 function setTo(p,k,v,done){if(p.st[k]===v)return;if(done&&joins())undoPut();act({k:"set",p:p.id,s:k,v});H.tuned()}
 /* where the wires on a terminal go */
-const goesTo=(p,t)=>{const B=BD(),l=B.wiresAt(p,t).filter(w=>!(w.off==="a"&&w.a.p===p.id&&w.a.t===t||w.off==="b"&&w.b.p===p.id&&w.b.t===t));return l.map(w=>{const o=w.a.p===p.id&&w.a.t===t?w.b:w.a,q=B.byId(o.p);return `<i class="wc c-${w.c}"></i>${pName(q)} ${tName(q,o.t)}`}).join(", ")};
+const goesTo=(p,t)=>{const B=BD(),l=B.wiresAt(p,t).filter(w=>!(w.off==="a"&&w.a.p===p.id&&w.a.t===t||w.off==="b"&&w.b.p===p.id&&w.b.t===t));return l.map(w=>{const o=w.a.p===p.id&&w.a.t===t?w.b:w.a,q=B.byId(o.p);/* on a crowded board a wire is easier to find here than under a finger */return `<button class="wGo" data-a="wire" data-v="${w.id}"><i class="wc c-${w.c}"></i>${pName(q)} ${tName(q,o.t)}</button>`}).join(", ")};
 /* the faults a part can have: which one it has now, and to give it another one */
 const faultsOf=p=>everyF(p).filter(f=>!f[2]||isF(p,f)||f[2].split(" ").some(t=>BD().wiresAt(p,t).length)),faultNow=p=>faultsOf(p).findIndex(f=>isF(p,f));
 function setFault(p,i){const h=T[p.type].init(),F=faultsOf(p);everyF(p).forEach(f=>Object.keys(f[1]).forEach(k=>{if(k in h)p.st[k]=h[k];else delete p.st[k]}));["burnt","trip","trip2","swell","burst"].forEach(k=>delete p.st[k]);if(p.st.ol){p.st.ol=false;p.st.h=0}if(i>=0)Object.assign(p.st,F[i][1]);BD().changed()}
@@ -5049,7 +5056,7 @@ const ACT={
  ctab(d){S.ctab=d.v;card();const b=$("sheetB").querySelector('[data-a="ctab"][aria-selected="true"]');if(b)b.focus({preventScroll:true})},
  newP(){const p=S.card.p;if(H.own())undoPut();renew(BD(),p);H.acted({k:"new"});sync(false);paint(true);live();card()},
  fault(d){const p=S.card.p;if(H.own())undoPut();setFault(p,+d.i);H.acted({k:"fault"});sync(false);paint(true);live();card()},
- cut(){cutWire(S.card.w)},color(d){undoPut();S.card.w.c=d.v;redraw();card()},straight(){undoPut();delete S.card.w.via;redraw();card()},wOff(d){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"off",w:w.id,e:d.v});card()},wOn(){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"on",w:w.id});card()},
+ wire(d){const w=BD().wires.find(w=>String(w.id)===d.v);if(w)openCard({w})},cut(){cutWire(S.card.w)},color(d){undoPut();S.card.w.c=d.v;redraw();card()},straight(){undoPut();delete S.card.w.via;redraw();card()},wOff(d){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"off",w:w.id,e:d.v});card()},wOn(){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"on",w:w.id});card()},
  wBad(d){const w=S.card.w;if(H.own())undoPut();delete w.open;delete w.bad;if(d.i==="1")w.open=true;if(d.i==="2")w.bad=2.5;BD().changed();H.acted({k:"fault"});sync(false);paint(true);live();card()} };
 /* a click anywhere on the page: true when it was meant for this bench */
 function click(e){const b=e.target.closest("[data-a]");if(b&&!b.disabled&&ACT[b.dataset.a]){ACT[b.dataset.a](b.dataset,b);return true}
@@ -5235,7 +5242,7 @@ return {mkBoard,mkBench,ladHooks,BK,T,WP,lcdDigits,SYS,ROUNDS,GROUPS,CAUSES,CALL
  WX (wire_pre.js) is the Wiring Board: its model, its drawings and its bench (wire_bench.js). WL puts benches into a lesson page.
  WL.bench(host,o)  a bench inside host. o: B the board, dock where the card of a part opens (default: under the bench), view "board" | "sheet" | "ladder", views the pictures one can switch between (default all three, false for none),
                    stack the ladder diagram under the board (row: its circuits side by side on a wide screen, cols: the fewest columns), wipe a handle that pulls the connection diagram over the board (0 to 1: where it starts),
-                   meter false without a meter, fn the dial, leads ["cc.A1","cc.A2"], wire wires can be joined, sp speed, h how high it may be on a wide screen, big false without Enlarge,
+                   meter false without a meter, fn the dial, leads ["cc.A1","cc.A2"], wire wires can be joined, sp speed, h how high it may be on a wide screen, low how small a phone may draw it so that all of it is in sight (0.6), big false without Enlarge,
                    ref a second board for the diagrams: the way it should be wired, and the hooks of mkBench: tell reads quiet settable breaks tap hit spot spots meterFn. on(kind,data,W) hears what happens: act change note live view wipe
                    gives W {BN, S, M, U, set(B,o) another board, read(fn,P,Q) the meter goes there by itself, got(fn,P,Q,f) the newest reading between two points, off() }
  WL.step(o)        a Learn step with a bench: t, body, make() => the board, todo [[what to do, (W)=>true when it's done, how a test does it]] ("what has come out || what to do now": the first half isn't told before), end what it shows, pick(h,W,ladder) a press the step takes for itself,
@@ -5244,12 +5251,12 @@ return {mkBoard,mkBench,ladHooks,BK,T,WP,lcdDigits,SYS,ROUNDS,GROUPS,CAUSES,CALL
  The tasks are in wire_try.js */
 const WL=window.__wl={/* also for the tests */X:WX,n:0,all:[],cur:null,wide:()=>matchMedia("(min-width:900px)").matches,calm:matchMedia("(prefers-reduced-motion:reduce)").matches};
 /* another place for the parts of a board on a narrow screen: "key x y, key x y" */
-WL.place=(B,s)=>{if(s&&!WL.wide())s.split(",").forEach(q=>{const [k,x,y]=q.trim().split(/\s+/),p=B.key(k);p.x=+x;p.y=+y});return B};
+WL.place=(B,s)=>{if(s&&!WL.wide())s.split(",").forEach(q=>{const [k,x,y,n]=q.trim().split(/\s+/),p=B.key(k);p.x=+x;p.y=+y;if(n==="-")p.lab=false});return B};
 /* a small unit of a lesson's own: parts and wires as in WX.mk, their states, places for a phone, the air around it, and how many seconds it has run already */
 WL.board=(parts,wires,st,small,env,t=1)=>{const B=WX.mk(WX.mkBoard(),parts,wires,st);WL.place(B,small);B.env=WX.newEnv(env||{});B.world=WX.machine;return B.settle(t)};
 /* a ready system that has run for a while: a fresh copy of it is one clone away */
 WL.READY={};WL.ready=k=>(WL.READY[k]||(WL.READY[k]=(()=>{const Y=WX.SYS[k],B=WX.mkBoard();WX.loadSys(B,Y);return B.settle(Y.pre)})())).clone();
-WL.VIEWS=[["board","Board"],["sheet","Diagram"],["ladder","Ladder"]];
+WL.VIEWS=[["board","Board"],["sheet","Diagram"],["ladder",WX.ladName||"Ladder"]];
 WL.html=o=>{const b=(k,t,c="",x="")=>`<button type="button" class="btn sm ${c}" data-b="${k}" ${x}>${t}</button>`,lad=!!WX.ladHooks,vs=lad?[]:o.views===undefined?["board","sheet","ladder"]:o.views||[];return `<div class="drawing" data-b="drawing">
  <div class="bBar" data-b="bar" role="toolbar" aria-label="${lad?"Ladder":"Board"}">${b("power","Power off","red",o.power===false?"hidden":"")}${o.pull?b("pull","Pull a wire","",'data-a="pullW" aria-pressed="false"'):""}
   <span class="bSeg" data-b="views" role="group" aria-label="Show it as"${o.stack||o.wipe!==undefined||vs.length<2?" hidden":""}>${WL.VIEWS.filter(v=>vs.includes(v[0])).map(v=>`<button type="button" data-v="${v[0]}">${v[1]}</button>`).join("")}<button type="button" data-v="both" data-b="vBoth" hidden>Both</button></span>
@@ -5264,7 +5271,7 @@ WL.bench=(host,o)=>{const p="wb"+(++WL.n)+"_",root=document.createElement("div")
  sh.className="sheet dock";sh.hidden=true;sh.setAttribute("role","region");sh.setAttribute("aria-labelledby",p+"T");sh.innerHTML=`<button type="button" class="btn x" data-b="sheetX">Close</button><h2 id="${p}T" data-b="sheetT"></h2><div data-b="sheetB"></div>`;els.sheet=sh;if(o.dock)o.dock.prepend(sh);else root.append(sh);
  [...root.querySelectorAll("[data-b]"),...sh.querySelectorAll("[data-b]")].forEach(e=>{els[e.dataset.b]=e});
  const S={view:o.stack?"both":o.view||"board",tool:o.wire?"wire":"meter",paused:false,speed:o.sp||1,card:null,ctab:null},M={B:o.B,reads:[],acts:[],undo:[],room:null},W={S,M,o,root,sheet:sh,zones:[root,sh],p,seen:true,w:0},say=(k,d)=>{if(o.on)o.on(k,d,W);if(W.hear)W.hear(k,d)};
- const h={at:()=>M,id:p,stack:o.stack,wide:WL.wide,power:()=>o.power!==false,joins:()=>!!o.wire&&!W.shut,meterOn:()=>o.meter!==false,ref:o.ref&&(()=>o.ref(W)),
+ const h={at:()=>M,id:p,stack:o.stack,low:o.low,wide:WL.wide,power:()=>o.power!==false,joins:()=>!!o.wire&&!W.shut,meterOn:()=>o.meter!==false,ref:o.ref&&(()=>o.ref(W)),
   /* the most a picture may be high, so that board and meter fit on the screen together */
   height:v=>{const lad=v===W.BN.VL,ih=innerHeight,no=o.meter===false;if(WL.wide()&&o.stack){const l=Math.min(360,W.BN.VL.box(16).h);return lad?l:Math.max(340,Math.min(460,ih-(no?300:400)-l))}if(WL.wide())return Math.max(300,Math.min(o.h||480,ih-(no?220:310)));return o.stack?lad?360:Math.max(260,Math.min(420,ih*.5)):Math.max(280,Math.min(ih*(no?.66:.58),560))},
   acted:a=>say("act",a),changed:()=>say("change"),tuned:d=>say("tune",d),noted:e=>say("note",e),live:()=>say("live"),viewed:()=>say("view"),panel:()=>say("panel"),busy:()=>!!W.busy,meter:r=>o.meterFn?o.meterFn(r,W):r,
@@ -5272,7 +5279,7 @@ WL.bench=(host,o)=>{const p="wb"+(++WL.n)+"_",root=document.createElement("div")
   tap:(t,v,u)=>{if(o.tap&&o.tap(t,v===W.BN.VL,u,W))return true;if(o.meter===false&&!o.wire&&t&&(t.k==="term"||t.k==="loose")){if(t.p)W.BN.openCard({p:t.p});return true}return false}};
  ["tell","reads","quiet","settable","breaks","hit","spot","spots","notes","handsOff","hintNow"].forEach(k=>{if(o[k])h[k]=(...a)=>o[k](...a,W)});if(!o.reads)h.reads=()=>[];if(!o.tell)h.tell=()=>"";
  /* the bench asks for its height while it is being made */
- W.BN={};const BN=W.BN=WX.mkBench(k=>els[k]||null,S,WX.ladHooks?(W.LH=WX.ladHooks({...h,bn:()=>W.BN,draws:()=>false})).hooks:h);if(W.LH)Object.assign(BN.ACT,W.LH.ACTS);W.U=BN.U;W.MT=BN.MT;W.$=k=>els[k];if(o.nm||!WL.wide())BN.VB.ns=o.nm||1.25;if(o.meter===false)BN.VB.noG=true;if(o.fn)BN.MT.fn=o.fn;if(o.cols&&BN.VL)BN.VL.cols=o.cols;if(BN.VL)BN.VL.row=!!o.row&&WL.wide();if(o.stack&&!WL.wide())BN.VL.ts=1.22;
+ W.BN={};if(WX.mkLad)h.mkLad=WX.mkLad;const BN=W.BN=WX.mkBench(k=>els[k]||null,S,WX.ladHooks?(W.LH=WX.ladHooks({...h,bn:()=>W.BN,draws:()=>false})).hooks:h);if(W.LH)Object.assign(BN.ACT,W.LH.ACTS);W.U=BN.U;W.MT=BN.MT;W.$=k=>els[k];if(o.nm||!WL.wide())BN.VB.ns=o.nm||1.25;if(o.meter===false)BN.VB.noG=true;if(o.fn)BN.MT.fn=o.fn;if(o.cols&&BN.VL)BN.VL.cols=o.cols;if(BN.VL)BN.VL.row=!!o.row&&WL.wide();if(o.stack&&!WL.wide())BN.VL.ts=1.22;
  if(S.view==="sheet")BN.VB.setPaper(0);if(S.view==="ladder"||S.view==="both"){els.wrap.hidden=S.view==="ladder";els.wrapL.hidden=false;els.box.classList.toggle("two",S.view==="both")}
  W.lead=l=>{BN.U.probes={};if(l){const [a,b]=l.map(s=>s&&WX.jK(M.B,s));Object.assign(BN.U.probes,a?{a}:{},b?{b}:{});BN.MT.next=a&&!b?"b":b&&!a?"a":"b"}BN.meterShow();BN.paint(true)};
  /* the meter by itself: read("v","cc.L1","cc.L2") puts the leads there, read("a","cc.T1","co.C",turns) the clamp around that wire. Gives what it shows */
@@ -5303,7 +5310,7 @@ WL.wipe=(W,f,say)=>{const V=W.BN.VB,svg=W.$("board"),g=document.createElementNS(
  knob.addEventListener("pointermove",e=>{if(e.pointerId!==on)return;e.stopPropagation();move(e)});["pointerup","pointercancel"].forEach(n=>knob.addEventListener(n,e=>{if(e.pointerId!==on)return;e.stopPropagation();on=null;g.classList.remove("on")}));knob.addEventListener("touchstart",e=>e.preventDefault(),{passive:false});
  g.addEventListener("keydown",e=>{const d={ArrowLeft:-.05,ArrowRight:.05,Home:-1,End:1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();W.wipeTo(W.wf+d)});W.wipeTo(f)};
 /* ---------- a list of things to do, ticked off one after the other ---------- */
-WL.todo=(el,W,list,end)=>{let i=0;const fin=()=>typeof end==="function"?end(W):end,/* "what the line before has shown || what to do": the first half appears when it's time for it */tx=k=>{const q=list[k][0],[a,b]=(typeof q==="function"?q(W):q).split("||");return b?(k<=i?a.trim()+" ":"")+b.trim():a},out=()=>{el.innerHTML=`<h3>Do this</h3><ol class="wbDo">${list.map((l,k)=>`<li class="${k<i?"ok":k===i?"now":""}"><i aria-hidden="true">${k<i?"✓":k+1}</i><span>${tx(k)}</span></li>`).join("")}</ol>${i===list.length&&end?`<p class="lsRes ok">${fin()}</p>`:""}`;W.watch(i<list.length?`<b>Do this:</b> ${tx(i)}`:end?`<b>✓</b> ${fin()}`:"")};
+WL.todo=(el,W,list,end)=>{let i=0;const fin=()=>WX.nb(typeof end==="function"?end(W):end),/* "what the line before has shown || what to do": the first half appears when it's time for it */tx=k=>{const q=list[k][0],[a,b]=(typeof q==="function"?q(W):q).split("||");return WX.nb(b?(k<=i?a.trim()+" ":"")+b.trim():a)},out=()=>{el.innerHTML=`<h3>Do this</h3><ol class="wbDo">${list.map((l,k)=>`<li class="${k<i?"ok":k===i?"now":""}"><i aria-hidden="true">${k<i?"✓":k+1}</i><span>${tx(k)}</span></li>`).join("")}</ol>${i===list.length&&end?`<p class="lsRes ok">${fin()}</p>`:""}`;W.watch(i<list.length?`<b>Do this:</b> ${tx(i)}`:end?`<b>✓</b> ${fin()}`:"")};
  const look=()=>{let n=i;while(i<list.length&&list[i][1](W)){i++;W.last=null}if(i!==n){out();/* some buttons are there for one line only */if(W.redo)W.redo()}};W.todo={get i(){return i},list,look};const old=W.hear;W.hear=(k,d)=>{if(old)old(k,d);if(k==="tap")W.last=d;look()};out();look()};
 /* the newest reading of the clamp around the wire between these two terminals, and its amps */
 WL.amp=(W,a,b,f)=>{const w=WX.mWire(W.M.B,a,b);return [...W.M.reads].reverse().find(r=>r.fn==="a"&&r.w===w.id&&r.x!==undefined&&(!f||f(r)))};WL.amps=r=>r.x/(r.o.wrap||1);
@@ -5312,14 +5319,16 @@ WL.card=k=>W=>!!(W.S.card&&W.S.card.p&&W.S.card.p.k===k);
 /* the leads rest on these two points now, whichever way round */
 WL.on=(a,b)=>W=>{const {a:x,b:y}=W.U.probes;if(!x||!y||W.MT.fn==="a")return false;const N=W.M.B.nets().net,at=s=>N.get(WX.jK(W.M.B,s)),p=N.get(x),q=N.get(y),A=at(a),B=at(b);return p===A&&q===B||p===B&&q===A};
 /* ---------- Learn ---------- */
+/* what stands under the bench and fills in while things run: o.under(W) => html. near: right under the drawing, over the meter */
+WL.below=(W,o)=>{const e=document.createElement("div");e.className="wbUn";W.$(o.near?"box":"drawing").after(e);W.under=()=>{const h=o.under(W);if(e._h!==h){e._h=h;e.innerHTML=h}}};
 WL.step=o=>({t:o.t,body:o.body,math:o.math,mathT:o.mathT,wb:1,own(el,ctl,dock){const W=WL.bench(el,{...o,B:o.make(),dock,tap:o.pick?(h,lad,u,W)=>{if(!h)return false;const q={...h,lad},r=o.pick(h,W,lad);W.last=q;W.hear("tap",q);return r}:o.tap});this.W=W;W.hear=()=>{};
- if(o.under){const e=document.createElement("div");e.className="wbUn";/* near: right under the drawing, over the meter */W.$(o.near?"box":"drawing").after(e);W.under=()=>{const h=o.under(W);if(e._h!==h){e._h=h;e.innerHTML=h}}}
+ if(o.under)WL.below(W,o);
  WL.side(W,o,ctl);if(W.under)W.under();return ()=>W.off()}});
 /* beside a step: its buttons o.btns(W) => [[key,text,on]] with o.press(key,W), and the list of things to do. on: true, false, nothing, or "go" for the one that starts something. Both are left out when the step has none.
- On a phone the buttons stand under the drawing, where one sees what they do. They are written again only when they change: a button that is replaced under a finger loses the press */
+ On a phone the buttons stand under the drawing, where one sees what they do. up(key,W): after this one something happens on the drawing that one has to watch, so a phone goes back up to it. They are written again only when they change: a button that is replaced under a finger loses the press */
 WL.side=(W,o,ctl)=>{if(o.btns){ctl.hidden=false;ctl.innerHTML=`<div class="btns wbBt"></div><div class="wbTd"></div>`;const box=ctl.firstChild,draw=()=>{const h=o.btns(W).map(([k,t,on])=>k==="-"?`<span class="wbBh">${t}</span>`:`<button type="button" class="btn sm${on==="go"?" blue":""}" data-w="${k}"${on===undefined||on==="go"?"":` aria-pressed="${!!on}"`}>${t}</button>`).join("");if(box._h!==h){box._h=h;box.innerHTML=h}};draw();W.redo=draw;W.seat=()=>WL.wide()?ctl.prepend(box):W.root.querySelector(".wbWatch").before(box);W.seat();
-  box.addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;o.press(b.dataset.w,W);draw();const n=box.querySelector(`[data-w="${b.dataset.w}"]`);if(n)n.focus({preventScroll:true});W.hear("btn",b.dataset.w)})}
- if(o.start)o.start(W);if(o.todo){ctl.hidden=false;WL.todo(ctl.querySelector(".wbTd")||ctl,W,o.todo,o.end)}};
+  box.addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;o.press(b.dataset.w,W);draw();if(o.up&&!WL.wide()&&o.up(b.dataset.w,W))W.root.scrollIntoView({block:"start",behavior:"smooth"});const n=box.querySelector(`[data-w="${b.dataset.w}"]`);if(n)n.focus({preventScroll:true});W.hear("btn",b.dataset.w)})}
+ if(o.start){o.start(W);if(W.redo)W.redo()}if(o.todo){ctl.hidden=false;WL.todo(ctl.querySelector(".wbTd")||ctl,W,o.todo,o.end)}};
 /* ---------- See it: a ready system, its circuits, and things that can go wrong with it ---------- */
 /* o: k, paths and tries the numbers of those of the system that are shown, or lists of its own, start(W), begin(B) what has happened to the system some time (run seconds, 20) before one looks at it */
 WL.see=o=>{let base=null;const ready=()=>{if(!o.begin)return WL.ready(o.k);if(!base){base=WL.ready(o.k);o.begin(base);base.changed();base.settle(o.run||20)}return base.clone()};return {intro:o.intro,mount(el){const Y=WX.SYS[o.k];el.innerHTML=`<div class="wbS"><div class="wbL"></div><div class="lsSide"><div class="wbD"></div><div class="wbC"></div></div></div>`;const box=el.querySelector(".wbC");let path=-1,trial=-1;
@@ -5336,6 +5345,7 @@ WL.see=o=>{let base=null;const ready=()=>{if(!o.begin)return WL.ready(o.k);if(!b
 /* ============ Tasks with a bench ============
  Each of these gives the mount(el,done) of a task. The question stands on top, the bench on the left, everything to press on the right (on a phone one under the other).
  WL.rounds(o)  several short rounds, other ones each time. n how many, make(i,used) => R, end what stands there when all are done, and the settings of the bench as in WL.bench,
+               under what stands under the bench, as in WL.step,
                or scene: a drawing of its own in place of the bench (box, draw, note as in WL.scene). Then R.S is its state, and a press on it gives right({p})
    R: B the board (left out: the one that is there), ask, kind, right(answer,W) => true or a sentence about what is wrong, why the explanation after it, start(W), after(W), fn, leads, keep, hint, way(W) what a test does
       in a scene also tap(p,S,W) what a press on the drawing does when it isn't the answer
@@ -5345,6 +5355,7 @@ WL.see=o=>{let base=null;const ready=()=>{if(!o.begin)return WL.ready(o.k);if(!b
          mark   parts on the drawing that are chosen by pressing them, then Check: right gets a Set of their ids. can: the Set of ids that may be chosen, tip: what to say to a press on any other part
          order  the lines R.opts are pressed in the order in which they happen. R.order: their keys in that order, tip: what to say when one is pressed too early
          num    a number with R.unit             check  only a Check button
+         R.acts [[text, f(board or state,W)],…] buttons that do something to the machine before the answer
          R.mark ids of parts the question points at, R.hold what to say when somebody presses the drawing before the answer is given: without it such a press does what it always does
  WL.job(o)     something to wire: J a job as in wire_jobs.js, small its places on a phone
  WL.call(o)    a service call: from ["group cause", ...] another one each time, opts the causes to choose from (all of the group), pull: with the button that takes off the end of a line (on a ladder) */
@@ -5361,22 +5372,23 @@ WL.Q={press:()=>"",lead:()=>"",check:()=>WL.btns([["check","Check","blue"]]),mar
 WL.rounds=o=>(el,done)=>{const F=WL.room(el),n=o.n||5,used=[];let i=-1,R=null,W=null,st=null;el._t={get R(){return R},get W(){return W},get i(){return i},get st(){return st},n};
  const tx=f=>typeof f==="function"?f(W,st):f||"";
  const head=()=>{F.ask.innerHTML=`<div class="wbN">${o.name||"Round"} ${i+1} of ${n}<span class="wbPip" aria-hidden="true">${Array.from({length:n},(_,k)=>`<i class="${k<i||k===i&&st.done?"ok":k===i?"now":""}"></i>`).join("")}</span></div><div>${WX.nb(tx(R.ask))}</div>`},
-  pan=()=>{F.pan.innerHTML=(R.q?`<h3>${R.q}</h3>`:"")+WL.Q[R.kind](R,st)+(R.hint&&!st.done?st.hint?`<p class="wbWhy">${WX.nb(tx(R.hint))}</p>`:`<div class="btns"><button type="button" class="btn sm" data-w="hint">Hint</button></div>`:"")},
+  pan=()=>{F.pan.innerHTML=(R.acts&&!st.done?WL.btns(R.acts.map((q,k)=>["act:"+k,q[0],"sm"])):"")+(R.q?`<h3>${R.q}</h3>`:"")+WL.Q[R.kind](R,st)+(R.hint&&!st.done?st.hint?`<p class="wbWhy">${WX.nb(tx(R.hint))}</p>`:`<div class="btns"><button type="button" class="btn sm" data-w="hint">Hint</button></div>`:"")},
   out=h=>{F.out.innerHTML=h||"";if(h&&!WL.wide())F.out.scrollIntoView({block:"nearest",behavior:"smooth"})};
- const right=()=>{st.done=true;if(R.after)R.after(W);marks();head();pan();out(WL.res("ok",`<b>Right.</b> ${tx(R.why)}`)+WL.btns([["next",i===n-1?"Finish":"Next","blue"]]))};
+ const right=()=>{st.done=true;if(R.after)R.after(W);marks();if(!o.scene)W.BN.hintLine();head();pan();out(WL.res("ok",`<b>Right.</b> ${tx(R.why)}`)+WL.btns([["next",i===n-1?"Finish":"Next","blue"]]))};
  /* what the question points at, and what has been chosen on the drawing */
  const marks=()=>{if(!R.mark&&R.kind!=="mark")return;W.U.marks=[...(R.mark||[]).filter(p=>!st.sel.has(p)).map(p=>({p,c:"q"})),...(R.kind==="mark"?[...st.sel]:[]).map(p=>({p,c:st.done?"ok":""}))];W.BN.paint(true)};
  const answer=(v,still)=>{if(!R||st.done)return;const r=R.right(v,W);if(r===true)return right();if(still)return;st.miss++;out(WL.res("bad",typeof r==="string"?r:o.no||"Not that one. Look again."))};
  const next=()=>{i++;if(i>=n){i=n-1;F.pan.innerHTML="";out(WL.res("ok",tx(o.end)||`All ${n} right.`)+WL.btns([["again","Again, with others",""]]));F.out.querySelector("button").focus({preventScroll:true});return done(true)}
   R=o.make(i,used,W);st={done:false,miss:0,sel:new Set(),seq:[],v:"",hint:false};
   if(o.scene){if(!W)W=WL.draw(F.left,{...o.scene,S:()=>R.S,tap:(p,S,q)=>{if(st.done)return;if(R.kind==="press")answer({p});else if(R.tap)R.tap(p,S,q)}});else{W.S=R.S;W.draw()}if(R.start)R.start(W);head();pan();out();if(i)F.top();return}
-  if(!W)W=WL.bench(F.left,{/* as long as nobody may touch it, the line under the drawing doesn't say what one can do there */...(o.handsOff?{hintNow:W=>o.handsOff(W)?" ":""}:{}),...o,...R.bench,B:R.B,dock:F.dock,fn:R.fn||o.fn,leads:R.leads||o.leads,tap:(h,lad)=>{if(st.done)return false;if(R.kind==="press"){if(R.probe&&(!h||h.k!=="part"))return false;if(h)answer({h,lad});return true}
+  if(!W)W=WL.bench(F.left,{/* as long as nobody may touch it, the line under the drawing says so, and not what one can do there */hintNow:W=>R&&!st.done&&R.hold||(o.handsOff&&o.handsOff(W)?" ":""),...o,...R.bench,B:R.B,dock:F.dock,fn:R.fn||o.fn,leads:R.leads||o.leads,tap:(h,lad)=>{if(st.done)return false;if(R.kind==="press"){if(R.probe&&(!h||h.k!=="part"))return false;if(h)answer({h,lad});return true}
     if(R.kind==="mark"){const p=h&&h.p;if(p&&R.can.has(p.id)){W.BN.hush();if(st.sel.has(p.id))st.sel.delete(p.id);else st.sel.add(p.id);marks()}else if(p&&R.tip)W.BN.say(R.tip);return true}
-    if(R.hold){if(h)W.BN.say(R.hold);return true}return false},on:(k,d)=>{if(k==="note"&&R&&!st.done&&R.kind==="lead")answer(null,true);if(o.on)o.on(k,d,W,st)}});
+    if(R.hold){if(h)W.BN.say(R.hold);return true}return false},on:(k,d)=>{if(k==="note"&&R&&!st.done&&R.kind==="lead")answer(null,true);if(o.on)o.on(k,d,W,st)}}),o.under&&WL.below(W,o);
   else if(R.B&&R.B!==W.M.B)W.set(R.B,{fn:R.fn||o.fn,leads:R.leads||o.leads,keep:R.keep});
-  W.U.marks=[];if(R.start)R.start(W);marks();W.BN.paint(true);head();pan();out();if(i)F.top()};
+  W.U.marks=[];if(R.start)R.start(W);if(W.under)W.under();marks();W.BN.paint(true);W.BN.hintLine();head();pan();out();if(i)F.top()};
  el.addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b||b.disabled||!el.contains(b))return;const k=b.dataset.w;
-  if(k==="next")next();else if(k==="again"){i=-1;used.length=0;next();F.top()}else if(k==="hint"){st.hint=true;pan()}else if(k==="opt"){st.v=b.dataset.v;pan();answer(st.v)}
+  if(k.startsWith("act:")){R.acts[+k.slice(4)][1](o.scene?W.S:W.M.B,W);if(o.scene)W.draw();else{W.M.B.changed();W.BN.show({stay:true});if(W.under)W.under()}out()}
+  else if(k==="next")next();else if(k==="again"){i=-1;used.length=0;next();F.top()}else if(k==="hint"){st.hint=true;pan()}else if(k==="opt"){st.v=b.dataset.v;pan();answer(st.v)}
   else if(k==="ord"){const v=b.dataset.v;if(v!==R.order[st.seq.length]){st.miss++;out(WL.res("bad",R.tip||"Not yet. Something else has to happen before that."));return}st.seq.push(v);if(st.seq.length===R.order.length)right();else{pan();out();const n=F.pan.querySelector('[data-w="ord"]:not(:disabled)');if(n)n.focus({preventScroll:true})}}
   else if(k==="tick"){const v=b.dataset.v;if(st.sel.has(v))st.sel.delete(v);else st.sel.add(v);b.setAttribute("aria-pressed",st.sel.has(v))}
   else if(k==="check"){if(R.kind==="num"){const t=F.pan.querySelector("input").value.trim().replace(",",".").replace("−","-"),x=parseFloat(t);st.v=t;if(!isFinite(x))return out(WL.res("bad","Type a number first."));answer(x)}else answer(R.kind==="multi"||R.kind==="mark"?new Set(st.sel):null)}});
@@ -5659,8 +5671,8 @@ function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=($("lsOwn").h
 function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",(typeof s.vb==="function"?s.vb(stepState):s.vb)||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
 let stepOff=null;
 function showStep(i){playStop();if(stepOff){stepOff();stepOff=null}ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
- $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=s.body;
- $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=s.math;$("lsMath").firstElementChild.textContent=s.mathT||"The math";$("lsMath").open=false}
+ $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=NB(s.body);
+ $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=NB(s.math);$("lsMath").firstElementChild.textContent=s.mathT||"The math";$("lsMath").open=false}
  $("lsCtl").innerHTML=s.ctl?s.ctl.html+(s.play?`<div class="btns"><button type="button" class="btn blue" id="lcPlay">▶ Run</button></div>`:""):"";$("lsCtl").hidden=!s.ctl;$("lsCtl").closest(".lsLearn").classList.toggle("ctl",!!(s.ctl||s.tap));ctlSync();
  $("lsBack").disabled=ST.step===0;$("lsNext").textContent=ST.step===L.steps.length-1?"Try it →":"Next →";
  $("lsDots").innerHTML=L.steps.map((_,k)=>`<button class="lsDot${k===ST.step?" on":""}${k<ST.step?" seen":""}" data-ldot="${k}" aria-label="Step ${k+1}"></button>`).join("");
@@ -5682,7 +5694,9 @@ function mountTasks(){const el=$("lsTry");el.innerHTML=`<p class="lsIntro">${L.t
  L.tasks.forEach((t,i)=>t.mount($("lsTB"+i),ok=>{if(ok){ST.done[i]=true;save();$("lsTk"+i).textContent="✓";$("lsTk"+i).classList.add("ok");allDone()}}));
  el.insertAdjacentHTML("beforeend",`<div class="lsRes ok" id="lsAllD" hidden></div>`);allDone()}
 function allDone(){const d=$("lsAllD");if(!d||!L.tasks.every((_,i)=>ST.done[i]))return;const nx=NAV&&NAV.i>=0&&NAV.list[NAV.i+1];d.innerHTML=`All ${L.tasks.length} done. `+(nx?`Next lesson: <a href="${nx[1]}">${nx[0]}</a>`:NAV&&NAV.home?`<a href="${NAV.home[1]}">${NAV.home[0]}</a>`:"");d.hidden=false}
-function mountJob(){$("lsJob").innerHTML=L.job+`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul><p class="note">Drawings are made for this site from manufacturer literature and the sources above. Always follow the equipment manufacturer's manual and your site's procedures.</p>`}
+/* a number and its unit stay on one line */
+const NB=h=>h.replace(/(^|>)[^<]+/g,t=>t.replace(/(\d) (?=(?:%|V|A|mA|µA|Ω|kΩ|MΩ|ohms?|µF|W|kW|VA|kVA|psi[ag]?|°[FC]|s|min|h|hp|HP|rpm|Hz|ft|in\.|lb|cfm|CFM|gpm|GPM|ppm|tons?|Btu)(?![A-Za-z]))/g,"$1\u00a0"));
+function mountJob(){$("lsJob").innerHTML=NB(L.job)+`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul><p class="note">Drawings are made for this site from manufacturer literature and the sources above. Always follow the equipment manufacturer's manual and your site's procedures.</p>`}
 document.addEventListener("click",e=>{const t=e.target;
  const tb=t.closest("[data-ltab]");if(tb){showTab(tb.dataset.ltab);setHash(tb.dataset.ltab);window.scrollTo({top:0});return}
  const d=t.closest("[data-ldot]");if(d){goStep(+d.dataset.ldot);return}

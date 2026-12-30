@@ -34,14 +34,14 @@ function mkWView(svg){
  V.use=B=>{V.B=B;Object.values(LY).forEach(g=>{if(g===LY.sheet)return;g.textContent="";g._s=null});pe=new Map();we=new Map();keys=new Map();V.res=new Map();own=new Map();V.sel=V.from=V.ghost=V.lit=null;V.marks=[];V.probes={};V.lift=V.clamp=null;if(B)V.sync(true)};
  /* where a part's name stands: a fixed place, which the wires keep clear of, or (null in the part's list) the first free spot around it once the wires lie */
  const boxOf=(p,l)=>{const k=V.ns,w=p.label.length*6.4*k;return {x:p.x+l[0]-(l[2]==="start"?0:l[2]==="end"?w:w/2),y:p.y+l[1]-12*k,w,h:16*k}};
- const fixLab=p=>{const l=p.lab||T[p.type].lab;return !l||!p.label||l[2]===null?null:l};let own=new Map();
+ /* p.lab: where this part has its name, false: it shows none */const fixLab=p=>{const l=p.lab||T[p.type].lab;return p.lab===false||!l||!p.label||l[2]===null?null:l};let own=new Map();
  const nameBox=p=>{const l=fixLab(p)||own.get(p.id);return l?boxOf(p,l):null};V.nameBox=nameBox;V.nameAt=p=>fixLab(p)||own.get(p.id);
  const meets=(r,a,b,m)=>Math.max(a.x,b.x)>r.x-m&&Math.min(a.x,b.x)<r.x+r.w+m&&Math.max(a.y,b.y)>r.y-m&&Math.min(a.y,b.y)<r.y+r.h+m;
  /* gives the parts that found no free spot, each with the spot that the fewest wires cross */
  const names=()=>{const was=own,B=V.B,bx=[],ln=[],left=[];own=new Map();B.parts.forEach(p=>{const t=T[p.type],l=fixLab(p);bx.push({x:p.x,y:p.y,w:t.w,h:t.h},...termsOf(p).filter(q=>q[4]!=="p").map(q=>({x:p.x+q[1]-11,y:p.y+q[2]-11,w:22,h:22})));if(l)bx.push(boxOf(p,l))});
   (B.zones||[]).forEach(z=>{const a={x:z.x,y:z.y},b={x:z.x+z.w,y:z.y},c={x:z.x+z.w,y:z.y+z.h},d={x:z.x,y:z.y+z.h};bx.push(zoneLab(z),...[[a,b],[b,c],[c,d],[d,a]].map(q=>({x:Math.min(q[0].x,q[1].x)-3,y:Math.min(q[0].y,q[1].y)-3,w:Math.abs(q[1].x-q[0].x)+6,h:Math.abs(q[1].y-q[0].y)+6})))});
   V.res.forEach(q=>{for(let i=1;i<q.length;i++)ln.push([q[i-1],q[i]])});
-  B.parts.forEach(p=>{const t=T[p.type];if(!t.lab||!p.label||fixLab(p))return;const w=t.w,h=t.h,at=[[w/2,-8],[w/2,h+17],[0,-8,"start"],[w,-8,"end"],[0,h+17,"start"],[w,h+17,"end"]];if(was.has(p.id))at.unshift(was.get(p.id));[13,9].forEach(d=>[.5,.3,.7,.12,.9].forEach(k=>at.push([w+d,h*k+5,"start"],[-d,h*k+5,"end"])));
+  B.parts.forEach(p=>{const t=T[p.type];if(!t.lab||!p.label||p.lab===false||fixLab(p))return;const w=t.w,h=t.h,at=[[w/2,-8],[w/2,h+17],[0,-8,"start"],[w,-8,"end"],[0,h+17,"start"],[w,h+17,"end"]];if(was.has(p.id))at.unshift(was.get(p.id));[13,9].forEach(d=>[.5,.3,.7,.12,.9].forEach(k=>at.push([w+d,h*k+5,"start"],[-d,h*k+5,"end"])));
    let l=null,n=99;for(const q of at){const r=boxOf(p,q);if(bx.some(b=>b.x<r.x+r.w+2&&b.x+b.w>r.x-2&&b.y<r.y+r.h&&b.y+b.h>r.y))continue;const c=ln.filter(s=>meets(r,s[0],s[1],5)).length;if(c<n){n=c;l=q;if(!c)break}}
    if(l&&!n){own.set(p.id,l);bx.push(boxOf(p,l))}else if(l)left.push([p,l])});return left};
  const walls=()=>{R.clear();V.B.parts.forEach(p=>{const t=T[p.type];R.box({x:p.x,y:p.y,w:t.w,h:t.h});const l=fixLab(p)||own.get(p.id);if(l)R.box(boxOf(p,l),15)});(V.B.zones||[]).forEach(z=>{R.box(zoneLab(z),15)})};

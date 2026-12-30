@@ -946,6 +946,8 @@ BK.zoomer=(wrap,svg,o={})=>{const Z={s:1,box:{x:0,y:0,w:100,h:100},fit:1};const 
  wrap.addEventListener("touchstart",e=>{if(e.touches.length===2){e.preventDefault();pin={...two(e),s:Z.s};if(o.pinch)o.pinch()}},{passive:false});
  wrap.addEventListener("touchmove",e=>{if(pin&&e.touches.length===2){e.preventDefault();const t=two(e);wrap.scrollLeft-=t.x-pin.x;wrap.scrollTop-=t.y-pin.y;Z.zoom(pin.s*t.d/pin.d,t.x,t.y);pin.x=t.x;pin.y=t.y}},{passive:false});
  const end=e=>{if(e.touches.length<2)pin=null};wrap.addEventListener("touchend",end);wrap.addEventListener("touchcancel",end);
+ /* a tap on the drawing can open a card, and the browser sends its click only after that: it would press whatever the card has put under the finger */
+ svg.addEventListener("touchend",e=>{if(!e.cancelable||e.touches.length)return;e.preventDefault();const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))a.blur()},{passive:false});
  return Z};
 
 /* ---------- messages and questions ---------- */
