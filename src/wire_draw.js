@@ -91,14 +91,14 @@ function mkWView(svg){
   refs();const show=V.live&&!V.hid;B.wires.forEach(w=>{const o=we.get(w.id);if(!o)return;o.g.classList.toggle("sel",V.sel===w.id);const lit=V.lit&&V.lit.has(w.id);o.gl.classList.toggle("lit",!!lit);let on=false,i=0;
    if(show){const k=w.off==="a"?"~"+w.id:tkey(w.a.p,w.a.t),k2=w.off==="b"?"~"+w.id:tkey(w.b.p,w.b.t);on=Math.max(V.liveAt(k,o.low),w.open?V.liveAt(k2,o.low):0)>(o.low?8:40);i=B.amps(w)}
    o.gl.classList.toggle("on",on);const fl=i>(o.low?.012:.05);o.v=fl?14+Math.min(46,(o.low?26:9)*Math.sqrt(i)):0;o.g.classList.toggle("fl",fl)});
-  if(V.paper<1)SH.paint(V);marks()};
+  if(V.paper<1){if(SH.old(V.B))SH.build(V);else SH.paint(V)}marks()};
  const marks=()=>{const B=V.B;let s="";if(V.edit){const L=B.wired(),f=V.from,fk=f&&f.key;
    B.parts.forEach(p=>termsOf(p).forEach(q=>{if(q[4]==="p"||V.only&&!V.only(p,q[0]))return;const k=tkey(p.id,q[0]),on=L.has(k),me=fk===k;s+=`<g transform="translate(${p.x+q[1]} ${p.y+q[2]})" class="pt${on?" on":""}${me?" me":""}${f&&!me?" fit":""}"><circle class="r" r="${me?11:8}"/><circle class="d" r="${me?4.5:3}"/></g>`}))}
   if(LY.term._s!==s){LY.term._s=s;LY.term.innerHTML=s}
   let m="";if(V.ghost&&V.from){const a=V.at(V.from.key);m+=`<path class="gh" d="M${a.x} ${a.y}L${V.ghost.x} ${V.ghost.y}"/>`}
   V.marks.forEach(k=>{const p=k.p&&B.byId(k.p);if(p&&k.t){const q=B.pos(p,k.t);m+=`<circle class="mk ${k.c||""}" cx="${q.x}" cy="${q.y}" r="15"/>`}else if(p){const t=T[p.type];m+=`<rect class="mk ${k.c||""}" x="${p.x-7}" y="${p.y-7}" width="${t.w+14}" height="${t.h+14}" rx="9"/>`}else if(k.w&&V.res.get(k.w))m+=`<path class="mkl ${k.c||""}" d="${BK.round(V.res.get(k.w),7)}"/>`});
   if(LY.mark._s!==m){LY.mark._s=m;LY.mark.innerHTML=m}
-  let n="";const pr=V.probes;["a","b"].forEach(k=>{if(pr[k])n+=probe(k,pr[k])});if(V.clamp)n+=jaw(V.clamp);if(LY.probe._s!==n){LY.probe._s=n;LY.probe.innerHTML=n}};
+  let n="";const pr=V.probes;const dim=(f,s)=>f&&s?`<g opacity=".3">${s}</g>`:s;/* the meter has two leads and a clamp: what isn't measuring right now is faint */n+=dim(V.mt==="cl",["a","b"].map(k=>pr[k]?probe(k,pr[k]):"").join(""))+dim(V.mt==="ld",V.clamp?jaw(V.clamp):"");if(LY.probe._s!==n){LY.probe._s=n;LY.probe.innerHTML=n}};
  /* where a point is: "p3:T1", or "~w7" for the loose end of a wire. d: the way out of there */
  V.at=key=>{const B=V.B;if(key[0]==="~"){const o=we.get(key.slice(1));if(!o||!o.free)return null;const w=o.w,n=o.show[w.off==="a"?1:o.show.length-2]||o.free,f=o.free,l=Math.hypot(f.x-n.x,f.y-n.y)||1;return {x:f.x+(f.x-n.x)/l*8,y:f.y+(f.y-n.y)/l*8,d:1}}
   const [id,t]=key.split(":"),p=B.byId(id);if(!p)return null;const q=termsOf(p).find(r=>r[0]===t);if(!q)return null;return {x:p.x+q[1],y:p.y+q[2],d:q[4]==="p"?3:tdir(p,q)}};

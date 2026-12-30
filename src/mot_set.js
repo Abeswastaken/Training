@@ -1,6 +1,6 @@
 /* ============ MOTORS PAGE: its parts in the tables of the Wiring Board ============ (the tables are explained in tph_set.js, the fields of the parts in tph_parts.js) */
 Object.assign(KNOB,{vfd:[[78,216,66,30],[147,216,66,30],[216,216,66,30]],ddc:[[58,52,104,46]],dob:[[14,10,28,56],[43,10,30,30],[74,10,28,56]]});
-Object.assign(SHF,{vfd:1,ddc:1});
+Object.assign(SHF,{vfd:2,ddc:1,smk:1,fstat:1,hstat:1,vib:1,tx:1,dmp:1});
 Object.assign(SHN,{vfd:"DRIVE",ddc:"AUTOMATION",pot:"SPEED",tx:p=>p.st.q==="t"?"TEMP":"PRESSURE",dmp:"DAMPER",hstat:"HI STATIC",dob:"DRIVE-OFF-BYPASS",x24:"TRANS"});
 {const low={fast:"s",volt:()=>"l",thin:()=>true},DC=/^(P24|DG|DCOM|DI|P10|AI|AO|AG)/,PR=/^[LT]\d$/,isAG=t=>/^AG/.test(t),
  dcCol=(p,t)=>/^(P24|P10|C1|P|CU)$/.test(t)?"rd":/^(DG|DCOM|AG\d|CM)$/.test(t)?"bk":/^(DI\d|NO1|M)$/.test(t)?"bl":/^(AI\d|AO\d?)$/.test(t)?"wh":/^R\d/.test(t)?"pu":"rd",
@@ -28,15 +28,18 @@ Object.entries({
 }).forEach(([k,o])=>{Object.assign(T[k],{col:(p,t,B)=>PR.test(t)?LEGC[svcOf(B)][(+t[1]-1)%3]:k==="x24"&&t[0]==="H"?LEGC[svcOf(B)][+(t==="H2")]:k==="x24"||k==="dmp"?t==="X2"||t==="2"?"bk":"pu":dcCol(p,t)},o)});
 Object.assign(T.vfd,{pt:["L1","L2","L3","T1","T2","T3"]})}
 /* the outlines for the connection diagram: a drive is drawn as a box with what is inside, the way its manual shows it */
-{const rt=(k,w,a,b,x)=>{const m=(a+b)/2;return shL(`M${w} ${a}H${x}V${m-13}M${w} ${b}H${x}V${m+13}`)+`<g transform="translate(${x} ${m}) rotate(90) scale(.6)">${ladSym(k,null)}</g>`},
+{const say=(x,y,s,a="end")=>s?`<text class="tl" x="${x}" y="${y}" style="text-anchor:${a}">${s}</text>`:"",ring=(x,y)=>`<circle cx="${x}" cy="${y}" r="4" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/>`,
+ /* what the terminals of a drive are set to: its manual prints this beside them, and so does this diagram */
+ uses=s=>({AI1:s.ref==="ai1"?`SPEED SIGNAL ${s.a1==="ma"?"4-20 mA":"0-10 V"}`:"",AI2:s.ref==="pid"||s.ref==="ai2"?`${s.ref==="pid"?"PID FEEDBACK":"SPEED SIGNAL"} ${s.a2==="ma"?"4-20 mA":"0-10 V"}`:"",AO1:"OUTPUT HZ",AO2:"MOTOR AMPS",DI1:"START",DI2:s.d2==="permit"?"RUN PERMISSIVE":"",DI3:s.d3==="const"?"CONSTANT SPEED":"",DI4:s.d4==="lock"?"START INTERLOCK":""}),
  /* the change-over contact of a relay on the left edge: C is hinged, A rests on it, B closes */
  ro=y=>shL(`M0 ${y}H34`)+shL(`M0 ${y+30}H22`)+shL(`M0 ${y+60}H22`)+shL(`M34 ${y}L22 ${y+27}`)+[[34,y],[22,y+30],[22,y+60]].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/>`).join(""),
  dio=(x,y,r=1)=>`<g transform="translate(${x} ${y}) scale(${r}) rotate(-90)"><path d="M-9 -8V8L7 0Z" fill="var(--ink)"/><path d="M8 -9V9" stroke="var(--ink)" stroke-width="2.4"/></g>`;
 Object.assign(SHP,{
- vfd:p=>shB(0,0,360,560)+shT(180,130,"DRIVE",26)+shT(180,156,`${p.st.hp} HP, 480 V`,13)+[["RO1",60],["RO2",170],["RO3",280]].map(([t,y])=>ro(y)+shT(60,y+35,t,12)).join("")+
-  shB(56,290,76,90,3)+dio(94,335,1.6)+shB(228,290,76,90,3)+shT(266,332,"DC",13)+shT(266,350,"3 AC",13)+shL("M94 290V262H266V290M94 380V408H266V380")+shL("M160 408V500M200 262V318M200 334V408")+shL("M184 318H216M184 334H216",3)+shT(180,254,"DC BUS",12)+
-  [[70,74],[110,94],[150,114]].map(([a,b])=>shL(`M${a} 560V${430}L${b} 412V380`)).join("")+[[210,246],[250,266],[290,286]].map(([a,b])=>shL(`M${a} 560V430L${b} 412V380`)).join("")+
-  shL("M360 340H312")+shL("M360 370H330V400H360"),
+ vfd:p=>{const u=uses(p.st);return shB(0,0,360,560)+shT(146,130,"DRIVE",26)+shT(146,156,`${p.st.hp} HP, 480 V`,13)+[["RO1",60,{damper:"DAMPER",run:"RUNNING"}[p.st.r1]],["RO2",170,"RUNNING"],["RO3",280,"FAULT (-1)"]].map(([t,y,f])=>ro(y)+say(44,y+30,t,"start")+say(44,y+44,f,"start")).join("")+
+  T.vfd.terms.map(([k,,y])=>say(314,y-5,u[k])).join("")+
+  /* rectifier, DC bus with its capacitors, inverter */
+  shB(34,464,66,60,3)+dio(67,494,1.5)+shB(214,464,66,60,3)+shT(247,490,"DC",13)+shT(247,508,"3 AC",13)+shL("M100 476H214M100 512H214M118 476V490M118 498V512M160 476V496M200 504V512")+shL("M106 490H130M106 498H130",3)+ring(160,500)+ring(200,500)+shT(118,470,"DC BUS",11)+shT(160,470,"UDC+",11)+shT(200,525,"UDC−",11)+
+  [[70,50],[110,67],[150,84],[210,230],[250,247],[290,264]].map(([a,b])=>shL(`M${a} 560V542L${b} 527V524`)).join("")},
  ddc:()=>shB(0,0,180,250)+shT(100,30,"AUTOMATION",13)+shL("M0 60H30M0 90H22M30 60L20 86")+shT(92,80,"START",12)+shT(92,150,"0-10 V",12)+shT(92,220,"STATUS",12)+shL("M0 130H40M0 160H40M0 200H40M0 230H40"),
  pot:()=>shB(0,0,120,120)+shL("M0 30H60V38M0 90H60V82")+`<path d="M60 38l-7 4l14 7l-14 7l14 7l-14 7l14 7l-7 5" fill="none" stroke="var(--ink)" stroke-width="2"/>`+shL("M0 60H40")+`<path d="M52 60l-13 -6v12z" fill="var(--ink)"/>`+shT(90,65,"10 kΩ",12),
  tx:p=>shB(0,0,130,150)+shL("M0 50H34M0 90H34")+shO(70,70,36)+shT(70,66,p.st.q==="t"?"TT":"PT",16)+shT(70,84,"4-20 mA",10)+shT(70,132,`0-${p.st.full} ${TXK[p.st.q].u}`,12),

@@ -60,7 +60,7 @@ dm.S2 vf.DI2 bl
 vf.P24 bc.C1 rd
 bc.NO1 vf.DI1 bl
 bc.AO vf.AI1 wh
-bc.CM vf.AG3 bk`,{pa:{amps:40},di:{amps:25},mo:{hp:10,dr:"fan",top:true},bc:{pct:80},dm:{tr:20},vf:{...MOT10,mode:"auto",d2:"permit",d3:"none",d4:"none",r1:"damper",dec:30}})},
+bc.CM vf.AG3 bk`,{pa:{amps:40},di:{amps:25},mo:{hp:10,dr:"fan",top:true},bc:{pct:80,nofb:true},dm:{tr:20},vf:{...MOT10,mode:"auto",d2:"permit",d3:"none",d4:"none",r1:"damper",dec:30}})},
 tower:{n:"Cooling tower fan",b:"Tower fan",h:"Cooling tower fan, 10 hp. The drive holds the water at 80°F. A vibration switch can stop it",
  env:envM({kind:"twr",wet:68,load:.7,water:80}),world:motW,zones:[{x:270,y:16,w:430,h:620,t:"Drive"},{x:450,y:660,w:560,h:260,t:"Cooling tower",b:1}],
  f:B=>mk(B,`pa panel3 20 40 Panel
@@ -76,7 +76,7 @@ vi.2 vf.DI4 bl
 vf.P24 tx.P rd
 tx.M vf.AI2 wh`,{pa:{amps:40},di:{amps:25},mo:{hp:10,dr:"tower",top:true},tx:{q:"t",full:120},vf:{...MOT10,mode:"auto",ref:"pid",a2:"ma",un:"f",sp:80,full:120,inv:"above",kp:4,ti:40,lo:12,slp:15,d3:"none",acc:20,dec:30}})},
 byp:{n:"Drive with bypass",b:"Bypass",h:"Exhaust fan, 10 hp. Three contactors: when the drive is out of order, the motor can run straight from the line",
- env:envM({kind:"vav",vav:.8}),world:motW,zones:[{x:10,y:460,w:240,h:570,t:""},{x:270,y:16,w:430,h:836,t:"Drive and bypass panel"},{x:760,y:16,w:450,h:380,t:"120 V control"}],
+ env:envM({kind:"vav",vav:.8}),world:motW,zones:[{x:10,y:460,w:240,h:570,t:"",fac:1},{x:270,y:16,w:430,h:836,t:"Drive and bypass panel",fac:1},{x:760,y:16,w:450,h:380,t:"120 V control",b:1,fac:1}],
  f:B=>mk(B,`pa panel3 20 20 Panel
 di fdisc3 40 240 Fused disconnect
 c1 cont3 30 480 Contactor M1

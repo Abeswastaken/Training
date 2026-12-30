@@ -9,9 +9,9 @@
 const SHN={panel:"PANEL",panel1:"PANEL",panel2:"PANEL",disc:"DISC",fdisc:"DISC",pblk:"TB",fuse:"FU",xfmr:"TRANS",xfmr1:"TRANS",tstat:"TSTAT",tstathp:"TSTAT",hps:"HPS",lps:"LPS",float:"FLOAT",limit:"LIMIT",roll:"ROLLOUT",psw:"PS",door:"DOOR",start:"START",stop:"STOP",toggle:"SW",boxstat:"T'STAT",lpc:"LPC",cont:"CC",relay:"FR",seq:"SEQ",potrel:"PR",clock:"CLOCK",dtfd:"DTFD",dft:"DFT",dfb:"DF BOARD",comp:"COMP",cfan:"COND FAN",cap:"CAP",cap1:"CAP",scap:"START CAP",blower:"BLOWER",strip:"HEAT",inducer:"INDUCER",hsi:"IGNITER",gasv:"GAS VALVE",ifc:"BOARD",sol:"LLS",rv:"RV",efan:"EVAP FAN",dheat:"DEF HEATER",pump:"PUMP",zv:"ZV",aqua:"BOILER CONTROL",lamp:"LIGHT",burner:"BURNERS",tb:"TB",nut:""};
 /* the letters of a color: on a wire, and on the leads of a motor */
 const SHC={bk:"BLK",rd:"RED",wh:"WHT",gn:"GRN",bl:"BLU",ye:"YEL",or:"ORN",pu:"VIO",br:"BRN",bw:"BRN/WHT",gy:"GRY"},SHL={black:"BLK",white:"WHT",brown:"BRN","brn/wht":"BRN/WHT",blue:"BLU",red:"RED",yellow:"YEL",coil:""};
-/* run on the job: from the panel, to the thermostat, and from one cabinet to another */
+/* run on the job: from the panel, to the thermostat, and from one cabinet to another. 2: only if it doesn't sit in a panel that came wired from the factory, a zone with fac */
 const SHF={panel:1,panel1:1,panel2:1,disc:1,fdisc:1,tstat:1,tstathp:1},shZone=(B,p)=>(B.zones||[]).findIndex(z=>p.x>=z.x-20&&p.y>=z.y-20&&p.x<z.x+z.w&&p.y<z.y+z.h),
- shField=(B,w)=>{const a=B.byId(w.a.p),b=B.byId(w.b.p);return a.type in SHF||b.type in SHF||(B.zones||[]).length>1&&shZone(B,a)!==shZone(B,b)};
+ shField=(B,w)=>{const l=[w.a,w.b].map(t=>B.byId(t.p)),z=B.zones||[],i=l.map(p=>shZone(B,p)),fac=i.every(k=>k>=0&&z[k].fac);return l.some(p=>SHF[p.type]===1||SHF[p.type]===2&&!fac)||z.length>1&&i[0]!==i[1]&&!fac};
 const shL=(d,w=1.7)=>`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,shB=(x,y,w,h,r=5)=>`<rect class="ot" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`,shO=(x,y,r)=>`<circle class="ot" cx="${x}" cy="${y}" r="${r}"/>`,
  shY=(k,x,y,a=0)=>`<g transform="translate(${x} ${y})${a?` rotate(${a})`:""}">${ladSym(k,null)}</g>`,shD=(x,y)=>`<circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/>`;
 /* a contact or a coil that stands up between two terminals, one that lies between two on the sides, one over two at the bottom and one under two at the top */
@@ -54,11 +54,13 @@ const shLet=(p,q)=>{const s=SHL[q[3]]!==undefined?SHL[q[3]]:q[3]||"";if(!s||q[4]
 let shN=0;
 function mkSheet(g){const id="shClip"+ ++shN,NS="http://www.w3.org/2000/svg";g.setAttribute("class","ly-sheet");g.innerHTML=`<defs><clipPath id="${id}"><rect/></clipPath></defs><g clip-path="url(#${id})"><rect class="sbg"/><g class="sz"></g><g class="sw"></g><g class="sp"></g><g class="sn"></g></g>`;
  const q=s=>g.querySelector(s),cr=q("clipPath rect"),bg=q(".sbg"),S={};let parts=new Map(),wires=new Map();
+ /* what is written on the parts can change without a wire being touched: T.vfd.plan is what a drive is set to */
+ let sig="";const plan=B=>B.parts.map(p=>T[p.type].plan?T[p.type].plan(p):"").join();S.old=B=>plan(B)!==sig;
  const box=(e,x,y,w,h)=>{e.setAttribute("x",x);e.setAttribute("y",y);e.setAttribute("width",Math.max(0,w));e.setAttribute("height",h)};
  /* where the letters of a wire's color stand: on a long straight piece of it, clear of the other lines and parts */
  const spot=(pts,w,segs,bx,me)=>{let best=null;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],l=Math.abs(b.x-a.x)+Math.abs(b.y-a.y),flat=Math.abs(a.y-b.y)<1;[.5,.3,.7].forEach((k,n)=>{const x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k,r=flat?{x:x-w/2-2,y:y-7,w:w+4,h:14}:{x:x-w/2-2,y:y-8,w:w+4,h:16};
    if(flat&&l<w+16||!flat&&l<30)return;const hit=(p,u)=>Math.max(p.x,u.x)>r.x&&Math.min(p.x,u.x)<r.x+r.w&&Math.max(p.y,u.y)>r.y&&Math.min(p.y,u.y)<r.y+r.h;const c=segs.filter(s=>s[2]!==me&&hit(s[0],s[1])).length*8+bx.filter(o=>o.x<r.x+r.w&&o.x+o.w>r.x&&o.y<r.y+r.h&&o.y+o.h>r.y).length*20+n*.3-Math.min(l,160)*.004;if(!best||c<best.c)best={c,x,y,r}})}return best};
- S.build=V=>{const B=V.B,segs=[],bx=[];parts=new Map();wires=new Map();
+ S.build=V=>{const B=V.B,segs=[],bx=[];sig=plan(B);parts=new Map();wires=new Map();
   V.res.forEach((p,k)=>{for(let i=1;i<p.length;i++)segs.push([p[i-1],p[i],k])});(B.zones||[]).forEach(z=>{const a={x:z.x,y:z.y},b={x:z.x+z.w,y:z.y},c={x:z.x+z.w,y:z.y+z.h},d={x:z.x,y:z.y+z.h};segs.push([a,b],[b,c],[d,c],[a,d])});B.parts.forEach(p=>{const t=T[p.type];bx.push({x:p.x,y:p.y,w:t.w,h:t.h});const n=V.nameBox(p);if(n)bx.push(n)});
   q(".sz").innerHTML=(B.zones||[]).map(z=>`<rect class="zo" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="4"/><text class="zt" x="${z.x+11}" y="${zoneLab(z).y+15}">${z.t}</text>`).join("");
   /* three or more ends on one point outside of a part would need a dot: here wires only meet on terminals, so the lines have none */

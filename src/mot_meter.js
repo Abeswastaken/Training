@@ -44,5 +44,5 @@ MF.k={u:"",m:"",read(B,o){const p=B.byId(o.p),q=kpRead(p,B,o.pg);return {n:"",u:
    open=()=>S.card&&S.card.p&&S.card.p.type==="vfd"?S.card.p:null;
   H.acted=a=>{acted(a);const p=open();if(p){kpLive(BN,p);if(a.k==="key"||a.k==="flip")note(p,true)}};
   H.live=()=>{live();const p=open();if(p){kpLive(BN,p);note(p)}};
-  H.cardTop=p=>p.type==="vfd"?kpCard(p,BN.B):cardTop?cardTop(p):"";
+  H.cardTop=p=>p.type==="vfd"?kpCard(p,BN.B):p.type==="m3"||p.type==="m9"?motPlate(p):cardTop?cardTop(p):"";
   ACT.key=d=>{const p=open();if(p)BN.act({k:"key",p:p.id,key:d.v})}}};

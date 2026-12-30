@@ -11,10 +11,11 @@
 .kpd .kp-hand{grid-area:5/1/6/5;min-height:44px;margin-top:4px}.kpd .kp-off{grid-area:5/5/6/9;min-height:44px;margin-top:4px;background:linear-gradient(#e05a4a,#b3261b 55%,#8c1a11)}.kpd .kp-auto{grid-area:5/9/6/13;min-height:44px;margin-top:4px}
 .kpI{grid-area:3/11/4/13;justify-self:end;align-self:center;width:16px;height:16px;margin-right:12px;border-radius:50%;background:#39423d;border:1.5px solid #050708}
 .kpI[data-l="1"]{background:#38d06a;box-shadow:0 0 9px 2px rgba(56,208,106,.55)}.kpI[data-l="2"]{background:#ff4d3a;box-shadow:0 0 9px 2px rgba(255,77,58,.6)}
+.mPl{display:block;width:100%;max-width:380px;height:auto;margin:2px auto 12px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.28))}
 /* the meter: two rows of functions, and what a megger needs under its leads */
 .side>.mtr{grid-template:"lcd knob" 46px "fn knob" auto "leads leads" auto/minmax(0,1fr) 88px}
 .mtrF button{white-space:nowrap}
 .lcdM i{font:600 11.5px var(--mono);font-style:normal;white-space:nowrap}
-.megT{display:flex;gap:6px;justify-self:end}.megT .btn{text-transform:none;letter-spacing:.01em}
+.megT{display:flex;gap:6px;justify-self:end}.megT .btn{text-transform:none;letter-spacing:.01em}.megT .btn.go{background:#b3261b;color:#fff;border-color:#5e120b}
 @media (max-width:699px){.drawing>.mtr{grid-template:"lcd lcd" auto "fn fn" auto "leads leads" auto/1fr 1fr}.mtrF{grid-template-columns:repeat(8,1fr)}.mtrF button{font-size:13px;letter-spacing:0;min-height:36px;white-space:normal;line-height:1.05}}
 @media (min-width:700px){.drawing>.mtr{grid-template:"lcd knob fn leads" auto/230px 60px 300px minmax(0,1fr)}}

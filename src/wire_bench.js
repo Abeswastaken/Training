@@ -97,7 +97,7 @@ const onto=v=>H.ref&&(v===VL||S.view==="sheet")?H.ref():BD();
 
 /* ---------- the two pictures of the board ---------- */
 const shown=()=>S.view==="both"?VS:[S.view==="ladder"?VL:VB];
-const paint=f=>shown().forEach(v=>{Object.assign(v,U);v.paint(f)});
+const paint=f=>shown().forEach(v=>{Object.assign(v,U);v.mt=isCl()?"cl":"ld";v.paint(f)});
 const sync=all=>{VS.forEach(v=>{Object.assign(v,U);v.sync(all)})};
 /* another board. keepLeads: the same system again, so the leads stay where they are */
 function use(B,keepLeads){if(!B.V)B.tick(.01);Object.assign(U,{sel:null,from:null,ghost:null,marks:[],lift:null,lit:null,pull:false});if(!keepLeads){U.probes={};U.clamp=null;MT.next="a"}VS.forEach(v=>{v.edit=U.edit;v.hid=U.hid;v.use(H.ref?onto(v):B);Object.assign(v,U)});paint(true)}

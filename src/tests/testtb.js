@@ -10,7 +10,7 @@ if(!want){const {spawn}=require("child_process"),todo=[...SECT];let bad=0,run=0;
   run++;let out="";const c=spawn(process.execPath,[__filename,s]);c.stdout.on("data",d=>out+=d);c.stderr.on("data",d=>out+=d);c.on("close",k=>{if(k)bad++;process.stdout.write(out.replace(/\nall good\n$/,"\n"));run--;next()})};for(let i=0;i<4;i++)next();return}
 
 /* ---------- the model of the page, without its pictures ---------- */
-const files=["wire_sim","wire_parts","tph_parts","lad_sym","wire_lad","tph_lad","wire_tools","wire_mk","tph_sys","tph_jobs","tph_tasks","call_kit","tph_calls","wire_src","wire_cards","tph_cards","wire_check","tph_check"];
+const files=["wire_sim","wire_parts","tph_parts","lad_sym","wire_lad","tph_lad","wire_tools","wire_mk","tph_sys","tph_kit","tph_jobs","tph_tasks","call_kit","tph_calls","wire_src","wire_cards","tph_cards","wire_check","tph_check"];
 const benchSrc=(()=>{const s=fs.readFileSync(S+"wire_bench.js","utf8"),l=n=>{const q=s.split("\n").find(x=>x.startsWith("const "+n+"="));if(!q)throw new Error("no line in wire_bench.js begins with const "+n);return q};return ["esc","PNAME","tName","pName","isF"].map(l).join("\n")+"\n"+/const WCOL=.*?\};/s.exec(fs.readFileSync(S+"wire_art.js","utf8"))[0]})();
 const nfmtSrc=/const nfmt=.*?(?=,cap1st)/.exec(fs.readFileSync(S+"wire_bench.js","utf8"))[0];
 const TYPES=/TPH_TYPES=new Set\("([^"]+)"/.exec(fs.readFileSync(S+"tph_set.js","utf8"))[1].split(" ");

@@ -428,8 +428,6 @@ ol.96 tr.X2 wh`,{pa:{amps:15},di:{amps:6},ol:{dial:4.2},mo:{hp:3,dr:"fan"},se:{a
 /* a finger on a button long enough for a relay, and then t seconds that nobody has to wait for */
 const tap3=(B,k,b)=>{B.key(k).st.in=b;B.changed();B.after(.5,C=>{C.key(k).st.in=false;C.changed()})};
 const go3=(B,k,b,t=6)=>{if(k){B.key(k).st.in=b;B.changed();B.run(.4);B.key(k).st.in=false;B.changed()}B.run(t);B.msgs=[]};
-/* amps in the three legs, through the heaters of an overload relay */
-const legA=(B,k="ol")=>["h1","h2","h3"].map(e=>B.iOf(B.key(k),e));
 /* a motor in words. a: its amps */
 const motTxt=(B,k,a,n="The motor")=>{const s=B.key(k).st,m=Math.max(...a),w=(s.w||0)*(s.ar||1),v=Math.abs(w),back=w<0&&T[B.key(k).type]!==T.cpw?" <b>backward</b>":"";
  return s.burnt?`${n} is <b>burnt</b>. `:m<.3?v<.03?`${n} stands still. `:`${n} is coasting to a stop${back&&","+back}. `:s.hum?`${n} <b>hums at ${amp(m)}</b> and doesn't turn. `:s.brk?`${n} still turns the old way, and the field pulls against it: <b>${amp(m)}</b>. `:v<.93?`${n} is getting up to speed${back} at <b>${amp(m)}</b>. `:Math.min(...a)<.25*m&&m>.6?`${n} runs on <b>two legs</b>: ${amps3(a)}. `:`${n} runs${back} at <b>${amps3(a)}</b>. `};

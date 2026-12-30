@@ -265,6 +265,9 @@ const LEGC={480:["br","or","ye"],240:["bk","or","bl"],208:["bk","rd","bl"]};
 const svcOf=B=>{const p=B.parts.find(q=>q.type==="panel3");return p?p.st.v:480};
 const legNo=t=>/^[LTP]\d$/.test(t)?(+t[1]-1)%3:-1,isLeg=t=>legNo(t)>=0;
 const amps3=(a)=>{const m=Math.max(...a),d=m-Math.min(...a);return m<.05?"0 A":d<=Math.max(.15,m*.03)?amp(m):a.map(x=>x<.05?"0":x<10?x.toFixed(1):Math.round(x*10)/10).join(" / ")+" A"};
+const PLN=["L1","L2","L3"],PTN=["T1","T2","T3"];
+/* amps in the three legs, through the heaters of an overload relay */
+const legA=(B,k="ol")=>["h1","h2","h3"].map(e=>B.iOf(B.key(k),e));
 const mot3Sum=(p,B,n)=>{const s=p.st,w=Math.abs(s.w||0);return [1,s.hum?`${n} <b>hums and doesn't turn</b>`:s.burnt?`${n} is <b>burnt</b>`:w>.45?(s.w<0)!==(s.ar===-1)?`${n} turns <b>backward</b>`:`${n} runs`:w>.03?`${n} is slowing down`:`${n} stands still`]};
 /* leads that belong to one winding, or to one star */
 const COILS={m6:[["T1","T4"],["T2","T5"],["T3","T6"]],m9:[["T1","T4"],["T2","T5"],["T3","T6"],["T7","T8","T9"]],cpw:[["T1","T2","T3"],["T7","T8","T9"]]};
