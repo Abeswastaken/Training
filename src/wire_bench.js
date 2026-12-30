@@ -179,11 +179,14 @@ function clampPart(p){const B=BD();let best=null,bd=1e9;const e=B.els.filter(q=>
 let jotWas=null;const rKey=o=>[MT.fn,o.a,o.b,o.w,o.wrap,o.V,o.min].join();
 /* was something done since the reading k was last written down? Then the same number counts once more: it says something about the board as it is now */
 const doneSince=(m,k)=>{const l=m.acts||[];for(let i=l.length-1;i>=0;i--){if(l[i].a)return true;if(l[i].r.k===k)return false}return false};
+/* it still reads the same, n: the numbers as they are now. No new line for that, but a call keeps until when it stood there: 0 V right after the power came on proves little, 0 V ten seconds later a lot */
+const stillSo=(m,k,n)=>{const l=m.acts||[];for(let i=l.length-1;i>=0&&!l[i].a;i--)if(l[i].r.k===k){l[i].z={t:BD().simT,r:{...l[i].r,...n}};return}};
 function jot(quiet){const m=M();if(!m.reads||!H.notes())return;const o=target(),r=readNow();if(r.x===undefined&&!r.bad||!isCl()&&o.a===o.b)return;/* an exercise that changes its board under way says so beside every reading that follows */const mk=m.t&&m.t.mark?m.t.mark():"",k=rKey(o)+mk,last=[...m.reads].reverse().find(q=>q.k===k),s=r.bad==="live"?"live":r.bad==="par"?"can't read: still connected":r.bad==="short"?"shorted":r.n+" "+r.u+(r.sub?", "+r.sub:"");
  const near=last&&last.bad===r.bad&&(r.bad||Math.abs((last.x===Infinity?1e9:last.x)-(r.x===Infinity?1e9:r.x))<=Math.max(MF[MT.fn].step||(r.u==="A"?.15:.6),Math.abs(last.x===Infinity?0:last.x)*.03));
  const more=quiet&&near&&doneSince(m,k);
- if(quiet){if(near&&!more||!last&&!mk){jotWas=null;return}const j=k+Math.round((r.x===Infinity?1e9:r.x||0)*2)+r.bad;if(jotWas!==j){jotWas=j;return}jotWas=null}
- else if(near&&m.reads[m.reads.length-1]===last)return;
+ const still=()=>stillSo(m,k,{x:r.x,y:r.y,s});
+ if(quiet){if(near&&!more||!last&&!mk){if(near)still();jotWas=null;return}const j=k+Math.round((r.x===Infinity?1e9:r.x||0)*2)+r.bad;if(jotWas!==j){jotWas=j;return}jotWas=null}
+ else if(near&&m.reads[m.reads.length-1]===last)return still();
  const n=(isCl()?`${o.wrap>1?"10 turns of ":""}${wName(BD().wires.find(x=>x.id===o.w))}`:`${ptName(o.a)} to ${ptName(o.b)}`)+(mk?", "+mk:""),N=BD().nets(),at=q=>q&&N.members[N.net.get(q)]||[],e={k,fn:MT.fn,o,x:r.x,y:r.y,bad:r.bad,n,s,t:BD().simT,on:isOn(BD()),A:at(o.a),B:at(o.b),w:o.w,mv:m.t&&m.t.moved};if(m.acts)m.acts.push({t:BD().simT,r:e});/* no second line for it in the notes */if(more)return;m.reads.push(e);
  H.noted(e);strip(true)}
 
@@ -338,8 +341,10 @@ const ACT={
  fault(d){const p=S.card.p;if(H.own())undoPut();setFault(p,+d.i);H.acted({k:"fault"});sync(false);paint(true);live();card()},
  wire(d){const w=BD().wires.find(w=>String(w.id)===d.v);if(w)openCard({w})},cut(){cutWire(S.card.w)},color(d){undoPut();S.card.w.c=d.v;redraw();card()},straight(){undoPut();delete S.card.w.via;redraw();card()},wOff(d){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"off",w:w.id,e:d.v});card()},wOn(){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"on",w:w.id});card()},
  wBad(d){const w=S.card.w;if(H.own())undoPut();delete w.open;delete w.bad;if(d.i==="1")w.open=true;if(d.i==="2")w.bad=2.5;BD().changed();H.acted({k:"fault"});sync(false);paint(true);live();card()} };
+/* what a button does. Not while an answer is being checked: that would pull the call out from under it */
+function run(b){if(!H.busy())ACT[b.dataset.a](b.dataset,b)}
 /* a click anywhere on the page: true when it was meant for this bench */
-function click(e){const b=e.target.closest("[data-a]");if(b&&!b.disabled&&ACT[b.dataset.a]){ACT[b.dataset.a](b.dataset,b);return true}
+function click(e){const b=e.target.closest("[data-a]");if(b&&!b.disabled&&ACT[b.dataset.a]){run(b);return true}
  const s=e.target.closest("button[data-set]");if(s){const p=BD().byId(s.dataset.p),k=s.dataset.set,d=p&&setDef(p,k);if(!d)return true;if(!isNum(d))setTo(p,k,d[2][s.dataset.i],true);else setTo(p,k,clampv((+p.st[k]||0)+s.dataset.by*d[2][2],d[2][0],d[2][1]),true);redo(s);return true}
  const f=e.target.closest("[data-fn]");if(f){MT.fn=f.dataset.fn;meterShow();hintLine();paint();if(isCl()?U.clamp:U.probes.a&&U.probes.b)jot();return true}
  const l=e.target.closest("[data-lead]");if(l){MT.next=l.dataset.lead;meterShow();return true}const w=e.target.closest("[data-wrap]");if(w){MT.wrap=+w.dataset.wrap;meterShow();if(U.clamp)jot();return true}
@@ -364,5 +369,5 @@ function keys(e){const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElemen
 let pt=0,lt=0;function step(dt,t){if(!S.paused&&!H.busy())BD().tick(dt*S.speed*(S.ff||1));shown().forEach(v=>v.spin(S.paused?0:dt));if(t-pt>70){pt=t;paint()}if(t-lt>200){lt=t;live()}}
 /* the window has another size */
 function resize(){freeH("tell","mtrS");H.place();if(S.view==="both"&&innerWidth<1200&&!H.stack)return setView("board");frame(H.spot());bar()}
-const BN={$,S,H,U,MT,VB,VL,ZB,ZL,ACT,get B(){return BD()},shown,paint,sync,use,isBig,roomFor,frame,setView,big,grow,redraw,letGo,show,hintLine,bar,act,dead,wEnds,leadsOff,readNow,lcd,meterShow,setLead,setClamp,jot,meaning,undoPut,undo,strip,news,live,openCard,closeCard,card,setRow,setTo,setFault,setFrom,tryJoin,cutWire,runTests,stopTests,showMe,flipP,press,hitOpt,pause,say,hush,click,input,change,keys,setTool,step,resize,joins,wiring,freeH,doneSince};
+const BN={$,S,H,U,MT,VB,VL,ZB,ZL,ACT,get B(){return BD()},shown,paint,sync,use,isBig,roomFor,frame,setView,big,grow,redraw,letGo,show,hintLine,bar,act,dead,wEnds,leadsOff,readNow,lcd,meterShow,setLead,setClamp,jot,meaning,undoPut,undo,strip,news,live,openCard,closeCard,card,setRow,setTo,setFault,setFrom,tryJoin,cutWire,runTests,stopTests,showMe,flipP,press,hitOpt,pause,say,hush,click,input,change,keys,setTool,step,resize,joins,wiring,freeH,doneSince,stillSo,run};
 Object.values(MF).forEach(f=>{if(f.bench)f.bench(BN)});BENCHES.push(BN);return BN}

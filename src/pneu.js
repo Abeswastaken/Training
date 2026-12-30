@@ -284,7 +284,7 @@ function lineCard(l){const B=BD(),a=B.byId(l.a.p),b=B.byId(l.b.p);if(!a||!b)retu
  $("sheetB").innerHTML=`<ul class="ft"><li><span class="ftN">${w(a,l.a.t)}</span><b data-v="a"></b></li><li><span class="ftN">${w(b,l.b.t)}</span><b data-v="b"></b></li></ul><p id="cLook" class="cLook"></p>
  ${edit?`<div class="btns"><button class="btn sm danger" data-a="cut">Take this ${l.k==="air"?"tube":l.k==="water"?"pipe":l.k==="duct"?"duct":"wire"} off</button></div>`:joins()&&l.lock?`<p class="pnS">This one is given. Leave it as it is.</p>`:""}
  ${l.k==="air"&&(S.mode==="run"||S.mode==="own")?`<h4>Break it</h4>${seg("Leak",[[null,"No leak"],["small","Small leak"],["big","Big leak"]],l.leak||null,'data-a="leak"')}<div class="opts"><button class="btn sm" data-a="kink" aria-pressed="${!!l.kink}">Pinched shut</button></div>`:""}`;cardLive()}
-const flowTxt=(B,p,t)=>{const k=B.kind(p,t),q=Math.abs(B.q(p,t));return k==="water"?q>.05?` · ${q.toFixed(1)} gpm`:" · no flow":k==="duct"?` · ${nfmt(q)} cfm`:""};
+const flowTxt=(B,p,t)=>{const k=B.kind(p,t),q=Math.abs(B.q(p,t));return k==="water"?q>.05?` · ${q.toFixed(1)} gpm`:" · no flow":k==="duct"?` · ${nfmt(q)} CFM`:""};
 function cardLive(){const c=S.card;if(!c||$("sheet").hidden)return;const B=BD(),el=$("sheetB");if(c.p){const p=c.p,t=T[p.type];put($("cLook"),t.look?t.look(p):"");if(!calling())el.querySelectorAll("b[data-v]").forEach(b=>put(b,readAt(B,p,b.dataset.v)+flowTxt(B,p,b.dataset.v)))}
  else{const l=c.l,a=B.byId(l.a.p),b=B.byId(l.b.p);if(!a||!b)return;[["a",a,l.a.t],["b",b,l.b.t]].forEach(([k,p,t])=>{const e=el.querySelector(`b[data-v="${k}"]`);if(e)put(e,readAt(B,p,t)+(k==="a"?flowTxt(B,p,t):""))});put($("cLook"),l.k==="air"&&l.leak?"Air hisses out of it.":l.k==="air"&&l.kink?"It is pinched flat.":"")}}
 
@@ -356,7 +356,7 @@ const ACT={
  fault(d){const p=S.card.p;p.st.fault=d.v||null;p.st.over=0;if(!d.v){p.st.lock=false;p.st.wet=0;p.st.water=0}if(p.st.fault==="stuck"||p.st.fault==="linkage")p.st.stuckAt=p.st.open;if(S.mode==="own")ownSave();V.paint(true);card()},
  flip(){const p=S.card.p;undoPut();if(p.type==="tee")p.st.up=!p.st.up;else if(p.type==="plen")p.st.down=!p.st.down;else p.st.flip=!p.st.flip;BD().changed();redraw();card()},
  copy(){const p=S.card.p,q=ownAdd(p.type);const st=JSON.parse(JSON.stringify(p.st));Object.assign(q.st,st);BD().changed();redraw();openCard({p:q})},drop(){const p=S.card.p;undoPut();BD().drop(p);closeCard();redraw();say(`<b>${esc(p.label)}</b> is off the board.`,"",{t:"Undo",f:undo})}};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&!b.disabled&&ACT[b.dataset.a]){ACT[b.dataset.a](b.dataset,b);return}
+document.addEventListener("click",e=>{if(S.calls.busy)return;const b=e.target.closest("[data-a]");if(b&&!b.disabled&&ACT[b.dataset.a]){ACT[b.dataset.a](b.dataset,b);return}
  const s=e.target.closest("button[data-set]");if(s){const p=BD().byId(s.dataset.p),k=s.dataset.set,d=p&&T[p.type].settings.find(q=>q[0]===k);if(!d)return;if(d[2]==="sel")setTo(p,k,d[3][s.dataset.i][0],true);else setTo(p,k,+clampv((+p.st[k]||0)+s.dataset.by*d[5],d[3],d[4]).toFixed(2),true);redo(s);return}
  const m=e.target.closest("#modes button");if(m){setMode(m.dataset.m);return}
  switch(e.target.id){case "run":pause(!S.paused);break;case "airOff":{const B=BD();B.off=!B.off;offLabel();if(S.paused)pause(false);break}case "zIn":Z.zoom(Z.s*1.25);break;case "zOut":Z.zoom(Z.s/1.25);break;case "undo":undo();break;case "sheetX":closeCard();break;

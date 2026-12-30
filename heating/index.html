@@ -64,7 +64,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .btn.red{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn.danger{border-color:var(--bad);color:var(--bad-t);text-align:left}
 .btn.blue{background:var(--cold);color:#fff;border-color:var(--cold)}
-:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}/* no black box around a part of a drawing that a mouse or a finger has tapped */:focus:not(:focus-visible){outline:none}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media (min-width:1000px){.layout{grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);align-items:start}.stage{position:sticky;top:max(10px,env(safe-area-inset-top,0px))}}
 .stage{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -201,7 +201,7 @@ details .group{gap:10px}
 .cmpT th,.cmpT td{padding:3px 6px 3px 0;border-bottom:1px solid var(--panel-edge);vertical-align:top}
 .cmpT td{font-family:var(--mono);font-size:13px}
 .cmpT td:first-child,.cmpT .t td{font-family:var(--body);font-size:13.5px}
-.cmpT td small{display:block;font-size:11.5px;color:var(--muted)}
+.cmpT td small{display:inline-block;margin-left:.35em;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .cmpT i{font-style:normal;font-family:var(--body)}
 .cmpT .up i{color:var(--bad-t)}.cmpT .dn i{color:var(--cold-t)}.cmpT .ne i{color:var(--warn-t)}.cmpT .eq td{color:var(--muted)}
 .cmpT .up td:last-child,.cmpT .dn td:last-child,.cmpT .ne td:last-child{font-weight:600}
@@ -243,7 +243,7 @@ details .group{gap:10px}
 @media (max-width:640px){
   .reads{grid-template-columns:repeat(4,minmax(0,1fr))}
   .reads span{font-size:10.5px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:clip}
-  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.02em}
+  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.04em}
   .reads small{font-size:10.5px!important;letter-spacing:0}
 }
 /* The header fits on one row on a laptop, and stays short on a phone */
@@ -991,7 +991,7 @@ drier:{s:(()=>{const win="M120 100 H220 V160 H120 Z";
  return `${rSh(170,212,132,6)}${rCylH(0,60,130,5,"cu")}${rCylH(280,340,130,5,"cu")}
  <path d="M60 124 Q74 92 90 92 H250 Q266 92 280 124 V136 Q266 168 250 168 H90 Q74 168 60 136 Z" fill="url(#r_blueH)"/>
  ${rCut(win)}${rClip("rq_bd",win,`<rect x="96" y="96" width="148" height="68" fill="#b9d8ef"/><rect x="126" y="104" width="88" height="52" rx="3" fill="#d8cfa8" stroke="#8c7b4c"/>${Array.from({length:52},(_,i)=>`<circle cx="${129+(i*37)%82}" cy="${107+(i*17)%46}" r="2.6" fill="#c4b58a" stroke="#9c8b60" stroke-width=".5"/>`).join("")}<rect x="126" y="125" width="80" height="10" fill="#b9d8ef" stroke="#8c7b4c" stroke-width=".7"/>${[[133,101],[150,100],[171,101],[190,100],[141,159],[163,160],[184,159],[203,160]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#4a3210"/>`).join("")}${v(108,1)}${v(232,-1)}`)}
- ${rArr("M106 184 H234","#c0281c")}${rArr("M234 200 H106","#2f6fd6")}<text x="100" y="188" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Cooling</text><text x="240" y="204" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Heating</text>
+ ${rArr("M106 184 H234","#c0281c")}${rArr("M234 200 H106","#2f6fd6")}<text class="cLb" x="100" y="188" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Cooling</text><text class="cLb" x="240" y="204" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Heating</text>
  ${rL(108,112,72,58,6,54,"Check valves at both ends")}${rL(170,112,232,58,336,54,"Solid core, hollow inside","end")}${rL(163,160,150,216,6,228,"Dirt stays on the outside of the core,")}${RT(6,243,"whichever way the liquid flows")}`})()},
 
 /* ---------- TXV ---------- */
@@ -1285,13 +1285,13 @@ Object.assign(RILL,{
  ${rL(160,80,110,40,6,36,"Adjusting screw: about 12 psi")}${rL(246,84,290,80,336,70,"Fast-fill lever","end")}${rL(56,180,40,226,6,238,"Backflow preventer")}`)()},
 "ahu:bal":{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,180,12,"cu")}${rHexH(110,180,14,18,"brass")}${rHexH(216,180,14,18,"brass")}<rect x="124" y="160" width="92" height="40" rx="8" fill="url(#r_brassH)"/>${rCylV(170,110,160,12,"brass",{top:false})}${rCylH(130,210,104,8,"red",{end:true})}
  ${[138,202].map(x=>`${rCylV(x,200,224,5,"brass",{top:false})}<circle cx="${x}" cy="226" r="6" fill="url(#r_redV)"/>`).join("")}<rect x="150" y="164" width="40" height="12" fill="#fbfaf4"/><text x="170" y="174" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="8" fill="#222">0 1 2 3 4</text>
- ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(150,165,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 GPM here","end")}`)()},
+ ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(150,165,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 gpm here","end")}`)()},
 fdelay:{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,150,14,"cu")}${rBox(130,120,70,44,8,"black",{r:4})}<path d="M126 164 Q170 180 214 164" stroke="url(#r_chromeH)" stroke-width="3" fill="none"/>
  ${rWire("M200 130 C240 110 260 80 320 70","#e8c33a")}${rWire("M200 140 C240 120 270 100 330 96","#e8c33a")}
  ${rL(160,140,100,60,6,56,"Strapped to the coil supply")}${rL(310,74,300,40,336,36,"To the control","end")}${RT(6,236,"Blower on at 130°F water, off 10°F lower")}`)()},
 readout:{s:(()=>`${rSh(170,232,150,6)}${rCylH(0,340,120,10,"cu")}${rCylH(0,340,210,10,"cu")}${rTherm(80,110,"171°")}${rTherm(80,200,"138°")}${rBox(220,96,70,48,8,"white",{r:4})}${rLcd(230,106,50,26,["4.0","GPM"],12)}
  ${rArr("M140 120 H200","#d0312d")}${rArr("M200 210 H140","#3d7de0")}
- ${rL(102,76,140,40,150,36,"Water in")}${rL(102,166,140,170,150,170,"Water out: 33°F cooler")}${RT(336,186,"500 × 4 × 33 = 66,000 BTU/h","end")}`)()}
+ ${rL(102,76,140,40,150,36,"Water in")}${rL(102,166,140,170,150,170,"Water out: 33°F cooler")}${RT(336,186,"500 × 4 × 33 = 66,000 Btu/h","end")}`)()}
 });
 /* ---------- controls (pneumatic "pneu", DDC "ddc") ---------- */
 RILL.filter.only=["split","hp","furnace","oil","ahu","air"];RILL.afilter=RILL.filter;
@@ -1701,7 +1701,7 @@ HA.look.ahu=o=>{const f1=HA.f1,run=o.gpm>.05,wd=f1(o.wdash||0),row=i=>o.colds&&i
   c0:{stroke:row(0)},c1:{stroke:row(1)},c2:{stroke:row(2)},c3:{stroke:row(3)},dirt:{opacity:o.dirt?.9:0},capB:{opacity:o.cap?1:0},blades:{transform:`rotate(${Math.round(o.ang||0)} 370 384)`},
   led:{fill:o.led?"#3fd06a":"#274d31"},sens:{fill:o.sensOn?"#3fd06a":"#4d555a"},aUp:{opacity:o.air?1:0,"stroke-dashoffset":f1(o.dash||0)},aIn:{opacity:o.air?1:0,stroke:HA.air(o.ret),"stroke-dashoffset":f1(o.dash||0)},
   aLo:{opacity:o.air?1:0,stroke:HA.air(o.ret),"stroke-dashoffset":f1(o.dash||0)},aHi:{opacity:o.air?1:0,stroke:HA.air(o.Tsup),"stroke-dashoffset":f1(o.dash||0)},
-  r_ewt:N(run,`${Math.round(o.ewt)}°F`),r_lwt:N(run,`${Math.round(o.lwt)}°F`),r_gpm:{$:`${f1(o.gpm)} GPM`},r_btw:N(run,big(o.btw)),r_eat:{$:`${Math.round(o.ret)}°F`},r_lat:N(o.air,`${Math.round(o.Tsup)}°F`),r_cfm:{$:`${Math.round(o.cfm).toLocaleString("en-US")} CFM`},r_bta:N(o.air,big(o.bta))}};
+  r_ewt:N(run,`${Math.round(o.ewt)}°F`),r_lwt:N(run,`${Math.round(o.lwt)}°F`),r_gpm:{$:`${f1(o.gpm)} gpm`},r_btw:N(run,big(o.btw)),r_eat:{$:`${Math.round(o.ret)}°F`},r_lat:N(o.air,`${Math.round(o.Tsup)}°F`),r_cfm:{$:`${Math.round(o.cfm).toLocaleString("en-US")} CFM`},r_bta:N(o.air,big(o.bta))}};
 HA.ahu=(p,L)=>{const k=HA.pen(p,L),A=HA.flow||"air",br="stroke=\"#5e400e\" stroke-width=\".8\"";let s="";
  // vent through the roof, boiler jacket cut open on the castings and the burner
  s+=`<rect x="28" y="4" width="20" height="262" fill="url(#rfHskin)" stroke="#59636a"/><path ${k.a("bVent")} class="${A}" d="M38 262V6" stroke="#d9dee1" stroke-width="3" stroke-dasharray="7 9" fill="none"/><path d="M20 10L38 1L56 10Z" fill="#8b959b" stroke="#59636a"/>${[92,176].map(y=>`<rect x="26" y="${y}" width="24" height="5" rx="1" fill="#aeb8bd" stroke="#59636a" stroke-width=".7"/>`).join("")}
@@ -1739,7 +1739,7 @@ HA.ahu=(p,L)=>{const k=HA.pen(p,L),A=HA.flow||"air",br="stroke=\"#5e400e\" strok
  // blower compartment
  s+=`<g class="part" data-p="blower" tabindex="0">${HA.blower(k,370,384,36)}</g><g class="part" data-p="bcap" tabindex="0">${HA.cap(k,420,330,16,30,"")}</g><g class="part" data-p="afilter" tabindex="0">${HA.filter(k,449,368,17,74)}</g>`;
  return s};
-HA.ahuReads=(p,L)=>{const k=HA.pen(p,L);return HA.inst2({...k,part:"readout"},62,46,226,"WATER AND AIR AT THE COIL",[[["WATER SIDE"],["r_ewt","In"],["r_lwt","Out"],["r_gpm","Flow"],["r_btw","BTU/h"]],[["AIR SIDE"],["r_eat","In"],["r_lat","Out"],["r_cfm","Flow"],["r_bta","BTU/h"]]])+HA.v(52,328,k.a("psiTxt"),k.t("psiTxt"),{a:"middle",s:12})+HA.v(104,328,k.a("btTxt"),k.t("btTxt"),{a:"middle",s:12})};
+HA.ahuReads=(p,L)=>{const k=HA.pen(p,L);return HA.inst2({...k,part:"readout"},62,46,226,"WATER AND AIR AT THE COIL",[[["WATER SIDE"],["r_ewt","In"],["r_lwt","Out"],["r_gpm","Flow"],["r_btw","Btu/h"]],[["AIR SIDE"],["r_eat","In"],["r_lat","Out"],["r_cfm","Flow"],["r_bta","Btu/h"]]])+HA.v(52,328,k.a("psiTxt"),k.t("psiTxt"),{a:"middle",s:12})+HA.v(104,328,k.a("btTxt"),k.t("btTxt"),{a:"middle",s:12})};
 HA.ahuTags=()=>{const q=(x,y,n,o={})=>HA.l(x,y,n,{s:11.5,...o}),d=(x,y,n,o={})=>HA.l(x,y,n,{c:HA.LT,h:"#39434a",s:11.5,...o}),w=c=>`<path d="${c}" stroke="#5d686e" fill="none"/>`;
  return q(24,277,"BOILER")+q(104,276,"AQUASTAT",{a:"middle"})+q(162,286,"RELIEF")+q(162,299,"VALVE")+q(154,236,"EXPANSION")+q(154,249,"TANK")+q(55,187,"FILL")+q(55,199,"VALVE")+q(180,174,"CIRCULATOR",{a:"middle"})+q(236,217,"ZONE VALVE",{a:"middle"})
  +q(248,280,"BALANCING",{a:"end"})+q(248,293,"VALVE",{a:"end"})+q(236,372,"STRAINER",{a:"end"})+d(372,132,"HOT WATER COIL",{a:"middle"})+d(341,248,"CONTROL",{a:"middle"})+d(326,332,"BLOWER",{a:"middle"})+d(428,374,"CAP.",{a:"middle",s:10.5})+HA.l(468,352,"AIR",{s:12})+HA.l(468,365,"FILTER",{s:12})};
@@ -1751,7 +1751,7 @@ HA.ahuTags=()=>{const q=(x,y,n,o={})=>HA.l(x,y,n,{s:11.5,...o}),d=(x,y,n,o={})=>
 const HM={};
 HM.cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 HM.r=v=>String(Math.round(v));
-/* ---------- gas furnace, single stage, induced draft, 80% or 96%. 80,000 BTU/h input ----------
+/* ---------- gas furnace, single stage, induced draft, 80% or 96%. 80,000 Btu/h input ----------
  Timing and fault codes: Bryant 912S and 310AAV manuals (15 s prepurge, 17 s igniter, flame proved 5 to 7 s after the gas valve opens,
  four tries, blower 25 s after the gas valve, 15 s post-purge, lockouts reset after 3 hours or a power cycle). */
 HM.INPUT=80000;
@@ -2008,7 +2008,7 @@ HM.oil={
    co2:S.co2,o2:S.o2,co:S.co,eff:S.eff,over:S.over,breech:S.breech,ofBad:on&&S.tm>60&&S.over>-.005,brBad:on&&S.tm>60&&S.breech>-.015,rise:q!==null&&(on||S.fg>.1)?q:null,riseBad:S.st==="run"&&S.tm>240&&q!==null&&(q>HM.OIL.plate[1]+.5||q<HM.OIL.plate[0]-.5),air:S.blowerOn,ret:S.Troom,dash:S.aoff||0}))},
  spin(S,F,dt){if(S.blowerOn)S.ang=((S.ang||0)+dt*(F.bcap?300:800))%360;if(S.run)S.bang=((S.bang||0)+dt*1400)%360;S.aoff=((S.aoff||0)-dt*30)%4800}};
 /* ---------- hydronic air handler: boiler, zone valve, circulator, hot water coil ----------
- The coil follows First Co's table for the HWC1520 (66.3 MBH at 3 GPM, 180°F water, 1200 CFM of 70°F air; 74.3 at 5 GPM; 42.2 at 140°F).
+ The coil follows First Co's table for the HWC1520 (66.3 MBH at 3 gpm, 180°F water, 1200 CFM of 70°F air; 74.3 at 5 gpm; 42.2 at 140°F).
  Blower on when the coil water reaches 130°F, off 30 s after the call: ADP B Series manual. */
 HM.AHU={input:100000,eff:.84,relief:30,zv:30,off:30,top:4};
 /* counterflow coil: heat from gpm, cfm, water in, air in. ua 1 = clean */
@@ -2054,12 +2054,12 @@ HM.ahu={
   if(S.calling){const open=S.zv>=.95;
    if(!open)return S.tm>4&&S.zv<.02?"A call for heat, but the zone valve doesn't move. Everything after it waits.":`The zone valve is opening: ${s((.95-S.zv)*HM.AHU.zv)} to go. The boiler and the circulator wait for its end switch.`;
    if(!S.es)return "The zone valve is open, but the circulator and the boiler haven't got the call.";
-   if(S.blowerOn){if(S.air>.5)return `The blower runs, but hardly any water moves through the coil: ${S.gpm.toFixed(1)} GPM. It gurgles.`+pr;
+   if(S.blowerOn){if(S.air>.5)return `The blower runs, but hardly any water moves through the coil: ${S.gpm.toFixed(1)} gpm. It gurgles.`+pr;
     if(S.gpm<.05)return "The blower runs, but no water moves through the coil."+pr;
     return S.run<60?"Heating. The coil is still warming up."+pr:`Heating: the water loses ${R(S.ewt-S.lwt)}°F in the coil and the air gains ${R(S.Tsup-S.Troom)}°F.`+pr}
    if(S.gpm<.05)return "The boiler has the call, but the pipe at the coil stays cool: no water moves."+pr;
    if(S.Twc>=V.fdon)return `The coil water is hot (${R(S.Twc)}°F), but the blower hasn't started.`+pr;
-   return (S.air>.5?`Hardly any water moves through the coil: ${S.gpm.toFixed(1)} GPM. It gurgles.`:`Hot water is on its way. The blower waits until the coil water reaches ${V.fdon}°F, so it doesn't blow cold air; it is at ${R(S.Twc)}°F.`)+pr}
+   return (S.air>.5?`Hardly any water moves through the coil: ${S.gpm.toFixed(1)} gpm. It gurgles.`:`Hot water is on its way. The blower waits until the coil water reaches ${V.fdon}°F, so it doesn't blow cold air; it is at ${R(S.Twc)}°F.`)+pr}
   if(S.zv>.5&&S.tm>12)return "No call for heat, but the zone valve is still open, so the circulator and the boiler keep running."+pr;
   if(S.blowerOn&&S.fan!=="on")return S.fctl==="pipe"?`Call over. The pipe aquastat keeps the blower running until the coil water is down to ${V.fdon-10}°F.`:`Call over. The blower takes the last heat out of the coil for ${s(S.off)} more.`;
   return S.mode!=="heat"?"The thermostat is off.":S.fan==="on"&&S.blowerOn?"Fan set to on: the blower runs without heat.":"The house is warm enough. The system waits for a call."+pr},
@@ -2130,7 +2130,7 @@ const FURNACE={legend:[["#3d7de0","Gas flame"],["#e0662a","Hot flue gas"],["var(
    f:"No light at all: no power (door switch, breaker). Steady light but a dead thermostat: check the 24 V and the fuse. A blown fuse means something shorted: find the bare thermostat wire before you put in another one.",
    src:["bryseq","brycode"],faults:["fuse"]},
   plate:{n:"Data plate and test instruments",s:"What this furnace should read, and what it reads now.",
-   w:"The plate gives the input (80,000 BTU/h here), the temperature rise range (35 to 65°F here) and the manifold pressure (3.5 in. w.c. here). The dark panel shows what a manometer, a combustion analyzer, a microamp meter and two thermometers read right now.",
+   w:"The plate gives the input (80,000 Btu/h here), the temperature rise range (35 to 65°F here) and the manifold pressure (3.5 in. w.c. here). The dark panel shows what a manometer, a combustion analyzer, a microamp meter and two thermometers read right now.",
    y:"Commissioning a furnace means matching the readings to the plate. Rise = supply air temperature minus return air temperature. Rise too high: more air. Rise too low: less air.",
    f:"A rise above the range overheats the heat exchanger and trips the limit. A rise below it lets flue gas condense where it shouldn't.",src:["trane","carfs"],faults:[]},
   inducer:{n:"Inducer (draft) motor",s:"Pulls flue gas through the heat exchanger and pushes it up the vent.",
@@ -2285,7 +2285,7 @@ const OIL={legend:[["#f0a52e","Oil flame"],["#e0662a","Hot flue gas"],["#8a4b1e"
   electrodes:{n:"Electrodes",s:"Carry the spark to the edge of the oil spray.",w:"Two rods in ceramic insulators beside the nozzle.",y:"Set them with the burner maker's gauge. For this burner family: a 5/32 in. gap, 1/16 to 1/8 in. ahead of the nozzle and 1/4 to 5/16 in. above its center.",
    f:"Out of adjustment, or with a cracked insulator, the spark misses the spray: the oil lights late, with a rumble or a puff, and leaves soot.",src:["afg","oilsys"],faults:["gap"]},
   nozzle:{n:"Nozzle",s:"Breaks the oil into a fine cone of spray.",w:"A brass nozzle with its own strainer, stamped with its size at 100 psi, its spray angle and its pattern: 0.65 GPH, 80°, A (hollow) here.",
-   y:`Flow goes up with the square root of the pressure. At 140 psi this 0.65 GPH nozzle delivers ${HM.OIL.gph.toFixed(2)} GPH: about ${f0(HM.OIL.gph*HM.OIL.btu/1000)},000 BTU/h with No. 2 oil at about 140,000 BTU per gallon.`,
+   y:`Flow goes up with the square root of the pressure. At 140 psi this 0.65 GPH nozzle delivers ${HM.OIL.gph.toFixed(2)} GPH: about ${f0(HM.OIL.gph*HM.OIL.btu/1000)},000 Btu/h with No. 2 oil at about 140,000 Btu per gallon.`,
    f:"Partly clogged: less oil and a lopsided spray. The CO2 falls because the air is now too much for the oil, yet the flame still smokes. Replace a nozzle at every annual service; don't try to clean it.",src:["oilsys"],faults:["nozzle"]},
   pump:{n:"Fuel pump",s:"Draws oil from the tank and delivers it at a set pressure.",w:"A gear pump, Suntec A2VA style, turned by the burner motor through a coupling. It has a pressure regulator, a bleeder port and its own cutoff valve.",
    y:"Adjustable from 100 to 200 psi; this burner runs at 140. Measure the pressure at the gauge port and the vacuum at the inlet. The cutoff valve closes when the pressure drops, so the nozzle doesn't dribble while the motor slows down.",
@@ -2381,11 +2381,11 @@ OIL.lampOn=S=>({call:S.calling,mot:S.run,ign:S.ign,valve:S.valve,flame:S.cadR<16
  The model is HM.ahu in heat_sim.js, the drawing is HA in heat_art.js. */
 SRC.hadp=["ADP B Series hydronic air handler instructions: with the factory aquastat the blower waits for 130°F water (60 s delay without it) and stops 30 s after the thermostat call ends","https://www.adpnow.com/dA/b3e937bd08/BSeries_Installation_Instruction_A1.pdf"];
 SRC.hfd=["HeatingHelp forum: hydro-air blower runs on after the thermostat is satisfied (pipe aquastat, sensor placement, 10-15°F differential)","https://forum.heatinghelp.com/discussion/198729/hydronic-gas-heating-w-blower-cold-air-blowing-long-after-thermostat-reaches-temp-set"];
-SRC.hwc=["First Co HWC hot water coil data: HWC1520 at 1200 CFM, 70°F entering air: 66.3 MBH at 3 GPM / 180°F, 74.3 at 5 GPM, 42.2 at 3 GPM / 140°F","https://firstco.com/wp-content/uploads/2021/08/HWC_09_15_2025.pdf"];
+SRC.hwc=["First Co HWC hot water coil data: HWC1520 at 1200 CFM, 70°F entering air: 66.3 MBH at 3 gpm / 180°F, 74.3 at 5 gpm, 42.2 at 3 gpm / 140°F","https://firstco.com/wp-content/uploads/2021/08/HWC_09_15_2025.pdf"];
 SRC.hctl=["IRC hydronic heating controls (zone valve end switches fire the boiler, high limit no more than 210°F, outdoor reset)","https://www.jaspector.com/codes/irc-2024/ch20-boilers-water-heaters/hydronic-heating-controls-irc-2024/"];
 SRC.hair=["BC Plumbing textbook: air elimination, air locks (gurgling, uneven heat), bleeding from the highest point","https://opentextbc.ca/plumbing4f/wp-json/pressbooks/v2/chapters/136"];
 SRC.hfill=["ACHR News: Pressurization of closed hydronic systems (standard 12 psig cold fill, tank air charge matched to fill pressure, relief should never open in normal operation)","https://www.achrnews.com/articles/97047-pressurization-of-closed-hydronic-systems"];
-SRC.hdt=["Heating coil delta T: Btu/h = 500 × GPM × water ΔT, and 1.08 × CFM × air ΔT","https://industrialmonitordirect.com/blogs/knowledgebase/hvac-heating-coil-delta-t-calculating-heat-transfer-when-boiler-temperature-drops"];
+SRC.hdt=["Heating coil delta T: Btu/h = 500 × gpm × water ΔT, and 1.08 × CFM × air ΔT","https://industrialmonitordirect.com/blogs/knowledgebase/hvac-heating-coil-delta-t-calculating-heat-transfer-when-boiler-temperature-drops"];
 SRC.hzv=["ACHR News: troubleshooting hot water zone valves (24 V at the terminals, the end switch makes just before the valve is fully open and starts the burner and circulator, jump it to test it)","https://www.achrnews.com/articles/86037-troubleshooting-hot-water-zone-valves"];
 SRC.hzvm=["Resideo V8043 zone valve instructions: the end switch isn't made when the valve is opened by hand; the lever goes back to automatic when the valve gets power; the switch closes at the end of the opening stroke","https://customer.resideo.com/resources/Techlit/TechLitDocuments/95-0000s/95-6983EF.pdf"];
 SRC.hzvo=["HeatingHelp forum: a zone valve that doesn't spring shut, so its end switch never lets go","https://forum.heatinghelp.com/discussion/181814/honeywell-v8043f10-zone-valve-getting-stuck-open"];
@@ -2406,7 +2406,7 @@ const AHU={legend:[["#d8432e","Hot water"],["#3d7de0","Cold water"],["var(--air-
   {k:"set",l:"Thermostat (heating)",u:"°F",min:50,max:85,step:1,v:70,n:[65,75],note:"Normal 65–75°F"},
   {k:"out",l:"Outdoor temperature",u:"°F",min:-20,max:65,step:1,v:25,note:"Colder outdoors means longer runs."},
   {k:"bset",l:"Boiler water temperature",u:"°F",min:110,max:210,step:5,v:180,n:[160,190],note:"The aquastat's setting. This coil was sized for 180°F water; at 140°F it gives about a third less heat."},
-  {k:"gpm",l:"Water flow (balancing valve)",u:" GPM",min:0.5,max:9,step:0.5,v:4,n:[3,6],note:"About 4 GPM here. At that flow the coil takes 30 to 35°F out of the water."},
+  {k:"gpm",l:"Water flow (balancing valve)",u:" gpm",min:0.5,max:9,step:0.5,v:4,n:[3,6],note:"About 4 gpm here. At that flow the coil takes 30 to 35°F out of the water."},
   {k:"cfm",l:"Blower airflow",u:" CFM",min:400,max:2000,step:50,v:1200,n:[1000,1400],note:"1200 CFM for this coil.",more:1},
   {k:"fdon",l:"Blower waits for coil water at",u:"°F",min:80,max:160,step:5,v:130,n:[110,140],note:"So it doesn't blow cold air. ADP's factory aquastat waits for 130°F.",more:1}],
  faults:[["zvMotor","Zone valve motor burned out"],["zvStuck","Zone valve stuck open"],["endSw","Zone valve end switch fails open"],["circ","Circulator seized"],["air","Air trapped in the coil"],["lowP","Fill valve plugged, pressure low"],["wlog","Expansion tank full of water"],
@@ -2425,8 +2425,8 @@ const AHU={legend:[["#d8432e","Hot water"],["#3d7de0","Cold water"],["var(--air-
    f:"Motor burned out: 24 volts arrive, nothing moves, nothing else starts. End switch bad: the valve is open but the circulator and the boiler never get the call; jump the two end switch wires to prove it. Stuck open: the end switch never lets go, so the boiler and the circulator run with no call.",src:["hzvm","hzv","hzvo"],faults:["zvMotor","zvStuck","endSw"]},
   circ:{n:"Circulator",s:"Moves the hot water around the loop.",w:"A small wet-rotor pump. It sits after the expansion tank and pumps away from it, so it raises the pressure in the loop.",y:"It runs whenever the end switch calls.",
    f:"Seized: the boiler gets hot and shuts off on its aquastat, the pipes at the coil stay cool, and the blower never starts. Volts at the pump and no flow point at the pump.",src:["hzv","empump"],faults:["circ"]},
-  coil:{n:"Hot water coil",s:"Hot water in the tubes, house air across the fins.",w:"Copper tubes with aluminum fins. It is sized like a First Co HWC1520: 66,300 BTU/h with 3 GPM of 180°F water and 1200 CFM of 70°F air.",
-   y:"The heat leaves the water and enters the air, so you can measure it twice: 500 × GPM × water temperature drop, and 1.08 × CFM × air temperature rise. More flow helps a little; hotter water helps a lot.",
+  coil:{n:"Hot water coil",s:"Hot water in the tubes, house air across the fins.",w:"Copper tubes with aluminum fins. It is sized like a First Co HWC1520: 66,300 Btu/h with 3 gpm of 180°F water and 1200 CFM of 70°F air.",
+   y:"The heat leaves the water and enters the air, so you can measure it twice: 500 × gpm × water temperature drop, and 1.08 × CFM × air temperature rise. More flow helps a little; hotter water helps a lot.",
    f:"Air in the tubes: gurgling, cool top tubes, almost no heat. Clogged fins: less air and less heat. A coil in freezing air with no water moving can freeze and split.",src:["hwc","hdt","hair","emahu"],faults:["air","coilDirty","freeze"]},
   vent:{n:"Coil air vent",s:"Lets air out at the coil's high point.",w:"A small bleeder valve at the top of the coil.",y:"Bleed it with the pump off, until solid water comes with no spitting.",
    f:"Air that keeps coming back means the pressure is too low at the top of the system, or air is getting in somewhere.",src:["hair"],faults:["air"]},
@@ -2434,12 +2434,12 @@ const AHU={legend:[["#d8432e","Hot water"],["#3d7de0","Cold water"],["var(--air-
    f:"Low: air collects at the high points and the flow stops. Climbing toward 30 psi as the boiler heats up: the expansion tank isn't doing its job.",src:["hfill","htank"],faults:[]},
   aquastat:{n:"Boiler aquastat",s:"Holds the boiler water at its setting.",w:"A switch with a sensor in the boiler water. Here it fires the burner 15°F under the setting and stops it at the setting.",y:"180°F is common for a coil like this. Outdoor reset lowers it in mild weather. Keep the high limit at or below the boiler maker's maximum.",
    f:"Set too low: the coil can't make enough heat, and the water may never get hot enough to start the blower. A boiler that shuts off on its aquastat while the house is cold isn't getting rid of its heat.",src:["hctl","hadp"],faults:[]},
-  boiler:{n:"Boiler",s:"Heats the water.",w:`Cast iron sections full of water over a gas burner: ${(HM.AHU.input/1000).toFixed(0)},000 BTU/h in, ${Math.round(HM.AHU.eff*100)}% efficient here.`,y:"It fires on the call from the zone valve's end switch, and its aquastat turns the burner on and off.",f:"Locked out: the valve and the pump work, the house gets the heat left in the water, and then the air goes cold.",src:["hctl","hzv"],faults:["boiler"]},
+  boiler:{n:"Boiler",s:"Heats the water.",w:`Cast iron sections full of water over a gas burner: ${(HM.AHU.input/1000).toFixed(0)},000 Btu/h in, ${Math.round(HM.AHU.eff*100)}% efficient here.`,y:"It fires on the call from the zone valve's end switch, and its aquastat turns the burner on and off.",f:"Locked out: the valve and the pump work, the house gets the heat left in the water, and then the air goes cold.",src:["hctl","hzv"],faults:["boiler"]},
   relief:{n:"Relief valve",s:"Opens at 30 psi so the boiler can't burst.",w:"A spring-loaded valve on the boiler with a pipe down to the floor.",y:"It should never open in normal operation. The pipe carries scalding water away from people, so never cap it.",f:"Dripping every time the boiler heats up: look at the expansion tank first, not at the valve.",src:["hfill","htank"],faults:[]},
   expt:{n:"Expansion tank",s:"Gives hot water somewhere to grow into.",w:"A steel tank with a rubber diaphragm: water on one side, air on the other, charged to the fill pressure.",y:"Water takes up more room when it is hot. The air cushion takes up that extra water with only a few psi of rise.",
    f:"Diaphragm broken: the tank fills with water and the pressure climbs until the relief valve opens. Tap it: a good tank sounds hollow, a full one thuds. Press its air valve: water means replace it.",src:["htank","hfill"],faults:["wlog"]},
   fill:{n:"Fill valve",s:"Adds water to hold the cold fill pressure.",w:"A pressure-reducing valve set to about 12 psi.",y:"It should hardly ever feed. Water it adds brings in fresh air and minerals.",f:"Plugged or shut while the system has a small leak: the pressure falls, air collects at the coil, and bleeding it only helps for a while.",src:["hfill","hair"],faults:["lowP"]},
-  bal:{n:"Balancing valve",s:"Sets how much water goes through the coil.",w:"A valve with two taps for a meter, so you can read the flow.",y:"Set it to the design flow: about 4 GPM here.",f:"Nearly shut: a big water temperature drop and little heat.",src:["hdt"],faults:[]},
+  bal:{n:"Balancing valve",s:"Sets how much water goes through the coil.",w:"A valve with two taps for a meter, so you can read the flow.",y:"Set it to the design flow: about 4 gpm here.",f:"Nearly shut: a big water temperature drop and little heat.",src:["hdt"],faults:[]},
   strainer:{n:"Strainer",s:"Catches rust and sludge before it reaches the boiler and the pump.",w:"A Y-shaped fitting with a screen behind a plug.",y:"Clean it after any work on the piping and once a year.",f:"Packed with sludge: the flow drops, the water cools far too much on its way through the coil, and the house heats slowly.",src:["hdt","hair"],faults:["strainer"]},
   fdelay:{n:"Fan delay sensor",s:"Keeps the blower off until the coil is hot.",w:"A sensor strapped to the coil's supply pipe.",
    y:"The blower waits for 130°F water here, like ADP's factory aquastat. Two ways to stop it, on the Fan control switch: the board stops it 30 s after the call ends (ADP, Rinnai), or a strap-on pipe aquastat keeps it running until the pipe cools, which gets the leftover heat out of the coil.",
@@ -2448,7 +2448,7 @@ const AHU={legend:[["#d8432e","Hot water"],["#3d7de0","Cold water"],["var(--air-
   bcap:{n:"Blower run capacitor",s:"Helps the PSC blower motor start and run.",w:"A single run capacitor, 7.5 µF on this motor.",y:"",f:"Weak: the blower runs slow. The air that comes out is hotter, but the house gets less heat.",src:["beacon"],faults:["bcap"]},
   afilter:{n:"Air filter",s:"Keeps dust off the coil.",w:"In the return, before the blower.",y:"",f:"Dirty: less air. The air that comes out is hotter, but the house gets less heat.",src:["emahu"],faults:["afilter"]},
   readout:{n:"Water and air readings",s:"What thermometers and flow readings at the coil would show.",w:"Water in and out with its flow, air in and out with its flow, and the heat worked out from each side.",
-   y:"500 × GPM × (water in - water out) should match 1.08 × CFM × (air out - air in). The heat can't go anywhere else, so if the two don't match, one reading is wrong.",f:"Big water drop and little heat: not enough water. Small water drop and hot air: not enough air.",src:["hdt"],faults:[]},
+   y:"500 × gpm × (water in - water out) should match 1.08 × CFM × (air out - air in). The heat can't go anywhere else, so if the two don't match, one reading is wrong.",f:"Big water drop and little heat: not enough water. Small water drop and hot air: not enough air.",src:["hdt"],faults:[]},
   tstat:{n:"Thermostat",s:"Calls for heat when the house is cool.",w:"Low voltage, 24 V.",y:"It closes R to W. The control does the rest.",f:"",src:["hzv"],faults:[]},
   house:{n:"House",s:"Where the heat goes.",w:"Heat leaks out through walls, windows and gaps.",y:"The colder it is outdoors, the longer the system runs in each hour.",f:"",src:[],faults:[]}},
  init(){return Object.assign(HM.ahu.init(this.V),{ang:0,iang:0,aoff:0,woff:0,labels:true})},
@@ -2464,7 +2464,7 @@ const AHU={legend:[["#d8432e","Hot water"],["#3d7de0","Cold water"],["var(--air-
   if(this.F.lowP&&(!busy||did.fill))r.push(["Clean the fill valve and fill to 12 psi",()=>{this.F.lowP=false;syncFaults();log(this,"Filled to 12 psi cold. Now find the leak that let it drop, and bleed the coil.")}]);
   if(this.F.boiler&&(!busy||did.blr))r.push(["Reset the boiler",()=>{this.F.boiler=false;syncFaults();log(this,"Boiler reset. If it locks out again, read its fault code.")}]);
   return r},
- reads(S){const run=S.gpm>.05,k=v=>(Math.round(v/100)*100).toLocaleString("en-US")+"<small>BTU/h</small>";return [["House",`${S.Troom.toFixed(1)}°F`],["Supply",`${f0(S.Tsup)}°F`],["Air rise",S.blowerOn?`${f0(S.Tsup-S.Troom)}°F`:"—"],["Boiler",`${f0(S.Tb)}°F`],["Pressure",`${f0(S.psi)} psi`],["Water flow",`${S.gpm.toFixed(1)}<small>GPM</small>`],
+ reads(S){const run=S.gpm>.05,k=v=>(Math.round(v/100)*100).toLocaleString("en-US")+"<small>Btu/h</small>";return [["House",`${S.Troom.toFixed(1)}°F`],["Supply",`${f0(S.Tsup)}°F`],["Air rise",S.blowerOn?`${f0(S.Tsup-S.Troom)}°F`:"—"],["Boiler",`${f0(S.Tb)}°F`],["Pressure",`${f0(S.psi)} psi`],["Water flow",`${S.gpm.toFixed(1)}<small>gpm</small>`],
   ["Water drop",run?`${f0(S.ewt-S.lwt)}°F`:"—"],["Heat to the air",S.blowerOn?k(1.08*S.cfm*(S.Tsup-S.Troom)):"—"],["State",this.stText(S)]]},
  stText(S){return HM.ahu.state(S)},
  status(S){return HM.ahu.say(S,this.F,this.V)},
@@ -2590,6 +2590,7 @@ const fwNum=h=>{const m=String(h).replace(/<small>[\s\S]*/,"").replace(/,/g,"").
 const fwCase=(sim,k)=>((((COMPLAINTS[sim.id]||{})[k]||[])[1])||{});
 function fwCompare(sim,faults,base){
   const c=sim.cmp||{},hv={},fv=Object.assign({},base||sim.V),cs={},fs={};let secs=c.t||600,note="";
+  /* what somebody has chosen (which device, which refrigerant, cooling or heating) is the same on both sides */Object.keys(sim.vsw||{}).forEach(k=>{hv[k]=fv[k]});
   sim.sliders.forEach(s=>{const v=fv[s.k];hv[s.k]=outside(sim,s)||(faults.length&&s.fxOnly)?s.v:v});
   faults.forEach(k=>{const q=fwCase(sim,k),fx=q.fx||{};Object.keys(q.s||{}).forEach(x=>{if((c.keep||[]).includes(x))cs[x]=q.s[x]});
     Object.keys(fx.v||{}).forEach(x=>{const d=sim.sliders.find(s=>s.k===x);hv[x]=d?d.v:hv[x];fv[x]=fx.v[x]});Object.assign(fs,fx.s||{});const z=q.cmp;if(z){Object.assign(cs,z.s||{});Object.assign(hv,z.v||{});Object.assign(fv,z.v||{});note=z.note||note}if(z&&z.t)secs=z.t});
@@ -2618,15 +2619,15 @@ function fwSetup(){const rd=$("reads");if(!rd||$("stLine"))return;
 function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"The equipment failed. Press Reset to start over.":cur.status?cur.status(S):"";if(el.textContent!==t)el.textContent=t;const L=$("stLine");L.hidden=!t&&!$("stF").textContent;
   const busy=cur.call&&!cur.call.done,on=busy?[]:cur.faults.filter(f=>cur.F[f[0]]).map(f=>f[1]),n=busy?"Service call open: one hidden fault":on.length?`${on.length>1?on.length+" failures on":"Failure on"}: ${on.join(", ")}`:"";if($("stF").textContent!==n)$("stF").textContent=n;
   /* the line keeps the greatest height it has needed for this system, or everything below it would go up and down */
-  const w=cur.id+innerWidth,k=t+n;if(L._k!==k||L._w!==w){L._k=k;fwTall(L,w)}fwHold()}
-/* el never gets lower again, as long as what stays the same */
-function fwTall(el,what){if(el._w!==what){el._w=what;el._h=0;el.style.minHeight="";el.style.boxSizing="border-box"}const h=el.offsetHeight;if(h>el._h){el._h=h;el.style.minHeight=h+"px"}}
-/* On a phone all is in one column. When something above the tabs still gets taller (a reset button, a longer line), the page scrolls along, so that the button under a finger stays there. Not all browsers do that by themselves */
+  const two=innerWidth>=1000&&cur.lines||0,w=cur.id+innerWidth+(two&&n?"F":""),k=t+n;if(L._k!==k||L._w!==w){L._k=k;fwTall(L,w,two?two*20+(n?22:0):0)}}
+/* el never gets lower again, as long as what stays the same. from: the room it gets right away (a system whose sentence runs over two lines sets lines:2) */
+function fwTall(el,what,from=0){if(el._w!==what){el._w=what;el._h=from;el.style.minHeight=from?from+"px":"";el.style.boxSizing="border-box"}const h=el.offsetHeight;if(h>el._h){el._h=h;el.style.minHeight=h+"px"}}
+/* On a phone all is in one column. When something above the tabs or the comparison still gets taller (a reset button, a longer line), the page scrolls along, so that the button under a finger stays there. Not all browsers do that by themselves */
 let fwAt=null,fwSc=0;addEventListener("scroll",()=>{fwSc=performance.now()},{passive:true});
 function fwHold(){const r=$("reads");if(r)fwTall(r,cur.id+innerWidth);
-  const t=innerWidth<1000&&document.querySelector(".tabs");if(!t){fwAt=null;return}const v=t.getBoundingClientRect().top,y=v+scrollY,o=fwAt,d=o?y-o[0]:0;
+  const c=$("cmpBox"),a=c&&!c.hidden?c.getBoundingClientRect().top:-1,t=innerWidth<1000&&(a>0&&a<innerHeight?c:document.querySelector(".tabs"));if(!t){fwAt=null;return}const v=t.getBoundingClientRect().top,y=v+scrollY,o=fwAt&&fwAt[3]===t?fwAt:null,d=o?y-o[0]:0;
   if(o&&o[2]===cur.id&&Math.abs(d)>1&&Math.abs(v-o[1]-d)<1&&o[1]<innerHeight&&scrollY>0&&performance.now()-fwSc>150)scrollBy({top:d,behavior:"instant"});
-  fwAt=[y,t.getBoundingClientRect().top,cur.id]}
+  fwAt=[y,t.getBoundingClientRect().top,cur.id,t]}
 /* every part on the drawing is a button with a name: for the keyboard, for screen readers, and as a tooltip with a mouse */
 /* the color key under the drawing, when a system has its own: [color, text] is a band, [color, text, 1] a dashed arrow */
 function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e.innerHTML=cur.legend.map(([c,t,d])=>`<span><i ${d?`class="ar" style="border-color:${c}"`:`style="background:${c}"`}></i>${t}</span>`).join("");const h=document.getElementById("hint");if(h&&cur.tip)h.firstChild.nodeValue=cur.tip}
@@ -2920,15 +2921,15 @@ const COMPLAINTS={
   endSw:["Customer: \"I hear a little motor hum by the pipes. That's all that happens.\"",{},
    "The valve opens all the way, and still the circulator and the boiler don't start. Jump the two end switch wires and both come on: the call is good and the switch isn't passing it on."],
   circ:["Customer: \"The boiler is so hot I can't touch the pipe on top of it. The house is freezing.\"",{v:{out:10}},
-   "The boiler heats up and shuts off on its aquastat, and the flow reads 0.0 GPM. The heat can't leave the boiler. 120 volts arrive at the circulator and it only hums."],
+   "The boiler heats up and shuts off on its aquastat, and the flow reads 0.0 gpm. The heat can't leave the boiler. 120 volts arrive at the circulator and it only hums."],
   air:["Customer: \"There's a gurgling noise in the closet and hardly any heat. It started after the plumber was here.\"",{},
-   "The pump runs, the boiler is hot and the pressure is normal, but only about 0.2 GPM gets through. The vent spits air for a long time. The system was drained, and the air collected at the high point. Bleed it with the pump off."],
+   "The pump runs, the boiler is hot and the pressure is normal, but only about 0.2 gpm gets through. The vent spits air for a long time. The system was drained, and the air collected at the high point. Bleed it with the pump off."],
   lowP:["Customer: \"Somebody bled it last month and the heat came back. Now the gurgling is back too.\"",{},
    "Air that comes back has a cause. The gauge reads about 6 psi hot when it should be over 12 cold, so the top of the system has too little pressure. The fill valve is plugged and a small leak has been lowering it for weeks. Bleeding alone won't last."],
   wlog:["Customer: \"There's a puddle next to the boiler every morning.\"",{fx:{s:{Tb:140,psi:25}},cmp:{s:{Tb:140,psi:14},note:"Look at the pressure."}},
    "The heat works. But the pressure climbs to 30 psi as the boiler warms up, and the relief valve opens. That valve is doing its job. The tank thuds when you tap it and water comes out of its air valve: no cushion left."],
   strainer:["Customer: \"It heats, but every winter it takes longer.\"",{},
-   "The water loses more than 60°F in the coil when 35 is normal, and the flow is down to 1.4 GPM with the balancing valve where it belongs and the pump running. No gurgling, so it isn't air. The strainer is full of sludge."],
+   "The water loses more than 60°F in the coil when 35 is normal, and the flow is down to 1.4 gpm with the balancing valve where it belongs and the pump running. No gurgling, so it isn't air. The strainer is full of sludge."],
   boiler:["Customer: \"It blew warm air for a few minutes, then cool, then it quit.\"",{fx:{s:{Tb:150}}},
    "The valve, the pump and the blower all did their jobs with the heat that was left in the water. The boiler had its call and never fired. Its panel shows an ignition lockout."],
   coilDirty:["Customer: \"The air keeps getting weaker. I put in a new filter and it didn't help.\"",{},
@@ -3228,10 +3229,13 @@ function computeBoxes(){boxes={};small={};const svg=$("svg");
     gs.forEach(g=>{const q=rect(g);if(!q)return;const A=(q[2]-q[0])*(q[3]-q[1]);if(!top||A>top.A)top={A,q};x1=Math.min(x1,q[0]);y1=Math.min(y1,q[1]);x2=Math.max(x2,q[2]);y2=Math.max(y2,q[3])});
     if(x2<x1)continue;
     /* a part that sits in many places (test ports): its card shows the biggest one, not the whole system. class="foc" on something in the part: the card shows that (the damper in a long vent pipe) */const box=([x1,y1,x2,y2])=>{let w=x2-x1,h=y2-y1,cx=(x1+x2)/2,cy=(y1+y2)/2;w=Math.max(w+40,h*4/3+40,120);h=w*3/4;const vb=svg.viewBox.baseVal,fit=(c,s,a,l)=>s<l?Math.max(a+s/2,Math.min(a+l-s/2,c)):a+l/2;if(vb&&vb.width){cx=fit(cx,w,vb.x,vb.width);cy=fit(cy,h,vb.y,vb.height)}return [cx-w/2,cy-h/2,w,h]},q=top.q,U=[x1,y1,x2,y2];boxes[k]=box(U);small[k]=foc?box(rect(foc)):Math.max(q[2]-q[0],q[3]-q[1])<.23*Math.max(x2-x1,y2-y1)?box(q):boxes[k]}}
-const thumb=(k,cls="")=>{const b=(cls?boxes:small)[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use href="#draw-${cur.id}"/></svg>`:""};
+/* a cut-out of the running drawing. The browser builds the whole drawing anew for each of them whenever a number in it changes, and with ten cards a slow phone stutters: a card has its drawing only while it is on the screen */
+const thumb=(k,cls="")=>{const b=(cls?boxes:small)[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use ${cls||!thumbIO?"":"data-"}href="#draw-${cur.id}"/></svg>`:""},
+ thumbIO=window.IntersectionObserver&&new IntersectionObserver(l=>l.forEach(e=>{const u=e.target.firstChild;if(e.isIntersecting)u.setAttribute("href",u.dataset.href);else u.removeAttribute("href")}),{rootMargin:"150px"});
 function renderParts(){const sim=cur;
   $("p-parts").innerHTML=`<p class="photoNote">Tap a part for what it does, where it sits in the system, how it fails, a photo search, and the sources.</p>
-   <div class="parts">${Object.entries(sim.parts).filter(([k])=>!(sim.hide&&sim.hide(k))).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`}
+   <div class="parts">${Object.entries(sim.parts).filter(([k])=>!(sim.hide&&sim.hide(k))).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`;
+  if(thumbIO){thumbIO.disconnect();$("p-parts").querySelectorAll("use[data-href]").forEach(u=>thumbIO.observe(u.parentNode))}}
 function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k)+(k==="rv"&&!sim.ownIll&&typeof rvToggle==="function"?rvToggle():"");const ph=PHOTOS[sim.id][k]||[],at=thumb(k,"thumb");let h=im?im+`<div class="illNote">Drawing of a typical part.${ph.length?" Photo search link below.":""}</div>`:at;
   if(d.w)h+=`<h4>What it is</h4><p>${d.w}</p>`;if(d.y)h+=`<h4>In the system</h4><p>${d.y}</p>`;if(im&&at)h+=`<h4>Where it is</h4>`+at;
   if(d.f)h+=`<h4>When it goes wrong</h4><p>${d.f}</p>`;
@@ -3255,8 +3259,12 @@ function flatStrokes(root){root.querySelectorAll('[stroke^="url(#z"]').forEach(e
   if(k==="H"||k==="h")n.forEach(v=>{x=k==="H"?v:x+v;xs.push(x);ys.push(y)});else if(k==="V"||k==="v")n.forEach(v=>{y=k==="V"?v:y+v;xs.push(x);ys.push(y)});
   else for(let i=0;i+1<n.length;i+=2){if(k===k.toUpperCase()){x=n[i];y=n[i+1]}else{x+=n[i];y+=n[i+1]}xs.push(x);ys.push(y)}}}
  else return;if(!xs.length)return;const flat=a=>Math.max(...a)-Math.min(...a)<0.01;if(flat(xs)||flat(ys))el.setAttribute("stroke",c)})}
+/* on a phone a row of buttons can be pushed sideways: the pressed one has to be on the screen */
+function rowIn(n){const b=n&&n.querySelector('[aria-pressed="true"]');if(!b||n.scrollWidth<=n.clientWidth+2)return;const r=b.getBoundingClientRect(),q=n.getBoundingClientRect();n.scrollLeft+=r.left+r.width/2-q.left-q.width/2}
+/* with the real letters the rows get another length */
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>["header .seg","#hxNav"].forEach(q=>rowIn(document.querySelector(q))));
 function switchSim(id){cur=SIMS[id];$("svg").innerHTML=`<g id="draw-${id}">${cur.svg}</g>`;rzTubes($("svg"));flatStrokes($("svg"));if(typeof placeMan==="function"){const m=MANP[cur.p]||[0,0];placeMan(cur.p,m[0],m[1])}
-  document.querySelectorAll("[data-sim]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sim===id));
+  document.querySelectorAll("[data-sim]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sim===id));rowIn(document.querySelector("header .seg"));
   computeBoxes();fwSetup();fwParts();renderLamps();renderAll();closeSheet();fwCmpSync();if(cur.at!=null){/* on a phone the drawing is wider than the screen: start at the part that matters (0 left, 1 right) */const sc=$("svg").parentElement;sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)*cur.at}
   const d=cur.S.dead;$("boom").hidden=!d;if(d){const r=cur.boom(d);$("boomT").textContent=r.t;$("boomB").innerHTML=r.b;if(r.wreck)at(cur.p+"burn","opacity",1)}
   try{localStorage.setItem("ht-sim",id)}catch(e){}
@@ -3269,7 +3277,7 @@ function syncStrip(){const S=cur.S;fwStatus();fwSheet(performance.now());
   const on=cur.lampOn(S);cur.lamps.forEach(l=>{const e=$("L_"+l[0]);if(e)e.classList.toggle("on",!!on[l[0]])});
   const rs=cur.resets(S),sig=rs.map(r=>r[0]).join("|");
   if(sig!==lastAlerts){lastAlerts=sig;$("alerts").innerHTML=rs.map((r,i)=>`<button class="btn red" data-reset="${i}">${r[0]}</button>`).join("")}
-  document.querySelectorAll("[data-act]").forEach(b=>{const a=cur.actions.find(x=>x.id===b.dataset.act);b.hidden=!a.show(S)});
+  document.querySelectorAll("[data-act]").forEach(b=>{const a=cur.actions.find(x=>x.id===b.dataset.act);b.hidden=!a.show(S)});fwHold();
 }
 
 // events
@@ -3278,7 +3286,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,.part");i
   if(t.dataset.sw){cur.switches[+t.dataset.sw].act(cur);syncSwitches();fwCmpSync();return}
   if(t.dataset.act){const a=cur.actions.find(x=>x.id===t.dataset.act),n=cur.logs.length,top=cur.logs[0];a.act(cur);showActRes(a,cur.logs[0]!==top||cur.logs.length!==n?cur.logs[0]:null);return}
   if(t.dataset.reset){const r=cur.resets(cur.S)[+t.dataset.reset];r&&r[1]();lastAlerts="x";return}
-  if(t.dataset.sc){const sc=cur.scenarios[+t.dataset.sc];cur.sliders.forEach(s=>cur.V[s.k]=s.v);Object.assign(cur.V,cur.vsw||{},sc.v||{});if(sc.meter)cur.S.meter=sc.meter;reset(cur);if(sc.s)Object.assign(cur.S,JSON.parse(JSON.stringify(sc.s)));sc.f.forEach(k=>setFault(cur,k,true));log(cur,`Scenario: ${sc.l}.`,"b");setSpeed(60);running=true;$("run").textContent="Pause";return}
+  if(t.dataset.sc){const sc=cur.scenarios[+t.dataset.sc];cur.sliders.forEach(s=>cur.V[s.k]=s.v);Object.assign(cur.V,cur.vsw||{},sc.v||{});if(sc.meter)cur.S.meter=sc.meter;reset(cur);if(sc.s)Object.assign(cur.S,JSON.parse(JSON.stringify(sc.s)));(sc.f||[]).forEach(k=>setFault(cur,k,true));log(cur,`Scenario: ${sc.l}.`,"b");setSpeed(60);running=true;$("run").textContent="Pause";return}
   if(t.dataset.chk){fwCheck(cur,t.dataset.chk);return}
   if(t.dataset.sim){switchSim(t.dataset.sim);return}
   if(t.dataset.part){openPart(t.dataset.part);return}
@@ -3307,15 +3315,18 @@ let startSim="furnace";try{startSim=localStorage.getItem("ht-sim")||"split"}catc
 cur=SIMS[startSim]||FURNACE;switchSim(cur.id);showTab(startTab);setSpeed(10);
 
 let last=performance.now();
+let stripT=0,stripOf=null;
 function frame(now){const real=Math.min(0.1,(now-last)/1000);last=now;
   if(running){for(const sim of Object.values(SIMS)){if(sim!==cur&&sim.S.t>0)continue;let t=real*speed;while(t>0&&!sim.S.dead){const d=Math.min(0.5,t);sim.step(d);t-=d}}}
-  cur.draw(running?real:0);syncStrip();if(tab==="controls"){syncSwitches();syncChargeSlider()}
+  cur.draw(running?real:0);
+  /* ten times a second is enough for words and numbers, and on a slow phone it leaves the time to the drawing */
+  if(now-stripT>95||stripOf!==cur){stripT=now;stripOf=cur;syncStrip();if(tab==="controls"){syncSwitches();syncChargeSlider()}}
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 /* a link to a part, from the search on the home page: #part/split/txv opens that system with the card of the part. A fourth word picks the view, where a system has several */
 const goPart=()=>{const [w,s,k,v]=location.hash.slice(1).split("/"),M=w==="part"&&Object.hasOwn(SIMS,s)&&SIMS[s];if(!M)return;if(cur!==M)switchSim(s);if(v&&M.show&&v!==M.view)M.show(v);if(Object.hasOwn(cur.parts,k))openPart(k)};
 addEventListener("hashchange",goPart);addEventListener("DOMContentLoaded",goPart);
-window.__rt={SIMS,reset,openPart:k=>openPart(k),svc:{start:svcStart,guess:svcGuess,hint:svcHint,quit:svcGiveUp,C:COMPLAINTS},cur:()=>cur,step:(n,dt=0.5)=>{for(let i=0;i<n&&!cur.S.dead;i++)cur.step(dt)}};
+window.__rt={SIMS,reset,compare:(sim,faults)=>fwCompare(sim,faults),plain:h=>fwPlain(h),openPart:k=>openPart(k),svc:{start:svcStart,guess:svcGuess,hint:svcHint,quit:svcGiveUp,C:COMPLAINTS},cur:()=>cur,step:(n,dt=0.5)=>{for(let i=0;i<n&&!cur.S.dead;i++)cur.step(dt)}};
 
 // Feedback goes to the same Google Form as the boiler trainer (one question; context says which trainer).
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};

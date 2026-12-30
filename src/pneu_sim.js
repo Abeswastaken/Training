@@ -116,9 +116,10 @@ function mkBoard(){
   N.net.forEach((i,k)=>{T0[i]+=B.Tm.get(k)??70;cnt[i]++});for(let i=1;i<n;i++)T0[i]=cnt[i]?T0[i]/cnt[i]:70;T0[0]=sol.kind==="duct"?B.Tout:70;
   Object.keys(fixed).forEach(i=>T0[i]=fixed[i]);
   const inc=Array.from({length:n},()=>[]);el.forEach(e=>{if(Math.abs(e.q)<1e-6)return;const up=e.q>0?e.a:e.b,dn=e.q>0?e.b:e.a;inc[dn].push([e,up])});
-  let Ts=T0.slice();for(let it=0;it<40;it++){const Tn=Ts.slice();for(let i=1;i<n;i++){if(fixed[i]!=null)continue;let sq=0,st=0;inc[i].forEach(([e,up])=>{const q=Math.abs(e.q);sq+=q;st+=q*outT(e,Ts[up],e.q)});if(sq>1e-6)Tn[i]=st/sq;else Tn[i]=T0[i]+(70-T0[i])*.0005*dt}Ts=Tn}
-  /* the water in a loop takes about 45 s to change over, the air in a duct 2 s */
-  const al=1-Math.exp(-dt/(sol.kind==="water"?45:2)),Tf=new Float64Array(n);for(let i=0;i<n;i++)Tf[i]=fixed[i]!=null?fixed[i]:T0[i]+(Ts[i]-T0[i])*al;
+  /* six lines downstream a step, about once around a loop: water that comes back is as warm as it was, not as it will be when the valve has stood there for long */
+  let Ts=T0.slice();const still=new Uint8Array(n);for(let it=0;it<6;it++){const Tn=Ts.slice();for(let i=1;i<n;i++){if(fixed[i]!=null)continue;let sq=0,st=0;inc[i].forEach(([e,up])=>{const q=Math.abs(e.q);sq+=q;st+=q*outT(e,Ts[up],e.q)});if(sq>1e-6)Tn[i]=st/sq;else still[i]=1}Ts=Tn}
+  /* the water in a loop takes about 45 s to change over, the air in a duct 2 s. What stands still comes to room temperature in half an hour or so */
+  const al=1-Math.exp(-dt/(sol.kind==="water"?45:2)),as=1-Math.exp(-dt/2000),Tf=new Float64Array(n);for(let i=0;i<n;i++)Tf[i]=fixed[i]!=null?fixed[i]:still[i]?T0[i]+(70-T0[i])*as:T0[i]+(Ts[i]-T0[i])*al;
   N.net.forEach((i,k)=>B.Tm.set(k,Tf[i]));
   el.forEach(e=>{const up=e.q>0?e.a:e.b;e.Tin=Ts[up];e.Tout=outT(e,Ts[up],e.q);
    /* flow out of each port into its line, for the moving dashes */

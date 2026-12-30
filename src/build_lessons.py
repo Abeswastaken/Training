@@ -50,10 +50,22 @@ def nav(slug,path):
   if not ls:return 'window.LNAV=null;'
   i=next((k for k,l in enumerate(ls) if l[0]==slug),-1)
   return 'window.LNAV='+json.dumps({'name':SEC[d],'home':[PRACTICE.get(d,f'Practice on the {SEC[d]} trainer'),f'/{d}/'],'list':[[t,f'/{p}/',sl] for sl,t,p,_ in ls],'i':i},ensure_ascii=False,separators=(',',':'))+';\n'
+# A tap on a part in a lesson's drawing says what it is, in the words of the trainer (part_names.json, written by tests/mkindex.js). {start of the lesson's path: the systems its drawings show}
+PARTS_OF={'airflow/static-pressure':['air'],'chiller/':['chill'],'combustion/sizing-gas-pipe':['gas'],'combustion/clocking-a-meter':['gas'],'combustion/':['burn'],
+ 'controls/ddc-points':['ddc'],'controls/sensors-and-signals':['ddc'],'controls/sequencing':['pneu','ddc'],'controls/pid':['hw'],'controls/':['pneu'],
+ 'heating/oil-burner':['oil'],'heating/hydronic-air-handler':['ahu'],'heating/':['furnace'],
+ 'hx/counterflow-vs-parallel':['xpipe','xgask','xcoil'],'hx/approach-lmtd-effectiveness':['xgask','xshel'],'hx/plate-heat-exchangers':['xgask','xbraz'],'hx/steam-converters':['xstm'],'hx/hrv-and-erv':['xhrv','xahr'],
+ 'hydronics/':['hyd'],'steam/low-water-cutoffs':['steam','hyd'],'steam/steam-traps':['steam','trp'],'steam/prv-and-drip-stations':['prv','trp'],'steam/':['steam']}
+def part_names(path):
+  import json
+  k=next((k for k in sorted(PARTS_OF,key=len,reverse=True) if path.startswith(k)),None)
+  if not k:return ''
+  N=json.load(open('part_names.json'));at={s:p for p,d in N.items() for s in d}
+  return 'window.KTRAIN='+json.dumps([[f'/{at[s]}/#part/{s}/',N[at[s]][s]] for s in PARTS_OF[k]],ensure_ascii=False,separators=(',',':'))+';\n'
 if __name__=='__main__':
   css=open('base.css').read()+open('lesson/lesson.css').read()
   body=open('lesson/lesson-body.html').read()
-  rz=open('finger.js').read()+open('rz.js').read()+open('txv_art.js').read()+open('rz_cards.js').read()+open('real.js').read()+open('real_cards.js').read()
+  rz=open('finger.js').read()+open('rz.js').read()+open('txv_art.js').read()+open('rz_cards.js').read()+open('real.js').read()+open('real_cards.js').read()+open('lesson/grow.js').read()
   eng=open('lesson/lesson.js').read()
   css0=css
   import sys as _sys
@@ -62,7 +74,7 @@ if __name__=='__main__':
     if only not in slug:continue
     css=css0+(open('air_sheet.css').read()+open('hx.css').read() if 'hx_core.js' in files else '')+(open('chill.css').read() if 'chill.js' in files else '')+(open('pid.css').read() if 'pid_art.js' in files else '')+(''.join(open(f).read() for f in ('board_page.css','wboard.css')+(('lad_board.css',) if 'lad_bench.js' in files else ())+('wiring.css',)+(('tph.css',) if 'tph_parts.js' in files else ())+(('mot.css',) if 'mot_parts.js' in files else ())+(('ladder.css','lesson/wire_les.css','lesson/lad_les.css') if 'lad_bench.js' in files else ('lesson/wire_les.css',)+(('lesson/tph_les.css',) if 'tph_parts.js' in files else ())+(('lesson/mot_les.css',) if 'mot_parts.js' in files else ()))) if 'wire_bench.js' in files else '')+(open('lesson/xw.css').read() if 'lesson/xw_tool.js' in files else '')
     # the crosswords draw nothing, so they go without the drawing library
-    js='(()=>{\n'+('' if slug=='xw-tool' else rz+'\nrzEnsureDefs();\n')+''.join(open(f).read()+'\n' for f in files)+'})();\n'+nav(slug,path)+eng
+    js='(()=>{\n'+('' if slug=='xw-tool' else rz+'\nrzEnsureDefs();\n')+''.join(open(f).read()+'\n' for f in files)+'})();\n'+nav(slug,path)+part_names(path)+eng
     hd=f'''<title>{title} FB-Enable</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">

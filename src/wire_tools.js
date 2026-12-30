@@ -84,9 +84,11 @@ function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,no
  /* a wire on the wrong terminal is something you see. Causes with moves put one there, and those with straight can't be it when one sits wrong */
  const Q=CAUSES[C.c.s][key];if((Q.moves||Q.straight)&&!sameWires(B,C.B))return Q.straight?"You can see on the board that two wires have changed places. With that fault every wire would sit on its right terminal.":sameWires(callMend(C.c),C.B)?"You can see on the board that every wire sits on its right terminal.":"You can see on the board which wires sit wrong. With that fault it would be others.";
  B.tick(.01);look();
- for(let n=0;n<L.length&&!said;n++){const e=L[n];if(e.a){to(e.t);doTo(B,e.a);did=e.t;continue}
+ /* a reading that stood there for a while has to fit at the end of that time, too (z, see stillSo in wire_bench.js) */
+ const R=[];L.forEach(e=>{R.push(e);if(e.z&&e.z.t>e.t+1)R.push(e.z)});R.sort((p,q)=>p.t-q.t);
+ for(let n=0;n<R.length&&!said;n++){const e=R[n];if(e.a){to(e.t);doTo(B,e.a);did=e.t;continue}
   /* a reading: the twin may be a second early or late, and more the longer nothing was done. But not across something that was done, nor in the moment after it */
-  const r=e.r,pa=L.slice(0,n).reverse().find(q=>q.a),prev=Math.min(e.t,pa?pa.t+.4:0),nx=L.slice(n+1).find(q=>q.a),end=nx?nx.t:now,sl=Math.max(1,.04*(e.t-(pa?pa.t:0)));let ok=false,last=null;
+  const r=e.r,pa=R.slice(0,n).reverse().find(q=>q.a),prev=Math.min(e.t,pa?pa.t+.4:0),nx=R.slice(n+1).find(q=>q.a),end=nx?nx.t:now,sl=Math.max(1,.04*(e.t-(pa?pa.t:0)));let ok=false,last=null;
   for(const t of [Math.max(prev,e.t-sl),e.t-sl/2,e.t,Math.min(end,e.t+sl/2),Math.min(end,e.t+sl)]){if(t<B.simT-1e-6)continue;to(t);const q=readOn(B,r.fn,r.o);if(t<=e.t+1e-6||!last)last=q;if(sameR(r,q)){ok=true;break}}
   if(!ok){if(!last)last=readOn(B,r.fn,r.o);if(!sameR(r,last)){const [x,y]=MF[r.fn].diff?MF[r.fn].diff(r,last):[r.s,showR(last)];said=`${r.n}: you read <b>${x}</b>. With that fault it would read <b>${y}</b>.`}}}
  if(!said){to(now);gauge(true)}if(said)return said;
@@ -96,6 +98,8 @@ function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,no
  return null}
 /* null: this cause fits everything so far. A cause with several versions is out only when all of them are */
 async function twinTest(C,key){let out=null;for(let i=0;i<vary(C.c.s,key);i++){const r=twinRun(C,key,i);if(!r)return null;out=out||r;await new Promise(q=>setTimeout(q,0))}return out}
+/* the same for the page that shows the call C. It takes a second on a phone: nothing else can be pressed meanwhile (busy), and if the call is another one by then nobody wants the answer any more: null */
+async function callAsk(C,o){const J={...C};C.busy=true;try{await new Promise(r=>setTimeout(r,40));const r=await callJudge(J,o);return C.B===J.B&&!C.done?r:null}finally{C.busy=false}}
 /* the learner's answer o, held against the readings with a board for each cause (C as in twinTest, opts: the causes to choose from). It counts when they fit no other one:
  {ok:true}, or {no: what rules it out}, or {may: what else it could be} */
 const orList=l=>l.length<2?l.join(""):l.slice(0,-1).join(", ")+" or "+l[l.length-1],low1st=s=>/^[A-Z][a-z]/.test(s)?s[0].toLowerCase()+s.slice(1):s;

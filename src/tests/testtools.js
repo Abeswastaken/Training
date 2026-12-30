@@ -25,7 +25,7 @@ for(const f of files){const p=await b.newPage({viewport:{width:1280,height:900}}
   // Carlyle model and serial decoders (service guide 06D/06E/06CC: model code, net oil pressure by serial)
   const c=await p.evaluate(()=>{const C=window.__c6,t=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent};
    return {m:t(C.decode('06DR3370DA3650')),m2:t(C.decode('06DM8 08')),bad:t(C.decode('06X1')),s94:t(C.serial('1094J')),s93:t(C.serial('0994J')),s84:t(C.serial('2084J')),s84b:t(C.serial('1984J')),s83:t(C.serial('0583J')),sbad:t(C.serial('99xx'))}});
-  ok(/37 cfm/.test(c.m)&&/400\/460 V/.test(c.m)&&/low temperature/.test(c.m),'decode 06DR3370DA3650 '+c.m);ok(/medium temperature/.test(c.m2)&&/8 cfm/.test(c.m2),'decode 06DM808 '+c.m2);ok(/Start with 06D/.test(c.bad),'decode bad input');
+  ok(/37 CFM/.test(c.m)&&/400\/460 V/.test(c.m)&&/low temperature/.test(c.m),'decode 06DR3370DA3650 '+c.m);ok(/medium temperature/.test(c.m2)&&/8 CFM/.test(c.m2),'decode 06DM808 '+c.m2);ok(/Start with 06D/.test(c.bad),'decode bad input');
   ok(/18 to 26/.test(c.s94)&&/Syracuse/.test(c.s94),'serial 1094J '+c.s94);ok(/16 to 22/.test(c.s93),'serial 0994J '+c.s93);ok(/16 to 22/.test(c.s84),'serial 2084J '+c.s84);ok(/12 to 18/.test(c.s84b),'serial 1984J '+c.s84b);ok(/12 to 18/.test(c.s83)&&/1983/.test(c.s83),'serial 0583J '+c.s83);ok(/Enter the first five/.test(c.sbad),'serial bad input');}
 
  if(f.includes('psy-tool')){

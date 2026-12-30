@@ -167,7 +167,7 @@ function showDone(){const ws=P.pz.words,n=ws.length,need=ws.filter((w,i)=>P.help
  <div class="xwRow">${P.miss?"":`<button class="btn blue" data-act="more">${P.topics.length?"New puzzle, same topics":"New puzzle"}</button>`}</div></div>`}
 function act(a,b){if(a==="prev"||a==="next")nextWord(a==="next"?1:-1);if(a==="turn"){turn();$("xwGrid").focus({preventScroll:true});paint();seeCell()}if(a==="cw"||a==="cp")check(a==="cp");if(a==="rl"||a==="rw")reveal(a==="rw");
  if(a==="fold"){const s=V.classList.toggle("xwShut");if(!s)seeCell()}if(a==="zoom"){zoom=!zoom;sizeGrid();seeCell()}if(a==="print"){renderPrint();window.print()}
- if(a==="all")BK.ask({t:"Show all answers?",p:"Then this puzzle is over. The words you haven't got yet go onto your list, so that you can go over them again.",yes:"Show them",no:"Go on"}).then(y=>{if(y)finish(true)});
+ const was=P;if(a==="all")BK.ask({t:"Show all answers?",p:"Then this puzzle is over. The words you haven't got yet go onto your list, so that you can go over them again.",yes:"Show them",no:"Go on"}).then(y=>{if(y&&P===was)finish(true)});
  if(a==="more")start({seed:newSeed(),topics:P.topics,size:P.size,filler:P.filler});if(a==="new"){showSetup();scrollTo({top:0})}
  if(a==="share"){const u=location.origin+linkFor(P),no=()=>BK.ask({t:"Link to this puzzle",text:u,yes:"Done",no:"Close"});if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>{b.textContent="Link copied";setTimeout(()=>{b.textContent="Copy link"},1600)},no);else no()}}
 /* ---------- timer ---------- */

@@ -2,6 +2,7 @@
    the build jobs as given, solved, with one wire missing and with the usual mistakes, the meter exercises, every service call and every wire that a
    call can break, boards of your own, saved boards. testtb.js and testmt.js bring the lists of their page and their own sections.
    Run: node src/tests/testtb.js [part of a section's name] [part of an item's name]   LOG=1 prints the readings   (exits 1 on any failure)
+   FINE=1 takes sixty steps a second, as the page does: what the learner tries has to come out the same way (slow, name a section)
    Without a name the sections run side by side. tests/testwp.js does the same things on the page, with real presses */
 const fs=require("fs"),path=require("path"),vm=require("vm"),S=path.join(__dirname,"..")+"/",LOG=!!process.env.LOG,want=process.argv[2]||"",item=process.argv[3]||"";
 /* without a name: every section in its own process, four at a time. true: this is the parent, it has nothing else to do */
@@ -15,7 +16,8 @@ exports.sideBySide=(file,SECT)=>{if(want)return false;const {spawn}=require("chi
 exports.load=PG=>{
 const benchSrc=(()=>{const s=fs.readFileSync(S+"wire_bench.js","utf8"),l=n=>{const q=s.split("\n").find(x=>x.startsWith("const "+n+"="));if(!q)throw new Error("no line in wire_bench.js begins with const "+n);return q};return ["esc","PNAME","tName","pName","isF"].map(l).join("\n")+"\n"+/const WCOL=.*?\};/s.exec(fs.readFileSync(S+"wire_art.js","utf8"))[0]})();
 const nfmtSrc=/const nfmt=.*?(?=,cap1st)/.exec(fs.readFileSync(S+"wire_bench.js","utf8"))[0];
-vm.runInThisContext(PG.files.map(f=>fs.readFileSync(S+f+".js","utf8")).join("\n")+"\n;"+nfmtSrc+";const cap1st=s=>s?s[0].toUpperCase()+s.slice(1):'';\n"+benchSrc+`
+const small=s=>{if(!process.env.FINE)return s;const a="let h=Math.min(left,";if(s.split(a).length!==2)throw new Error("FINE: the step of the board has changed");return s.replace(a,a+"B.idle===1?1/60:9,")};
+vm.runInThisContext(small(PG.files.map(f=>fs.readFileSync(S+f+".js","utf8")).join("\n"))+"\n;"+nfmtSrc+";const cap1st=s=>s?s[0].toUpperCase()+s.slice(1):'';\n"+benchSrc+`
 ;globalThis.M={T,CARD,WSRC,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,SL,mkBoard,loadSys,restB,mk,MOT3,HP3,ampsHp,ohmTxt,termsOf,tkey,jK,mWire,wLine,doTo,readOn,showR,textOf,callBoard,callMend,twinRun,seeAll,gaugeAt,vary,jobLoad,jobSolve,amps2,cx,shut3,boardRead,boardSlim,keepSt,${PG.names}};`,{filename:"model.js"});
 const M=globalThis.M,TYPES=PG.types,X={M,item,MIS:[],OWN:[]};
 const {T,CARD,WSRC,SYS,JOBS,MTASKS,CALLS,GROUPS,CAUSES,SL,mkBoard,loadSys,termsOf,tkey,jK,mWire,doTo,readOn,showR,textOf,callBoard,callMend,twinRun,seeAll,gaugeAt,vary,jobLoad,jobSolve}=M;

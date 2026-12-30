@@ -21,6 +21,7 @@ const fwNum=h=>{const m=String(h).replace(/<small>[\s\S]*/,"").replace(/,/g,"").
 const fwCase=(sim,k)=>((((COMPLAINTS[sim.id]||{})[k]||[])[1])||{});
 function fwCompare(sim,faults,base){
   const c=sim.cmp||{},hv={},fv=Object.assign({},base||sim.V),cs={},fs={};let secs=c.t||600,note="";
+  /* what somebody has chosen (which device, which refrigerant, cooling or heating) is the same on both sides */Object.keys(sim.vsw||{}).forEach(k=>{hv[k]=fv[k]});
   sim.sliders.forEach(s=>{const v=fv[s.k];hv[s.k]=outside(sim,s)||(faults.length&&s.fxOnly)?s.v:v});
   faults.forEach(k=>{const q=fwCase(sim,k),fx=q.fx||{};Object.keys(q.s||{}).forEach(x=>{if((c.keep||[]).includes(x))cs[x]=q.s[x]});
     Object.keys(fx.v||{}).forEach(x=>{const d=sim.sliders.find(s=>s.k===x);hv[x]=d?d.v:hv[x];fv[x]=fx.v[x]});Object.assign(fs,fx.s||{});const z=q.cmp;if(z){Object.assign(cs,z.s||{});Object.assign(hv,z.v||{});Object.assign(fv,z.v||{});note=z.note||note}if(z&&z.t)secs=z.t});
@@ -49,15 +50,15 @@ function fwSetup(){const rd=$("reads");if(!rd||$("stLine"))return;
 function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"The equipment failed. Press Reset to start over.":cur.status?cur.status(S):"";if(el.textContent!==t)el.textContent=t;const L=$("stLine");L.hidden=!t&&!$("stF").textContent;
   const busy=cur.call&&!cur.call.done,on=busy?[]:cur.faults.filter(f=>cur.F[f[0]]).map(f=>f[1]),n=busy?"Service call open: one hidden fault":on.length?`${on.length>1?on.length+" failures on":"Failure on"}: ${on.join(", ")}`:"";if($("stF").textContent!==n)$("stF").textContent=n;
   /* the line keeps the greatest height it has needed for this system, or everything below it would go up and down */
-  const w=cur.id+innerWidth,k=t+n;if(L._k!==k||L._w!==w){L._k=k;fwTall(L,w)}fwHold()}
-/* el never gets lower again, as long as what stays the same */
-function fwTall(el,what){if(el._w!==what){el._w=what;el._h=0;el.style.minHeight="";el.style.boxSizing="border-box"}const h=el.offsetHeight;if(h>el._h){el._h=h;el.style.minHeight=h+"px"}}
-/* On a phone all is in one column. When something above the tabs still gets taller (a reset button, a longer line), the page scrolls along, so that the button under a finger stays there. Not all browsers do that by themselves */
+  const two=innerWidth>=1000&&cur.lines||0,w=cur.id+innerWidth+(two&&n?"F":""),k=t+n;if(L._k!==k||L._w!==w){L._k=k;fwTall(L,w,two?two*20+(n?22:0):0)}}
+/* el never gets lower again, as long as what stays the same. from: the room it gets right away (a system whose sentence runs over two lines sets lines:2) */
+function fwTall(el,what,from=0){if(el._w!==what){el._w=what;el._h=from;el.style.minHeight=from?from+"px":"";el.style.boxSizing="border-box"}const h=el.offsetHeight;if(h>el._h){el._h=h;el.style.minHeight=h+"px"}}
+/* On a phone all is in one column. When something above the tabs or the comparison still gets taller (a reset button, a longer line), the page scrolls along, so that the button under a finger stays there. Not all browsers do that by themselves */
 let fwAt=null,fwSc=0;addEventListener("scroll",()=>{fwSc=performance.now()},{passive:true});
 function fwHold(){const r=$("reads");if(r)fwTall(r,cur.id+innerWidth);
-  const t=innerWidth<1000&&document.querySelector(".tabs");if(!t){fwAt=null;return}const v=t.getBoundingClientRect().top,y=v+scrollY,o=fwAt,d=o?y-o[0]:0;
+  const c=$("cmpBox"),a=c&&!c.hidden?c.getBoundingClientRect().top:-1,t=innerWidth<1000&&(a>0&&a<innerHeight?c:document.querySelector(".tabs"));if(!t){fwAt=null;return}const v=t.getBoundingClientRect().top,y=v+scrollY,o=fwAt&&fwAt[3]===t?fwAt:null,d=o?y-o[0]:0;
   if(o&&o[2]===cur.id&&Math.abs(d)>1&&Math.abs(v-o[1]-d)<1&&o[1]<innerHeight&&scrollY>0&&performance.now()-fwSc>150)scrollBy({top:d,behavior:"instant"});
-  fwAt=[y,t.getBoundingClientRect().top,cur.id]}
+  fwAt=[y,t.getBoundingClientRect().top,cur.id,t]}
 /* every part on the drawing is a button with a name: for the keyboard, for screen readers, and as a tooltip with a mouse */
 /* the color key under the drawing, when a system has its own: [color, text] is a band, [color, text, 1] a dashed arrow */
 function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e.innerHTML=cur.legend.map(([c,t,d])=>`<span><i ${d?`class="ar" style="border-color:${c}"`:`style="background:${c}"`}></i>${t}</span>`).join("");const h=document.getElementById("hint");if(h&&cur.tip)h.firstChild.nodeValue=cur.tip}

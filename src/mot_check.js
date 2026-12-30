@@ -8,7 +8,7 @@ Object.assign(POLES,{hstat:[[["1","2"]],10],dob:[[["1","2"],["3","4"]],10]});
 const SAFE_M=/^(fstat|smk|hstat|vib)$/;
 
 function motWorld(B){const h=t=>B.parts.some(p=>p.type===t),dr=k=>B.parts.some(p=>/^m[39]$/.test(p.type)&&p.st.dr===k),m=["pump","tower","fan"].find(dr),k=m==="fan"&&h("dmp")?"damp":m;
- B.world=motW;if(k&&(!B.env||B.env.kind!==SYS[k].env.kind))B.env=JSON.parse(JSON.stringify(SYS[k].env));if(!B.env)B.env=envM({});return B}
+ B.world=motW;if(k&&(!B.env||B.env.kind!==SYS[k].env.kind))B.env=JSON.parse(JSON.stringify(SYS[k].env));/* without a motor there is no building, loop or tower around it */if(!B.env||!k&&B.env.kind)B.env=envM({});return B}
 
 async function motCheck(B){
  const D=B.ofType("vfd");if(!D.length)return tphCheck(B);

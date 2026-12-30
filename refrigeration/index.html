@@ -64,7 +64,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .btn.red{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn.danger{border-color:var(--bad);color:var(--bad-t);text-align:left}
 .btn.blue{background:var(--cold);color:#fff;border-color:var(--cold)}
-:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}/* no black box around a part of a drawing that a mouse or a finger has tapped */:focus:not(:focus-visible){outline:none}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media (min-width:1000px){.layout{grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);align-items:start}.stage{position:sticky;top:max(10px,env(safe-area-inset-top,0px))}}
 .stage{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -201,7 +201,7 @@ details .group{gap:10px}
 .cmpT th,.cmpT td{padding:3px 6px 3px 0;border-bottom:1px solid var(--panel-edge);vertical-align:top}
 .cmpT td{font-family:var(--mono);font-size:13px}
 .cmpT td:first-child,.cmpT .t td{font-family:var(--body);font-size:13.5px}
-.cmpT td small{display:block;font-size:11.5px;color:var(--muted)}
+.cmpT td small{display:inline-block;margin-left:.35em;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .cmpT i{font-style:normal;font-family:var(--body)}
 .cmpT .up i{color:var(--bad-t)}.cmpT .dn i{color:var(--cold-t)}.cmpT .ne i{color:var(--warn-t)}.cmpT .eq td{color:var(--muted)}
 .cmpT .up td:last-child,.cmpT .dn td:last-child,.cmpT .ne td:last-child{font-weight:600}
@@ -243,7 +243,7 @@ details .group{gap:10px}
 @media (max-width:640px){
   .reads{grid-template-columns:repeat(4,minmax(0,1fr))}
   .reads span{font-size:10.5px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:clip}
-  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.02em}
+  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.04em}
   .reads small{font-size:10.5px!important;letter-spacing:0}
 }
 /* The header fits on one row on a laptop, and stays short on a phone */
@@ -994,7 +994,7 @@ drier:{s:(()=>{const win="M120 100 H220 V160 H120 Z";
  return `${rSh(170,212,132,6)}${rCylH(0,60,130,5,"cu")}${rCylH(280,340,130,5,"cu")}
  <path d="M60 124 Q74 92 90 92 H250 Q266 92 280 124 V136 Q266 168 250 168 H90 Q74 168 60 136 Z" fill="url(#r_blueH)"/>
  ${rCut(win)}${rClip("rq_bd",win,`<rect x="96" y="96" width="148" height="68" fill="#b9d8ef"/><rect x="126" y="104" width="88" height="52" rx="3" fill="#d8cfa8" stroke="#8c7b4c"/>${Array.from({length:52},(_,i)=>`<circle cx="${129+(i*37)%82}" cy="${107+(i*17)%46}" r="2.6" fill="#c4b58a" stroke="#9c8b60" stroke-width=".5"/>`).join("")}<rect x="126" y="125" width="80" height="10" fill="#b9d8ef" stroke="#8c7b4c" stroke-width=".7"/>${[[133,101],[150,100],[171,101],[190,100],[141,159],[163,160],[184,159],[203,160]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#4a3210"/>`).join("")}${v(108,1)}${v(232,-1)}`)}
- ${rArr("M106 184 H234","#c0281c")}${rArr("M234 200 H106","#2f6fd6")}<text x="100" y="188" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Cooling</text><text x="240" y="204" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Heating</text>
+ ${rArr("M106 184 H234","#c0281c")}${rArr("M234 200 H106","#2f6fd6")}<text class="cLb" x="100" y="188" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Cooling</text><text class="cLb" x="240" y="204" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Heating</text>
  ${rL(108,112,72,58,6,54,"Check valves at both ends")}${rL(170,112,232,58,336,54,"Solid core, hollow inside","end")}${rL(163,160,150,216,6,228,"Dirt stays on the outside of the core,")}${RT(6,243,"whichever way the liquid flows")}`})()},
 
 /* ---------- TXV ---------- */
@@ -1288,13 +1288,13 @@ Object.assign(RILL,{
  ${rL(160,80,110,40,6,36,"Adjusting screw: about 12 psi")}${rL(246,84,290,80,336,70,"Fast-fill lever","end")}${rL(56,180,40,226,6,238,"Backflow preventer")}`)()},
 "ahu:bal":{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,180,12,"cu")}${rHexH(110,180,14,18,"brass")}${rHexH(216,180,14,18,"brass")}<rect x="124" y="160" width="92" height="40" rx="8" fill="url(#r_brassH)"/>${rCylV(170,110,160,12,"brass",{top:false})}${rCylH(130,210,104,8,"red",{end:true})}
  ${[138,202].map(x=>`${rCylV(x,200,224,5,"brass",{top:false})}<circle cx="${x}" cy="226" r="6" fill="url(#r_redV)"/>`).join("")}<rect x="150" y="164" width="40" height="12" fill="#fbfaf4"/><text x="170" y="174" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="8" fill="#222">0 1 2 3 4</text>
- ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(150,165,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 GPM here","end")}`)()},
+ ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(150,165,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 gpm here","end")}`)()},
 fdelay:{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,150,14,"cu")}${rBox(130,120,70,44,8,"black",{r:4})}<path d="M126 164 Q170 180 214 164" stroke="url(#r_chromeH)" stroke-width="3" fill="none"/>
  ${rWire("M200 130 C240 110 260 80 320 70","#e8c33a")}${rWire("M200 140 C240 120 270 100 330 96","#e8c33a")}
  ${rL(160,140,100,60,6,56,"Strapped to the coil supply")}${rL(310,74,300,40,336,36,"To the control","end")}${RT(6,236,"Blower on at 130°F water, off 10°F lower")}`)()},
 readout:{s:(()=>`${rSh(170,232,150,6)}${rCylH(0,340,120,10,"cu")}${rCylH(0,340,210,10,"cu")}${rTherm(80,110,"171°")}${rTherm(80,200,"138°")}${rBox(220,96,70,48,8,"white",{r:4})}${rLcd(230,106,50,26,["4.0","GPM"],12)}
  ${rArr("M140 120 H200","#d0312d")}${rArr("M200 210 H140","#3d7de0")}
- ${rL(102,76,140,40,150,36,"Water in")}${rL(102,166,140,170,150,170,"Water out: 33°F cooler")}${RT(336,186,"500 × 4 × 33 = 66,000 BTU/h","end")}`)()}
+ ${rL(102,76,140,40,150,36,"Water in")}${rL(102,166,140,170,150,170,"Water out: 33°F cooler")}${RT(336,186,"500 × 4 × 33 = 66,000 Btu/h","end")}`)()}
 });
 /* ---------- controls (pneumatic "pneu", DDC "ddc") ---------- */
 RILL.filter.only=["split","hp","furnace","oil","ahu","air"];RILL.afilter=RILL.filter;
@@ -2119,9 +2119,35 @@ const HP=Object.assign({},SPLIT,{id:"hp",p:"h_",name:"Heat pump",
   {l:"Burnout: blower dead in heat, high pressure switch and overload fail",f:["blower","hpsFail","olFail"],v:{out:40}},
   {l:"Cold air in heat mode: reversing valve stuck",f:["rvStuck"],v:{out:35}}],
  lamps:[["call","Call Y","g"],["aux","Aux call (W2)","a"],["rv","Rev. valve (O)","a"],["defrost","Defrost","a"],["delay","Delay","a"],["comp","Compressor","g"],["fan","Outdoor fan","g"],["blower","Blower","g"],["hps","High press.","r"],["lps","Low press.","r"],["ol","Overload","r"],["lock","Lockout","r"]],
- lampOn:S=>({call:S.calling,aux:S.w2call,rv:S.rv==="cool"&&S.comp,defrost:S.defrost,delay:S.delay>0&&S.calling,comp:S.comp,fan:S.fanOut,blower:S.blowerOn,hps:S.hps,lps:S.lps,ol:S.ol,lock:S.lock})
+ lampOn:S=>({call:S.calling,aux:S.w2call,rv:S.comp&&(S.mode==="cool"||S.defrost),defrost:S.defrost,delay:S.delay>0&&S.calling,comp:S.comp,fan:S.fanOut,blower:S.blowerOn,hps:S.hps,lps:S.lps,ol:S.ol,lock:S.lock})
 });
 HP.parts=Object.assign({},SPLIT.parts,{
+ /* the parts it shares with the split AC, in both seasons */
+ fan:Object.assign({},SPLIT.parts.fan,{n:"Outdoor fan",s:"Pulls outdoor air through the outdoor coil.",
+  w:"A motor and propeller blade on top of the outdoor unit. It runs with the compressor and rests during a defrost.",
+  y:"In cooling the outdoor air carries the heat away. In heating it brings the heat in.",
+  f:"Dead in cooling: head pressure climbs until the high pressure switch opens. Dead in heating: the coil finds no heat, suction pressure drops and frost covers it.",
+  src:["em_hp","dfx"]}),
+ contactor:Object.assign({},SPLIT.parts.contactor,{
+  y:"The thermostat's call (Y), for cooling or for heating, goes through the safety switches and the delay to energize the coil.",
+  f:"Arcing pits the contacts over time. If they weld shut, the outdoor unit keeps running even with the thermostat off: the house gets too cold in cooling mode and too warm in heating mode."}),
+ hps:Object.assign({},SPLIT.parts.hps,{
+  f:"Common trips in cooling: dead outdoor fan, dirty outdoor coil, overcharge, non-condensables. In heating the indoor coil is the condenser, so look at the filter and the blower first. Failed closed (or jumped out), nothing stops the head pressure but the compressor's own internal protection."}),
+ lps:Object.assign({},SPLIT.parts.lps,{
+  f:"Trips on low charge, a restriction, or an evaporator without air: iced over, or its fan dead. In cooling that is the indoor coil, in heating the outdoor coil. If the pressure recovers when the compressor stops, the system short-cycles on the switch."}),
+ gauges:Object.assign({},SPLIT.parts.gauges,{
+  w:SPLIT.parts.gauges.w+" In heating the vapor line carries hot gas, so take the low side at the common suction port."}),
+ blower:Object.assign({},SPLIT.parts.blower,{s:"Moves room air across the indoor coil.",
+  y:"Airflow sets how much heat the indoor coil can move. Residential systems want about 400 CFM per ton.",
+  f:"In cooling, low airflow lowers suction pressure and can freeze the coil. In heating it raises head pressure, up to the high pressure switch."}),
+ filter:Object.assign({},SPLIT.parts.filter,{y:"Keeps dust off the indoor coil and the blower wheel.",
+  f:"A dirty filter is the most common cause of low airflow. In cooling: low suction and eventually a frozen coil. In heating: high head pressure, because the indoor coil can't get rid of its heat."}),
+ tstat:Object.assign({},SPLIT.parts.tstat,{s:"Calls for cooling or for heating.",
+  w:"Y runs the compressor and G the blower, in both modes. O holds the reversing valve in cooling.",
+  y:"In heating a second call, W2, brings in the heat strips when the room falls about 2°F below the setpoint. Emergency heat runs the strips alone."}),
+ room:Object.assign({},SPLIT.parts.room,{s:"Gains heat in summer, loses it in winter.",
+  w:"Heat leaks in when it is hot outdoors, and out when it is cold.",
+  y:"The colder it gets, the more heat the house needs and the less the heat pump brings in. Where the two meet is the balance point. Below it the heat strips have to help."}),
  accum:{n:"Suction accumulator",s:"Tank in the suction line that catches liquid before it reaches the compressor.",
   w:"A steel tank between the reversing valve S port and the compressor suction. Vapor leaves through a U-tube near the top; a small hole at the bottom of the U-tube meters oil (and a little liquid) back so it does not pile up.",
   y:"Heat pumps flood back more than straight AC: at every switch into and out of defrost, and on cold starts, liquid can rush toward the compressor. The accumulator holds it so it boils off slowly.",
@@ -2247,9 +2273,9 @@ HP.step=function(dt){const sim=this,S=this.S,F=this.F,V=this.V;S.t+=dt;const Tam
   if(!S.comp&&wasRun){S.delay=V.asc*60;if(S.defrost){S.defrost=false;log(sim,"Defrost cancelled: compressor stopped.","w")}log(sim,`Compressor stopped.${V.asc>0?` ${V.asc}-minute delay before it can restart.`:""}`)}
   if(S.hum&&!S.humLogged){S.humLogged=true;log(sim,"Compressor hums but won't start. Drawing locked-rotor amps.","b")}if(!S.hum)S.humLogged=false;
   // reversing valve: needs the compressor running to shift
-  if(F.rvStuck&&S.comp&&S.rv!=="cool"){S.rv="cool";log(sim,"Reversing valve stuck in the cooling position.","b")}
+  if(F.rvStuck&&S.comp&&S.rv!=="cool"){S.rv="cool";/* a service call is for finding out */if(!sim.call||sim.call.done)log(sim,"Reversing valve stuck in the cooling position.","b")}
   const want=(S.mode==="cool"||S.defrost)?"cool":"heat";
-  if(S.comp&&S.runT>3&&S.rv!==want&&(S.Pd-S.Ps)>50){if(F.rvStuck&&want==="heat"){if(!S.rvLogged){S.rvLogged=true;log(sim,"Reversing valve was told to shift to heating, but it is stuck in cooling.","b")}}else{S.rv=want;log(sim,`Reversing valve shifted to ${want==="cool"?"cooling":"heating"}.`)}}
+  if(S.comp&&S.runT>3&&S.rv!==want&&(S.Pd-S.Ps)>50){if(F.rvStuck&&want==="heat"){if(!S.rvLogged){S.rvLogged=true;if(!sim.call||sim.call.done)log(sim,"Reversing valve was told to shift to heating, but it is stuck in cooling.","b")}}else{S.rv=want;log(sim,`Reversing valve shifted to ${want==="cool"?"cooling":"heating"}.`)}}
   if(!F.rvStuck)S.rvLogged=false;
   S.fanOut=power&&!F.condFan&&!S.defrost;
   // refrigerant side
@@ -2659,7 +2685,7 @@ function mkWalk(lt){
   {k:"lpi",l:"Low pressure control cut-in",u:" psig",min:5,max:80,step:1,v:20,n:[15,lt?22:45],note:"Typically about 20 psig",more:1},
   {k:"hps",l:"High pressure control cut-out",u:" psig",min:250,max:600,step:5,v:450,n:[400,460],note:"Typically 450 psig, resets at 375",more:1});
  const lamps=[["call","Box call","g"],["lls","Solenoid","g"],["comp","Compressor","g"],["fan","Cond. fan","g"],["efan","Evap fans","g"],["def","Defrost","a"]];
- if(lt)lamps.push(["heat","Heaters","a"]);
+ if(lt)lamps.push(["drip","Drip time","a"]);
  lamps.push(["lp","LP open","a"],["hp","HP open","r"],["ol","Overload","r"],["cch","Crankcase htr","a"]);
 
  const sim={id:lt?"freezer":"cooler",p,lt,name:lt?"Walk-in freezer":"Walk-in cooler",svg:wiSvg(p,lt),sliders,faults,
@@ -2920,7 +2946,7 @@ function mkWalk(lt){
      <li class="f"><b>Missed</b>Zero superheat at the coil outlet. A superheat check would have caught it.</li></ul>
      <small>Simplified: the sim fails the compressor after sustained heavy floodback.</small>`,wreck:1};
   }};
- sim.lampOn=S=>({call:S.calling,lls:S.llsOpen,comp:S.comp,fan:S.fanOut,efan:S.efanOn,def:S.def===1,heat:S.heatOn,lp:S.lp,hp:S.hp,ol:S.ol,cch:S.cchOn});
+ sim.lampOn=S=>({call:S.calling,lls:S.llsOpen,comp:S.comp,fan:S.fanOut,efan:S.efanOn,def:S.def===1,drip:S.def===2,lp:S.lp,hp:S.hp,ol:S.ol,cch:S.cchOn});
  return sim}
 const COOLER=mkWalk(false),FREEZER=mkWalk(true);
 /* ---- checks for the service calls: tests that don't show on the gauges. [id, label, what you find, 1 = always worth doing] ---- */
@@ -3012,6 +3038,7 @@ const fwNum=h=>{const m=String(h).replace(/<small>[\s\S]*/,"").replace(/,/g,"").
 const fwCase=(sim,k)=>((((COMPLAINTS[sim.id]||{})[k]||[])[1])||{});
 function fwCompare(sim,faults,base){
   const c=sim.cmp||{},hv={},fv=Object.assign({},base||sim.V),cs={},fs={};let secs=c.t||600,note="";
+  /* what somebody has chosen (which device, which refrigerant, cooling or heating) is the same on both sides */Object.keys(sim.vsw||{}).forEach(k=>{hv[k]=fv[k]});
   sim.sliders.forEach(s=>{const v=fv[s.k];hv[s.k]=outside(sim,s)||(faults.length&&s.fxOnly)?s.v:v});
   faults.forEach(k=>{const q=fwCase(sim,k),fx=q.fx||{};Object.keys(q.s||{}).forEach(x=>{if((c.keep||[]).includes(x))cs[x]=q.s[x]});
     Object.keys(fx.v||{}).forEach(x=>{const d=sim.sliders.find(s=>s.k===x);hv[x]=d?d.v:hv[x];fv[x]=fx.v[x]});Object.assign(fs,fx.s||{});const z=q.cmp;if(z){Object.assign(cs,z.s||{});Object.assign(hv,z.v||{});Object.assign(fv,z.v||{});note=z.note||note}if(z&&z.t)secs=z.t});
@@ -3040,15 +3067,15 @@ function fwSetup(){const rd=$("reads");if(!rd||$("stLine"))return;
 function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"The equipment failed. Press Reset to start over.":cur.status?cur.status(S):"";if(el.textContent!==t)el.textContent=t;const L=$("stLine");L.hidden=!t&&!$("stF").textContent;
   const busy=cur.call&&!cur.call.done,on=busy?[]:cur.faults.filter(f=>cur.F[f[0]]).map(f=>f[1]),n=busy?"Service call open: one hidden fault":on.length?`${on.length>1?on.length+" failures on":"Failure on"}: ${on.join(", ")}`:"";if($("stF").textContent!==n)$("stF").textContent=n;
   /* the line keeps the greatest height it has needed for this system, or everything below it would go up and down */
-  const w=cur.id+innerWidth,k=t+n;if(L._k!==k||L._w!==w){L._k=k;fwTall(L,w)}fwHold()}
-/* el never gets lower again, as long as what stays the same */
-function fwTall(el,what){if(el._w!==what){el._w=what;el._h=0;el.style.minHeight="";el.style.boxSizing="border-box"}const h=el.offsetHeight;if(h>el._h){el._h=h;el.style.minHeight=h+"px"}}
-/* On a phone all is in one column. When something above the tabs still gets taller (a reset button, a longer line), the page scrolls along, so that the button under a finger stays there. Not all browsers do that by themselves */
+  const two=innerWidth>=1000&&cur.lines||0,w=cur.id+innerWidth+(two&&n?"F":""),k=t+n;if(L._k!==k||L._w!==w){L._k=k;fwTall(L,w,two?two*20+(n?22:0):0)}}
+/* el never gets lower again, as long as what stays the same. from: the room it gets right away (a system whose sentence runs over two lines sets lines:2) */
+function fwTall(el,what,from=0){if(el._w!==what){el._w=what;el._h=from;el.style.minHeight=from?from+"px":"";el.style.boxSizing="border-box"}const h=el.offsetHeight;if(h>el._h){el._h=h;el.style.minHeight=h+"px"}}
+/* On a phone all is in one column. When something above the tabs or the comparison still gets taller (a reset button, a longer line), the page scrolls along, so that the button under a finger stays there. Not all browsers do that by themselves */
 let fwAt=null,fwSc=0;addEventListener("scroll",()=>{fwSc=performance.now()},{passive:true});
 function fwHold(){const r=$("reads");if(r)fwTall(r,cur.id+innerWidth);
-  const t=innerWidth<1000&&document.querySelector(".tabs");if(!t){fwAt=null;return}const v=t.getBoundingClientRect().top,y=v+scrollY,o=fwAt,d=o?y-o[0]:0;
+  const c=$("cmpBox"),a=c&&!c.hidden?c.getBoundingClientRect().top:-1,t=innerWidth<1000&&(a>0&&a<innerHeight?c:document.querySelector(".tabs"));if(!t){fwAt=null;return}const v=t.getBoundingClientRect().top,y=v+scrollY,o=fwAt&&fwAt[3]===t?fwAt:null,d=o?y-o[0]:0;
   if(o&&o[2]===cur.id&&Math.abs(d)>1&&Math.abs(v-o[1]-d)<1&&o[1]<innerHeight&&scrollY>0&&performance.now()-fwSc>150)scrollBy({top:d,behavior:"instant"});
-  fwAt=[y,t.getBoundingClientRect().top,cur.id]}
+  fwAt=[y,t.getBoundingClientRect().top,cur.id,t]}
 /* every part on the drawing is a button with a name: for the keyboard, for screen readers, and as a tooltip with a mouse */
 /* the color key under the drawing, when a system has its own: [color, text] is a band, [color, text, 1] a dashed arrow */
 function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e.innerHTML=cur.legend.map(([c,t,d])=>`<span><i ${d?`class="ar" style="border-color:${c}"`:`style="background:${c}"`}></i>${t}</span>`).join("");const h=document.getElementById("hint");if(h&&cur.tip)h.firstChild.nodeValue=cur.tip}
@@ -3342,15 +3369,15 @@ const COMPLAINTS={
   endSw:["Customer: \"I hear a little motor hum by the pipes. That's all that happens.\"",{},
    "The valve opens all the way, and still the circulator and the boiler don't start. Jump the two end switch wires and both come on: the call is good and the switch isn't passing it on."],
   circ:["Customer: \"The boiler is so hot I can't touch the pipe on top of it. The house is freezing.\"",{v:{out:10}},
-   "The boiler heats up and shuts off on its aquastat, and the flow reads 0.0 GPM. The heat can't leave the boiler. 120 volts arrive at the circulator and it only hums."],
+   "The boiler heats up and shuts off on its aquastat, and the flow reads 0.0 gpm. The heat can't leave the boiler. 120 volts arrive at the circulator and it only hums."],
   air:["Customer: \"There's a gurgling noise in the closet and hardly any heat. It started after the plumber was here.\"",{},
-   "The pump runs, the boiler is hot and the pressure is normal, but only about 0.2 GPM gets through. The vent spits air for a long time. The system was drained, and the air collected at the high point. Bleed it with the pump off."],
+   "The pump runs, the boiler is hot and the pressure is normal, but only about 0.2 gpm gets through. The vent spits air for a long time. The system was drained, and the air collected at the high point. Bleed it with the pump off."],
   lowP:["Customer: \"Somebody bled it last month and the heat came back. Now the gurgling is back too.\"",{},
    "Air that comes back has a cause. The gauge reads about 6 psi hot when it should be over 12 cold, so the top of the system has too little pressure. The fill valve is plugged and a small leak has been lowering it for weeks. Bleeding alone won't last."],
   wlog:["Customer: \"There's a puddle next to the boiler every morning.\"",{fx:{s:{Tb:140,psi:25}},cmp:{s:{Tb:140,psi:14},note:"Look at the pressure."}},
    "The heat works. But the pressure climbs to 30 psi as the boiler warms up, and the relief valve opens. That valve is doing its job. The tank thuds when you tap it and water comes out of its air valve: no cushion left."],
   strainer:["Customer: \"It heats, but every winter it takes longer.\"",{},
-   "The water loses more than 60°F in the coil when 35 is normal, and the flow is down to 1.4 GPM with the balancing valve where it belongs and the pump running. No gurgling, so it isn't air. The strainer is full of sludge."],
+   "The water loses more than 60°F in the coil when 35 is normal, and the flow is down to 1.4 gpm with the balancing valve where it belongs and the pump running. No gurgling, so it isn't air. The strainer is full of sludge."],
   boiler:["Customer: \"It blew warm air for a few minutes, then cool, then it quit.\"",{fx:{s:{Tb:150}}},
    "The valve, the pump and the blower all did their jobs with the heat that was left in the water. The boiler had its call and never fired. Its panel shows an ignition lockout."],
   coilDirty:["Customer: \"The air keeps getting weaker. I put in a new filter and it didn't help.\"",{},
@@ -3650,10 +3677,13 @@ function computeBoxes(){boxes={};small={};const svg=$("svg");
     gs.forEach(g=>{const q=rect(g);if(!q)return;const A=(q[2]-q[0])*(q[3]-q[1]);if(!top||A>top.A)top={A,q};x1=Math.min(x1,q[0]);y1=Math.min(y1,q[1]);x2=Math.max(x2,q[2]);y2=Math.max(y2,q[3])});
     if(x2<x1)continue;
     /* a part that sits in many places (test ports): its card shows the biggest one, not the whole system. class="foc" on something in the part: the card shows that (the damper in a long vent pipe) */const box=([x1,y1,x2,y2])=>{let w=x2-x1,h=y2-y1,cx=(x1+x2)/2,cy=(y1+y2)/2;w=Math.max(w+40,h*4/3+40,120);h=w*3/4;const vb=svg.viewBox.baseVal,fit=(c,s,a,l)=>s<l?Math.max(a+s/2,Math.min(a+l-s/2,c)):a+l/2;if(vb&&vb.width){cx=fit(cx,w,vb.x,vb.width);cy=fit(cy,h,vb.y,vb.height)}return [cx-w/2,cy-h/2,w,h]},q=top.q,U=[x1,y1,x2,y2];boxes[k]=box(U);small[k]=foc?box(rect(foc)):Math.max(q[2]-q[0],q[3]-q[1])<.23*Math.max(x2-x1,y2-y1)?box(q):boxes[k]}}
-const thumb=(k,cls="")=>{const b=(cls?boxes:small)[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use href="#draw-${cur.id}"/></svg>`:""};
+/* a cut-out of the running drawing. The browser builds the whole drawing anew for each of them whenever a number in it changes, and with ten cards a slow phone stutters: a card has its drawing only while it is on the screen */
+const thumb=(k,cls="")=>{const b=(cls?boxes:small)[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use ${cls||!thumbIO?"":"data-"}href="#draw-${cur.id}"/></svg>`:""},
+ thumbIO=window.IntersectionObserver&&new IntersectionObserver(l=>l.forEach(e=>{const u=e.target.firstChild;if(e.isIntersecting)u.setAttribute("href",u.dataset.href);else u.removeAttribute("href")}),{rootMargin:"150px"});
 function renderParts(){const sim=cur;
   $("p-parts").innerHTML=`<p class="photoNote">Tap a part for what it does, where it sits in the system, how it fails, a photo search, and the sources.</p>
-   <div class="parts">${Object.entries(sim.parts).filter(([k])=>!(sim.hide&&sim.hide(k))).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`}
+   <div class="parts">${Object.entries(sim.parts).filter(([k])=>!(sim.hide&&sim.hide(k))).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`;
+  if(thumbIO){thumbIO.disconnect();$("p-parts").querySelectorAll("use[data-href]").forEach(u=>thumbIO.observe(u.parentNode))}}
 function partHTML(k){const sim=cur,d=sim.parts[k];const im=ill(sim.id,k)+(k==="rv"&&!sim.ownIll&&typeof rvToggle==="function"?rvToggle():"");const ph=PHOTOS[sim.id][k]||[],at=thumb(k,"thumb");let h=im?im+`<div class="illNote">Drawing of a typical part.${ph.length?" Photo search link below.":""}</div>`:at;
   if(d.w)h+=`<h4>What it is</h4><p>${d.w}</p>`;if(d.y)h+=`<h4>In the system</h4><p>${d.y}</p>`;if(im&&at)h+=`<h4>Where it is</h4>`+at;
   if(d.f)h+=`<h4>When it goes wrong</h4><p>${d.f}</p>`;
@@ -3677,8 +3707,12 @@ function flatStrokes(root){root.querySelectorAll('[stroke^="url(#z"]').forEach(e
   if(k==="H"||k==="h")n.forEach(v=>{x=k==="H"?v:x+v;xs.push(x);ys.push(y)});else if(k==="V"||k==="v")n.forEach(v=>{y=k==="V"?v:y+v;xs.push(x);ys.push(y)});
   else for(let i=0;i+1<n.length;i+=2){if(k===k.toUpperCase()){x=n[i];y=n[i+1]}else{x+=n[i];y+=n[i+1]}xs.push(x);ys.push(y)}}}
  else return;if(!xs.length)return;const flat=a=>Math.max(...a)-Math.min(...a)<0.01;if(flat(xs)||flat(ys))el.setAttribute("stroke",c)})}
+/* on a phone a row of buttons can be pushed sideways: the pressed one has to be on the screen */
+function rowIn(n){const b=n&&n.querySelector('[aria-pressed="true"]');if(!b||n.scrollWidth<=n.clientWidth+2)return;const r=b.getBoundingClientRect(),q=n.getBoundingClientRect();n.scrollLeft+=r.left+r.width/2-q.left-q.width/2}
+/* with the real letters the rows get another length */
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>["header .seg","#hxNav"].forEach(q=>rowIn(document.querySelector(q))));
 function switchSim(id){cur=SIMS[id];$("svg").innerHTML=`<g id="draw-${id}">${cur.svg}</g>`;rzTubes($("svg"));flatStrokes($("svg"));if(typeof placeMan==="function"){const m=MANP[cur.p]||[0,0];placeMan(cur.p,m[0],m[1])}
-  document.querySelectorAll("[data-sim]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sim===id));
+  document.querySelectorAll("[data-sim]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sim===id));rowIn(document.querySelector("header .seg"));
   computeBoxes();fwSetup();fwParts();renderLamps();renderAll();closeSheet();fwCmpSync();if(cur.at!=null){/* on a phone the drawing is wider than the screen: start at the part that matters (0 left, 1 right) */const sc=$("svg").parentElement;sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)*cur.at}
   const d=cur.S.dead;$("boom").hidden=!d;if(d){const r=cur.boom(d);$("boomT").textContent=r.t;$("boomB").innerHTML=r.b;if(r.wreck)at(cur.p+"burn","opacity",1)}
   try{localStorage.setItem("rt-sim",id)}catch(e){}
@@ -3691,7 +3725,7 @@ function syncStrip(){const S=cur.S;fwStatus();fwSheet(performance.now());
   const on=cur.lampOn(S);cur.lamps.forEach(l=>{const e=$("L_"+l[0]);if(e)e.classList.toggle("on",!!on[l[0]])});
   const rs=cur.resets(S),sig=rs.map(r=>r[0]).join("|");
   if(sig!==lastAlerts){lastAlerts=sig;$("alerts").innerHTML=rs.map((r,i)=>`<button class="btn red" data-reset="${i}">${r[0]}</button>`).join("")}
-  document.querySelectorAll("[data-act]").forEach(b=>{const a=cur.actions.find(x=>x.id===b.dataset.act);b.hidden=!a.show(S)});
+  document.querySelectorAll("[data-act]").forEach(b=>{const a=cur.actions.find(x=>x.id===b.dataset.act);b.hidden=!a.show(S)});fwHold();
 }
 
 // events
@@ -3700,7 +3734,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,.part");i
   if(t.dataset.sw){cur.switches[+t.dataset.sw].act(cur);syncSwitches();fwCmpSync();return}
   if(t.dataset.act){const a=cur.actions.find(x=>x.id===t.dataset.act),n=cur.logs.length,top=cur.logs[0];a.act(cur);showActRes(a,cur.logs[0]!==top||cur.logs.length!==n?cur.logs[0]:null);return}
   if(t.dataset.reset){const r=cur.resets(cur.S)[+t.dataset.reset];r&&r[1]();lastAlerts="x";return}
-  if(t.dataset.sc){const sc=cur.scenarios[+t.dataset.sc];cur.sliders.forEach(s=>cur.V[s.k]=s.v);Object.assign(cur.V,cur.vsw||{},sc.v||{});if(sc.meter)cur.S.meter=sc.meter;reset(cur);if(sc.s)Object.assign(cur.S,JSON.parse(JSON.stringify(sc.s)));sc.f.forEach(k=>setFault(cur,k,true));log(cur,`Scenario: ${sc.l}.`,"b");setSpeed(60);running=true;$("run").textContent="Pause";return}
+  if(t.dataset.sc){const sc=cur.scenarios[+t.dataset.sc];cur.sliders.forEach(s=>cur.V[s.k]=s.v);Object.assign(cur.V,cur.vsw||{},sc.v||{});if(sc.meter)cur.S.meter=sc.meter;reset(cur);if(sc.s)Object.assign(cur.S,JSON.parse(JSON.stringify(sc.s)));(sc.f||[]).forEach(k=>setFault(cur,k,true));log(cur,`Scenario: ${sc.l}.`,"b");setSpeed(60);running=true;$("run").textContent="Pause";return}
   if(t.dataset.chk){fwCheck(cur,t.dataset.chk);return}
   if(t.dataset.sim){switchSim(t.dataset.sim);return}
   if(t.dataset.part){openPart(t.dataset.part);return}
@@ -3729,15 +3763,18 @@ let startSim="split";try{startSim=localStorage.getItem("rt-sim")||"split"}catch(
 cur=SIMS[startSim]||SPLIT;switchSim(cur.id);showTab(startTab);setSpeed(10);
 
 let last=performance.now();
+let stripT=0,stripOf=null;
 function frame(now){const real=Math.min(0.1,(now-last)/1000);last=now;
   if(running){for(const sim of Object.values(SIMS)){if(sim!==cur&&sim.S.t>0)continue;let t=real*speed;while(t>0&&!sim.S.dead){const d=Math.min(0.5,t);sim.step(d);t-=d}}}
-  cur.draw(running?real:0);syncStrip();if(tab==="controls"){syncSwitches();syncChargeSlider()}
+  cur.draw(running?real:0);
+  /* ten times a second is enough for words and numbers, and on a slow phone it leaves the time to the drawing */
+  if(now-stripT>95||stripOf!==cur){stripT=now;stripOf=cur;syncStrip();if(tab==="controls"){syncSwitches();syncChargeSlider()}}
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 /* a link to a part, from the search on the home page: #part/split/txv opens that system with the card of the part. A fourth word picks the view, where a system has several */
 const goPart=()=>{const [w,s,k,v]=location.hash.slice(1).split("/"),M=w==="part"&&Object.hasOwn(SIMS,s)&&SIMS[s];if(!M)return;if(cur!==M)switchSim(s);if(v&&M.show&&v!==M.view)M.show(v);if(Object.hasOwn(cur.parts,k))openPart(k)};
 addEventListener("hashchange",goPart);addEventListener("DOMContentLoaded",goPart);
-window.__rt={SIMS,reset,openPart:k=>openPart(k),svc:{start:svcStart,guess:svcGuess,hint:svcHint,quit:svcGiveUp,C:COMPLAINTS},cur:()=>cur,step:(n,dt=0.5)=>{for(let i=0;i<n&&!cur.S.dead;i++)cur.step(dt)}};
+window.__rt={SIMS,reset,compare:(sim,faults)=>fwCompare(sim,faults),plain:h=>fwPlain(h),openPart:k=>openPart(k),svc:{start:svcStart,guess:svcGuess,hint:svcHint,quit:svcGiveUp,C:COMPLAINTS},cur:()=>cur,step:(n,dt=0.5)=>{for(let i=0;i<n&&!cur.S.dead;i++)cur.step(dt)}};
 
 // Feedback goes to the same Google Form as the boiler trainer (one question; context says which trainer).
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};

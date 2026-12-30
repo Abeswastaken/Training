@@ -30,7 +30,7 @@
 .lsDot.seen{background:var(--line)}
 .lsDot.on{background:var(--brass);border-color:var(--brass)}
 .lsPage .scroller svg{min-width:0}
-.lsPage .drawing{padding:4px}
+.lsPage .drawing{padding:4px;overflow:clip}
 /* drawing text */
 .lsL{font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.05em;fill:var(--ink);text-transform:uppercase}
 .lsL.bad{fill:var(--bad)}.lsL.v{fill:var(--brass)}
@@ -194,7 +194,11 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 }
 @media (max-width:899px) and (min-height:540px){:root:not(.lsZoom) .lsLearn.ctl>.drawing{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.18)}}
 @media (max-width:899px) and (min-height:640px){:root:not(.lsZoom) .lsSee>.lsView{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.25)}}
-.lsBox .part,.lsTap [data-p]{cursor:pointer}/* the picture of a service call only shows the state */.caseSvg [data-p]{cursor:default!important}/* unless the lesson has names for its parts */.lsNm .caseSvg [data-p]{cursor:pointer!important}.lsPn[hidden]{display:none}.lsPn{margin:8px 0}.lsBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}
+.lsBox .part,.lsTap [data-p]{cursor:pointer}/* the picture of a service call or a step only shows the state. A part with a name gets the hand from lesson.js */.caseSvg [data-p]{cursor:default!important}:where(#lsSvg,.lsNm .scroller:not(.lsTap)) .part{cursor:default}
+/* the words for a part that was tapped, in the box of the drawing */
+.lsPn{position:sticky;bottom:6px;z-index:2;display:flex;align-items:flex-start;gap:6px;margin:4px;box-shadow:0 1px 5px rgba(0,0,0,.2);padding:8px 4px 8px 12px;border-left:4px solid var(--brass);border-radius:6px;background:var(--bg);font-size:15px;line-height:1.45;color:var(--ink)}.lsPn p{margin:0;flex:1}.lsPn a{white-space:nowrap}.lsPn.hint{position:static;box-shadow:none;padding:2px 8px 4px;border:0;background:none;font-size:13.5px;color:var(--muted)}
+.pnX{flex:none;width:36px;height:36px;margin:-6px 0;border:0;background:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer}
+.lsBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}
 .lsTwo{display:grid;gap:12px;margin-top:12px}.lsTwo>*{min-width:0}@media(min-width:760px){.lsTwo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
 .lsPane{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}
 .lsPane select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:8px;min-height:42px}
@@ -217,6 +221,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .pyR i{width:5px;height:18px;border-radius:2px;flex:none}.pyR b{margin-left:auto;font:600 15.5px var(--mono)}.pyR[aria-pressed=true]{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
 .pyH{padding:8px 4px 0}.pyT td:nth-child(3){color:var(--muted);font-size:13px;text-align:right}.pyT td b{white-space:nowrap}
 .pyN{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font:700 13px var(--body);margin-right:4px}
+#pyAw:empty,#pyBw:empty,#pyMw:empty{display:none}.pyBelow,.pyBelow>div{display:flex;flex-direction:column;gap:12px}.lsView>.pyBelow{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;margin-top:12px;padding:14px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px}
 .pyDev{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:14px;align-items:center;margin-top:10px}.pyDev svg{width:100%;height:auto;display:block;border-radius:6px}.pyDev h4{margin:0 0 4px;font:700 19px var(--display);letter-spacing:.03em}.pyDev p{margin:0 0 6px;font-size:15px;line-height:1.5}
 @media (max-width:560px){.pyDev{grid-template-columns:128px minmax(0,1fr);align-items:start;margin-top:0}}
 /* dashes that show a flow are never in the way of a press */

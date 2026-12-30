@@ -37,7 +37,7 @@ BLM.fire=(S,F,dt,want,ev)=>{const off=()=>{S.spark=S.pilot=S.main=false;S.uA=0};
  /* a gas valve stuck open keeps burning no matter what the controls say, once it has been lit */
  const was=S.flame;S.flame=S.cock&&(S.main||(!!F.gasStuck&&was));S.runaway=S.flame&&!S.main;
  if(!S.cock&&S.main){S.st="pilot";S.tT=12;off()}
- if(S.runaway&&!S.runT){S.runT=1;ev("The controls called for the burner to stop. The gas valve didn't close, and it keeps firing.","b",1)}if(!S.runaway)S.runT=0;
+ if(S.runaway&&!S.runT){S.runT=1;ev("Nothing calls for the burner any more, and it keeps firing.","b",1)}if(!S.runaway)S.runT=0;
  return S.flame?1:0};
 /* the iron: with water on it, it stays near the water. Dry, it heats until it cracks. Returns "crack" when it does. With the burner off and no water on it, it takes hours to cool.
  Water on hot, dry iron: above 600°F it flashes and the boiler bursts, above 350°F the iron cracks. Both limits are this model's own */

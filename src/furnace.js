@@ -59,7 +59,7 @@ const FURNACE={legend:[["#3d7de0","Gas flame"],["#e0662a","Hot flue gas"],["var(
    f:"No light at all: no power (door switch, breaker). Steady light but a dead thermostat: check the 24 V and the fuse. A blown fuse means something shorted: find the bare thermostat wire before you put in another one.",
    src:["bryseq","brycode"],faults:["fuse"]},
   plate:{n:"Data plate and test instruments",s:"What this furnace should read, and what it reads now.",
-   w:"The plate gives the input (80,000 BTU/h here), the temperature rise range (35 to 65°F here) and the manifold pressure (3.5 in. w.c. here). The dark panel shows what a manometer, a combustion analyzer, a microamp meter and two thermometers read right now.",
+   w:"The plate gives the input (80,000 Btu/h here), the temperature rise range (35 to 65°F here) and the manifold pressure (3.5 in. w.c. here). The dark panel shows what a manometer, a combustion analyzer, a microamp meter and two thermometers read right now.",
    y:"Commissioning a furnace means matching the readings to the plate. Rise = supply air temperature minus return air temperature. Rise too high: more air. Rise too low: less air.",
    f:"A rise above the range overheats the heat exchanger and trips the limit. A rise below it lets flue gas condense where it shouldn't.",src:["trane","carfs"],faults:[]},
   inducer:{n:"Inducer (draft) motor",s:"Pulls flue gas through the heat exchanger and pushes it up the vent.",

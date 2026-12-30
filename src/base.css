@@ -37,7 +37,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .btn.red{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn.danger{border-color:var(--bad);color:var(--bad-t);text-align:left}
 .btn.blue{background:var(--cold);color:#fff;border-color:var(--cold)}
-:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}/* no black box around a part of a drawing that a mouse or a finger has tapped */:focus:not(:focus-visible){outline:none}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media (min-width:1000px){.layout{grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);align-items:start}.stage{position:sticky;top:max(10px,env(safe-area-inset-top,0px))}}
 .stage{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -174,7 +174,7 @@ details .group{gap:10px}
 .cmpT th,.cmpT td{padding:3px 6px 3px 0;border-bottom:1px solid var(--panel-edge);vertical-align:top}
 .cmpT td{font-family:var(--mono);font-size:13px}
 .cmpT td:first-child,.cmpT .t td{font-family:var(--body);font-size:13.5px}
-.cmpT td small{display:block;font-size:11.5px;color:var(--muted)}
+.cmpT td small{display:inline-block;margin-left:.35em;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .cmpT i{font-style:normal;font-family:var(--body)}
 .cmpT .up i{color:var(--bad-t)}.cmpT .dn i{color:var(--cold-t)}.cmpT .ne i{color:var(--warn-t)}.cmpT .eq td{color:var(--muted)}
 .cmpT .up td:last-child,.cmpT .dn td:last-child,.cmpT .ne td:last-child{font-weight:600}
@@ -216,7 +216,7 @@ details .group{gap:10px}
 @media (max-width:640px){
   .reads{grid-template-columns:repeat(4,minmax(0,1fr))}
   .reads span{font-size:10.5px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:clip}
-  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.02em}
+  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.04em}
   .reads small{font-size:10.5px!important;letter-spacing:0}
 }
 /* The header fits on one row on a laptop, and stays short on a phone */

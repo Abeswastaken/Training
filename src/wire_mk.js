@@ -15,7 +15,9 @@ const press2=(B,k,on,t=.6)=>{const p=B.key(k);p.st.in=on;B.changed();B.after(t,C
 /* power off and on again, so that everything has to start from rest */
 const restB=(B,f)=>{const p=B.parts.find(q=>/^panel/.test(q.type));p.st.on=false;if(p.type==="panel2")p.st.on2=false;B.tick(.3);B.parts.forEach(q=>{if(q.st.w)q.st.w=0});if(f)f(B);p.st.on=true;if(p.type==="panel2")p.st.on2=true;B.changed()};
 /* the wires of a path */
-const pathOf=(B,s)=>s.split(",").map(l=>{const [a,b]=l.trim().split(/\s+/).map(q=>q.split(".")),pa=B.key(a[0]),pb=B.key(b[0]),w=B.wires.find(w=>w.a.p===pa.id&&w.a.t===a[1]&&w.b.p===pb.id&&w.b.t===b[1]||w.b.p===pa.id&&w.b.t===a[1]&&w.a.p===pb.id&&w.a.t===b[1]);if(!w)throw new Error("no wire "+l);return w.id});
+/* the wires of a way through a board. When two of them have changed places at one end ("Swap two motor wires"), each is still the one that starts where it did */
+const pathOf=(B,s)=>s.split(",").map(l=>{const [a,b]=l.trim().split(/\s+/).map(q=>q.split(".")),pa=B.key(a[0]).id,pb=B.key(b[0]).id,at=(e,p,t)=>e.p===p&&(!t||e.t===t),
+  go=(t,u)=>B.wires.find(w=>at(w.a,pa,t)&&at(w.b,pb,u)||at(w.b,pa,t)&&at(w.a,pb,u)),w=go(a[1],b[1])||go(a[1])||go(null,b[1]);if(!w)throw new Error("no wire "+l);return w.id});
 
 /* ---------- a job on a board: JOBS is explained in wire_jobs.js ---------- */
 function jobLoad(B,J){B.clear();mk(B,J.parts,J.given||"",JSON.parse(JSON.stringify(J.st||{})));B.wires.forEach(w=>{w.lock=true});B.zones=(J.zones||[]).map(z=>({...z}));B.env=newEnv(J.env||{});B.world=J.world||machine;jOn(B,false);return B}

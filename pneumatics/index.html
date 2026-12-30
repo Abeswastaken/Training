@@ -64,7 +64,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .btn.red{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn.danger{border-color:var(--bad);color:var(--bad-t);text-align:left}
 .btn.blue{background:var(--cold);color:#fff;border-color:var(--cold)}
-:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}/* no black box around a part of a drawing that a mouse or a finger has tapped */:focus:not(:focus-visible){outline:none}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media (min-width:1000px){.layout{grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);align-items:start}.stage{position:sticky;top:max(10px,env(safe-area-inset-top,0px))}}
 .stage{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -201,7 +201,7 @@ details .group{gap:10px}
 .cmpT th,.cmpT td{padding:3px 6px 3px 0;border-bottom:1px solid var(--panel-edge);vertical-align:top}
 .cmpT td{font-family:var(--mono);font-size:13px}
 .cmpT td:first-child,.cmpT .t td{font-family:var(--body);font-size:13.5px}
-.cmpT td small{display:block;font-size:11.5px;color:var(--muted)}
+.cmpT td small{display:inline-block;margin-left:.35em;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .cmpT i{font-style:normal;font-family:var(--body)}
 .cmpT .up i{color:var(--bad-t)}.cmpT .dn i{color:var(--cold-t)}.cmpT .ne i{color:var(--warn-t)}.cmpT .eq td{color:var(--muted)}
 .cmpT .up td:last-child,.cmpT .dn td:last-child,.cmpT .ne td:last-child{font-weight:600}
@@ -243,7 +243,7 @@ details .group{gap:10px}
 @media (max-width:640px){
   .reads{grid-template-columns:repeat(4,minmax(0,1fr))}
   .reads span{font-size:10.5px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:clip}
-  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.02em}
+  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.04em}
   .reads small{font-size:10.5px!important;letter-spacing:0}
 }
 /* The header fits on one row on a laptop, and stays short on a phone */
@@ -381,6 +381,7 @@ details .group{gap:10px}
 .bWrap.pan,.bWrap.pan svg{cursor:grabbing}
 @media (max-width:640px),(max-height:520px) and (max-width:999px){.bBar{gap:6px}.bSp{order:3;width:calc(100% + 16px);margin-inline:-8px;padding-inline:8px;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bSp::-webkit-scrollbar{display:none}.bSp .btn{flex:none}.bR{flex-wrap:nowrap}}
 /* a small laptop: the bar stays one row */
+@media (max-width:389px){.bBar{column-gap:4px;padding-inline:6px}.bBar .btn,.bBar .bSeg button{padding-inline:6px;letter-spacing:0}.bR{gap:4px}}
 @media (min-width:1280px) and (max-width:1439px){.bBar{column-gap:6px;padding-inline:6px}.bBar .btn,.bBar .bSeg button{padding-inline:7px}.bR{gap:4px}}
 /* on a phone two fingers zoom: without these two the bar takes a row less */
 @media (max-width:480px){.bZ{display:none}}
@@ -963,7 +964,7 @@ BK.zoomer=(wrap,svg,o={})=>{const Z={s:1,box:{x:0,y:0,w:100,h:100},fit:1};const 
   Z.s=s;size();const q=Z.at(x,y);wrap.scrollLeft+=(u.x-q.x)*s;wrap.scrollTop+=(u.y-q.y)*s;Z.isFit=Math.abs(s-Z.fitScale())<.004};
  Z.toFit=()=>{Z.s=Z.fitScale();size();wrap.scrollLeft=wrap.scrollTop=0;Z.isFit=true};
  /* show one part of the board: a box in board units */
- Z.show=(b,smax=1.5)=>{const s=Math.max(Z.fitScale(),Math.min(smax,wrap.clientWidth/b.w,wrap.clientHeight/b.h));Z.s=s;size();wrap.scrollLeft=(b.x+b.w/2-Z.box.x)*s-wrap.clientWidth/2;wrap.scrollTop=(b.y+b.h/2-Z.box.y)*s-wrap.clientHeight/2;Z.isFit=Math.abs(s-Z.fitScale())<.004};
+ Z.show=(b,smax=1.5)=>{/* a part that almost reaches the edge of the board is shown up to that edge, with the titles that stand there */const to=(a,n,A,N)=>{const m=n*.16,p=a-A<m?Math.min(a,A):a,q=A+N-a-n<m?Math.max(a+n,A+N):a+n;return [p,q-p]},[x,w]=to(b.x,b.w,Z.box.x,Z.box.w),[y,h]=to(b.y,b.h,Z.box.y,Z.box.h);b={x,y,w,h};const s=Math.max(Z.fitScale(),Math.min(smax,wrap.clientWidth/b.w,wrap.clientHeight/b.h));Z.s=s;size();/* in the middle, or right at the edge of the board if there is room for that: a title there would be cut in half */const at=(v,all,win,part)=>{const m=all*s-win,free=Math.max(0,win-part*s)/2+8;return v<=free?0:v>=m-free?m:v};wrap.scrollLeft=at((b.x+b.w/2-Z.box.x)*s-wrap.clientWidth/2,Z.box.w,wrap.clientWidth,b.w);wrap.scrollTop=at((b.y+b.h/2-Z.box.y)*s-wrap.clientHeight/2,Z.box.h,wrap.clientHeight,b.h);Z.isFit=Math.abs(s-Z.fitScale())<.004};
  /* a spot of the window in board units */
  Z.at=(cx,cy)=>{const r=svg.getBoundingClientRect();return {x:Z.box.x+(cx-r.left)/Z.s,y:Z.box.y+(cy-r.top)/Z.s}};
  wrap.addEventListener("wheel",e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();Z.zoom(Z.s*Math.exp(-e.deltaY*.0022),e.clientX,e.clientY)},{passive:false});
@@ -1116,8 +1117,10 @@ function actAir(p,A){const s=p.st,to=s.pos?"CH":"A";A.g(to,"atm",s.fault==="diap
 function actStep(p,S){const s=p.st,P=S.P(s.pos?"CH":"A");let x=strokeOf(p,P);if(s.fault==="stuck")x=s.x??0;
  if(s.fault==="diaphragm")x=0;/* torn diaphragm: nothing pushes the stem, the spring holds it at its normal position */
  s.x=x;s.P=P;s.open=p.type==="v3"?x:s.normal==="NC"?x:1-x;if(s.fault==="linkage")s.open=s.stuckAt??0}
-/* bleed-type transmitter: 3 to 15 psi over its range, fed through a 0.007 in. restrictor (T-5210) */
-function xmtrAir(p,A,tv){const s=p.st,r=XRANGES[s.rng]||[50,100];s.tv=tv;let want=clampv(3+12*(tv-r[0])/(r[1]-r[0]),.5,19.5);if(s.fault==="xmtr")want=.2;A.g("B","atm",clampv(G_R7*(NOMAIN/want-1),0,120))}
+/* bleed-type transmitter: 3 to 15 psi over its range, fed through a 0.007 in. restrictor (T-5210). Its nozzle opens as far as it takes to hold the signal,
+   so a little more or less main air makes no difference. It never shuts quite tight: without a feed the signal bleeds away */
+function xmtrAir(p,A,tv){const s=p.st,r=XRANGES[s.rng]||[50,100];s.tv=tv;let want=clampv(3+12*(tv-r[0])/(r[1]-r[0]),.5,19.5);if(s.fault==="xmtr")want=.2;
+ const leak=.3,k=60,t=want-(G_R7*(NOMAIN-want)-leak*want)/k;A.g("B","atm",leak);if(A.P("B")>t)A.src("B",t,k)}
 const xmtrPsi=(rng,t)=>{const r=XRANGES[rng];return 3+12*(t-r[0])/(r[1]-r[0])};
 /* nonbleed relay: its outlet follows a target, never above main air (RP972A: 0.039 scfm at 1 psi droop, about 67 scim per psi) */
 function relay(p,A,want){if(p.st.fault==="dead")want=0;A.src("B",Math.min(Math.max(0,want),Math.max(0,A.P("M")-.2)),67,"M")}
@@ -1537,9 +1540,10 @@ function mkBoard(){
   N.net.forEach((i,k)=>{T0[i]+=B.Tm.get(k)??70;cnt[i]++});for(let i=1;i<n;i++)T0[i]=cnt[i]?T0[i]/cnt[i]:70;T0[0]=sol.kind==="duct"?B.Tout:70;
   Object.keys(fixed).forEach(i=>T0[i]=fixed[i]);
   const inc=Array.from({length:n},()=>[]);el.forEach(e=>{if(Math.abs(e.q)<1e-6)return;const up=e.q>0?e.a:e.b,dn=e.q>0?e.b:e.a;inc[dn].push([e,up])});
-  let Ts=T0.slice();for(let it=0;it<40;it++){const Tn=Ts.slice();for(let i=1;i<n;i++){if(fixed[i]!=null)continue;let sq=0,st=0;inc[i].forEach(([e,up])=>{const q=Math.abs(e.q);sq+=q;st+=q*outT(e,Ts[up],e.q)});if(sq>1e-6)Tn[i]=st/sq;else Tn[i]=T0[i]+(70-T0[i])*.0005*dt}Ts=Tn}
-  /* the water in a loop takes about 45 s to change over, the air in a duct 2 s */
-  const al=1-Math.exp(-dt/(sol.kind==="water"?45:2)),Tf=new Float64Array(n);for(let i=0;i<n;i++)Tf[i]=fixed[i]!=null?fixed[i]:T0[i]+(Ts[i]-T0[i])*al;
+  /* six lines downstream a step, about once around a loop: water that comes back is as warm as it was, not as it will be when the valve has stood there for long */
+  let Ts=T0.slice();const still=new Uint8Array(n);for(let it=0;it<6;it++){const Tn=Ts.slice();for(let i=1;i<n;i++){if(fixed[i]!=null)continue;let sq=0,st=0;inc[i].forEach(([e,up])=>{const q=Math.abs(e.q);sq+=q;st+=q*outT(e,Ts[up],e.q)});if(sq>1e-6)Tn[i]=st/sq;else still[i]=1}Ts=Tn}
+  /* the water in a loop takes about 45 s to change over, the air in a duct 2 s. What stands still comes to room temperature in half an hour or so */
+  const al=1-Math.exp(-dt/(sol.kind==="water"?45:2)),as=1-Math.exp(-dt/2000),Tf=new Float64Array(n);for(let i=0;i<n;i++)Tf[i]=fixed[i]!=null?fixed[i]:still[i]?T0[i]+(70-T0[i])*as:T0[i]+(Ts[i]-T0[i])*al;
   N.net.forEach((i,k)=>B.Tm.set(k,Tf[i]));
   el.forEach(e=>{const up=e.q>0?e.a:e.b;e.Tin=Ts[up];e.Tout=outT(e,Ts[up],e.q);
    /* flow out of each port into its line, for the moving dashes */
@@ -1802,7 +1806,7 @@ ahu:{n:"Air handler",h:"Air handler with outdoor air, a hot water coil and two c
    "ma.OUT rc1.M","ma.OUT gs.M","ma.OUT hs.M","ma.OUT rc2.M","xm.B rc1.CV","rc1.B hs.A","gs.B hs.C","hs.B ep.NC","ep.C od.A","ep.C rd.A","ep.C ed.A","fa.AUX ep.E","xd.B rc2.CV","rc2.B vh.A"])},
  pins:[["rc1","B"],["gs","B"],["ep","C"],["rc2","B"]],sl:["out","gain"],job:7,
  tell(B){const a=B.key("rc1").st,o=B.key("od").st.open,fa=B.key("fa").st.run,mn=B.p(B.key("gs"),"B")>B.p(B.key("rc1"),"B")+.1;return !fa?`The fan is <b>off</b>. The EP valve has no current and lets the air out of the damper line, so the outdoor damper is ${howOpen(o)}.`:`Mixed air is <b>${deg(B.t(B.key("xm"),"D1"))}</b> (set to ${a.sp}°F) with the outdoor damper ${howOpen(o)}${mn?`. The <b>minimum position</b> holds it there: ${psi(B.p(B.key("gs"),"B"))} is more than the controller's ${psi(B.p(B.key("rc1"),"B"))}`:""}. The coil brings the air to <b>${deg(B.t(B.key("xd"),"D1"))}</b>, and the zone is at <b>${deg1(B.key("room").st.T)}</b>.`},
- reads(B){return [["Outdoors",deg(B.Tout)],["Outdoor damper",pct(B.key("od").st.open)],["Mixed air",deg(B.t(B.key("xm"),"D1"))],["Discharge air",deg(B.t(B.key("xd"),"D1"))],["Hot water valve",pct(B.key("vh").st.open)],["Airflow",nfmt(B.q(B.key("fa"),"D2"))+" cfm"]]},
+ reads(B){return [["Outdoors",deg(B.Tout)],["Outdoor damper",pct(B.key("od").st.open)],["Mixed air",deg(B.t(B.key("xm"),"D1"))],["Discharge air",deg(B.t(B.key("xd"),"D1"))],["Hot water valve",pct(B.key("vh").st.open)],["Airflow",nfmt(B.q(B.key("fa"),"D2"))+" CFM"]]},
  tr:[1,2,3,4],zoom:[["Controllers",250,0,760,230],["Dampers",-20,170,300,390],["Coil and fan",300,400,420,170]],
  tries:[["Winter, 0°F","Less outdoor air would do, so the mixed air controller sends less. The minimum position switch now sends more, and the high selector lets the higher one through.",B=>{B.Tout=0}],
   ["Stop the fan","The fan's contact opens and the EP valve lets the damper air out. The outdoor damper shuts, to keep the coil from freezing.",B=>{B.key("fa").st.hoa="off"}],
@@ -2578,7 +2582,7 @@ function lineCard(l){const B=BD(),a=B.byId(l.a.p),b=B.byId(l.b.p);if(!a||!b)retu
  $("sheetB").innerHTML=`<ul class="ft"><li><span class="ftN">${w(a,l.a.t)}</span><b data-v="a"></b></li><li><span class="ftN">${w(b,l.b.t)}</span><b data-v="b"></b></li></ul><p id="cLook" class="cLook"></p>
  ${edit?`<div class="btns"><button class="btn sm danger" data-a="cut">Take this ${l.k==="air"?"tube":l.k==="water"?"pipe":l.k==="duct"?"duct":"wire"} off</button></div>`:joins()&&l.lock?`<p class="pnS">This one is given. Leave it as it is.</p>`:""}
  ${l.k==="air"&&(S.mode==="run"||S.mode==="own")?`<h4>Break it</h4>${seg("Leak",[[null,"No leak"],["small","Small leak"],["big","Big leak"]],l.leak||null,'data-a="leak"')}<div class="opts"><button class="btn sm" data-a="kink" aria-pressed="${!!l.kink}">Pinched shut</button></div>`:""}`;cardLive()}
-const flowTxt=(B,p,t)=>{const k=B.kind(p,t),q=Math.abs(B.q(p,t));return k==="water"?q>.05?` · ${q.toFixed(1)} gpm`:" · no flow":k==="duct"?` · ${nfmt(q)} cfm`:""};
+const flowTxt=(B,p,t)=>{const k=B.kind(p,t),q=Math.abs(B.q(p,t));return k==="water"?q>.05?` · ${q.toFixed(1)} gpm`:" · no flow":k==="duct"?` · ${nfmt(q)} CFM`:""};
 function cardLive(){const c=S.card;if(!c||$("sheet").hidden)return;const B=BD(),el=$("sheetB");if(c.p){const p=c.p,t=T[p.type];put($("cLook"),t.look?t.look(p):"");if(!calling())el.querySelectorAll("b[data-v]").forEach(b=>put(b,readAt(B,p,b.dataset.v)+flowTxt(B,p,b.dataset.v)))}
  else{const l=c.l,a=B.byId(l.a.p),b=B.byId(l.b.p);if(!a||!b)return;[["a",a,l.a.t],["b",b,l.b.t]].forEach(([k,p,t])=>{const e=el.querySelector(`b[data-v="${k}"]`);if(e)put(e,readAt(B,p,t)+(k==="a"?flowTxt(B,p,t):""))});put($("cLook"),l.k==="air"&&l.leak?"Air hisses out of it.":l.k==="air"&&l.kink?"It is pinched flat.":"")}}
 
@@ -2650,7 +2654,7 @@ const ACT={
  fault(d){const p=S.card.p;p.st.fault=d.v||null;p.st.over=0;if(!d.v){p.st.lock=false;p.st.wet=0;p.st.water=0}if(p.st.fault==="stuck"||p.st.fault==="linkage")p.st.stuckAt=p.st.open;if(S.mode==="own")ownSave();V.paint(true);card()},
  flip(){const p=S.card.p;undoPut();if(p.type==="tee")p.st.up=!p.st.up;else if(p.type==="plen")p.st.down=!p.st.down;else p.st.flip=!p.st.flip;BD().changed();redraw();card()},
  copy(){const p=S.card.p,q=ownAdd(p.type);const st=JSON.parse(JSON.stringify(p.st));Object.assign(q.st,st);BD().changed();redraw();openCard({p:q})},drop(){const p=S.card.p;undoPut();BD().drop(p);closeCard();redraw();say(`<b>${esc(p.label)}</b> is off the board.`,"",{t:"Undo",f:undo})}};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&!b.disabled&&ACT[b.dataset.a]){ACT[b.dataset.a](b.dataset,b);return}
+document.addEventListener("click",e=>{if(S.calls.busy)return;const b=e.target.closest("[data-a]");if(b&&!b.disabled&&ACT[b.dataset.a]){ACT[b.dataset.a](b.dataset,b);return}
  const s=e.target.closest("button[data-set]");if(s){const p=BD().byId(s.dataset.p),k=s.dataset.set,d=p&&T[p.type].settings.find(q=>q[0]===k);if(!d)return;if(d[2]==="sel")setTo(p,k,d[3][s.dataset.i][0],true);else setTo(p,k,+clampv((+p.st[k]||0)+s.dataset.by*d[5],d[3],d[4]).toFixed(2),true);redo(s);return}
  const m=e.target.closest("#modes button");if(m){setMode(m.dataset.m);return}
  switch(e.target.id){case "run":pause(!S.paused);break;case "airOff":{const B=BD();B.off=!B.off;offLabel();if(S.paused)pause(false);break}case "zIn":Z.zoom(Z.s*1.25);break;case "zOut":Z.zoom(Z.s/1.25);break;case "undo":undo();break;case "sheetX":closeCard();break;

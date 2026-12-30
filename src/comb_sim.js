@@ -130,7 +130,8 @@ CBM.burn={
   /* the gas in the chimney warms up with a delay; cold air coming down keeps it cold */
   const mix=need?70+(nf*(S.ts-70)+nw*(S.tsw-70))/Math.max(need,move):66,tgt=back?Math.max(V.out,(V.out+70)/2-10):F.coldChim?V.out+(mix-V.out)*(on?.5:.22):70+(mix-70)*.94,sp=Math.max(S.hoodSp,S.whSp),tau=back?60:!fired?240:F.coldChim?330:45;S.Tc+=(tgt-S.Tc)*Math.min(1,dt/tau*(fired&&!back?1-.75*sp:1));
   /* spillage: the share of its flue gas each hood can't get rid of */
-  const lk=(a,b)=>{const v=a+(b-a)*Math.min(1,dt/5);return v<.004?0:v};S.hoodSp=lk(S.hoodSp,on&&!F.connLoose?want:0);S.whSp=lk(S.whSp,wh?want:0);S.gapSp=lk(S.gapSp,F.connLoose&&on?.7:0);
+  /* only what fades away ends at nothing. A page takes sixty small steps a second: the first one of a spill that begins must not be lost */
+    const lk=(a,b)=>{const v=a+(b-a)*Math.min(1,dt/5);return b<a&&v<.004?0:v};S.hoodSp=lk(S.hoodSp,on&&!F.connLoose?want:0);S.whSp=lk(S.whSp,wh?want:0);S.gapSp=lk(S.gapSp,F.connLoose&&on?.7:0);
   S.spill=Math.max(S.hoodSp,S.whSp,S.gapSp);S.spT=S.spill>.08?S.spT+dt:0;
   /* draft at the test hole in the furnace vent, a foot past the hood, Pa against the basement. Negative means it pulls */
   S.dr=F.connLoose?(on?-.5:-.2):drive>0?-.3*drive*capK*capK:-.3*drive;

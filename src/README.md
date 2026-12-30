@@ -46,8 +46,22 @@ Everything the live site is built from. Edit here, then from this folder run `py
   - `K.legible` (`lesson/kit.js`, `window.KLEG` for the trainers) moves the color of a word until it can be read on what lies behind it. It runs after a redraw. Words on `--brass` are `var(--paper)`, never white: in the dark that color is a light gold. Captions of refrigerant lines use `--r-liq-t` and `--r-suc-t`.
   - One id per thing. When two things on a page share an id, the code moves only the first one and the other stands still.
 - Fingers (`finger.js`, in every page): a drag in a drawing goes through `FG.drag(selector, {dir, hold, down, move, up})`, because a phone otherwise takes the finger away after a few millimeters to scroll the page (`touch-action` doesn't work inside a drawing). The same file drops a click that lands on the button of a window that has just opened under the finger.
-- Nothing may move under the finger while a system runs. Lines and tables whose length changes keep the most room they ever needed: `K.tall(element)` in lessons, `fwTall` and `fwHold` in `fw_plus.js`.
-- `window.KPARTS = {key: [name, what it is]}` (`lesson/lesson.js`): a part of a lesson's drawing that has no job there still says what it is when it is tapped.
+- Nothing may move under the finger while a system runs. Lines and tables whose length changes keep the most room they ever needed: `K.tall(element)` in lessons, `fwTall` and `fwHold` in `fw_plus.js`. A system whose status sentence changes a lot says how many lines it needs at a desk (`lines:2` in the system).
+- Slow phones (try it with the CPU slowed down five times in the browser's developer tools):
+  - The drawing of a trainer moves in every frame, words and readings ten times a second (`syncStrip` in `app.js`). A script that changes something has to wait 0.1 s before it reads the page.
+  - A card that shows a cut-out of the running drawing is a `<use>` of the whole drawing, and the browser builds that anew whenever a number in the drawing changes. So it has its `href` only while it is on the screen (`thumbIO`).
+  - Ready boards run ahead before they are shown (`pre` seconds, `B.settle` in `wire_sim.js`), in steps as coarse as their slowest part allows: `lag` of a part type, in seconds. Only the last 4 s run in fine steps.
+  - Dots on a path take their places from a list made once (`HL.way`), not from `getPointAtLength` in every frame.
+  - A task in a lesson (`K.run`) that is not on the screen goes on running, but isn't drawn. A test that reads its words has to scroll to it first.
+- Small steps: a page moves a system sixty times a second, at normal speed in steps of 1/60 s. Most tests take steps of half a second or more. Both have to come out the same:
+  - Nothing may swallow a small step: no "less than 0.004 counts as 0" on a value that grows by 0.003 a step, no rounding of a value the model keeps, no "close enough, so jump to the target".
+  - What goes around in a circle (water that comes back to its mixing valve, air that comes back to its mixing box) is followed once around in a step, not until it settles. Otherwise the loop reacts many times too strongly and hunts.
+  - `FINE=1` in front of `testtb.js` or `testmt.js` runs their experiments and jobs in the small steps of the page (`tests/content.js`).
+- Service calls on the bench pages (wiring, ladder, 3-phase, motors): a reading counts for as long as the meter stays on it and still shows it (`stillSo` in `wire_bench.js`), so "still 0 V after ten seconds" is a proof, too. While an answer is held against the readings (`callAsk` in `wire_tools.js`) no other press is taken.
+- Tap a part in a lesson's drawing and it says what it is (`lesson/lesson.js`, the box `.lsPn` in the drawing). The words are the trainer's own: `tests/mkindex.js` writes them to `part_names.json`, and `PARTS_OF` in `build_lessons.py` says which systems a lesson draws. `window.KPARTS = {key: [name, what it is]}` in a lesson's file adds a part that the trainer doesn't have; it has to stand before `window.LESSON=`, because each file is a function of its own.
+  - It keeps out of drawings where a tap does something else (`lsTap`, `lsBox`) or where the parts are the question (`lsAsk`, `K.tap`).
+  - The names on a part's card (`n`) and the line under it (`s`) are read alone there, so "the same as above" doesn't work.
+- Words in a lesson's drawing on a phone (`lesson/grow.js`, `KGROW`): the drawing shrinks to the width of the phone, and its small words then grow back towards 9.6 px, as far as there is room: not into another word, a line or the edge, and not out of the box they stand in. `class="noG"` leaves a word alone. A plate behind a word (`class="lsTg"`) grows along.
 - Tests that walk through all published pages (`tests/walk.js`; run them in this folder after `python3 build_all.py`, each takes a part of a path: `node tests/testfinger.js tap hx/`):
   - `testsite.js`: opens everything on a phone and at a desk (`ALL=1`: in the dark, too). Errors, things that stick out, links, shared links, the search list.
   - `testfinger.js drag|tap`: a real finger drags every handle and taps the parts.
@@ -55,5 +69,8 @@ Everything the live site is built from. Edit here, then from this folder run `py
   - `testlabels.js`: words on top of each other, cut off or painted over. `W=390` on a phone.
   - `testcontrast.js`: words that can't be read on what lies behind them, in the dark. `LIGHT=1` in the light, `CARDS=1` with every part card.
   - `testids.js`: two things with the same id.
+  - `testnames.js`: taps parts in the drawings of the lessons and reads what they say they are. `W=390` with a finger on a phone, `LINKS=1` also opens the links to the trainers.
+  - `testcmp.js`: the comparison with a healthy system, for each failure, both ends of each slider and each choice of every trainer.
+  - `testhands.js`: random hands that press, pick and pull whatever can be seen, and watch for errors and for NaN or undefined. `N=300` more presses on each page, `SEED=2` other hands, `W=390` a phone.
   - `SHARD=2/3` takes the second third of the pages, `LESSONS=1` only lessons, `PICS=<folder>` leaves a picture of every find, `FONTS=<folder with gf.css and its woff2 files>` gives the pages their real fonts. To go on working while they run, run them in a copy of the repository.
 - `oneoff/`: edit scripts that were already applied. Do not rerun.

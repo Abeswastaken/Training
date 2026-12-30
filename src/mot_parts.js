@@ -14,7 +14,7 @@ const vfdVis=p=>{const s=p.st;if(s.burnt)return "its display is dark, and it sme
  /* what somebody sees who looks at its back */
  vfdFins=s=>s.look?`, its cooling fins are ${s.fins?"full of dust":"clean"}, its own fan ${s.pw&&!s.cfan&&!s.burnt?"turns":"stands still"}`:"";
 Object.assign(T,{
-vfd:{name:"Variable frequency drive",short:"Drive",cat:"Drive",w:360,h:560,lab:[180,-8],inner:[],prog:VPROG,
+vfd:{name:"Variable frequency drive",short:"Drive",lag:.2,cat:"Drive",w:360,h:560,lab:[180,-8],inner:[],prog:VPROG,
  terms:[["L1",70,560,"L1"],["L2",110,560,"L2"],["L3",150,560,"L3"],["T1",210,560,"T1/U"],["T2",250,560,"T2/V"],["T3",290,560,"T3/W"],["DP",160,500,"UDC+","p"],["DM",200,500,"UDC-","p"],["PE",332,540,"","p"],
   ...["AI1","AG3","P10","AI2","AG6","AO1","AO2","AG9","P24","DG","DCOM","DI1","DI2","DI3","DI4","DI5","DI6"].map((t,i)=>[t,360,40+30*i,({AG3:"AGND",AG6:"AGND",AG9:"AGND",P10:"+10V",P24:"+24V",DG:"DGND"})[t]||t]),
   ["R1C",0,60,"C"],["R1A",0,90,"A"],["R1B",0,120,"B"],["R2C",0,170,"C"],["R2A",0,200,"A"],["R2B",0,230,"B"],["R3C",0,280,"C"],["R3A",0,310,"A"],["R3B",0,340,"B"]],
@@ -47,7 +47,8 @@ const cap1st0=s=>s[0].toUpperCase()+s.slice(1);
 const envM=o=>envT({sp:0,psi:0,vo:.7,flow:0,vav:.8,damper:1,load:.8,wet:72,...(o||{})});
 /* one motor's part of its speed at 60 Hz, forward */
 const mSpeed=(B,dr)=>{const m=B.parts.find(p=>/^m[369]$/.test(p.type)&&p.st.dr===dr);return m?[Math.max(-1.6,(m.st.w||0)*(m.st.ar||1)/.98),m]:[0,null]};
-function motW(B,dt){const e=B.env;if(!e)return;const go=(k,tg,tau)=>{const d=tg-e[k];if(Math.abs(d)>.004*Math.max(1,Math.abs(tg)))e[k]+=d*(1-Math.exp(-dt/tau));else e[k]=tg;return Math.abs(d)},wet=e.wet;mach3(B,dt);
+function motW(B,dt){const e=B.env;if(!e)return;/* e[k] runs after its target with this time constant. It lands on it only when the target stands still: a page that takes sixty small steps a second would have no lag at all otherwise, and a pump could never hunt */
+ const G=B.goT||(B.goT={}),go=(k,tg,tau)=>{const d=tg-e[k],u=Math.max(1,Math.abs(tg)),still=Math.abs(tg-G[k])<1e-5*u;G[k]=tg;if(still&&Math.abs(d)<.001*u)e[k]=tg;else e[k]+=d*(1-Math.exp(-dt/tau));return Math.abs(d)},wet=e.wet;mach3(B,dt);
  const d=B.ofType("dmp").length?e.damper:1;
  if(e.kind==="vav"||e.kind==="damp"){const [w,m]=mSpeed(B,"fan"),q=m&&m.st.belt!=="gone"?w>0?w*(m.st.belt==="slip"?.55:1):-w*.35:0,cg=e.clog||1;e.air=q*cg*Math.max(.02,d)*(e.kind==="vav"?.45+.55*e.vav:1);if(m)m.st.f=.8*(m.st.fx||1)*(.45+.55*Math.min(1,cg*d*(e.kind==="vav"?.3+.7*e.vav:1)));/* fx: a pulley that makes the fan too fast */
   if(go("sp",4.4*q*q*cg*cg*(d<.3?1.15:1.25-.62*e.vav),1.2)>.02)B.slow=true}

@@ -64,7 +64,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .btn.red{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn.danger{border-color:var(--bad);color:var(--bad-t);text-align:left}
 .btn.blue{background:var(--cold);color:#fff;border-color:var(--cold)}
-:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}/* no black box around a part of a drawing that a mouse or a finger has tapped */:focus:not(:focus-visible){outline:none}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media (min-width:1000px){.layout{grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);align-items:start}.stage{position:sticky;top:max(10px,env(safe-area-inset-top,0px))}}
 .stage{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -201,7 +201,7 @@ details .group{gap:10px}
 .cmpT th,.cmpT td{padding:3px 6px 3px 0;border-bottom:1px solid var(--panel-edge);vertical-align:top}
 .cmpT td{font-family:var(--mono);font-size:13px}
 .cmpT td:first-child,.cmpT .t td{font-family:var(--body);font-size:13.5px}
-.cmpT td small{display:block;font-size:11.5px;color:var(--muted)}
+.cmpT td small{display:inline-block;margin-left:.35em;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .cmpT i{font-style:normal;font-family:var(--body)}
 .cmpT .up i{color:var(--bad-t)}.cmpT .dn i{color:var(--cold-t)}.cmpT .ne i{color:var(--warn-t)}.cmpT .eq td{color:var(--muted)}
 .cmpT .up td:last-child,.cmpT .dn td:last-child,.cmpT .ne td:last-child{font-weight:600}
@@ -243,7 +243,7 @@ details .group{gap:10px}
 @media (max-width:640px){
   .reads{grid-template-columns:repeat(4,minmax(0,1fr))}
   .reads span{font-size:10.5px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:clip}
-  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.02em}
+  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.04em}
   .reads small{font-size:10.5px!important;letter-spacing:0}
 }
 /* The header fits on one row on a laptop, and stays short on a phone */
@@ -296,7 +296,7 @@ details .group{gap:10px}
 .lsDot.seen{background:var(--line)}
 .lsDot.on{background:var(--brass);border-color:var(--brass)}
 .lsPage .scroller svg{min-width:0}
-.lsPage .drawing{padding:4px}
+.lsPage .drawing{padding:4px;overflow:clip}
 /* drawing text */
 .lsL{font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.05em;fill:var(--ink);text-transform:uppercase}
 .lsL.bad{fill:var(--bad)}.lsL.v{fill:var(--brass)}
@@ -460,7 +460,11 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 }
 @media (max-width:899px) and (min-height:540px){:root:not(.lsZoom) .lsLearn.ctl>.drawing{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.18)}}
 @media (max-width:899px) and (min-height:640px){:root:not(.lsZoom) .lsSee>.lsView{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.25)}}
-.lsBox .part,.lsTap [data-p]{cursor:pointer}/* the picture of a service call only shows the state */.caseSvg [data-p]{cursor:default!important}/* unless the lesson has names for its parts */.lsNm .caseSvg [data-p]{cursor:pointer!important}.lsPn[hidden]{display:none}.lsPn{margin:8px 0}.lsBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}
+.lsBox .part,.lsTap [data-p]{cursor:pointer}/* the picture of a service call or a step only shows the state. A part with a name gets the hand from lesson.js */.caseSvg [data-p]{cursor:default!important}:where(#lsSvg,.lsNm .scroller:not(.lsTap)) .part{cursor:default}
+/* the words for a part that was tapped, in the box of the drawing */
+.lsPn{position:sticky;bottom:6px;z-index:2;display:flex;align-items:flex-start;gap:6px;margin:4px;box-shadow:0 1px 5px rgba(0,0,0,.2);padding:8px 4px 8px 12px;border-left:4px solid var(--brass);border-radius:6px;background:var(--bg);font-size:15px;line-height:1.45;color:var(--ink)}.lsPn p{margin:0;flex:1}.lsPn a{white-space:nowrap}.lsPn.hint{position:static;box-shadow:none;padding:2px 8px 4px;border:0;background:none;font-size:13.5px;color:var(--muted)}
+.pnX{flex:none;width:36px;height:36px;margin:-6px 0;border:0;background:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer}
+.lsBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}
 .lsTwo{display:grid;gap:12px;margin-top:12px}.lsTwo>*{min-width:0}@media(min-width:760px){.lsTwo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
 .lsPane{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}
 .lsPane select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:8px;min-height:42px}
@@ -483,6 +487,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .pyR i{width:5px;height:18px;border-radius:2px;flex:none}.pyR b{margin-left:auto;font:600 15.5px var(--mono)}.pyR[aria-pressed=true]{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
 .pyH{padding:8px 4px 0}.pyT td:nth-child(3){color:var(--muted);font-size:13px;text-align:right}.pyT td b{white-space:nowrap}
 .pyN{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font:700 13px var(--body);margin-right:4px}
+#pyAw:empty,#pyBw:empty,#pyMw:empty{display:none}.pyBelow,.pyBelow>div{display:flex;flex-direction:column;gap:12px}.lsView>.pyBelow{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;margin-top:12px;padding:14px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px}
 .pyDev{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:14px;align-items:center;margin-top:10px}.pyDev svg{width:100%;height:auto;display:block;border-radius:6px}.pyDev h4{margin:0 0 4px;font:700 19px var(--display);letter-spacing:.03em}.pyDev p{margin:0 0 6px;font-size:15px;line-height:1.5}
 @media (max-width:560px){.pyDev{grid-template-columns:128px minmax(0,1fr);align-items:start;margin-top:0}}
 /* dashes that show a flow are never in the way of a press */
@@ -1070,7 +1075,7 @@ drier:{s:(()=>{const win="M120 100 H220 V160 H120 Z";
  return `${rSh(170,212,132,6)}${rCylH(0,60,130,5,"cu")}${rCylH(280,340,130,5,"cu")}
  <path d="M60 124 Q74 92 90 92 H250 Q266 92 280 124 V136 Q266 168 250 168 H90 Q74 168 60 136 Z" fill="url(#r_blueH)"/>
  ${rCut(win)}${rClip("rq_bd",win,`<rect x="96" y="96" width="148" height="68" fill="#b9d8ef"/><rect x="126" y="104" width="88" height="52" rx="3" fill="#d8cfa8" stroke="#8c7b4c"/>${Array.from({length:52},(_,i)=>`<circle cx="${129+(i*37)%82}" cy="${107+(i*17)%46}" r="2.6" fill="#c4b58a" stroke="#9c8b60" stroke-width=".5"/>`).join("")}<rect x="126" y="125" width="80" height="10" fill="#b9d8ef" stroke="#8c7b4c" stroke-width=".7"/>${[[133,101],[150,100],[171,101],[190,100],[141,159],[163,160],[184,159],[203,160]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#4a3210"/>`).join("")}${v(108,1)}${v(232,-1)}`)}
- ${rArr("M106 184 H234","#c0281c")}${rArr("M234 200 H106","#2f6fd6")}<text x="100" y="188" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Cooling</text><text x="240" y="204" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Heating</text>
+ ${rArr("M106 184 H234","#c0281c")}${rArr("M234 200 H106","#2f6fd6")}<text class="cLb" x="100" y="188" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Cooling</text><text class="cLb" x="240" y="204" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Heating</text>
  ${rL(108,112,72,58,6,54,"Check valves at both ends")}${rL(170,112,232,58,336,54,"Solid core, hollow inside","end")}${rL(163,160,150,216,6,228,"Dirt stays on the outside of the core,")}${RT(6,243,"whichever way the liquid flows")}`})()},
 
 /* ---------- TXV ---------- */
@@ -1364,13 +1369,13 @@ Object.assign(RILL,{
  ${rL(160,80,110,40,6,36,"Adjusting screw: about 12 psi")}${rL(246,84,290,80,336,70,"Fast-fill lever","end")}${rL(56,180,40,226,6,238,"Backflow preventer")}`)()},
 "ahu:bal":{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,180,12,"cu")}${rHexH(110,180,14,18,"brass")}${rHexH(216,180,14,18,"brass")}<rect x="124" y="160" width="92" height="40" rx="8" fill="url(#r_brassH)"/>${rCylV(170,110,160,12,"brass",{top:false})}${rCylH(130,210,104,8,"red",{end:true})}
  ${[138,202].map(x=>`${rCylV(x,200,224,5,"brass",{top:false})}<circle cx="${x}" cy="226" r="6" fill="url(#r_redV)"/>`).join("")}<rect x="150" y="164" width="40" height="12" fill="#fbfaf4"/><text x="170" y="174" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="8" fill="#222">0 1 2 3 4</text>
- ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(150,165,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 GPM here","end")}`)()},
+ ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(150,165,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 gpm here","end")}`)()},
 fdelay:{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,150,14,"cu")}${rBox(130,120,70,44,8,"black",{r:4})}<path d="M126 164 Q170 180 214 164" stroke="url(#r_chromeH)" stroke-width="3" fill="none"/>
  ${rWire("M200 130 C240 110 260 80 320 70","#e8c33a")}${rWire("M200 140 C240 120 270 100 330 96","#e8c33a")}
  ${rL(160,140,100,60,6,56,"Strapped to the coil supply")}${rL(310,74,300,40,336,36,"To the control","end")}${RT(6,236,"Blower on at 130°F water, off 10°F lower")}`)()},
 readout:{s:(()=>`${rSh(170,232,150,6)}${rCylH(0,340,120,10,"cu")}${rCylH(0,340,210,10,"cu")}${rTherm(80,110,"171°")}${rTherm(80,200,"138°")}${rBox(220,96,70,48,8,"white",{r:4})}${rLcd(230,106,50,26,["4.0","GPM"],12)}
  ${rArr("M140 120 H200","#d0312d")}${rArr("M200 210 H140","#3d7de0")}
- ${rL(102,76,140,40,150,36,"Water in")}${rL(102,166,140,170,150,170,"Water out: 33°F cooler")}${RT(336,186,"500 × 4 × 33 = 66,000 BTU/h","end")}`)()}
+ ${rL(102,76,140,40,150,36,"Water in")}${rL(102,166,140,170,150,170,"Water out: 33°F cooler")}${RT(336,186,"500 × 4 × 33 = 66,000 Btu/h","end")}`)()}
 });
 /* ---------- controls (pneumatic "pneu", DDC "ddc") ---------- */
 RILL.filter.only=["split","hp","furnace","oil","ahu","air"];RILL.afilter=RILL.filter;
@@ -1510,6 +1515,82 @@ Object.assign(RILL,{
  ${[["HP 10","V 460"],["FLA 13.3","RPM 1765"],["SF 1.15","INS F"],["Hz 60","TEFC"]].map((r,i)=>r.map((t,j)=>`<text x="${66+j*130}" y="${88+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#1d2124" opacity=".85">${t}</text><text x="${65+j*130}" y="${87+i*34}" font-family="IBM Plex Mono,monospace" font-size="16" fill="#fff" opacity=".35">${t}</text>`).join("")).join("")}
  ${RT(6,244,"Set the drive overload to the FLA")}`)()}
 });
+/* ============ The words of a drawing on a phone ============
+ A drawing made for a desk is half as wide on a phone, and so are its words. KGROW(svg) lets the small ones grow back towards 9.6 px on the screen, as far as there is room:
+ not into another word, a line or the edge of the drawing, and not out of the box they stand in. Lines of one label grow together and move apart. A row or a column of numbers and the numbers on a dial keep one size.
+ What fits is kept for each word (svg._gr), so a running drawing neither jumps nor is worked out again for every frame. A label that moves, or gets longer, then only looks at the other words.
+ class="noG" on a word or a group leaves it alone. K.legible calls this after every redraw. */
+const KGROW=(()=>{
+ const TO=9.6,UP=1.55,num=(e,a)=>+e.getAttribute(a)||0,cls=t=>t.getAttribute("class")||"",key=t=>cls(t)+"|"+t.getAttribute("x")+"|"+t.getAttribute("y")+"|"+(t.getAttribute("transform")||""),len=t=>t.textContent.length;
+ const hit=(a,b,gx,gy)=>a[0]<b[2]+gx&&a[2]>b[0]-gx&&a[1]<b[3]+gy&&a[3]>b[1]-gy;
+ /* a word f times its size and d lower, together with the plate it stands on (class lsTg) */
+ const put=(t,f,d)=>{const o=t._go,p=o.pl;o.f=f;t.style.fontSize=f>1?o.fs*f+"px":o.st;if(!o.dy){if(d)t.setAttribute("dy",d.toFixed(2));else t.removeAttribute("dy")}
+  if(p){const w=p.w*f,h=p.h*f;p.e.setAttribute("x",p.x+(p.w-w)/2);p.e.setAttribute("width",w);p.e.setAttribute("y",p.y+(p.h-h)/2);p.e.setAttribute("height",h)}};
+ /* measured: where it is, its height, and how much it wants to grow */
+ const word=(t,V)=>{const o=t._go;if(!t.textContent.trim()||!t.getClientRects().length)return null;const cs=getComputedStyle(t),m=t.getScreenCTM();if(cs.visibility==="hidden"||!m)return null;
+  o.fs=parseFloat(cs.fontSize);const s=o.fs*Math.hypot(m.a,m.b),b=t.getBBox(),x=num(t,"x"),still=t.hasAttribute("textLength")||t.closest(".noG")||[...t.querySelectorAll("tspan")].some(q=>q.hasAttribute("x")||q.hasAttribute("dy"));
+  return {t,o,m,x,y:num(t,"y"),x0:b.x-x,x1:b.x+b.width-x,fs:o.fs,dn:/[gjpqy,;()|]/.test(t.textContent)?.2:.03,at:cs.textAnchor,kind:cls(t).replace(/ ?lsHalo/,"")+"|"+s.toFixed(1)+"|"+cs.textAnchor,want:still?1:Math.max(1,Math.min(TO,s*UP)/s),turned:t.hasAttribute("transform")}};
+ /* lines that follow each other in one place are one label. Up to three of them move apart; the rows of a table stay where they are */
+ const labels=A=>{const B=[],end=b=>b.l[b.l.length-1];A.forEach((a,i)=>{const p=A[i-1],b=p&&p.b,st=b&&a.y-p.y,s=b&&Math.max(a.fs,p.fs);if(b&&a.t.parentNode===p.t.parentNode&&a.at===p.at&&!a.o.pl&&!p.o.pl&&!a.turned&&!p.turned&&Math.abs(a.x-p.x)<.6&&st>s*.9&&st<s*1.8&&(b.l.length<2||a.kind===p.kind&&Math.abs(st-b.p)<1.5||a.kind!==p.kind)){b.l.push(a);b.p=st;a.b=b}else B.push(a.b={l:[a],p:0})});
+  B.forEach(b=>{b.want=b.w0=Math.max(...b.l.map(a=>a.want));b.f=1;b.v=0;b.c=(b.l[0].y+end(b).y)/2;b.still=b.l.length>3||b.l.length>1&&B.some(c=>c!==b&&c.l.filter(q=>b.l.some(a=>Math.abs(a.y-q.y)<1)).length>1);
+   if(b.still)while(b.want>1&&b.l.some((a,i)=>i&&need(b,i,b.want)>a.y-b.l[i-1].y))b.want=Math.max(1,b.want-.04)});return B};
+ /* the size of one line when its label is f times as large: the smaller ones grow more. need: the distance it then needs from the line above */
+ const of=(b,a,f)=>b.w0>1?1+(f-1)*(a.want-1)/(b.w0-1):1,need=(b,i,f)=>{const a=b.l[i],p=b.l[i-1];return .8*a.fs*of(b,a,f)+.24*p.fs*of(b,p,f)};
+ /* how far a line moves. b.v: 0 the label grows in all directions, -1 only up, 1 only down */
+ const shift=(b,a,f)=>{const n=b.l.length,k=of(b,a,f);let g=0;if(!b.still)for(let i=1;i<n;i++)g=Math.max(g,need(b,i,f)/(b.l[i].y-b.l[i-1].y)-1);const e=n>1?(b.l[n-1].y-b.c)*g:0;return (a.y-b.c)*g+(b.v<0?-e:b.v>0?e+.74*a.fs*(k-1):.33*a.fs*(k-1))};
+ const box=(b,F,V)=>{const q=[1e9,1e9,-1e9,-1e9];b.l.forEach(a=>{const f=of(b,a,F),m=a.m,y=a.y+shift(b,a,F),p=a.o.pl,c=p?[p.x+p.w/2-p.w*f/2,p.y+p.h/2-p.h*f/2,p.x+p.w/2+p.w*f/2,p.y+p.h/2+p.h*f/2]:[a.x+a.x0*f,y-.74*a.fs*f,a.x+a.x1*f,y+a.dn*a.fs*f];
+   [[0,1],[2,1],[0,3],[2,3]].forEach(([i,j])=>{const [u,v]=V.at(m.a*c[i]+m.c*c[j]+m.e,m.b*c[i]+m.d*c[j]+m.f);q[0]=Math.min(q[0],u);q[1]=Math.min(q[1],v);q[2]=Math.max(q[2],u);q[3]=Math.max(q[3],v)})});return q};
+ /* the shapes near labels that could grow. A line as points along it, a surface as a question to the browser. seen: the window through which a shape shows (a clip path, a picture in the picture) */
+ const both=(a,b)=>[Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.min(a[2],b[2]),Math.min(a[3],b[3])];
+ const shapes=(svg,B,V)=>{const wins=new Map([[svg,[-1e6,-1e6,1e6,1e6]]]),rect=e=>{const r=e.getBoundingClientRect(),[x,y]=V.at(r.left,r.top);return [x,y,x+r.width/V.k,y+r.height/V.k]},
+   seen=e=>{if(wins.has(e))return wins.get(e);let w=seen(e.parentNode);const m=e.getScreenCTM&&e.getScreenCTM(),c=/url\("?#([^")]+)/.exec(getComputedStyle(e).clipPath),p=c&&document.getElementById(c[1]);
+    const cut=(m,x,y,a,b)=>{const q=[[x,y],[x+a,y],[x,y+b],[x+a,y+b]].map(([i,j])=>V.at(m.a*i+m.c*j+m.e,m.b*i+m.d*j+m.f)),X=q.map(u=>u[0]),Y=q.map(u=>u[1]);w=both(w,[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)])};
+    if(m&&p&&p.firstElementChild&&p.firstElementChild.getBBox){const b=p.firstElementChild.getBBox();if(b.width)cut(m,b.x,b.y,b.width,b.height)}
+    if(e.tagName==="svg"&&getComputedStyle(e).overflow!=="visible"){const M=e.parentNode.getScreenCTM();if(M)cut(M,e.x.baseVal.value,e.y.baseVal.value,e.width.baseVal.value,e.height.baseVal.value)}wins.set(e,w);return w};
+  B.forEach(b=>{b.near=[];const g=(b.want-1)*b.l[0].fs*b.l.length*1.2+2,q=b.max=box(b,b.want,V);q[1]-=g;q[3]+=g});
+  svg.querySelectorAll("path,rect,circle,ellipse,line,polyline,polygon").forEach(e=>{if(e.classList.contains("lsTg")||e.closest("defs,clipPath,mask,marker,pattern,symbol"))return;let q=rect(e);if(q[2]-q[0]+q[3]-q[1]<.01||!B.some(b=>hit(b.max,q,2,2)))return;const win=seen(e);q=both(q,win);const near=B.filter(b=>hit(b.max,q,2,2));if(q[2]<q[0]||q[3]<q[1]||!near.length)return;
+   const cs=getComputedStyle(e);if(cs.visibility==="hidden"||+cs.opacity<.12)return;let o=1;for(let p=e.parentNode;p&&p!==svg;p=p.parentNode)o*=+getComputedStyle(p).opacity;if(o<.12)return;
+   const w=parseFloat(cs.strokeWidth)||0,line=cs.stroke!=="none"&&+cs.strokeOpacity>.08&&w>0,full=cs.fill!=="none"&&+cs.fillOpacity>.08&&!/, 0\)$/.test(cs.fill);if(!line&&!full)return;
+   const m=e.getScreenCTM(),s={e,q,win,full,line,m,plain:e.tagName==="rect"&&!m.b&&!m.c&&!num(e,"rx"),P:null,I:null,r:w*Math.hypot(m.a,m.b)/V.k/2,V};near.forEach(b=>b.near.push(s))})};
+ const points=s=>{if(s.P)return s.P;const m=s.m,L=s.e.getTotalLength(),n=Math.min(400,Math.max(1,Math.ceil(L*Math.hypot(m.a,m.b)/s.V.k/4)));s.P=[];for(let i=0;i<=n;i++){const p=s.e.getPointAtLength(L*i/n);const u=s.V.at(m.a*p.x+m.c*p.y+m.e,m.b*p.x+m.d*p.y+m.f);if(u[0]>=s.win[0]&&u[0]<=s.win[2]&&u[1]>=s.win[1]&&u[1]<=s.win[3])s.P.push(u)}return s.P};
+ const inside=(s,V,[u,v])=>u<s.q[0]||u>s.q[2]||v<s.q[1]||v>s.q[3]?false:s.plain?u>s.q[0]&&u<s.q[2]&&v>s.q[1]&&v<s.q[3]:s.e.isPointInFill(new DOMPoint(u*V.k+V.x,v*V.k+V.y).matrixTransform(s.I=s.I||s.m.inverse()));
+ const across=(s,q)=>{const r=s.r+.8;return hit(q,s.q,r,r)&&points(s).some(([u,v])=>u>q[0]-r&&u<q[2]+r&&v>q[1]-r&&v<q[3]+r)};
+ const rim=(q,p)=>{const o=[],x=q[0]-p,y=q[1]-p,w=q[2]-q[0]+2*p,h=q[3]-q[1]+2*p,c=Math.max(2,Math.min(8,Math.ceil(w/14)));for(let i=0;i<=c;i++)o.push([x+w*i/c,y],[x+w*i/c,y+h]);o.push([x,y+h/2],[x+w,y+h/2]);return o};
+ /* the largest size at which a label doesn't run into a shape, or into another word at its old size. b.can: when it grows in all directions, only up, only down */
+ const clear=(b,V,B)=>{const one=b.one,P=rim(one,0).concat([[(one[0]+one[2])/2,(one[1]+one[3])/2]]),over=/lsHalo/.test(cls(b.l[0].t))&&b.near.some(s=>s.line&&across(s,one)),lines=over?[]:b.near.filter(s=>s.line&&!across(s,one)),g=b.l[0].fs*.45,words=B.filter(c=>c!==b&&hit(b.max,c.one,g,g)&&!hit(one,c.one,g,g*.4)),
+   /* a surface it stands on: stay in it. One beside it: keep off. One that it lies partly on already: not much more than that */
+   full=b.near.filter(s=>s.full).map(s=>{if(!hit(one,s.q,0,0))return [s,2];const n=P.filter(p=>inside(s,V,p)).length;return [s,n===P.length?1:n?0:2,n/P.length+.08]});
+  const ok=f=>{const q=box(b,f,V);if(words.some(c=>hit(q,c.one,g,g*.4))||lines.some(s=>across(s,q)))return false;const R=rim(q,1.2);return full.every(([s,k,n])=>k===1?R.every(p=>inside(s,V,p)):k===0?R.filter(p=>inside(s,V,p)).length<=n*R.length:!hit(q,s.q,1.2,1.2)||!R.some(p=>inside(s,V,p))&&!(s.q[0]>q[0]&&s.q[2]<q[2]&&s.q[1]>q[1]&&s.q[3]<q[3]))};
+  b.can={};[0,-1,1].forEach(v=>{let f=b.want;if(v&&(b.l[0].o.pl||b.can[0]>=b.want))f=b.can[0];else{b.v=v;while(f>1.02&&!ok(f))f-=.06}b.can[v]=Math.max(1,f)});b.v=0};
+ /* which way: a row of numbers goes one way together, a column in all directions */
+ const pick=(B,S)=>{const col=new Set(S.filter(s=>s.d==="c").flatMap(s=>s.l)),best=l=>{let o=[1,0];for(const v of l.some(b=>col.has(b))?[0]:[0,-1,1]){const f=Math.min(...l.map(b=>b.can?b.can[v]:1));if(f>o[0]+(v?.04:0))o=[f,v]}l.forEach(b=>{b.want=Math.min(b.want,o[0]);b.v=o[1]})},row=new Set();
+  S.forEach(s=>{if(s.d!=="r")return;best(s.l);s.l.forEach(b=>row.add(b))});B.forEach(b=>{if(!row.has(b))best([b])})};
+ /* all grow step by step until something is in the way. fixed: boxes of words that stay as they are */
+ const grow=(B,fixed,V)=>{B.forEach(b=>{b.one=b.bx=box(b,1,V)});let go=B.filter(b=>b.want>1.03);
+  while(go.length)go=go.filter(b=>{const f=Math.min(b.want,b.f+.05),q=box(b,f,V),o=b.one,g=b.l[0].fs*.45;if(q[0]<1&&q[0]<o[0]||q[1]<1&&q[1]<o[1]||q[2]>V.w-1&&q[2]>o[2]||q[3]>V.h-1&&q[3]>o[3])return false;
+   if(B.some(c=>c!==b&&hit(q,c.bx,g,g*.4))||fixed.some(c=>hit(q,c,g,g*.4)))return false;b.f=f;b.bx=q;return f<b.want-.001})};
+ /* rows and columns of numbers, and dials */
+ const sets=B=>{const m={},add=(k,b)=>(m[k]=m[k]||[]).push(b),ids=new Map(),id=e=>{if(!ids.has(e))ids.set(e,ids.size);return ids.get(e)};
+  B.forEach(b=>{if(b.l.length>1)return;const a=b.l[0],k="|"+a.kind+"|"+a.t.parentNode.getAttribute("transform")+"|";if(/^[\u2212+-]?[\d.,]|^-+$/.test(a.t.textContent.trim())){add("r"+k+Math.round(a.y),b);add("c"+k+Math.round(a.x),b)}if(cls(a.t).startsWith("lsGn"))add("d"+a.kind+id(a.t.parentNode),b)});
+  return Object.entries(m).map(([k,l])=>({d:k[0],l})).filter(s=>s.l.length>(s.d==="d"?1:2))};
+ /* they keep one size */
+ const even=(S,w)=>{for(let i=0,ch=true;ch&&i<6;i++){ch=false;S.forEach(({l})=>{const f=Math.min(...l.map(b=>b[w]));l.forEach(b=>{if(b[w]>f+.001){b[w]=f;ch=true}})})}};
+ /* labels of one kind don't differ much */
+ const kin=B=>{const m={};B.forEach(b=>{const k=b.l[0].kind;(m[k]=m[k]||[]).push(b)});Object.values(m).forEach(l=>{const f=Math.max(1,l.map(b=>b.f).sort((a,b)=>a-b)[l.length>>1]*1.08);l.forEach(b=>{b.f=Math.min(b.f,f)})})};
+ return svg=>{const M=svg.getScreenCTM&&svg.getScreenCTM(),R=svg.getBoundingClientRect();if(!M||!R.width)return;const k=Math.hypot(M.a,M.b),T=[...svg.querySelectorAll("text")].filter(t=>!t.closest("defs,symbol,marker,pattern"));let G=svg._gr;
+  if(k>.8){if(G){T.forEach(t=>{if(t._go&&t._go.f>1)put(t,1,0)});svg._gr=null}return}
+  const w=Math.round(R.width),V={k,x:R.left,y:R.top,w:R.width/k,h:R.height/k,at:(x,y)=>[(x-R.left)/k,(y-R.top)/k]};if(G&&G.w!==w)G=null;
+  T.forEach(t=>{if(t._go)return;const p=t.previousElementSibling;t._go={f:1,st:t.style.fontSize,dy:t.hasAttribute("dy"),pl:p&&p.classList.contains("lsTg")?{e:p,x:num(p,"x"),y:num(p,"y"),w:num(p,"width"),h:num(p,"height")}:null}});
+  /* those that are where they were get the size they had */
+  const N=[],old=[],seen={};T.forEach(t=>{const g=G&&G.m.get(key(t)),c=cls(t),i=seen[c]=(seen[c]||0)+1;t._go.was=G&&G.o[c]&&G.o[c][i-1];if(g&&len(t)<=g.n)old.push([t,g]);else N.push(t)});
+  const woke=G&&N.some(t=>{const g=G.m.get(key(t));return g&&!g.n&&t.textContent.trim()&&t.getClientRects().length&&getComputedStyle(t).visibility!=="hidden"}),all=!G||woke||N.length>T.length/2,todo=all?T:N,keep=()=>{const o={};T.forEach(t=>{const c=cls(t);(o[c]=o[c]||[]).push(t._go.f)});svg._gr.o=o};
+  if(!all){old.forEach(([t,g])=>{t._go.fs=g.fs;if(t._go.f!==g.f||g.f>1&&t.style.fontSize!==g.fs*g.f+"px")put(t,g.f,g.d)});if(!N.length)return}
+  todo.forEach(t=>{if(t._go.f>1)put(t,1,0)});const A=todo.map(t=>word(t,V)).filter(Boolean),B=labels(A);
+  if(all){const S=sets(B),near=B.filter(b=>b.want>1.03);B.forEach(b=>{b.one=box(b,1,V)});if(near.length){shapes(svg,near,V);near.forEach(b=>clear(b,V,B));pick(B,S)}even(S,"want");grow(B,[],V);even(S,"f");kin(B);svg._gr=G={w,m:new Map(),o:{}}}
+  /* on the move: at most a little larger than a moment ago */
+  else{B.forEach(b=>{b.want=Math.min(b.want,...b.l.map(a=>a.o.was?a.o.was+.04:1.2))});grow(B,[...new Set(old.map(([,g])=>g.b).filter(Boolean))],V);if(G.m.size>600)G.m.clear()}
+  B.forEach(b=>{if(b.f<=1.03)b.f=1;b.bx=box(b,b.f,V)});A.forEach(a=>{const b=a.b,f=of(b,a,b.f),d=b.f>1&&!a.o.dy?shift(b,a,b.f):0;if(b.f>1)put(a.t,f,d);G.m.set(key(a.t),{f,d,fs:a.fs,n:len(a.t),b:b.bx})});todo.forEach(t=>{const q=key(t);if(!G.m.has(q))G.m.set(q,{f:1,d:0,fs:0,n:0,b:null})});keep()}})();
+window.KGROW=KGROW;
 
 rzEnsureDefs();
 /* ============ Lesson kit: charts, See it panel, goal tasks and service-call tasks shared by every lesson ============ */
@@ -1519,14 +1600,14 @@ K.esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':
 K.uid=(()=>{let n=0;return p=>(p||"k")+(++n)})();
 K.lbl=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsL${o.c?" "+o.c:""}${o.halo?" lsHalo":""}" style="text-anchor:${o.a||"middle"}${o.fill?";fill:"+o.fill:""}${o.size?";font-size:"+o.size+"px":""}">${t}</text>`;
 K.txt=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsG${o.halo?" lsHalo":""}${o.k?" "+o.k:""}" style="text-anchor:${o.a||"middle"}${o.fill?";fill:"+o.fill:""}">${t}</text>`;
-K.tag=(x,y,t,o={})=>{const w=o.w||t.length*8.4+16;const ax=o.a==="start"?x:o.a==="end"?x-w:x-w/2;return `<rect x="${ax}" y="${y-17}" width="${w}" height="24" rx="4" fill="${o.fill&&o.fill[0]==="#"?"#fdfcf8":"var(--paper)"}" opacity=".93" stroke="${o.stroke||"none"}"/>`+K.lbl(ax+w/2,y,t,{c:o.c,fill:o.fill})};
+K.tag=(x,y,t,o={})=>{const w=o.w||t.length*8.4+16;const ax=o.a==="start"?x:o.a==="end"?x-w:x-w/2;return `<rect class="lsTg" x="${ax}" y="${y-17}" width="${w}" height="24" rx="4" fill="${o.fill&&o.fill[0]==="#"?"#fdfcf8":"var(--paper)"}" opacity=".93" stroke="${o.stroke||"none"}"/>`+K.lbl(ax+w/2,y,t,{c:o.c,fill:o.fill})};
 K.arrowDef=(id,col)=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs>`;
 K.arrow=(d,col,w=2.4)=>{const id=K.uid("ar");return K.arrowDef(id,col)+`<path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" marker-end="url(#${id})"/>`};
 /* Keep drawing text readable in both themes. Theme-colored text (light in dark mode) can land on a shape with a fixed light fill, or the reverse,
    and a fluid color that reads well as a pipe is often too pale as words. For each <text>, find what is behind its centre (topmost filled shape, or the page)
    and, if the contrast is under 4.5 to 1, move the text's own color darker or lighter until it passes. The hue stays, so color still means the same thing.
    Text with a halo brings its own background, so it only needs a halo that contrasts with it. Text with the class lsFix is left alone: its picture has the same colors in both themes. */
-K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._lg=0;try{
+K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._lg=0;if(window.KGROW)try{KGROW(svg)}catch(_){}try{
  const rgb=c=>{const m=(c||"").match(/[\d.]+/g);if(!m||m.length<3)return null;if(m.length>3&&+m[3]<0.6)return null;return /^color\(srgb/.test(c)?m.slice(0,3).map(v=>v*255):m.slice(0,3).map(Number)};
  const lin=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},L=a=>.2126*lin(a[0])+.7152*lin(a[1])+.0722*lin(a[2]),lum=c=>{const a=rgb(c);return a&&L(a)};
  const ct=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
@@ -1629,23 +1710,25 @@ K.morph=(el,html)=>{const t=document.createElement("div");t.innerHTML=html;const
   next.forEach((n,i)=>{const o=keep[i],at=a.childNodes[i]||null;if(!o){a.insertBefore(n,at);return}if(at!==o)a.insertBefore(o,at);if(n.nodeType!==1){if(o.data!==n.data)o.data=n.data;return}
    [...o.attributes].forEach(x=>{if(!n.hasAttribute(x.name))o.removeAttribute(x.name)});[...n.attributes].forEach(x=>{if(o.getAttribute(x.name)!==x.value)o.setAttribute(x.name,x.value)});go(o,n)})};
  go(el,t)};
-K.run=run=>({run,mount(el){let S;const N=run.pre||"",q=id=>document.getElementById(N+id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;if(N)return;K.SEE=S;K.R=S;K.LOG=[]};if(N)fresh();else{fresh(K.START);K.START=null;window.__see=()=>S}
+/* a task that nobody sees runs on, but isn't drawn: up to five of them stand in one tab */
+const runIO=window.IntersectionObserver&&new IntersectionObserver(l=>l.forEach(e=>{e.target._off=!e.isIntersecting}),{rootMargin:"200px"});
+K.run=run=>({run,mount(el){let S;if(runIO)runIO.observe(el);const N=run.pre||"",q=id=>document.getElementById(N+id),fresh=o=>{S=run.init(o||{});if(S.spd==null)S.spd=run.speeds.length>1?1:0;if(N)return;K.SEE=S;K.R=S;K.LOG=[]};if(N)fresh();else{fresh(K.START);K.START=null;window.__see=()=>S}
  el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${run.tap?" lsTap":""}"><svg id="${N}seeSvg" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="${N}seeReads"></div></div>
  <div class="lsSide"><p class="note runN" id="${N}seeNote" aria-live="polite"></p>${run.first==="groups"?`<div class="runG" id="${N}runG"></div>`:""}${run.sliders?`<div class="group runS"><h3>${run.sliderT||"Change it"}</h3>${run.sliders.map(r=>K.ctlRow(r,N+"rn")).join("")}</div>`:""}${run.first==="groups"?"":`<div class="runG" id="${N}runG"></div>`}<div class="group">${run.speeds.length>1?`<h3>Time</h3><div class="segC runT" role="group" aria-label="How fast time passes">${run.speeds.map(([t],i)=>`<button type="button" class="btn sm" data-spd="${i}">${t}</button>`).join("")}</div>`:""}<div class="btns"><button type="button" class="btn" id="${N}seeReset">Start over</button></div></div></div></div>`;
- let last="",lastR="",lastN="",lastK=null,seen=0;const sv=q("seeSvg"),vb=()=>(typeof run.vb==="function"?run.vb(S):run.vb)||"0 0 720 420";
+ let last="",lastR="",lastN="",lastK=null,seen=0,grown=0;const sv=q("seeSvg"),vb=()=>(typeof run.vb==="function"?run.vb(S):run.vb)||"0 0 720 420";
  /* with run.key the drawing is built once per key and then only patched, so nothing under a finger is replaced */
- const paint=()=>{const v=vb(),k=run.key?String(run.key(S)):null;if(sv.getAttribute("viewBox")!==v)sv.setAttribute("viewBox",v);if(k===null||k!==lastK)K.paint(sv,run.draw(S));lastK=k;if(k!==null)run.patch(S,sv)};
+ const paint=()=>{const v=vb(),k=run.key?String(run.key(S)):null;if(sv.getAttribute("viewBox")!==v)sv.setAttribute("viewBox",v);if(k===null||k!==lastK)K.paint(sv,run.draw(S));lastK=k;if(k!==null){run.patch(S,sv);/* words that got longer, a few times a second, and new ones at once */const t=performance.now();if(window.KGROW&&(t-grown>400||[...sv.getElementsByTagName("text")].some(e=>!e._go)))try{grown=t;KGROW(sv)}catch(_){}}};
  const upd=()=>{seen=performance.now();paint();(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=K.neg(f?f(S[k]):S[k]);if(o.textContent!==t)o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll(".runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));/* on a phone the buttons are below: they stay where they are on the screen when something above them gets taller */const G=innerWidth<1000&&q("runG"),gy=G?G.getBoundingClientRect().top:0;const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${K.unit(t)}</button>${o.say?`<p class="btnS">${o.say}</p>`:""}`).join("")}</div></div>`).join("");
   if(r!==lastR){q("seeReads").innerHTML=lastR=r;K.tall(q("seeReads"))}if(n!==lastN){q("seeNote").innerHTML=lastN=n;K.tall(q("seeNote"))}if(G){const d=G.getBoundingClientRect().top-gy;if(Math.abs(d)>1&&gy<innerHeight&&gy>-G.offsetHeight&&scrollY>0)scrollBy({top:d,behavior:"instant"})}if(g!==last)K.morph(q("runG"),last=g);el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd));if(run.after)run.after(S)};
- run.api={get S(){return S},set:o=>{fresh(o);upd()},upd};if(!N)K.seeSet=run.api.set;
+ run.api={get S(){return S},set:o=>{fresh(o);lastK=null;upd()},upd};if(!N)K.seeSet=run.api.set;
  const slid=(k,v)=>{S[k]=+v;if(run.set)run.set(k,S);upd()};el.addEventListener("input",e=>{if(e.target.dataset.se)slid(e.target.dataset.se,e.target.value)});
- el.addEventListener("click",e=>{const b=e.target.closest("[data-run]"),t=e.target.closest("[data-spd]"),v=e.target.closest(".runS [data-sev]");if(v)return slid(v.dataset.sev,v.dataset.v);if(b)run.act(b.dataset.run,S);else if(t)S.spd=+t.dataset.spd;else if(e.target.id===N+"seeReset")fresh(S.start);else return;upd()});
+ el.addEventListener("click",e=>{const b=e.target.closest("[data-run]"),t=e.target.closest("[data-spd]"),v=e.target.closest(".runS [data-sev]");if(v)return slid(v.dataset.sev,v.dataset.v);if(b)run.act(b.dataset.run,S);else if(t)S.spd=+t.dataset.spd;else if(e.target.id===N+"seeReset"){fresh(S.start);/* a new machine, a new drawing */lastK=null}else return;upd()});
  if(run.tap){let d=null;sv.addEventListener("keydown",e=>{const p=e.target.closest("[data-p]");if(p&&(e.key==="Enter"||e.key===" ")){e.preventDefault();run.tap(p.dataset.p,S);upd()}});sv.addEventListener("pointerdown",e=>{const p=K.press?K.press(e):e.target.closest("[data-p]");d=p?[p.dataset.p,e.clientX,e.clientY]:null});window.addEventListener("pointerup",e=>{if(d&&Math.hypot(e.clientX-d[1],e.clientY-d[2])<12){run.tap(d[0],S);upd()}d=null});window.addEventListener("pointercancel",()=>{d=null})}
- let t0=performance.now();setInterval(()=>{const t=performance.now(),dt=Math.min(.5,(t-t0)/1000);t0=t;const v=run.speeds[S.spd][1];if(!v||el.offsetParent===null)return;run.step(S,v*dt);if(t-seen>=(run.every||0))upd()},120);
+ let t0=performance.now();setInterval(()=>{const t=performance.now(),dt=Math.min(.5,(t-t0)/1000);t0=t;const v=run.speeds[S.spd][1];if(!v||el.offsetParent===null)return;run.step(S,v*dt);if(!el._off&&t-seen>=(run.every||0))upd()},120);
  if(run.frame)K.frames(el,dt=>run.frame(S,run.speeds[S.spd][1]?dt:0,sv));
  upd()}});
 /* calls fn(seconds since the last call) before every repaint while el is on the page and showing */
-K.frames=(el,fn)=>{let a=performance.now();const go=t=>{if(!el.isConnected)return;requestAnimationFrame(go);const dt=Math.min(.1,Math.max(0,(t-a)/1000));a=t;if(el.offsetParent!==null)fn(dt)};requestAnimationFrame(go)};
+K.frames=(el,fn)=>{let a=performance.now();const go=t=>{if(!el.isConnected)return;requestAnimationFrame(go);const dt=Math.min(.1,Math.max(0,(t-a)/1000));a=t;if(!el._off&&el.offsetParent!==null)fn(dt)};requestAnimationFrame(go)};
 /* K.run extras: one speed only leaves the time buttons out, for things that don't change with time. pre (a prefix for the panel's ids, for a second panel on one page), after(S) (called after every redraw), api {S, set(start), upd()}.
  vb may be a function of S. key(S) + patch(S,svg): draw(S) runs only when the key changes, patch(S,svg) every time. frame(S,dt,svg) runs before every repaint (dt 0 while paused), for turning fans and moving dashes. */
 /* a task done in See it. check(S,R,LOG) returns true, or a string saying what is still wrong.
@@ -1683,7 +1766,7 @@ K.order=o=>({t:o.t,intro:o.intro,items:o.items,mount(el,done){let i,miss;const g
   if(i===o.items.length){r.className="ordR lsRes ok";r.innerHTML=(miss?`${miss} wrong tap${miss>1?"s":""}. `:"No wrong taps. ")+(o.why||"")+` <button type="button" class="btn sm ordAgain">Go again</button>`;done(true)}});go()}});
 /* tap the right spot on a drawing. o: {t, intro, vb, draw(), spots:[[key, name, x, y, w, h], ...] (later ones lie on top), asks:[[question, key, why], ...]} */
 K.tap=o=>({t:o.t,intro:o.intro,asks:o.asks,mount(el,done){let i=0,first=0,clean=true;
- el.innerHTML=`<div class="lsCase"><div class="drawing"><div class="scroller"><svg viewBox="${o.vb||"0 0 720 380"}" role="group" aria-label="Drawing with spots to tap">${o.draw()}${o.spots.map((s,n)=>`<rect class="tapS" data-t="${s[0]}" x="${s[2]}" y="${s[3]}" width="${s[4]}" height="${s[5]}" rx="8" tabindex="0" role="button" aria-label="Spot ${n+1}"/>`).join("")}</svg></div></div><div class="tapB"><p class="lsStepNo tapN"></p><p class="tapQ"></p><p class="tapR" aria-live="polite"></p></div></div>`;
+ el.innerHTML=`<div class="lsCase"><div class="drawing"><div class="scroller lsAsk"><svg viewBox="${o.vb||"0 0 720 380"}" role="group" aria-label="Drawing with spots to tap">${o.draw()}${o.spots.map((s,n)=>`<rect class="tapS" data-t="${s[0]}" x="${s[2]}" y="${s[3]}" width="${s[4]}" height="${s[5]}" rx="8" tabindex="0" role="button" aria-label="Spot ${n+1}"/>`).join("")}</svg></div></div><div class="tapB"><p class="lsStepNo tapN"></p><p class="tapQ"></p><p class="tapR" aria-live="polite"></p></div></div>`;
  const q=c=>el.querySelector(c),nm=k=>o.spots.find(s=>s[0]===k)[1];K.legible(q("svg"));
  const ask=()=>{const n=o.asks.length;q(".tapN").textContent=i<n?`${i+1} of ${n}`:"Done";q(".tapQ").innerHTML=i<n?o.asks[i][0]:`${first} of ${n} on the first tap. <button class="btn tapAgain">Go again</button>`};
  const hit=k=>{if(i>=o.asks.length)return;const [,want,why]=o.asks[i],ok=k===want,r=q(".tapR");el.querySelectorAll(".tapS").forEach(s=>{s.classList.toggle("ok",ok&&s.dataset.t===want);s.classList.toggle("no",!ok&&s.dataset.t===k)});
@@ -2338,25 +2421,25 @@ lsFoot();
 if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-label","Parts of this tool");nav.innerHTML=L.tabs.map(t=>`<button data-ltab="${t.id}" aria-pressed="false">${t.label}</button>`).join("");
  ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=true);
  L.tabs.forEach(t=>{const sc=document.createElement("section");sc.className="lsPanel";sc.id="tab-"+t.id;sc.hidden=true;sc.innerHTML=`<div id="tb-${t.id}"></div>`;$("lsMain").appendChild(sc)});
- if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<h3>Sources</h3><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul>`;$("lsMain").appendChild(sc)}
+ if(L.sources&&L.sources.length){const sc=document.createElement("section");sc.className="lsPanel lsToolSrc";sc.innerHTML=`<details><summary>Sources</summary><ul class="lsSrc">${L.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("")}</ul></details>`;$("lsMain").appendChild(sc)}
  if(!L.tabs.some(t=>t.id===ST.tab))ST.tab=L.tabs[0].id}
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
  ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
- ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"));if(L.see.intro)$("lsSee").insertAdjacentHTML("afterbegin",`<p class="lsIntro">${L.see.intro}</p>`);const d=window.KPARTS&&$("lsSee").querySelector(".drawing");if(d&&d.querySelector("[data-p]")&&!d.querySelector(".lsTap,.lsBox"))partSay(d).textContent="Tap a part to see what it is."}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg:not([data-b])").forEach(KLEG);
+ ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"));if(L.see.intro)$("lsSee").insertAdjacentHTML("afterbegin",`<p class="lsIntro">${L.see.intro}</p>`);}if(t==="see")pnHint($("lsSee").querySelector(".drawing"));if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg:not([data-b])").forEach(KLEG);
  if(t==="try"&&!$("lsTry").dataset.m){$("lsTry").dataset.m=1;mountTasks()}if(t==="job"&&!$("lsJob").dataset.m){$("lsJob").dataset.m=1;mountJob()}}
 let stepState={};
 /* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */
 function goStep(i){showStep(i);setHash("step"+(ST.step+1));const d=($("lsOwn").hidden?document.querySelector("#tab-learn .drawing"):$("lsOwn")).getBoundingClientRect(),nav=document.querySelector(".lsTabs").offsetHeight;if(d.top<nav-4)window.scrollBy({top:d.top-nav-8})}
 function drawStep(){const s=L.steps[ST.step];$("lsSvg").setAttribute("viewBox",(typeof s.vb==="function"?s.vb(stepState):s.vb)||"0 0 720 380");$("lsSvg").parentNode.classList.toggle("lsTap",!!s.tap);if(window.KPNT)KPNT($("lsSvg"),s.draw(stepState));else $("lsSvg").innerHTML=s.draw(stepState)}
 let stepOff=null;
-function showStep(i){playStop();if(stepOff){stepOff();stepOff=null}ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
+function showStep(i){playStop();if(stepOff){stepOff();stepOff=null}pnSay($("lsSvg").closest(".drawing"),"");ST.step=Math.max(0,Math.min(L.steps.length-1,i));save();const s=L.steps[ST.step];stepState={...(s.init||{})};
  $("lsStepNo").textContent=`Step ${ST.step+1} of ${L.steps.length}`;$("lsStepT").textContent=s.t;$("lsStepB").innerHTML=NB(s.body);
  $("lsMath").hidden=!s.math;if(s.math){$("lsMathB").innerHTML=NB(s.math);$("lsMath").firstElementChild.textContent=s.mathT||"The math";$("lsMath").open=false}
  $("lsCtl").innerHTML=s.ctl?s.ctl.html+(s.play?`<div class="btns"><button type="button" class="btn blue" id="lcPlay">▶ Run</button></div>`:""):"";$("lsCtl").hidden=!s.ctl;$("lsCtl").closest(".lsLearn").classList.toggle("ctl",!!(s.ctl||s.tap));ctlSync();
  $("lsBack").disabled=ST.step===0;$("lsNext").textContent=ST.step===L.steps.length-1?"Try it →":"Next →";
  $("lsDots").innerHTML=L.steps.map((_,k)=>`<button class="lsDot${k===ST.step?" on":""}${k<ST.step?" seen":""}" data-ldot="${k}" aria-label="Step ${k+1}"></button>`).join("");
- $("lsSvg").closest(".drawing").hidden=!!s.own;$("lsOwn").hidden=!s.own;$("lsOwn").innerHTML=$("lsDock").innerHTML="";if(s.own){stepOff=s.own($("lsOwn"),$("lsCtl"),$("lsDock"))}else drawStep()}
+ $("lsSvg").closest(".drawing").hidden=!!s.own;$("lsOwn").hidden=!s.own;$("lsOwn").innerHTML=$("lsDock").innerHTML="";if(s.own){stepOff=s.own($("lsOwn"),$("lsCtl"),$("lsDock"))}else{drawStep();if(!$("tab-learn").hidden)pnHint($("lsSvg").closest(".drawing"))}}
 /* a step that can run by itself */
 let playT=0;function playStop(){clearInterval(playT);playT=0;const b=$("lcPlay");if(b)b.textContent="▶ Run"}
 function play(){const s=L.steps[ST.step],[k,by,ms]=s.play,r=s.ctl.rows.find(r=>r[0]===k);if(playT)return playStop();if(stepState[k]>=r[3])stepState[k]=r[2];$("lcPlay").textContent="⏸ Pause";
@@ -2365,10 +2448,29 @@ function ctlSync(){const s=L.steps[ST.step];if(s.ctl&&s.ctl.sync)s.ctl.sync($("l
 $("lsCtl").addEventListener("input",e=>{const s=L.steps[ST.step];if(s.play&&e.target.dataset.se===s.play[0])playStop();if(s.ctl&&s.ctl.input){s.ctl.input(e.target,stepState);ctlSync();drawStep()}});
 $("lsCtl").addEventListener("click",e=>{const s=L.steps[ST.step],b=e.target.closest("[data-sev]");if(e.target.id==="lcPlay")return play();if(b&&s.ctl&&s.ctl.sync){s.ctl.input(b,stepState);ctlSync();drawStep()}});
 $("lsSvg").addEventListener("click",e=>{const s=L.steps&&L.steps[ST.step],p=e.target.closest("[data-p]");if(s&&s.tap&&p){s.tap(p.dataset.p,stepState);ctlSync();drawStep()}});
-/* a part that has no job in this drawing still has a name. window.KPARTS = {key: [name, what it is]}: a tap writes it under the drawing, a second tap takes it away */
-function partSay(d){let n=d.nextElementSibling;if(!n||!n.classList.contains("lsPn")){n=document.createElement("p");n.className="lsSay lsPn";n.setAttribute("aria-live","polite");d.after(n)}return n}
-if(window.KPARTS){document.body.classList.add("lsNm");document.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest("#lsMain svg [data-p]"),d=g&&g.closest(".drawing");if(!d||g.closest(".lsTap,.lsBox"))return;const k=g.dataset.p,p=KPARTS[k]||KPARTS[k.replace(/\d$/,"")];if(!p)return;
- const n=partSay(d);n.hidden=!n.hidden&&n.dataset.k===k;n.dataset.k=k;n.innerHTML=`<b>${p[0]}.</b> ${NB(p[1])}`})}
+/* a part that has no job in this drawing still has a name: a tap writes it into the box of the drawing, a second tap takes it away.
+ The names: KTRAIN = [[link to the parts of the trainer, {key: [name, what it is, picture]}], ...] (build_lessons.py, part_names.json), where of more than one system the one with the most parts in this drawing counts. KPARTS = {key: [name, what it is]} from the lesson itself comes first */
+/* not where a tap does something else (lsTap, lsBox) or where the parts are the question (lsAsk) */
+const NOPN=".lsTap,.lsBox,.lsAsk",OWN=window.KPARTS||{},PN=window.KTRAIN||[],pnAny=!!(window.KPARTS||PN.length),pnHl=document.createElement("style");let pnTold=false;try{pnTold=localStorage.getItem("ls-pn")==="1"}catch(e){}
+function pnSet(v){if(PN.length<2)return PN[0]||["",{}];const k=new Set([...v.querySelectorAll("[data-p]")].map(e=>e.dataset.p)),n=x=>[...k].filter(q=>x[1][q]).length;return PN.reduce((a,b)=>n(b)>n(a)?b:a)}
+function pnOf(t){let g=pnAny&&t.closest&&t.closest("#lsMain svg [data-p]");const d=g&&g.closest(".drawing");if(!d||g.closest(NOPN))return null;let v=g;while(v.ownerSVGElement)v=v.ownerSVGElement;const [url,P]=pnSet(v);
+ for(;g;g=g.parentNode.closest("[data-p]")){const k=g.dataset.p,b=P[k],a=OWN[k]||!b&&OWN[k.replace(/\d$/,"")];if(a||b)return {d,v,k,g,p:a||b,url:b&&url+k+(b[2]?"/"+b[2]:"")}}return null}
+/* the part that the words are about glows, also after the drawing was made anew */
+const pnGlow=()=>{pnHl.textContent=[...new Set([...document.querySelectorAll(".drawing[data-pn]")].map(d=>d.dataset.pn))].map(k=>`.drawing[data-pn="${k}"] svg [data-p="${k}"]`).join(",")+"{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 3px #f5b400)}"};
+function pnSay(d,html,k){let n=d.querySelector(":scope>.lsPn");if(!html){if(n)n.remove();delete d.dataset.pn;return pnGlow()}if(!n){n=document.createElement("div");n.setAttribute("aria-live","polite");d.append(n)}n.className="lsPn"+(k?"":" hint");n.innerHTML=html;if(k)d.dataset.pn=k;pnGlow()}
+/* what the finger went down on counts: by the time of the click a wheel has turned on, and the browser gives a tap on a small part to a bigger one beside it. So a small part close to the finger goes before a big one under it */
+let pnDn=null;
+addEventListener("pointerdown",e=>{pnDn=pnAny&&e.isPrimary?pnOf(e.target):null;const v=pnAny&&e.pointerType==="touch"&&e.target.closest&&e.target.closest(".drawing svg");if(!v||v.closest(NOPN))return;
+ const size=g=>{const r=g.getBoundingClientRect();return {w:r.width,h:r.height,x:r.x+r.width/2-e.clientX,y:r.y+r.height/2-e.clientY}},big=pnDn?size(pnDn.g):{w:999,h:999};let far=1e9;if(Math.min(big.w,big.h)<70)return;
+ v.closest(".drawing").querySelectorAll("svg [data-p]").forEach(g=>{const s=size(g),r=Math.hypot(s.x,s.y);if(Math.min(s.w,s.h)<3||Math.max(s.w,s.h)>34||s.w*s.h*4>big.w*big.h||r>=far||Math.abs(s.x)>s.w/2+7||Math.abs(s.y)>s.h/2+7)return;const x=pnOf(g);if(x){far=r;pnDn=x}})},true);
+/* said once, at the first drawing where it is true, until somebody has done it */
+function pnHint(d){if(pnTold||!d||!pnAny||d.hidden||d.querySelector(".lsPn"))return;if([...d.querySelectorAll("svg [data-p]")].some(e=>pnOf(e))){pnTold=true;pnSay(d,"Tap a part to see what it is.")}}
+if(pnAny){document.body.classList.add("lsNm");const st=document.createElement("style");st.textContent=[...new Set([...PN.flatMap(x=>Object.keys(x[1])),...Object.keys(OWN).flatMap(k=>[k,k+0,k+1,k+2,k+3])])].map(k=>`.lsNm .scroller:not(.lsTap,.lsAsk) svg [data-p="${k}"]`).join(",")+"{cursor:pointer!important}";document.head.append(st,pnHl);
+ const go=e=>{const x=e.type==="click"&&e.detail&&pnDn&&pnDn.d.contains(e.target)?pnDn:pnOf(e.target);if(!x)return;if(e.type==="keydown")e.preventDefault();if(x.d.dataset.pn===x.k)return pnSay(x.d,"");pnTold=true;try{localStorage.setItem("ls-pn","1")}catch(_){}
+  pnSay(x.d,`<p><b>${x.p[0]}.</b> ${NB(x.p[1])}${x.url?` <a href="${x.url}">More on the trainer</a>`:""}</p><button type="button" class="pnX" aria-label="Close">\u00d7</button>`,x.k);
+  /* the words stick to the lower edge of the window when the drawing reaches below it: not on top of the part they are about */
+  const b=x.d.querySelector(".lsPn").getBoundingClientRect(),g=(x.g.isConnected?x.g:e.target).getBoundingClientRect(),low=Math.min(g.bottom,g.top+90,x.v.getBoundingClientRect().bottom);if(low>b.top&&g.top<b.bottom)scrollBy({top:low-b.top+10,behavior:"smooth"})};
+ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".pnX");if(b)pnSay(b.closest(".drawing"),"");else go(e)});document.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")go(e)})}
 $("lsSvg").addEventListener("keydown",e=>{const s=L.steps&&L.steps[ST.step],p=e.target.closest("[data-p]");if(s&&s.tap&&p&&(e.key==="Enter"||e.key===" ")){e.preventDefault();const k=p.dataset.p;s.tap(k,stepState);ctlSync();drawStep();const n=$("lsSvg").querySelector(`[data-p="${k}"]`);if(n)n.focus()}});
 /* a step with frame(st,svg,seconds) keeps its fans and dashes moving between redraws */
 if(L.steps&&L.steps.some(s=>s.frame)){let a=0;const go=t=>{requestAnimationFrame(go);const s=L.steps[ST.step],dt=Math.min(.1,(t-a)/1000);a=t;if(s.frame&&ST.tab==="learn")s.frame(stepState,$("lsSvg"),dt)};requestAnimationFrame(go)}
@@ -2397,9 +2499,12 @@ const setHash=h=>{try{history.replaceState(null,"","#"+h)}catch(e){}};
 let zoomed=false;try{zoomed=localStorage.getItem("ls-zoom")==="1"}catch(e){}
 function zoomBtns(){document.documentElement.classList.toggle("lsZoom",zoomed);
  document.querySelectorAll("#lsMain .drawing").forEach(d=>{if(!d.querySelector("svg")||d.querySelector(".bBar"))return;const h=d.closest(".lsView")?d.closest(".lsSee").querySelector(".lsSide"):d;let b=h.querySelector(":scope>.zoomB");if(!b){b=document.createElement("button");b.className="zoomB";b.type="button";h.prepend(b)}b.textContent=zoomed?"Fit to screen":"Enlarge drawing";b.setAttribute("aria-pressed",zoomed)})}
-document.addEventListener("click",e=>{if(!e.target.closest(".zoomB"))return;zoomed=!zoomed;try{localStorage.setItem("ls-zoom",zoomed?"1":"0")}catch(_){}zoomBtns()});
+document.addEventListener("click",e=>{if(!e.target.closest(".zoomB"))return;zoomed=!zoomed;try{localStorage.setItem("ls-zoom",zoomed?"1":"0")}catch(_){}zoomBtns();regrow()});
 new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&n.namespaceURI!=="http://www.w3.org/2000/svg"&&(n.matches(".drawing")||n.querySelector(".drawing")))))zoomBtns()}).observe($("lsMain"),{childList:true,subtree:true});
 zoomBtns();
+/* the words of a drawing are fitted to its width (K.grow): again when the width changes, and when the fonts have come */
+function regrow(anew){if(window.KLEG)document.querySelectorAll("#lsMain svg:not([data-b])").forEach(s=>{if(s.ownerSVGElement||!s.getClientRects().length)return;if(anew)s._gr=null;KLEG(s)})}
+{let w=innerWidth;addEventListener("resize",()=>{if(innerWidth!==w){w=innerWidth;regrow()}});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>regrow(true))}
 window.__ls={ST,showTab,showStep,L};
 /* ---------- disclaimer + feedback (FB-Enable) ----------
  L.about {t,html}: what a tool page says about itself in place of the disclaimer, which then doesn't open by itself. L.where(): where one is in it, for the feedback */

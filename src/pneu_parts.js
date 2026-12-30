@@ -119,8 +119,10 @@ function actAir(p,A){const s=p.st,to=s.pos?"CH":"A";A.g(to,"atm",s.fault==="diap
 function actStep(p,S){const s=p.st,P=S.P(s.pos?"CH":"A");let x=strokeOf(p,P);if(s.fault==="stuck")x=s.x??0;
  if(s.fault==="diaphragm")x=0;/* torn diaphragm: nothing pushes the stem, the spring holds it at its normal position */
  s.x=x;s.P=P;s.open=p.type==="v3"?x:s.normal==="NC"?x:1-x;if(s.fault==="linkage")s.open=s.stuckAt??0}
-/* bleed-type transmitter: 3 to 15 psi over its range, fed through a 0.007 in. restrictor (T-5210) */
-function xmtrAir(p,A,tv){const s=p.st,r=XRANGES[s.rng]||[50,100];s.tv=tv;let want=clampv(3+12*(tv-r[0])/(r[1]-r[0]),.5,19.5);if(s.fault==="xmtr")want=.2;A.g("B","atm",clampv(G_R7*(NOMAIN/want-1),0,120))}
+/* bleed-type transmitter: 3 to 15 psi over its range, fed through a 0.007 in. restrictor (T-5210). Its nozzle opens as far as it takes to hold the signal,
+   so a little more or less main air makes no difference. It never shuts quite tight: without a feed the signal bleeds away */
+function xmtrAir(p,A,tv){const s=p.st,r=XRANGES[s.rng]||[50,100];s.tv=tv;let want=clampv(3+12*(tv-r[0])/(r[1]-r[0]),.5,19.5);if(s.fault==="xmtr")want=.2;
+ const leak=.3,k=60,t=want-(G_R7*(NOMAIN-want)-leak*want)/k;A.g("B","atm",leak);if(A.P("B")>t)A.src("B",t,k)}
 const xmtrPsi=(rng,t)=>{const r=XRANGES[rng];return 3+12*(t-r[0])/(r[1]-r[0])};
 /* nonbleed relay: its outlet follows a target, never above main air (RP972A: 0.039 scfm at 1 psi droop, about 67 scim per psi) */
 function relay(p,A,want){if(p.st.fault==="dead")want=0;A.src("B",Math.min(Math.max(0,want),Math.max(0,A.P("M")-.2)),67,"M")}
