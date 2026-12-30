@@ -64,7 +64,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .btn.red{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn.danger{border-color:var(--bad);color:var(--bad-t);text-align:left}
 .btn.blue{background:var(--cold);color:#fff;border-color:var(--cold)}
-:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}/* no black box around a part of a drawing that a mouse or a finger has tapped */:focus:not(:focus-visible){outline:none}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media (min-width:1000px){.layout{grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);align-items:start}.stage{position:sticky;top:max(10px,env(safe-area-inset-top,0px))}}
 .stage{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -201,7 +201,7 @@ details .group{gap:10px}
 .cmpT th,.cmpT td{padding:3px 6px 3px 0;border-bottom:1px solid var(--panel-edge);vertical-align:top}
 .cmpT td{font-family:var(--mono);font-size:13px}
 .cmpT td:first-child,.cmpT .t td{font-family:var(--body);font-size:13.5px}
-.cmpT td small{display:block;font-size:11.5px;color:var(--muted)}
+.cmpT td small{display:inline-block;margin-left:.35em;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .cmpT i{font-style:normal;font-family:var(--body)}
 .cmpT .up i{color:var(--bad-t)}.cmpT .dn i{color:var(--cold-t)}.cmpT .ne i{color:var(--warn-t)}.cmpT .eq td{color:var(--muted)}
 .cmpT .up td:last-child,.cmpT .dn td:last-child,.cmpT .ne td:last-child{font-weight:600}
@@ -243,7 +243,7 @@ details .group{gap:10px}
 @media (max-width:640px){
   .reads{grid-template-columns:repeat(4,minmax(0,1fr))}
   .reads span{font-size:10.5px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:clip}
-  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.02em}
+  .reads b{font-size:14px;line-height:1.15;letter-spacing:-.04em}
   .reads small{font-size:10.5px!important;letter-spacing:0}
 }
 /* The header fits on one row on a laptop, and stays short on a phone */
@@ -293,6 +293,7 @@ details .group{gap:10px}
 .bWrap.pan,.bWrap.pan svg{cursor:grabbing}
 @media (max-width:640px),(max-height:520px) and (max-width:999px){.bBar{gap:6px}.bSp{order:3;width:calc(100% + 16px);margin-inline:-8px;padding-inline:8px;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bSp::-webkit-scrollbar{display:none}.bSp .btn{flex:none}.bR{flex-wrap:nowrap}}
 /* a small laptop: the bar stays one row */
+@media (max-width:389px){.bBar{column-gap:4px;padding-inline:6px}.bBar .btn,.bBar .bSeg button{padding-inline:6px;letter-spacing:0}.bR{gap:4px}}
 @media (min-width:1280px) and (max-width:1439px){.bBar{column-gap:6px;padding-inline:6px}.bBar .btn,.bBar .bSeg button{padding-inline:7px}.bR{gap:4px}}
 /* on a phone two fingers zoom: without these two the bar takes a row less */
 @media (max-width:480px){.bZ{display:none}}
@@ -1110,7 +1111,7 @@ BK.zoomer=(wrap,svg,o={})=>{const Z={s:1,box:{x:0,y:0,w:100,h:100},fit:1};const 
   Z.s=s;size();const q=Z.at(x,y);wrap.scrollLeft+=(u.x-q.x)*s;wrap.scrollTop+=(u.y-q.y)*s;Z.isFit=Math.abs(s-Z.fitScale())<.004};
  Z.toFit=()=>{Z.s=Z.fitScale();size();wrap.scrollLeft=wrap.scrollTop=0;Z.isFit=true};
  /* show one part of the board: a box in board units */
- Z.show=(b,smax=1.5)=>{const s=Math.max(Z.fitScale(),Math.min(smax,wrap.clientWidth/b.w,wrap.clientHeight/b.h));Z.s=s;size();wrap.scrollLeft=(b.x+b.w/2-Z.box.x)*s-wrap.clientWidth/2;wrap.scrollTop=(b.y+b.h/2-Z.box.y)*s-wrap.clientHeight/2;Z.isFit=Math.abs(s-Z.fitScale())<.004};
+ Z.show=(b,smax=1.5)=>{/* a part that almost reaches the edge of the board is shown up to that edge, with the titles that stand there */const to=(a,n,A,N)=>{const m=n*.16,p=a-A<m?Math.min(a,A):a,q=A+N-a-n<m?Math.max(a+n,A+N):a+n;return [p,q-p]},[x,w]=to(b.x,b.w,Z.box.x,Z.box.w),[y,h]=to(b.y,b.h,Z.box.y,Z.box.h);b={x,y,w,h};const s=Math.max(Z.fitScale(),Math.min(smax,wrap.clientWidth/b.w,wrap.clientHeight/b.h));Z.s=s;size();/* in the middle, or right at the edge of the board if there is room for that: a title there would be cut in half */const at=(v,all,win,part)=>{const m=all*s-win,free=Math.max(0,win-part*s)/2+8;return v<=free?0:v>=m-free?m:v};wrap.scrollLeft=at((b.x+b.w/2-Z.box.x)*s-wrap.clientWidth/2,Z.box.w,wrap.clientWidth,b.w);wrap.scrollTop=at((b.y+b.h/2-Z.box.y)*s-wrap.clientHeight/2,Z.box.h,wrap.clientHeight,b.h);Z.isFit=Math.abs(s-Z.fitScale())<.004};
  /* a spot of the window in board units */
  Z.at=(cx,cy)=>{const r=svg.getBoundingClientRect();return {x:Z.box.x+(cx-r.left)/Z.s,y:Z.box.y+(cy-r.top)/Z.s}};
  wrap.addEventListener("wheel",e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();Z.zoom(Z.s*Math.exp(-e.deltaY*.0022),e.clientX,e.clientY)},{passive:false});
@@ -1339,7 +1340,8 @@ function mkBoard(){
  /* ---------- direct current: 24 V controls, signals, the DC bus of a drive ----------
   For it a winding is just a piece of wire and a capacitor is a gap. D.v: volts to earth for every point that has a way to a DC source or to earth, D.i(e): amps through an element */
  const dcOhm=e=>e.t==="z"?e.dc===undefined?e.r:e.dc:e.t==="sw"?e.on?Math.max(e.r,.004):null:e.t==="dc"||e.t==="src"||e.t==="dcv"?e.r:null;
- const dcs=()=>{now();const E=B.els;let k=B.ver+"";E.forEach(e=>{k+=e.t==="sw"?+e.on:e.t==="dc"?"d"+e.r:e.t==="dcv"?"v"+e.v.toFixed(3)+"/"+e.r:e.t==="dci"||e.t==="loop"?"i"+e.i.toPrecision(5):e.t==="z"&&e.dc!==undefined?"z"+e.dc:""});if(k===dkey)return B.D;dkey=k;B.J=null;
+ let dE=null;/* the elements it was last worked out for: every step asks many times */
+ const dcs=()=>{now();const E=B.els;if(E===dE)return B.D;dE=E;let k=B.ver+"";E.forEach(e=>{k+=e.t==="sw"?+e.on:e.t==="dc"?"d"+e.r:e.t==="dcv"?"v"+e.v.toFixed(3)+"/"+e.r:e.t==="dci"||e.t==="loop"?"i"+e.i.toPrecision(5):e.t==="z"&&e.dc!==undefined?"z"+e.dc:""});if(k===dkey)return B.D;dkey=k;B.J=null;
   if(!E.some(e=>e.t==="dcv"||e.t==="dci"))return B.D=null;const n=B.nets().n,G=[],put=(a,b,r,e)=>{if(r!=null&&isFinite(r)&&a!==b)G.push([a,b,1/Math.max(r,1e-3),e.t==="dcv"?e.v:0,e])};
   E.forEach(e=>{if(e.t==="xf"){if(e.dc!==null){put(e.a,e.b,(e.dc||[])[0],e);put(e.c,e.d,(e.dc||[])[1],e)}}else if(e.P){if(e.dc!==null)e.P.forEach(q=>put(q.a,q.b,(e.M.dc||e.M.r1)*q.t/q.s,e))}else if(e.t==="mot"){if(e.dc!==null){put(e.a,e.b,e.M.rm,e);put(e.c,e.d,e.M.ra,e)}}else put(e.a,e.b,dcOhm(e),e)});
   const C=E.filter(e=>e.t==="dci"||e.t==="loop"),par=Array.from({length:n},(_,i)=>i),f=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i},live=new Set(),gnd=new Set();
@@ -1392,10 +1394,12 @@ function mkBoard(){
  B.after=(s,f)=>{B.todo.push({t:B.simT+s,f})};
  /* motors that change speed and contacts that move need short steps. When everything stands still a step can be a second long */
  B.busy=0;
- B.tick=dt=>{let left=dt,n=0,end=false;while(left>1e-9&&n++<4000&&!end){let h=Math.min(left,B.busy>0?.012:B.slow?.1:B.idle||1);if(B.soon)h=Math.min(h,Math.max(.001,B.soon));B.todo.forEach(q=>{h=Math.min(h,Math.max(.001,q.t-B.simT))});const b=B.busy;B.moved=false;const again=step1(h);B.busy=again||B.moved?.05:Math.max(0,b-h);left-=h;if(B.each){B.solve();end=!!B.each(B)}}B.solve()};
+ B.tick=dt=>{let left=dt,n=0,end=false;while(left>1e-9&&n++<4000&&!end){let h=Math.min(left,B.busy>0?.012+B.rough/5:B.slow?.1+B.rough:B.idle||1);if(B.soon)h=Math.min(h,Math.max(.001,B.soon));B.todo.forEach(q=>{h=Math.min(h,Math.max(.001,q.t-B.simT))});const b=B.busy;B.moved=false;const again=step1(h);B.busy=again||B.moved?.05:Math.max(0,b-h);left-=h;if(B.each){B.solve();end=!!B.each(B)}}B.solve()};
  B.run=s=>{for(let i=0;i<s;i+=5)B.tick(Math.min(5,s-i))};
- /* it has been running for s seconds when somebody gets there: big steps, and the last seconds in small ones, so that nothing is caught halfway. The clock starts then */
- B.settle=(s=0)=>{const f=Math.min(4,s);B.idle=5;B.run(s-f);B.idle=.2;B.run(f);B.idle=1;B.todo.forEach(q=>{q.t-=B.simT});B.simT=0;B.msgs=[];return B};
+ /* it has been running for s seconds when somebody gets there: big steps, and the last seconds in small ones, so that nothing is caught halfway. The clock starts then.
+  rough: seconds that a slow step may be longer meanwhile. A type that is always about to change something, like a drive with its PID loop, says so (lag), or a phone would work on it for ten seconds */
+ B.rough=0;
+ B.settle=(s=0)=>{const f=Math.min(4,s);B.idle=5;B.rough=Math.max(0,...B.parts.map(p=>T[p.type].lag||0));B.run(s-f);B.rough=0;B.idle=.2;B.run(f);B.idle=1;B.todo.forEach(q=>{q.t-=B.simT});B.simT=0;B.msgs=[];return B};
  return B}
 
 /* ---------- what most parts do ---------- */
@@ -1755,7 +1759,7 @@ const M3S=new Map();
 /* join: how its phases are made up of what comes out of the frame. "y" wye inside, "d" six leads, made for delta, "n" nine leads */
 const motM=(hp,v,join,dr,sat)=>{const k=[hp,v,join,dr,(sat||1).toFixed(2)].join();if(!M3S.has(k)){const h=HP3[hp],a=ampsHp(hp,v),W=hp*746,T0=W/(h.w/1800);M3S.set(k,MOT3.of(join==="d"?v:v/Math.sqrt(3),join==="d"?a/Math.sqrt(3):a,{W,T:T0,J:DR3[dr].t*T0,rub:.02*T0},sat?{...h.q,xm:h.q.xm/sat}:h.q))}return M3S.get(k)};
 /* far too many volts on a winding drive its iron into saturation: it takes a flood of amps even without a load. sat: how many times more than the test sheet says */
-const iron3=(p,S,e)=>{const s=p.st,[[f]]=MOT3.g(e.M,s.w||0),[v]=MOT3.field(e.P,e.Vp),x=cx.abs(f)*cx.abs(v)/e.M.v/(e.M.fq||1),k=Math.log(s.sat||1),n=Math.round((k+.4*(Math.log(x>1.2?1+25*(x-1.2):1)-k))*10)/10;
+const iron3=(p,S,e)=>{const s=p.st,[[f]]=MOT3.g(e.M,s.w||0),[v]=MOT3.field(e.P,e.Vp),x=cx.abs(f)*cx.abs(v)/e.M.v/(e.M.fq||1),k=Math.log(s.sat||1),/* the last bit goes, too, when the volts are fine again */n=x<1.18&&k<.15?0:Math.round((k+.4*(Math.log(x>1.2?1+25*(x-1.2):1)-k))*10)/10;
  if(Math.abs(n-k)>.05){s.sat=n>.05?Math.exp(n):0;S.flip()}};
 const load3=p=>{const s=p.st,q=DR3[s.dr],f=s.belt==="gone"?.01:(s.f||q.f)*(s.belt==="slip"?.45:1);return M=>{const n=M.W/M.T;return w=>M.T*(f*(w/n)**2*(w<0&&s.dr==="fan"?1.3:1)+(s.brg===true?.55:s.brg||0))}};/* brg: a bad bearing, as a number how tight */
 /* the amps of every coil next to what it can carry for good */
@@ -2955,9 +2959,11 @@ function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,no
  /* a wire on the wrong terminal is something you see. Causes with moves put one there, and those with straight can't be it when one sits wrong */
  const Q=CAUSES[C.c.s][key];if((Q.moves||Q.straight)&&!sameWires(B,C.B))return Q.straight?"You can see on the board that two wires have changed places. With that fault every wire would sit on its right terminal.":sameWires(callMend(C.c),C.B)?"You can see on the board that every wire sits on its right terminal.":"You can see on the board which wires sit wrong. With that fault it would be others.";
  B.tick(.01);look();
- for(let n=0;n<L.length&&!said;n++){const e=L[n];if(e.a){to(e.t);doTo(B,e.a);did=e.t;continue}
+ /* a reading that stood there for a while has to fit at the end of that time, too (z, see stillSo in wire_bench.js) */
+ const R=[];L.forEach(e=>{R.push(e);if(e.z&&e.z.t>e.t+1)R.push(e.z)});R.sort((p,q)=>p.t-q.t);
+ for(let n=0;n<R.length&&!said;n++){const e=R[n];if(e.a){to(e.t);doTo(B,e.a);did=e.t;continue}
   /* a reading: the twin may be a second early or late, and more the longer nothing was done. But not across something that was done, nor in the moment after it */
-  const r=e.r,pa=L.slice(0,n).reverse().find(q=>q.a),prev=Math.min(e.t,pa?pa.t+.4:0),nx=L.slice(n+1).find(q=>q.a),end=nx?nx.t:now,sl=Math.max(1,.04*(e.t-(pa?pa.t:0)));let ok=false,last=null;
+  const r=e.r,pa=R.slice(0,n).reverse().find(q=>q.a),prev=Math.min(e.t,pa?pa.t+.4:0),nx=R.slice(n+1).find(q=>q.a),end=nx?nx.t:now,sl=Math.max(1,.04*(e.t-(pa?pa.t:0)));let ok=false,last=null;
   for(const t of [Math.max(prev,e.t-sl),e.t-sl/2,e.t,Math.min(end,e.t+sl/2),Math.min(end,e.t+sl)]){if(t<B.simT-1e-6)continue;to(t);const q=readOn(B,r.fn,r.o);if(t<=e.t+1e-6||!last)last=q;if(sameR(r,q)){ok=true;break}}
   if(!ok){if(!last)last=readOn(B,r.fn,r.o);if(!sameR(r,last)){const [x,y]=MF[r.fn].diff?MF[r.fn].diff(r,last):[r.s,showR(last)];said=`${r.n}: you read <b>${x}</b>. With that fault it would read <b>${y}</b>.`}}}
  if(!said){to(now);gauge(true)}if(said)return said;
@@ -2967,6 +2973,8 @@ function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,no
  return null}
 /* null: this cause fits everything so far. A cause with several versions is out only when all of them are */
 async function twinTest(C,key){let out=null;for(let i=0;i<vary(C.c.s,key);i++){const r=twinRun(C,key,i);if(!r)return null;out=out||r;await new Promise(q=>setTimeout(q,0))}return out}
+/* the same for the page that shows the call C. It takes a second on a phone: nothing else can be pressed meanwhile (busy), and if the call is another one by then nobody wants the answer any more: null */
+async function callAsk(C,o){const J={...C};C.busy=true;try{await new Promise(r=>setTimeout(r,40));const r=await callJudge(J,o);return C.B===J.B&&!C.done?r:null}finally{C.busy=false}}
 /* the learner's answer o, held against the readings with a board for each cause (C as in twinTest, opts: the causes to choose from). It counts when they fit no other one:
  {ok:true}, or {no: what rules it out}, or {may: what else it could be} */
 const orList=l=>l.length<2?l.join(""):l.slice(0,-1).join(", ")+" or "+l[l.length-1],low1st=s=>/^[A-Z][a-z]/.test(s)?s[0].toLowerCase()+s.slice(1):s;
@@ -2992,7 +3000,9 @@ const press2=(B,k,on,t=.6)=>{const p=B.key(k);p.st.in=on;B.changed();B.after(t,C
 /* power off and on again, so that everything has to start from rest */
 const restB=(B,f)=>{const p=B.parts.find(q=>/^panel/.test(q.type));p.st.on=false;if(p.type==="panel2")p.st.on2=false;B.tick(.3);B.parts.forEach(q=>{if(q.st.w)q.st.w=0});if(f)f(B);p.st.on=true;if(p.type==="panel2")p.st.on2=true;B.changed()};
 /* the wires of a path */
-const pathOf=(B,s)=>s.split(",").map(l=>{const [a,b]=l.trim().split(/\s+/).map(q=>q.split(".")),pa=B.key(a[0]),pb=B.key(b[0]),w=B.wires.find(w=>w.a.p===pa.id&&w.a.t===a[1]&&w.b.p===pb.id&&w.b.t===b[1]||w.b.p===pa.id&&w.b.t===a[1]&&w.a.p===pb.id&&w.a.t===b[1]);if(!w)throw new Error("no wire "+l);return w.id});
+/* the wires of a way through a board. When two of them have changed places at one end ("Swap two motor wires"), each is still the one that starts where it did */
+const pathOf=(B,s)=>s.split(",").map(l=>{const [a,b]=l.trim().split(/\s+/).map(q=>q.split(".")),pa=B.key(a[0]).id,pb=B.key(b[0]).id,at=(e,p,t)=>e.p===p&&(!t||e.t===t),
+  go=(t,u)=>B.wires.find(w=>at(w.a,pa,t)&&at(w.b,pb,u)||at(w.b,pa,t)&&at(w.a,pb,u)),w=go(a[1],b[1])||go(a[1])||go(null,b[1]);if(!w)throw new Error("no wire "+l);return w.id});
 
 /* ---------- a job on a board: JOBS is explained in wire_jobs.js ---------- */
 function jobLoad(B,J){B.clear();mk(B,J.parts,J.given||"",JSON.parse(JSON.stringify(J.st||{})));B.wires.forEach(w=>{w.lock=true});B.zones=(J.zones||[]).map(z=>({...z}));B.env=newEnv(J.env||{});B.world=J.world||machine;jOn(B,false);return B}
@@ -5215,11 +5225,14 @@ function clampPart(p){const B=BD();let best=null,bd=1e9;const e=B.els.filter(q=>
 let jotWas=null;const rKey=o=>[MT.fn,o.a,o.b,o.w,o.wrap,o.V,o.min].join();
 /* was something done since the reading k was last written down? Then the same number counts once more: it says something about the board as it is now */
 const doneSince=(m,k)=>{const l=m.acts||[];for(let i=l.length-1;i>=0;i--){if(l[i].a)return true;if(l[i].r.k===k)return false}return false};
+/* it still reads the same, n: the numbers as they are now. No new line for that, but a call keeps until when it stood there: 0 V right after the power came on proves little, 0 V ten seconds later a lot */
+const stillSo=(m,k,n)=>{const l=m.acts||[];for(let i=l.length-1;i>=0&&!l[i].a;i--)if(l[i].r.k===k){l[i].z={t:BD().simT,r:{...l[i].r,...n}};return}};
 function jot(quiet){const m=M();if(!m.reads||!H.notes())return;const o=target(),r=readNow();if(r.x===undefined&&!r.bad||!isCl()&&o.a===o.b)return;/* an exercise that changes its board under way says so beside every reading that follows */const mk=m.t&&m.t.mark?m.t.mark():"",k=rKey(o)+mk,last=[...m.reads].reverse().find(q=>q.k===k),s=r.bad==="live"?"live":r.bad==="par"?"can't read: still connected":r.bad==="short"?"shorted":r.n+" "+r.u+(r.sub?", "+r.sub:"");
  const near=last&&last.bad===r.bad&&(r.bad||Math.abs((last.x===Infinity?1e9:last.x)-(r.x===Infinity?1e9:r.x))<=Math.max(MF[MT.fn].step||(r.u==="A"?.15:.6),Math.abs(last.x===Infinity?0:last.x)*.03));
  const more=quiet&&near&&doneSince(m,k);
- if(quiet){if(near&&!more||!last&&!mk){jotWas=null;return}const j=k+Math.round((r.x===Infinity?1e9:r.x||0)*2)+r.bad;if(jotWas!==j){jotWas=j;return}jotWas=null}
- else if(near&&m.reads[m.reads.length-1]===last)return;
+ const still=()=>stillSo(m,k,{x:r.x,y:r.y,s});
+ if(quiet){if(near&&!more||!last&&!mk){if(near)still();jotWas=null;return}const j=k+Math.round((r.x===Infinity?1e9:r.x||0)*2)+r.bad;if(jotWas!==j){jotWas=j;return}jotWas=null}
+ else if(near&&m.reads[m.reads.length-1]===last)return still();
  const n=(isCl()?`${o.wrap>1?"10 turns of ":""}${wName(BD().wires.find(x=>x.id===o.w))}`:`${ptName(o.a)} to ${ptName(o.b)}`)+(mk?", "+mk:""),N=BD().nets(),at=q=>q&&N.members[N.net.get(q)]||[],e={k,fn:MT.fn,o,x:r.x,y:r.y,bad:r.bad,n,s,t:BD().simT,on:isOn(BD()),A:at(o.a),B:at(o.b),w:o.w,mv:m.t&&m.t.moved};if(m.acts)m.acts.push({t:BD().simT,r:e});/* no second line for it in the notes */if(more)return;m.reads.push(e);
  H.noted(e);strip(true)}
 
@@ -5374,8 +5387,10 @@ const ACT={
  fault(d){const p=S.card.p;if(H.own())undoPut();setFault(p,+d.i);H.acted({k:"fault"});sync(false);paint(true);live();card()},
  wire(d){const w=BD().wires.find(w=>String(w.id)===d.v);if(w)openCard({w})},cut(){cutWire(S.card.w)},color(d){undoPut();S.card.w.c=d.v;redraw();card()},straight(){undoPut();delete S.card.w.via;redraw();card()},wOff(d){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"off",w:w.id,e:d.v});card()},wOn(){const w=S.card.w;if(!dead(...wEnds(w)))return;act({k:"on",w:w.id});card()},
  wBad(d){const w=S.card.w;if(H.own())undoPut();delete w.open;delete w.bad;if(d.i==="1")w.open=true;if(d.i==="2")w.bad=2.5;BD().changed();H.acted({k:"fault"});sync(false);paint(true);live();card()} };
+/* what a button does. Not while an answer is being checked: that would pull the call out from under it */
+function run(b){if(!H.busy())ACT[b.dataset.a](b.dataset,b)}
 /* a click anywhere on the page: true when it was meant for this bench */
-function click(e){const b=e.target.closest("[data-a]");if(b&&!b.disabled&&ACT[b.dataset.a]){ACT[b.dataset.a](b.dataset,b);return true}
+function click(e){const b=e.target.closest("[data-a]");if(b&&!b.disabled&&ACT[b.dataset.a]){run(b);return true}
  const s=e.target.closest("button[data-set]");if(s){const p=BD().byId(s.dataset.p),k=s.dataset.set,d=p&&setDef(p,k);if(!d)return true;if(!isNum(d))setTo(p,k,d[2][s.dataset.i],true);else setTo(p,k,clampv((+p.st[k]||0)+s.dataset.by*d[2][2],d[2][0],d[2][1]),true);redo(s);return true}
  const f=e.target.closest("[data-fn]");if(f){MT.fn=f.dataset.fn;meterShow();hintLine();paint();if(isCl()?U.clamp:U.probes.a&&U.probes.b)jot();return true}
  const l=e.target.closest("[data-lead]");if(l){MT.next=l.dataset.lead;meterShow();return true}const w=e.target.closest("[data-wrap]");if(w){MT.wrap=+w.dataset.wrap;meterShow();if(U.clamp)jot();return true}
@@ -5400,7 +5415,7 @@ function keys(e){const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElemen
 let pt=0,lt=0;function step(dt,t){if(!S.paused&&!H.busy())BD().tick(dt*S.speed*(S.ff||1));shown().forEach(v=>v.spin(S.paused?0:dt));if(t-pt>70){pt=t;paint()}if(t-lt>200){lt=t;live()}}
 /* the window has another size */
 function resize(){freeH("tell","mtrS");H.place();if(S.view==="both"&&innerWidth<1200&&!H.stack)return setView("board");frame(H.spot());bar()}
-const BN={$,S,H,U,MT,VB,VL,ZB,ZL,ACT,get B(){return BD()},shown,paint,sync,use,isBig,roomFor,frame,setView,big,grow,redraw,letGo,show,hintLine,bar,act,dead,wEnds,leadsOff,readNow,lcd,meterShow,setLead,setClamp,jot,meaning,undoPut,undo,strip,news,live,openCard,closeCard,card,setRow,setTo,setFault,setFrom,tryJoin,cutWire,runTests,stopTests,showMe,flipP,press,hitOpt,pause,say,hush,click,input,change,keys,setTool,step,resize,joins,wiring,freeH,doneSince};
+const BN={$,S,H,U,MT,VB,VL,ZB,ZL,ACT,get B(){return BD()},shown,paint,sync,use,isBig,roomFor,frame,setView,big,grow,redraw,letGo,show,hintLine,bar,act,dead,wEnds,leadsOff,readNow,lcd,meterShow,setLead,setClamp,jot,meaning,undoPut,undo,strip,news,live,openCard,closeCard,card,setRow,setTo,setFault,setFrom,tryJoin,cutWire,runTests,stopTests,showMe,flipP,press,hitOpt,pause,say,hush,click,input,change,keys,setTool,step,resize,joins,wiring,freeH,doneSince,stillSo,run};
 Object.values(MF).forEach(f=>{if(f.bench)f.bench(BN)});BENCHES.push(BN);return BN}
 
 /* ============ 3-PHASE PAGE: its parts in the tables of the Wiring Board ============
@@ -5469,7 +5484,7 @@ const calling=()=>S.mode==="calls"&&S.calls.c&&!S.calls.done,testing=()=>S.mode=
 /* ---------- the bench ---------- */
 const BN=mkBench($,S,{at:M,joins,wide,settable,mkLad:PG.mkLad,own:()=>S.mode==="own",breaks:()=>S.mode==="run"||S.mode==="own",quiet:()=>!!calling()||testing(),notes:()=>!!calling()||testing(),busy:()=>S.calls.busy,
  spot:spotNow,spots(){const k=sysNow();return k?SYS[k].spots||[]:null},box:()=>S.mode==="own"?ownBox():null,fit:ownFit,tell:tellNow,reads:readsNow,meter:oddMeter,panel,place:placeMeter,viewed:hash,
- acted(a){if(S.mode==="own"&&a.k!=="in")ownSave()},changed(){if(S.mode==="own"){ownSave();bar()}else stale()},tuned(done){if(S.mode==="build")done?panel():stale()},
+ acted(a){if(S.mode==="own"&&a.k!=="in")ownSave()},changed(){if(S.mode==="own"){slFit();ownSave();bar()}else stale()},tuned(done){if(S.mode==="build")done?panel():stale()},
  noted(){const P=$("pan"),h=P.dataset.m===S.mode&&[...P.querySelectorAll("h3")].find(q=>q.textContent==="What you measured");if(h)h.nextElementSibling.outerHTML=readList(M().reads,PG.readHow)},
  logged(){if($("log")){$("logG").hidden=false;$("log").innerHTML=logRows()}},live(){slLive();if(calling()){const C=S.calls;seeAll(BD(),C.seen);gaugeAt(C)}},
  paused(on){$("run").textContent=on?"Go on":"Pause";$("run").setAttribute("aria-pressed",on)}});
@@ -5535,6 +5550,8 @@ const logRows=()=>(M().log||[]).slice(-6).reverse().map(l=>`<li><b>${l.s}</b><sp
 const SLV=(k,v)=>{const s=SL[k];return nfmt(Math.abs(v))==="0"?"0"+(s[1]==="°F"?"°F":" "+s[1]):(v<0?"−":"")+nfmt(Math.abs(v))+(s[1]==="°F"?"°F":" "+s[1])};
 const sliders=l=>!l||!l.length?"":`<div class="group"><h3>${PG.slH}</h3>${l.map(k=>{const s=SL[k],v=s[5](BD());return `<div class="row"><label for="sl-${k}">${s[0]}</label><output id="so-${k}">${SLV(k,v)}</output><input type="range" id="sl-${k}" data-sl="${k}" min="${s[2]}" max="${s[3]}" step="${s[4]}" value="${v}"></div>`}).join("")}</div>`;
 let slT=null;/* a slider that nobody touches follows the board */
+/* the sliders of a board of your own go with the parts on it: one more or one less, and the panel is drawn again */
+const slFit=()=>{if(S.own.tab==="parts"&&[...document.querySelectorAll("#pan [data-sl]")].map(e=>e.dataset.sl).join()!==PG.ownSl(S.own.B).join())panel()};
 const slLive=()=>document.querySelectorAll("#pan [data-sl]").forEach(e=>{if(e===slT)return;const k=e.dataset.sl,v=SL[k][5](BD());if(Math.abs(+e.value-v)>=1){e.value=v;$("so-"+k).textContent=SLV(k,v)}});
 
 /* ---------- build jobs ---------- */
@@ -5586,7 +5603,7 @@ function panCalls(){const C=S.calls,c=C.c;if(!c)return `<div class="group"><h2 c
  ${C.done?`<div class="resG"><b>${W[c.a].t}</b><p>${T1("why")}</p><p>${T1("fix")}</p><div class="btns">${C.fixed?"":`<button class="btn go" data-a="mend">Repair it</button>`}<button class="btn${C.fixed?" go":""}" data-a="call">Next call</button></div>${C.fixed?`<p class="pnS">Repaired and started. Watch the board.</p>`:""}</div>`:""}
  <div class="group"><h3>What you measured</h3>${readList(C.reads,PG.readHow)}</div>
  ${C.done?"":`<div class="group"><h3>What is the cause?</h3><div class="ans">${C.opts.map(o=>{const r=C.out[o];return `<button class="ansB${r?" "+r[0]:""}" data-a="ans" data-v="${o}"${r&&r[0]==="no"?" disabled":""}>${W[o].t}</button>${r&&C.ans===o?`<p class="ansW">${r[1]}</p>`:""}`}).join("")}</div></div><div class="btns"><button class="btn sm" data-a="giveup">I give up, show me</button></div>`}`}
-async function callAnswer(o){const C=S.calls;if(C.busy)return;C.ans=o;C.busy=true;C.out[o]=["may","Checking it against your readings…"];panel();await new Promise(r=>setTimeout(r,40));const r=await callJudge(C,o);C.busy=false;if(r.ok)return callDone(true);C.out[o]=r.no?["no",r.no]:["may",r.may];panel()}
+async function callAnswer(o){const C=S.calls;if(C.busy||!calling())return;C.ans=o;C.out[o]=["may","Checking it against your readings…"];panel();const r=await callAsk(C,o);if(!r)return;if(r.ok)return callDone(true);C.out[o]=r.no?["no",r.no]:["may",r.may];panel()}
 function callDone(own){const C=S.calls;C.done=true;C.own=own;C.B.each=null;if(own){SOLVED.add(C.c.id);keep.set(PG.k+"-calls",[...SOLVED])}U.hid=false;sync(false);nav();closeCard();meterShow();bar();panel();strip(true);paint(true);if(!wide())$("pan").scrollIntoView({block:"start",behavior:"smooth"})}
 
 
@@ -5664,7 +5681,7 @@ document.addEventListener("click",e=>{if(BN.click(e))return;const m=e.target.clo
 document.addEventListener("input",e=>{const t=e.target,k=t.dataset.sl;if(!k)return void BN.input(e);slT=t;SL[k][6](BD(),+t.value);const o=$("so-"+k);if(o)o.textContent=SLV(k,+t.value);if(S.mode==="own")ownSave();paint(true)});
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.sl)slT=null;else if(t.dataset.ts)S.meter.ans[t.dataset.ts]=t.value;else if(t.id==="speed"){S.speed=+t.value;t.blur()}else if(t.id==="file"&&t.files[0]){fileIn(t.files[0]);t.value=""}else BN.change(e)});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="tNum"){e.preventDefault();ACT.tnum()}
- if(e.key==="Enter"||e.key===" "){const b=e.target.closest&&e.target.closest('li[data-a]');if(b){e.preventDefault();ACT[b.dataset.a](b.dataset,b)}}BN.keys(e)});
+ if(e.key==="Enter"||e.key===" "){const b=e.target.closest&&e.target.closest('li[data-a]');if(b){e.preventDefault();BN.run(b)}}BN.keys(e)});
 
 /* ---------- time ---------- */
 let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;if(dt&&!document.hidden)BN.step(dt,t)}
