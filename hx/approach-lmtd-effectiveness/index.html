@@ -15,17 +15,17 @@
   --brass:#9a6f1f; --plate:#2b3236; --plate-ink:#e9ecee;
   --hot:#d23a26; --cold:#2f6fd6; --lamp-off:#8d979c; --ok:#1e9a4a; --warn:#c77f0a; --bad:#d0312d;
   /* the same colors dark or light enough to read as text */
-  --bk-rim:#000; --hot-t:#b32d1b; --cold-t:#1f55b0; --ok-t:#14703a; --warn-t:#855300; --bad-t:#b3241f;
+  --bk-rim:#000; --brass-t:#825b15; --hot-t:#b32d1b; --cold-t:#1f55b0; --ok-t:#14703a; --warn-t:#855300; --bad-t:#b3241f;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --brass-t:#d2a24c; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --brass-t:#d2a24c; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}
 [hidden]{display:none!important}
 html,body{height:100%}
 .ill{display:block;width:100%;aspect-ratio:4/3;height:auto;background:#eef0ee;border-radius:6px}
@@ -84,7 +84,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .tabs button[aria-selected="true"]{background:var(--plate);color:var(--plate-ink)}
 .tabpanel{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px;margin-top:8px}
 .group{display:flex;flex-direction:column;gap:10px}
-.group h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0}
+.group h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-t);margin:0}
 .group p{margin:0;font-size:13px;color:var(--muted);line-height:1.4}
 .row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px}
 .row label{font-size:14px}
@@ -93,7 +93,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .row small{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-4px}
 .row.out output,.row.out small{color:var(--bad-t);font-weight:600}
 details{border-top:1px solid var(--panel-edge);padding-top:10px}
-summary{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);cursor:pointer;min-height:28px}
+summary{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-t);cursor:pointer;min-height:28px}
 details[open] summary{margin-bottom:10px}
 details .group{gap:10px}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
@@ -115,7 +115,7 @@ details .group{gap:10px}
 .sheet{position:fixed;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:72vh;overflow:auto;background:var(--paper);border:1px solid var(--brass);border-radius:10px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:20}
 @media (min-width:700px){.sheet{left:auto;width:420px;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
 .sheet h2{font-family:var(--display);font-size:22px;letter-spacing:.04em;text-transform:uppercase;margin:0 70px 8px 0}
-.sheet h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 2px}
+.sheet h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-t);margin:12px 0 2px}
 .sheet p{margin:0;line-height:1.45}
 .sheet ul{margin:4px 0 0;padding-left:18px;font-size:13px}
 .sheet a{color:var(--cold-t)}
@@ -149,7 +149,7 @@ details .group{gap:10px}
 .ticket .good{color:var(--ok-t);font-weight:700}.svcmeta{font-size:12px;color:var(--muted)}
 /* System tabs: separate raised buttons so it is obvious there is more than one page */
 .seg{gap:6px;border:0;border-radius:0;overflow:visible;flex-wrap:wrap;align-items:center}
-.seg[aria-label="Simulator"]::before{content:"Systems:";font-family:var(--display);font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
+.seg[aria-label="Simulator"]::before{content:"Systems:";font-family:var(--display);font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brass-t)}
 .seg button{border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);box-shadow:0 2px 0 var(--panel-edge)}
 @media(hover:hover){.seg button:hover{border-color:var(--brass)}}
 .seg button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate);box-shadow:inset 0 -3px 0 var(--brass)}
@@ -207,10 +207,10 @@ details .group{gap:10px}
 .chkD li b{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--ok-t);margin-left:3px}
 .chkR b{font-family:var(--display);letter-spacing:.04em;text-transform:uppercase;font-size:13px;margin-right:3px}
 .ticket label.swSel{display:inline-flex;margin-top:0;color:var(--ink);font-size:14px;font-weight:600;letter-spacing:.03em;min-height:36px}.ticket .swSel select{width:auto;margin:0;border:0;background:transparent;font-size:14px;min-height:34px;padding:0 4px}
-.ticket h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 5px}
+.ticket h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-t);margin:12px 0 5px}
 .ticket>p{font-size:14px;color:var(--ink)}.ticket .svcmeta{color:var(--muted);font-size:12.5px}
-.ticket>b:first-child{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--brass)}
-.ticket label{display:block;font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);font-weight:700;margin-top:12px}
+.ticket>b:first-child{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--brass-t)}
+.ticket label{display:block;font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-t);font-weight:700;margin-top:12px}
 .ticket select{font:inherit;font-size:15px;padding:8px;border:1px solid var(--panel-edge);border-radius:6px;background:var(--bg);color:var(--ink);min-height:40px}
 @media (min-width:1000px){.reads{grid-template-columns:repeat(var(--rc,3),minmax(0,1fr))}}
 /* Phones and tablets: the readings stay in sight while you work the controls below them */
@@ -252,7 +252,7 @@ details .group{gap:10px}
 .lsTop{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .lsTop .tools{margin-left:auto}
 .lsCrumb{display:flex;flex-wrap:wrap;gap:0 7px;align-items:center;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.lsCrumb a{color:var(--brass);text-decoration:none;padding:6px 0}.lsCrumb a:hover{text-decoration:underline}.lsCrumb a:not([href]){color:var(--muted);text-decoration:none}
+.lsCrumb a{color:var(--brass-t);text-decoration:none;padding:6px 0}.lsCrumb a:hover{text-decoration:underline}.lsCrumb a:not([href]){color:var(--muted);text-decoration:none}
 .lsHead h1{font-size:30px;margin:2px 0 6px;line-height:1.08}
 .lsHead p{margin:0;color:var(--muted);line-height:1.45;max-width:70ch}
 .lsTabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:4px;position:sticky;top:0;z-index:5}
@@ -265,10 +265,10 @@ details .group{gap:10px}
 .lsText{background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
 .lsText p,.lsText li{line-height:1.55;font-size:15.5px;margin:0}
 .lsText ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
-.lsStepNo{font-family:var(--display);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+.lsStepNo{font-family:var(--display);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-t)}
 .lsText h2{font-family:var(--display);font-size:24px;letter-spacing:.02em;margin:0;line-height:1.1}
 .lsText details{border-top:1px solid var(--panel-edge);padding-top:8px}
-.lsText summary{cursor:pointer;font-family:var(--display);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--brass)}
+.lsText summary{cursor:pointer;font-family:var(--display);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--brass-t)}
 .lsMathB{font-size:14.5px;line-height:1.55;margin-top:6px}
 .lsMathB code,.lsText code{font-family:var(--mono);font-size:13.5px;background:var(--bg);padding:1px 4px;border-radius:4px}
 .lsCtl{background:var(--bg);border-radius:6px;padding:8px 10px}
@@ -326,7 +326,7 @@ details .group{gap:10px}
 .lsHist{display:block;width:100%;height:auto;margin:6px 0}
 /* On the job */
 .lsJob{background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:14px 16px}
-.lsJob h3{font-family:var(--display);font-size:17px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:14px 0 6px}
+.lsJob h3{font-family:var(--display);font-size:17px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-t);margin:14px 0 6px}
 .lsJob h3:first-child{margin-top:0}
 .lsJob p,.lsJob li{line-height:1.55;font-size:15px}
 .lsJob ol,.lsJob ul{padding-left:20px;margin:4px 0 12px}
@@ -358,7 +358,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .phF span:first-child{font-family:var(--display);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .phIn{display:flex;align-items:center;gap:6px}.phIn input{width:100%;min-width:0;font:500 17px var(--mono);padding:7px 9px;border:1px solid var(--panel-edge);border-radius:6px;background:var(--paper);color:var(--ink)}
 .phIn em{font-style:normal;font-family:var(--mono);font-size:13px;color:var(--muted);min-width:34px}
-.phCalc h4{margin:8px 0 0;font:700 15px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
+.phCalc h4{margin:8px 0 0;font:700 15px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--brass-t)}
 .phSheet td:nth-child(3){color:var(--muted);font-size:13px}
 .phF select{font:500 15px var(--body);padding:8px 9px;border:1px solid var(--panel-edge);border-radius:6px;background:var(--paper);color:var(--ink);min-height:40px}
 .phChart{max-width:820px}
@@ -369,7 +369,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 /* phones: Enlarge / Fit to screen */
 .zoomB{display:none}
 @media (max-width:760px){
- .zoomB{display:block;margin:2px 2px 6px auto;font:600 13px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--brass);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:7px 10px;min-height:34px;cursor:pointer}
+ .zoomB{display:block;margin:2px 2px 6px auto;font:600 13px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--brass-t);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:7px 10px;min-height:34px;cursor:pointer}
  .lsZoom .lsPage .scroller,.lsZoom .lsPage .taBox{overflow-x:auto;-webkit-overflow-scrolling:touch}
  .lsZoom .lsPage .scroller>svg,.lsZoom .lsPage .taBox>svg{min-width:760px}
 }
@@ -380,10 +380,10 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .lsFootW{padding-top:0;gap:10px}
 .lsPN{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lsGo{display:flex;flex-direction:column;gap:3px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:10px 14px;text-decoration:none;color:var(--ink);min-height:44px}
-.lsGo span{font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}.lsGo b{font-size:15.5px;font-weight:600;line-height:1.3}
+.lsGo span{font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--brass-t)}.lsGo b{font-size:15.5px;font-weight:600;line-height:1.3}
 .lsGo.nx{grid-column:2;text-align:right}.lsGo:hover{border-color:var(--brass)}
 .lsAll{background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:2px 14px}
-.lsAll summary{cursor:pointer;font:600 14.5px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--brass);padding:11px 0;min-height:0}
+.lsAll summary{cursor:pointer;font:600 14.5px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--brass-t);padding:11px 0;min-height:0}
 .lsAll ol{margin:0 0 12px;padding-left:24px;display:grid;gap:2px 28px}.lsAll li{font-size:15px;line-height:1.35;padding:5px 0}
 .lsAll a{color:var(--cold-t)}.lsAll a[aria-current]{color:var(--ink);font-weight:600;text-decoration:none}
 .lsDone{font-size:12.5px;color:var(--ok-t);margin-left:8px;white-space:nowrap}
@@ -502,7 +502,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .hxNav{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end}
 .hxGr{display:flex;gap:5px;align-items:flex-end;position:relative;flex:none}
 .hxGr:has(>span){padding-top:17px}
-.hxGr>span{position:absolute;top:0;left:1px;font:600 12.5px var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--brass);white-space:nowrap}
+.hxGr>span{position:absolute;top:0;left:1px;font:600 12.5px var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--brass-t);white-space:nowrap}
 .hxNav button{font-family:var(--display);font-size:15px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);padding:6px 11px;min-height:38px;cursor:pointer;box-shadow:0 2px 0 var(--panel-edge);white-space:nowrap}
 .hxNav button:hover{border-color:var(--brass)}
 .hxNav button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate);box-shadow:inset 0 -3px 0 var(--brass)}
@@ -3045,7 +3045,7 @@ const hashTab=()=>{const h=location.hash.slice(1);if(!h)return;const m=/^step(\d
 hashTab();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
 document.title=L.title+" | "+(L.tabs?"HVAC Trainers":L.sec);
-$("lsSec").textContent=L.secHref==="/"?L.title:L.sec;if(L.secHref&&L.secHref!=="/")$("lsSec").href=L.secHref;else $("lsSec").removeAttribute("href");$("lsH1").innerHTML=L.title.replace(/&/g,"&amp;").replace(/([\d-]+ )?\bm[AV]\b/g,u=>`<span style="text-transform:none;white-space:nowrap">${u}</span>`);$("lsLead").textContent=L.lead;
+$("lsSec").textContent=L.secHref==="/"?L.title:L.sec;if(L.secHref&&L.secHref!=="/")$("lsSec").href=L.secHref;else $("lsSec").removeAttribute("href");$("lsH1").innerHTML=L.title.replace(/&/g,"&amp;").replace(/([\d-]+ )?(?<![A-Za-z])(m[AV]|kW|kVA|kΩ|µ[AF])(?![A-Za-z])/g,u=>`<span style="text-transform:none;white-space:nowrap">${u}</span>`);$("lsLead").textContent=L.lead;
 /* where this page sits: window.LNAV = {name, home, list:[[title, path, id]], i} comes from build_lessons.py */
 const NAV=window.LNAV;
 function doneN(id){try{const s=JSON.parse(localStorage.getItem("ls-"+id)||"null");return s&&s.done?Object.values(s.done).filter(Boolean).length:0}catch(e){return 0}}
@@ -3120,13 +3120,15 @@ document.addEventListener("click",e=>{if(!e.target.closest(".zoomB"))return;zoom
 new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&n.namespaceURI!=="http://www.w3.org/2000/svg"&&(n.matches(".drawing")||n.querySelector(".drawing")))))zoomBtns()}).observe($("lsMain"),{childList:true,subtree:true});
 zoomBtns();
 window.__ls={ST,showTab,showStep,L};
-/* ---------- disclaimer + feedback (FB-Enable) ---------- */
+/* ---------- disclaimer + feedback (FB-Enable) ----------
+ L.about {t,html}: what a tool page says about itself in place of the disclaimer, which then doesn't open by itself. L.where(): where one is in it, for the feedback */
+if(L.about){$("discT").textContent=L.about.t;document.querySelectorAll("#disc .modalCard>:not(h2):not(.note):not(.modalRow)").forEach(e=>e.remove());$("discT").insertAdjacentHTML("afterend",L.about.html);$("discOk").textContent="Close"}
 const FEEDBACK={form:"https://docs.google.com/forms/d/e/1FAIpQLScaqpadGdwDY_CanACDH3X_ZAQ44LzrCwDYcaxIuaxYk6A5UA/viewform",entry:"entry.249128714"};
 const DISC_VER="1";let CM=null,cmState="off";
 (async()=>{try{if(window.claude&&window.claude.use){CM=await window.claude.use("comments");if(CM){try{cmState=await CM.canSendToClaude()}catch(e){cmState="off"}}}}catch(e){CM=null}})();
 async function refreshFb(){if(CM){try{cmState=await CM.canSendToClaude()}catch(e){cmState="off"}}const to=CM&&cmState==="available";$("fbTo").textContent=to?"Sends straight to Claude as a comment on this page.":"No sign-in needed.";$("fbSend").textContent=to?"Send to Claude":"Send"}
 async function sendFb(){const msg=$("fbMsg").value.trim();if(!msg){$("fbStatus").textContent="Please write something first.";return}
- const where=L.tabs?ST.tab:ST.tab==="learn"?`Learn step ${ST.step+1}`:{see:"See it",try:"Try it",job:"On the job"}[ST.tab];
+ const where=L.where?L.where():L.tabs?ST.tab:ST.tab==="learn"?`Learn step ${ST.step+1}`:{see:"See it",try:"Try it",job:"On the job"}[ST.tab];
  const text=`[${$("fbType").value}] ${msg}\n\nFrom: ${$("fbName").value.trim()||"anonymous"}\nContext: Lesson ${L.sec} / ${L.title}, ${where}, ${navigator.userAgent}`;
  $("fbSend").disabled=true;$("fbStatus").textContent="Sending...";
  try{if(CM&&cmState==="available"){try{const anchor=await CM.anchorFor($("lsMain"));await CM.sendToClaude({anchor,text:text.slice(0,3900)});$("fbStatus").textContent="Sent to Claude.";$("fbMsg").value="";setTimeout(()=>$("fb").hidden=true,1500);return}
@@ -3136,11 +3138,11 @@ async function sendFb(){const msg=$("fbMsg").value.trim();if(!msg){$("fbStatus")
   $("fbStatus").textContent="Thanks, it was sent.";$("fbMsg").value="";setTimeout(()=>$("fb").hidden=true,1200)}
  catch(e){$("fbStatus").innerHTML=`Couldn't send from here. <a href="${FEEDBACK.form}" target="_blank" rel="noopener">Open the feedback form</a>.`}finally{$("fbSend").disabled=false}}
 document.addEventListener("click",e=>{const id=e.target.id;
- if(id==="discOk"){$("disc").hidden=true;try{localStorage.setItem("ls-disc",DISC_VER)}catch(_){}}
+ if(id==="discOk"){$("disc").hidden=true;if(!L.about)try{localStorage.setItem("ls-disc",DISC_VER)}catch(_){}}
  else if(id==="about")$("disc").hidden=false;
  else if(id==="feedback"){$("fbStatus").textContent="";refreshFb();$("fb").hidden=false;$("fbMsg").focus()}
  else if(id==="fbCancel")$("fb").hidden=true;else if(id==="fbSend")sendFb()});
-{let seen=null;try{seen=localStorage.getItem("ls-disc")}catch(_){}if(seen!==DISC_VER)$("disc").hidden=false}
+{let seen=null;try{seen=localStorage.getItem("ls-disc")}catch(_){}if(seen!==DISC_VER&&!L.about)$("disc").hidden=false}
 })();
 </script>
 

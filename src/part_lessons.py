@@ -72,3 +72,17 @@ _air=_by([
  ('boiler pump',[_Y+'hot-water-basics']),('exptank',[_Y+'expansion-tank']),('conv',[_X+'steam-converters']),('chiller',[_K+'how-it-works']),
  ('coil fcoil',[_A+'what-the-coil-does']),('fan',[_A+'fan-curves-and-fan-laws']),('afilter',[_A+'static-pressure']),('plen louver',[_P+'mixed-air'])])
 BENCH_LESSONS={'wiring':_board,'ladder':_ladder,'threephase':_board,'motors':_board,'pneumatics':_air}
+# Crosswords: what to read on a topic of its word lists (crosswords/words.json). A topic that no lesson covers isn't here.
+TOPIC_LESSONS={
+ 'Chemistry/Combustion':[_G+'combustion-analyzer'],
+ 'Electrical/Circuits':[_W+'reading-diagrams',_L+'hopscotch-troubleshooting'],'Electrical/Components':[_W+'contactors-and-relays',_W+'run-and-start-capacitors'],
+ 'Electrical/Controls':[_L+'reading-ladder-diagrams',_W+'contactors-and-relays',_T+'starters-and-overloads'],'Electrical/Fundamentals':[_W+'multimeter'],'Electrical/Magnetism':[_W+'contactors-and-relays',_L+'control-transformers'],
+ 'Electrical/Meters':[_W+'multimeter',_M+'megger-testing'],'Electrical/Motors':[_M+'reading-a-nameplate',_W+'run-and-start-capacitors',_M+'how-a-vfd-works'],'Electrical/Safety':[_W+'multimeter'],'Electrical/Transformers':[_L+'control-transformers'],
+ 'HVAC/Pneumatics':[_C+'pneumatic-basics',_C+'spring-ranges',_C+'sequencing'],'HVAC/Controls':[_C+'ddc-points',_C+'sensors-and-signals',_C+'pid'],'HVAC/Air-Side':[_A+'static-pressure',_A+'fan-curves-and-fan-laws',_A+'friction-rate-and-duct-sizing'],
+ 'HVAC/Commercial-HVAC':[_K+'how-it-works',_K+'cooling-tower',_P+'mixed-air'],'HVAC/Commercial-Refrigeration':[_R+'walk-in-pump-down'],'HVAC/Compressors':['carlyle-06d/how-it-works','carlyle-06d/oil-pressure',_K+'surge'],
+ 'HVAC/Gas-Heating':[_H+'sequence-of-operation',_H+'flame-sensing',_G+'draft-and-vent-categories'],'HVAC/Heat-Exchangers':[_X+'counterflow-vs-parallel',_X+'plate-heat-exchangers',_X+'approach-lmtd-effectiveness'],
+ 'HVAC/Heat-Pumps':[_R+'reversing-valve-and-defrost','mini-split/heating-and-defrost'],'HVAC/Hydronics':[_Y+'hot-water-basics',_Y+'expansion-tank',_Y+'air-elimination'],'HVAC/Metering-Devices':[_R+'metering-devices'],
+ 'HVAC/Oil-Heating':[_H+'oil-burner'],'HVAC/Piping':['mini-split/install',_G+'sizing-gas-pipe'],'HVAC/Psychrometrics':[_A+'reading-a-psych-chart',_P+'air-processes',_P+'humidifiers'],
+ 'HVAC/Refrigerants':[_R+'pt-charts','ph-chart/comparing-refrigerants'],'HVAC/Refrigeration-Cycle':[_R+'the-cycle',_R+'superheat',_R+'subcooling'],'HVAC/Safety':[_G+'co-safety'],
+ 'HVAC/Service':[_R+'charging','mini-split/install'],'HVAC/Steam':[_S+'steam-basics',_S+'hartford-loop',_S+'steam-traps'],'HVAC/Tools':[_A+'static-pressure',_A+'balancing-with-a-hood',_G+'combustion-analyzer'],
+ 'Physics/Heat':[_R+'the-cycle','ph-chart/reading-the-chart'],'Physics/Matter':[_R+'the-cycle'],'Physics/Pressure':[_R+'pt-charts',_A+'static-pressure']}

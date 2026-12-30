@@ -15,17 +15,17 @@
   --brass:#9a6f1f; --plate:#2b3236; --plate-ink:#e9ecee;
   --hot:#d23a26; --cold:#2f6fd6; --lamp-off:#8d979c; --ok:#1e9a4a; --warn:#c77f0a; --bad:#d0312d;
   /* the same colors dark or light enough to read as text */
-  --bk-rim:#000; --hot-t:#b32d1b; --cold-t:#1f55b0; --ok-t:#14703a; --warn-t:#855300; --bad-t:#b3241f;
+  --bk-rim:#000; --brass-t:#825b15; --hot-t:#b32d1b; --cold-t:#1f55b0; --ok-t:#14703a; --warn-t:#855300; --bad-t:#b3241f;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --brass-t:#d2a24c; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14191c; --paper:#1b2226; --panel:#262e33; --panel-edge:#3a444a; --ink:#e3e8ea; --muted:#9aa6ac; --line:#56626a;
-  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}
+  --brass:#d2a24c; --plate:#0e1214; --plate-ink:#dfe5e8; --lamp-off:#4b555b; --bk-rim:#8b969d; --brass-t:#d2a24c; --hot-t:#ff8a76; --cold-t:#8fb8ff; --ok-t:#5bd389; --warn-t:#f0b54d; --bad-t:#ff8f86; color-scheme:dark}
 [hidden]{display:none!important}
 html,body{height:100%}
 .ill{display:block;width:100%;aspect-ratio:4/3;height:auto;background:#eef0ee;border-radius:6px}
@@ -84,7 +84,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .tabs button[aria-selected="true"]{background:var(--plate);color:var(--plate-ink)}
 .tabpanel{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px;margin-top:8px}
 .group{display:flex;flex-direction:column;gap:10px}
-.group h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0}
+.group h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-t);margin:0}
 .group p{margin:0;font-size:13px;color:var(--muted);line-height:1.4}
 .row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px}
 .row label{font-size:14px}
@@ -93,7 +93,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .row small{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-4px}
 .row.out output,.row.out small{color:var(--bad-t);font-weight:600}
 details{border-top:1px solid var(--panel-edge);padding-top:10px}
-summary{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);cursor:pointer;min-height:28px}
+summary{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-t);cursor:pointer;min-height:28px}
 details[open] summary{margin-bottom:10px}
 details .group{gap:10px}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
@@ -115,7 +115,7 @@ details .group{gap:10px}
 .sheet{position:fixed;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:72vh;overflow:auto;background:var(--paper);border:1px solid var(--brass);border-radius:10px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:20}
 @media (min-width:700px){.sheet{left:auto;width:420px;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
 .sheet h2{font-family:var(--display);font-size:22px;letter-spacing:.04em;text-transform:uppercase;margin:0 70px 8px 0}
-.sheet h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 2px}
+.sheet h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-t);margin:12px 0 2px}
 .sheet p{margin:0;line-height:1.45}
 .sheet ul{margin:4px 0 0;padding-left:18px;font-size:13px}
 .sheet a{color:var(--cold-t)}
@@ -149,7 +149,7 @@ details .group{gap:10px}
 .ticket .good{color:var(--ok-t);font-weight:700}.svcmeta{font-size:12px;color:var(--muted)}
 /* System tabs: separate raised buttons so it is obvious there is more than one page */
 .seg{gap:6px;border:0;border-radius:0;overflow:visible;flex-wrap:wrap;align-items:center}
-.seg[aria-label="Simulator"]::before{content:"Systems:";font-family:var(--display);font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
+.seg[aria-label="Simulator"]::before{content:"Systems:";font-family:var(--display);font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brass-t)}
 .seg button{border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);box-shadow:0 2px 0 var(--panel-edge)}
 @media(hover:hover){.seg button:hover{border-color:var(--brass)}}
 .seg button[aria-pressed="true"]{background:var(--plate);color:var(--plate-ink);border-color:var(--plate);box-shadow:inset 0 -3px 0 var(--brass)}
@@ -207,10 +207,10 @@ details .group{gap:10px}
 .chkD li b{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--ok-t);margin-left:3px}
 .chkR b{font-family:var(--display);letter-spacing:.04em;text-transform:uppercase;font-size:13px;margin-right:3px}
 .ticket label.swSel{display:inline-flex;margin-top:0;color:var(--ink);font-size:14px;font-weight:600;letter-spacing:.03em;min-height:36px}.ticket .swSel select{width:auto;margin:0;border:0;background:transparent;font-size:14px;min-height:34px;padding:0 4px}
-.ticket h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 5px}
+.ticket h4{font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-t);margin:12px 0 5px}
 .ticket>p{font-size:14px;color:var(--ink)}.ticket .svcmeta{color:var(--muted);font-size:12.5px}
-.ticket>b:first-child{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--brass)}
-.ticket label{display:block;font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);font-weight:700;margin-top:12px}
+.ticket>b:first-child{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--brass-t)}
+.ticket label{display:block;font-family:var(--display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-t);font-weight:700;margin-top:12px}
 .ticket select{font:inherit;font-size:15px;padding:8px;border:1px solid var(--panel-edge);border-radius:6px;background:var(--bg);color:var(--ink);min-height:40px}
 @media (min-width:1000px){.reads{grid-template-columns:repeat(var(--rc,3),minmax(0,1fr))}}
 /* Phones and tablets: the readings stay in sight while you work the controls below them */
@@ -266,7 +266,7 @@ details .group{gap:10px}
 :root[data-theme="dark"] .wiCold{fill:#6fb3e8}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wiCold{fill:#6fb3e8}}
 </style>
-<style>.lesW{padding-top:0!important}.lesW h2{font:700 14px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin:0}.lesW ol{margin:0;padding:10px 14px 10px 36px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;display:grid;gap:0 30px}.lesW li{font-size:15px;line-height:1.35;padding:6px 0;color:var(--muted)}.lesW a{color:var(--cold-t)}@media (min-width:760px){.lesW ol{grid-template-columns:1fr 1fr}}.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
+<style>.lesW{padding-top:0!important}.lesW h2{font:700 14px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--brass-t);margin:0}.lesW ol{margin:0;padding:10px 14px 10px 36px;background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;display:grid;gap:0 30px}.lesW li{font-size:15px;line-height:1.35;padding:6px 0;color:var(--muted)}.lesW a{color:var(--cold-t)}@media (min-width:760px){.lesW ol{grid-template-columns:1fr 1fr}}.crumb{display:flex;gap:6px;align-items:center;font:600 13px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px max(16px,env(safe-area-inset-left,0px)) 0;color:var(--muted,#5b666d)}.crumb a{color:#816021;color:color-mix(in srgb,var(--brass,#9a6f1f) 80%,var(--ink,#1d2327));text-decoration:none}.crumb a:hover,.crumb a:focus-visible{text-decoration:underline}</style>
 <script>window.LNAV={"parts":{"furnace":{"board":[["Furnace sequence of operation","/heating/sequence-of-operation/"]],"inducer":[["Inducer and pressure switches","/heating/pressure-switches/"]],"ps":[["Inducer and pressure switches","/heating/pressure-switches/"]],"igniter":[["Furnace sequence of operation","/heating/sequence-of-operation/"]],"fsensor":[["Flame sensing (microamps)","/heating/flame-sensing/"]],"gv":[["Furnace sequence of operation","/heating/sequence-of-operation/"]],"burners":[["Reading a combustion analyzer","/combustion/combustion-analyzer/"]],"hx":[["Temperature rise","/heating/temperature-rise/"]],"hx2":[["Draft and vent categories","/combustion/draft-and-vent-categories/"]],"trap":[["Inducer and pressure switches","/heating/pressure-switches/"]],"limit":[["Temperature rise","/heating/temperature-rise/"]],"blower":[["Temperature rise","/heating/temperature-rise/"],["Static pressure and TESP","/airflow/static-pressure/"]],"bcap":[["Run and start capacitors","/wiring/run-and-start-capacitors/"]],"filter":[["Static pressure and TESP","/airflow/static-pressure/"]],"flue":[["Draft and vent categories","/combustion/draft-and-vent-categories/"]],"gasline":[["Sizing gas pipe","/combustion/sizing-gas-pipe/"],["Clocking a meter","/combustion/clocking-a-meter/"]],"coalarm":[["CO safety","/combustion/co-safety/"]]},"oil":{"primary":[["Oil burner: nozzle, pump pressure, CAD cell","/heating/oil-burner/"]],"cad":[["Oil burner: nozzle, pump pressure, CAD cell","/heating/oil-burner/"]],"electrodes":[["Oil burner: nozzle, pump pressure, CAD cell","/heating/oil-burner/"]],"nozzle":[["Oil burner: nozzle, pump pressure, CAD cell","/heating/oil-burner/"]],"pump":[["Oil burner: nozzle, pump pressure, CAD cell","/heating/oil-burner/"]],"burner":[["Oil burner: nozzle, pump pressure, CAD cell","/heating/oil-burner/"]],"baro":[["Draft and vent categories","/combustion/draft-and-vent-categories/"]],"chimney":[["Draft and vent categories","/combustion/draft-and-vent-categories/"]],"analyzer":[["Reading a combustion analyzer","/combustion/combustion-analyzer/"]],"coalarm":[["CO safety","/combustion/co-safety/"]],"bcap":[["Run and start capacitors","/wiring/run-and-start-capacitors/"]],"hx":[["Temperature rise","/heating/temperature-rise/"]]},"ahu":{"board":[["Hydronic air handler","/heating/hydronic-air-handler/"]],"zv":[["Hydronic air handler","/heating/hydronic-air-handler/"]],"circ":[["Hydronic air handler","/heating/hydronic-air-handler/"]],"coil":[["Hydronic air handler","/heating/hydronic-air-handler/"]],"vent":[["Air elimination","/hydronics/air-elimination/"]],"trid":[["Expansion tank and fill pressure","/hydronics/expansion-tank/"]],"aquastat":[["Hot water boiler basics","/hydronics/hot-water-basics/"]],"expt":[["Expansion tank and fill pressure","/hydronics/expansion-tank/"]],"fill":[["Expansion tank and fill pressure","/hydronics/expansion-tank/"]],"fdelay":[["Hydronic air handler","/heating/hydronic-air-handler/"]],"blower":[["Static pressure and TESP","/airflow/static-pressure/"]]}}}</script>
 </head>
 <body>

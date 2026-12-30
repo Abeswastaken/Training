@@ -49,7 +49,7 @@ DO["numbers on the cards"]=()=>{let n=0;
  return n+" numbers"};
 
 /* what each "Try this" says, measured on the board. Every number in its text is one of these */
-DO.experiments=()=>{const near=(x,w,t,m)=>{log(m,+(+x).toFixed(2),"for",w);return ok(Math.abs(x-w)<=(t??Math.max(.6,w*.06)),`${m}: ${(+x).toFixed(2)} in place of ${w}`)},yes=(c,m)=>{n++;return ok(c,m)};
+DO.experiments=()=>{const near=(x,w,t,m)=>{log(m,+(+x).toFixed(2),"for",w);return ok(Math.abs(x-w)<=(t??Math.max(.6,w*.06)),`${m}: ${(+x).toFixed(2)} in place of ${w}`)},yes=(c,m)=>ok(c,m);
  const out=(B,k)=>!M.shut3(B.key(k)),mot=(B,i=1)=>A(B,"ol","h"+i),leg=(B,k="pa")=>["b1","b2","b3"].map(q=>A(B,k,q)),mo=B=>B.key("mo").st,tell=B=>strip(SYS[B.sysK].tell(B)),peak=(B,s,f)=>{let m=0;for(let t=0;t<s;t+=.02){B.tick(.02);m=Math.max(m,f(B))}return m};
  const E={dol:[
    [(B,m)=>{B.run(2);yes(!out(B,"cc")&&!B.key("st").st.in,m+": it lets go with the button");near(mot(B),10.2,.3,m)}],
