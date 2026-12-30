@@ -53,7 +53,7 @@ def nav(slug,path):
 if __name__=='__main__':
   css=open('base.css').read()+open('lesson/lesson.css').read()
   body=open('lesson/lesson-body.html').read()
-  rz=open('rz.js').read()+open('txv_art.js').read()+open('rz_cards.js').read()+open('real.js').read()+open('real_cards.js').read()
+  rz=open('finger.js').read()+open('rz.js').read()+open('txv_art.js').read()+open('rz_cards.js').read()+open('real.js').read()+open('real_cards.js').read()
   eng=open('lesson/lesson.js').read()
   css0=css
   import sys as _sys

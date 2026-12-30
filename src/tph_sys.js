@@ -3,7 +3,7 @@
  Wire colors: 480 V brown orange yellow, 208 V black red blue, 120 V control red and white, 24 V the usual thermostat colors */
 const SYS={
 dol:{n:"Start and stop",b:"Pump",h:"Condenser water pump, 10 hp, with a start and stop station",
- env:envT({}),world:mach3,zones:[{x:270,y:16,w:480,h:570,t:"Combination starter"},{x:0,y:530,w:262,h:240,t:"Pump room"}],
+ env:envT({}),world:mach3,zones:[{x:270,y:-20,w:480,h:606,t:"Combination starter"},{x:0,y:530,w:262,h:240,t:"Pump room"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di fdisc3 290 60 Fused disconnect
 cc cont3 290 280 Contactor M
@@ -42,7 +42,7 @@ ol.96 tr.X2 wh
 st.4 la.1 rd
 la.2 tr.X2 wh`,{pa:{amps:40},di:{amps:25},ol:{dial:12.3},mo:{hp:10,dr:"pump"},la:{v:120}})},
 hoa:{n:"Fan with Hand-Off-Auto",b:"Supply fan",h:"Supply fan, 5 hp, with a Hand-Off-Auto switch",
- env:envT({}),world:mach3,zones:[{x:270,y:16,w:480,h:570,t:"Combination starter"},{x:0,y:530,w:262,h:240,t:"Air handler"}],
+ env:envT({}),world:mach3,zones:[{x:270,y:-20,w:480,h:606,t:"Combination starter"},{x:0,y:530,w:262,h:240,t:"Air handler"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di fdisc3 290 60 Fused disconnect
 cc cont3 290 280 Contactor M
@@ -87,7 +87,7 @@ fc.2 cc.13 rd
 cc.14 la.1 rd
 la.2 tr.X2 wh`,{pa:{amps:20},di:{amps:15},ol:{dial:6.7},mo:{hp:5,dr:"fan"},la:{v:120},cc:{},ho:{at:"auto"}})},
 rev:{n:"Reversing starter",b:"Tower fan",h:"Cooling tower fan, 10 hp, that can turn backward to melt ice",
- env:envT({kind:"tower",Tout:28,wet:24,water:62,ice:1}),world:mach3,zones:[{x:270,y:16,w:730,h:570,t:"Reversing starter"},{x:0,y:530,w:262,h:240,t:"Cooling tower"}],
+ env:envT({kind:"tower",Tout:28,wet:24,water:62,ice:1}),world:mach3,zones:[{x:270,y:-20,w:730,h:606,t:"Reversing starter"},{x:0,y:530,w:262,h:240,t:"Cooling tower"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di fdisc3 290 60 Fused disconnect
 cf cont3 290 280 Contactor F
@@ -137,7 +137,7 @@ cf.A2 cr.A2 wh
 cr.A2 ol.95 wh
 ol.96 tr.X2 wh`,{pa:{amps:40},di:{amps:25},ol:{dial:12.3},mo:{hp:10,dr:"tower"},cf:{mi:true},cr:{mi:true}})},
 seq:{n:"Two motors in order",b:"Pump and fan",h:"Condenser pump first, tower fan ten seconds later",
- env:envT({kind:"tower",Tout:92,wet:76,water:86}),world:mach3,zones:[{x:270,y:16,w:760,h:570,t:"Two starters in one box"},{x:0,y:530,w:262,h:240,t:"Pump room"},{x:520,y:600,w:300,h:250,t:"Cooling tower"}],
+ env:envT({kind:"tower",Tout:92,wet:76,water:86}),world:mach3,zones:[{x:270,y:-20,w:760,h:606,t:"Two starters in one box"},{x:0,y:530,w:262,h:240,t:"Pump room"},{x:520,y:600,w:300,h:250,b:1,t:"Cooling tower"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 d1 fdisc3 290 60 Pump disconnect
 d2 fdisc3 540 60 Fan disconnect
@@ -196,7 +196,7 @@ c2.A2 o2.95 wh
 o2.96 o1.95 wh
 o1.96 tr.X2 wh`,{pa:{amps:60},d1:{amps:25},d2:{amps:15},o1:{dial:12.3},o2:{dial:6.7},m1:{hp:10,dr:"pump"},m2:{hp:5,dr:"tower",top:true},td:{sec:10}})},
 wyd:{n:"Wye-delta starter",b:"Wye-delta",h:"Supply fan, 40 hp, started in wye",
- env:envT({cfm:30000}),world:mach3,zones:[{x:270,y:16,w:750,h:380,t:"Wye-delta starter"},{x:370,y:440,w:330,h:260,t:"Air handler"}],
+ env:envT({cfm:30000}),world:mach3,zones:[{x:270,y:-20,w:750,h:416,t:"Wye-delta starter"},{x:370,y:440,w:330,h:246,b:1,t:"Air handler"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 c1 cont3 290 60 Contactor 1M
 c2 cont3 540 60 Contactor D
@@ -251,7 +251,7 @@ c3.A2 td.A2 wh
 c1.A2 ol.95 wh
 ol.96 tr.X2 wh`,{pa:{amps:100},ol:{dial:27.8},mo:{hp:40,dr:"fan"},c2:{mi:true},c3:{mi:true},td:{sec:10},fu:{amps:1}})},
 pws:{n:"Part-winding starter",b:"Compressor",h:"Walk-in compressor, 25 hp, started on its first winding",
- env:envT({kind:"cooler",Tout:90,box:36,ps:67,pd:195}),world:mach3,zones:[{x:270,y:16,w:500,h:380,t:"Part-winding starter"},{x:380,y:430,w:310,h:290,t:"Condensing unit"}],
+ env:envT({kind:"cooler",Tout:90,box:36,ps:67,pd:195}),world:mach3,zones:[{x:270,y:-20,w:500,h:416,t:"Part-winding starter"},{x:380,y:430,w:310,h:272,b:1,t:"Condensing unit"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 c1 cont3 290 60 Contactor 1M
 c2 cont3 540 60 Contactor 2M
@@ -300,7 +300,7 @@ c2.A2 o2.95 wh
 o2.96 o1.95 wh
 o1.96 tr.X2 wh`,{pa:{amps:90},o1:{dial:28},o2:{dial:28},td:{sec:1},lc:{cin:50,cout:12},hp:{hi:395,re:300}})},
 rtu:{n:"Rooftop unit",b:"Rooftop unit",h:"Rooftop unit, 4 tons, 208 V 3-phase",
- env:envT({kind:"rtu",Tout:95,room:77,cfm:1600}),world:mach3,zones:[{x:270,y:16,w:800,h:860,t:"Rooftop unit"},{x:0,y:520,w:255,h:190,t:"Room",k:"in"}],
+ env:envT({kind:"rtu",Tout:95,room:77,cfm:1600}),world:mach3,zones:[{x:270,y:-20,w:800,h:896,t:"Rooftop unit"},{x:0,y:520,w:255,h:190,t:"Room",k:"in"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di disc3 290 60 Disconnect
 cc cont3 290 280 Contactor C
@@ -355,7 +355,7 @@ lp.2 cc.A1 ye
 cc.A2 cb.A2 bl
 cb.A2 x.C bl`,{pa:{amps:40,v:208},cc:{v:24},cb:{v:24},ol:{dial:5.8,cls:10},mb:{hp:2,v:200,dr:"fan",top:true},ca:{uf:5},pm:{nv:208,dm:.5},ts:{sp:74}})},
 heat:{n:"Electric duct heater",b:"Duct heater",h:"Duct heater, 15 kW, with its airflow switch and limits",
- env:envT({air:1,cfm:1500,duct:62}),world:mach3,zones:[{x:270,y:16,w:500,h:480,t:"Heater panel"},{x:790,y:16,w:260,h:480,t:"Duct"}],
+ env:envT({air:1,cfm:1500,duct:62}),world:mach3,zones:[{x:270,y:-20,w:500,h:516,t:"Heater panel"},{x:790,y:-20,w:260,h:516,t:"Duct"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 cc cont3 290 60 Contactor H
 he heat3 290 270 Duct heater
@@ -385,7 +385,7 @@ cc.A2 tr.X2 wh
 cc.A1 la.1 rd
 la.2 tr.X2 wh`,{pa:{amps:25},he:{kw:15,v:480},la:{v:120}})},
 jog:{n:"Run and jog",b:"Exhaust fan",h:"Exhaust fan, 3 hp, that can be bumped",
- env:envT({}),world:mach3,zones:[{x:270,y:16,w:480,h:570,t:"Combination starter"},{x:0,y:530,w:262,h:240,t:"Roof"}],
+ env:envT({}),world:mach3,zones:[{x:270,y:-20,w:480,h:606,t:"Combination starter"},{x:0,y:530,w:262,h:240,t:"Roof"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di fdisc3 290 60 Fused disconnect
 cc cont3 290 280 Contactor M

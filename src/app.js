@@ -90,6 +90,43 @@ const ILL={
 const ZMAP={meter:"txv",motor:"motor3"};/* part keys that mean something else on these tabs: skip the shared drawing */const ZSKIP={gas:["meter","house"],burn:["house"],chill:["evap"]};function ill(simId,k){const v="0 0 340 250";const big=cur&&cur.id===simId&&cur.illL&&cur.illL[k];if(big)return `<svg class="ill${cur.ownIll?" own":""}" viewBox="${v}" aria-hidden="true">${big}</svg>`;if(cur&&cur.id===simId&&cur.ownIll)return "";if(typeof RILL!=="undefined"&&RILL[simId+":"+k]){const r=RILL[simId+":"+k].s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}if((ZSKIP[simId]||[]).includes(k)){const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];return own?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`:""}if(typeof RILL!=="undefined"&&(RILL[simId+":"+k]||RILL[k]&&(!RILL[k].only||RILL[k].only.includes(simId)))){const r=(RILL[simId+":"+k]||RILL[k]).s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];if(own)return `<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`;const z=zillSvg(ZMAP[k]||k);if(z)return z;const s=ILL[k];return s?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${s}</svg>`:""}
 
 /*RZ-BEGIN*/
+/* ============ Dragging something in a drawing, with the mouse or a finger ============
+ A finger that moves over a drawing normally scrolls the page, and the browser then takes the drag away after a few millimetres (pointercancel). touch-action in CSS doesn't help: Safari and Chrome leave it out for shapes inside a drawing. So this decides by hand.
+ FG.drag(selector, {...}): everything that matches can be dragged, also when it is redrawn on the way.
+  dir    "xy" (default): any movement drags. "x": only a finger that sets off sideways drags, up and down scrolls the page. "y": the other way round. Or a function of the element
+  near   true: a finger that sets off close to a dot in that drawing may go in any direction
+  hold   a finger has to rest on it for so many milliseconds first. Before that it scrolls the page
+  press  false: the press itself moves nothing yet, and a tap does nothing
+  on(el)            false: not this one, or not now
+  down(el, e)       when the drag begins; e has clientX, clientY of the place where the press started. What it returns goes to move and up. false: no drag
+  move(c, e, el)    while it goes on, and once at the start: the mouse right at the press, a finger when it is clear that it drags, or when it lets go without having moved (a tap)
+  up(c, e, el, tap) at the end. e is null if the browser took the drag away
+ gone(): true when this entry is not needed any more */
+const FG=(()=>{const L=[];let g=null;
+ /* the element, or the one that a redraw put in its place */
+ const live=()=>{if(!g.el.isConnected)g.el=document.querySelectorAll(g.k.s)[g.i]||g.el;return g.el};
+ const begin=()=>{clearTimeout(g.t);g.on=true;const el=live();g.c=g.k.down?g.k.down(el,{clientX:g.x,clientY:g.y}):null;if(g.c===false)g=null;return !!g};
+ const move=e=>{if(g.k.move)g.k.move(g.c,e,live())};
+ const close=(el,e)=>{let v=el.ownerSVGElement||el;while(v.ownerSVGElement)v=v.ownerSVGElement;return [...v.querySelectorAll("circle")].some(c=>{const r=c.getBoundingClientRect();return r.width>5&&r.width<60&&Math.hypot(e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)<28})};
+ /* a finger has moved: does it drag (true), does it scroll the page (then it is none of our business), or is it too early to tell? */
+ const goes=(a,b)=>{if(!g)return false;if(g.on)return true;const x=Math.abs(a-g.x),y=Math.abs(b-g.y);if(Math.hypot(x,y)<(g.k.hold?8:4))return false;
+  if(g.k.hold||g.d==="x"&&y>x||g.d==="y"&&x>y){clearTimeout(g.t);g=null;return false}return begin()};
+ const end=(e,ok)=>{if(!g||e.pointerId!==g.id)return;clearTimeout(g.t);const tap=!g.on;if(tap&&!(ok&&g.k.press!==false&&!g.k.hold&&begin())){g=null;return}if(tap)move(e);const q=g,el=live();g=null;if(q.k.up)q.k.up(q.c,ok?e:null,el,tap)};
+ /* stops the page from scrolling. It also has to sit on what the finger went down on: a redraw takes that out of the page, and its touch events then no longer reach the document */
+ const still=e=>{if(g&&g.f&&e.touches.length===1&&goes(e.touches[0].clientX,e.touches[0].clientY)&&e.cancelable)e.preventDefault()};
+ document.addEventListener("touchmove",still,{passive:false});
+ document.addEventListener("pointerdown",e=>{if(g){if(e.pointerId!==g.id)end({pointerId:g.id},false);/* a second finger: zoom */if(e.pointerType==="touch"&&!e.isPrimary)return}
+  if(e.button||!e.target.closest)return;for(const k of L){const el=e.target.closest(k.s);if(!el||k.on&&k.on(el)===false)continue;
+   const d=typeof k.dir==="function"?k.dir(el):k.dir||"xy",f=e.pointerType==="touch";g={k,el,i:[...document.querySelectorAll(k.s)].indexOf(el),id:e.pointerId,f,x:e.clientX,y:e.clientY,d:d!=="xy"&&k.near&&f&&close(el,e)?"xy":d,on:false,t:0};
+   if(f){e.target.addEventListener("touchmove",still,{passive:false});if(k.hold){const q=g;g.t=setTimeout(()=>{if(g===q&&!g.on)begin()},k.hold)}}else{e.preventDefault();if(begin()&&k.press!==false)move(e)}return}});
+ addEventListener("pointermove",e=>{if(!g||e.pointerId!==g.id)return;if(!g.f&&!(e.buttons&1))return end(e,true);if(goes(e.clientX,e.clientY))move(e)});
+ addEventListener("pointerup",e=>end(e,true));addEventListener("pointercancel",e=>end(e,false));
+ return {drag(s,o){for(let i=L.length;i--;)if(L[i].gone&&L[i].gone())L.splice(i,1);L.push({s,...o})},busy:()=>!!(g&&g.on)}})();
+/* The click that follows a tap goes to whatever lies under the finger by then. When a window has opened there in between, its button isn't what the finger meant.
+   near: the buttons around the finger when it went down (the browser may well give a click to one beside it). One that a redraw has replaced counts by its words */
+{const Q="button,a,input,select,label,summary",word=b=>(b.textContent||"").trim();let near=null;
+ addEventListener("pointerdown",e=>{if(e.pointerType!=="touch"){near=null;return}if(!e.isPrimary)return;const x=e.clientX,y=e.clientY;near=[...document.querySelectorAll(Q)].filter(b=>{const r=b.getBoundingClientRect();return r.width&&x>r.left-30&&x<r.right+30&&y>r.top-30&&y<r.bottom+30}).map(b=>[b,word(b)])},true);
+ addEventListener("click",e=>{if(!near||!e.isTrusted||!e.detail||!e.target.closest)return;const b=e.target.closest(Q);if(!b||near.some(([n,w])=>n===b||n.contains(b)||b.contains(n)||!n.isConnected&&w===word(b))||[...b.labels||[]].some(l=>near.some(([n])=>n===l)))return;e.stopImmediatePropagation();e.preventDefault()},true)}
 /* ============ REALISTIC PARTS LIBRARY (shared by every trainer) ============ */
 // Gradients, filters and patterns live in one hidden <svg> so every drawing and part card can use them.
 const RZ_DEFS=`<defs>
@@ -272,7 +309,11 @@ const card=lbl=>`<ellipse cx="150" cy="238" rx="120" ry="6" fill="#000" opacity=
  ${lbl(98,62,60,22,6,16,"Bulb pressure pushes down: opens")}${lbl(24,126,20,96,6,86,"Liquid in")}${lbl(116,146,66,176,6,184,"Pin and port")}${lbl(110,182,60,206,6,212,"Spring closes")}${lbl(196,172,214,150,224,146,"To the coil")}${lbl(116,222,150,236,160,246,"Adjusting stem")}${lbl(292,182,300,204,336,222,"Bulb on suction line","end")}`;
 return {defs,tube,bub,valve,bulb,card}})();
 
-const zL=(x1,y1,x2,y2,tx,ty,t,anchor="start")=>{const w=String(t).length*6.6;if(anchor==="start"&&tx+w>336){anchor="end";tx=336}if(anchor==="end"&&tx-w<4){anchor="start";tx=4}const l=anchor==="end"?tx-w:tx,r=l+w;let ex="";{let px=x2,py=y2;if(x2<l-4){px=l-3;py=ty-4}else if(x2>r+4){px=r+3;py=ty-4}else if(y2<ty-13){py=ty-13}else if(y2>ty+4){py=ty+4}if(Math.hypot(px-x2,py-y2)>5)ex=` L${px} ${py}`}return `<g class="cLb"><path d="M${x1} ${y1} L${x2} ${y2}${ex}" stroke="#4a5257" stroke-width="1" fill="none"/><circle cx="${x1}" cy="${y1}" r="2" fill="#4a5257"/><text x="${tx}" y="${ty}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round" text-anchor="${anchor}">${t}</text></g>`};
+/* width of words in the font of the cards (IBM Plex Sans 600, 11 px): space to ~, tenths of a pixel */
+const zTW=(()=>{const W="26 34 52 72 66 106 78 29 37 37 61 66 33 44 33 48 66 66 66 66 66 66 66 66 66 66 35 35 66 66 66 54 99 74 73 71 76 66 63 78 79 47 60 75 57 90 79 78 71 78 73 67 64 76 70 104 72 70 66 36 48 36 66 61 66 61 66 56 66 61 38 60 65 30 30 62 32 98 65 62 66 66 43 55 41 65 58 90 60 58 55 40 41 40 66".split(" ");return t=>[...String(t).replace(/<[^>]*>/g,"").replace(/&[#\w]+;/g,"o")].reduce((s,c)=>s+ +(W[c.charCodeAt(0)-32]||60),0)/10})();
+/* a name with its pointer: a dot on the part (x1,y1) and a straight line to the edge of the words that is nearest. The words may shift to stay on the card.
+ x2,y2 is a bend on the way and only used with o=1, where a straight line would run over something else */
+const zL=(x1,y1,x2,y2,tx,ty,t,anchor="start",o)=>{const w0=String(t).length*6.6;if(anchor==="start"&&tx+w0>336){anchor="end";tx=336}if(anchor==="end"&&tx-w0<4){anchor="start";tx=4}const w=zTW(t),l=anchor==="end"?tx-w:anchor==="middle"?tx-w/2:tx,r=l+w,[X,Y]=o?[x2,y2]:[x1,y1],gx=Math.max(l-X,X-r,0),gy=Math.max(ty-10-Y,Y-ty-3,0),e=gx>gy*1.2?[X<l?l-3:r+3,ty-4]:[Math.max(l+5,Math.min(r-5,X)),Y<ty?ty-11.5:ty+4.5];const d=`M${x1} ${y1}${o?` L${x2} ${y2}`:""} L${e.map(v=>+v.toFixed(1)).join(" ")}`;return `<g class="cLb"><path d="${d}" stroke="#fff" stroke-width="3" stroke-opacity=".9" fill="none"/><path d="${d}" stroke="#2b3236" stroke-width="1.1" fill="none"/><circle cx="${x1}" cy="${y1}" r="2.5" fill="#fff" stroke="#2b3236" stroke-width="1.1"/><text x="${tx}" y="${ty}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round" text-anchor="${anchor}">${t}</text></g>`};
 const zFA=(d,col)=>`<path d="${d}" stroke="${col}" class="zFlow"/>`;
 function zSpiral(cx,cy,a0,turns,b,rot){let d="";for(let i=0;i<=turns*48;i++){const t=i/48*2*Math.PI,r=4+b*t,x=cx+r*Math.cos(t+a0+rot),y=cy+r*0.62*Math.sin(t+a0+rot);d+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)}return d}
 ZILL.compressor=`
@@ -346,9 +387,9 @@ ZILL.contactor=`
  <rect x="240" y="124" width="22" height="7" rx="1.5" fill="url(#zSteelH)"/><rect x="240" y="146" width="22" height="7" rx="1.5" fill="url(#zSteelH)"/>
  <path d="M262 127 H300 C320 127 322 100 340 96" stroke="url(#zWireYl)" stroke-width="5" fill="none"/>
  <path d="M262 149 H300 C320 149 322 170 340 176" stroke="url(#zWireBl)" stroke-width="5" fill="none"/>
- <text x="244" y="120" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135">A1</text><text x="244" y="166" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135">A2</text>
+ <text class="cLb" x="244" y="120" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">A1</text><text class="cLb" x="244" y="166" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">A2</text>
  ${zL(124,108,60,96,6,92,"Moving contacts")}${zL(150,152,60,170,6,174,"24 V coil")}${zL(210,58,268,40,254,36,"Line in","start")}${zL(210,198,268,222,254,234,"Load out","start")}
- <text x="6" y="244" text-anchor="start" font-family="IBM Plex Sans,sans-serif" font-size="10" font-weight="700" fill="#2a3135">PULLED IN</text>
+ <text class="cLb" x="6" y="244" text-anchor="start" font-family="IBM Plex Sans,sans-serif" font-size="10" font-weight="700" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">PULLED IN</text>
 `;
 
 
@@ -365,9 +406,9 @@ ZILL.cap=`
  ${[[140,"HERM"],[170,"C"],[200,"FAN"]].map(([x,t])=>`${[-6,0,6].map(d=>`<rect x="${x+d-2}" y="26" width="4" height="18" fill="url(#zSteel)" stroke="#6f787e" stroke-width=".5"/>`).join("")}`).join("")}
  <text x="170" y="122" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="17" font-weight="700" fill="#1d2327">45 + 5 µF</text>
  <text x="170" y="142" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#3a4246">±6%  440 VAC  60 Hz</text>
- <text x="170" y="160" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#5b666d">DUAL RUN CAPACITOR · OIL FILLED</text>
+ <text x="170" y="160" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#5b666d">DUAL RUN · OIL FILLED</text>
  <rect x="124" y="54" width="10" height="168" rx="4" fill="#fff" opacity=".35"/>
- ${zL(140,40,80,60,6,64,"Compressor (HERM)")}${zL(200,40,262,64,250,80,"Fan motor (FAN)","start")}${zL(170,40,170,4,182,8,"Common (C)","start")}
+ ${zL(140,40,80,60,6,64,"Compressor (HERM)")}${zL(200,40,262,64,250,80,"Fan motor (FAN)","start")}${zL(170,40,170,4,182,13,"Common (C)","start")}
 `;
 
 
@@ -466,7 +507,7 @@ const rDial=(cx,cy,r,ang,col="#1d2124",num=true)=>{let s=`<circle cx="${cx}" cy=
  if(num)for(let i=0;i<10;i++){const a=i/10*2*Math.PI-Math.PI/2;s+=`<line x1="${cx+r*.78*Math.cos(a)}" y1="${cy+r*.78*Math.sin(a)}" x2="${cx+r*.95*Math.cos(a)}" y2="${cy+r*.95*Math.sin(a)}" stroke="#333" stroke-width=".5"/>`}
  const a=ang*Math.PI/180-Math.PI/2;return s+`<line x1="${cx}" y1="${cy}" x2="${cx+r*.78*Math.cos(a)}" y2="${cy+r*.78*Math.sin(a)}" stroke="${col}" stroke-width="${Math.max(.8,r*.13)}" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="${r*.12}" fill="${col}"/>`};
 /* label with leader, same look as zL */
-const rL=(x1,y1,x2,y2,tx,ty,t,anchor)=>zL(x1,y1,x2,y2,tx,ty,t,anchor);
+const rL=(x1,y1,x2,y2,tx,ty,t,anchor,o)=>zL(x1,y1,x2,y2,tx,ty,t,anchor,o);
 /* service regulator body, card coordinates (pipe axis y 196, x 100..240); cut=true opens the bonnet */
 const rSregArt=cut=>{const win="M138 133 L138 100 Q170 91 202 100 L202 135 Q170 141 138 133 Z";
  return `${rCylH(108,232,196,22,"paint",{grain:true})}${rHexH(100,196,14,21,"paint")}${rHexH(226,196,14,21,"paint")}
@@ -510,6 +551,14 @@ const rTerm=(cx,cy)=>`<circle cx="${cx}" cy="${cy}" r="4" fill="url(#r_brassV)"/
 /* dial gauge face with colored bezel */
 const rGauge=(cx,cy,r,col,ang,label)=>`<circle cx="${cx}" cy="${cy}" r="${r+5}" fill="url(#r_${col}V)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#fbfaf4"/>${Array.from({length:21},(_,i)=>{const a=(-135+i*13.5)*Math.PI/180;return `<line x1="${cx+r*.8*Math.sin(a)}" y1="${cy-r*.8*Math.cos(a)}" x2="${cx+r*.94*Math.sin(a)}" y2="${cy-r*.94*Math.cos(a)}" stroke="#333" stroke-width="${i%5?.5:1.1}"/>`}).join("")}<text x="${cx}" y="${cy+r*.45}" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="${r*.2}" font-weight="700" fill="#333">${label}</text><line x1="${cx}" y1="${cy}" x2="${cx+r*.75*Math.sin(ang*Math.PI/180)}" y2="${cy-r*.75*Math.cos(ang*Math.PI/180)}" stroke="#c0281c" stroke-width="2" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="3" fill="#333"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#rGlass)"/>`;
 
+/* the two refrigerant lines side by side, the one the card is about in full color */
+const rLines=(v,h,t)=>()=>{const f=(on,s)=>on?s:`<g opacity=".25">${s}</g>`;return rSh(170,190,140,6)
+ +f(v,rCylH(0,340,84,20,"black",{grain:true})+rCylH(286,340,84,11,"cu",{end:true,bore:true}))+f(!v,rCylH(0,340,152,7,"cu",{end:true,bore:true}))
+ +(v?rL(150,70,126,40,6,34,h[0]):rL(150,156,110,188,6,200,h[0]))+t.map((x,i)=>RT(6,(v?212:218)+i*16,x)).join("")};
+const rTstat=(a,b)=>`${rSh(170,214,90,6)}<rect x="0" y="0" width="340" height="250" fill="#ebe7df"/>
+ ${rBox(100,40,140,150,12,"white",{r:20})}<rect x="122" y="62" width="96" height="70" rx="8" fill="#14181b"/><text x="173" y="104" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="35" font-weight="300" fill="#e9eef0">72°</text><text x="170" y="124" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#7fb0ff">SET 72  AUTO</text><rect x="122" y="62" width="96" height="70" rx="8" fill="url(#rGlass)" opacity=".5"/>
+ ${[140,170,200].map(x=>`<circle cx="${x}" cy="160" r="9" fill="url(#r_whiteV)" stroke="#bbb"/>`).join("")}
+ ${rL(112,56,0,0,6,32,"Senses room temperature")}${rL(186,188,0,0,336,220,a,"end")}${RT(336,235,b,"end")}`;
 const RILL={
 /* ---------- scroll compressor, shell cut open ---------- */
 compressor:{s:(()=>{const win="M128 74 H212 V196 H128 Z";
@@ -566,6 +615,13 @@ drier:{s:(()=>{const win="M120 100 H220 V160 H120 Z";
  ${rArr("M110 190 H230","#c0281c")}
  ${rL(170,140,240,200,336,214,"Desiccant core: holds moisture and acid","end")}${rL(40,130,40,60,6,56,"Liquid in")}${rL(300,130,300,60,336,56,"To the metering device","end")}`})()},
 
+"hp:drier":{s:(()=>{const win="M96 96 H244 V164 H96 Z",v=(x,m)=>`<g transform="translate(${x} 130) scale(${m} 1)"><rect x="-4" y="-30" width="5" height="60" fill="url(#r_alV)" stroke="#6b7276" stroke-width=".6"/><path d="M3 -24 Q10 -14 10 -5 M3 24 Q10 14 10 5" stroke="#5a6165" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
+ return `${rSh(170,212,132,6)}${rCylH(0,60,130,5,"cu")}${rCylH(280,340,130,5,"cu")}
+ <path d="M60 124 Q74 92 90 92 H250 Q266 92 280 124 V136 Q266 168 250 168 H90 Q74 168 60 136 Z" fill="url(#r_blueH)"/>
+ ${rCut(win)}${rClip("rq_bd",win,`<rect x="96" y="96" width="148" height="68" fill="#b9d8ef"/><rect x="126" y="104" width="88" height="52" rx="3" fill="#d8cfa8" stroke="#8c7b4c"/>${Array.from({length:52},(_,i)=>`<circle cx="${129+(i*37)%82}" cy="${107+(i*17)%46}" r="2.6" fill="#c4b58a" stroke="#9c8b60" stroke-width=".5"/>`).join("")}<rect x="126" y="125" width="80" height="10" fill="#b9d8ef" stroke="#8c7b4c" stroke-width=".7"/>${[[133,101],[150,100],[171,101],[190,100],[141,159],[163,160],[184,159],[203,160]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#4a3210"/>`).join("")}${v(108,1)}${v(232,-1)}`)}
+ ${rArr("M106 184 H234","#c0281c")}${rArr("M234 200 H106","#2f6fd6")}<text x="100" y="188" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Cooling</text><text x="240" y="204" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Heating</text>
+ ${rL(108,112,72,58,6,54,"Check valves at both ends")}${rL(170,112,232,58,336,54,"Solid core, hollow inside","end")}${rL(163,160,150,216,6,228,"Dirt stays on the outside of the core,")}${RT(6,243,"whichever way the liquid flows")}`})()},
+
 /* ---------- TXV ---------- */
 meter:{only:["split","hp"],s:TXVA.card(rL)},
 
@@ -590,32 +646,29 @@ filter:{s:(()=>`${rSh(170,226,120,6)}
  ${Array.from({length:18},(_,k)=>{const t=k/17;const x1=70+156*t,y1=64-36*t,x2=124+156*t,y2=154-36*t;return `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${k%2?"#d8d2bf":"#ffffff"}" stroke-width="5"/>`}).join("")}
  <path d="M60 60 L230 20 L290 120 L120 160 Z" fill="none" stroke="#a8946a" stroke-width="6"/><path d="M120 160 L290 120 V128 L120 168 Z" fill="#a8946a"/>
  ${rArr("M40 200 L100 186","#2f6fd6")}${rArr("M200 120 L250 108","#4a4a4a")}
- ${RT(176,210,"16 × 25 × 1  MERV 8","middle")}${rL(206,114,280,170,336,186,"Arrow points toward the blower","end")}${rL(80,110,30,120,6,116,"Pleated media")}${RT(6,236,"Dirty filter = low airflow")}`)()},
+ ${RT(176,210,"16 × 25 × 1  MERV 8","middle")}${rL(206,114,280,170,336,186,"Arrow points toward the blower","end")}${rL(104,84,30,120,6,30,"Pleated media")}${RT(6,236,"Dirty filter = low airflow")}`)()},
 
 /* ---------- line set ---------- */
-suction:{only:["split","hp","cooler","freezer"],s:(()=>`${rSh(170,212,140,6)}
- ${rCylH(0,340,90,16,"black",{grain:true})}<path d="M300 74 V106" stroke="#000" stroke-opacity=".3"/>${rCylH(300,340,90,9,"cu",{end:true,bore:true})}
- ${rCylH(0,340,170,6,"cu",{end:true,bore:true})}
- ${rL(150,90,120,50,6,46,"Large vapor line, insulated (cool)")}${rL(150,170,150,210,6,222,"Small liquid line, bare (warm)")}${RT(336,140,"Insulation stops sweating","end")}`)()},
+suction:{only:["split","cooler","freezer"],s:rLines(1,["Suction line: large, insulated, cool"],["Without insulation it sweats, and the gas","comes back to the compressor warmer."])},
+"hp:suction":{s:rLines(1,["Vapor line: large and insulated"],["Cool suction gas in cooling,","hot discharge gas in heating."])},
+liquid:{only:["split","cooler","freezer"],s:rLines(0,["Liquid line: small, bare, warm"],["Liquid takes much less room than gas,","so a small tube carries it all."])},
+"hp:liquid":{s:rLines(0,["Liquid line: small"],["Warm liquid flows to the indoor coil in cooling","and to the outdoor coil in heating."])},
 disconnect:{only:["split","hp"],s:(()=>`${rSh(170,232,90,6)}${rBox(100,30,140,190,22,"paint",{r:4,grain:true})}
  <rect x="112" y="44" width="116" height="160" rx="3" fill="url(#r_paintF)" stroke="#2f383f"/>${rBox(130,80,80,90,12,"black",{r:6})}<rect x="150" y="96" width="40" height="22" rx="3" fill="url(#r_redV)"/><text x="170" y="111" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#fff">PULL</text>
  ${rCylV(170,220,250,10,"galv",{top:false})}${rHose("M210 220 C240 240 300 240 340 230","#2a2f33",8)}
- ${rL(170,106,60,100,6,96,"Pull-out block: kills power")}${rL(170,240,120,240,6,246,"Line in")}${rL(300,236,300,206,336,200,"Whip to the unit","end")}`)()},
+ ${rL(140,92,0,0,6,56,"Pull-out block:")}${RT(6,70,"kills power")}${rL(170,240,120,240,6,246,"Line in")}${rL(300,236,300,206,336,200,"Whip to the unit","end")}`)()},
 
 /* ---------- wall thermostat ---------- */
-tstat:{only:["split","hp","furnace","oil","ahu","air"],s:(()=>`${rSh(170,214,90,6)}<rect x="0" y="0" width="340" height="250" fill="#ebe7df"/>
- ${rBox(100,40,140,150,12,"white",{r:20})}<rect x="122" y="62" width="96" height="70" rx="8" fill="#14181b"/><text x="173" y="104" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="35" font-weight="300" fill="#e9eef0">72°</text><text x="170" y="124" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#7fb0ff">SET 72  AUTO</text><rect x="122" y="62" width="96" height="70" rx="8" fill="url(#rGlass)" opacity=".5"/>
- ${[140,170,200].map(x=>`<circle cx="${x}" cy="160" r="9" fill="url(#r_whiteV)" stroke="#bbb"/>`).join("")}
- ${rL(170,96,60,40,6,36,"Senses room temperature")}${rL(200,160,280,200,336,212,"R power, Y cool, G fan, W heat, C common","end")}`)()},
+tstat:{only:["split","hp","furnace","oil","ahu","air"],s:rTstat("Behind it: R power, Y cool, G fan,","W heat, C common")},
 
 /* ---------- house ---------- */
 room:{s:(()=>`${rSh(170,230,140,8)}${rBox(70,110,180,110,90,"white",{r:0})}
  <path d="M60 112 L160 40 L260 112 Z" fill="url(#r_paintV)"/><path d="M260 112 L160 40 L214 2 L314 74 Z" fill="url(#r_paintS)"/>
  ${[[90,140],[200,140]].map(([x,y])=>`<rect x="${x}" y="${y}" width="34" height="30" fill="#bcd8ee" stroke="#8a9094" stroke-width="3"/><rect x="${x}" y="${y}" width="34" height="30" fill="url(#rGlass)"/>`).join("")}<rect x="146" y="160" width="28" height="60" fill="url(#r_tanV)"/>
  ${rArr("M30 160 H66","#e0662a")}${rArr("M160 4 V36","#e0662a")}${rArr("M330 170 H296","#e0662a")}
- ${RT(6,150,"Heat in")}${RT(170,250,"Walls, windows and roof leak heat","middle")}`)()}
+ ${RT(6,150,"Heat in")}${RT(170,245,"Walls, windows and roof leak heat","middle")}`)()}
 };
-RILL.liquid=RILL.suction;RILL.house=RILL.room;RILL.afilter=RILL.filter;
+RILL.house=RILL.room;RILL.afilter=RILL.filter;
 Object.assign(RILL,{
 /* ---------- heat pump extras ---------- */
 accum:{s:(()=>{const win="M142 96 H198 V206 H142 Z";
@@ -632,7 +685,7 @@ ometer:{s:(()=>{const win="M120 106 H220 V154 H120 Z";
 defrost:{s:(()=>`${rSh(170,226,120,6)}${rBox(60,40,220,170,10,"blue",{r:4})}<rect x="64" y="44" width="212" height="162" rx="3" fill="#1f6b3a"/>${Array.from({length:14},(_,k)=>`<path d="M${74+k*14} 60 V${190}" stroke="#2e8a50" stroke-width="1" opacity=".6"/>`).join("")}
  ${rBox(90,70,50,36,10,"black",{r:2})}${rBox(160,70,50,36,10,"black",{r:2})}${[0,1,2].map(k=>`<rect x="${100+k*30}" y="140" width="16" height="10" fill="#111"/><circle cx="${108+k*30}" cy="134" r="4" fill="url(#r_chromeV)"/><text x="${108+k*30}" y="165" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#e9f5ec">${[30,60,90][k]}</text>`).join("")}<rect x="96" y="140" width="24" height="10" fill="#e8c33a" opacity=".85"/>
  ${[0,1,2,3,4,5].map(k=>rTerm(222+k*0,70+k*20)).join("")}${rWire("M70 190 C30 210 20 230 0 240","#f2f2ee")}<rect x="40" y="206" width="16" height="10" rx="2" fill="url(#r_alV)"/>
- ${rL(115,88,60,24,6,20,"Relays: reversing valve, fan off")}${rL(108,140,150,186,154,196,"Pins: 30, 60 or 90 min")}${rL(46,212,40,232,6,246,"Coil sensor clipped to the coil")}${rL(222,110,300,110,336,126,"R C Y O W","end")}`)()},
+ ${rL(115,88,60,24,6,20,"Relays: reversing valve, fan off")}${rL(180,146,150,186,154,196,"Pins: 30, 60 or 90 min")}${rL(46,212,40,232,6,246,"Coil sensor clipped to the coil")}${rL(222,110,300,110,336,126,"R C Y O W","end")}`)()},
 strips:{s:(()=>`${rSh(170,226,130,6)}${rBox(40,40,260,170,20,"galv",{r:3})}<rect x="50" y="52" width="240" height="146" fill="#1c2023"/>
  ${[0,1,2].map(k=>{let d=`M60 ${80+k*44}`;for(let i=0;i<22;i++)d+=` q5 -9 10 0`;return `<path d="${d}" fill="none" stroke="#7a2a12" stroke-width="4"/><path d="${d}" fill="none" stroke="#ff7a3a" stroke-width="2.2"/>`}).join("")}
  ${rBox(130,214,30,20,6,"black",{r:2})}<circle cx="145" cy="224" r="4" fill="url(#r_chromeV)"/>${rBox(190,214,30,20,6,"black",{r:2})}
@@ -650,7 +703,7 @@ sglass:{s:(()=>`${rSh(170,200,120,6)}${rCylH(0,110,130,7,"cu")}${rCylH(230,340,1
 lls:{s:(()=>`${rSh(170,214,120,6)}${rCylH(0,110,170,6,"cu")}${rCylH(230,340,170,6,"cu")}${rBox(110,150,120,44,18,"brass",{r:6,grain:true})}${rCylV(170,90,150,14,"chrome",{ry:4})}
  ${rBox(132,40,76,62,20,"black",{r:4})}<text x="170" y="74" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="8" font-weight="700" fill="#ccc">24 V COIL</text>${rWire("M200 46 C240 30 260 20 340 18","#2a2f33")}${rWire("M204 54 C246 40 270 36 340 38","#2a2f33")}
  ${rArr("M30 200 H96","#c0281c")}
- ${rL(170,70,80,30,6,26,"Coil lifts the plunger")}${rL(150,172,80,226,6,238,"Normally closed: no power, no flow")}${rL(300,30,300,110,336,122,"Wired to the box thermostat","end")}`)()},
+ ${rL(138,50,80,30,6,22,"Coil lifts the plunger")}${rL(150,172,80,226,6,238,"Normally closed: no power, no flow")}${rL(300,30,300,110,336,122,"Wired to the box thermostat","end")}`)()},
 ucool:{s:(()=>`${rSh(170,230,140,6)}<rect x="0" y="0" width="340" height="24" fill="#e9eef0"/>
  ${rBox(40,30,250,120,40,"white",{r:4})}${rFins(54,44,90,92)}${[[190,90],[262,90]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="38" fill="#1c2023"/>${Array.from({length:6},(_,k)=>`<circle cx="${x}" cy="${y}" r="${8+k*6}" fill="none" stroke="#8b949a" stroke-width="1.2"/>`).join("")}<line x1="${x-38}" y1="${y}" x2="${x+38}" y2="${y}" stroke="#8b949a"/><line x1="${x}" y1="${y-38}" x2="${x}" y2="${y+38}" stroke="#8b949a"/>`).join("")}
  <path d="M40 150 L70 168 H310 L290 150 Z" fill="url(#r_whiteF)"/>${rCylV(84,160,250,5,"paint",{top:false})}
@@ -675,7 +728,7 @@ cch:{s:(()=>`${rSh(170,236,90,8)}${rCylV(170,40,210,64,"black",{ry:14})}<path d=
 "cooler:door":{s:(()=>`${rSh(170,240,120,6)}${rBox(60,20,220,220,10,"white",{r:2})}<rect x="72" y="32" width="196" height="196" fill="url(#r_whiteF)"/>
  <rect x="72" y="32" width="196" height="196" fill="none" stroke="#3a3f43" stroke-width="7"/>${rBox(232,110,24,50,10,"chrome",{r:3})}${[50,190].map(y=>rBox(62,y,14,26,6,"chrome",{r:2})).join("")}
  <circle cx="170" cy="130" r="0"/>${rCut("M268 60 H300 V120 H268 Z")}${rClip("rq_g",`M268 60 H300 V120 H268 Z`,`<rect x="268" y="60" width="32" height="60" fill="#e9eef0"/><rect x="272" y="64" width="14" height="52" rx="5" fill="#2a2f33"/><rect x="276" y="76" width="6" height="28" fill="#6b7a86"/><rect x="288" y="64" width="8" height="52" fill="#c0281c" opacity=".5"/>`)}
- ${rL(276,90,300,20,336,14,"Gasket with magnet","end")}${rL(292,110,310,160,336,170,"Heater wire (freezer)","end")}${rL(244,136,200,236,336,244,"Latch and handle","end")}${rL(70,200,30,230,6,240,"Hinges")}`)()},
+ ${rL(276,90,300,20,336,14,"Gasket with magnet","end")}${rL(292,110,310,160,336,170,"Heater wire (freezer)","end")}${rL(238,140,0,0,216,196,"Latch and handle","end")}${rL(70,200,30,230,6,240,"Hinges")}`)()},
 drain:{s:(()=>`${rSh(170,236,120,6)}${rBox(40,20,200,40,30,"white",{r:3})}${rCylV(90,60,170,6,"paint",{top:false})}<path d="M90 170 V196 Q90 214 108 214 Q126 214 126 196 V180 H260" fill="none" stroke="#3a444c" stroke-width="14"/><path d="M90 170 V196 Q90 214 108 214 Q126 214 126 196 V180 H260" fill="none" stroke="url(#r_paintV)" stroke-width="11"/>
  <path d="M84 70 V170" stroke="#c0281c" stroke-width="2" stroke-dasharray="4 3"/>
  ${rL(108,210,60,236,6,244,"Trap outside the box")}${rL(84,120,30,110,6,106,"Heat tape (freezer)")}${rL(200,180,250,210,336,220,"Pitched to a drain","end")}${rL(140,40,240,40,336,36,"Unit cooler drain pan","end")}`)()},
@@ -768,7 +821,7 @@ Object.assign(RILL,{
 "oil:cad":{s:(()=>`${rSh(170,226,100,6)}${rCylH(80,190,130,40,"black",{rx:12})}<ellipse cx="190" cy="130" rx="14" ry="40" fill="url(#r_blackV)"/><ellipse cx="192" cy="130" rx="11" ry="34" fill="#d9a441"/>
  ${[-18,-9,0,9,18].map(dy=>`<path d="M186 ${130+dy} q3 -3 6 0 t6 0" stroke="#8a5a1a" stroke-width="1.6" fill="none"/>`).join("")}<ellipse cx="192" cy="130" rx="11" ry="34" fill="url(#rGlass)"/>
  ${rWire("M80 116 C40 116 30 70 0 60","#e8c33a")}${rWire("M80 144 C40 144 30 196 0 206","#e8c33a")}${rFlameC(290,170,60,28,1)}${rArr("M276 130 H214","#f2a53a")}
- ${rL(196,108,240,40,336,36,"CdS face looks at the flame","end")}${RT(6,20,"Yellow leads to F F")}${RT(170,226,"Dark: over 20 kΩ   Flame: under 1600 Ω","middle")}`)()},
+ ${rL(196,108,240,40,336,36,"CdS face looks at the flame","end")}${RT(6,20,"Yellow leads to F F")}${RT(170,226,"Dark: over 20 kΩ. Flame: under 1600 Ω","middle")}`)()},
 "oil:igniter":{s:(()=>`${rSh(170,226,130,6)}${rBox(70,70,190,70,26,"paint",{r:4})}<text x="165" y="110" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="700" fill="#e8ecee">14,000+ V</text>
  ${rCylH(40,70,104,6,"chrome")}${rCylV(46,104,124,8,"chrome")}
  ${[130,200].map(x=>`<path d="M${x} 140 ${Array.from({length:6},(_,k)=>`l${k%2?-6:6} 6`).join(" ")}" stroke="url(#r_chromeV)" stroke-width="3" fill="none"/>`).join("")}${rCylH(110,240,190,4,"chrome")}${rCylH(110,240,206,4,"chrome")}
@@ -785,7 +838,7 @@ nozzle:{s:(()=>`${rSh(130,200,100,6)}<rect x="40" y="110" width="50" height="40"
  ${rL(60,112,40,60,6,56,"Strainer")}${rL(112,120,140,40,150,36,"Stamped: 0.65 GPH, 80°, A (hollow)")}${rL(268,130,300,240,336,240,"Fine hollow cone of spray","end")}`)()},
 "oil:pump":{s:(()=>`${rSh(170,222,130,6)}${rBox(80,70,150,120,18,"paint",{r:8})}<circle cx="155" cy="130" r="44" fill="url(#r_paintV)"/><circle cx="155" cy="130" r="44" fill="none" stroke="#000" stroke-opacity=".3"/>${[0,1,2,3,4,5].map(k=>rBolt(155+36*Math.cos(k*Math.PI/3),130+36*Math.sin(k*Math.PI/3))).join("")}
  ${rCylH(20,80,130,8,"chrome")}${rHexH(66,130,14,9,"brass")}${rCylH(240,300,92,5,"cu")}${rHexH(232,92,12,8,"brass")}${rHexV(110,48,22,9,"brass")}<rect x="104" y="40" width="12" height="4" fill="#222"/>${rCylH(20,72,180,6,"cu")}${rHexH(72,180,12,8,"brass")}
- ${rL(40,130,30,40,6,36,"Shaft to the motor coupling")}${rL(110,46,170,18,180,12,"Pressure adjusting screw")}${rL(270,92,300,140,336,150,"Nozzle line","end")}${rL(40,180,40,226,6,238,"Inlet from the tank")}${RT(336,200,"100–200 psi","end")}`)()},
+ ${rL(40,130,30,40,6,100,"Motor shaft")}${rL(110,46,170,18,180,14,"Pressure adjusting screw")}${rL(270,92,300,140,336,150,"Nozzle line","end")}${rL(40,180,40,226,6,238,"Inlet from the tank")}${RT(336,200,"100–200 psi","end")}`)()},
 "oil:burner":{s:(()=>`${rSh(170,232,150,6)}${rCylV(70,70,170,34,"red",{ry:10})}${rBox(100,80,100,110,20,"red",{r:8})}<circle cx="150" cy="135" r="30" fill="#5a1209"/>${[0,1,2,3,4,5,6,7].map(k=>`<path d="M150 135 L${150+28*Math.cos(k*Math.PI/4)} ${135+28*Math.sin(k*Math.PI/4)}" stroke="#9a1d12" stroke-width="5"/>`).join("")}
  ${rBox(110,56,80,24,14,"paint",{r:3})}${rCylH(200,300,140,22,"galv",{end:true,bore:true})}${rCylH(140,180,206,10,"paint")}${rFlameC(316,140,16,14)}
  <rect x="120" y="190" width="60" height="10" fill="#1d2124"/>
@@ -793,11 +846,11 @@ nozzle:{s:(()=>`${rSh(130,200,100,6)}<rect x="40" y="110" width="50" height="40"
 "oil:tank":{s:(()=>`${rSh(170,232,140,6)}<rect x="70" y="40" width="200" height="170" rx="40" fill="url(#r_paintH)" filter="url(#rGrain)"/><rect x="70" y="40" width="200" height="170" rx="40" fill="none" stroke="#000" stroke-opacity=".3"/>
  <path d="M90 210 V232 M250 210 V232" stroke="#2c3237" stroke-width="6"/>${rCylV(110,14,42,7,"iron")}${rCylV(150,20,42,5,"iron")}<rect x="200" y="22" width="30" height="20" rx="3" fill="url(#rGlass)" stroke="#555"/><rect x="204" y="28" width="22" height="10" fill="#e8c33a"/>
  ${rCylH(270,300,196,5,"cu")}${rCylV(310,170,214,12,"red",{ry:4})}
- ${rL(110,30,70,20,64,16,"Fill","end")}${rL(150,28,170,14,176,10,"Vent")}${rL(228,32,290,40,336,40,"Gauge: check first","end")}${rL(310,190,300,240,336,240,"Filter at the outlet","end")}${RT(170,130,"275 gal","middle","#e8ecee")}`)()},
+ ${rL(110,30,70,20,64,16,"Fill","end")}${rL(150,28,170,14,176,13,"Vent")}${rL(228,32,290,40,336,40,"Gauge: check first","end")}${rL(310,190,300,240,336,240,"Filter at the outlet","end")}${RT(170,130,"275 gal","middle","#e8ecee")}`)()},
 ofilter:{only:["oil"],s:(()=>`${rSh(170,222,90,6)}${rBox(110,40,120,30,14,"red",{r:3})}${rCylV(170,70,200,52,"red",{ry:12,top:false})}<path d="M118 70 H222" stroke="#000" stroke-opacity=".3"/>
  ${rCylH(40,110,55,5,"cu")}${rHexH(98,55,12,8,"brass")}${rCylH(230,300,55,5,"cu")}${rHexH(230,55,12,8,"brass")}${rBolt(170,38,5)}${rBolt(126,48)}${rBolt(214,48)}
  ${rArr("M50 50 H90","#c98a2a")}${rArr("M250 50 H300","#c98a2a")}
- ${rL(170,40,200,14,210,10,"Lid bolt")}${rL(170,140,90,170,6,180,"Cartridge inside")}${rL(222,140,280,140,336,130,"Changed every year","end")}${RT(170,232,"Clogged: high vacuum at the pump","middle")}`)()},
+ ${rL(170,40,200,14,210,13,"Lid bolt")}${rL(170,140,90,170,6,180,"Cartridge inside")}${rL(222,140,280,140,336,130,"Changed every year","end")}${RT(170,232,"Clogged: high vacuum at the pump","middle")}`)()},
 oilline:{s:(()=>`${rSh(170,224,140,6)}${rHose("M0 200 C80 200 100 140 160 140 H230","#7a8288",14)}${rHose("M0 200 C80 200 100 140 160 140 H230","#b87346",5)}
  ${rBox(230,110,80,70,14,"paint",{r:8})}${rCylV(200,80,140,4,"brass",{top:false})}${rGauge(200,60,30,"chrome",-60,"in. Hg")}
  ${rL(60,190,40,120,6,110,"Copper line in a sleeve")}${rL(270,140,300,220,336,236,"Fuel pump","end")}${rL(226,50,280,20,336,16,"Vacuum gauge","end")}${RT(6,236,"Single pipe: keep it under 6 in. Hg")}`)()},
@@ -815,9 +868,9 @@ baro:{s:(()=>`${rSh(170,222,150,6)}${rCylH(20,320,80,26,"galv",{end:true})}${rCy
  ${rCylV(200,10,210,30,"white",{ry:8})}${rCylH(20,170,150,16,"galv")}${rBox(164,196,30,20,6,"iron",{r:1})}
  ${rArr("M200 200 V20","#e0662a")}${rArr("M40 150 H170","#e0662a")}
  ${rL(220,60,280,40,336,36,"Flue liner","end")}${rL(80,150,60,110,6,100,"Flue pipe")}${rL(178,206,100,232,6,240,"Cleanout door")}${RT(336,140,"Hot gas rises","end")}`)()},
-fanlimit:{s:(()=>`${rSh(170,232,110,6)}${rBox(90,40,150,120,16,"cab",{r:4})}<circle cx="165" cy="98" r="44" fill="#fbfaf4" stroke="#666"/>${[["100",-60],["125",-20],["200",60]].map(([t,a])=>{const r=a*Math.PI/180;return `<path d="M165 98 L${165+40*Math.sin(r)} ${98-40*Math.cos(r)}" stroke="${t=="200"?"#c0281c":"#2a6db8"}" stroke-width="3"/><text x="${165+52*Math.sin(r)}" y="${101-52*Math.cos(r)}" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#333">${t}</text>`}).join("")}<circle cx="165" cy="98" r="4" fill="#333"/>
+fanlimit:{s:(()=>`${rSh(170,232,110,6)}${rBox(90,40,150,120,16,"cab",{r:4})}<circle cx="165" cy="98" r="44" fill="#fbfaf4" stroke="#666"/>${[["100",-60],["125",-20],["200",60]].map(([t,a])=>{const r=a*Math.PI/180;return `<path d="M165 98 L${165+40*Math.sin(r)} ${98-40*Math.cos(r)}" stroke="${t=="200"?"#c0281c":"#2a6db8"}" stroke-width="3"/><text x="${165+(t=="200"?58:52)*Math.sin(r)}" y="${101-(t=="200"?54:52)*Math.cos(r)}" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#333">${t}</text>`}).join("")}<circle cx="165" cy="98" r="4" fill="#333"/>
  ${rCylV(165,160,236,6,"chrome",{top:false})}
- ${rL(132,72,60,40,6,36,"Fan off 100°F")}${rL(152,62,170,20,180,16,"Fan on 125°F")}${rL(200,78,280,60,336,56,"Limit 200°F: burner off","end")}${rL(165,210,240,220,336,236,"Probe in the plenum","end")}`)()},
+ ${rL(139,76,60,40,6,36,"Fan off 100°F")}${rL(152,62,170,20,180,16,"Fan on 125°F")}${rL(194,84,280,60,336,38,"Limit 200°F: burner off","end")}${rL(165,210,240,220,336,236,"Probe in the plenum","end")}`)()},
 "oil:analyzer":{s:(()=>`${rSh(130,232,90,6)}${rBox(70,30,120,190,14,"black",{r:12})}${rLcd(84,46,92,100,["O2 4.0%","CO2 12.6% · CO 12","Stack 420°F · 84%"],12)}
  ${[0,1,2].map(k=>`<circle cx="${100+k*30}" cy="180" r="9" fill="url(#r_paintV)"/>`).join("")}${rHose("M190 180 C230 180 230 120 270 120","#2a2f33",5)}${rCylH(270,330,120,3,"chrome",{end:true})}
  <circle cx="290" cy="200" r="22" fill="#fbfaf4" stroke="#999"/><circle cx="290" cy="200" r="7" fill="#efe9dc"/>
@@ -860,7 +913,7 @@ Object.assign(RILL,{
  ${rL(160,80,110,40,6,36,"Adjusting screw: about 12 psi")}${rL(246,84,290,80,336,70,"Fast-fill lever","end")}${rL(56,180,40,226,6,238,"Backflow preventer")}`)()},
 "ahu:bal":{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,180,12,"cu")}${rHexH(110,180,14,18,"brass")}${rHexH(216,180,14,18,"brass")}<rect x="124" y="160" width="92" height="40" rx="8" fill="url(#r_brassH)"/>${rCylV(170,110,160,12,"brass",{top:false})}${rCylH(130,210,104,8,"red",{end:true})}
  ${[138,202].map(x=>`${rCylV(x,200,224,5,"brass",{top:false})}<circle cx="${x}" cy="226" r="6" fill="url(#r_redV)"/>`).join("")}<rect x="150" y="164" width="40" height="12" fill="#fbfaf4"/><text x="170" y="174" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="8" fill="#222">0 1 2 3 4</text>
- ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(170,170,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 GPM here","end")}`)()},
+ ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(150,165,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 GPM here","end")}`)()},
 fdelay:{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,150,14,"cu")}${rBox(130,120,70,44,8,"black",{r:4})}<path d="M126 164 Q170 180 214 164" stroke="url(#r_chromeH)" stroke-width="3" fill="none"/>
  ${rWire("M200 130 C240 110 260 80 320 70","#e8c33a")}${rWire("M200 140 C240 120 270 100 330 96","#e8c33a")}
  ${rL(160,140,100,60,6,56,"Strapped to the coil supply")}${rL(310,74,300,40,336,36,"To the control","end")}${RT(6,236,"Blower on at 130°F water, off 10°F lower")}`)()},
@@ -1151,7 +1204,7 @@ ${zScrew(cb.x+4,cb.y+4,2)}${zScrew(cb.x+cb.w-4,cb.y+4,2)}
 <!-- gauges -->
 <g class="part" data-p="gauges" tabindex="0">
  ${hoseSvg(p,hp?[528,332]:[452,364],[452,442],hp?"M500 140 C512 200 480 300 528 330":"M500 140 C490 175 446 165 446 205 V356 Q446 364 452 364","M580 140 C580 195 438 160 438 205 V418 Q438 428 448 428 Q452 428 452 436 V442")}
- <g id="${p}man" class="man" style="cursor:grab;touch-action:none">
+ <g id="${p}man" class="man" style="cursor:grab">
  <rect class="hl" x="506" y="120" width="68" height="20" rx="4" fill="url(#zAlu)" stroke="#5f686d"/>
  <rect x="494" y="124" width="12" height="12" rx="3" fill="#2f6fd6" stroke="#111"/><rect x="574" y="124" width="12" height="12" rx="3" fill="#d23a26" stroke="#111"/>
  <path d="M485 112 V124 M595 112 V124" stroke="#5f686d" stroke-width="5"/>
@@ -1173,9 +1226,9 @@ ${zScrew(cb.x+4,cb.y+4,2)}${zScrew(cb.x+cb.w-4,cb.y+4,2)}
 ${hp?hpExtras(p):""}
 <g id="${p}labels">
  <text class="st" id="${p}lDis" x="${hp?594:608}" y="${hp?298:232}" ${hp?'text-anchor="end"':""} fill="var(--r-dis)">HOT GAS</text>
- <text class="st" id="${p}lLiq" x="200" y="463" fill="var(--r-liq)">WARM LIQUID, HIGH PRESSURE</text>
+ <text class="st" id="${p}lLiq" x="200" y="463" fill="var(--r-liq-t)">WARM LIQUID, HIGH PRESSURE</text>
  <text class="st" id="${p}lMix" x="196" y="349" fill="var(--r-mix)">COLD LIQUID + FLASH GAS</text>
- <text class="st" id="${p}lVap" x="361" y="278" text-anchor="middle" transform="rotate(-90 361 278)" fill="var(--r-suc)">COOL VAPOR, LOW PRESSURE</text>
+ <text class="st" id="${p}lVap" x="361" y="278" text-anchor="middle" transform="rotate(-90 361 278)" fill="var(--r-suc-t)">COOL VAPOR, LOW PRESSURE</text>
 </g>`}
 function hpExtras(p){return `
 <!-- discharge (compressor to D) and true suction (S port to the accumulator and compressor) -->
@@ -1198,7 +1251,7 @@ function hpExtras(p){return `
  <text class="zt" x="555" y="258" text-anchor="end">E</text><text class="zt" x="606" y="246">S</text><text class="zt" x="636" y="246">C</text><text class="zt" x="594" y="284" text-anchor="end">D</text>
  <text class="zt" x="650" y="244">REV. VALVE</text>
 </g>
-<g class="part" data-p="ometer" tabindex="0">${zHex(738,430,6)}<rect class="hl" x="740" y="425" width="12" height="10" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".6"/>${zHex(754,430,6)}<text class="zt" x="746" y="463" text-anchor="middle">PISTON</text></g>
+<g class="part" data-p="ometer" tabindex="0">${zHex(738,430,6)}<rect class="hl" x="740" y="425" width="12" height="10" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".6"/>${zHex(754,430,6)}<text class="zt" x="746" y="463" text-anchor="middle" style="fill:var(--ink)">PISTON</text></g>
 <g class="part" data-p="defrost" tabindex="0">
  <rect class="hl" x="648" y="372" width="66" height="30" rx="2" fill="url(#zGreen)" stroke="#0e2414"/>
  <rect x="652" y="376" width="8" height="5" fill="#111"/><rect x="662" y="376" width="8" height="5" fill="#111"/>
@@ -1226,11 +1279,11 @@ ZILL.rv=()=>{const c=rvCardMode==="cool",sx=c?96:146;
  <rect x="236" y="34" width="70" height="34" rx="4" fill="url(#zPlasticDk)" stroke="#000"/><text x="271" y="55" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="10" font-weight="700" fill="#e9ecee">PILOT COIL</text>
  <path d="M246 68 C240 90 90 80 80 102 M262 68 C262 86 170 84 170 100 M290 68 C300 92 262 84 262 102" stroke="#9aa3aa" stroke-width="1.6" fill="none"/>
  ${zL(170,60,120,30,6,26,"D: hot gas from compressor")}
- ${zL(120,200,60,226,4,240,c?"E: suction from indoor coil":"E: hot gas to indoor coil")}
- ${zL(170,214,170,234,130,248,"S: to compressor")}
- ${zL(220,200,264,226,214,240,c?"C: hot gas to outdoor coil":"C: suction from outdoor coil","start")}
+ ${zL(120,206,60,226,6,228,c?"E: suction from":"E: hot gas to")}${RT(6,243,"indoor coil")}
+ ${zL(170,214,170,234,170,243,"S: to compressor","middle")}
+ ${zL(220,206,264,226,336,228,c?"C: hot gas to":"C: suction from","end")}${RT(336,243,"outdoor coil","end")}
  <text x="6" y="88" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="700" fill="${c?"#2f6fd6":"#c0281c"}">${c?"COOLING":"HEATING"}</text>
- <text x="6" y="74" font-family="IBM Plex Sans,sans-serif" font-size="9.5" fill="#3a4246">${c?"Coil energized (O) on most brands":"Coil off (O system)"}</text>`};
+ <text class="cLb" x="6" y="74" font-family="IBM Plex Sans,sans-serif" font-size="9.5" fill="#3a4246" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">${c?"Coil energized (O) on most brands":"Coil off (O system)"}</text>`};
 const rvToggle=()=>{if(typeof cur!=="undefined"&&cur&&cur.id==="hp"&&(cur.S.mode==="heat"||cur.S.mode==="cool"))rvCardMode=cur.S.mode;
  return `<div class="rvBar"><div class="btns" role="group" aria-label="Reversing valve mode"><button class="btn" data-rvmode="cool" aria-pressed="${rvCardMode==="cool"}">Cooling</button><button class="btn" data-rvmode="heat" aria-pressed="${rvCardMode==="heat"}">Heating</button><button class="btn rvMore" data-rvexpand="1">Show card</button></div></div><p class="illNote">These buttons also switch the heat pump on the main drawing, so you can watch the whole system reverse. The slide moves toward one end when the pilot valve vents that end to suction. The cup always joins S to whichever coil is the evaporator.</p>`};
 document.addEventListener("click",e=>{const ex=e.target.closest&&e.target.closest("[data-rvexpand]");if(ex){document.getElementById("sheet").classList.remove("mini");return}
@@ -1301,14 +1354,12 @@ function placeMan(p,dx,dy){const m=document.getElementById(p+"man"),h=document.g
  if(!dx&&!dy){set("hL",null);set("hH",null);set("hY",null);return}
  const lo=h.dataset.lo.split(",").map(Number),hi=h.dataset.hi.split(",").map(Number);
  set("hL",hoseRoute([500+dx,140+dy],lo));set("hH",hoseRoute([580+dx,140+dy],hi));set("hY",`M${540+dx} ${140+dy} c0 20 8 30 16 36`)}
-let manDrag=null,manMoved=false;
+let manMoved=false;
 const svgPt=(svg,e)=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())};
-document.addEventListener("pointerdown",e=>{const m=e.target.closest&&e.target.closest(".man");if(!m)return;const svg=m.ownerSVGElement,p=m.id.slice(0,-3),pt=svgPt(svg,e),[dx,dy]=MANP[p]||[0,0];
- manDrag={p,svg,x0:pt.x-dx,y0:pt.y-dy,sx:e.clientX,sy:e.clientY};manMoved=false;try{m.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
-document.addEventListener("pointermove",e=>{if(!manDrag)return;if(!manMoved&&Math.hypot(e.clientX-manDrag.sx,e.clientY-manDrag.sy)<5)return;manMoved=true;
- const pt=svgPt(manDrag.svg,e);placeMan(manDrag.p,Math.round(Math.max(-440,Math.min(160,pt.x-manDrag.x0))),Math.round(Math.max(0,Math.min(318,pt.y-manDrag.y0))))});
-const manEnd=()=>{if(!manDrag)return;manDrag=null;try{localStorage.setItem("rt-man",JSON.stringify(MANP))}catch(e){}};
-document.addEventListener("pointerup",manEnd);document.addEventListener("pointercancel",manEnd);
+/* on a phone a finger on the gauges scrolls the page, like everywhere else. Resting on them for a moment picks them up */
+FG.drag(".man",{hold:230,press:false,down(m,e){const p=m.id.slice(0,-3),pt=svgPt(m.ownerSVGElement,e),[dx,dy]=MANP[p]||[0,0];manMoved=false;m.style.filter="drop-shadow(0 5px 5px rgba(0,0,0,.45))";return {p,x0:pt.x-dx,y0:pt.y-dy,sx:e.clientX,sy:e.clientY}},
+ move(d,e,m){if(!manMoved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5)return;manMoved=true;const pt=svgPt(m.ownerSVGElement,e);placeMan(d.p,Math.round(Math.max(-440,Math.min(160,pt.x-d.x0))),Math.round(Math.max(0,Math.min(318,pt.y-d.y0))))},
+ up(d,e,m){m.style.filter="";setTimeout(()=>{manMoved=false},60);try{localStorage.setItem("rt-man",JSON.stringify(MANP))}catch(_){}}});
 document.addEventListener("click",e=>{if(manMoved){manMoved=false;e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener("dblclick",e=>{const m=e.target.closest&&e.target.closest(".man");if(m){const p=m.id.slice(0,-3);placeMan(p,0,0);try{localStorage.setItem("rt-man",JSON.stringify(MANP))}catch(_){}}});
 
@@ -1936,8 +1987,8 @@ HP.draw=function(dt){const S=this.S,F=this.F,V=this.V,p="h_";
   txt(p+"supTxt",S.blowerOn?`${f0(S.Tsup)}°F`:"blower off");txt(p+"retTxt",`${f0(S.Troom)}°F`);
   // state labels follow the valve
   at(p+"labels","opacity",S.labels===false?0:1);
-  txt(p+"lVap",heat?"HOT GAS TO INDOOR COIL":"COOL VAPOR, LOW PRESSURE");at(p+"lVap","fill",heat?"var(--r-dis)":"var(--r-suc)");
-  txt(p+"lMix",heat?"LIQUID LEAVING INDOOR COIL":"COLD LIQUID + FLASH GAS");at(p+"lMix","fill",heat?"var(--r-liq)":"var(--r-mix)");
+  txt(p+"lVap",heat?"HOT GAS TO INDOOR COIL":"COOL VAPOR, LOW PRESSURE");at(p+"lVap","fill",heat?"var(--r-dis)":"var(--r-suc-t)");
+  txt(p+"lMix",heat?"LIQUID LEAVING INDOOR COIL":"COLD LIQUID + FLASH GAS");at(p+"lMix","fill",heat?"#a34a06":"var(--r-mix)");
   txt(p+"lLiq",heat?"WARM LIQUID → OUTDOOR PISTON":"WARM LIQUID, HIGH PRESSURE");
   at(p+"lDis","opacity",S.labels===false?0:1);
 };
@@ -2055,7 +2106,7 @@ ${lt?`<g class="part" data-p="heaters" tabindex="0">
 <!-- drain -->
 <g class="part" data-p="drain" tabindex="0">
  <path d="M364 120 H400 V440" fill="none" stroke="#b9c0c6" stroke-width="5"/>
- ${lt?`<path id="${p}dHtr" d="M364 117 H397 V440" fill="none" stroke="#9a6a4a" stroke-width="2.2" stroke-dasharray="5 3"/><text class="zt" x="386" y="250" text-anchor="middle" transform="rotate(-90 386 250)">DRAIN HEATER</text>`:""}
+ ${lt?`<path id="${p}dHtr" d="M364 117 H397 V440" fill="none" stroke="#9a6a4a" stroke-width="2.2" stroke-dasharray="5 3"/><text class="zt" x="386" y="250" text-anchor="middle" transform="rotate(-90 386 250)" style="fill:var(--ink)">DRAIN HEATER</text>`:""}
  <rect class="hl" x="392" y="436" width="18" height="8" rx="2" fill="#7a8288"/>
  <circle id="${p}drip" cx="400" cy="430" r="3" fill="#6fb3e8" opacity="0"/>
  <rect id="${p}dIce" x="395" y="380" width="10" height="60" rx="3" fill="#eaf6ff" stroke="#8fc3e6" opacity="0"/>
@@ -2160,7 +2211,7 @@ ${zCompressor(560,286,80,104)}<rect x="566" y="308" width="68" height="76" rx="4
  <path d="M488 350 V368 M512 318 C540 300 585 270 600 262" fill="none" stroke="#c87f4f" stroke-width="1.2"/>
  <rect class="hl" x="470" y="318" width="52" height="32" rx="3" fill="url(#zPlasticDk)" stroke="#000" filter="url(#zShadow)"/>
  <circle id="${p}lpLamp" cx="484" cy="334" r="4" fill="var(--lamp-off)"/><circle id="${p}hpLamp" cx="508" cy="334" r="4" fill="var(--lamp-off)"/>
- <text class="tag" x="484" y="346" text-anchor="middle" fill="var(--muted)">LP</text><text class="tag" x="508" y="346" text-anchor="middle" fill="var(--muted)">HP</text>
+ <text class="tag" x="484" y="346" text-anchor="middle" fill="#c9d1d6">LP</text><text class="tag" x="508" y="346" text-anchor="middle" fill="#c9d1d6">HP</text>
  <text class="zt" x="496" y="312" text-anchor="middle">PRESSURE CONTROL</text>
 </g>
 <text class="valD" fill="#1d2327" id="${p}slTxt" x="466" y="392">Suction line 30°F</text>
@@ -2181,7 +2232,7 @@ ${zDrier(548,438,36,16,p+"drierFrost",-1)}
 <!-- gauges -->
 <g class="part" data-p="gauges" tabindex="0">
  ${hoseSvg(p,[425,300],[668,208],"M500 140 C470 200 430 250 425 300","M580 140 C584 188 668 158 668 206")}
- <g id="${p}man" class="man" style="cursor:grab;touch-action:none">
+ <g id="${p}man" class="man" style="cursor:grab">
  <rect class="hl" x="506" y="120" width="68" height="20" rx="4" fill="url(#zAlu)" stroke="#5f686d"/>
  <rect x="494" y="124" width="12" height="12" rx="3" fill="#2f6fd6" stroke="#111"/><rect x="574" y="124" width="12" height="12" rx="3" fill="#d23a26" stroke="#111"/>
  <path d="M485 112 V124 M595 112 V124" stroke="#5f686d" stroke-width="5"/>
@@ -2204,9 +2255,9 @@ ${zDrier(548,438,36,16,p+"drierFrost",-1)}
 
 <g id="${p}labels">
  <text class="st" x="608" y="232" fill="var(--r-dis)">HOT GAS</text>
- <text class="st" x="610" y="466" fill="var(--r-liq)">WARM LIQUID, HIGH PRESSURE</text>
+ <text class="st" x="610" y="466" fill="var(--r-liq-t)">WARM LIQUID, HIGH PRESSURE</text>
  <text class="st wiH wiCold" x="150" y="182" fill="var(--r-mix)">COLD LIQUID + FLASH GAS TO COIL</text>
- <text class="st wiH" x="409" y="238" text-anchor="middle" transform="rotate(-90 409 238)" fill="var(--r-suc)">COOL VAPOR, LOW PRESSURE</text>
+ <text class="st wiH" x="409" y="238" text-anchor="middle" transform="rotate(-90 409 238)" fill="var(--r-suc-t)">COOL VAPOR, LOW PRESSURE</text>
 </g>`}
 
 function mkWalk(lt){
@@ -2602,16 +2653,27 @@ const fwMins=s=>s>=7200?`${Math.round(s/3600)} hours`:`${Math.round(s/60)} minut
 let fwTimer=0;
 function fwAbnormal(sim){return sim.faults.some(f=>sim.F[f[0]])||sim.sliders.some(s=>s.n&&outside(sim,s))}
 function fwCmpSync(){clearTimeout(fwTimer);const box=$("cmpBox");if(!box)return;const sim=cur,busy=sim.call&&!sim.call.done;
-  if(!sim.cmp||busy||sim.S.dead||!fwAbnormal(sim)){box.hidden=true;return}
+  /* on a phone the box sits above the tabs: there it stays as a bar when there is nothing to compare, so the list of failures doesn't jump with the first one */
+  if(!sim.cmp||busy||sim.S.dead||!fwAbnormal(sim)){const bar=innerWidth<1000&&sim.cmp&&!busy&&!sim.S.dead;box.hidden=!bar;box.classList.toggle("off",!!bar);return}box.classList.remove("off");
   fwTimer=setTimeout(()=>{if(sim!==cur||(sim.call&&!sim.call.done))return;const on=sim.faults.filter(f=>sim.F[f[0]]).map(f=>f[0]);
     try{const r=fwCompare(sim,on);$("cmpIn").innerHTML=`<p>The same system at the same weather, ${fwMins(r.secs)} after it starts: once with nothing wrong, once with ${on.length?"your failure"+(on.length>1?"s":"")+" on":"your settings"}.${r.note?" "+r.note:""}</p>`+fwTable(r);box.hidden=false}catch(e){box.hidden=true;console.error("compare",e.message)}},180)}
 /* the status line, the failure note and the compare box go around the readings; built here so every trainer page gets them */
 function fwSetup(){const rd=$("reads");if(!rd||$("stLine"))return;
   const st=document.createElement("div");st.className="stLine";st.id="stLine";st.innerHTML='<span id="stTxt" role="status"></span><span id="stF"></span>';rd.before(st);
   const strip=rd.closest(".strip"),bx=document.createElement("details");bx.id="cmpBox";bx.className="cmpBox";bx.hidden=true;let op=innerWidth>=1000;try{const v=localStorage.getItem("cmp-open");if(v)op=v==="1"}catch(e){}bx.open=op;
-  bx.innerHTML='<summary>Compare with a healthy system</summary><div id="cmpIn"></div>';strip.after(bx);bx.addEventListener("toggle",()=>{try{localStorage.setItem("cmp-open",bx.open?"1":"0")}catch(e){}})}
-function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"The equipment failed. Press Reset to start over.":cur.status?cur.status(S):"";if(el.textContent!==t)el.textContent=t;$("stLine").hidden=!t&&!$("stF").textContent;
-  const busy=cur.call&&!cur.call.done,on=busy?[]:cur.faults.filter(f=>cur.F[f[0]]).map(f=>f[1]),n=busy?"Service call open: one hidden fault":on.length?`${on.length>1?on.length+" failures on":"Failure on"}: ${on.join(", ")}`:"";if($("stF").textContent!==n)$("stF").textContent=n}
+  bx.innerHTML='<summary>Compare with a healthy system<span class="cmpN"> (nothing is wrong now)</span></summary><div id="cmpIn"></div>';strip.after(bx);bx.addEventListener("toggle",()=>{try{localStorage.setItem("cmp-open",bx.open?"1":"0")}catch(e){}})}
+function fwStatus(){const el=$("stTxt");if(!el)return;const S=cur.S,t=S.dead?"The equipment failed. Press Reset to start over.":cur.status?cur.status(S):"";if(el.textContent!==t)el.textContent=t;const L=$("stLine");L.hidden=!t&&!$("stF").textContent;
+  const busy=cur.call&&!cur.call.done,on=busy?[]:cur.faults.filter(f=>cur.F[f[0]]).map(f=>f[1]),n=busy?"Service call open: one hidden fault":on.length?`${on.length>1?on.length+" failures on":"Failure on"}: ${on.join(", ")}`:"";if($("stF").textContent!==n)$("stF").textContent=n;
+  /* the line keeps the greatest height it has needed for this system, or everything below it would go up and down */
+  const w=cur.id+innerWidth,k=t+n;if(L._k!==k||L._w!==w){L._k=k;fwTall(L,w)}fwHold()}
+/* el never gets lower again, as long as what stays the same */
+function fwTall(el,what){if(el._w!==what){el._w=what;el._h=0;el.style.minHeight="";el.style.boxSizing="border-box"}const h=el.offsetHeight;if(h>el._h){el._h=h;el.style.minHeight=h+"px"}}
+/* On a phone all is in one column. When something above the tabs still gets taller (a reset button, a longer line), the page scrolls along, so that the button under a finger stays there. Not all browsers do that by themselves */
+let fwAt=null,fwSc=0;addEventListener("scroll",()=>{fwSc=performance.now()},{passive:true});
+function fwHold(){const r=$("reads");if(r)fwTall(r,cur.id+innerWidth);
+  const t=innerWidth<1000&&document.querySelector(".tabs");if(!t){fwAt=null;return}const v=t.getBoundingClientRect().top,y=v+scrollY,o=fwAt,d=o?y-o[0]:0;
+  if(o&&o[2]===cur.id&&Math.abs(d)>1&&Math.abs(v-o[1]-d)<1&&o[1]<innerHeight&&scrollY>0&&performance.now()-fwSc>150)scrollBy({top:d,behavior:"instant"});
+  fwAt=[y,t.getBoundingClientRect().top,cur.id]}
 /* every part on the drawing is a button with a name: for the keyboard, for screen readers, and as a tooltip with a mouse */
 /* the color key under the drawing, when a system has its own: [color, text] is a band, [color, text, 1] a dashed arrow */
 function fwLegend(){const e=document.querySelector(".legend");if(e&&cur.legend)e.innerHTML=cur.legend.map(([c,t,d])=>`<span><i ${d?`class="ar" style="border-color:${c}"`:`style="background:${c}"`}></i>${t}</span>`).join("");const h=document.getElementById("hint");if(h&&cur.tip)h.firstChild.nodeValue=cur.tip}
@@ -3204,15 +3266,16 @@ function syncFaults(){const sim=cur;document.querySelectorAll("input[data-f]").f
   const sb=$("svcBox"),pk=$("svcPick"),pv=pk&&pk.value;if(sb){sb.innerHTML=svcHTML(sim);const n=$("svcPick");if(n&&pv&&!n.querySelector(`[value="${pv}"]`)?.disabled)n.value=pv;syncSwitches()}
   const cg=$("chkG");if(cg){cg.hidden=!!(sim.call&&!sim.call.done);$("chkBox").innerHTML=cg.hidden?"":chkHTML(sim)}
   const sn=$("svcNew");if(sn)sn.textContent=sim.call&&!sim.call.done?"New call (abandons this one)":"Start service call"}
-let boxes={};
-function computeBoxes(){boxes={};const svg=$("svg");
+let boxes={},small={};
+function computeBoxes(){boxes={};small={};const svg=$("svg");
   for(const k of Object.keys(cur.parts)){const gs=svg.querySelectorAll(`.part[data-p="${k}"]`);if(!gs.length)continue;
-    let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;const C=svg.getScreenCTM();
-    gs.forEach(g=>{const b=g.getBBox(),G=g.getScreenCTM();if(!C||!G||!b.width&&!b.height)return;const m=C.inverse().multiply(G);
-      [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].forEach(([x,y])=>{const X=m.a*x+m.c*y+m.e,Y=m.b*x+m.d*y+m.f;x1=Math.min(x1,X);y1=Math.min(y1,Y);x2=Math.max(x2,X);y2=Math.max(y2,Y)})});
+    let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9,top=null;const C=svg.getScreenCTM();
+    const rect=g=>{const b=g.getBBox(),G=g.getScreenCTM();if(!C||!G||!b.width&&!b.height)return;const m=C.inverse().multiply(G),q=[1e9,1e9,-1e9,-1e9];
+      [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].forEach(([x,y])=>{const X=m.a*x+m.c*y+m.e,Y=m.b*x+m.d*y+m.f;q[0]=Math.min(q[0],X);q[1]=Math.min(q[1],Y);q[2]=Math.max(q[2],X);q[3]=Math.max(q[3],Y)});return q},foc=svg.querySelector(`.part[data-p="${k}"] .foc`);
+    gs.forEach(g=>{const q=rect(g);if(!q)return;const A=(q[2]-q[0])*(q[3]-q[1]);if(!top||A>top.A)top={A,q};x1=Math.min(x1,q[0]);y1=Math.min(y1,q[1]);x2=Math.max(x2,q[2]);y2=Math.max(y2,q[3])});
     if(x2<x1)continue;
-    let w=x2-x1,h=y2-y1,cx=(x1+x2)/2,cy=(y1+y2)/2;w=Math.max(w+40,h*4/3+40,120);h=w*3/4;const vb=svg.viewBox.baseVal,fit=(c,s,a,l)=>s<l?Math.max(a+s/2,Math.min(a+l-s/2,c)):a+l/2;if(vb&&vb.width){cx=fit(cx,w,vb.x,vb.width);cy=fit(cy,h,vb.y,vb.height)}boxes[k]=[cx-w/2,cy-h/2,w,h]}}
-const thumb=(k,cls="")=>{const b=boxes[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use href="#draw-${cur.id}"/></svg>`:""};
+    /* a part that sits in many places (test ports): its card shows the biggest one, not the whole system. class="foc" on something in the part: the card shows that (the damper in a long vent pipe) */const box=([x1,y1,x2,y2])=>{let w=x2-x1,h=y2-y1,cx=(x1+x2)/2,cy=(y1+y2)/2;w=Math.max(w+40,h*4/3+40,120);h=w*3/4;const vb=svg.viewBox.baseVal,fit=(c,s,a,l)=>s<l?Math.max(a+s/2,Math.min(a+l-s/2,c)):a+l/2;if(vb&&vb.width){cx=fit(cx,w,vb.x,vb.width);cy=fit(cy,h,vb.y,vb.height)}return [cx-w/2,cy-h/2,w,h]},q=top.q,U=[x1,y1,x2,y2];boxes[k]=box(U);small[k]=foc?box(rect(foc)):Math.max(q[2]-q[0],q[3]-q[1])<.23*Math.max(x2-x1,y2-y1)?box(q):boxes[k]}}
+const thumb=(k,cls="")=>{const b=(cls?boxes:small)[k];return b?`<svg class="${cls}" viewBox="${b.map(v=>v.toFixed(1)).join(" ")}" aria-hidden="true"><use href="#draw-${cur.id}"/></svg>`:""};
 function renderParts(){const sim=cur;
   $("p-parts").innerHTML=`<p class="photoNote">Tap a part for what it does, where it sits in the system, how it fails, a photo search, and the sources.</p>
    <div class="parts">${Object.entries(sim.parts).filter(([k])=>!(sim.hide&&sim.hide(k))).map(([k,p])=>`<button class="pcard" data-part="${k}">${ill(sim.id,k)||thumb(k)}<b>${p.n}</b><span>${p.s}</span></button>`).join("")}</div>`}

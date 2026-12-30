@@ -7,7 +7,7 @@ const rPtrol=(reset)=>`${rSh(170,232,110,6)}${rBox(100,30,140,120,16,"cab",{r:6}
 Object.assign(RILL,{
 "hyd:boiler":{s:(()=>`${rSh(170,236,140,6)}${rBox(60,40,200,190,24,"blue",{r:2})}${rClip("hb","M80 60 H240 V214 H80 Z",`<rect x="80" y="60" width="160" height="154" fill="#22262a"/>${[0,1,2,3,4].map(k=>`<rect x="${88+k*30}" y="64" width="24" height="96" rx="5" fill="url(#r_ironH)"/><rect x="${92+k*30}" y="70" width="16" height="84" rx="4" fill="#5d9fd6" opacity=".85"/>`).join("")}${[0,1,2,3,4].map(k=>rFlameC(100+k*30,206,30,9)).join("")}`)}
  <rect x="80" y="60" width="160" height="154" fill="none" stroke="#111" stroke-width="2"/>${rCylV(110,10,40,10,"iron",{top:false})}${rCylH(260,320,200,8,"iron",{end:true})}
- ${rL(110,24,60,16,6,12,"Supply: 160–180°F")}${rL(300,200,300,230,336,240,"Return","end")}${rL(96,110,40,150,6,160,"Cast iron sections, full of water")}${rL(160,200,200,236,6,240,"Burners")}`)()},
+ ${rL(104,20,60,16,6,13,"Supply:")}${RT(6,28,"160–180°F")}${rL(300,200,300,230,336,240,"Return","end")}${rL(88,96,0,0,6,100,"Cast iron")}${RT(6,115,"sections,")}${RT(6,130,"full of")}${RT(6,145,"water")}${rL(90,206,200,236,6,212,"Burners")}`)()},
 "hyd:mrhl":{s:(()=>`${rSh(170,226,110,6)}${rBox(100,50,140,110,16,"cab",{r:6})}${rDial(150,104,30,240,"#c0281c")}<circle cx="212" cy="80" r="12" fill="url(#r_redV)"/><circle cx="212" cy="80" r="12" fill="url(#rGlass)"/>${rCylH(30,100,150,9,"brass")}${rCylH(10,30,150,6,"cu",{end:true})}
  <text x="150" y="150" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="8" font-weight="700" fill="#333">HIGH LIMIT</text>
  ${rL(212,80,280,40,336,36,"Manual reset button","end")}${rL(150,104,90,40,6,30,"Set above the aquastat")}${rL(40,150,40,200,6,212,"Own sensor in the boiler water")}${RT(336,240,"Tripped: find out why before reset","end")}`)()},
@@ -15,17 +15,17 @@ Object.assign(RILL,{
  ${rL(170,206,250,226,336,240,"Probe in the boiler water","end")}${rL(146,84,80,50,6,46,"Power light")}${rL(194,84,260,50,336,46,"Low water light","end")}${rL(170,115,90,130,6,130,"Test button")}`)()},
 "hyd:relief":{s:(()=>`${rSh(170,232,100,6)}${rCylV(170,140,180,16,"brass",{top:false})}${rHexV(170,176,16,22,"brass")}${rCylV(170,40,140,30,"brass",{ry:10})}<path d="M200 70 L250 46" stroke="url(#r_brassH)" stroke-width="6" stroke-linecap="round"/>
  ${rCylH(200,240,122,14,"brass")}${rCylV(252,122,236,12,"cu",{top:false})}<path d="M240 108 a12 12 0 0 1 12 14 H240 Z" fill="url(#r_cuV)"/>${rCylV(170,192,236,10,"iron",{top:false})}
- ${rL(170,80,100,30,6,26,"Spring set to 30 psi")}${rL(246,48,290,30,336,26,"Test lever","end")}${rL(252,200,290,214,336,222,"Discharge pipe to","end")}${RT(336,236,"6 in. off the floor","end")}${rL(170,214,110,226,6,240,"From the boiler")}`)()},
+ ${rL(170,80,100,30,6,26,"Spring set to 30 psi")}${rL(246,48,290,30,336,26,"Test lever","end")}${rL(262,170,0,0,336,150,"Discharge","end")}${RT(336,165,"pipe to 6 in.","end")}${RT(336,180,"off the floor","end")}${rL(170,214,110,226,6,240,"From the boiler")}`)()},
 "hyd:airsep":{s:(()=>`${rSh(170,232,140,6)}${rCylH(0,110,170,12,"cu")}${rCylH(230,340,170,12,"cu")}${rCylV(170,110,226,60,"iron",{ry:16})}${rCylV(170,60,110,8,"brass",{top:false})}${rCylV(170,30,64,20,"brass",{ry:6})}${rCylV(170,20,32,4,"chrome")}
  ${[0,1,2].map(k=>`<circle cx="${150+k*16}" cy="${160-k*16}" r="${3+k}" fill="#cfe6f7" stroke="#6aa6d6"/>`).join("")}${rArr("M20 200 H90","#d0312d")}${rArr("M250 200 H320","#d0312d")}
- ${rL(170,46,240,30,336,26,"Automatic vent","end")}${rL(130,170,60,120,6,110,"Slows the water so")}${RT(6,124,"bubbles rise out")}${RT(170,248,"On the hot supply, ahead of the pump","middle")}`)()},
+ ${rL(170,46,240,30,336,26,"Automatic vent","end")}${RT(6,106,"Slows the water so")}${rL(128,166,0,0,6,121,"bubbles rise out")}${RT(6,244,"On the hot supply,")}${RT(336,244,"ahead of the pump","end")}`)()},
 "hyd:backflow":{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,170,12,"cu")}<rect x="100" y="146" width="140" height="48" rx="14" fill="url(#r_brassH)"/>${rHexH(86,170,14,18,"brass")}${rHexH(240,170,14,18,"brass")}${[140,200].map(x=>`${rCylV(x,124,146,7,"brass")}`).join("")}${rCylV(170,194,214,6,"brass",{top:false})}
  ${rArr("M20 210 H320","#3d7de0")}
  ${rL(140,130,90,80,6,76,"Two checks inside (ASSE 1012)")}${rL(200,130,260,80,336,76,"Test ports","end")}${RT(336,240,"Glycol or commercial: RPZ (ASSE 1013)","end")}${RT(6,240,"City water")}`)()},
 "hyd:baseboard":{s:(()=>`${rSh(170,214,160,6)}${rBox(10,90,310,110,10,"white",{r:2})}<rect x="20" y="104" width="290" height="20" fill="#eef0ef"/>${Array.from({length:14},(_,k)=>`<line x1="${24+k*20}" y1="104" x2="${24+k*20}" y2="122" stroke="#aab" stroke-width="2"/>`).join("")}
  ${rClip("bb","M20 130 H310 V196 H20 Z",`<rect x="20" y="130" width="290" height="66" fill="#3a3f44"/>${rFins(30,136,270,54,3)}${rCylH(20,310,163,8,"cu")}`)}
  ${rArr("M60 90 V30","#e0662a")}${rArr("M160 90 V30","#e0662a")}${rArr("M260 90 V30","#e0662a")}
- ${rL(160,163,200,226,336,240,"Copper tube with aluminum fins","end")}${rL(120,112,60,60,6,56,"Warm air out the top")}${RT(6,240,"Cool room air in below")}`)()},
+ ${rL(160,163,200,226,336,240,"Copper tube with aluminum fins","end")}${rL(118,112,60,60,6,30,"Warm air out the top")}${RT(6,240,"Cool room air in below")}`)()},
 "steam:boiler":{s:(()=>`${rSh(170,236,140,6)}${rBox(60,30,200,200,24,"red",{r:2})}${rClip("sb","M80 50 H240 V214 H80 Z",`<rect x="80" y="50" width="160" height="164" fill="#22262a"/><rect x="86" y="54" width="148" height="112" rx="10" fill="url(#r_ironH)"/><rect x="92" y="60" width="136" height="100" rx="8" fill="#e8ecee"/><rect x="92" y="104" width="136" height="56" fill="#5d9fd6"/>${[0,1,2,3,4,5].map(k=>`<circle cx="${102+k*22}" cy="${130-k%2*10}" r="${2+k%3}" fill="#cfe6f7"/>`).join("")}${[0,1,2,3,4].map(k=>rFlameC(100+k*30,206,30,9)).join("")}`)}
  <path d="M80 104 H240" stroke="#2a3135" stroke-dasharray="4 3"/>${rCylV(160,4,34,10,"iron",{top:false})}
  ${rL(160,80,110,20,6,16,"Steam space")}${rL(240,104,290,96,336,92,"Normal water line","end")}${rL(150,140,100,240,6,240,"Water: about half full")}${RT(336,240,"15 psi max","end")}`)()},
@@ -44,7 +44,7 @@ Object.assign(RILL,{
  ${rL(140,146,250,140,336,136,"Float drops: burner off","end")}${rL(150,50,250,30,336,26,"Switches (burner + feeder)","end")}${rL(40,100,30,60,6,56,"To the steam space")}${rL(40,200,30,236,6,240,"To the water")}${rL(168,236,250,236,336,240,"Blow down weekly","end")}`)()},
 "steam:feeder":{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,120,170,8,"cu")}${rBox(120,120,110,80,14,"brass",{r:8})}${rBox(140,60,70,60,10,"paint",{r:4})}${rCylH(230,340,170,8,"iron")}${rWire("M175 60 C175 30 120 20 60 20","#2a2f33")}<path d="M150 200 L150 214" stroke="#666" stroke-width="3"/>
  <rect x="160" y="74" width="30" height="20" rx="2" fill="#2f383f"/><text x="175" y="88" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="9" fill="#9fe6a8">02</text>
- ${rL(175,84,250,50,336,46,"Feed counter","end")}${rL(70,20,40,40,6,46,"Run by the LWCO")}${rL(60,170,40,210,6,222,"City water in")}${rL(290,170,300,210,336,222,"To the boiler","end")}${RT(6,240,"Tight system: hardly runs")}`)()},
+ ${rL(190,76,250,50,336,46,"Feed counter","end")}${rL(70,20,40,40,6,46,"Run by the LWCO")}${rL(60,170,40,210,6,222,"City water in")}${rL(290,170,300,210,336,222,"To the boiler","end")}${RT(6,240,"Tight system: hardly runs")}`)()},
 "steam:sv":{s:(()=>`${rSh(170,232,100,6)}${rCylV(170,160,200,18,"brass",{top:false})}${rHexV(170,194,16,24,"brass")}${rCylV(170,50,160,32,"brass",{ry:10})}<path d="M170 46 V28 L222 20" stroke="#b8892c" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="170" cy="28" r="4" fill="url(#r_brassV)"/>
  ${rCylH(202,250,130,15,"brass")}<path d="M250 116 v28 h50" fill="none" stroke="url(#r_ironH)" stroke-width="20"/>${rCylV(170,210,236,12,"iron",{top:false})}
  ${rL(170,100,100,40,6,36,"Pops at 15 psi")}${rL(210,22,240,30,336,36,"Try lever","end")}${rL(280,140,300,200,336,214,"Full-size discharge","end")}${RT(6,240,"ASME V stamp: steam")}`)()},
@@ -93,8 +93,8 @@ RILL["steam:trap"]={s:(()=>{const win="M174 128 H206 V198 H174 Z";
  ${rCylV(190,204,220,8,"brass",{top:false})}${rCylH(120,340,224,9,"iron")}${rCylV(190,216,224,9,"iron",{top:false})}
  ${rArr("M122 183 H142","#4a90d9")}${rArr("M210 224 H330","#4a90d9")}
  ${rL(60,120,60,24,6,20,"Radiator: steam condenses")}${rL(152,183,140,214,6,214,"Union to the radiator outlet")}
- ${RT(336,32,"Cap: unscrew to change","end")}${rL(202,104,250,56,336,46,"the element","end")}
- ${RT(336,76,"Bellows: open when cool,","end")}${rL(201,150,262,100,336,90,"closes on steam","end")}${rL(204,189,270,170,336,166,"Valve and seat","end")}
+ ${RT(208,30,"Cap: unscrew to")}${rL(204,102,250,56,208,45,"change the element")}
+ ${RT(336,92,"Bellows: open when","end")}${rL(204,150,262,100,336,107,"cool, shut on steam","end")}${rL(204,189,270,170,336,166,"Valve and seat","end")}
  ${RT(336,210,"Dry return","end")}${RT(336,249,"Air and water out, steam held in","end")}`})()};
 RILL["steam:ft"]={s:(()=>{const win="M124 104 H246 V190 H124 Z";
  return `${rSh(190,232,130,6)}${rCylH(0,140,30,10,"iron")}${rCylV(140,30,92,10,"iron",{top:false})}<circle cx="140" cy="30" r="10" fill="url(#r_ironV)"/>
@@ -130,5 +130,5 @@ const BLcard=()=>`${rSh(170,236,150,6)}${rBox(16,34,118,70,16,"black",{r:5})}<re
  <path d="M196 210V172H240" fill="none" stroke="url(#r_chromeV)" stroke-width="9"/><path d="M196 172H240" stroke="#c9ced1" stroke-width="9"/><path d="M232 160H262V170H244V184H232Z" fill="#aeb6bb" stroke="#39434a"/>
  <path d="M244 178C262 150 300 150 326 166C300 176 270 186 244 178Z" fill="#3c86f0" opacity=".85"/><path d="M246 176C262 160 284 160 300 167C284 173 262 180 246 176Z" fill="#dff0ff"/>
  <rect x="172" y="139" width="40" height="13" rx="4" fill="#f4f1ea" stroke="#8b8577"/><path d="M212 145.500H262L276 160" fill="none" stroke="#6d777d" stroke-width="3.600"/><path d="M212 145.500H262L276 160" fill="none" stroke="#dfe4e7" stroke-width="1.400"/>
- ${rL(75,40,90,18,6,16,"Control: spark, timing, proof")}${RT(336,92,"One rod: sparks, then senses","end")}${rL(262,146,262,116,336,106,"at least 1.0 \u00b5A in the flame","end")}${rL(300,166,312,140,336,136,"Pilot flame","end")}${rL(200,196,150,184,6,176,"Pilot gas")}${rL(310,222,310,238,336,246,"Main burner","end")}${rL(76,190,62,224,6,240,"Ground: the current's way back")}`;
-["hyd","steam"].forEach(s=>{RILL[s+":burner"]={s:BLcard()};RILL[s+":tstat"]={s:RILL.tstat.s.replace("R power, Y cool, G fan, W heat, C common","Two wires carry the call: R and W")}});
+ ${rL(75,40,90,18,6,16,"Control: spark, timing, proof")}${RT(336,92,"One rod: sparks, then senses","end")}${rL(262,146,262,116,336,106,"at least 1.0 \u00b5A in the flame","end")}${rL(300,166,312,140,336,136,"Pilot flame","end")}${rL(200,196,150,184,6,176,"Pilot gas")}${rL(310,222,310,238,336,246,"Main burner","end")}${rL(76,190,0,0,6,206,"Ground: the")}${RT(6,221,"current\u2019s way back")}`;
+["hyd","steam"].forEach(s=>{RILL[s+":burner"]={s:BLcard()};RILL[s+":tstat"]={s:rTstat("Two wires carry the call:","R and W")}});

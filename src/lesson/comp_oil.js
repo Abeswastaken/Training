@@ -9,7 +9,7 @@ const net=st=>{const n=st.o-st.s,Y=v=>330-v*2.7,good=n>=18&&n<=26;let s=C6.wrap(
  return s+K.lbl(628,Y(st.s/2)+5,"SUCTION",{a:"start",size:13})+(n>3?K.lbl(628,Y(st.s+n/2)+5,"NET",{a:"start",size:15}):"")};
 const ERAS=[["MARCH 1994 ON",18,26,"1094J"],["MAY 1984 TO MARCH 1994",16,22,"2084J"],["BEFORE MAY 1984",12,18,"0482J"]];
 const age=st=>{const X=v=>50+v*15.5,i=st.y>=1995?0:st.y>=1985?1:2;let s="";[0,5,10,15,20,25,30].forEach(v=>{s+=`<path d="M${X(v)} 60V292" stroke="var(--panel-edge)"/>`+K.txt(X(v),314,v)});
- ERAS.forEach(([t,a,b],k)=>{const y=108+k*72,on=k===i;s+=`<g opacity="${on?1:.6}"><rect x="${X(a)}" y="${y-16}" width="${X(b)-X(a)}" height="34" rx="6" fill="#d9a520"/>`+K.lbl(X((a+b)/2),y+7,a+" to "+b,{size:16,fill:"#1d2327"})+K.txt(X(a),y-24,t,{a:"start"})+`</g>`});
+ ERAS.forEach(([t,a,b],k)=>{const y=108+k*72,on=k===i;s+=`<g><rect x="${X(a)}" y="${y-16}" width="${X(b)-X(a)}" height="34" rx="6" fill="#d9a520" opacity="${on?1:.55}"/>`+K.lbl(X((a+b)/2),y+7,a+" to "+b,{size:16,fill:on?"#1d2327":"var(--ink)"})+K.txt(X(a),y-24,t,{a:"start"})+`</g>`});
  return s+K.txt(X(15),340,"net oil pressure, psi")+K.lbl(612,150,String(st.y),{size:34,a:"middle"})+K.txt(612,176,"serial number like")+K.lbl(612,204,"20"+String(st.y).slice(2)+"J",{size:22})+K.txt(612,226,"week 20 of "+st.y)};
 /* the switch: net pressure falls at 30 s. Does it come back? */
 const sw=st=>{const p=t=>t<30?22:st.b&&t>=100?Math.min(22,4+(t-100)*1.2):Math.max(4,22-(t-30)*1.5);let tm=0,trip=0;for(let t=0;t<=st.t;t++){const n=p(t);if(!trip){if(n<=6)tm++;else if(n>=9.5)tm=0;if(tm>=120)trip=t}}

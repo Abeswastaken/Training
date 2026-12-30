@@ -111,7 +111,7 @@ ps.2 bd.PS or
 bd.MV gv.1 ye
 bd.MC gv.2 bl`,{x:{lab:[60,-14]},ts:{mode:"heat",sp:70},bl:{v:120}})},
 hp:{n:"Heat pump",h:"Heat pump, outdoor unit",
- env:{Tout:34,room:67,frost:.5,pd:120,ps:110},zones:[{x:10,y:230,w:310,h:550,t:"Indoors",k:"in"},{x:340,y:20,w:680,h:760,t:"Outdoor unit"}],
+ env:{Tout:34,room:67,frost:.5,pd:120,ps:110},zones:[{x:10,y:230,w:310,h:550,t:"Indoors",k:"in"},{x:340,y:-16,w:680,h:796,t:"Outdoor unit"}],
  f:B=>mk(B,`pa panel2 20 30 Panel
 di disc 220 60 Disconnect
 x xfmr 160 260 Transformer

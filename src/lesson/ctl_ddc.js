@@ -5,9 +5,9 @@
 /* ---------- 1: the wires of the building, lit up ----------
  every point: [its name, its wire from the panel on, where it ends [x, y, radius], where the drawing has its small tag] */
  TR="M124 112V173Q124 179 130 179",UP=TR+"H540Q546 179 546 185",LOW=UP+"V310Q546 316 540 316",
- PT={AI1:["Room",UP+"V302Q546 308 552 308H610V300",[610,277,32],[640,264]],AI2:["Supply air",UP+"V200H537V206",[537,210,19],[528,240]],AI3:["Outdoors","M124 112V176H14V188",[14,198,20],[14,216]],AI4:["Heating valve",LOW+"H206",[182,318,34],[220,348]],
+ PT={AI1:["Room",UP+"V302Q546 308 552 308H610V300",[610,277,32],[650,250]],AI2:["Supply air",UP+"V200H537V206",[537,210,19],[528,240]],AI3:["Outdoors","M124 112V176H14V188",[14,198,20],[14,216]],AI4:["Heating valve",LOW+"H206",[182,318,34],[220,350]],
   DI1:["The fan runs",TR+"H500V206",[500,212,17],[470,212]],DI2:["Freezestat",TR+"H223V186",[223,190,24],[223,167]],DI3:["Filter","M124 112V170Q124 176 118 176H115V180",[115,187,22],[115,167]],
-  AO1:["Heating valve",LOW+"H206",[182,318,34],[220,332]],AO2:["Cooling valve",LOW+"H372",[348,318,34],[386,332]],AO3:["Outdoor damper","M124 112V180H66",[47,178,26],[80,179]],DO1:["Fan",TR+"H500V190",[500,200,24],[466,192]]},
+  AO1:["Heating valve",LOW+"H206",[182,318,34],[220,330]],AO2:["Cooling valve",LOW+"H372",[348,318,34],[386,332]],AO3:["Outdoor damper","M124 112V180H66",[47,178,26],[80,179]],DO1:["Fan",TR+"H500V190",[500,200,24],[466,192]]},
  /* a point's tag in large, over the small one of the drawing */
  tagB=(x,y,t,s)=>`<g transform="translate(${Math.max(x,14.500*s+1)} ${y}) scale(${s})">${A.ptag(0,0,t)}</g>`,
  /* everything else in the shade */
@@ -132,7 +132,7 @@ const MOT=[[3.1,1.6,5],[4.3,2.4,6],[5.7,2.9,8],[6.9,3.8,10],[9.4,5.1,14]];
 const tasks=[
  CU.task({rig:"ddc",t:"One of six is wrong",intro:"The air handler starts work on Monday. Six points are left to check, and <b>one of them is wrong</b>. Tap a point on the drawing and test it. With the wrong one selected, press Check.",cams:[["p","Building"]],camsW:[["p","Building"]],speeds:[["",1]],graphN:true,
   scene:HR.scene({rig:"ddc",view:"p",bare:true,W:600,cam:[0,156,680,244],camW:[0,156,680,244],over:(p,m,n)=>shade([m.at],.4)+tagB(...PT[m.at][3],m.at,n?2:1.6)+KEYS.map(k=>{const [x,y,r]=PT[k][2],[tx,ty]=PT[k][3];return `<g class="part" data-p="pt_${k}"><circle class="hl" cx="${(x+tx)/2}" cy="${(y+ty)/2}" r="${r+8}" fill="transparent"/></g>`}).join(""),gr:{t:"Your checkout sheet: quick look, whole test",f:sheet}}),
-  tap:(k,m)=>{m.at=k.slice(3);m.talk="";return true},key:m=>m.at,step:()=>{},start:()=>{const m=Object.assign(mach({V:{oat:40,load:30},run:1800}),{at:"AI1",bad:K.pick(KEYS),done:{},T:K.rnd(70,74,.1),To:K.rnd(36,44,.1),talk:""});m.S.Tr=m.T;return m},
+  tap:(k,m)=>{if(k.startsWith("pt_")){m.at=k.slice(3);m.talk=""}else m.talk="That isn't one of the six points. Tap one with a label.";return true},key:m=>m.at,step:()=>{},start:()=>{const m=Object.assign(mach({V:{oat:40,load:30},run:1800}),{at:"AI1",bad:K.pick(KEYS),done:{},T:K.rnd(70,74,.1),To:K.rnd(36,44,.1),talk:""});m.S.Tr=m.T;return m},
   reads:m=>[["Selected",`${m.at}, ${CK[m.at][0].toLowerCase()}`],["Tested all the way",`${KEYS.filter(k=>m.done[k]&&m.done[k].w).length} of 6`]],
   note:m=>m.talk||"A point is only checked when you have made it <b>do</b> something, and have looked at both ends.",
   groups:m=>[["The point",KEYS.map(k=>["pt_"+k,`${k} ${CK[k][0]}`,{on:m.at===k}])],["Test it",[["tq",CK[m.at][1]],["tw",CK[m.at][2]]]]],

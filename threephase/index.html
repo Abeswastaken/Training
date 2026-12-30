@@ -122,6 +122,7 @@ details .group{gap:10px}
 @media(hover:hover){.pcard:hover{border-color:var(--brass)}}
 .pcard svg{display:block;width:100%;aspect-ratio:4/3;height:auto;background:var(--paper);border-radius:4px;pointer-events:none}
 .pcard .cLb{display:none}
+.pcard use{--lab:0}
 .pcard b{font-family:var(--display);font-size:15px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
 .pcard span{font-size:12px;color:var(--muted);line-height:1.3}
 .photoNote{font-size:12px;color:var(--muted);margin:0}
@@ -191,7 +192,7 @@ details .group{gap:10px}
 #stF{color:#ffb3a7;font-weight:600}
 #stF:empty{display:none}
 .cmpBox{background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:8px 12px}
-.cmpBox>summary{min-height:0;padding:2px 0}
+.cmpBox>summary{min-height:0;padding:2px 0}.cmpN{display:none}.cmpBox.off .cmpN{display:inline}.cmpBox.off>div{display:none}.cmpBox.off>summary{pointer-events:none;color:var(--muted);list-style:none}.cmpBox.off>summary::-webkit-details-marker{display:none}
 .cmpBox[open]>summary{margin-bottom:4px}
 .cmpBox p{margin:0 0 6px;font-size:13px;color:var(--muted);line-height:1.4}
 .cmpBox .cmpE,.ticket .cmpE{margin:8px 0 2px;color:var(--ink)}
@@ -332,7 +333,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 @media(hover:hover){.tryB:hover,.ansB:hover:not(:disabled){border-color:var(--brass)}}
 .tryB[aria-pressed="true"]{border-color:var(--brass);border-left-width:6px;padding-left:8px}
 #pan .tryW,#pan .ansW{font-size:14.5px;line-height:1.45;color:var(--ink);margin:0 0 4px;padding:2px 4px 2px 13px;border-left:3px solid var(--brass)}
-.btn.go{background:var(--brass);border-color:var(--brass);color:#fff}
+.btn.go{background:var(--brass);border-color:var(--brass);color:var(--paper)}
 :root[data-theme="dark"] .btn.go{color:#1b1406}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.go{color:#1b1406}}
 .btn:disabled{opacity:.5;cursor:default}
@@ -496,7 +497,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 @media (max-width:999px){.watch:not([hidden]){display:block;font-size:14.5px;line-height:1.42;background:var(--panel);border:1px solid var(--panel-edge);border-left:5px solid var(--brass);border-radius:0 7px 7px 0;padding:8px 11px;margin-top:8px}}
 /* ---------- panel and cards ---------- */
 .pths{display:flex;flex-wrap:wrap;gap:6px}.pths .btn{text-transform:none;letter-spacing:.01em;font-size:15px}
-.pths .btn[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#fff}
+.pths .btn[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:var(--paper)}
 #log li{flex-wrap:nowrap}#log b{font-weight:500}#log span{flex:none;font-size:12.5px}
 .ansB[aria-pressed="true"]{border-color:var(--brass)}
 .numQ{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}.numQ label{flex:1 1 100%;font-weight:600}.numQ input{font:500 19px var(--mono);width:110px;padding:7px 9px;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink)}
@@ -528,7 +529,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
 <body>
 <nav class="crumb" aria-label="Breadcrumb"><a href="/">← All trainers</a><span aria-hidden="true">/</span><span>3-Phase Motor Control</span></nav>
 
-<div class="wrap bdw">
+<main class="wrap bdw">
 <header>
   <h1>3-Phase Motor Control </h1>
   <div class="seg" id="modes" role="group" aria-label="Part of this page">
@@ -579,7 +580,7 @@ body.big .sheet.dock{position:fixed;z-index:31;box-shadow:0 10px 30px rgba(0,0,0
     <div id="pan"></div>
   </div>
 </div>
-</div>
+</main>
 <div class="modal" id="disc" hidden><div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="discT">
   <h2 id="discT">Training aid only</h2>
   <p>3-Phase Motor Control is a simplified simulation of 3-phase motors, their starters and their control circuits in HVAC equipment: how they work, how to wire them, how to read them with a meter, and how to find what is wrong. It is not a design tool and no substitute for training, the equipment's own wiring diagram or the electrical code.</p>
@@ -781,7 +782,11 @@ const card=lbl=>`<ellipse cx="150" cy="238" rx="120" ry="6" fill="#000" opacity=
 return {defs,tube,bub,valve,bulb,card}})();
 
 
-const zL=(x1,y1,x2,y2,tx,ty,t,anchor="start")=>{const w=String(t).length*6.6;if(anchor==="start"&&tx+w>336){anchor="end";tx=336}if(anchor==="end"&&tx-w<4){anchor="start";tx=4}const l=anchor==="end"?tx-w:tx,r=l+w;let ex="";{let px=x2,py=y2;if(x2<l-4){px=l-3;py=ty-4}else if(x2>r+4){px=r+3;py=ty-4}else if(y2<ty-13){py=ty-13}else if(y2>ty+4){py=ty+4}if(Math.hypot(px-x2,py-y2)>5)ex=` L${px} ${py}`}return `<g class="cLb"><path d="M${x1} ${y1} L${x2} ${y2}${ex}" stroke="#4a5257" stroke-width="1" fill="none"/><circle cx="${x1}" cy="${y1}" r="2" fill="#4a5257"/><text x="${tx}" y="${ty}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round" text-anchor="${anchor}">${t}</text></g>`};
+/* width of words in the font of the cards (IBM Plex Sans 600, 11 px): space to ~, tenths of a pixel */
+const zTW=(()=>{const W="26 34 52 72 66 106 78 29 37 37 61 66 33 44 33 48 66 66 66 66 66 66 66 66 66 66 35 35 66 66 66 54 99 74 73 71 76 66 63 78 79 47 60 75 57 90 79 78 71 78 73 67 64 76 70 104 72 70 66 36 48 36 66 61 66 61 66 56 66 61 38 60 65 30 30 62 32 98 65 62 66 66 43 55 41 65 58 90 60 58 55 40 41 40 66".split(" ");return t=>[...String(t).replace(/<[^>]*>/g,"").replace(/&[#\w]+;/g,"o")].reduce((s,c)=>s+ +(W[c.charCodeAt(0)-32]||60),0)/10})();
+/* a name with its pointer: a dot on the part (x1,y1) and a straight line to the edge of the words that is nearest. The words may shift to stay on the card.
+ x2,y2 is a bend on the way and only used with o=1, where a straight line would run over something else */
+const zL=(x1,y1,x2,y2,tx,ty,t,anchor="start",o)=>{const w0=String(t).length*6.6;if(anchor==="start"&&tx+w0>336){anchor="end";tx=336}if(anchor==="end"&&tx-w0<4){anchor="start";tx=4}const w=zTW(t),l=anchor==="end"?tx-w:anchor==="middle"?tx-w/2:tx,r=l+w,[X,Y]=o?[x2,y2]:[x1,y1],gx=Math.max(l-X,X-r,0),gy=Math.max(ty-10-Y,Y-ty-3,0),e=gx>gy*1.2?[X<l?l-3:r+3,ty-4]:[Math.max(l+5,Math.min(r-5,X)),Y<ty?ty-11.5:ty+4.5];const d=`M${x1} ${y1}${o?` L${x2} ${y2}`:""} L${e.map(v=>+v.toFixed(1)).join(" ")}`;return `<g class="cLb"><path d="${d}" stroke="#fff" stroke-width="3" stroke-opacity=".9" fill="none"/><path d="${d}" stroke="#2b3236" stroke-width="1.1" fill="none"/><circle cx="${x1}" cy="${y1}" r="2.5" fill="#fff" stroke="#2b3236" stroke-width="1.1"/><text x="${tx}" y="${ty}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round" text-anchor="${anchor}">${t}</text></g>`};
 const zFA=(d,col)=>`<path d="${d}" stroke="${col}" class="zFlow"/>`;
 function zSpiral(cx,cy,a0,turns,b,rot){let d="";for(let i=0;i<=turns*48;i++){const t=i/48*2*Math.PI,r=4+b*t,x=cx+r*Math.cos(t+a0+rot),y=cy+r*0.62*Math.sin(t+a0+rot);d+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)}return d}
 ZILL.compressor=`
@@ -855,9 +860,9 @@ ZILL.contactor=`
  <rect x="240" y="124" width="22" height="7" rx="1.5" fill="url(#zSteelH)"/><rect x="240" y="146" width="22" height="7" rx="1.5" fill="url(#zSteelH)"/>
  <path d="M262 127 H300 C320 127 322 100 340 96" stroke="url(#zWireYl)" stroke-width="5" fill="none"/>
  <path d="M262 149 H300 C320 149 322 170 340 176" stroke="url(#zWireBl)" stroke-width="5" fill="none"/>
- <text x="244" y="120" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135">A1</text><text x="244" y="166" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135">A2</text>
+ <text class="cLb" x="244" y="120" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">A1</text><text class="cLb" x="244" y="166" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">A2</text>
  ${zL(124,108,60,96,6,92,"Moving contacts")}${zL(150,152,60,170,6,174,"24 V coil")}${zL(210,58,268,40,254,36,"Line in","start")}${zL(210,198,268,222,254,234,"Load out","start")}
- <text x="6" y="244" text-anchor="start" font-family="IBM Plex Sans,sans-serif" font-size="10" font-weight="700" fill="#2a3135">PULLED IN</text>
+ <text class="cLb" x="6" y="244" text-anchor="start" font-family="IBM Plex Sans,sans-serif" font-size="10" font-weight="700" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">PULLED IN</text>
 `;
 
 
@@ -874,9 +879,9 @@ ZILL.cap=`
  ${[[140,"HERM"],[170,"C"],[200,"FAN"]].map(([x,t])=>`${[-6,0,6].map(d=>`<rect x="${x+d-2}" y="26" width="4" height="18" fill="url(#zSteel)" stroke="#6f787e" stroke-width=".5"/>`).join("")}`).join("")}
  <text x="170" y="122" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="17" font-weight="700" fill="#1d2327">45 + 5 µF</text>
  <text x="170" y="142" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#3a4246">±6%  440 VAC  60 Hz</text>
- <text x="170" y="160" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#5b666d">DUAL RUN CAPACITOR · OIL FILLED</text>
+ <text x="170" y="160" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#5b666d">DUAL RUN · OIL FILLED</text>
  <rect x="124" y="54" width="10" height="168" rx="4" fill="#fff" opacity=".35"/>
- ${zL(140,40,80,60,6,64,"Compressor (HERM)")}${zL(200,40,262,64,250,80,"Fan motor (FAN)","start")}${zL(170,40,170,4,182,8,"Common (C)","start")}
+ ${zL(140,40,80,60,6,64,"Compressor (HERM)")}${zL(200,40,262,64,250,80,"Fan motor (FAN)","start")}${zL(170,40,170,4,182,13,"Common (C)","start")}
 `;
 
 
@@ -976,7 +981,7 @@ const rDial=(cx,cy,r,ang,col="#1d2124",num=true)=>{let s=`<circle cx="${cx}" cy=
  if(num)for(let i=0;i<10;i++){const a=i/10*2*Math.PI-Math.PI/2;s+=`<line x1="${cx+r*.78*Math.cos(a)}" y1="${cy+r*.78*Math.sin(a)}" x2="${cx+r*.95*Math.cos(a)}" y2="${cy+r*.95*Math.sin(a)}" stroke="#333" stroke-width=".5"/>`}
  const a=ang*Math.PI/180-Math.PI/2;return s+`<line x1="${cx}" y1="${cy}" x2="${cx+r*.78*Math.cos(a)}" y2="${cy+r*.78*Math.sin(a)}" stroke="${col}" stroke-width="${Math.max(.8,r*.13)}" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="${r*.12}" fill="${col}"/>`};
 /* label with leader, same look as zL */
-const rL=(x1,y1,x2,y2,tx,ty,t,anchor)=>zL(x1,y1,x2,y2,tx,ty,t,anchor);
+const rL=(x1,y1,x2,y2,tx,ty,t,anchor,o)=>zL(x1,y1,x2,y2,tx,ty,t,anchor,o);
 /* service regulator body, card coordinates (pipe axis y 196, x 100..240); cut=true opens the bonnet */
 const rSregArt=cut=>{const win="M138 133 L138 100 Q170 91 202 100 L202 135 Q170 141 138 133 Z";
  return `${rCylH(108,232,196,22,"paint",{grain:true})}${rHexH(100,196,14,21,"paint")}${rHexH(226,196,14,21,"paint")}
@@ -2148,7 +2153,7 @@ door(p,v){const on=p.st.in;return rBox(14,10,52,36,8,"black",{r:3})+`<g transfor
 pb(p,v,c,on,nm){const d=p.st.in?4:0;return rSh(40,64,34,4)+rBox(10,8,58,54,8,"cab",{r:4,grain:true})+`<circle cx="39" cy="34" r="19" fill="url(#r_chromeV)" stroke="#4f5559" stroke-width=".8"/><circle cx="39" cy="34" r="15.5" fill="#14181a"/><g transform="translate(${-d*.25} ${d*.5})"><circle cx="39" cy="${33-d*0}" r="14" fill="url(#r_${c}F)" stroke="#000" stroke-opacity=".5" stroke-width=".8"/><ellipse cx="35" cy="27" rx="6" ry="3.6" fill="#fff" opacity="${p.st.in?.18:.42}"/></g>`+aT(39,60,nm,10,"middle","#1d2327",700)+aTab(0,40,2,11)+aTab(80,40,0,11)},
 start(p,v){return WA.pb(p,v,"grn",p.st.in,"START").replace(/r_grnF/g,"zGreen")},
 stop(p,v){return WA.pb(p,v,"red",!p.st.in,"STOP")},
-toggle(p,v){const on=p.st.in;return rSh(40,64,30,4)+rBox(14,8,50,56,7,"cab",{r:4,grain:true})+rBolt(39,14,2)+rBolt(39,58,2)+`<rect x="31" y="23" width="16" height="26" rx="3" fill="#14181a"/><path d="M39 36L${on?39:39} ${on?22:50}" stroke="#7d868c" stroke-width="10" stroke-linecap="round"/><path d="M39 36L39 ${on?22:50}" stroke="#f3f3ee" stroke-width="7.4" stroke-linecap="round"/>`+aT(23,27,"ON",10,"middle",on?"#1e7a3a":"#8b9499",700)+aT(23,56,"OFF",10,"middle",on?"#8b9499":"#b3261b",700)+aTab(0,40,2,15)+aTab(80,40,0,16)},
+toggle(p,v){const on=p.st.in;return rSh(40,64,30,4)+rBox(14,8,50,56,7,"cab",{r:4,grain:true})+rBolt(39,14,2)+rBolt(39,58,2)+`<rect x="31" y="23" width="16" height="26" rx="3" fill="#14181a"/><path d="M39 36L${on?39:39} ${on?22:50}" stroke="#7d868c" stroke-width="10" stroke-linecap="round"/><path d="M39 36L39 ${on?22:50}" stroke="#f3f3ee" stroke-width="7.4" stroke-linecap="round"/>`+aT(23,27,"ON",10,"middle",on?"#1e7a3a":"#69747a",700)+aT(23,56,"OFF",10,"middle",on?"#69747a":"#b3261b",700)+aTab(0,40,2,15)+aTab(80,40,0,16)},
 boxstat(p,v){const s=p.st,a=(s.sp+15)/75*270-135;return rSh(50,98,44,5)+rBox(10,14,74,78,11,"cab",{r:4,grain:true})+`<path d="M84 72q18 4 12 18t-20 10" fill="none" stroke="#7a3a1a" stroke-width="3.4"/><path d="M84 72q18 4 12 18t-20 10" fill="none" stroke="#e0a071" stroke-width="1.8"/>`+
  `<circle cx="47" cy="46" r="26" fill="#f6f4ec" stroke="#4d555a" stroke-width="1"/>${Array.from({length:16},(_,i)=>{const b=(-135+i*18)*RAD;return `<path d="M${f1(47+22*Math.sin(b))} ${f1(46-22*Math.cos(b))}L${f1(47+25*Math.sin(b))} ${f1(46-25*Math.cos(b))}" stroke="#333" stroke-width="1"/>`}).join("")}<circle cx="47" cy="46" r="13" fill="url(#r_blackF)" stroke="#000" stroke-width=".7"/><path d="M47 46L${f1(47+20*Math.sin(a*RAD))} ${f1(46-20*Math.cos(a*RAD))}" stroke="#c0281c" stroke-width="3" stroke-linecap="round"/>`+
  aT(47,84,s.sp+"°F",12,"middle","#1d2327",700)+aLug(30,110,1,"brass")+aLug(70,110,1,"brass")},
@@ -2172,7 +2177,7 @@ clock(p,v){const s=p.st,m=v&&v.min!=null?v.min:600,a=-m/1440*360;return rSh(95,1
  `<circle cx="80" cy="80" r="50" fill="url(#r_galvF)" stroke="#14181a" stroke-width="1"/><g transform="rotate(${f1(a)} 80 80)"><circle cx="80" cy="80" r="44" fill="#f6f4ec" stroke="#4d555a" stroke-width=".8"/><path d="M36 80A44 44 0 0 1 124 80L111 80A31 31 0 0 0 49 80Z" fill="#23323f" opacity=".16"/>${Array.from({length:24},(_,i)=>{const b=i*15*RAD,x=Math.sin(b),y=-Math.cos(b);return `<path d="M${f1(80+38*x)} ${f1(80+38*y)}L${f1(80+43*x)} ${f1(80+43*y)}" stroke="#333" stroke-width="${i%6?1:2}"/>${i%3?"":`<text x="${f1(80+29*x)}" y="${f1(80+29*y)}" transform="rotate(${i*15} ${f1(80+29*x)} ${f1(80+29*y)})" style="font:700 10px var(--display),sans-serif;text-anchor:middle;fill:#1d2327">${i%12||12}</text>`}`}).join("")}${[4,10,16,22].map(h=>{const b=h*15;return `<g transform="rotate(${b} 80 80)"><rect x="77" y="29" width="6.5" height="11" rx="1.4" fill="url(#zBrass)" stroke="#4c3407" stroke-width=".6"/><rect x="84" y="29.6" width="6.5" height="11" rx="1.4" fill="url(#zBrass)" stroke="#4c3407" stroke-width=".6" transform="rotate(3.6 80 80)"/></g>`}).join("")}</g>`+
  `<path d="M80 22L74.5 32H85.5Z" fill="#c0281c" stroke="#4a0b06" stroke-width=".6"/><circle cx="80" cy="80" r="17" fill="url(#r_whiteF)" stroke="#4d555a" stroke-width=".8"/><path d="M80 80L${f1(80+13*Math.sin(s.fs/120*Math.PI*2))} ${f1(80-13*Math.cos(s.fs/120*Math.PI*2))}" stroke="#c0281c" stroke-width="2.6" stroke-linecap="round"/><circle cx="80" cy="80" r="3" fill="url(#zBrass)"/>`+
  `<rect x="136" y="30" width="26" height="44" rx="3" fill="url(#r_blackF)"/>${aT(149,44,"DEFR",8.5,"middle",s.d?"#ffb36b":"#7d868c",700)}${aLed(149,53,s.d,"#ff9a3c")}${aT(149,70,"24 h",9,"middle","#c9ced1",600)}`+
- `<rect x="10" y="140" width="172" height="46" rx="3" fill="#22272b" stroke="#000" stroke-width=".7"/>`+termsOf(p).map(q=>aScrew(q[1],190,1)+aT(q[1],167,q[3],14,"middle","#f3f3ee",700)).join("")+(s.nojump?"":`<path d="M20 183V176Q20 171 26 171H42M58 171H74Q80 171 80 176V183" fill="none" stroke="#e8cd78" stroke-width="2.6" opacity="0"/><path d="M20 152Q50 140 80 152" fill="none" stroke="#e8cd78" stroke-width="3"/><path d="M20 152V158M80 152V158" stroke="#e8cd78" stroke-width="3"/>`)},
+ `<rect x="10" y="140" width="172" height="46" rx="3" fill="#22272b" stroke="#000" stroke-width=".7"/>`+termsOf(p).map(q=>aScrew(q[1],190,1)+aT(q[1],167,q[3],14,"middle","#f3f3ee",700)).join("")+(s.nojump?"":`<path d="M20 183V176Q20 171 26 171H42M58 171H74Q80 171 80 176V183" fill="none" stroke="#e8cd78" stroke-width="2.6" opacity="0"/><path d="M20 153V150Q20 146 25 146H75Q80 146 80 150V153" fill="none" stroke="#e8cd78" stroke-width="3"/>`)},
 dtfd(p,v){const s=p.st;return `<rect x="6" y="62" width="104" height="13" rx="6" fill="url(#zCuH)" stroke="#4e200c" stroke-width=".7"/>`+rCylV(56,18,56,30,"al",{ry:9})+`<ellipse cx="56" cy="18" rx="20" ry="6" fill="#22272b"/><path d="M28 60Q56 72 84 60" fill="none" stroke="#5c646a" stroke-width="3"/>`+(v&&v.hid?"":`<rect x="34" y="28" width="44" height="26" rx="3" fill="url(#rCav)" stroke="#c9d0d4" stroke-width="1.2"/><circle cx="41" cy="41" r="2.6" fill="url(#zBrass)"/><circle cx="71" cy="33" r="2.6" fill="url(#zBrass)"/><circle cx="71" cy="49" r="2.6" fill="url(#zBrass)"/><path d="M41 41L70 ${s.warm?34:48}" stroke="#f0d489" stroke-width="2.8" stroke-linecap="round"/>`)+aLead("M0 40H27","rd",4)+aLead("M120 20H98Q90 20 84 27","br",4)+aLead("M120 60H98Q90 60 84 52","bk",4)+aO(8,33,"C")+aO(108,13,"T")+aO(108,53,"F")},
 /* ---------- control boards ---------- */
 rly(x,y,on,hid,w=26){return rBox(x,y,w,20,5,on&&!hid?"yel":"blue",{r:2})},
@@ -3008,7 +3013,7 @@ function jobSolve(B,J,one){let w=null;for(const s of J.sol){if(jobHas(B,s))conti
  Wire colors: 480 V brown orange yellow, 208 V black red blue, 120 V control red and white, 24 V the usual thermostat colors */
 const SYS={
 dol:{n:"Start and stop",b:"Pump",h:"Condenser water pump, 10 hp, with a start and stop station",
- env:envT({}),world:mach3,zones:[{x:270,y:16,w:480,h:570,t:"Combination starter"},{x:0,y:530,w:262,h:240,t:"Pump room"}],
+ env:envT({}),world:mach3,zones:[{x:270,y:-20,w:480,h:606,t:"Combination starter"},{x:0,y:530,w:262,h:240,t:"Pump room"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di fdisc3 290 60 Fused disconnect
 cc cont3 290 280 Contactor M
@@ -3047,7 +3052,7 @@ ol.96 tr.X2 wh
 st.4 la.1 rd
 la.2 tr.X2 wh`,{pa:{amps:40},di:{amps:25},ol:{dial:12.3},mo:{hp:10,dr:"pump"},la:{v:120}})},
 hoa:{n:"Fan with Hand-Off-Auto",b:"Supply fan",h:"Supply fan, 5 hp, with a Hand-Off-Auto switch",
- env:envT({}),world:mach3,zones:[{x:270,y:16,w:480,h:570,t:"Combination starter"},{x:0,y:530,w:262,h:240,t:"Air handler"}],
+ env:envT({}),world:mach3,zones:[{x:270,y:-20,w:480,h:606,t:"Combination starter"},{x:0,y:530,w:262,h:240,t:"Air handler"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di fdisc3 290 60 Fused disconnect
 cc cont3 290 280 Contactor M
@@ -3092,7 +3097,7 @@ fc.2 cc.13 rd
 cc.14 la.1 rd
 la.2 tr.X2 wh`,{pa:{amps:20},di:{amps:15},ol:{dial:6.7},mo:{hp:5,dr:"fan"},la:{v:120},cc:{},ho:{at:"auto"}})},
 rev:{n:"Reversing starter",b:"Tower fan",h:"Cooling tower fan, 10 hp, that can turn backward to melt ice",
- env:envT({kind:"tower",Tout:28,wet:24,water:62,ice:1}),world:mach3,zones:[{x:270,y:16,w:730,h:570,t:"Reversing starter"},{x:0,y:530,w:262,h:240,t:"Cooling tower"}],
+ env:envT({kind:"tower",Tout:28,wet:24,water:62,ice:1}),world:mach3,zones:[{x:270,y:-20,w:730,h:606,t:"Reversing starter"},{x:0,y:530,w:262,h:240,t:"Cooling tower"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di fdisc3 290 60 Fused disconnect
 cf cont3 290 280 Contactor F
@@ -3142,7 +3147,7 @@ cf.A2 cr.A2 wh
 cr.A2 ol.95 wh
 ol.96 tr.X2 wh`,{pa:{amps:40},di:{amps:25},ol:{dial:12.3},mo:{hp:10,dr:"tower"},cf:{mi:true},cr:{mi:true}})},
 seq:{n:"Two motors in order",b:"Pump and fan",h:"Condenser pump first, tower fan ten seconds later",
- env:envT({kind:"tower",Tout:92,wet:76,water:86}),world:mach3,zones:[{x:270,y:16,w:760,h:570,t:"Two starters in one box"},{x:0,y:530,w:262,h:240,t:"Pump room"},{x:520,y:600,w:300,h:250,t:"Cooling tower"}],
+ env:envT({kind:"tower",Tout:92,wet:76,water:86}),world:mach3,zones:[{x:270,y:-20,w:760,h:606,t:"Two starters in one box"},{x:0,y:530,w:262,h:240,t:"Pump room"},{x:520,y:600,w:300,h:250,b:1,t:"Cooling tower"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 d1 fdisc3 290 60 Pump disconnect
 d2 fdisc3 540 60 Fan disconnect
@@ -3201,7 +3206,7 @@ c2.A2 o2.95 wh
 o2.96 o1.95 wh
 o1.96 tr.X2 wh`,{pa:{amps:60},d1:{amps:25},d2:{amps:15},o1:{dial:12.3},o2:{dial:6.7},m1:{hp:10,dr:"pump"},m2:{hp:5,dr:"tower",top:true},td:{sec:10}})},
 wyd:{n:"Wye-delta starter",b:"Wye-delta",h:"Supply fan, 40 hp, started in wye",
- env:envT({cfm:30000}),world:mach3,zones:[{x:270,y:16,w:750,h:380,t:"Wye-delta starter"},{x:370,y:440,w:330,h:260,t:"Air handler"}],
+ env:envT({cfm:30000}),world:mach3,zones:[{x:270,y:-20,w:750,h:416,t:"Wye-delta starter"},{x:370,y:440,w:330,h:246,b:1,t:"Air handler"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 c1 cont3 290 60 Contactor 1M
 c2 cont3 540 60 Contactor D
@@ -3256,7 +3261,7 @@ c3.A2 td.A2 wh
 c1.A2 ol.95 wh
 ol.96 tr.X2 wh`,{pa:{amps:100},ol:{dial:27.8},mo:{hp:40,dr:"fan"},c2:{mi:true},c3:{mi:true},td:{sec:10},fu:{amps:1}})},
 pws:{n:"Part-winding starter",b:"Compressor",h:"Walk-in compressor, 25 hp, started on its first winding",
- env:envT({kind:"cooler",Tout:90,box:36,ps:67,pd:195}),world:mach3,zones:[{x:270,y:16,w:500,h:380,t:"Part-winding starter"},{x:380,y:430,w:310,h:290,t:"Condensing unit"}],
+ env:envT({kind:"cooler",Tout:90,box:36,ps:67,pd:195}),world:mach3,zones:[{x:270,y:-20,w:500,h:416,t:"Part-winding starter"},{x:380,y:430,w:310,h:272,b:1,t:"Condensing unit"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 c1 cont3 290 60 Contactor 1M
 c2 cont3 540 60 Contactor 2M
@@ -3305,7 +3310,7 @@ c2.A2 o2.95 wh
 o2.96 o1.95 wh
 o1.96 tr.X2 wh`,{pa:{amps:90},o1:{dial:28},o2:{dial:28},td:{sec:1},lc:{cin:50,cout:12},hp:{hi:395,re:300}})},
 rtu:{n:"Rooftop unit",b:"Rooftop unit",h:"Rooftop unit, 4 tons, 208 V 3-phase",
- env:envT({kind:"rtu",Tout:95,room:77,cfm:1600}),world:mach3,zones:[{x:270,y:16,w:800,h:860,t:"Rooftop unit"},{x:0,y:520,w:255,h:190,t:"Room",k:"in"}],
+ env:envT({kind:"rtu",Tout:95,room:77,cfm:1600}),world:mach3,zones:[{x:270,y:-20,w:800,h:896,t:"Rooftop unit"},{x:0,y:520,w:255,h:190,t:"Room",k:"in"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di disc3 290 60 Disconnect
 cc cont3 290 280 Contactor C
@@ -3360,7 +3365,7 @@ lp.2 cc.A1 ye
 cc.A2 cb.A2 bl
 cb.A2 x.C bl`,{pa:{amps:40,v:208},cc:{v:24},cb:{v:24},ol:{dial:5.8,cls:10},mb:{hp:2,v:200,dr:"fan",top:true},ca:{uf:5},pm:{nv:208,dm:.5},ts:{sp:74}})},
 heat:{n:"Electric duct heater",b:"Duct heater",h:"Duct heater, 15 kW, with its airflow switch and limits",
- env:envT({air:1,cfm:1500,duct:62}),world:mach3,zones:[{x:270,y:16,w:500,h:480,t:"Heater panel"},{x:790,y:16,w:260,h:480,t:"Duct"}],
+ env:envT({air:1,cfm:1500,duct:62}),world:mach3,zones:[{x:270,y:-20,w:500,h:516,t:"Heater panel"},{x:790,y:-20,w:260,h:516,t:"Duct"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 cc cont3 290 60 Contactor H
 he heat3 290 270 Duct heater
@@ -3390,7 +3395,7 @@ cc.A2 tr.X2 wh
 cc.A1 la.1 rd
 la.2 tr.X2 wh`,{pa:{amps:25},he:{kw:15,v:480},la:{v:120}})},
 jog:{n:"Run and jog",b:"Exhaust fan",h:"Exhaust fan, 3 hp, that can be bumped",
- env:envT({}),world:mach3,zones:[{x:270,y:16,w:480,h:570,t:"Combination starter"},{x:0,y:530,w:262,h:240,t:"Roof"}],
+ env:envT({}),world:mach3,zones:[{x:270,y:-20,w:480,h:606,t:"Combination starter"},{x:0,y:530,w:262,h:240,t:"Roof"}],
  f:B=>mk(B,`pa panel3 20 40 Panel
 di fdisc3 290 60 Fused disconnect
 cc cont3 290 280 Contactor M
@@ -3633,7 +3638,7 @@ mo m3 -10 560 ${mo}
 fu fh2 580 70 Primary fuses
 tr cpt 550 220 Control transformer
 fc fh1 570 380 Control fuse
-${more}`,J3Z=t=>[{x:270,y:16,w:480,h:570,t:"Combination starter"},{x:0,y:530,w:262,h:240,t}],
+${more}`,J3Z=t=>[{x:270,y:-20,w:480,h:606,t:"Combination starter"},{x:0,y:530,w:262,h:240,t}],
 /* an ordinary start and stop circuit for contactor M */
 J3SS=`fc.2 st.1 rd
 st.2 st.3 rd
@@ -3642,7 +3647,7 @@ st.3 cc.13 rd
 cc.14 cc.A1 rd
 cc.A2 ol.95 wh
 ol.96 tr.X2 wh`,
-J3NINE=J3BOX("Fan motor","st sta2 580 600 Station").replace("m3 -10 560","m9 20 650"),J3NZ=[{x:270,y:16,w:480,h:570,t:"Combination starter"},{x:6,y:612,w:334,h:254,t:"Roof"}],
+J3NINE=J3BOX("Fan motor","st sta2 580 600 Station").replace("m3 -10 560","m9 20 650"),J3NZ=[{x:270,y:-20,w:480,h:606,t:"Combination starter"},{x:6,y:612,w:334,h:254,t:"Roof"}],
 J3REV=`pa panel3 20 40 Panel
 di fdisc3 290 60 Fused disconnect
 cf cont3 290 280 Contactor F
@@ -3652,7 +3657,7 @@ mo m3 -10 560 Tower fan
 fu fh2 840 70 Primary fuses
 tr cpt 810 220 Control transformer
 fc fh1 830 380 Control fuse
-st sta3 620 560 Station`,J3RZ=[{x:270,y:16,w:730,h:570,t:"Reversing starter"},{x:0,y:530,w:262,h:240,t:"Cooling tower"}],J3RP=j3("pa.L di.L,di.T cf.L,cf.T ol.L,ol.T mo.T"),
+st sta3 620 560 Station`,J3RZ=[{x:270,y:-20,w:730,h:606,t:"Reversing starter"},{x:0,y:530,w:262,h:240,t:"Cooling tower"}],J3RP=j3("pa.L di.L,di.T cf.L,cf.T ol.L,ol.T mo.T"),
 J3SEQ=`pa panel3 20 40 Panel
 d1 fdisc3 290 60 Pump disconnect
 d2 fdisc3 540 60 Fan disconnect
@@ -3666,7 +3671,7 @@ fu fh2 860 70 Primary fuses
 tr cpt 830 220 Control transformer
 fc fh1 850 380 Control fuse
 td tdr 850 540 Timer TR
-st sta2 880 720 Station`,J3SZ=[{x:270,y:16,w:760,h:570,t:"Two starters in one box"},{x:0,y:530,w:262,h:240,t:"Pump room"},{x:520,y:600,w:300,h:250,t:"Cooling tower"}],J3SP=j3("pa.L d1.L,d1.L d2.L,d1.T c1.L,d2.T c2.L,c1.T o1.L,c2.T o2.L,o1.T m1.T,o2.T m2.T")+J3TR("c1.L1","c1.L2"),
+st sta2 880 720 Station`,J3SZ=[{x:270,y:-20,w:760,h:606,t:"Two starters in one box"},{x:0,y:530,w:262,h:240,t:"Pump room"},{x:520,y:600,w:300,h:250,b:1,t:"Cooling tower"}],J3SP=j3("pa.L d1.L,d1.L d2.L,d1.T c1.L,d2.T c2.L,c1.T o1.L,c2.T o2.L,o1.T m1.T,o2.T m2.T")+J3TR("c1.L1","c1.L2"),
 J3WYD=`pa panel3 20 40 Panel
 c1 cont3 290 60 Contactor 1M
 c2 cont3 540 60 Contactor D
@@ -3677,7 +3682,7 @@ fu fh2 80 260 Primary fuses
 tr cpt 50 410 Control transformer
 fc fh1 70 570 Control fuse
 st sta2 780 540 Station
-td tdr 790 280 Timer TR`,J3WZ=[{x:270,y:16,w:750,h:380,t:"Wye-delta starter"},{x:370,y:440,w:330,h:260,t:"Air handler"}],J3WP=j3("pa.L c1.L,c1.T ol.L,ol.T mo.T")+J3TR("pa.L1","pa.L2"),
+td tdr 790 280 Timer TR`,J3WZ=[{x:270,y:-20,w:750,h:416,t:"Wye-delta starter"},{x:370,y:440,w:330,h:246,b:1,t:"Air handler"}],J3WP=j3("pa.L c1.L,c1.T ol.L,ol.T mo.T")+J3TR("pa.L1","pa.L2"),
 J3HEAT=`pa panel3 20 40 Panel
 cc cont3 290 60 Contactor H
 he heat3 290 270 Duct heater
@@ -3686,7 +3691,7 @@ tr cpt 550 220 Control transformer
 fc fh1 570 380 Control fuse
 af afs 860 80 Airflow switch
 ba bas 860 260 Heat call
-la lamp 60 300 Heat light`,J3HZ=[{x:270,y:16,w:500,h:480,t:"Heater panel"},{x:790,y:16,w:260,h:480,t:"Duct"}],J3HP=j3("pa.L cc.L,cc.T he.L")+J3TR(),
+la lamp 60 300 Heat light`,J3HZ=[{x:270,y:-20,w:500,h:516,t:"Heater panel"},{x:790,y:-20,w:260,h:516,t:"Duct"}],J3HP=j3("pa.L cc.L,cc.T he.L")+J3TR(),
 J3RTU=`pa panel3 20 40 Panel
 di disc3 290 60 Disconnect
 cc cont3 290 280 Contactor C
@@ -3701,7 +3706,7 @@ x xfmr 910 300 Transformer
 fs fuse 930 480 Fuse
 hp hps 330 800 High pressure switch
 lp lps 850 780 Low pressure switch
-ts tstat 40 560 Thermostat`,J3UZ=[{x:270,y:16,w:800,h:860,t:"Rooftop unit"},{x:0,y:520,w:255,h:190,t:"Room",k:"in"}],
+ts tstat 40 560 Thermostat`,J3UZ=[{x:270,y:-20,w:800,h:896,t:"Rooftop unit"},{x:0,y:520,w:255,h:190,t:"Room",k:"in"}],
 J3UP=j3("pa.L di.L,di.T cc.L,cc.L cb.L,cc.T co.T,cb.T ol.L,ol.T mb.T","bk rd bl")+`cc.T1 fa.BK bk
 cc.T2 ca.1 rd
 ca.1 fa.WH wh

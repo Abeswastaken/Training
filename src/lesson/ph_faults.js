@@ -1,9 +1,9 @@
 /* ============ Lesson: What faults look like on the chart ============ */
 (()=>{const n="R-410A",c0=RF.faultCyc(n,"ok"),psig=P=>K.f0(P-14.696);
-const view=(c,lab,o={})=>{const G=RF.std(n,{labels:false}),up=o.moved?[["1",c.h1,c.Ps,c0.h1,c0.Ps],["2",c.h2,c.Pd,c0.h2,c0.Pd],["5",c.h5,c.Pd,c0.h5,c0.Pd]]:[];let s=G.s+`<path d="${RF.pathOf(G,c0)}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/><path d="${RF.pathOf(G,c)}" fill="rgba(192,57,43,.1)" stroke="var(--bad)" stroke-width="3" stroke-linejoin="round"/>`;
+const view=(c,lab,o={})=>{const G=RF.std(n,{labels:false}),up=o.moved?[["1",c.h1,c.Ps,c0.h1,c0.Ps],["2",c.h2,c.Pd,c0.h2,c0.Pd],["5",c.h5,c.Pd,c0.h5,c0.Pd]]:[];let s=G.s+`<path d="${RF.pathOf(G,c0)}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/><path d="${RF.pathOf(G,c)}" fill="rgba(192,57,43,.1)" stroke="var(--bad)" stroke-width="3" stroke-linejoin="round"/>`+K.tag(96,50,"DASHED: NORMAL",{a:"start",fill:"var(--muted)"})+(lab?K.tag(96,78,lab,{a:"start",fill:"var(--bad)"}):"")
+ +K.tag(600,236,`SH ${K.f0(c.sh)}°F  SC ${K.f0(c.sc)}°F`,{c:"v"})+K.tag(600,264,`${psig(c.Ps)} / ${psig(c.Pd)} PSIG`,{c:"v"});
  up.forEach(([k,h,P,h0,Q])=>{const x=G.X(h),y=G.Y(P),u=G.X(h0),v=G.Y(Q),d=Math.hypot(x-u,y-v);if(d>24)s+=K.arrow(`M${u} ${v} L${x-(x-u)/d*11} ${y-(y-v)/d*11}`,"var(--ink)",2);s+=`<circle cx="${x}" cy="${y}" r="7" fill="var(--bad)" stroke="var(--paper)" stroke-width="2"/>`+K.lbl(x+(k==="5"?-15:15),y+(k==="1"?21:-10),k,{size:16,halo:1})});
- return s+K.tag(96,50,"DASHED: NORMAL",{a:"start",fill:"var(--muted)"})+(lab?K.tag(96,78,lab,{a:"start",fill:"var(--bad)"}):"")
- +K.tag(600,236,`SH ${K.f0(c.sh)}°F  SC ${K.f0(c.sc)}°F`,{c:"v"})+K.tag(600,264,`${psig(c.Ps)} / ${psig(c.Pd)} PSIG`,{c:"v"})};
+ return s};
 const F=(k,s,t)=>RF.faultCyc(n,k,s??1,null,t);
 const sevCtl=K.ctl(["sev","How bad it is",0,100,5,v=>v+"%"]);
 const fs=(k,t,body)=>({t,body,init:{sev:100},ctl:sevCtl,draw:s=>view(F(k,s.sev/100),RF.FNAME(k).toUpperCase(),{moved:true})});

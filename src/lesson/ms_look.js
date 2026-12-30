@@ -119,3 +119,36 @@ ML.uvw=(bad)=>{let s=`<g transform="translate(0 40)">${MA.comp(470,120,190,230)}
 ML.ipm=(bad)=>{let s=ML.sh(300,60,386,170,8)+`<rect x="300" y="60" width="386" height="170" rx="8" fill="#1f6a43" stroke="#0c331e" stroke-width="2"/>`+ML.sh(330,84,326,84,6)+`<rect x="330" y="84" width="326" height="84" rx="6" fill="#16191b" stroke="#000"/><rect x="330" y="84" width="326" height="15" fill="#3a4147"/>${zScrew(346,92,5)}${zScrew(640,92,5)}`+K.lbl(493,132,"POWER MODULE",{size:19,fill:"#e9ecee"});["P","N","U","V","W"].forEach((t,i)=>{const x=362+i*66;s+=`<rect x="${x-13}" y="164" width="26" height="30" rx="3" fill="url(#zSteel)" stroke="#59636a"/>`+K.lbl(x,217,t,{size:19,fill:"#ffd36a"})});
  s+=ML.dmm(34,60,bad?"0.00":"0.41","V","dio",bad)+ML.lead(86,250,362,188,"#23282b",{sag:80})+ML.lead(132,250,494,188,"#c0392b",{sag:70});
  s+=ML.card(330,262,356,128)+[["P and N to U",bad?"0.00 V both ways":"0.41 V, then OL",bad],["P and N to V","0.41 V, then OL"],["P and N to W","0.40 V, then OL"]].map(([a,b,x],i)=>ML.t(348,292+i*28,a)+K.lbl(672,293+i*28,b,{a:"end",size:17,fill:x?ML.rd:ML.dk})).join("")+K.lbl(508,380,bad?"SHORTED":"GOOD: 0.4 V ONE WAY, OPEN THE OTHER",{size:16,fill:bad?ML.rd:ML.gn});return ML.wrap("bench",s)};
+/* what the parts are, for the simulator's Look inside and for a tap on a part in a lesson */
+MSK.PARTS={sys:[
+  ["ocoil","Outdoor coil","Gives off the heat in cooling and picks it up in heating. Dirt chokes it in summer, frost in winter."],
+  ["ofan","Outdoor fan","A DC motor with its own electronics. The board sets its speed and watches the pulses it sends back. Don't pull its plug with the power on."],
+  ["comp","Compressor","A small rotary. The board feeds it three phases at whatever speed the rooms need, so it slows down instead of cycling."],
+  ["accum","Accumulator","Catches liquid that comes back, so the compressor only takes in vapor."],
+  ["rv","Reversing valve","Decides which coil gets the hot gas. On the manuals we checked its coil has power in heating and none in cooling. Look it up for yours."],
+  ["eev","EEV","A stepper motor turns a needle in and out. The board moves it to hold superheat or a discharge temperature. It sits out here, not at the head."],
+  ["liqpipe","Pipe into the EEV","Warm liquid in cooling. It's the only place you can clamp the liquid before the EEV, and there is no port on it."],
+  ["smline","Small line","In cooling the refrigerant has already been through the EEV, so this line carries a cold mix of liquid and vapor. That is why both lines are insulated. In heating it brings warm liquid back."],
+  ["gasline","Gas line","Cool vapor going back to the compressor in cooling, hot gas going to the head in heating."],
+  ["valves","Service valves","The charge ships shut in behind these. After the vacuum, open both all the way with a hex key. Most units have one port, on the gas valve."],
+  ["board","Control board","Turns AC into DC, then into three phases for the compressor. It also runs the EEV, the fan and the reversing valve."],
+  ["sink","Heat sink","Fins in the fan's air that cool the power module. If you change the board, clean the sink and use fresh heat sink paste."],
+  ["term","Terminal block","Power comes in, power and signal go out to the head. Each number lands on the same number at the other end."],
+  ["cable","Cable to the head","One unbroken cable, block to block. Splices and wire nuts cause communication codes."],
+  ["coil","Indoor coil","Wraps around the blower wheel, so a head this thin still has a lot of coil."],["wheel","Blower wheel","A long, thin wheel. Its small blades pack with dust and the air drops off long before it looks blocked from outside."]],
+ head:[
+  ["shell","Front cover","Lifts up for the filters. The display or a lamp behind it shows the codes."],
+  ["filter","Filters","Thin mesh screens. Wash them every few weeks in the season."],
+  ["coil","Coil","Folded around the wheel. Air comes in the top and front, crosses the coil and goes out the bottom."],
+  ["wheel","Blower wheel","Full width, on one motor. Dirt on the blades is the usual reason for weak air."],
+  ["pan","Drain pans","One under each leg of the coil. They drain out the back through a hose that has to run downhill all the way."],
+  ["troom","Room sensor","A bead in the air going in. The board steers the compressor speed by it."],
+  ["tcoil","Coil sensor","In a pocket on the coil. It guards against ice in cooling and holds the fan back in heating until the coil is warm."],
+  ["louver","Louver","Aims down in heating because warm air rises, and out along the ceiling in cooling because cold air falls."]]};
+window.KPARTS=Object.fromEntries(MSK.PARTS.head.concat(MSK.PARTS.sys,[
+  ["suction","Suction pipe","Cool vapor on its way to the compressor, through the accumulator."],
+  ["discharge","Discharge pipe","The hottest pipe: vapor straight from the compressor to the reversing valve."],
+  ["out","Outdoor unit","Compressor, outdoor coil, the EEV and the board that runs everything."],
+  ["lines","Line set and cable","A small and a large pipe, both insulated, and the cable between the two boards."],
+  ["head","Wall head","Coil, blower and filters. Its metering device sits in the outdoor unit."],
+  ["zone","The thermostat reading of this room","What the head measures in the air going in, and what it is set to."]]).map(([k,...x])=>[k,x]));

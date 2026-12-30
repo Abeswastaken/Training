@@ -29,7 +29,7 @@ PC.back=(M,o={})=>{const {x0,x1,y0,y1,a,b,g,X,Y}=M,n=PC.t;let s=`<rect x="${M.x+
  s+=PC.ln(PC.rh(M,1),"var(--ink)",2.4)+PC.ln([[x1,y0],[x1,y1]],"var(--muted)",1);
  if(!o.bare)s+=n((x0+x1)/2,y1+31,"air temperature, \u00b0F")+n(M.x+M.w-6,M.y+15,"water in the air, grains per pound",{a:"end"});
  if(o.title)s+=n(x0,M.y+15,o.title,{a:"start",c:"var(--ink)",w:600});
- return s+`<g id="${o.id||"pcO"}" pointer-events="none"></g>`+(o.drag?`<rect data-pc="${o.drag}" data-m="${[x0,x1,y0,y1,a,b,g].join()}" x="${x0}" y="${y0-6}" width="${x1-x0}" height="${y1-y0+12}" fill="transparent" style="cursor:crosshair;touch-action:none"/>`:"")};
+ return s+`<g id="${o.id||"pcO"}" pointer-events="none"></g>`+(o.drag?`<rect data-pc="${o.drag}" data-m="${[x0,x1,y0,y1,a,b,g].join()}" x="${x0}" y="${y0-6}" width="${x1-x0}" height="${y1-y0+12}" fill="transparent" style="cursor:crosshair"/>`:"")};
 /* everything that moves. p: a condition of air (PA.st) with its lines: show = any of "db gr dp wb h rh"; marks: [{T,W,n|t,c,a,dx,dy}] numbered or named points; segs: [{a,b,c,w,d,arrow}] in T,W; goal: [T,T,grains,grains] an area to land in; surf: [T, words, color] a surface temperature; key: [["dot" or "line", color, words]] a legend in the empty corner on the upper left */
 PC.over=(M,o={})=>{const {x0,x1,y0,y1,X,Y}=M,cx=v=>Math.max(x0,Math.min(x1,v)),cy=v=>Math.max(y0,Math.min(y1,v)),f=v=>v.toFixed(1).replace(/\.0$/,"");let s="";
  if(o.goal){const [t0,t1,g0,g1]=o.goal;s+=`<rect x="${cx(X(t0)).toFixed(1)}" y="${cy(Y(g1/7000)).toFixed(1)}" width="${(cx(X(t1))-cx(X(t0))).toFixed(1)}" height="${(cy(Y(g0/7000))-cy(Y(g1/7000))).toFixed(1)}" rx="3" fill="var(--ok)" fill-opacity=".22" stroke="var(--ok)" stroke-width="1.600" stroke-dasharray="5 3"/>`}
@@ -40,6 +40,8 @@ PC.over=(M,o={})=>{const {x0,x1,y0,y1,X,Y}=M,cx=v=>Math.max(x0,Math.min(x1,v)),c
  (o.key||[]).forEach(([k,c,t],i)=>{const y=y0+12+i*19;s+=(k==="dot"?`<circle cx="${x0+9}" cy="${y-4}" r="5" fill="${c}" stroke="var(--paper)" stroke-width="1.500"/>`:`<path d="M${x0+9} ${y-12}v15" stroke="${c}" stroke-width="3"/>`)+PC.t(x0+21,y,t,{a:"start",c:"var(--ink)",w:600,s:12.5})});
  const p=o.p,sh=" "+(o.show||"")+" ",on=k=>sh.includes(" "+k+" ");
  if(p){const x=X(p.T),y=Y(p.W),xd=cx(X(p.dp)),D="6 4";let a="",b="";
+  /* a number of the scale that the value's frame would half cover goes away */const wipe=(X0,Y0,w,h)=>`<rect x="${X0.toFixed(1)}" y="${Y0.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" fill="var(--paper)"/>`,t9=Math.round(p.T/10)*10,g9=Math.round(p.gr/20)*20;
+  if(on("db")&&t9>=M.a&&t9<=M.b&&Math.abs(X(t9)-x)<38)b+=wipe(X(t9)-13,y1+3,26,15);if(on("gr")&&g9<=M.g&&Math.abs(Y(g9/7000)-y)<16)b+=wipe(x1+3,Y(g9/7000)-8,M.x+M.w-x1-6,15);
   if(on("db")){a+=PC.ln([[x,y],[x,y1]],PC.C.db,2,D);b+=PC.pill(Math.min(x,x1-14),y1+11,f(p.T)+"\u00b0","db")}
   if(on("gr")){a+=PC.ln([[x,y],[x1,y]],PC.C.gr,2,D);b+=PC.pill(M.x+M.w-3,y,String(Math.round(p.gr)),"gr","end")}
   if(on("dp")){a+=PC.ln([[x,y],[xd,y]],PC.C.gr,2,D)+`<circle cx="${xd.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${PC.C.gr}" stroke="var(--paper)" stroke-width="1.500"/>`;b+=PC.pill(xd-8,y+(on("wb")||on("h")?11:0),f(p.dp)+"\u00b0","gr","end")}
@@ -50,8 +52,7 @@ PC.over=(M,o={})=>{const {x0,x1,y0,y1,X,Y}=M,cx=v=>Math.max(x0,Math.min(x1,v)),c
  (o.marks||[]).forEach(q=>{const x=cx(X(q.T)),y=Y(q.W);s+=q.n!=null?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${q.c||"var(--ink)"}" stroke="var(--paper)" stroke-width="2"/>`+`<text class="lsFix" x="${x.toFixed(1)}" y="${(y+4.3).toFixed(1)}" style="font:700 12px var(--body);text-anchor:middle;fill:${q.k||"#fff"}">${q.n}</text>`:`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${q.c||"var(--ink)"}" stroke="var(--paper)" stroke-width="2"/>`;if(q.t)s+=PC.t(x+(q.dx??12),y+(q.dy??4),q.t,{a:q.a||"start",c:"var(--ink)",w:600,s:12.5,h:1})});
  return s};
 /* dragging: the finger sets the two sliders the chart names, and the page does the rest */
-(()=>{let d=null;const put=(e,first)=>{const r=d.r(),v=r&&r.ownerSVGElement;if(!v)return;const q=v.createSVGPoint();q.x=e.clientX;q.y=e.clientY;const p=q.matrixTransform(r.getScreenCTM().inverse()),[x0,x1,y0,y1,a,b,g]=r.dataset.m.split(",").map(Number),T=Math.max(a,Math.min(b,a+(p.x-x0)/(x1-x0)*(b-a))),g0=Math.max(2,Math.min(g,(y1-p.y)/(y1-y0)*g));
+(()=>{const put=(r,e,first)=>{const v=r.ownerSVGElement;if(!v||!v.isConnected)return;const q=v.createSVGPoint();q.x=e.clientX;q.y=e.clientY;const p=q.matrixTransform(r.getScreenCTM().inverse()),[x0,x1,y0,y1,a,b,g]=r.dataset.m.split(",").map(Number),T=Math.max(a,Math.min(b,a+(p.x-x0)/(x1-x0)*(b-a))),g0=Math.max(2,Math.min(g,(y1-p.y)/(y1-y0)*g));
   if(r.dataset.pc[0]==="@")return PC.fn[r.dataset.pc.slice(1)](T,g0,!!first);
   const G=Math.min(g0,PA.Ws(T)*7000);r.dataset.pc.split(",").forEach((k,i)=>{const s=[...document.querySelectorAll(`[data-se="${k}"]`)].find(z=>z.offsetParent);if(s){s.value=i?G:T;s.dispatchEvent(new Event("input",{bubbles:true}))}})};
- document.addEventListener("pointerdown",e=>{const r=e.target.closest&&e.target.closest("[data-pc]");if(!r)return;const k=r.dataset.pc;d={r:()=>r.isConnected?r:[...document.querySelectorAll(`[data-pc="${k}"]`)].find(z=>z.getBoundingClientRect().width)};put(e,true);e.preventDefault()});
- window.addEventListener("pointermove",e=>{if(d)put(e)});["pointerup","pointercancel"].forEach(t=>window.addEventListener(t,()=>{d=null}))})();
+ FG.drag("[data-pc]",{dir:"x",near:true,down:()=>({first:true}),move(c,e,r){put(r,e,c.first);c.first=false}})})();

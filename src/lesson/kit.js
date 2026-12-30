@@ -4,7 +4,7 @@ K.f0=x=>Math.round(x).toString();K.f1=x=>(+x).toFixed(1);K.f2=x=>(+x).toFixed(2)
 K.esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 K.uid=(()=>{let n=0;return p=>(p||"k")+(++n)})();
 K.lbl=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsL${o.c?" "+o.c:""}${o.halo?" lsHalo":""}" style="text-anchor:${o.a||"middle"}${o.fill?";fill:"+o.fill:""}${o.size?";font-size:"+o.size+"px":""}">${t}</text>`;
-K.txt=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsG${o.halo?" lsHalo":""}" style="text-anchor:${o.a||"middle"}${o.fill?";fill:"+o.fill:""}">${t}</text>`;
+K.txt=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsG${o.halo?" lsHalo":""}${o.k?" "+o.k:""}" style="text-anchor:${o.a||"middle"}${o.fill?";fill:"+o.fill:""}">${t}</text>`;
 K.tag=(x,y,t,o={})=>{const w=o.w||t.length*8.4+16;const ax=o.a==="start"?x:o.a==="end"?x-w:x-w/2;return `<rect x="${ax}" y="${y-17}" width="${w}" height="24" rx="4" fill="${o.fill&&o.fill[0]==="#"?"#fdfcf8":"var(--paper)"}" opacity=".93" stroke="${o.stroke||"none"}"/>`+K.lbl(ax+w/2,y,t,{c:o.c,fill:o.fill})};
 K.arrowDef=(id,col)=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs>`;
 K.arrow=(d,col,w=2.4)=>{const id=K.uid("ar");return K.arrowDef(id,col)+`<path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" marker-end="url(#${id})"/>`};
@@ -18,7 +18,9 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
  const ct=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
  const mv=(a,bl)=>{const to=ct(0,bl)>ct(1,bl)?0:255;for(let k=0;k<=20;k++){const f=k/20,b=a.map(v=>v+(to-v)*f);if(ct(L(b),bl)>=4.6)return `rgb(${b.map(Math.round).join(",")})`}return to?"#fff":"#000"};
  const gl={},grad=id=>{if(id in gl)return gl[id];const g=document.getElementById(id);let v=null;if(g){let h=g,st=[...g.querySelectorAll("stop")];for(let k=0;!st.length&&k<3;k++){const r=(h.getAttribute("href")||h.getAttribute("xlink:href")||"").slice(1);h=r&&document.getElementById(r);if(!h)break;st=[...h.querySelectorAll("stop")]}
-   const ls=st.map(x=>{const cs=getComputedStyle(x);return +cs.stopOpacity<0.6?null:lum(cs.stopColor)});if(ls.length&&ls.every(x=>x!=null))v=ls.reduce((a,b)=>a+b,0)/ls.length}return gl[id]=v};
+   const ls=st.map(x=>{const cs=getComputedStyle(x);return +cs.stopOpacity<0.6?null:lum(cs.stopColor)});if(ls.length&&ls.every(x=>x!=null)){v={av:ls.reduce((a,b)=>a+b,0)/ls.length};
+    /* a plain gradient along the shape: its color right behind the word, not its average */const at=k=>{const q=g.getAttribute(k);return q==null?k==="x2"?1:0:/%/.test(q)?parseFloat(q)/100:+q};if(g.tagName==="linearGradient"&&g.getAttribute("gradientUnits")!=="userSpaceOnUse"&&!g.getAttribute("gradientTransform")&&st[0].parentNode===g)Object.assign(v,{ls,of:st.map(x=>x.offset.baseVal),x:at("x1"),y:at("y1"),dx:at("x2")-at("x1"),dy:at("y2")-at("y1")})}}return gl[id]=v},
+  gradAt=(g,r,x,y)=>{if(!g)return null;if(!g.ls)return g.av;const n=g.dx*g.dx+g.dy*g.dy;if(!n)return g.av;const t=(((x-r.left)/r.width-g.x)*g.dx+((y-r.top)/r.height-g.y)*g.dy)/n,o=g.of,l=g.ls;if(t<=o[0])return l[0];for(let i=1;i<o.length;i++)if(t<=o[i])return l[i-1]+(l[i]-l[i-1])*(o[i]>o[i-1]?(t-o[i-1])/(o[i]-o[i-1]):1);return l[l.length-1]};
  let page=null;for(let n=svg;n&&page==null;n=n.parentElement){const c=getComputedStyle(n).backgroundColor;if(c&&c!=="transparent")page=lum(c)}
  const all=[...svg.querySelectorAll("*")],geo=[];
  all.forEach((e,i)=>{if(e instanceof SVGGeometryElement&&!e.closest("defs,clipPath,mask,marker,pattern,symbol")){const r=e.getBoundingClientRect();if(r.width>4&&r.height>4)geo.push([i,e,r])}});
@@ -35,7 +37,7 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
   const ts=getComputedStyle(t),own=/^stroke/.test(ts.paintOrder)&&parseFloat(ts.strokeWidth)>=3?lum(ts.stroke):null;
   let bl=own??page;for(let k=own==null?geo.length-1:-1;k>=0;k--){const [gi,e,gr]=geo[k];if(gi>i||cx<gr.left||cx>gr.right||cy<gr.top||cy>gr.bottom)continue;
    const cs=getComputedStyle(e);if(cs.fill==="none"||+cs.fillOpacity<0.6)continue;let hit=false;try{hit=e.isPointInFill(new DOMPoint(cx,cy).matrixTransform(e.getScreenCTM().inverse()))}catch(_){}
-   if(!hit||seeThrough(e)||cutOff(e,cx,cy))continue;const u=cs.fill.match(/url\(["']?#([^"')]+)/);const l=u?grad(u[1]):lum(cs.fill);if(l==null)continue;bl=l;break}
+   if(!hit||seeThrough(e)||cutOff(e,cx,cy))continue;const u=cs.fill.match(/url\(["']?#([^"')]+)/);const l=u?gradAt(grad(u[1]),gr,cx,cy):lum(cs.fill);if(l==null)continue;bl=l;break}
   if(bl==null)return;const tc=rgb(getComputedStyle(t).fill);if(!tc)return;
   if(ct(L(tc),bl)<4.5){if(t.dataset.lg0===undefined)t.dataset.lg0=t.style.fill||"";t.style.fill=mv(tc,bl)}})}catch(_){}})};
 window.KLEG=K.legible;
@@ -64,6 +66,8 @@ K.unit=t=>String(t).replace(/µ(?:S\/cm|[A-Z])?|\bm[AV]\b|\bk(?:[WΩ]|Pa)\b|\bPa
 K.reads=list=>list.map(([a,b,bad])=>`<div><span>${K.unit(a)}</span><b${bad?' class="bad"':''}>${K.neg(b)}</b></div>`).join("");
 /* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label,S=>shown?]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick], drag(point,S,key): moves whatever was drawn with K.handle(x,y,key), tap(key,S): a press on a part drawn with data-p="key"}
  A slider with up to 6 positions whose format gives names instead of the number is shown as buttons; up to 12 names, as a list. play adds a Run button that moves that slider by itself. */
+/* the readings and the note above the buttons never get lower again, or everything below would go up and down while a system runs */
+K.tall=e=>{const w=e.clientWidth;if(e._w!==w){e._w=w;e._h=0;e.style.minHeight="";e.style.boxSizing="border-box"}const h=e.offsetHeight;if(h>e._h){e._h=h;e.style.minHeight=h+"px"}};
 K.names=([,,a,b,st,fmt])=>{const n=Math.round((b-a)/st)+1;if(!fmt||n>12||n<2)return null;const t=[];for(let i=0;i<n;i++){const v=+(a+i*st).toFixed(6);t.push([v,String(fmt(v))])}
  return (n<=6?t.some(([v,x])=>parseFloat(x)!==v):t.every(([,x])=>!/^[^A-Za-z]*\d/.test(x)))?t:null};
 K.ctlRow=(sl,pre)=>{const p=typeof pre==="string"?pre:"se",[k,l,a,b,st]=sl,t=K.names(sl);if(!t)return `<div class="row"><label for="${p}_${k}">${l}</label><output id="${p}o_${k}"></output><input type="range" id="${p}_${k}" data-se="${k}" min="${a}" max="${b}" step="${st}"></div>`;
@@ -74,9 +78,8 @@ K.ctl=(...rows)=>({html:rows.map(r=>K.ctlRow(r,"lc")).join(""),rows,input(t,st){
  sync(el,st){rows.forEach(([k,,,,,f])=>{const o=el.querySelector("#lco_"+k),i=el.querySelector("#lc_"+k);if(o)o.textContent=K.neg(f?f(st[k]):st[k]);if(i)i.value=st[k]});el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",st[b.dataset.sev]===+b.dataset.v))}});
 /* a round grip to drag, with a bigger invisible target for fingers. The svg itself listens, so a redraw while dragging loses nothing. */
 K.handle=(x,y,key,o={})=>`<g data-drag="${key}" class="lsGrip"><circle cx="${x}" cy="${y}" r="${o.hit||22}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${o.r||9}" fill="${o.c||"var(--brass)"}" stroke="var(--paper)" stroke-width="2.4"/></g>`;
-K.dragger=(svg,fn,down)=>{let k=null;const at=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
- svg.addEventListener("pointerdown",e=>{const h=e.target.closest("[data-drag]");if(!h)return;k=h.dataset.drag;try{svg.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();if(down)down(k)});
- svg.addEventListener("pointermove",e=>{if(k)fn(at(e),k)});["pointerup","pointercancel"].forEach(t=>svg.addEventListener(t,()=>{k=null}))};
+K.dragger=(svg,fn,down)=>{const at=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+ FG.drag("[data-drag]",{press:false,gone:()=>!svg.isConnected,on:h=>svg.contains(h),down(h){const k=h.dataset.drag;if(down)down(k);return k},move(k,e){fn(at(e),k)}})};
 K.SEE=null;K.LOG=[];K.R=null;
 K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S;K.seeSet=o=>{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init,o);upd()};
  el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${cfg.tap?" lsTap":""}"><svg id="seeSvg" viewBox="${cfg.vb||"0 0 720 380"}" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="seeReads"></div></div>
@@ -90,7 +93,7 @@ K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S
   (cfg.sliders||[]).forEach(([k,,,,,fmt])=>{const o=q("seo_"+k),i=q("se_"+k);if(o)o.textContent=K.neg(fmt?fmt(S[k]):S[k]);if(i)i.value=S[k]});
   el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));
   (cfg.checks||[]).forEach(([k,,show])=>{const c=el.querySelector(`[data-sec="${k}"]`);c.checked=!!S[k];if(show)c.closest("label").hidden=!show(S)});
-  q("seeReads").innerHTML=K.reads(cfg.reads(R,S));q("seeNote").innerHTML=cfg.note?cfg.note(R,S):""};
+  q("seeReads").innerHTML=K.reads(cfg.reads(R,S));q("seeNote").innerHTML=cfg.note?cfg.note(R,S):"";K.tall(q("seeReads"));K.tall(q("seeNote"))};
  const renderLog=()=>{const t=q("seeLogT");if(!t||!K.LOG.length)return;t.innerHTML=`<table class="lsTbl"><tr><th>#</th>${cfg.log.map(c=>`<th>${c[0]}</th>`).join("")}</tr>${K.LOG.slice(-8).map((r,i)=>`<tr><td>${K.LOG.length-Math.min(8,K.LOG.length)+i+1}</td>${r.cells.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`};
  let tick=0;const stop=()=>{clearInterval(tick);tick=0;const b=q("seePlay");if(b)b.textContent="▶ Run"};
  const play=()=>{const [k,n,ms]=cfg.play,sl=cfg.sliders.find(s=>s[0]===k);if(tick)return stop();if(S[k]>=sl[3])S[k]=sl[2];q("seePlay").textContent="⏸ Pause";
@@ -118,8 +121,8 @@ K.run=run=>({run,mount(el){let S;const N=run.pre||"",q=id=>document.getElementBy
  let last="",lastR="",lastN="",lastK=null,seen=0;const sv=q("seeSvg"),vb=()=>(typeof run.vb==="function"?run.vb(S):run.vb)||"0 0 720 420";
  /* with run.key the drawing is built once per key and then only patched, so nothing under a finger is replaced */
  const paint=()=>{const v=vb(),k=run.key?String(run.key(S)):null;if(sv.getAttribute("viewBox")!==v)sv.setAttribute("viewBox",v);if(k===null||k!==lastK)K.paint(sv,run.draw(S));lastK=k;if(k!==null)run.patch(S,sv)};
- const upd=()=>{seen=performance.now();paint();(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=K.neg(f?f(S[k]):S[k]);if(o.textContent!==t)o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll(".runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${K.unit(t)}</button>${o.say?`<p class="btnS">${o.say}</p>`:""}`).join("")}</div></div>`).join("");
-  if(r!==lastR)q("seeReads").innerHTML=lastR=r;if(n!==lastN)q("seeNote").innerHTML=lastN=n;if(g!==last)K.morph(q("runG"),last=g);el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd));if(run.after)run.after(S)};
+ const upd=()=>{seen=performance.now();paint();(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=K.neg(f?f(S[k]):S[k]);if(o.textContent!==t)o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll(".runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));/* on a phone the buttons are below: they stay where they are on the screen when something above them gets taller */const G=innerWidth<1000&&q("runG"),gy=G?G.getBoundingClientRect().top:0;const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${K.unit(t)}</button>${o.say?`<p class="btnS">${o.say}</p>`:""}`).join("")}</div></div>`).join("");
+  if(r!==lastR){q("seeReads").innerHTML=lastR=r;K.tall(q("seeReads"))}if(n!==lastN){q("seeNote").innerHTML=lastN=n;K.tall(q("seeNote"))}if(G){const d=G.getBoundingClientRect().top-gy;if(Math.abs(d)>1&&gy<innerHeight&&gy>-G.offsetHeight&&scrollY>0)scrollBy({top:d,behavior:"instant"})}if(g!==last)K.morph(q("runG"),last=g);el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd));if(run.after)run.after(S)};
  run.api={get S(){return S},set:o=>{fresh(o);upd()},upd};if(!N)K.seeSet=run.api.set;
  const slid=(k,v)=>{S[k]=+v;if(run.set)run.set(k,S);upd()};el.addEventListener("input",e=>{if(e.target.dataset.se)slid(e.target.dataset.se,e.target.value)});
  el.addEventListener("click",e=>{const b=e.target.closest("[data-run]"),t=e.target.closest("[data-spd]"),v=e.target.closest(".runS [data-sev]");if(v)return slid(v.dataset.sev,v.dataset.v);if(b)run.act(b.dataset.run,S);else if(t)S.spd=+t.dataset.spd;else if(e.target.id===N+"seeReset")fresh(S.start);else return;upd()});

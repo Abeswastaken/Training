@@ -122,6 +122,7 @@ details .group{gap:10px}
 @media(hover:hover){.pcard:hover{border-color:var(--brass)}}
 .pcard svg{display:block;width:100%;aspect-ratio:4/3;height:auto;background:var(--paper);border-radius:4px;pointer-events:none}
 .pcard .cLb{display:none}
+.pcard use{--lab:0}
 .pcard b{font-family:var(--display);font-size:15px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
 .pcard span{font-size:12px;color:var(--muted);line-height:1.3}
 .photoNote{font-size:12px;color:var(--muted);margin:0}
@@ -191,7 +192,7 @@ details .group{gap:10px}
 #stF{color:#ffb3a7;font-weight:600}
 #stF:empty{display:none}
 .cmpBox{background:var(--paper);border:1px solid var(--panel-edge);border-radius:8px;padding:8px 12px}
-.cmpBox>summary{min-height:0;padding:2px 0}
+.cmpBox>summary{min-height:0;padding:2px 0}.cmpN{display:none}.cmpBox.off .cmpN{display:inline}.cmpBox.off>div{display:none}.cmpBox.off>summary{pointer-events:none;color:var(--muted);list-style:none}.cmpBox.off>summary::-webkit-details-marker{display:none}
 .cmpBox[open]>summary{margin-bottom:4px}
 .cmpBox p{margin:0 0 6px;font-size:13px;color:var(--muted);line-height:1.4}
 .cmpBox .cmpE,.ticket .cmpE{margin:8px 0 2px;color:var(--ink)}
@@ -420,7 +421,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .drRes:empty,.tapR:empty{display:none}.tapB{display:flex;flex-direction:column;gap:6px}.tapB p{margin:0}
 .tapS{fill:transparent;stroke:transparent;stroke-width:3;cursor:pointer;outline:none}.tapS:hover,.tapS:focus-visible{stroke:var(--brass);stroke-dasharray:7 5}.tapS.ok{stroke:var(--ok);stroke-dasharray:none}.tapS.no{stroke:var(--bad);stroke-dasharray:none}
 .caseA{margin:6px 0 0;font-size:14.5px;line-height:1.45}.caseAct[aria-pressed="true"]{border-color:var(--brass)}
-.lsReads b{white-space:normal;overflow-wrap:anywhere}.lsReads b small{font-size:.7em;white-space:nowrap;margin-left:.3em}
+.lsReads div{justify-content:flex-end}.lsReads span{white-space:normal;overflow:visible;line-height:1.15}.lsReads b{white-space:normal;overflow-wrap:anywhere}.lsReads b small{font-size:.7em;white-space:nowrap;margin-left:.3em}
 .rowC{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.rowC>span,.rowC>label{font-size:15px;flex:1 1 130px}.segC{display:flex;flex-wrap:wrap;gap:5px}.segC .btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border:1px solid var(--ink)}
 .rowC select{flex:0 1 190px;width:auto!important}
 .lsOrd{display:grid;gap:12px}@media (min-width:760px){.lsOrd{grid-template-columns:1fr 1fr}}.lsOrd p{margin:0 0 6px}
@@ -433,7 +434,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 .lsPanel p a,.lsPanel li a{color:var(--cold-t)}
 .lsCase .btns{margin-top:10px}.cjB .btns{margin-top:0}
 @media (max-width:560px){.lsDots{gap:4px}.lsDot{width:11px;height:11px}.lsNav .btn{padding-inline:12px}}
-.lsGrip{cursor:grab;touch-action:none}.lsGrip:active{cursor:grabbing}
+.lsGrip{cursor:grab}.lsGrip:active{cursor:grabbing}
 .plJ .lsReads{margin-bottom:10px}.plJ .plN{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.plJ .plN .btn.ok{border-color:var(--ok);color:var(--ok-t)}.plJ .plF{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
 .plJ .plF .btn{min-width:44px}.plJ .plM{margin:0 0 8px;padding-left:18px;font-size:14.5px;line-height:1.5}
 .phMach{border-top:1px solid var(--panel-edge)}.phPt{min-height:44px;margin:6px 4px 2px;font-size:14.5px;line-height:1.5}
@@ -459,7 +460,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 }
 @media (max-width:899px) and (min-height:540px){:root:not(.lsZoom) .lsLearn.ctl>.drawing{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.18)}}
 @media (max-width:899px) and (min-height:640px){:root:not(.lsZoom) .lsSee>.lsView{position:sticky;top:52px;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.25)}}
-.lsBox .part,.lsTap [data-p]{cursor:pointer}.lsBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}
+.lsBox .part,.lsTap [data-p]{cursor:pointer}/* the picture of a service call only shows the state */.caseSvg [data-p]{cursor:default!important}/* unless the lesson has names for its parts */.lsNm .caseSvg [data-p]{cursor:pointer!important}.lsPn[hidden]{display:none}.lsPn{margin:8px 0}.lsBox .part.on{filter:drop-shadow(0 0 1px #f5b400) drop-shadow(0 0 2px #f5b400) drop-shadow(0 0 4px #f5b400)}
 .lsTwo{display:grid;gap:12px;margin-top:12px}.lsTwo>*{min-width:0}@media(min-width:760px){.lsTwo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
 .lsPane{background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;padding:12px}
 .lsPane select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--panel-edge);border-radius:6px;padding:8px;min-height:42px}
@@ -490,7 +491,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 </head>
 <body>
 
-<div class="wrap lsWrap lsPage" id="lsMain">
+<main class="wrap lsWrap lsPage" id="lsMain">
 <div class="lsTop">
   <nav class="lsCrumb" aria-label="Breadcrumb"><a href="/">← All trainers</a><span aria-hidden="true">/</span><a id="lsSec" href="#">Section</a><span id="lsNo" hidden></span></nav>
   <div class="tools">
@@ -523,7 +524,7 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
 <section class="lsPanel" id="tab-see" hidden><div id="lsSee"></div><div class="lsGoal" id="lsGoal" hidden></div></section>
 <section class="lsPanel" id="tab-try" hidden><div id="lsTry" class="lsPanel"></div></section>
 <section class="lsPanel" id="tab-job" hidden><div id="lsJob" class="lsJob"></div></section>
-</div>
+</main>
 <div class="wrap lsWrap lsPage lsFootW" id="lsFoot" hidden></div>
 <div class="modal" id="disc" hidden><div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="discT">
   <h2 id="discT">Training aid only</h2>
@@ -540,6 +541,43 @@ p.lsKey{font-weight:600;border-left:4px solid var(--brass);padding:6px 10px;back
   <p class="note" id="fbStatus"></p><div class="modalRow"><button class="btn" id="fbCancel">Cancel</button><button class="btn" id="fbSend">Send</button></div></div></div>
 <script>
 (()=>{
+/* ============ Dragging something in a drawing, with the mouse or a finger ============
+ A finger that moves over a drawing normally scrolls the page, and the browser then takes the drag away after a few millimetres (pointercancel). touch-action in CSS doesn't help: Safari and Chrome leave it out for shapes inside a drawing. So this decides by hand.
+ FG.drag(selector, {...}): everything that matches can be dragged, also when it is redrawn on the way.
+  dir    "xy" (default): any movement drags. "x": only a finger that sets off sideways drags, up and down scrolls the page. "y": the other way round. Or a function of the element
+  near   true: a finger that sets off close to a dot in that drawing may go in any direction
+  hold   a finger has to rest on it for so many milliseconds first. Before that it scrolls the page
+  press  false: the press itself moves nothing yet, and a tap does nothing
+  on(el)            false: not this one, or not now
+  down(el, e)       when the drag begins; e has clientX, clientY of the place where the press started. What it returns goes to move and up. false: no drag
+  move(c, e, el)    while it goes on, and once at the start: the mouse right at the press, a finger when it is clear that it drags, or when it lets go without having moved (a tap)
+  up(c, e, el, tap) at the end. e is null if the browser took the drag away
+ gone(): true when this entry is not needed any more */
+const FG=(()=>{const L=[];let g=null;
+ /* the element, or the one that a redraw put in its place */
+ const live=()=>{if(!g.el.isConnected)g.el=document.querySelectorAll(g.k.s)[g.i]||g.el;return g.el};
+ const begin=()=>{clearTimeout(g.t);g.on=true;const el=live();g.c=g.k.down?g.k.down(el,{clientX:g.x,clientY:g.y}):null;if(g.c===false)g=null;return !!g};
+ const move=e=>{if(g.k.move)g.k.move(g.c,e,live())};
+ const close=(el,e)=>{let v=el.ownerSVGElement||el;while(v.ownerSVGElement)v=v.ownerSVGElement;return [...v.querySelectorAll("circle")].some(c=>{const r=c.getBoundingClientRect();return r.width>5&&r.width<60&&Math.hypot(e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)<28})};
+ /* a finger has moved: does it drag (true), does it scroll the page (then it is none of our business), or is it too early to tell? */
+ const goes=(a,b)=>{if(!g)return false;if(g.on)return true;const x=Math.abs(a-g.x),y=Math.abs(b-g.y);if(Math.hypot(x,y)<(g.k.hold?8:4))return false;
+  if(g.k.hold||g.d==="x"&&y>x||g.d==="y"&&x>y){clearTimeout(g.t);g=null;return false}return begin()};
+ const end=(e,ok)=>{if(!g||e.pointerId!==g.id)return;clearTimeout(g.t);const tap=!g.on;if(tap&&!(ok&&g.k.press!==false&&!g.k.hold&&begin())){g=null;return}if(tap)move(e);const q=g,el=live();g=null;if(q.k.up)q.k.up(q.c,ok?e:null,el,tap)};
+ /* stops the page from scrolling. It also has to sit on what the finger went down on: a redraw takes that out of the page, and its touch events then no longer reach the document */
+ const still=e=>{if(g&&g.f&&e.touches.length===1&&goes(e.touches[0].clientX,e.touches[0].clientY)&&e.cancelable)e.preventDefault()};
+ document.addEventListener("touchmove",still,{passive:false});
+ document.addEventListener("pointerdown",e=>{if(g){if(e.pointerId!==g.id)end({pointerId:g.id},false);/* a second finger: zoom */if(e.pointerType==="touch"&&!e.isPrimary)return}
+  if(e.button||!e.target.closest)return;for(const k of L){const el=e.target.closest(k.s);if(!el||k.on&&k.on(el)===false)continue;
+   const d=typeof k.dir==="function"?k.dir(el):k.dir||"xy",f=e.pointerType==="touch";g={k,el,i:[...document.querySelectorAll(k.s)].indexOf(el),id:e.pointerId,f,x:e.clientX,y:e.clientY,d:d!=="xy"&&k.near&&f&&close(el,e)?"xy":d,on:false,t:0};
+   if(f){e.target.addEventListener("touchmove",still,{passive:false});if(k.hold){const q=g;g.t=setTimeout(()=>{if(g===q&&!g.on)begin()},k.hold)}}else{e.preventDefault();if(begin()&&k.press!==false)move(e)}return}});
+ addEventListener("pointermove",e=>{if(!g||e.pointerId!==g.id)return;if(!g.f&&!(e.buttons&1))return end(e,true);if(goes(e.clientX,e.clientY))move(e)});
+ addEventListener("pointerup",e=>end(e,true));addEventListener("pointercancel",e=>end(e,false));
+ return {drag(s,o){for(let i=L.length;i--;)if(L[i].gone&&L[i].gone())L.splice(i,1);L.push({s,...o})},busy:()=>!!(g&&g.on)}})();
+/* The click that follows a tap goes to whatever lies under the finger by then. When a window has opened there in between, its button isn't what the finger meant.
+   near: the buttons around the finger when it went down (the browser may well give a click to one beside it). One that a redraw has replaced counts by its words */
+{const Q="button,a,input,select,label,summary",word=b=>(b.textContent||"").trim();let near=null;
+ addEventListener("pointerdown",e=>{if(e.pointerType!=="touch"){near=null;return}if(!e.isPrimary)return;const x=e.clientX,y=e.clientY;near=[...document.querySelectorAll(Q)].filter(b=>{const r=b.getBoundingClientRect();return r.width&&x>r.left-30&&x<r.right+30&&y>r.top-30&&y<r.bottom+30}).map(b=>[b,word(b)])},true);
+ addEventListener("click",e=>{if(!near||!e.isTrusted||!e.detail||!e.target.closest)return;const b=e.target.closest(Q);if(!b||near.some(([n,w])=>n===b||n.contains(b)||b.contains(n)||!n.isConnected&&w===word(b))||[...b.labels||[]].some(l=>near.some(([n])=>n===l)))return;e.stopImmediatePropagation();e.preventDefault()},true)}
 /* ============ REALISTIC PARTS LIBRARY (shared by every trainer) ============ */
 // Gradients, filters and patterns live in one hidden <svg> so every drawing and part card can use them.
 const RZ_DEFS=`<defs>
@@ -722,7 +760,11 @@ const card=lbl=>`<ellipse cx="150" cy="238" rx="120" ry="6" fill="#000" opacity=
  ${lbl(98,62,60,22,6,16,"Bulb pressure pushes down: opens")}${lbl(24,126,20,96,6,86,"Liquid in")}${lbl(116,146,66,176,6,184,"Pin and port")}${lbl(110,182,60,206,6,212,"Spring closes")}${lbl(196,172,214,150,224,146,"To the coil")}${lbl(116,222,150,236,160,246,"Adjusting stem")}${lbl(292,182,300,204,336,222,"Bulb on suction line","end")}`;
 return {defs,tube,bub,valve,bulb,card}})();
 
-const zL=(x1,y1,x2,y2,tx,ty,t,anchor="start")=>{const w=String(t).length*6.6;if(anchor==="start"&&tx+w>336){anchor="end";tx=336}if(anchor==="end"&&tx-w<4){anchor="start";tx=4}const l=anchor==="end"?tx-w:tx,r=l+w;let ex="";{let px=x2,py=y2;if(x2<l-4){px=l-3;py=ty-4}else if(x2>r+4){px=r+3;py=ty-4}else if(y2<ty-13){py=ty-13}else if(y2>ty+4){py=ty+4}if(Math.hypot(px-x2,py-y2)>5)ex=` L${px} ${py}`}return `<g class="cLb"><path d="M${x1} ${y1} L${x2} ${y2}${ex}" stroke="#4a5257" stroke-width="1" fill="none"/><circle cx="${x1}" cy="${y1}" r="2" fill="#4a5257"/><text x="${tx}" y="${ty}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round" text-anchor="${anchor}">${t}</text></g>`};
+/* width of words in the font of the cards (IBM Plex Sans 600, 11 px): space to ~, tenths of a pixel */
+const zTW=(()=>{const W="26 34 52 72 66 106 78 29 37 37 61 66 33 44 33 48 66 66 66 66 66 66 66 66 66 66 35 35 66 66 66 54 99 74 73 71 76 66 63 78 79 47 60 75 57 90 79 78 71 78 73 67 64 76 70 104 72 70 66 36 48 36 66 61 66 61 66 56 66 61 38 60 65 30 30 62 32 98 65 62 66 66 43 55 41 65 58 90 60 58 55 40 41 40 66".split(" ");return t=>[...String(t).replace(/<[^>]*>/g,"").replace(/&[#\w]+;/g,"o")].reduce((s,c)=>s+ +(W[c.charCodeAt(0)-32]||60),0)/10})();
+/* a name with its pointer: a dot on the part (x1,y1) and a straight line to the edge of the words that is nearest. The words may shift to stay on the card.
+ x2,y2 is a bend on the way and only used with o=1, where a straight line would run over something else */
+const zL=(x1,y1,x2,y2,tx,ty,t,anchor="start",o)=>{const w0=String(t).length*6.6;if(anchor==="start"&&tx+w0>336){anchor="end";tx=336}if(anchor==="end"&&tx-w0<4){anchor="start";tx=4}const w=zTW(t),l=anchor==="end"?tx-w:anchor==="middle"?tx-w/2:tx,r=l+w,[X,Y]=o?[x2,y2]:[x1,y1],gx=Math.max(l-X,X-r,0),gy=Math.max(ty-10-Y,Y-ty-3,0),e=gx>gy*1.2?[X<l?l-3:r+3,ty-4]:[Math.max(l+5,Math.min(r-5,X)),Y<ty?ty-11.5:ty+4.5];const d=`M${x1} ${y1}${o?` L${x2} ${y2}`:""} L${e.map(v=>+v.toFixed(1)).join(" ")}`;return `<g class="cLb"><path d="${d}" stroke="#fff" stroke-width="3" stroke-opacity=".9" fill="none"/><path d="${d}" stroke="#2b3236" stroke-width="1.1" fill="none"/><circle cx="${x1}" cy="${y1}" r="2.5" fill="#fff" stroke="#2b3236" stroke-width="1.1"/><text x="${tx}" y="${ty}" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round" text-anchor="${anchor}">${t}</text></g>`};
 const zFA=(d,col)=>`<path d="${d}" stroke="${col}" class="zFlow"/>`;
 function zSpiral(cx,cy,a0,turns,b,rot){let d="";for(let i=0;i<=turns*48;i++){const t=i/48*2*Math.PI,r=4+b*t,x=cx+r*Math.cos(t+a0+rot),y=cy+r*0.62*Math.sin(t+a0+rot);d+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)}return d}
 ZILL.compressor=`
@@ -796,9 +838,9 @@ ZILL.contactor=`
  <rect x="240" y="124" width="22" height="7" rx="1.5" fill="url(#zSteelH)"/><rect x="240" y="146" width="22" height="7" rx="1.5" fill="url(#zSteelH)"/>
  <path d="M262 127 H300 C320 127 322 100 340 96" stroke="url(#zWireYl)" stroke-width="5" fill="none"/>
  <path d="M262 149 H300 C320 149 322 170 340 176" stroke="url(#zWireBl)" stroke-width="5" fill="none"/>
- <text x="244" y="120" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135">A1</text><text x="244" y="166" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135">A2</text>
+ <text class="cLb" x="244" y="120" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">A1</text><text class="cLb" x="244" y="166" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">A2</text>
  ${zL(124,108,60,96,6,92,"Moving contacts")}${zL(150,152,60,170,6,174,"24 V coil")}${zL(210,58,268,40,254,36,"Line in","start")}${zL(210,198,268,222,254,234,"Load out","start")}
- <text x="6" y="244" text-anchor="start" font-family="IBM Plex Sans,sans-serif" font-size="10" font-weight="700" fill="#2a3135">PULLED IN</text>
+ <text class="cLb" x="6" y="244" text-anchor="start" font-family="IBM Plex Sans,sans-serif" font-size="10" font-weight="700" fill="#2a3135" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">PULLED IN</text>
 `;
 
 
@@ -815,9 +857,9 @@ ZILL.cap=`
  ${[[140,"HERM"],[170,"C"],[200,"FAN"]].map(([x,t])=>`${[-6,0,6].map(d=>`<rect x="${x+d-2}" y="26" width="4" height="18" fill="url(#zSteel)" stroke="#6f787e" stroke-width=".5"/>`).join("")}`).join("")}
  <text x="170" y="122" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="17" font-weight="700" fill="#1d2327">45 + 5 µF</text>
  <text x="170" y="142" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#3a4246">±6%  440 VAC  60 Hz</text>
- <text x="170" y="160" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#5b666d">DUAL RUN CAPACITOR · OIL FILLED</text>
+ <text x="170" y="160" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#5b666d">DUAL RUN · OIL FILLED</text>
  <rect x="124" y="54" width="10" height="168" rx="4" fill="#fff" opacity=".35"/>
- ${zL(140,40,80,60,6,64,"Compressor (HERM)")}${zL(200,40,262,64,250,80,"Fan motor (FAN)","start")}${zL(170,40,170,4,182,8,"Common (C)","start")}
+ ${zL(140,40,80,60,6,64,"Compressor (HERM)")}${zL(200,40,262,64,250,80,"Fan motor (FAN)","start")}${zL(170,40,170,4,182,13,"Common (C)","start")}
 `;
 
 
@@ -916,7 +958,7 @@ const rDial=(cx,cy,r,ang,col="#1d2124",num=true)=>{let s=`<circle cx="${cx}" cy=
  if(num)for(let i=0;i<10;i++){const a=i/10*2*Math.PI-Math.PI/2;s+=`<line x1="${cx+r*.78*Math.cos(a)}" y1="${cy+r*.78*Math.sin(a)}" x2="${cx+r*.95*Math.cos(a)}" y2="${cy+r*.95*Math.sin(a)}" stroke="#333" stroke-width=".5"/>`}
  const a=ang*Math.PI/180-Math.PI/2;return s+`<line x1="${cx}" y1="${cy}" x2="${cx+r*.78*Math.cos(a)}" y2="${cy+r*.78*Math.sin(a)}" stroke="${col}" stroke-width="${Math.max(.8,r*.13)}" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="${r*.12}" fill="${col}"/>`};
 /* label with leader, same look as zL */
-const rL=(x1,y1,x2,y2,tx,ty,t,anchor)=>zL(x1,y1,x2,y2,tx,ty,t,anchor);
+const rL=(x1,y1,x2,y2,tx,ty,t,anchor,o)=>zL(x1,y1,x2,y2,tx,ty,t,anchor,o);
 /* service regulator body, card coordinates (pipe axis y 196, x 100..240); cut=true opens the bonnet */
 const rSregArt=cut=>{const win="M138 133 L138 100 Q170 91 202 100 L202 135 Q170 141 138 133 Z";
  return `${rCylH(108,232,196,22,"paint",{grain:true})}${rHexH(100,196,14,21,"paint")}${rHexH(226,196,14,21,"paint")}
@@ -960,6 +1002,14 @@ const rTerm=(cx,cy)=>`<circle cx="${cx}" cy="${cy}" r="4" fill="url(#r_brassV)"/
 /* dial gauge face with colored bezel */
 const rGauge=(cx,cy,r,col,ang,label)=>`<circle cx="${cx}" cy="${cy}" r="${r+5}" fill="url(#r_${col}V)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#fbfaf4"/>${Array.from({length:21},(_,i)=>{const a=(-135+i*13.5)*Math.PI/180;return `<line x1="${cx+r*.8*Math.sin(a)}" y1="${cy-r*.8*Math.cos(a)}" x2="${cx+r*.94*Math.sin(a)}" y2="${cy-r*.94*Math.cos(a)}" stroke="#333" stroke-width="${i%5?.5:1.1}"/>`}).join("")}<text x="${cx}" y="${cy+r*.45}" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="${r*.2}" font-weight="700" fill="#333">${label}</text><line x1="${cx}" y1="${cy}" x2="${cx+r*.75*Math.sin(ang*Math.PI/180)}" y2="${cy-r*.75*Math.cos(ang*Math.PI/180)}" stroke="#c0281c" stroke-width="2" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="3" fill="#333"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#rGlass)"/>`;
 
+/* the two refrigerant lines side by side, the one the card is about in full color */
+const rLines=(v,h,t)=>()=>{const f=(on,s)=>on?s:`<g opacity=".25">${s}</g>`;return rSh(170,190,140,6)
+ +f(v,rCylH(0,340,84,20,"black",{grain:true})+rCylH(286,340,84,11,"cu",{end:true,bore:true}))+f(!v,rCylH(0,340,152,7,"cu",{end:true,bore:true}))
+ +(v?rL(150,70,126,40,6,34,h[0]):rL(150,156,110,188,6,200,h[0]))+t.map((x,i)=>RT(6,(v?212:218)+i*16,x)).join("")};
+const rTstat=(a,b)=>`${rSh(170,214,90,6)}<rect x="0" y="0" width="340" height="250" fill="#ebe7df"/>
+ ${rBox(100,40,140,150,12,"white",{r:20})}<rect x="122" y="62" width="96" height="70" rx="8" fill="#14181b"/><text x="173" y="104" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="35" font-weight="300" fill="#e9eef0">72°</text><text x="170" y="124" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#7fb0ff">SET 72  AUTO</text><rect x="122" y="62" width="96" height="70" rx="8" fill="url(#rGlass)" opacity=".5"/>
+ ${[140,170,200].map(x=>`<circle cx="${x}" cy="160" r="9" fill="url(#r_whiteV)" stroke="#bbb"/>`).join("")}
+ ${rL(112,56,0,0,6,32,"Senses room temperature")}${rL(186,188,0,0,336,220,a,"end")}${RT(336,235,b,"end")}`;
 const RILL={
 /* ---------- scroll compressor, shell cut open ---------- */
 compressor:{s:(()=>{const win="M128 74 H212 V196 H128 Z";
@@ -1016,6 +1066,13 @@ drier:{s:(()=>{const win="M120 100 H220 V160 H120 Z";
  ${rArr("M110 190 H230","#c0281c")}
  ${rL(170,140,240,200,336,214,"Desiccant core: holds moisture and acid","end")}${rL(40,130,40,60,6,56,"Liquid in")}${rL(300,130,300,60,336,56,"To the metering device","end")}`})()},
 
+"hp:drier":{s:(()=>{const win="M96 96 H244 V164 H96 Z",v=(x,m)=>`<g transform="translate(${x} 130) scale(${m} 1)"><rect x="-4" y="-30" width="5" height="60" fill="url(#r_alV)" stroke="#6b7276" stroke-width=".6"/><path d="M3 -24 Q10 -14 10 -5 M3 24 Q10 14 10 5" stroke="#5a6165" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
+ return `${rSh(170,212,132,6)}${rCylH(0,60,130,5,"cu")}${rCylH(280,340,130,5,"cu")}
+ <path d="M60 124 Q74 92 90 92 H250 Q266 92 280 124 V136 Q266 168 250 168 H90 Q74 168 60 136 Z" fill="url(#r_blueH)"/>
+ ${rCut(win)}${rClip("rq_bd",win,`<rect x="96" y="96" width="148" height="68" fill="#b9d8ef"/><rect x="126" y="104" width="88" height="52" rx="3" fill="#d8cfa8" stroke="#8c7b4c"/>${Array.from({length:52},(_,i)=>`<circle cx="${129+(i*37)%82}" cy="${107+(i*17)%46}" r="2.6" fill="#c4b58a" stroke="#9c8b60" stroke-width=".5"/>`).join("")}<rect x="126" y="125" width="80" height="10" fill="#b9d8ef" stroke="#8c7b4c" stroke-width=".7"/>${[[133,101],[150,100],[171,101],[190,100],[141,159],[163,160],[184,159],[203,160]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#4a3210"/>`).join("")}${v(108,1)}${v(232,-1)}`)}
+ ${rArr("M106 184 H234","#c0281c")}${rArr("M234 200 H106","#2f6fd6")}<text x="100" y="188" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Cooling</text><text x="240" y="204" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="var(--ink)">Heating</text>
+ ${rL(108,112,72,58,6,54,"Check valves at both ends")}${rL(170,112,232,58,336,54,"Solid core, hollow inside","end")}${rL(163,160,150,216,6,228,"Dirt stays on the outside of the core,")}${RT(6,243,"whichever way the liquid flows")}`})()},
+
 /* ---------- TXV ---------- */
 meter:{only:["split","hp"],s:TXVA.card(rL)},
 
@@ -1040,32 +1097,29 @@ filter:{s:(()=>`${rSh(170,226,120,6)}
  ${Array.from({length:18},(_,k)=>{const t=k/17;const x1=70+156*t,y1=64-36*t,x2=124+156*t,y2=154-36*t;return `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${k%2?"#d8d2bf":"#ffffff"}" stroke-width="5"/>`}).join("")}
  <path d="M60 60 L230 20 L290 120 L120 160 Z" fill="none" stroke="#a8946a" stroke-width="6"/><path d="M120 160 L290 120 V128 L120 168 Z" fill="#a8946a"/>
  ${rArr("M40 200 L100 186","#2f6fd6")}${rArr("M200 120 L250 108","#4a4a4a")}
- ${RT(176,210,"16 × 25 × 1  MERV 8","middle")}${rL(206,114,280,170,336,186,"Arrow points toward the blower","end")}${rL(80,110,30,120,6,116,"Pleated media")}${RT(6,236,"Dirty filter = low airflow")}`)()},
+ ${RT(176,210,"16 × 25 × 1  MERV 8","middle")}${rL(206,114,280,170,336,186,"Arrow points toward the blower","end")}${rL(104,84,30,120,6,30,"Pleated media")}${RT(6,236,"Dirty filter = low airflow")}`)()},
 
 /* ---------- line set ---------- */
-suction:{only:["split","hp","cooler","freezer"],s:(()=>`${rSh(170,212,140,6)}
- ${rCylH(0,340,90,16,"black",{grain:true})}<path d="M300 74 V106" stroke="#000" stroke-opacity=".3"/>${rCylH(300,340,90,9,"cu",{end:true,bore:true})}
- ${rCylH(0,340,170,6,"cu",{end:true,bore:true})}
- ${rL(150,90,120,50,6,46,"Large vapor line, insulated (cool)")}${rL(150,170,150,210,6,222,"Small liquid line, bare (warm)")}${RT(336,140,"Insulation stops sweating","end")}`)()},
+suction:{only:["split","cooler","freezer"],s:rLines(1,["Suction line: large, insulated, cool"],["Without insulation it sweats, and the gas","comes back to the compressor warmer."])},
+"hp:suction":{s:rLines(1,["Vapor line: large and insulated"],["Cool suction gas in cooling,","hot discharge gas in heating."])},
+liquid:{only:["split","cooler","freezer"],s:rLines(0,["Liquid line: small, bare, warm"],["Liquid takes much less room than gas,","so a small tube carries it all."])},
+"hp:liquid":{s:rLines(0,["Liquid line: small"],["Warm liquid flows to the indoor coil in cooling","and to the outdoor coil in heating."])},
 disconnect:{only:["split","hp"],s:(()=>`${rSh(170,232,90,6)}${rBox(100,30,140,190,22,"paint",{r:4,grain:true})}
  <rect x="112" y="44" width="116" height="160" rx="3" fill="url(#r_paintF)" stroke="#2f383f"/>${rBox(130,80,80,90,12,"black",{r:6})}<rect x="150" y="96" width="40" height="22" rx="3" fill="url(#r_redV)"/><text x="170" y="111" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#fff">PULL</text>
  ${rCylV(170,220,250,10,"galv",{top:false})}${rHose("M210 220 C240 240 300 240 340 230","#2a2f33",8)}
- ${rL(170,106,60,100,6,96,"Pull-out block: kills power")}${rL(170,240,120,240,6,246,"Line in")}${rL(300,236,300,206,336,200,"Whip to the unit","end")}`)()},
+ ${rL(140,92,0,0,6,56,"Pull-out block:")}${RT(6,70,"kills power")}${rL(170,240,120,240,6,246,"Line in")}${rL(300,236,300,206,336,200,"Whip to the unit","end")}`)()},
 
 /* ---------- wall thermostat ---------- */
-tstat:{only:["split","hp","furnace","oil","ahu","air"],s:(()=>`${rSh(170,214,90,6)}<rect x="0" y="0" width="340" height="250" fill="#ebe7df"/>
- ${rBox(100,40,140,150,12,"white",{r:20})}<rect x="122" y="62" width="96" height="70" rx="8" fill="#14181b"/><text x="173" y="104" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="35" font-weight="300" fill="#e9eef0">72°</text><text x="170" y="124" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#7fb0ff">SET 72  AUTO</text><rect x="122" y="62" width="96" height="70" rx="8" fill="url(#rGlass)" opacity=".5"/>
- ${[140,170,200].map(x=>`<circle cx="${x}" cy="160" r="9" fill="url(#r_whiteV)" stroke="#bbb"/>`).join("")}
- ${rL(170,96,60,40,6,36,"Senses room temperature")}${rL(200,160,280,200,336,212,"R power, Y cool, G fan, W heat, C common","end")}`)()},
+tstat:{only:["split","hp","furnace","oil","ahu","air"],s:rTstat("Behind it: R power, Y cool, G fan,","W heat, C common")},
 
 /* ---------- house ---------- */
 room:{s:(()=>`${rSh(170,230,140,8)}${rBox(70,110,180,110,90,"white",{r:0})}
  <path d="M60 112 L160 40 L260 112 Z" fill="url(#r_paintV)"/><path d="M260 112 L160 40 L214 2 L314 74 Z" fill="url(#r_paintS)"/>
  ${[[90,140],[200,140]].map(([x,y])=>`<rect x="${x}" y="${y}" width="34" height="30" fill="#bcd8ee" stroke="#8a9094" stroke-width="3"/><rect x="${x}" y="${y}" width="34" height="30" fill="url(#rGlass)"/>`).join("")}<rect x="146" y="160" width="28" height="60" fill="url(#r_tanV)"/>
  ${rArr("M30 160 H66","#e0662a")}${rArr("M160 4 V36","#e0662a")}${rArr("M330 170 H296","#e0662a")}
- ${RT(6,150,"Heat in")}${RT(170,250,"Walls, windows and roof leak heat","middle")}`)()}
+ ${RT(6,150,"Heat in")}${RT(170,245,"Walls, windows and roof leak heat","middle")}`)()}
 };
-RILL.liquid=RILL.suction;RILL.house=RILL.room;RILL.afilter=RILL.filter;
+RILL.house=RILL.room;RILL.afilter=RILL.filter;
 Object.assign(RILL,{
 /* ---------- heat pump extras ---------- */
 accum:{s:(()=>{const win="M142 96 H198 V206 H142 Z";
@@ -1082,7 +1136,7 @@ ometer:{s:(()=>{const win="M120 106 H220 V154 H120 Z";
 defrost:{s:(()=>`${rSh(170,226,120,6)}${rBox(60,40,220,170,10,"blue",{r:4})}<rect x="64" y="44" width="212" height="162" rx="3" fill="#1f6b3a"/>${Array.from({length:14},(_,k)=>`<path d="M${74+k*14} 60 V${190}" stroke="#2e8a50" stroke-width="1" opacity=".6"/>`).join("")}
  ${rBox(90,70,50,36,10,"black",{r:2})}${rBox(160,70,50,36,10,"black",{r:2})}${[0,1,2].map(k=>`<rect x="${100+k*30}" y="140" width="16" height="10" fill="#111"/><circle cx="${108+k*30}" cy="134" r="4" fill="url(#r_chromeV)"/><text x="${108+k*30}" y="165" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#e9f5ec">${[30,60,90][k]}</text>`).join("")}<rect x="96" y="140" width="24" height="10" fill="#e8c33a" opacity=".85"/>
  ${[0,1,2,3,4,5].map(k=>rTerm(222+k*0,70+k*20)).join("")}${rWire("M70 190 C30 210 20 230 0 240","#f2f2ee")}<rect x="40" y="206" width="16" height="10" rx="2" fill="url(#r_alV)"/>
- ${rL(115,88,60,24,6,20,"Relays: reversing valve, fan off")}${rL(108,140,150,186,154,196,"Pins: 30, 60 or 90 min")}${rL(46,212,40,232,6,246,"Coil sensor clipped to the coil")}${rL(222,110,300,110,336,126,"R C Y O W","end")}`)()},
+ ${rL(115,88,60,24,6,20,"Relays: reversing valve, fan off")}${rL(180,146,150,186,154,196,"Pins: 30, 60 or 90 min")}${rL(46,212,40,232,6,246,"Coil sensor clipped to the coil")}${rL(222,110,300,110,336,126,"R C Y O W","end")}`)()},
 strips:{s:(()=>`${rSh(170,226,130,6)}${rBox(40,40,260,170,20,"galv",{r:3})}<rect x="50" y="52" width="240" height="146" fill="#1c2023"/>
  ${[0,1,2].map(k=>{let d=`M60 ${80+k*44}`;for(let i=0;i<22;i++)d+=` q5 -9 10 0`;return `<path d="${d}" fill="none" stroke="#7a2a12" stroke-width="4"/><path d="${d}" fill="none" stroke="#ff7a3a" stroke-width="2.2"/>`}).join("")}
  ${rBox(130,214,30,20,6,"black",{r:2})}<circle cx="145" cy="224" r="4" fill="url(#r_chromeV)"/>${rBox(190,214,30,20,6,"black",{r:2})}
@@ -1100,7 +1154,7 @@ sglass:{s:(()=>`${rSh(170,200,120,6)}${rCylH(0,110,130,7,"cu")}${rCylH(230,340,1
 lls:{s:(()=>`${rSh(170,214,120,6)}${rCylH(0,110,170,6,"cu")}${rCylH(230,340,170,6,"cu")}${rBox(110,150,120,44,18,"brass",{r:6,grain:true})}${rCylV(170,90,150,14,"chrome",{ry:4})}
  ${rBox(132,40,76,62,20,"black",{r:4})}<text x="170" y="74" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="8" font-weight="700" fill="#ccc">24 V COIL</text>${rWire("M200 46 C240 30 260 20 340 18","#2a2f33")}${rWire("M204 54 C246 40 270 36 340 38","#2a2f33")}
  ${rArr("M30 200 H96","#c0281c")}
- ${rL(170,70,80,30,6,26,"Coil lifts the plunger")}${rL(150,172,80,226,6,238,"Normally closed: no power, no flow")}${rL(300,30,300,110,336,122,"Wired to the box thermostat","end")}`)()},
+ ${rL(138,50,80,30,6,22,"Coil lifts the plunger")}${rL(150,172,80,226,6,238,"Normally closed: no power, no flow")}${rL(300,30,300,110,336,122,"Wired to the box thermostat","end")}`)()},
 ucool:{s:(()=>`${rSh(170,230,140,6)}<rect x="0" y="0" width="340" height="24" fill="#e9eef0"/>
  ${rBox(40,30,250,120,40,"white",{r:4})}${rFins(54,44,90,92)}${[[190,90],[262,90]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="38" fill="#1c2023"/>${Array.from({length:6},(_,k)=>`<circle cx="${x}" cy="${y}" r="${8+k*6}" fill="none" stroke="#8b949a" stroke-width="1.2"/>`).join("")}<line x1="${x-38}" y1="${y}" x2="${x+38}" y2="${y}" stroke="#8b949a"/><line x1="${x}" y1="${y-38}" x2="${x}" y2="${y+38}" stroke="#8b949a"/>`).join("")}
  <path d="M40 150 L70 168 H310 L290 150 Z" fill="url(#r_whiteF)"/>${rCylV(84,160,250,5,"paint",{top:false})}
@@ -1125,7 +1179,7 @@ cch:{s:(()=>`${rSh(170,236,90,8)}${rCylV(170,40,210,64,"black",{ry:14})}<path d=
 "cooler:door":{s:(()=>`${rSh(170,240,120,6)}${rBox(60,20,220,220,10,"white",{r:2})}<rect x="72" y="32" width="196" height="196" fill="url(#r_whiteF)"/>
  <rect x="72" y="32" width="196" height="196" fill="none" stroke="#3a3f43" stroke-width="7"/>${rBox(232,110,24,50,10,"chrome",{r:3})}${[50,190].map(y=>rBox(62,y,14,26,6,"chrome",{r:2})).join("")}
  <circle cx="170" cy="130" r="0"/>${rCut("M268 60 H300 V120 H268 Z")}${rClip("rq_g",`M268 60 H300 V120 H268 Z`,`<rect x="268" y="60" width="32" height="60" fill="#e9eef0"/><rect x="272" y="64" width="14" height="52" rx="5" fill="#2a2f33"/><rect x="276" y="76" width="6" height="28" fill="#6b7a86"/><rect x="288" y="64" width="8" height="52" fill="#c0281c" opacity=".5"/>`)}
- ${rL(276,90,300,20,336,14,"Gasket with magnet","end")}${rL(292,110,310,160,336,170,"Heater wire (freezer)","end")}${rL(244,136,200,236,336,244,"Latch and handle","end")}${rL(70,200,30,230,6,240,"Hinges")}`)()},
+ ${rL(276,90,300,20,336,14,"Gasket with magnet","end")}${rL(292,110,310,160,336,170,"Heater wire (freezer)","end")}${rL(238,140,0,0,216,196,"Latch and handle","end")}${rL(70,200,30,230,6,240,"Hinges")}`)()},
 drain:{s:(()=>`${rSh(170,236,120,6)}${rBox(40,20,200,40,30,"white",{r:3})}${rCylV(90,60,170,6,"paint",{top:false})}<path d="M90 170 V196 Q90 214 108 214 Q126 214 126 196 V180 H260" fill="none" stroke="#3a444c" stroke-width="14"/><path d="M90 170 V196 Q90 214 108 214 Q126 214 126 196 V180 H260" fill="none" stroke="url(#r_paintV)" stroke-width="11"/>
  <path d="M84 70 V170" stroke="#c0281c" stroke-width="2" stroke-dasharray="4 3"/>
  ${rL(108,210,60,236,6,244,"Trap outside the box")}${rL(84,120,30,110,6,106,"Heat tape (freezer)")}${rL(200,180,250,210,336,220,"Pitched to a drain","end")}${rL(140,40,240,40,336,36,"Unit cooler drain pan","end")}`)()},
@@ -1218,7 +1272,7 @@ Object.assign(RILL,{
 "oil:cad":{s:(()=>`${rSh(170,226,100,6)}${rCylH(80,190,130,40,"black",{rx:12})}<ellipse cx="190" cy="130" rx="14" ry="40" fill="url(#r_blackV)"/><ellipse cx="192" cy="130" rx="11" ry="34" fill="#d9a441"/>
  ${[-18,-9,0,9,18].map(dy=>`<path d="M186 ${130+dy} q3 -3 6 0 t6 0" stroke="#8a5a1a" stroke-width="1.6" fill="none"/>`).join("")}<ellipse cx="192" cy="130" rx="11" ry="34" fill="url(#rGlass)"/>
  ${rWire("M80 116 C40 116 30 70 0 60","#e8c33a")}${rWire("M80 144 C40 144 30 196 0 206","#e8c33a")}${rFlameC(290,170,60,28,1)}${rArr("M276 130 H214","#f2a53a")}
- ${rL(196,108,240,40,336,36,"CdS face looks at the flame","end")}${RT(6,20,"Yellow leads to F F")}${RT(170,226,"Dark: over 20 kΩ   Flame: under 1600 Ω","middle")}`)()},
+ ${rL(196,108,240,40,336,36,"CdS face looks at the flame","end")}${RT(6,20,"Yellow leads to F F")}${RT(170,226,"Dark: over 20 kΩ. Flame: under 1600 Ω","middle")}`)()},
 "oil:igniter":{s:(()=>`${rSh(170,226,130,6)}${rBox(70,70,190,70,26,"paint",{r:4})}<text x="165" y="110" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="700" fill="#e8ecee">14,000+ V</text>
  ${rCylH(40,70,104,6,"chrome")}${rCylV(46,104,124,8,"chrome")}
  ${[130,200].map(x=>`<path d="M${x} 140 ${Array.from({length:6},(_,k)=>`l${k%2?-6:6} 6`).join(" ")}" stroke="url(#r_chromeV)" stroke-width="3" fill="none"/>`).join("")}${rCylH(110,240,190,4,"chrome")}${rCylH(110,240,206,4,"chrome")}
@@ -1235,7 +1289,7 @@ nozzle:{s:(()=>`${rSh(130,200,100,6)}<rect x="40" y="110" width="50" height="40"
  ${rL(60,112,40,60,6,56,"Strainer")}${rL(112,120,140,40,150,36,"Stamped: 0.65 GPH, 80°, A (hollow)")}${rL(268,130,300,240,336,240,"Fine hollow cone of spray","end")}`)()},
 "oil:pump":{s:(()=>`${rSh(170,222,130,6)}${rBox(80,70,150,120,18,"paint",{r:8})}<circle cx="155" cy="130" r="44" fill="url(#r_paintV)"/><circle cx="155" cy="130" r="44" fill="none" stroke="#000" stroke-opacity=".3"/>${[0,1,2,3,4,5].map(k=>rBolt(155+36*Math.cos(k*Math.PI/3),130+36*Math.sin(k*Math.PI/3))).join("")}
  ${rCylH(20,80,130,8,"chrome")}${rHexH(66,130,14,9,"brass")}${rCylH(240,300,92,5,"cu")}${rHexH(232,92,12,8,"brass")}${rHexV(110,48,22,9,"brass")}<rect x="104" y="40" width="12" height="4" fill="#222"/>${rCylH(20,72,180,6,"cu")}${rHexH(72,180,12,8,"brass")}
- ${rL(40,130,30,40,6,36,"Shaft to the motor coupling")}${rL(110,46,170,18,180,12,"Pressure adjusting screw")}${rL(270,92,300,140,336,150,"Nozzle line","end")}${rL(40,180,40,226,6,238,"Inlet from the tank")}${RT(336,200,"100–200 psi","end")}`)()},
+ ${rL(40,130,30,40,6,100,"Motor shaft")}${rL(110,46,170,18,180,14,"Pressure adjusting screw")}${rL(270,92,300,140,336,150,"Nozzle line","end")}${rL(40,180,40,226,6,238,"Inlet from the tank")}${RT(336,200,"100–200 psi","end")}`)()},
 "oil:burner":{s:(()=>`${rSh(170,232,150,6)}${rCylV(70,70,170,34,"red",{ry:10})}${rBox(100,80,100,110,20,"red",{r:8})}<circle cx="150" cy="135" r="30" fill="#5a1209"/>${[0,1,2,3,4,5,6,7].map(k=>`<path d="M150 135 L${150+28*Math.cos(k*Math.PI/4)} ${135+28*Math.sin(k*Math.PI/4)}" stroke="#9a1d12" stroke-width="5"/>`).join("")}
  ${rBox(110,56,80,24,14,"paint",{r:3})}${rCylH(200,300,140,22,"galv",{end:true,bore:true})}${rCylH(140,180,206,10,"paint")}${rFlameC(316,140,16,14)}
  <rect x="120" y="190" width="60" height="10" fill="#1d2124"/>
@@ -1243,11 +1297,11 @@ nozzle:{s:(()=>`${rSh(130,200,100,6)}<rect x="40" y="110" width="50" height="40"
 "oil:tank":{s:(()=>`${rSh(170,232,140,6)}<rect x="70" y="40" width="200" height="170" rx="40" fill="url(#r_paintH)" filter="url(#rGrain)"/><rect x="70" y="40" width="200" height="170" rx="40" fill="none" stroke="#000" stroke-opacity=".3"/>
  <path d="M90 210 V232 M250 210 V232" stroke="#2c3237" stroke-width="6"/>${rCylV(110,14,42,7,"iron")}${rCylV(150,20,42,5,"iron")}<rect x="200" y="22" width="30" height="20" rx="3" fill="url(#rGlass)" stroke="#555"/><rect x="204" y="28" width="22" height="10" fill="#e8c33a"/>
  ${rCylH(270,300,196,5,"cu")}${rCylV(310,170,214,12,"red",{ry:4})}
- ${rL(110,30,70,20,64,16,"Fill","end")}${rL(150,28,170,14,176,10,"Vent")}${rL(228,32,290,40,336,40,"Gauge: check first","end")}${rL(310,190,300,240,336,240,"Filter at the outlet","end")}${RT(170,130,"275 gal","middle","#e8ecee")}`)()},
+ ${rL(110,30,70,20,64,16,"Fill","end")}${rL(150,28,170,14,176,13,"Vent")}${rL(228,32,290,40,336,40,"Gauge: check first","end")}${rL(310,190,300,240,336,240,"Filter at the outlet","end")}${RT(170,130,"275 gal","middle","#e8ecee")}`)()},
 ofilter:{only:["oil"],s:(()=>`${rSh(170,222,90,6)}${rBox(110,40,120,30,14,"red",{r:3})}${rCylV(170,70,200,52,"red",{ry:12,top:false})}<path d="M118 70 H222" stroke="#000" stroke-opacity=".3"/>
  ${rCylH(40,110,55,5,"cu")}${rHexH(98,55,12,8,"brass")}${rCylH(230,300,55,5,"cu")}${rHexH(230,55,12,8,"brass")}${rBolt(170,38,5)}${rBolt(126,48)}${rBolt(214,48)}
  ${rArr("M50 50 H90","#c98a2a")}${rArr("M250 50 H300","#c98a2a")}
- ${rL(170,40,200,14,210,10,"Lid bolt")}${rL(170,140,90,170,6,180,"Cartridge inside")}${rL(222,140,280,140,336,130,"Changed every year","end")}${RT(170,232,"Clogged: high vacuum at the pump","middle")}`)()},
+ ${rL(170,40,200,14,210,13,"Lid bolt")}${rL(170,140,90,170,6,180,"Cartridge inside")}${rL(222,140,280,140,336,130,"Changed every year","end")}${RT(170,232,"Clogged: high vacuum at the pump","middle")}`)()},
 oilline:{s:(()=>`${rSh(170,224,140,6)}${rHose("M0 200 C80 200 100 140 160 140 H230","#7a8288",14)}${rHose("M0 200 C80 200 100 140 160 140 H230","#b87346",5)}
  ${rBox(230,110,80,70,14,"paint",{r:8})}${rCylV(200,80,140,4,"brass",{top:false})}${rGauge(200,60,30,"chrome",-60,"in. Hg")}
  ${rL(60,190,40,120,6,110,"Copper line in a sleeve")}${rL(270,140,300,220,336,236,"Fuel pump","end")}${rL(226,50,280,20,336,16,"Vacuum gauge","end")}${RT(6,236,"Single pipe: keep it under 6 in. Hg")}`)()},
@@ -1265,9 +1319,9 @@ baro:{s:(()=>`${rSh(170,222,150,6)}${rCylH(20,320,80,26,"galv",{end:true})}${rCy
  ${rCylV(200,10,210,30,"white",{ry:8})}${rCylH(20,170,150,16,"galv")}${rBox(164,196,30,20,6,"iron",{r:1})}
  ${rArr("M200 200 V20","#e0662a")}${rArr("M40 150 H170","#e0662a")}
  ${rL(220,60,280,40,336,36,"Flue liner","end")}${rL(80,150,60,110,6,100,"Flue pipe")}${rL(178,206,100,232,6,240,"Cleanout door")}${RT(336,140,"Hot gas rises","end")}`)()},
-fanlimit:{s:(()=>`${rSh(170,232,110,6)}${rBox(90,40,150,120,16,"cab",{r:4})}<circle cx="165" cy="98" r="44" fill="#fbfaf4" stroke="#666"/>${[["100",-60],["125",-20],["200",60]].map(([t,a])=>{const r=a*Math.PI/180;return `<path d="M165 98 L${165+40*Math.sin(r)} ${98-40*Math.cos(r)}" stroke="${t=="200"?"#c0281c":"#2a6db8"}" stroke-width="3"/><text x="${165+52*Math.sin(r)}" y="${101-52*Math.cos(r)}" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#333">${t}</text>`}).join("")}<circle cx="165" cy="98" r="4" fill="#333"/>
+fanlimit:{s:(()=>`${rSh(170,232,110,6)}${rBox(90,40,150,120,16,"cab",{r:4})}<circle cx="165" cy="98" r="44" fill="#fbfaf4" stroke="#666"/>${[["100",-60],["125",-20],["200",60]].map(([t,a])=>{const r=a*Math.PI/180;return `<path d="M165 98 L${165+40*Math.sin(r)} ${98-40*Math.cos(r)}" stroke="${t=="200"?"#c0281c":"#2a6db8"}" stroke-width="3"/><text x="${165+(t=="200"?58:52)*Math.sin(r)}" y="${101-(t=="200"?54:52)*Math.cos(r)}" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#333">${t}</text>`}).join("")}<circle cx="165" cy="98" r="4" fill="#333"/>
  ${rCylV(165,160,236,6,"chrome",{top:false})}
- ${rL(132,72,60,40,6,36,"Fan off 100°F")}${rL(152,62,170,20,180,16,"Fan on 125°F")}${rL(200,78,280,60,336,56,"Limit 200°F: burner off","end")}${rL(165,210,240,220,336,236,"Probe in the plenum","end")}`)()},
+ ${rL(139,76,60,40,6,36,"Fan off 100°F")}${rL(152,62,170,20,180,16,"Fan on 125°F")}${rL(194,84,280,60,336,38,"Limit 200°F: burner off","end")}${rL(165,210,240,220,336,236,"Probe in the plenum","end")}`)()},
 "oil:analyzer":{s:(()=>`${rSh(130,232,90,6)}${rBox(70,30,120,190,14,"black",{r:12})}${rLcd(84,46,92,100,["O2 4.0%","CO2 12.6% · CO 12","Stack 420°F · 84%"],12)}
  ${[0,1,2].map(k=>`<circle cx="${100+k*30}" cy="180" r="9" fill="url(#r_paintV)"/>`).join("")}${rHose("M190 180 C230 180 230 120 270 120","#2a2f33",5)}${rCylH(270,330,120,3,"chrome",{end:true})}
  <circle cx="290" cy="200" r="22" fill="#fbfaf4" stroke="#999"/><circle cx="290" cy="200" r="7" fill="#efe9dc"/>
@@ -1310,7 +1364,7 @@ Object.assign(RILL,{
  ${rL(160,80,110,40,6,36,"Adjusting screw: about 12 psi")}${rL(246,84,290,80,336,70,"Fast-fill lever","end")}${rL(56,180,40,226,6,238,"Backflow preventer")}`)()},
 "ahu:bal":{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,180,12,"cu")}${rHexH(110,180,14,18,"brass")}${rHexH(216,180,14,18,"brass")}<rect x="124" y="160" width="92" height="40" rx="8" fill="url(#r_brassH)"/>${rCylV(170,110,160,12,"brass",{top:false})}${rCylH(130,210,104,8,"red",{end:true})}
  ${[138,202].map(x=>`${rCylV(x,200,224,5,"brass",{top:false})}<circle cx="${x}" cy="226" r="6" fill="url(#r_redV)"/>`).join("")}<rect x="150" y="164" width="40" height="12" fill="#fbfaf4"/><text x="170" y="174" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="8" fill="#222">0 1 2 3 4</text>
- ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(170,170,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 GPM here","end")}`)()},
+ ${rL(190,104,250,60,336,56,"Handle sets the flow","end")}${rL(150,165,110,120,6,116,"Turns scale")}${rL(138,226,80,232,6,240,"Pressure taps (meter)")}${RT(336,240,"About 4 GPM here","end")}`)()},
 fdelay:{s:(()=>`${rSh(170,226,140,6)}${rCylH(0,340,150,14,"cu")}${rBox(130,120,70,44,8,"black",{r:4})}<path d="M126 164 Q170 180 214 164" stroke="url(#r_chromeH)" stroke-width="3" fill="none"/>
  ${rWire("M200 130 C240 110 260 80 320 70","#e8c33a")}${rWire("M200 140 C240 120 270 100 330 96","#e8c33a")}
  ${rL(160,140,100,60,6,56,"Strapped to the coil supply")}${rL(310,74,300,40,336,36,"To the control","end")}${RT(6,236,"Blower on at 130°F water, off 10°F lower")}`)()},
@@ -1464,7 +1518,7 @@ K.f0=x=>Math.round(x).toString();K.f1=x=>(+x).toFixed(1);K.f2=x=>(+x).toFixed(2)
 K.esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 K.uid=(()=>{let n=0;return p=>(p||"k")+(++n)})();
 K.lbl=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsL${o.c?" "+o.c:""}${o.halo?" lsHalo":""}" style="text-anchor:${o.a||"middle"}${o.fill?";fill:"+o.fill:""}${o.size?";font-size:"+o.size+"px":""}">${t}</text>`;
-K.txt=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsG${o.halo?" lsHalo":""}" style="text-anchor:${o.a||"middle"}${o.fill?";fill:"+o.fill:""}">${t}</text>`;
+K.txt=(x,y,t,o={})=>`<text x="${x}" y="${y}" class="lsG${o.halo?" lsHalo":""}${o.k?" "+o.k:""}" style="text-anchor:${o.a||"middle"}${o.fill?";fill:"+o.fill:""}">${t}</text>`;
 K.tag=(x,y,t,o={})=>{const w=o.w||t.length*8.4+16;const ax=o.a==="start"?x:o.a==="end"?x-w:x-w/2;return `<rect x="${ax}" y="${y-17}" width="${w}" height="24" rx="4" fill="${o.fill&&o.fill[0]==="#"?"#fdfcf8":"var(--paper)"}" opacity=".93" stroke="${o.stroke||"none"}"/>`+K.lbl(ax+w/2,y,t,{c:o.c,fill:o.fill})};
 K.arrowDef=(id,col)=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs>`;
 K.arrow=(d,col,w=2.4)=>{const id=K.uid("ar");return K.arrowDef(id,col)+`<path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" marker-end="url(#${id})"/>`};
@@ -1478,7 +1532,9 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
  const ct=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
  const mv=(a,bl)=>{const to=ct(0,bl)>ct(1,bl)?0:255;for(let k=0;k<=20;k++){const f=k/20,b=a.map(v=>v+(to-v)*f);if(ct(L(b),bl)>=4.6)return `rgb(${b.map(Math.round).join(",")})`}return to?"#fff":"#000"};
  const gl={},grad=id=>{if(id in gl)return gl[id];const g=document.getElementById(id);let v=null;if(g){let h=g,st=[...g.querySelectorAll("stop")];for(let k=0;!st.length&&k<3;k++){const r=(h.getAttribute("href")||h.getAttribute("xlink:href")||"").slice(1);h=r&&document.getElementById(r);if(!h)break;st=[...h.querySelectorAll("stop")]}
-   const ls=st.map(x=>{const cs=getComputedStyle(x);return +cs.stopOpacity<0.6?null:lum(cs.stopColor)});if(ls.length&&ls.every(x=>x!=null))v=ls.reduce((a,b)=>a+b,0)/ls.length}return gl[id]=v};
+   const ls=st.map(x=>{const cs=getComputedStyle(x);return +cs.stopOpacity<0.6?null:lum(cs.stopColor)});if(ls.length&&ls.every(x=>x!=null)){v={av:ls.reduce((a,b)=>a+b,0)/ls.length};
+    /* a plain gradient along the shape: its color right behind the word, not its average */const at=k=>{const q=g.getAttribute(k);return q==null?k==="x2"?1:0:/%/.test(q)?parseFloat(q)/100:+q};if(g.tagName==="linearGradient"&&g.getAttribute("gradientUnits")!=="userSpaceOnUse"&&!g.getAttribute("gradientTransform")&&st[0].parentNode===g)Object.assign(v,{ls,of:st.map(x=>x.offset.baseVal),x:at("x1"),y:at("y1"),dx:at("x2")-at("x1"),dy:at("y2")-at("y1")})}}return gl[id]=v},
+  gradAt=(g,r,x,y)=>{if(!g)return null;if(!g.ls)return g.av;const n=g.dx*g.dx+g.dy*g.dy;if(!n)return g.av;const t=(((x-r.left)/r.width-g.x)*g.dx+((y-r.top)/r.height-g.y)*g.dy)/n,o=g.of,l=g.ls;if(t<=o[0])return l[0];for(let i=1;i<o.length;i++)if(t<=o[i])return l[i-1]+(l[i]-l[i-1])*(o[i]>o[i-1]?(t-o[i-1])/(o[i]-o[i-1]):1);return l[l.length-1]};
  let page=null;for(let n=svg;n&&page==null;n=n.parentElement){const c=getComputedStyle(n).backgroundColor;if(c&&c!=="transparent")page=lum(c)}
  const all=[...svg.querySelectorAll("*")],geo=[];
  all.forEach((e,i)=>{if(e instanceof SVGGeometryElement&&!e.closest("defs,clipPath,mask,marker,pattern,symbol")){const r=e.getBoundingClientRect();if(r.width>4&&r.height>4)geo.push([i,e,r])}});
@@ -1495,7 +1551,7 @@ K.legible=svg=>{if(!svg||svg._lg)return;svg._lg=requestAnimationFrame(()=>{svg._
   const ts=getComputedStyle(t),own=/^stroke/.test(ts.paintOrder)&&parseFloat(ts.strokeWidth)>=3?lum(ts.stroke):null;
   let bl=own??page;for(let k=own==null?geo.length-1:-1;k>=0;k--){const [gi,e,gr]=geo[k];if(gi>i||cx<gr.left||cx>gr.right||cy<gr.top||cy>gr.bottom)continue;
    const cs=getComputedStyle(e);if(cs.fill==="none"||+cs.fillOpacity<0.6)continue;let hit=false;try{hit=e.isPointInFill(new DOMPoint(cx,cy).matrixTransform(e.getScreenCTM().inverse()))}catch(_){}
-   if(!hit||seeThrough(e)||cutOff(e,cx,cy))continue;const u=cs.fill.match(/url\(["']?#([^"')]+)/);const l=u?grad(u[1]):lum(cs.fill);if(l==null)continue;bl=l;break}
+   if(!hit||seeThrough(e)||cutOff(e,cx,cy))continue;const u=cs.fill.match(/url\(["']?#([^"')]+)/);const l=u?gradAt(grad(u[1]),gr,cx,cy):lum(cs.fill);if(l==null)continue;bl=l;break}
   if(bl==null)return;const tc=rgb(getComputedStyle(t).fill);if(!tc)return;
   if(ct(L(tc),bl)<4.5){if(t.dataset.lg0===undefined)t.dataset.lg0=t.style.fill||"";t.style.fill=mv(tc,bl)}})}catch(_){}})};
 window.KLEG=K.legible;
@@ -1524,6 +1580,8 @@ K.unit=t=>String(t).replace(/µ(?:S\/cm|[A-Z])?|\bm[AV]\b|\bk(?:[WΩ]|Pa)\b|\bPa
 K.reads=list=>list.map(([a,b,bad])=>`<div><span>${K.unit(a)}</span><b${bad?' class="bad"':''}>${K.neg(b)}</b></div>`).join("");
 /* See it panel. cfg: {vb, init, sliders:[[k,label,min,max,step,fmt]], checks:[[k,label,S=>shown?]], model(S), draw(R,S), reads(R,S), note(R,S), log:[[col, (R,S)=>txt]], logHint, play:[k, steps per tick, ms per tick], drag(point,S,key): moves whatever was drawn with K.handle(x,y,key), tap(key,S): a press on a part drawn with data-p="key"}
  A slider with up to 6 positions whose format gives names instead of the number is shown as buttons; up to 12 names, as a list. play adds a Run button that moves that slider by itself. */
+/* the readings and the note above the buttons never get lower again, or everything below would go up and down while a system runs */
+K.tall=e=>{const w=e.clientWidth;if(e._w!==w){e._w=w;e._h=0;e.style.minHeight="";e.style.boxSizing="border-box"}const h=e.offsetHeight;if(h>e._h){e._h=h;e.style.minHeight=h+"px"}};
 K.names=([,,a,b,st,fmt])=>{const n=Math.round((b-a)/st)+1;if(!fmt||n>12||n<2)return null;const t=[];for(let i=0;i<n;i++){const v=+(a+i*st).toFixed(6);t.push([v,String(fmt(v))])}
  return (n<=6?t.some(([v,x])=>parseFloat(x)!==v):t.every(([,x])=>!/^[^A-Za-z]*\d/.test(x)))?t:null};
 K.ctlRow=(sl,pre)=>{const p=typeof pre==="string"?pre:"se",[k,l,a,b,st]=sl,t=K.names(sl);if(!t)return `<div class="row"><label for="${p}_${k}">${l}</label><output id="${p}o_${k}"></output><input type="range" id="${p}_${k}" data-se="${k}" min="${a}" max="${b}" step="${st}"></div>`;
@@ -1534,9 +1592,8 @@ K.ctl=(...rows)=>({html:rows.map(r=>K.ctlRow(r,"lc")).join(""),rows,input(t,st){
  sync(el,st){rows.forEach(([k,,,,,f])=>{const o=el.querySelector("#lco_"+k),i=el.querySelector("#lc_"+k);if(o)o.textContent=K.neg(f?f(st[k]):st[k]);if(i)i.value=st[k]});el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",st[b.dataset.sev]===+b.dataset.v))}});
 /* a round grip to drag, with a bigger invisible target for fingers. The svg itself listens, so a redraw while dragging loses nothing. */
 K.handle=(x,y,key,o={})=>`<g data-drag="${key}" class="lsGrip"><circle cx="${x}" cy="${y}" r="${o.hit||22}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${o.r||9}" fill="${o.c||"var(--brass)"}" stroke="var(--paper)" stroke-width="2.4"/></g>`;
-K.dragger=(svg,fn,down)=>{let k=null;const at=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
- svg.addEventListener("pointerdown",e=>{const h=e.target.closest("[data-drag]");if(!h)return;k=h.dataset.drag;try{svg.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();if(down)down(k)});
- svg.addEventListener("pointermove",e=>{if(k)fn(at(e),k)});["pointerup","pointercancel"].forEach(t=>svg.addEventListener(t,()=>{k=null}))};
+K.dragger=(svg,fn,down)=>{const at=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+ FG.drag("[data-drag]",{press:false,gone:()=>!svg.isConnected,on:h=>svg.contains(h),down(h){const k=h.dataset.drag;if(down)down(k);return k},move(k,e){fn(at(e),k)}})};
 K.SEE=null;K.LOG=[];K.R=null;
 K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S;K.seeSet=o=>{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init,o);upd()};
  el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${cfg.tap?" lsTap":""}"><svg id="seeSvg" viewBox="${cfg.vb||"0 0 720 380"}" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="seeReads"></div></div>
@@ -1550,7 +1607,7 @@ K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S
   (cfg.sliders||[]).forEach(([k,,,,,fmt])=>{const o=q("seo_"+k),i=q("se_"+k);if(o)o.textContent=K.neg(fmt?fmt(S[k]):S[k]);if(i)i.value=S[k]});
   el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));
   (cfg.checks||[]).forEach(([k,,show])=>{const c=el.querySelector(`[data-sec="${k}"]`);c.checked=!!S[k];if(show)c.closest("label").hidden=!show(S)});
-  q("seeReads").innerHTML=K.reads(cfg.reads(R,S));q("seeNote").innerHTML=cfg.note?cfg.note(R,S):""};
+  q("seeReads").innerHTML=K.reads(cfg.reads(R,S));q("seeNote").innerHTML=cfg.note?cfg.note(R,S):"";K.tall(q("seeReads"));K.tall(q("seeNote"))};
  const renderLog=()=>{const t=q("seeLogT");if(!t||!K.LOG.length)return;t.innerHTML=`<table class="lsTbl"><tr><th>#</th>${cfg.log.map(c=>`<th>${c[0]}</th>`).join("")}</tr>${K.LOG.slice(-8).map((r,i)=>`<tr><td>${K.LOG.length-Math.min(8,K.LOG.length)+i+1}</td>${r.cells.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`};
  let tick=0;const stop=()=>{clearInterval(tick);tick=0;const b=q("seePlay");if(b)b.textContent="▶ Run"};
  const play=()=>{const [k,n,ms]=cfg.play,sl=cfg.sliders.find(s=>s[0]===k);if(tick)return stop();if(S[k]>=sl[3])S[k]=sl[2];q("seePlay").textContent="⏸ Pause";
@@ -1578,8 +1635,8 @@ K.run=run=>({run,mount(el){let S;const N=run.pre||"",q=id=>document.getElementBy
  let last="",lastR="",lastN="",lastK=null,seen=0;const sv=q("seeSvg"),vb=()=>(typeof run.vb==="function"?run.vb(S):run.vb)||"0 0 720 420";
  /* with run.key the drawing is built once per key and then only patched, so nothing under a finger is replaced */
  const paint=()=>{const v=vb(),k=run.key?String(run.key(S)):null;if(sv.getAttribute("viewBox")!==v)sv.setAttribute("viewBox",v);if(k===null||k!==lastK)K.paint(sv,run.draw(S));lastK=k;if(k!==null)run.patch(S,sv)};
- const upd=()=>{seen=performance.now();paint();(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=K.neg(f?f(S[k]):S[k]);if(o.textContent!==t)o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll(".runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${K.unit(t)}</button>${o.say?`<p class="btnS">${o.say}</p>`:""}`).join("")}</div></div>`).join("");
-  if(r!==lastR)q("seeReads").innerHTML=lastR=r;if(n!==lastN)q("seeNote").innerHTML=lastN=n;if(g!==last)K.morph(q("runG"),last=g);el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd));if(run.after)run.after(S)};
+ const upd=()=>{seen=performance.now();paint();(run.sliders||[]).forEach(([k,,,,,f])=>{const o=q("rno_"+k),i=q("rn_"+k);if(o){const t=K.neg(f?f(S[k]):S[k]);if(o.textContent!==t)o.textContent=t}if(i&&+i.value!==S[k])i.value=S[k]});if(run.sliders)el.querySelectorAll(".runS [data-sev]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.sev]===+b.dataset.v));/* on a phone the buttons are below: they stay where they are on the screen when something above them gets taller */const G=innerWidth<1000&&q("runG"),gy=G?G.getBoundingClientRect().top:0;const r=K.reads(run.reads(S)),n=run.note(S),g=run.groups(S).map(([h,b])=>`<div class="group"><h3>${h}</h3><div class="btns">${b.map(([k,t,o={}])=>`<button type="button" class="btn${o.blue?" blue":""}" data-run="${k}"${o.on!=null?` aria-pressed="${!!o.on}"`:""}${o.off?" disabled":""}>${K.unit(t)}</button>${o.say?`<p class="btnS">${o.say}</p>`:""}`).join("")}</div></div>`).join("");
+  if(r!==lastR){q("seeReads").innerHTML=lastR=r;K.tall(q("seeReads"))}if(n!==lastN){q("seeNote").innerHTML=lastN=n;K.tall(q("seeNote"))}if(G){const d=G.getBoundingClientRect().top-gy;if(Math.abs(d)>1&&gy<innerHeight&&gy>-G.offsetHeight&&scrollY>0)scrollBy({top:d,behavior:"instant"})}if(g!==last)K.morph(q("runG"),last=g);el.querySelectorAll("[data-spd]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.spd===S.spd));if(run.after)run.after(S)};
  run.api={get S(){return S},set:o=>{fresh(o);upd()},upd};if(!N)K.seeSet=run.api.set;
  const slid=(k,v)=>{S[k]=+v;if(run.set)run.set(k,S);upd()};el.addEventListener("input",e=>{if(e.target.dataset.se)slid(e.target.dataset.se,e.target.value)});
  el.addEventListener("click",e=>{const b=e.target.closest("[data-run]"),t=e.target.closest("[data-spd]"),v=e.target.closest(".runS [data-sev]");if(v)return slid(v.dataset.sev,v.dataset.v);if(b)run.act(b.dataset.run,S);else if(t)S.spd=+t.dataset.spd;else if(e.target.id===N+"seeReset")fresh(S.start);else return;upd()});
@@ -1688,7 +1745,7 @@ HA.set=(p,L)=>{for(const id in L){const e=document.getElementById(p+id);if(!e)co
 HA.onoff=v=>v?"inline":"none";
 /* text on the picture */
 HA.DK="#1f2528";HA.MU="#4b555b";
-HA.l=(x,y,t,o={})=>`<text x="${x}" y="${y}" ${o.id||""} style="font:${o.w||600} ${o.s||12.5}px var(--display),sans-serif;letter-spacing:.04em;text-anchor:${o.a||"start"};fill:${o.c||HA.DK}${o.h?`;paint-order:stroke;stroke:${o.h};stroke-width:4px;stroke-linejoin:round`:""}">${t}</text>`;
+HA.l=(x,y,t,o={})=>`<text x="${x}" y="${y}" ${o.id||""} style="font:${o.w||600} ${o.s||12.5}px var(--display),sans-serif;letter-spacing:.04em;text-anchor:${o.a||"start"};fill:${o.c||HA.DK}${o.h?`;paint-order:stroke;stroke:${o.h};stroke-width:4px;stroke-linejoin:round`:""}${o.id||o.on?"":";opacity:var(--lab,1)"}">${t}</text>`;/* --lab:0 hides the names in the small pictures of the Parts tab, where they would be cut off. on:1 = printed on the part, stays */
 HA.LT="#e8edef";
 HA.v=(x,y,A,t,o={})=>`<text x="${x}" y="${y}" ${A} style="font:500 ${o.s||13}px var(--mono),monospace;text-anchor:${o.a||"start"}"${/fill=/.test(A)?"":` fill="${o.c||HA.DK}"`}>${t}</text>`;
 /* a name with a thin line to its part */
@@ -1802,8 +1859,8 @@ HA.furnace=(p,L,o={})=>{const k=HA.pen(p,L),DKC="#39434a";let s="";
  s+=`<g class="part" data-p="door" tabindex="0"><rect class="hl" x="8" y="300" width="15" height="24" rx="2" fill="url(#zPlasticDk)" stroke="#000"/><rect x="1" y="307" width="8" height="9" rx="1.500" fill="#e9ecee" stroke="#59636a" stroke-width=".7"/><circle ${k.a("door")} cx="16" cy="312" r="3.400"/></g>`;
  /* ===== 80%: burner at the bottom, gas climbs through four passes to the inducer at the top ===== */
  const burner=(y,q)=>`<g class="part" data-p="burners" tabindex="0"><rect class="hl" x="40" y="${y-13}" width="52" height="26" rx="2" fill="transparent" stroke="none"/><circle cx="50" cy="${y}" r="8.500" fill="#59636a" stroke="#22282c"/><circle cx="50" cy="${y}" r="5" fill="#d8dfe3"/><path d="M57 ${y-4}h6v8h-6z" fill="url(#zBrass)" stroke="#5e400e" stroke-width=".7"/><path d="M62 ${y-6}L70 ${y-8}L78 ${y-5}L92 ${y-10}V${y+10}L78 ${y+5}L70 ${y+8}L62 ${y+6}Z" fill="url(#zSteelH)" stroke="#3b454b"/><path d="M65 ${y-3}v6M69 ${y-4}v8" stroke="#22282c" stroke-width="2"/></g>`;
- const flame=(y,q)=>`<g ${k.a("fl"+q)}><path class="fl" ${k.a("flB"+q)} d="M91 ${y}C104 ${y-9} 150 ${y-10} 214 ${y}C150 ${y+10} 104 ${y+9} 91 ${y}Z"/><path ${k.a("flC"+q)} d="M91 ${y}C100 ${y-5} 122 ${y-5} 140 ${y}C122 ${y+5} 100 ${y+5} 91 ${y}Z"/></g>`;
- const roll=(y,q)=>`<g ${k.a("ro"+q)}><path d="M104 ${y-10}C98 ${y-34} 78 ${y-46} 48 ${y-40}C62 ${y-36} 62 ${y-28} 54 ${y-22}C70 ${y-26} 76 ${y-14} 90 ${y-8}Z" fill="#f0701c"/><path d="M102 ${y-9}C96 ${y-26} 82 ${y-34} 66 ${y-33}C76 ${y-28} 80 ${y-16} 92 ${y-7}Z" fill="#ffc75a"/><path d="M104 ${y+10}C98 ${y+30} 78 ${y+38} 52 ${y+32}C68 ${y+30} 72 ${y+20} 90 ${y+8}Z" fill="#f0701c"/><path d="M102 ${y+9}C96 ${y+22} 84 ${y+28} 72 ${y+26}C82 ${y+22} 84 ${y+15} 92 ${y+7}Z" fill="#ffc75a"/></g>`;
+ const flame=(y,q)=>`<g ${k.a("fl"+q)} pointer-events="none"><path class="fl" ${k.a("flB"+q)} d="M91 ${y}C104 ${y-9} 150 ${y-10} 214 ${y}C150 ${y+10} 104 ${y+9} 91 ${y}Z"/><path ${k.a("flC"+q)} d="M91 ${y}C100 ${y-5} 122 ${y-5} 140 ${y}C122 ${y+5} 100 ${y+5} 91 ${y}Z"/></g>`;
+ const roll=(y,q)=>`<g ${k.a("ro"+q)} pointer-events="none"><path d="M104 ${y-10}C98 ${y-34} 78 ${y-46} 48 ${y-40}C62 ${y-36} 62 ${y-28} 54 ${y-22}C70 ${y-26} 76 ${y-14} 90 ${y-8}Z" fill="#f0701c"/><path d="M102 ${y-9}C96 ${y-26} 82 ${y-34} 66 ${y-33}C76 ${y-28} 80 ${y-16} 92 ${y-7}Z" fill="#ffc75a"/><path d="M104 ${y+10}C98 ${y+30} 78 ${y+38} 52 ${y+32}C68 ${y+30} 72 ${y+20} 90 ${y+8}Z" fill="#f0701c"/><path d="M102 ${y+9}C96 ${y+22} 84 ${y+28} 72 ${y+26}C82 ${y+22} 84 ${y+15} 92 ${y+7}Z" fill="#ffc75a"/></g>`;
  const small=(y,q,rx,ry)=>`<g class="part" data-p="igniter" tabindex="0"><circle ${k.a("igG"+q)} cx="99" cy="${y-9}" r="15" fill="url(#rfHglow)"/><path d="M74 ${y-26}V${y-17}M79 ${y-26}V${y-17}" stroke="#e9ecee" stroke-width="1.600"/><rect class="hl" x="71" y="${y-19}" width="17" height="9" rx="1.500" fill="#f3ecdd" stroke="#8f887a"/><rect ${k.a("ig"+q)} x="88" y="${y-17}" width="15" height="5" rx="2" stroke="#23282b" stroke-width=".7"/></g>
   <g class="part" data-p="fsensor" tabindex="0"><rect class="hl" x="66" y="${y+15}" width="15" height="8" rx="1.500" fill="#f3ecdd" stroke="#8f887a"/><path d="M81 ${y+19}H92L104 ${y+7}" stroke="#39434a" stroke-width="4.400" fill="none" stroke-linejoin="round"/><path ${k.a("rod"+q)} d="M81 ${y+19}H92L104 ${y+7}" stroke-width="2.800" fill="none" stroke-linejoin="round"/></g>
   <g class="part" data-p="rollout" tabindex="0"><rect class="hl" x="${rx-7}" y="${ry-7}" width="14" height="14" rx="2" fill="url(#zSteel)" stroke="#39434a"/><circle ${k.a("rolL"+q)} cx="${rx}" cy="${ry}" r="3.200"/></g>`;
@@ -1838,7 +1895,7 @@ HA.look.oil=o=>{const h=HA.cl(o.hot||0,0,1),on=!!o.flame,f1=HA.f1,da=f1((o.dash|
   bc=HA.cl(1-(o.band??50)/100,.02,.95)*330,q=d=>`${f1(cx+R*Math.cos((d-90)*Math.PI/180))} ${f1(cy+R*Math.sin((d-90)*Math.PI/180))}`,g=HA.cl(o.gate||0,0,75)*Math.PI/180,T=(hot,cold)=>s?HA.mix(HA.flue(cold+(hot-cold)*h),"#3a3a3a",.55):HA.flue(cold+(hot-cold)*h),
   N=(v,t)=>({$:on?t(v):"--"});
  return {oFl:{opacity:on?1:0,transform:`translate(272 268) scale(${(o.len||1).toFixed(2)} 1) translate(-272 -268)`},oFlB:{fill:o.lazy?"#d9601c":"url(#rfHoilf)"},oFlC:{fill:o.lazy?"#f7a53a":"#fff6cf"},oFlS:{opacity:s?.75:0},spray:{opacity:o.spray&&!on?.85:0},drip:{opacity:o.drip?1:0},nozD:{opacity:o.nozBad?1:0},elR:{d:o.gapBad?"M246 258.500H258L262 250M246 263H255L259 272":"M246 258.500H260L265 261M246 263H258L264 263"},
-  og0:{"stop-color":T(1350,70)},og1:{"stop-color":T(1000,70)},og2:{"stop-color":T(700,70)},og3:{"stop-color":T(net+80,70)},oPipe:{fill:T(net+70,70)},ogc:{"stop-color":HA.mix("#241c17","#7d3414",h)},oFg:{opacity:(on||h>.15)?.9:0,"stroke-dashoffset":back?-da:da,stroke:s?"#1b1b1b":"#fff"},oStk:{opacity:h>.1?.9:0,"stroke-dashoffset":back?-da:da,stroke:s?"#23272a":"#d9dee1"},oStk2:{opacity:h>.1&&!back?.9:0,"stroke-dashoffset":da,stroke:s?"#8a9196":"#d9dee1"},
+  og0:{"stop-color":T(1350,70)},og1:{"stop-color":T(1000,70)},og2:{"stop-color":T(700,70)},og3:{"stop-color":T(net+80,70)},oPipe:{fill:T(net+70,70)},ogc:{"stop-color":HA.mix("#241c17","#7d3414",h)},ogd:{"stop-color":HA.mix("#241c17","#7d3414",h)},oFg:{opacity:(on||h>.15)?.9:0,"stroke-dashoffset":back?-da:da,stroke:s?"#1b1b1b":"#fff"},oStk:{opacity:h>.1?.9:0,"stroke-dashoffset":back?-da:da,stroke:s?"#23272a":"#d9dee1"},oStk2:{opacity:h>.1&&!back?.9:0,"stroke-dashoffset":da,stroke:s?"#8a9196":"#d9dee1"},
   smk1:{opacity:h>.12&&!o.block?(s?.8:.35):0,fill:s?"#3b3f42":"#e4e9ec"},oSoot:{opacity:HA.cl((o.soot||0)*1.5,0,1).toFixed(2)},oGlow:{opacity:HA.cl(((o.Thx||70)-330)/420,0,.62).toFixed(2)},
   pool:{opacity:HA.cl((o.pool||0)*120,0,1).toFixed(2)},puff:{opacity:o.puff?.92:0},spill:{opacity:o.spill?.6:0},block:{opacity:o.block?1:0},
   gate:{ry:f1(Math.max(2.5,14.500*Math.cos(g)))},gateLn:{d:`M469 133H497`},gateA:{opacity:(o.gate||0)>14&&h>.1&&!back?1:0,"stroke-dashoffset":HA.f1(o.dash||0)},stuck:{opacity:o.stuck?1:0},
@@ -1873,7 +1930,7 @@ HA.chimney=(p,L)=>{const k=HA.pen(p,L);return `<g class="part" data-p="chimney" 
 HA.oil=(p,L)=>{const k=HA.pen(p,L),A=HA.flow||"air";let s="";
  // cabinet
  s+=`<ellipse cx="342" cy="448" rx="118" ry="5" fill="#000" opacity=".25" filter="url(#zSoft)"/><path d="M448 100L458 93V437L448 444Z" fill="#77838a" stroke="#4d565c" stroke-width=".8"/><rect x="232" y="100" width="216" height="344" rx="2" fill="url(#zCab)" stroke="#4d565c" stroke-width="1.600"/><rect x="237" y="105" width="206" height="214" fill="url(#rfHdark)"/><rect x="237" y="323" width="206" height="116" fill="url(#rfHdark)"/><path d="M237 321H354M404 321H443" stroke="#aeb8bd" stroke-width="4"/>${[[236,103],[444,103],[236,441],[444,441]].map(([x,y])=>zScrew(x,y,1.7)).join("")}`;
- s+=`<defs><linearGradient id="${p}agr" gradientUnits="userSpaceOnUse" x1="0" y1="318" x2="0" y2="100"><stop offset="0" ${k.a("agb")}/><stop offset="1" ${k.a("agt")}/></linearGradient><linearGradient id="${p}ogr" gradientUnits="userSpaceOnUse" x1="0" y1="303" x2="0" y2="129"><stop offset="0" ${k.a("ogc")}/><stop offset=".22" ${k.a("ogc")}/><stop offset=".4" ${k.a("og0")}/><stop offset=".6" ${k.a("og1")}/><stop offset=".8" ${k.a("og2")}/><stop offset="1" ${k.a("og3")}/></linearGradient></defs>`;
+ s+=`<defs><linearGradient id="${p}agr" gradientUnits="userSpaceOnUse" x1="0" y1="318" x2="0" y2="100"><stop offset="0" ${k.a("agb")}/><stop offset="1" ${k.a("agt")}/></linearGradient><linearGradient id="${p}ogr" gradientUnits="userSpaceOnUse" x1="0" y1="303" x2="0" y2="129"><stop offset="0" ${k.a("ogc")}/><stop offset=".22" ${k.a("ogd")}/><stop offset=".4" ${k.a("og0")}/><stop offset=".6" ${k.a("og1")}/><stop offset=".8" ${k.a("og2")}/><stop offset="1" ${k.a("og3")}/></linearGradient></defs>`;
  s+=`<path ${k.a("aUp")} class="${A}" d="M247 316V88M260 230V88M427 316V88M438 316V88" stroke="url(#${p}agr)" stroke-width="3.200" fill="none" stroke-dasharray="7 9" stroke-linecap="round"/>`;
  // drum heat exchanger with three baffles, open to the chamber below
  s+=`<g class="part" data-p="hx" tabindex="0"><path class="hl" d="M274 240V134a12 12 0 0 1 12 -12H404a12 12 0 0 1 12 12V240Z" fill="#c3cbd0" stroke="#1b2124" stroke-width="1.400"/><path d="M281 262V138a9 9 0 0 1 9 -9H400a9 9 0 0 1 9 9V262Z" fill="url(#${p}ogr)" stroke="#39434a"/><path d="M281 207H372M409 168H318" stroke="#1b2124" stroke-width="7.500"/><path d="M281 207H372M409 168H318" stroke="#c3cbd0" stroke-width="5"/><g ${k.a("oSoot")}>${HA.soot([[288,194.500,7],[326,155.500,7]],8.5)}</g><path ${k.a("oGlow")} d="M274 240V134a12 12 0 0 1 12 -12H404a12 12 0 0 1 12 12V240Z" fill="#ff3b10"/></g>`;
@@ -2739,7 +2796,7 @@ PC.back=(M,o={})=>{const {x0,x1,y0,y1,a,b,g,X,Y}=M,n=PC.t;let s=`<rect x="${M.x+
  s+=PC.ln(PC.rh(M,1),"var(--ink)",2.4)+PC.ln([[x1,y0],[x1,y1]],"var(--muted)",1);
  if(!o.bare)s+=n((x0+x1)/2,y1+31,"air temperature, \u00b0F")+n(M.x+M.w-6,M.y+15,"water in the air, grains per pound",{a:"end"});
  if(o.title)s+=n(x0,M.y+15,o.title,{a:"start",c:"var(--ink)",w:600});
- return s+`<g id="${o.id||"pcO"}" pointer-events="none"></g>`+(o.drag?`<rect data-pc="${o.drag}" data-m="${[x0,x1,y0,y1,a,b,g].join()}" x="${x0}" y="${y0-6}" width="${x1-x0}" height="${y1-y0+12}" fill="transparent" style="cursor:crosshair;touch-action:none"/>`:"")};
+ return s+`<g id="${o.id||"pcO"}" pointer-events="none"></g>`+(o.drag?`<rect data-pc="${o.drag}" data-m="${[x0,x1,y0,y1,a,b,g].join()}" x="${x0}" y="${y0-6}" width="${x1-x0}" height="${y1-y0+12}" fill="transparent" style="cursor:crosshair"/>`:"")};
 /* everything that moves. p: a condition of air (PA.st) with its lines: show = any of "db gr dp wb h rh"; marks: [{T,W,n|t,c,a,dx,dy}] numbered or named points; segs: [{a,b,c,w,d,arrow}] in T,W; goal: [T,T,grains,grains] an area to land in; surf: [T, words, color] a surface temperature; key: [["dot" or "line", color, words]] a legend in the empty corner on the upper left */
 PC.over=(M,o={})=>{const {x0,x1,y0,y1,X,Y}=M,cx=v=>Math.max(x0,Math.min(x1,v)),cy=v=>Math.max(y0,Math.min(y1,v)),f=v=>v.toFixed(1).replace(/\.0$/,"");let s="";
  if(o.goal){const [t0,t1,g0,g1]=o.goal;s+=`<rect x="${cx(X(t0)).toFixed(1)}" y="${cy(Y(g1/7000)).toFixed(1)}" width="${(cx(X(t1))-cx(X(t0))).toFixed(1)}" height="${(cy(Y(g0/7000))-cy(Y(g1/7000))).toFixed(1)}" rx="3" fill="var(--ok)" fill-opacity=".22" stroke="var(--ok)" stroke-width="1.600" stroke-dasharray="5 3"/>`}
@@ -2750,6 +2807,8 @@ PC.over=(M,o={})=>{const {x0,x1,y0,y1,X,Y}=M,cx=v=>Math.max(x0,Math.min(x1,v)),c
  (o.key||[]).forEach(([k,c,t],i)=>{const y=y0+12+i*19;s+=(k==="dot"?`<circle cx="${x0+9}" cy="${y-4}" r="5" fill="${c}" stroke="var(--paper)" stroke-width="1.500"/>`:`<path d="M${x0+9} ${y-12}v15" stroke="${c}" stroke-width="3"/>`)+PC.t(x0+21,y,t,{a:"start",c:"var(--ink)",w:600,s:12.5})});
  const p=o.p,sh=" "+(o.show||"")+" ",on=k=>sh.includes(" "+k+" ");
  if(p){const x=X(p.T),y=Y(p.W),xd=cx(X(p.dp)),D="6 4";let a="",b="";
+  /* a number of the scale that the value's frame would half cover goes away */const wipe=(X0,Y0,w,h)=>`<rect x="${X0.toFixed(1)}" y="${Y0.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" fill="var(--paper)"/>`,t9=Math.round(p.T/10)*10,g9=Math.round(p.gr/20)*20;
+  if(on("db")&&t9>=M.a&&t9<=M.b&&Math.abs(X(t9)-x)<38)b+=wipe(X(t9)-13,y1+3,26,15);if(on("gr")&&g9<=M.g&&Math.abs(Y(g9/7000)-y)<16)b+=wipe(x1+3,Y(g9/7000)-8,M.x+M.w-x1-6,15);
   if(on("db")){a+=PC.ln([[x,y],[x,y1]],PC.C.db,2,D);b+=PC.pill(Math.min(x,x1-14),y1+11,f(p.T)+"\u00b0","db")}
   if(on("gr")){a+=PC.ln([[x,y],[x1,y]],PC.C.gr,2,D);b+=PC.pill(M.x+M.w-3,y,String(Math.round(p.gr)),"gr","end")}
   if(on("dp")){a+=PC.ln([[x,y],[xd,y]],PC.C.gr,2,D)+`<circle cx="${xd.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${PC.C.gr}" stroke="var(--paper)" stroke-width="1.500"/>`;b+=PC.pill(xd-8,y+(on("wb")||on("h")?11:0),f(p.dp)+"\u00b0","gr","end")}
@@ -2760,11 +2819,10 @@ PC.over=(M,o={})=>{const {x0,x1,y0,y1,X,Y}=M,cx=v=>Math.max(x0,Math.min(x1,v)),c
  (o.marks||[]).forEach(q=>{const x=cx(X(q.T)),y=Y(q.W);s+=q.n!=null?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${q.c||"var(--ink)"}" stroke="var(--paper)" stroke-width="2"/>`+`<text class="lsFix" x="${x.toFixed(1)}" y="${(y+4.3).toFixed(1)}" style="font:700 12px var(--body);text-anchor:middle;fill:${q.k||"#fff"}">${q.n}</text>`:`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${q.c||"var(--ink)"}" stroke="var(--paper)" stroke-width="2"/>`;if(q.t)s+=PC.t(x+(q.dx??12),y+(q.dy??4),q.t,{a:q.a||"start",c:"var(--ink)",w:600,s:12.5,h:1})});
  return s};
 /* dragging: the finger sets the two sliders the chart names, and the page does the rest */
-(()=>{let d=null;const put=(e,first)=>{const r=d.r(),v=r&&r.ownerSVGElement;if(!v)return;const q=v.createSVGPoint();q.x=e.clientX;q.y=e.clientY;const p=q.matrixTransform(r.getScreenCTM().inverse()),[x0,x1,y0,y1,a,b,g]=r.dataset.m.split(",").map(Number),T=Math.max(a,Math.min(b,a+(p.x-x0)/(x1-x0)*(b-a))),g0=Math.max(2,Math.min(g,(y1-p.y)/(y1-y0)*g));
+(()=>{const put=(r,e,first)=>{const v=r.ownerSVGElement;if(!v||!v.isConnected)return;const q=v.createSVGPoint();q.x=e.clientX;q.y=e.clientY;const p=q.matrixTransform(r.getScreenCTM().inverse()),[x0,x1,y0,y1,a,b,g]=r.dataset.m.split(",").map(Number),T=Math.max(a,Math.min(b,a+(p.x-x0)/(x1-x0)*(b-a))),g0=Math.max(2,Math.min(g,(y1-p.y)/(y1-y0)*g));
   if(r.dataset.pc[0]==="@")return PC.fn[r.dataset.pc.slice(1)](T,g0,!!first);
   const G=Math.min(g0,PA.Ws(T)*7000);r.dataset.pc.split(",").forEach((k,i)=>{const s=[...document.querySelectorAll(`[data-se="${k}"]`)].find(z=>z.offsetParent);if(s){s.value=i?G:T;s.dispatchEvent(new Event("input",{bubbles:true}))}})};
- document.addEventListener("pointerdown",e=>{const r=e.target.closest&&e.target.closest("[data-pc]");if(!r)return;const k=r.dataset.pc;d={r:()=>r.isConnected?r:[...document.querySelectorAll(`[data-pc="${k}"]`)].find(z=>z.getBoundingClientRect().width)};put(e,true);e.preventDefault()});
- window.addEventListener("pointermove",e=>{if(d)put(e)});["pointerup","pointercancel"].forEach(t=>window.addEventListener(t,()=>{d=null}))})();
+ FG.drag("[data-pc]",{dir:"x",near:true,down:()=>({first:true}),move(c,e,r){put(r,e,c.first);c.first=false}})})();
 
 /* ============ Pictures around the psychrometric chart: the places you measure in, the meter, and things that show what a number means ============
  Places are 240 x 160 and get cropped to their frame, so what matters stays within x 40 to 200 and y 20 to 140. Uses the gradients of rz.js, heat_art.js and air_art.js. PV.set(p,L) is HA.set. */
@@ -2971,7 +3029,7 @@ if(L.tabs){const nav=document.querySelector(".lsTabs");nav.setAttribute("aria-la
 function showTab(t){if(L.tabs){if(!L.tabs.some(x=>x.id===t))return;ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
   L.tabs.forEach(x=>{$("tab-"+x.id).hidden=x.id!==t;const el=$("tb-"+x.id);if(x.id===t&&!el.dataset.m){el.dataset.m=1;x.mount(el)}});return}
  ST.tab=t;save();document.querySelectorAll("[data-ltab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ltab===t));
- ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"));if(L.see.intro)$("lsSee").insertAdjacentHTML("afterbegin",`<p class="lsIntro">${L.see.intro}</p>`)}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg:not([data-b])").forEach(KLEG);
+ ["learn","see","try","job"].forEach(k=>$("tab-"+k).hidden=k!==t);if(t==="see"&&!$("lsSee").dataset.m){$("lsSee").dataset.m=1;L.see.mount($("lsSee"));if(L.see.intro)$("lsSee").insertAdjacentHTML("afterbegin",`<p class="lsIntro">${L.see.intro}</p>`);const d=window.KPARTS&&$("lsSee").querySelector(".drawing");if(d&&d.querySelector("[data-p]")&&!d.querySelector(".lsTap,.lsBox"))partSay(d).textContent="Tap a part to see what it is."}if(window.KLEG)document.querySelectorAll("#tab-"+t+" svg:not([data-b])").forEach(KLEG);
  if(t==="try"&&!$("lsTry").dataset.m){$("lsTry").dataset.m=1;mountTasks()}if(t==="job"&&!$("lsJob").dataset.m){$("lsJob").dataset.m=1;mountJob()}}
 let stepState={};
 /* a step change by the reader: on a phone the button sits under the text, so bring the new drawing back into view */
@@ -2993,6 +3051,10 @@ function ctlSync(){const s=L.steps[ST.step];if(s.ctl&&s.ctl.sync)s.ctl.sync($("l
 $("lsCtl").addEventListener("input",e=>{const s=L.steps[ST.step];if(s.play&&e.target.dataset.se===s.play[0])playStop();if(s.ctl&&s.ctl.input){s.ctl.input(e.target,stepState);ctlSync();drawStep()}});
 $("lsCtl").addEventListener("click",e=>{const s=L.steps[ST.step],b=e.target.closest("[data-sev]");if(e.target.id==="lcPlay")return play();if(b&&s.ctl&&s.ctl.sync){s.ctl.input(b,stepState);ctlSync();drawStep()}});
 $("lsSvg").addEventListener("click",e=>{const s=L.steps&&L.steps[ST.step],p=e.target.closest("[data-p]");if(s&&s.tap&&p){s.tap(p.dataset.p,stepState);ctlSync();drawStep()}});
+/* a part that has no job in this drawing still has a name. window.KPARTS = {key: [name, what it is]}: a tap writes it under the drawing, a second tap takes it away */
+function partSay(d){let n=d.nextElementSibling;if(!n||!n.classList.contains("lsPn")){n=document.createElement("p");n.className="lsSay lsPn";n.setAttribute("aria-live","polite");d.after(n)}return n}
+if(window.KPARTS){document.body.classList.add("lsNm");document.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest("#lsMain svg [data-p]"),d=g&&g.closest(".drawing");if(!d||g.closest(".lsTap,.lsBox"))return;const k=g.dataset.p,p=KPARTS[k]||KPARTS[k.replace(/\d$/,"")];if(!p)return;
+ const n=partSay(d);n.hidden=!n.hidden&&n.dataset.k===k;n.dataset.k=k;n.innerHTML=`<b>${p[0]}.</b> ${NB(p[1])}`})}
 $("lsSvg").addEventListener("keydown",e=>{const s=L.steps&&L.steps[ST.step],p=e.target.closest("[data-p]");if(s&&s.tap&&p&&(e.key==="Enter"||e.key===" ")){e.preventDefault();const k=p.dataset.p;s.tap(k,stepState);ctlSync();drawStep();const n=$("lsSvg").querySelector(`[data-p="${k}"]`);if(n)n.focus()}});
 /* a step with frame(st,svg,seconds) keeps its fans and dashes moving between redraws */
 if(L.steps&&L.steps.some(s=>s.frame)){let a=0;const go=t=>{requestAnimationFrame(go);const s=L.steps[ST.step],dt=Math.min(.1,(t-a)/1000);a=t;if(s.frame&&ST.tab==="learn")s.frame(stepState,$("lsSvg"),dt)};requestAnimationFrame(go)}

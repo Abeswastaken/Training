@@ -139,7 +139,7 @@ ${zScrew(cb.x+4,cb.y+4,2)}${zScrew(cb.x+cb.w-4,cb.y+4,2)}
 <!-- gauges -->
 <g class="part" data-p="gauges" tabindex="0">
  ${hoseSvg(p,hp?[528,332]:[452,364],[452,442],hp?"M500 140 C512 200 480 300 528 330":"M500 140 C490 175 446 165 446 205 V356 Q446 364 452 364","M580 140 C580 195 438 160 438 205 V418 Q438 428 448 428 Q452 428 452 436 V442")}
- <g id="${p}man" class="man" style="cursor:grab;touch-action:none">
+ <g id="${p}man" class="man" style="cursor:grab">
  <rect class="hl" x="506" y="120" width="68" height="20" rx="4" fill="url(#zAlu)" stroke="#5f686d"/>
  <rect x="494" y="124" width="12" height="12" rx="3" fill="#2f6fd6" stroke="#111"/><rect x="574" y="124" width="12" height="12" rx="3" fill="#d23a26" stroke="#111"/>
  <path d="M485 112 V124 M595 112 V124" stroke="#5f686d" stroke-width="5"/>
@@ -161,9 +161,9 @@ ${zScrew(cb.x+4,cb.y+4,2)}${zScrew(cb.x+cb.w-4,cb.y+4,2)}
 ${hp?hpExtras(p):""}
 <g id="${p}labels">
  <text class="st" id="${p}lDis" x="${hp?594:608}" y="${hp?298:232}" ${hp?'text-anchor="end"':""} fill="var(--r-dis)">HOT GAS</text>
- <text class="st" id="${p}lLiq" x="200" y="463" fill="var(--r-liq)">WARM LIQUID, HIGH PRESSURE</text>
+ <text class="st" id="${p}lLiq" x="200" y="463" fill="var(--r-liq-t)">WARM LIQUID, HIGH PRESSURE</text>
  <text class="st" id="${p}lMix" x="196" y="349" fill="var(--r-mix)">COLD LIQUID + FLASH GAS</text>
- <text class="st" id="${p}lVap" x="361" y="278" text-anchor="middle" transform="rotate(-90 361 278)" fill="var(--r-suc)">COOL VAPOR, LOW PRESSURE</text>
+ <text class="st" id="${p}lVap" x="361" y="278" text-anchor="middle" transform="rotate(-90 361 278)" fill="var(--r-suc-t)">COOL VAPOR, LOW PRESSURE</text>
 </g>`}
 function hpExtras(p){return `
 <!-- discharge (compressor to D) and true suction (S port to the accumulator and compressor) -->
@@ -186,7 +186,7 @@ function hpExtras(p){return `
  <text class="zt" x="555" y="258" text-anchor="end">E</text><text class="zt" x="606" y="246">S</text><text class="zt" x="636" y="246">C</text><text class="zt" x="594" y="284" text-anchor="end">D</text>
  <text class="zt" x="650" y="244">REV. VALVE</text>
 </g>
-<g class="part" data-p="ometer" tabindex="0">${zHex(738,430,6)}<rect class="hl" x="740" y="425" width="12" height="10" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".6"/>${zHex(754,430,6)}<text class="zt" x="746" y="463" text-anchor="middle">PISTON</text></g>
+<g class="part" data-p="ometer" tabindex="0">${zHex(738,430,6)}<rect class="hl" x="740" y="425" width="12" height="10" fill="url(#zBrassH)" stroke="#5e400e" stroke-width=".6"/>${zHex(754,430,6)}<text class="zt" x="746" y="463" text-anchor="middle" style="fill:var(--ink)">PISTON</text></g>
 <g class="part" data-p="defrost" tabindex="0">
  <rect class="hl" x="648" y="372" width="66" height="30" rx="2" fill="url(#zGreen)" stroke="#0e2414"/>
  <rect x="652" y="376" width="8" height="5" fill="#111"/><rect x="662" y="376" width="8" height="5" fill="#111"/>

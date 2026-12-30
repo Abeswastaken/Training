@@ -23,13 +23,11 @@ function placeMan(p,dx,dy){const m=document.getElementById(p+"man"),h=document.g
  if(!dx&&!dy){set("hL",null);set("hH",null);set("hY",null);return}
  const lo=h.dataset.lo.split(",").map(Number),hi=h.dataset.hi.split(",").map(Number);
  set("hL",hoseRoute([500+dx,140+dy],lo));set("hH",hoseRoute([580+dx,140+dy],hi));set("hY",`M${540+dx} ${140+dy} c0 20 8 30 16 36`)}
-let manDrag=null,manMoved=false;
+let manMoved=false;
 const svgPt=(svg,e)=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())};
-document.addEventListener("pointerdown",e=>{const m=e.target.closest&&e.target.closest(".man");if(!m)return;const svg=m.ownerSVGElement,p=m.id.slice(0,-3),pt=svgPt(svg,e),[dx,dy]=MANP[p]||[0,0];
- manDrag={p,svg,x0:pt.x-dx,y0:pt.y-dy,sx:e.clientX,sy:e.clientY};manMoved=false;try{m.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
-document.addEventListener("pointermove",e=>{if(!manDrag)return;if(!manMoved&&Math.hypot(e.clientX-manDrag.sx,e.clientY-manDrag.sy)<5)return;manMoved=true;
- const pt=svgPt(manDrag.svg,e);placeMan(manDrag.p,Math.round(Math.max(-440,Math.min(160,pt.x-manDrag.x0))),Math.round(Math.max(0,Math.min(318,pt.y-manDrag.y0))))});
-const manEnd=()=>{if(!manDrag)return;manDrag=null;try{localStorage.setItem("rt-man",JSON.stringify(MANP))}catch(e){}};
-document.addEventListener("pointerup",manEnd);document.addEventListener("pointercancel",manEnd);
+/* on a phone a finger on the gauges scrolls the page, like everywhere else. Resting on them for a moment picks them up */
+FG.drag(".man",{hold:230,press:false,down(m,e){const p=m.id.slice(0,-3),pt=svgPt(m.ownerSVGElement,e),[dx,dy]=MANP[p]||[0,0];manMoved=false;m.style.filter="drop-shadow(0 5px 5px rgba(0,0,0,.45))";return {p,x0:pt.x-dx,y0:pt.y-dy,sx:e.clientX,sy:e.clientY}},
+ move(d,e,m){if(!manMoved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5)return;manMoved=true;const pt=svgPt(m.ownerSVGElement,e);placeMan(d.p,Math.round(Math.max(-440,Math.min(160,pt.x-d.x0))),Math.round(Math.max(0,Math.min(318,pt.y-d.y0))))},
+ up(d,e,m){m.style.filter="";setTimeout(()=>{manMoved=false},60);try{localStorage.setItem("rt-man",JSON.stringify(MANP))}catch(_){}}});
 document.addEventListener("click",e=>{if(manMoved){manMoved=false;e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener("dblclick",e=>{const m=e.target.closest&&e.target.closest(".man");if(m){const p=m.id.slice(0,-3);placeMan(p,0,0);try{localStorage.setItem("rt-man",JSON.stringify(MANP))}catch(_){}}});

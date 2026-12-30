@@ -11,11 +11,11 @@ ZILL.rv=()=>{const c=rvCardMode==="cool",sx=c?96:146;
  <rect x="236" y="34" width="70" height="34" rx="4" fill="url(#zPlasticDk)" stroke="#000"/><text x="271" y="55" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="10" font-weight="700" fill="#e9ecee">PILOT COIL</text>
  <path d="M246 68 C240 90 90 80 80 102 M262 68 C262 86 170 84 170 100 M290 68 C300 92 262 84 262 102" stroke="#9aa3aa" stroke-width="1.6" fill="none"/>
  ${zL(170,60,120,30,6,26,"D: hot gas from compressor")}
- ${zL(120,200,60,226,4,240,c?"E: suction from indoor coil":"E: hot gas to indoor coil")}
- ${zL(170,214,170,234,130,248,"S: to compressor")}
- ${zL(220,200,264,226,214,240,c?"C: hot gas to outdoor coil":"C: suction from outdoor coil","start")}
+ ${zL(120,206,60,226,6,228,c?"E: suction from":"E: hot gas to")}${RT(6,243,"indoor coil")}
+ ${zL(170,214,170,234,170,243,"S: to compressor","middle")}
+ ${zL(220,206,264,226,336,228,c?"C: hot gas to":"C: suction from","end")}${RT(336,243,"outdoor coil","end")}
  <text x="6" y="88" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="700" fill="${c?"#2f6fd6":"#c0281c"}">${c?"COOLING":"HEATING"}</text>
- <text x="6" y="74" font-family="IBM Plex Sans,sans-serif" font-size="9.5" fill="#3a4246">${c?"Coil energized (O) on most brands":"Coil off (O system)"}</text>`};
+ <text class="cLb" x="6" y="74" font-family="IBM Plex Sans,sans-serif" font-size="9.5" fill="#3a4246" stroke="#fff" stroke-width="3" stroke-opacity=".85" paint-order="stroke" stroke-linejoin="round">${c?"Coil energized (O) on most brands":"Coil off (O system)"}</text>`};
 const rvToggle=()=>{if(typeof cur!=="undefined"&&cur&&cur.id==="hp"&&(cur.S.mode==="heat"||cur.S.mode==="cool"))rvCardMode=cur.S.mode;
  return `<div class="rvBar"><div class="btns" role="group" aria-label="Reversing valve mode"><button class="btn" data-rvmode="cool" aria-pressed="${rvCardMode==="cool"}">Cooling</button><button class="btn" data-rvmode="heat" aria-pressed="${rvCardMode==="heat"}">Heating</button><button class="btn rvMore" data-rvexpand="1">Show card</button></div></div><p class="illNote">These buttons also switch the heat pump on the main drawing, so you can watch the whole system reverse. The slide moves toward one end when the pilot valve vents that end to suction. The cup always joins S to whichever coil is the evaporator.</p>`};
 document.addEventListener("click",e=>{const ex=e.target.closest&&e.target.closest("[data-rvexpand]");if(ex){document.getElementById("sheet").classList.remove("mini");return}

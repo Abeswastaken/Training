@@ -52,8 +52,8 @@ RF.chart=(n,o={})=>{const x0=o.x??70,y0=o.y??20,w=o.w??600,hh=o.h??330,D=PHDATA[
  if(o.iso!==false){
   // isotherms, labeled along the liquid side of the dome and along the bottom
   let last=-1e9;Object.keys(D.t).map(Number).sort((a,b)=>a-b).forEach(T=>{const seg=D.t[T];s+=`<path d="${pts(seg)}" stroke="#d9824a" stroke-width="1" fill="none" opacity=".55" stroke-linejoin="round"/>`;
-   if(T%40===0&&T<Math.min(D.c[0]-20,RF.Tmax(n))&&X(RF.at(n,T,"hf"))>x0+40)s+=K.txt(X(RF.at(n,T,"hf"))-4,Y(Math.min(P1*0.92,RF.at(n,T,"Pb")*1.45)),T+"°",{a:"end",fill:"#c06a2a",halo:1});
-   if(T%40===0&&T>=0){const e=seg[seg.length-1],b=seg[seg.length-2],f=(Math.log(P0*1.12)-Math.log(e[1]))/(Math.log(b[1])-Math.log(e[1])),x=X(e[0]+(b[0]-e[0])*f);if(x<x0+w-38&&x>X(RF.at(n,-40,"hg"))+10&&x>last+38){last=x;s+=K.txt(x+3,Y(P0*1.12)-3,T+"°",{a:"start",fill:"#c06a2a",halo:1})}}})}
+   if(T%40===0&&T<Math.min(D.c[0]-20,RF.Tmax(n))&&X(RF.at(n,T,"hf"))>x0+40)s+=K.txt(X(RF.at(n,T,"hf"))-4,Y(Math.min(P1*0.92,RF.at(n,T,"Pb")*1.45)),T+"°",{a:"end",fill:"#c06a2a",halo:1,k:"isoL"});
+   if(T%40===0&&T>=0){const e=seg[seg.length-1],b=seg[seg.length-2],f=(Math.log(P0*1.12)-Math.log(e[1]))/(Math.log(b[1])-Math.log(e[1])),x=X(e[0]+(b[0]-e[0])*f);if(x<x0+w-38&&x>X(RF.at(n,-40,"hg"))+10&&x>last+38){last=x;s+=K.txt(x+3,Y(P0*1.12)-3,T+"°",{a:"start",fill:"#c06a2a",halo:1,k:"isoL"})}}})}
  // constant entropy
  if(o.ent??(o.iso!==false))D.s.forEach(a=>{s+=`<path d="${pts(a)}" stroke="#3f9a5a" stroke-width="1" stroke-dasharray="5 4" fill="none" opacity=".7"/>`});
  // constant quality: 10% to 90% vapor
@@ -69,7 +69,7 @@ RF.chart=(n,o={})=>{const x0=o.x??70,y0=o.y??20,w=o.w??600,hh=o.h??330,D=PHDATA[
   if(lbl)s+=K.lbl(X(c.h2)+8,Y(c.Pd)-8,lbl,{a:"start",fill:col,size:13})});
  s+=`</g>`;
  if(o.crit)s+=`<circle cx="${X(top[0])}" cy="${Y(top[1])}" r="5" fill="var(--ink)" stroke="var(--paper)" stroke-width="2"/>`;
- if(o.cyc&&o.points!==false){const c=o.cyc,pt=(h,P,nm,dx,dy,hd)=>(hd?`<circle cx="${X(h)}" cy="${Y(P)}" r="20" fill="transparent" data-ph="${hd}" style="cursor:grab;touch-action:none"/>`:"")+`<circle cx="${X(h)}" cy="${Y(P)}" r="${hd?9:6}" fill="${hd?"var(--brass)":"var(--ink)"}" stroke="var(--paper)" stroke-width="2" ${hd?`data-ph="${hd}" style="cursor:grab;touch-action:none"`:""}/>`+K.lbl(X(h)+dx,Y(P)+dy,nm,{size:14,halo:1});
+ if(o.cyc&&o.points!==false){const c=o.cyc,pt=(h,P,nm,dx,dy,hd)=>(hd?`<circle cx="${X(h)}" cy="${Y(P)}" r="20" fill="transparent" data-ph="${hd}" style="cursor:grab"/>`:"")+`<circle cx="${X(h)}" cy="${Y(P)}" r="${hd?9:6}" fill="${hd?"var(--brass)":"var(--ink)"}" stroke="var(--paper)" stroke-width="2" ${hd?`data-ph="${hd}" style="cursor:grab"`:""}/>`+K.lbl(X(h)+dx,Y(P)+dy,nm,{size:14,halo:1});
   s+=pt(c.h6,c.Ps,"6",-2,22)+pt(c.h7,c.Ps,"7",-10,22)+pt(c.h1,c.Ps,"1",6,22,o.handles&&"suc")+pt(c.h2,c.Pd,"2",14,-10,o.handles&&"dis")+pt(c.h3,c.Pd,"3",0,-12)+pt(c.h4,c.Pd,"4",0,-12)+pt(c.h5,c.Pd,"5",-14,-10,o.handles&&"liq")}
  s+=`<path d="M${x0} ${y0} V${y0+hh} H${x0+w}" stroke="var(--muted)" fill="none"/>`+K.txt(x0+w/2,y0+hh+40,"enthalpy, Btu/lb")+`<text transform="translate(${x0-48} ${y0+hh/2}) rotate(-90)" class="lsG">pressure, psia (log scale)</text>`;
  if(o.title)s+=K.lbl(x0,y0-8,o.title,{a:"start"});
