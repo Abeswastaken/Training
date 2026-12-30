@@ -3,14 +3,14 @@
 const T=TL.t,r1=ML.r1,A=v=>(v<99.5?v.toFixed(1):String(Math.round(v)))+" A",V=v=>Math.round(v)+" V",FL=12.3,RP=1763,F9=c=>Math.round(c*1.8+32);
 /* ---------- the machine of most steps: a 10 hp fan motor behind a fused disconnect, on 480 V. o: on it runs already, hp fu pa the motor, its fuses and its breaker, fx how much more its fan takes, st more of the motor ---------- */
 const PARTS=`pa panel3 0 30 Panel
-di fdisc3 290 20 Fused disconnect
-mo m3 290 270 Fan motor`,WIRES=`pa.L3 di.L3 ye
+di fdisc3 290 60 Fused disconnect
+mo m3 290 310 Fan motor`,WIRES=`pa.L3 di.L3 ye
 pa.L2 di.L2 or
 pa.L1 di.L1 br
 di.T1 mo.T1 br
 di.T2 mo.T2 or
 di.T3 mo.T3 ye`;
-const unit=(o={})=>{const B=WL.board(PARTS,WIRES,{pa:{v:480,amps:o.pa||40,...o.legs},di:{amps:o.fu||20,on:!!o.on},mo:{hp:o.hp||10,v:460,dr:"fan",top:true,fx:o.fx||1}},"pa 0 30,di 290 20,mo 160 270",{kind:"vav",vav:.8},.2);if(o.on){B.run(15);B.msgs=[]}return B};
+const unit=(o={})=>{const B=WL.board(PARTS,WIRES,{pa:{v:480,amps:o.pa||40,...o.legs},di:{amps:o.fu||20,on:!!o.on},mo:{hp:o.hp||10,v:460,dr:"fan",top:true,fx:o.fx||1}},"pa 0 30,di 290 60,mo 160 310",{kind:"vav",vav:.8},.2);if(o.on){B.run(15);B.msgs=[]}return B};
 const runs=B=>Math.abs(B.key("mo").st.w||0)>.9,on=B=>!!B.key("di").st.on;
 /* what has been read since the machine was as it is now */
 const LEG=[["T1","T2"],["T2","T3"],["T3","T1"]],volts=W=>{for(const [a,b] of LEG)for(const k of ["mo","di"]){const r=W.got("v",`${k}.${a}`,`${k}.${b}`,q=>q.on&&q.t>=(W.from||0));if(r)return r.x}return null},
@@ -19,7 +19,7 @@ const LEG=[["T1","T2"],["T2","T3"],["T3","T1"]],volts=W=>{for(const [a,b] of LEG
 /* ---------- 1: the plate and the clamp ---------- */
 const PUL=[3.6,3.9,4.2],fast=d=>(d/3.6)**3;
 const clamp=WL.step({t:"Hold the plate against the running motor",h:400,low:.55,near:true,fns:"v a",make:()=>unit({on:true}),leads:["mo.T1",null],
- body:"<p>A motor carries its own data sheet. Every number on it holds for one case: <b>full load, at the volts and the Hz of the plate</b>.</p>"+ML.plate(["hp","v","a"])+"<p>Two of them you check on nearly every call:</p><ul><li><b>Volts:</b> up to 10 % more or less than on the plate is fine.</li><li><b>Amps:</b> in normal work the motor stays below the plate. With more its windings get too hot.</li></ul>",
+ body:"<p>A motor carries its own data sheet. Every number on it holds for one case: <b>full load, at the volts and the Hz of the plate</b>.</p>"+ML.plate(["hp","v","a"])+"<p>Two of them you check on nearly every call:</p><ul><li><b>Volts:</b> up to 10 % more or less than on the plate is fine.</li><li><b>Amps:</b> in normal work the motor stays below the plate. With more its winding runs hotter than it was made for.</li></ul>",
  mathT:"What the service factor is for",math:"<p><b>S.F. 1.15</b> means: with exactly the volts and Hz of the plate this motor may carry 15 % more than its hp. But it runs hotter then and doesn't last as long. It's a reserve for a bad day. Don't plan with it.</p><p>The overload relay is set by the amps of the plate. Wires and breaker are not: the electrical code has a table for them, with 14 A for a 10 hp motor at 460 V.</p>",
  btns:W=>[["-","Pulley on the motor"],...PUL.map(d=>["p"+d,d.toFixed(1)+" in.",(W.d||3.6)===d])],
  press(k,W){const d=+k.slice(1),B=W.M.B;if(d===(W.d||3.6))return;W.d=d;B.key("mo").st.fx=fast(d);B.changed();B.run(12);B.msgs=[];W.from=B.simT+.01;W.BN.live();W.BN.say(`Stopped, the ${d.toFixed(1)} in. pulley on, and started again.`)},
@@ -28,7 +28,7 @@ const clamp=WL.step({t:"Hold the plate against the running motor",h:400,low:.55,
  todo:[["The fan runs. Read the <b>volts</b> between two leads of the motor.",W=>W.vl!=null,["v mo.T1 mo.T2"]],
   [W=>`${V(W.vl||479)} on a 460 V motor: that's fine.||Now clamp one leg, between the disconnect and the motor.`,W=>!!(W.all&&W.all[3.6]),["a di.T1 mo.T1"]],
   [W=>`${A((W.all||{})[3.6]||9.5)} of ${A(FL)}: there's room.||Somebody wants more air. Press the <b>4.2 in.</b> pulley, and clamp again.`,W=>!!(W.all&&W.all[4.2]),["btn:p4.2","wait .5","a di.T1 mo.T1"]],
-  ["Too much. That's even above the service factor in the long run.||Find a pulley that gives more air than before and leaves the motor below its plate. Prove it with the clamp.",W=>!!(W.all&&W.all[4.2]&&W.all[3.9]&&W.d===3.9),["btn:p3.9","wait .5","a di.T1 mo.T1"]]],
+  [W=>`${A((W.all||{})[4.2]||13.6)}, ${Math.round(((W.all||{})[4.2]||13.6)/FL*100-100)} % over the plate. An overload relay would let that pass, and the winding would run too warm day after day.||Find a pulley that gives more air than before and leaves the motor below its plate. Prove it with the clamp.`,W=>!!(W.all&&W.all[4.2]&&W.all[3.9]&&W.d===3.9),["btn:p3.9","wait .5","a di.T1 mo.T1"]]],
  end:W=>`<b>${A(W.all[3.9])}</b>, ${Math.round(W.all[3.9]/FL*100)} % of the plate, and 8 % more air than at first. The fan takes far more power for a little more air: with 17 % more speed the shaft had to bring 59 % more. So after every change of a pulley, clamp the motor.`});
 
 /* ---------- 2: the speed ----------
@@ -70,9 +70,9 @@ const speed=WL.scene({t:"The speed tells how hard it works",label:"A strobe ligh
 
 /* ---------- 3: nine leads ---------- */
 const NINE=`pa panel3 0 30 Panel
-di fdisc3 290 20 Fused disconnect
-mo m9 270 320 Exhaust fan motor`,LOW=["mo.T1 mo.T7 br","mo.T2 mo.T8 or","mo.T3 mo.T9 ye","mo.T4 mo.T5 bk","mo.T5 mo.T6 bk"],HIGH=[["T4","T7"],["T5","T8"],["T6","T9"]];
-const nine=()=>WL.board(NINE,WIRES+"\n"+LOW.join("\n"),{pa:{v:480,amps:40},di:{amps:20,on:false},mo:{hp:10,dr:"fan"}},"pa 0 30,di 290 20,mo 130 310",{kind:"vav",vav:.8},.2);
+di fdisc3 290 60 Fused disconnect
+mo m9 270 360 Exhaust fan motor`,LOW=["mo.T1 mo.T7 br","mo.T2 mo.T8 or","mo.T3 mo.T9 ye","mo.T4 mo.T5 bk","mo.T5 mo.T6 bk"],HIGH=[["T4","T7"],["T5","T8"],["T6","T9"]];
+const nine=()=>WL.board(NINE,WIRES+"\n"+LOW.join("\n"),{pa:{v:480,amps:40},di:{amps:20,on:false},mo:{hp:10,dr:"fan"}},"pa 0 30,di 290 60,mo 130 350",{kind:"vav",vav:.8},.2);
 /* which leads of the motor are tied together, and is it all of them */
 const tied=(B,a,b)=>{const m=B.key("mo").id;return B.wires.some(w=>w.a.p===m&&w.b.p===m&&(w.a.t===a&&w.b.t===b||w.a.t===b&&w.b.t===a))},ties=B=>{const m=B.key("mo").id;return B.wires.filter(w=>w.a.p===m&&w.b.p===m)},isHigh=B=>ties(B).length===3&&HIGH.every(([a,b])=>tied(B,a,b)),isLow=B=>ties(B).length===5;
 /* the six coils: a row for each leg. low: both coils of a leg hang on the line. high: one behind the other */
@@ -93,13 +93,13 @@ const leads9=WL.step({t:"Nine leads, two voltages",h:470,low:.5,near:true,wire:t
   ["Bang. Each coil got 277 V, twice what it's made for. Its iron can't hold that much magnetism, and the amps run away.||Switch it <b>off</b>, and press <b>Untie all leads</b>.",W=>!!W.loose&&!on(W.M.B),["knob:di","btn:untie"]],
   ["||Look at the plate, on the right: high voltage. Tie <b>4 to 7</b>, <b>5 to 8</b> and <b>6 to 9</b>.",W=>isHigh(W.M.B),["join:mo.T4 mo.T7","join:mo.T5 mo.T8","join:mo.T6 mo.T9"]],
   ["Now the coils of a leg share the volts.||Put in <b>new fuses</b> and switch it on. Then read the volts on one coil, from <b>1 to 4</b>.",W=>!!W.up&&!!W.got("v","mo.T1","mo.T4",r=>r.on&&r.x>90),["btn:fuses","knob:di","wait 4","v mo.T1 mo.T4"]]],
- end:W=>`<b>${V((W.got("v","mo.T1","mo.T4",r=>r.on&&r.x>90)||{x:138}).x)}</b> on each coil, as it should be. A new motor often comes with all nine leads loose. And before you'd run this one for good, you'd megger it: those two seconds may have hurt its insulation.`});
+ end:W=>`<b>${V((W.got("v","mo.T1","mo.T4",r=>r.on&&r.x>90)||{x:138}).x)}</b> on each coil, as it should be. A new motor often comes with all nine leads loose. And before you'd run this one for good, you'd megger it: that moment on twice its volts may have hurt its insulation.`});
 
 /* ---------- 4: how hot may it get ----------
  S: r the room in °C, l the load in %, cl the class of its insulation, lint on the slots of its fan cover, c how hot the hottest spot is now
  At full load the winding gets 80°C warmer than the room, as the maker states it for class B. A quarter of that is there without a load. The hottest spot lies 10°C above the average. Lint: 40 % more of everything */
 const CLS={B:130,F:155,H:180},rise=S=>80*(.25+.75*(S.l/100)**2)*(S.lint?1.4:1),hot=S=>S.r+rise(S)+10,lasts=S=>2**((CLS[S.cl]-S.c)/10);
-const lifeT=v=>v>=11?"far more than the plan":v>=6?"8 times the plan":v>=3?"4 times the plan":v>=1.6?"twice the plan":v>=1.12?"more than the plan":v>=.89?"as planned":v>=.62?"less than the plan":v>=.42?"half of the plan":v>=.29?"a third of the plan":v>=.18?"a fifth of the plan":v>=.1?"an eighth of the plan":"nearly nothing";
+const lifeT=v=>v>=11?"far more than the plan":v>=2.5?Math.round(v)+" times the plan":v>=1.75?"twice the plan":v>=1.12?"more than the plan":v>=.89?"as planned":v>=.62?"less than the plan":v>=.42?"half of the plan":v>=.29?"a third of the plan":v>=.18?"a fifth of the plan":v>=.1?"an eighth of the plan":"nearly nothing";
 /* what the heat is made of, stacked up, next to the limits of the three classes. x y w h of the column */
 const stack=(x,y,w,h,S)=>{const Y=c=>r1(y+h-c/200*h),k=Math.max(0,S.c-S.r-10),bar=(a,b,c,n,t)=>{const q=Y(b),z=Y(a)-q;return `<rect x="${x}" y="${q}" width="${w}" height="${r1(z)}" fill="${c}" stroke="var(--paper)" stroke-width="1.500"/>${z>19?T(x+w/2,q+z/2+5.500,n,15,t):""}`},lim=CLS[S.cl],over=S.c>lim+.4;
  return `<rect x="${x-4}" y="${y-4}" width="${w+8}" height="${h+8}" rx="7" fill="var(--panel-edge)" opacity=".5"/>`+bar(0,S.r,"#5b87a6",Math.round(S.r)+"°","#fff")+bar(S.r,S.r+k,"#d9772b","+"+Math.round(k)+"°","#fff")+bar(S.r+k,S.r+k+10,"#b3261b","+10°","#fff")+
@@ -109,7 +109,7 @@ const parts=(x,y,h,S)=>{const Y=c=>y+h-c/200*h;return T(x,r1(Y(S.r/2)+5),"the ai
 const life=(x,y,w,S)=>{const v=lasts(S),ok=v>.89;return T(x,y,"LIFE OF ITS INSULATION",13.5,"","start")+T(x+w,y,lifeT(v),16,ok?"var(--ok-t)":"var(--bad-t)","end")+`<rect x="${x}" y="${y+8}" width="${w}" height="12" rx="6" fill="var(--panel-edge)"/><rect x="${x}" y="${y+8}" width="${r1(Math.max(12,w*Math.min(1,v)))}" height="12" rx="6" fill="${ok?"var(--ok)":"var(--bad)"}"/>`};
 const lint=`<g transform="translate(323 112)">${[[-2,-36,13],[5,-20,15],[0,-3,16],[6,15,15],[-1,32,13]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r*.8}" ry="${r}" fill="#a39d88" stroke="#6c6754" stroke-width="1"/><path d="M${x-7} ${y-5}q6 7 13 1M${x-6} ${y+5}q7 -5 12 2" fill="none" stroke="#6c6754" stroke-width="1.200"/>`).join("")}</g>`;
 const heat=WL.scene({t:"How hot it may get",label:"A motor cut open, and what the heat of its winding is made of",keep:[2,3],
- body:"<p>What kills motors is heat. Two fields of the plate tell you how much of it this one can take:</p>"+ML.plate(["ins","amb"])+"<ul><li><b>INS CL</b>, the class of the insulation on the windings: <b>B</b> may get 130°C (266°F), <b>F</b> 155°C (311°F), <b>H</b> 180°C (356°F).</li><li><b>MAX AMB</b>, the hottest air around it for which the plate holds: 40°C (104°F).</li></ul><p>The winding is always warmer than the room. The column shows how much, at the hottest spot. Every <b>10°C</b> above the limit of its class cut its life in half.</p>",
+ body:"<p>What kills motors is heat. Two fields of the plate tell you how much of it this one can take:</p>"+ML.plate(["ins","amb"])+"<ul><li><b>INS CL</b>, the class of the insulation on the windings: <b>B</b> may get 130°C (266°F), <b>F</b> 155°C (311°F), <b>H</b> 180°C (356°F).</li><li><b>MAX AMB</b>, the hottest air around it for which the plate holds: 40°C (104°F).</li></ul><p>The winding is always warmer than the room. The column shows how much, at the hottest spot. Every <b>10°C</b> above the limit of its class cuts its life in half. Every 10°C below doubles it.</p>",
  mathT:"The numbers behind it",math:"<table class=\"wbTb\"><tr><th>Class</th><th>Limit</th><th>May get warmer than 40°C by</th><th>With S.F. 1.15</th></tr><tr><td>B</td><td>130°C</td><td>80°C</td><td>90°C</td></tr><tr><td>F</td><td>155°C</td><td>105°C</td><td>115°C</td></tr><tr><td>H</td><td>180°C</td><td>125°C</td><td></td></tr></table><p>That's the average of the winding. Its hottest spot is about 10°C warmer still, 15°C with class H.</p><p>Many motors have insulation of class F and only get as hot as class B allows. Those 25°C are kept in reserve: for a hot room, for the service factor, or for a longer life.</p>",
  S:()=>({r:40,l:100,cl:"F",lint:false,c:130,a:0,did:{}}),box:w=>w?[760,388]:[452,530],
  draw(S,W,w){const x=(S.c-S.r)/90,q=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})">${TL.cut({h:Math.max(0,S.c<128?(S.c-30)/98:1+(S.c-128)/50)})}${S.lint?lint:""}</g>`,over=S.c>CLS[S.cl]+.4,num=(x,y)=>T(x,y,Math.round(S.c)+"°C",30,over?"var(--bad-t)":"")+T(x,y+20,F9(S.c)+"°F",15.5,"var(--muted)","middle",600);
@@ -194,9 +194,9 @@ di.T3 vf.L3 ye
 vf.T1 mo.T1 br
 vf.T2 mo.T2 or
 vf.T3 mo.T3 ye`;
-const drive=(run,mA=27)=>{const B=WL.board(DP,DW,{pa:{v:480,amps:60},di:{amps:40,on:true},vf:{hp:20,mA,mRpm:mA===27?1750:1763,mHp:mA===27?20:10,mode:run?"hand":"off",hr:60,d2:"none",d3:"none",d4:"none",acc:8,dec:8},mo:{hp:10,v:460,dr:"fan",top:true}},"pa 0 30,di 290 20,vf 30 270,mo 130 910",{kind:"vav",vav:.9},.2);B.run(run?14:6);B.msgs=[];return B};
+const drive=(run,mA=27)=>{const B=WL.board(DP,DW,{pa:{v:480,amps:60},di:{amps:40,on:true},vf:{hp:20,mA,mRpm:mA===27?1750:1763,mHp:mA===27?20:10,mode:run?"hand":"off",hr:60,d2:"none",d3:"none",d4:"none",acc:8,dec:8},mo:{hp:10,v:460,dr:"fan",top:true}},"pa 0 30,di 290 60,vf 30 310,mo 140 940",{kind:"vav",vav:.9},.2);B.run(run?14:6);B.msgs=[];return B};
 const vs=B=>B.key("vf").st,ms=B=>B.key("mo").st,heatLog=B=>TL.log(B,{on:C=>!!ms(C).brg,T:2100,step:.02,q:{m:C=>(ms(C).h||0)/2*100,d:C=>(vs(C).oh||0)/1.56*100}});
-const intoDrive=WL.step({t:"The plate goes into the drive",h:560,low:.42,near:true,fns:"v a",fn:"a",make:()=>heatLog(drive(true)),spot:()=>WL.wide()?null:[20,262,380,300],spots:()=>WL.wide()?null:[["Drive",20,262,380,300],["Motor",60,790,400,330],["All",0,0,450,1120]],
+const intoDrive=WL.step({t:"The plate goes into the drive",h:560,low:.42,near:true,fns:"v a",fn:"a",make:()=>heatLog(drive(true)),spot:()=>WL.wide()?null:[20,302,380,300],spots:()=>WL.wide()?null:[["Drive",20,302,380,300],["Motor",70,820,400,330]],
  body:"<p>A drive has no overload relay behind it. It protects the motor itself: it counts the amps it sends out, and works out how hot the winding must be. For that it has to know the motor.</p>"+ML.plate(["v","hz","a","rpm","hp"])+"<p>So these five numbers go from the plate into the drive, before the first start: <b>Motor nominal values</b>. As it comes out of its box, it takes the biggest motor it's made for.</p>",
  mathT:"What else hangs on these numbers",math:"<p><b>Volts and Hz</b> tell the drive how many volts belong to each Hz. With wrong ones the motor gets too hot or has no strength.</p><p><b>The speed</b> goes into its calculation of slip and torque, and into the rpm on its screen.</p><p>Two motors on one drive? Then it only knows the sum of their amps and can't protect either of them. Each one needs its own overload relay.</p>",
  btns(W){const B=W.M.B,s=vs(B),b=!!ms(B).brg;return [["brg",b?"A bearing is getting tight":"Let a bearing get tight",b],...(W.dead||W.saved?[["new",W.saved?"Start over":"Put in a new motor"]]:[])]},
@@ -215,15 +215,15 @@ const now=S=>{if(S.k!==S.v+"/"+S.l){S.k=S.v+"/"+S.l;S.q=ML.amps(10,S.v,S.l/100)}
 const lit=S=>{const q=now(S),l=[];if(is(S.v,460,1))l.push("v");if(is(q.a,FL,.12))l.push("a");if(is(q.rpm,RP,1.4))l.push("rpm");if(is(q.hp,10,.12))l.push("hp");return l};
 /* four bars against the plate: 100 % is what it says */
 const bars=(x,y,w,S)=>{const q=now(S),X=p=>r1(x+w*Math.min(140,p)/140),L=[["Volts",S.v/4.6,V(S.v),p=>p>110.1||p<89.9],["Amps",q.a/FL*100,A(q.a),p=>p>101],["Work",q.hp*10,q.hp.toFixed(1)+" hp",p=>p>101],["Heat",100*(.25+.75*(q.a/FL)**2),"",p=>p>102]];
- return `<path d="M${X(100)} ${y-6}V${y+L.length*31-6}" stroke="var(--ink)" stroke-width="1.600" stroke-dasharray="6 4"/>${T(X(100),y-13,"the plate",14)}`+L.map(([n,p,s,bad],i)=>{const Y=y+i*31;return T(x-10,Y+16,n,15.5,"","end")+`<rect x="${x}" y="${Y}" width="${w}" height="21" rx="5" fill="var(--panel-edge)" opacity=".5"/><rect x="${x}" y="${Y}" width="${r1(Math.max(4,X(p)-x))}" height="21" rx="5" fill="${bad(p)?"var(--bad)":"var(--ok)"}"/>${T(x+w-7,Y+16,s?`${s}, ${Math.round(p)} %`:`${Math.round(p)} %`,14.5,"","end")}`}).join("")+`<path d="M${X(100)} ${y-6}V${y+L.length*31-6}" stroke="var(--ink)" stroke-width="1.200" stroke-dasharray="6 4" opacity=".6"/>`};
+ return `<path d="M${X(100)} ${y-6}V${y+L.length*31-6}" stroke="var(--ink)" stroke-width="1.600" stroke-dasharray="6 4"/>${T(X(100),y-13,"the plate",14)}`+L.map(([n,p,s,bad],i)=>{const Y=y+i*31;return T(x-10,Y+16,n,15.5,"","end")+T(x+w+10,Y+16,s?`${s}, ${Math.round(p)} %`:`${Math.round(p)} %`,14.5,"","start")+`<rect x="${x}" y="${Y}" width="${w}" height="21" rx="5" fill="var(--panel-edge)" opacity=".5"/><rect x="${x}" y="${Y}" width="${r1(Math.max(4,X(p)-x))}" height="21" rx="5" fill="${bad(p)?"var(--bad)":"var(--ok)"}"/>`}).join("")+`<path d="M${X(100)} ${y-6}V${y+L.length*31-6}" stroke="var(--ink)" stroke-width="1.200" stroke-dasharray="6 4" opacity=".6"/>`};
 /* the brake that loads it: a disc on the shaft between two jaws, pressed together the harder the more it has to carry. x y the middle of the disc */
 const brake=(x,y,s,S)=>{const g=4+9*(1-S.l/125),h=S.l/125;return `<g transform="translate(${x} ${y}) scale(${s})">${rSh(-6,113,70,6)}${rBox(-62,84,108,28,9,"iron",{r:3})}<path d="M-46 86V-62Q-46 -84 -24 -84H20V-66H-20Q-28 -66 -28 -56V86Z" fill="url(#r_ironV)" stroke="#0b0d0f" stroke-width="1.200"/><g transform="translate(6 0)"><rect x="-8" y="-72" width="16" height="144" rx="5" fill="url(#r_galvV)" stroke="#23282b" stroke-width="1.200"/><rect x="-8" y="-72" width="16" height="144" rx="5" fill="#ff4a12" opacity="${r1(h*h*.62)}"/>${[-56,-40,-24,24,40,56].map(q=>`<path d="M-5 ${q}h10" stroke="#23282b" stroke-width="2.400" opacity=".6"/>`).join("")}</g><g fill="url(#r_redV)" stroke="#5d0f06" stroke-width="1.200"><rect x="${r1(-2-g-13)}" y="-68" width="13" height="34" rx="3"/><rect x="${r1(14+g)}" y="-68" width="13" height="34" rx="3"/></g><path d="M${r1(27+g)} -51H48V-96" fill="none" stroke="#59636a" stroke-width="6" stroke-linecap="round"/><path d="M${r1(27+g)} -51H48V-96" fill="none" stroke="#c3ccd1" stroke-width="3" stroke-linecap="round"/><circle cx="48" cy="-104" r="15" fill="url(#r_whiteF)" stroke="#23282b" stroke-width="2"/><path d="M48 -104L${r1(48+11*Math.sin((-120+240*h)*Math.PI/180))} ${r1(-104-11*Math.cos((-120+240*h)*Math.PI/180))}" stroke="#c0281c" stroke-width="2.200" stroke-linecap="round"/></g>`};
 const stand=WL.lab({label:"A 10 hp motor on a test stand with a brake, its nameplate, and four bars that compare it with the plate",intro:"A 10 hp motor on a test stand. A brake on its shaft gives it as much work as you like, and you choose the volts. A field of the plate lights up when the motor is right there.",
  S:o=>({v:o?o.v:460,l:o?o.l:60,a:0}),box:w=>w?[760,452]:[452,640],
  draw(S,W,w){const M=(x,y,u)=>{const D=ML.FR["215T"],sx=x-(D[3]+D[4])*u;return brake(r1(sx+2),r1(y-D[0]*u),r1(u*5.25/113*10)/10,S)+ML.side(x,y,u,"215T")};
   const tr=(k,x,y,tw)=>k==="l"?T(x,y-22,"LOAD ON THE SHAFT",13.5,"","start")+T(x+tw,y-21,S.l+" %",17,"","end")+WL.track("l",{x,y,w:tw,min:0,max:125,step:1,v:S.l,name:"Load on the shaft",text:S.l+" percent"}):T(x,y-22,"VOLTS OF THE LINE",13.5,"","start")+T(x+tw,y-21,V(S.v),17,"","end")+WL.track("v",{x,y,w:tw,min:400,max:520,step:1,v:S.v,name:"Volts of the line",text:S.v+" volts"});
-  return w?M(178,226,19.5)+ML.plateAt(424,18,322,lit(S))+bars(84,276,300,S)+tr("l",424,262,322)+tr("v",424,342,322)+T(424,404,"BEHIND THE FIELD",13.5,"","start")+T(746,405,`${Math.round(1800-now(S).rpm)} rpm`,17,"","end")
-   :M(158,196,17)+ML.plateAt(76,222,300,lit(S))+bars(62,418,376,S)+tr("l",26,582,190)+tr("v",238,582,190)},
+  return w?M(188,226,18.5)+ML.plateAt(424,18,322,lit(S))+bars(70,276,226,S)+tr("l",424,262,322)+tr("v",424,342,322)+T(424,404,"BEHIND THE FIELD",13.5,"","start")+T(746,405,`${Math.round(1800-now(S).rpm)} rpm`,17,"","end")
+   :M(168,196,17)+ML.plateAt(76,222,300,lit(S))+bars(62,418,270,S)+tr("l",26,582,190)+tr("v",238,582,190)},
  slide(k,v,S){S[k]=v},frame(){},tap(){},sets:[],
  reads(S){const q=now(S);return [["Volts",V(S.v),S.v<414||S.v>506],["Amps",A(q.a),q.a>FL*1.01],["Speed",Math.round(q.rpm)+" rpm"],["Work at the shaft",q.hp.toFixed(1)+" hp"],["From the line",q.kw.toFixed(1)+" kW"],["Efficiency",S.l<4?"0 %":Math.round(q.eff)+" %"]]},
  tries:[["Do exactly what the plate says","Four fields light up at once. Volts, amps, speed and hp of a plate belong together, and only at this one point.",S=>{S.v=460;S.l=100}],
@@ -264,18 +264,20 @@ const fits=WL.rounds({n:3,name:"Motor",scene:{label:"The nameplate of the old mo
    ...(wet[1]?[[{...base,enc:"OPEN DP"},`An open motor lets the ${wet===PLACE[0]?"spray":"rain"} get at its winding. It needs a closed one, TEFC.`]]:[])];
   if(hp===3)bad[2][1]=`5 hp would be enough, but its frame is longer: the bolts are ${ML.fr(5.5)} in. apart, not ${ML.fr(4.5)}.`;
   const wrong=wet[1]?[bad[4],...mixed(bad.slice(0,4)).slice(0,2)]:mixed(bad).slice(0,3),l=mixed([[good,""],...wrong]),n=l.findIndex(q=>!q[1]);
-  return {S:{old:{hp},l:l.map(q=>q[0]),at:wet,sel:null,ok:false,show:false},kind:"press",ask:i?"The next one. Which motor from the shelf can take its place?":"The motor of a fan is burnt. Its plate is on top. Which of the four on the shelf can take its place? Press it.",
+  return {S:{old:{hp},l:l.map(q=>q[0]),at:wet,sel:null,ok:false,show:false},kind:"press",ask:i?"The next one. Which motor from the shelf can take its place?":"The motor of a fan is burnt, but you can still read its plate. Which of the four on the shelf can take its place? Press it.",
    right({p},W){const k=+p.slice(2);W.S.sel=k;W.S.ok=k===n;W.draw();return k===n||l[k][1]},after:W=>W.set({show:true,sel:n,ok:true}),way:()=>["tap:c:"+n],hint:"Check them one by one: volts, hp, rpm, frame, and where it has to run.",
    why:`Same hp, same speed, same frame, closed, and good for 480 V.${good.v==="230/460"?" With 230/460 V on the plate it has nine leads: tie them for the high voltage.":""}${good.ins==="H"?" Class H may get hotter than F, so that's fine.":""}`}},
  end:"Volts, hp, rpm, frame, enclosure. Five fields, and a motor either fits or it doesn't. The other fields may be better than on the old one, but not worse."});
 
+/* the job of the trainer: enter the data of the motor */
+const DATA=WX.JOBS.find(j=>j.n==="Motor data");
 window.LESSON={id:"mot-plate",sec:"Motors + VFD",secHref:"/motors/",title:"Reading a motor nameplate",lead:"The plate says what a motor may take. Hold it against a running one: its amps, its speed, its heat, its leads and its size.",
  steps:[clamp,speed,leads9,heat,code,frame,intoDrive],see:stand,
  tryIntro:"Take what you need off a plate, find out how hard motors work, pick the one that fits, tell a drive what it has, and take a service call.",
  tasks:[{t:"Off the plate",intro:"Five motors, five questions from the job. The answer is on the plate or two steps away from it.",mount:offPlate},
   {t:"How hard does it work?",intro:"Motors behind a drive, at all kinds of speeds. Clamp them and compare with the plate.",mount:TL.task("How hard does it work?",{n:4})},
-  {t:"Which one fits?",intro:"A burnt motor, and four others on the shelf. Three of them are wrong for one reason each.",mount:fits},
-  {t:"Tell the drive what it has",intro:"A new drive with its factory numbers, and a smaller motor. Read the plate and use the keypad.",mount:WL.job({J:7,h:560})},
+  {t:"Which one fits?",intro:"A burnt motor, and four others on the shelf. Three of them don't fit, each for another reason.",mount:fits},
+  {t:"Tell the drive what it has",intro:"A new drive with its factory numbers, and a smaller motor. Read the plate and use the keypad.",mount:WL.job({J:DATA,h:560,spot:()=>WL.wide()?null:DATA.spot,spots:()=>WL.wide()?null:[["Drive",290,30,380,580],["Motor",460,680,340,230]]})},
   {t:"Service call",intro:"Motors with nine leads and motors behind a drive. Each time something on the plate doesn't agree with what you find.",mount:WL.call({from:["nineA mix","nineA jOff","nineB lowV","fanF mA","fanF mV","fanF over"],h:560})}],
  job:WX.nb(`<p>You need the plate when you set an overload relay or a drive, when you order a motor, and whenever you want to know if a motor works too hard.</p>
 <h3>In front of a running motor</h3>
