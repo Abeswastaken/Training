@@ -3302,8 +3302,12 @@ function flatStrokes(root){root.querySelectorAll('[stroke^="url(#z"]').forEach(e
   if(k==="H"||k==="h")n.forEach(v=>{x=k==="H"?v:x+v;xs.push(x);ys.push(y)});else if(k==="V"||k==="v")n.forEach(v=>{y=k==="V"?v:y+v;xs.push(x);ys.push(y)});
   else for(let i=0;i+1<n.length;i+=2){if(k===k.toUpperCase()){x=n[i];y=n[i+1]}else{x+=n[i];y+=n[i+1]}xs.push(x);ys.push(y)}}}
  else return;if(!xs.length)return;const flat=a=>Math.max(...a)-Math.min(...a)<0.01;if(flat(xs)||flat(ys))el.setAttribute("stroke",c)})}
+/* on a phone a row of buttons can be pushed sideways: the pressed one has to be on the screen */
+function rowIn(n){const b=n&&n.querySelector('[aria-pressed="true"]');if(!b||n.scrollWidth<=n.clientWidth+2)return;const r=b.getBoundingClientRect(),q=n.getBoundingClientRect();n.scrollLeft+=r.left+r.width/2-q.left-q.width/2}
+/* with the real letters the rows get another length */
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>["header .seg","#hxNav"].forEach(q=>rowIn(document.querySelector(q))));
 function switchSim(id){cur=SIMS[id];$("svg").innerHTML=`<g id="draw-${id}">${cur.svg}</g>`;rzTubes($("svg"));flatStrokes($("svg"));if(typeof placeMan==="function"){const m=MANP[cur.p]||[0,0];placeMan(cur.p,m[0],m[1])}
-  document.querySelectorAll("[data-sim]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sim===id));
+  document.querySelectorAll("[data-sim]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sim===id));rowIn(document.querySelector("header .seg"));
   computeBoxes();fwSetup();fwParts();renderLamps();renderAll();closeSheet();fwCmpSync();if(cur.at!=null){/* on a phone the drawing is wider than the screen: start at the part that matters (0 left, 1 right) */const sc=$("svg").parentElement;sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)*cur.at}
   const d=cur.S.dead;$("boom").hidden=!d;if(d){const r=cur.boom(d);$("boomT").textContent=r.t;$("boomB").innerHTML=r.b;if(r.wreck)at(cur.p+"burn","opacity",1)}
   try{localStorage.setItem("rt-sim",id)}catch(e){}

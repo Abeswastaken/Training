@@ -8,12 +8,12 @@ const CTLOOPS=["hw","mau","rel"],ctLoop=()=>{let v;try{v=localStorage.getItem("c
  addEventListener("hashchange",()=>{const k=location.hash.slice(1),id=go(k);if(id){ctSec("");switchSim(id)}else if(CTSEC[k])ctSec(k)});
  addEventListener("DOMContentLoaded",()=>{const k=location.hash.slice(1);if(CTSEC[k])ctSec(k)});
  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#hxNav [data-view]");if(b)cur.show(b.dataset.view)})}
-/* on a phone both rows of buttons can be pushed sideways: the pressed one has to be on the screen */
-const ctIn=n=>{const b=n&&n.querySelector('[aria-pressed="true"]');if(!b||n.scrollWidth<=n.clientWidth+2)return;const r=b.getBoundingClientRect(),q=n.getBoundingClientRect();n.scrollLeft+=r.left+r.width/2-q.left-q.width/2};
+/* the row in the header changes with the button that opens a part of the page, too (rowIn is in app.js) */
+const ctIn=rowIn;
 {const s=document.querySelector("header .seg");s.addEventListener("click",()=>setTimeout(()=>ctIn(s)));setTimeout(()=>ctIn(s),60)}
 /* every system has a speed that suits it, and keeps the one you chose for it */
 let ctLast=null;const ctSpeed=()=>{if(ctLast===cur)return;if(ctLast)ctLast.speedNow=speed;setSpeed(cur.speedNow||cur.speed||10);ctLast=cur};
-const hxNav=()=>{const n=$("hxNav"),V=CTV[cur.id],lp=CTLOOPS.includes(cur.id);if(!n||!V)return;ctSpeed();n.setAttribute("aria-label",lp?"Control loops":`Views: ${cur.name}`);$("simLoops").setAttribute("aria-pressed",lp);if(lp)try{localStorage.setItem("ct-loop",cur.id)}catch(e){}
+const hxNav=()=>{const n=$("hxNav"),V=CTV[cur.id],lp=CTLOOPS.includes(cur.id);if(!n||!V)return;ctSpeed();n.setAttribute("aria-label",lp?"Control loops":`Views: ${cur.name}`);$("simLoops").setAttribute("aria-pressed",lp);ctIn(document.querySelector("header .seg"));if(lp)try{localStorage.setItem("ct-loop",cur.id)}catch(e){}
  const h=lp?CTLOOPS.map(id=>`<div class="hxGr"><button data-sim="${id}">${SIMS[id].name}</button></div>`).join(""):Object.entries(V).map(([k,v])=>`<div class="hxGr"><button data-view="${k}">${v[0]}</button></div>`).join("");if(n.__h!==h){n.__h=h;n.innerHTML=h}n.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.view||b.dataset.sim)===(lp?cur.id:cur.view)));ctIn(n)};
 /* the other parts of the page (PID tuning, calibration). Each one puts itself into CTSEC: {btn, box, show(), hide()}. Only one part is on the screen, and the trainer stands still while another one is open */
 const CTSEC={};let ctOpen="",ctRan=true;

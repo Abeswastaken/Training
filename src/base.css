@@ -37,7 +37,7 @@ h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04e
 .btn.red{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn.danger{border-color:var(--bad);color:var(--bad-t);text-align:left}
 .btn.blue{background:var(--cold);color:#fff;border-color:var(--cold)}
-:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}/* no black box around a part of a drawing that a mouse or a finger has tapped */:focus:not(:focus-visible){outline:none}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media (min-width:1000px){.layout{grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);align-items:start}.stage{position:sticky;top:max(10px,env(safe-area-inset-top,0px))}}
 .stage{display:flex;flex-direction:column;gap:8px;min-width:0}

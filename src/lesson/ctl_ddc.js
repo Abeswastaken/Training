@@ -161,6 +161,8 @@ const tasks=[
 function turn(m,n){m.screw=n;m.trip=.5+(m.max-.5)*n/20;m.ok1=m.ok2=0;note4(m);return m}
 /* what has been seen at this setting */
 function note4(m){if(!m.on)return;m.seen[m.belt?"on":"off"]=1;const c=shut(m);if(m.belt&&c)m.ok1=1;if(!m.belt&&!c)m.ok2=1}
+/* names for the parts of the drawings that the trainer has none for */
+window.KPARTS={hoa:["Hand-Off-Auto switch","HAND runs the fan without the controller. AUTO leaves it to the controller."]};
 window.LESSON={id:"ctl-ddc",sec:"Controls",secHref:"/controls/",title:"DDC points: AI, DI, AO and DO",lead:"A digital controller knows a building only through pairs of wires. Four kinds of them, how to test each, and why the screen isn't proof.",steps,see,tryIntro:"Check out six points, set a current switch, then two service calls where the screen can't help you.",tasks,
  job:K.job({read:["The points list: name, kind and terminal of every point.","Your own reading beside every input. The stem or the blades at every output.","The time of the values on the screen, and every AUTO or HAND."],
   tableT:"How to test each kind",table:[["Point","On its wires","Test"],["AI, analog input","ohms, 0 to 10 V, 4 to 20 mA","your own instrument beside it"],["DI, digital input","a contact","make it change, both ways"],["AO, analog output","0 to 10 V or 2 to 10 V","send 0, 50 and 100%, look at the stem"],["DO, digital output","a relay or triac, often 24 V AC","send on and off, look and measure amps"]],

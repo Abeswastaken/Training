@@ -33,8 +33,8 @@ HL.stamp=t=>t<100?`${Math.round(t)} s`:`${Math.floor(t/60)}:${String(Math.round(
 /* ---------- drawing a machine ---------- */
 HL.vb=o=>o.scene?o.scene.vb(HL.nar(),o):HL.vb0(o);
 HL.draw=(p,m,o)=>{HL.spin(p,m,0);const L=HL.look(m,performance.now(),{hide:o.hide&&o.hide(m)});let s=o.scene?o.scene.draw(p,m,L,HL.nar(),o):HL.draw0(p,m,L,o);return HL.only(s,o.tap?o.taps:[])};
-/* leaves only these parts tappable (all of them without a list) */
-HL.only=(s,keys)=>keys?s.replace(/<[^>]*class="part"[^>]*>/g,t=>{const k=/data-p="([^"]*)"/.exec(t);return k&&keys.includes(k[1])?t:t.replace(/ tabindex="0"/,"").replace('class="part"','class="part" pointer-events="none"')}):s;
+/* leaves only these parts tappable (all of them without a list). With an empty list no part has a job: then a tap still says what it is (lesson.js) */
+HL.only=(s,keys)=>keys?s.replace(/<[^>]*class="part"[^>]*>/g,t=>{const k=/data-p="([^"]*)"/.exec(t);return k&&keys.includes(k[1])?t:t.replace(/ tabindex="0"/,"").replace('class="part"',keys.length?'class="part" pointer-events="none"':'class="part"')}):s;
 HL.set=(p,m,o)=>{HA.set(p,HL.look(m,performance.now(),{hide:o.hide&&o.hide(m)}));if(o.scene)return o.scene.set&&o.scene.set(p,m,HL.nar(),o);HL.set0(p,m,o)};
 HL.frame=(p,m,dt,o={})=>{const ms=performance.now();HL.spin(p,m,dt);HA.set(p,HL.look(m,ms,{hide:o.hide&&o.hide(m)}));if(HL.led)HL.led(p,m,ms);if(o.scene&&o.scene.frame)o.scene.frame(p,m,HL.nar(),o,dt);if(o.pic&&o.pic.frame)o.pic.frame(p,m,dt,o)};
 /* leaves out the names that the edge of a camera [x,y,w,h] would cut through. A text at x 0 belongs to a part that sits somewhere else by its own transform */

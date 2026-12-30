@@ -27,6 +27,7 @@
 .bWrap.pan,.bWrap.pan svg{cursor:grabbing}
 @media (max-width:640px),(max-height:520px) and (max-width:999px){.bBar{gap:6px}.bSp{order:3;width:calc(100% + 16px);margin-inline:-8px;padding-inline:8px;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bSp::-webkit-scrollbar{display:none}.bSp .btn{flex:none}.bR{flex-wrap:nowrap}}
 /* a small laptop: the bar stays one row */
+@media (max-width:389px){.bBar{column-gap:4px;padding-inline:6px}.bBar .btn,.bBar .bSeg button{padding-inline:6px;letter-spacing:0}.bR{gap:4px}}
 @media (min-width:1280px) and (max-width:1439px){.bBar{column-gap:6px;padding-inline:6px}.bBar .btn,.bBar .bSeg button{padding-inline:7px}.bR{gap:4px}}
 /* on a phone two fingers zoom: without these two the bar takes a row less */
 @media (max-width:480px){.bZ{display:none}}
