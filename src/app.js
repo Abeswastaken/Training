@@ -90,6 +90,38 @@ const ILL={
 const ZMAP={meter:"txv",motor:"motor3"};/* part keys that mean something else on these tabs: skip the shared drawing */const ZSKIP={gas:["meter","house"],burn:["house"],chill:["evap"]};function ill(simId,k){const v="0 0 340 250";const big=cur&&cur.id===simId&&cur.illL&&cur.illL[k];if(big)return `<svg class="ill${cur.ownIll?" own":""}" viewBox="${v}" aria-hidden="true">${big}</svg>`;if(cur&&cur.id===simId&&cur.ownIll)return "";if(typeof RILL!=="undefined"&&RILL[simId+":"+k]){const r=RILL[simId+":"+k].s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}if((ZSKIP[simId]||[]).includes(k)){const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];return own?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`:""}if(typeof RILL!=="undefined"&&(RILL[simId+":"+k]||RILL[k]&&(!RILL[k].only||RILL[k].only.includes(simId)))){const r=(RILL[simId+":"+k]||RILL[k]).s;return `<svg class="ill" viewBox="${v}" aria-hidden="true">${typeof r==="function"?r():r}</svg>`}const own=cur&&cur.id===simId&&cur.ill&&cur.ill[k];if(own)return `<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${own}</svg>`;const z=zillSvg(ZMAP[k]||k);if(z)return z;const s=ILL[k];return s?`<svg class="ill" viewBox="0 0 160 120" aria-hidden="true">${s}</svg>`:""}
 
 /*RZ-BEGIN*/
+/* ============ Dragging something in a drawing, with the mouse or a finger ============
+ A finger that moves over a drawing normally scrolls the page, and the browser then takes the drag away after a few millimetres (pointercancel). touch-action in CSS doesn't help: Safari and Chrome leave it out for shapes inside a drawing. So this decides by hand.
+ FG.drag(selector, {...}): everything that matches can be dragged, also when it is redrawn on the way.
+  dir    "xy" (default): any movement drags. "x": only a finger that sets off sideways drags, up and down scrolls the page. "y": the other way round. Or a function of the element
+  near   true: a finger that sets off close to a dot in that drawing may go in any direction
+  hold   a finger has to rest on it for so many milliseconds first. Before that it scrolls the page
+  press  false: the press itself moves nothing yet, and a tap does nothing
+  on(el)            false: not this one, or not now
+  down(el, e)       when the drag begins; e has clientX, clientY of the place where the press started. What it returns goes to move and up. false: no drag
+  move(c, e, el)    while it goes on, and once at the start: the mouse right at the press, a finger when it is clear that it drags, or when it lets go without having moved (a tap)
+  up(c, e, el, tap) at the end. e is null if the browser took the drag away
+ gone(): true when this entry is not needed any more */
+const FG=(()=>{const L=[];let g=null;
+ /* the element, or the one that a redraw put in its place */
+ const live=()=>{if(!g.el.isConnected)g.el=document.querySelectorAll(g.k.s)[g.i]||g.el;return g.el};
+ const begin=()=>{clearTimeout(g.t);g.on=true;const el=live();g.c=g.k.down?g.k.down(el,{clientX:g.x,clientY:g.y}):null;if(g.c===false)g=null;return !!g};
+ const move=e=>{if(g.k.move)g.k.move(g.c,e,live())};
+ const close=(el,e)=>{let v=el.ownerSVGElement||el;while(v.ownerSVGElement)v=v.ownerSVGElement;return [...v.querySelectorAll("circle")].some(c=>{const r=c.getBoundingClientRect();return r.width>5&&r.width<60&&Math.hypot(e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)<28})};
+ /* a finger has moved: does it drag (true), does it scroll the page (then it is none of our business), or is it too early to tell? */
+ const goes=(a,b)=>{if(!g)return false;if(g.on)return true;const x=Math.abs(a-g.x),y=Math.abs(b-g.y);if(Math.hypot(x,y)<(g.k.hold?8:4))return false;
+  if(g.k.hold||g.d==="x"&&y>x||g.d==="y"&&x>y){clearTimeout(g.t);g=null;return false}return begin()};
+ const end=(e,ok)=>{if(!g||e.pointerId!==g.id)return;clearTimeout(g.t);const tap=!g.on;if(tap&&!(ok&&g.k.press!==false&&!g.k.hold&&begin())){g=null;return}if(tap)move(e);const q=g,el=live();g=null;if(q.k.up)q.k.up(q.c,ok?e:null,el,tap)};
+ /* stops the page from scrolling. It also has to sit on what the finger went down on: a redraw takes that out of the page, and its touch events then no longer reach the document */
+ const still=e=>{if(g&&g.f&&e.touches.length===1&&goes(e.touches[0].clientX,e.touches[0].clientY)&&e.cancelable)e.preventDefault()};
+ document.addEventListener("touchmove",still,{passive:false});
+ document.addEventListener("pointerdown",e=>{if(g){if(e.pointerId!==g.id)end({pointerId:g.id},false);/* a second finger: zoom */if(e.pointerType==="touch"&&!e.isPrimary)return}
+  if(e.button||!e.target.closest)return;for(const k of L){const el=e.target.closest(k.s);if(!el||k.on&&k.on(el)===false)continue;
+   const d=typeof k.dir==="function"?k.dir(el):k.dir||"xy",f=e.pointerType==="touch";g={k,el,i:[...document.querySelectorAll(k.s)].indexOf(el),id:e.pointerId,f,x:e.clientX,y:e.clientY,d:d!=="xy"&&k.near&&f&&close(el,e)?"xy":d,on:false,t:0};
+   if(f){e.target.addEventListener("touchmove",still,{passive:false});if(k.hold){const q=g;g.t=setTimeout(()=>{if(g===q&&!g.on)begin()},k.hold)}}else{e.preventDefault();if(begin()&&k.press!==false)move(e)}return}});
+ addEventListener("pointermove",e=>{if(!g||e.pointerId!==g.id)return;if(!g.f&&!(e.buttons&1))return end(e,true);if(goes(e.clientX,e.clientY))move(e)});
+ addEventListener("pointerup",e=>end(e,true));addEventListener("pointercancel",e=>end(e,false));
+ return {drag(s,o){for(let i=L.length;i--;)if(L[i].gone&&L[i].gone())L.splice(i,1);L.push({s,...o})},busy:()=>!!(g&&g.on)}})();
 /* ============ REALISTIC PARTS LIBRARY (shared by every trainer) ============ */
 // Gradients, filters and patterns live in one hidden <svg> so every drawing and part card can use them.
 const RZ_DEFS=`<defs>
@@ -1151,7 +1183,7 @@ ${zScrew(cb.x+4,cb.y+4,2)}${zScrew(cb.x+cb.w-4,cb.y+4,2)}
 <!-- gauges -->
 <g class="part" data-p="gauges" tabindex="0">
  ${hoseSvg(p,hp?[528,332]:[452,364],[452,442],hp?"M500 140 C512 200 480 300 528 330":"M500 140 C490 175 446 165 446 205 V356 Q446 364 452 364","M580 140 C580 195 438 160 438 205 V418 Q438 428 448 428 Q452 428 452 436 V442")}
- <g id="${p}man" class="man" style="cursor:grab;touch-action:none">
+ <g id="${p}man" class="man" style="cursor:grab">
  <rect class="hl" x="506" y="120" width="68" height="20" rx="4" fill="url(#zAlu)" stroke="#5f686d"/>
  <rect x="494" y="124" width="12" height="12" rx="3" fill="#2f6fd6" stroke="#111"/><rect x="574" y="124" width="12" height="12" rx="3" fill="#d23a26" stroke="#111"/>
  <path d="M485 112 V124 M595 112 V124" stroke="#5f686d" stroke-width="5"/>
@@ -1301,14 +1333,12 @@ function placeMan(p,dx,dy){const m=document.getElementById(p+"man"),h=document.g
  if(!dx&&!dy){set("hL",null);set("hH",null);set("hY",null);return}
  const lo=h.dataset.lo.split(",").map(Number),hi=h.dataset.hi.split(",").map(Number);
  set("hL",hoseRoute([500+dx,140+dy],lo));set("hH",hoseRoute([580+dx,140+dy],hi));set("hY",`M${540+dx} ${140+dy} c0 20 8 30 16 36`)}
-let manDrag=null,manMoved=false;
+let manMoved=false;
 const svgPt=(svg,e)=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())};
-document.addEventListener("pointerdown",e=>{const m=e.target.closest&&e.target.closest(".man");if(!m)return;const svg=m.ownerSVGElement,p=m.id.slice(0,-3),pt=svgPt(svg,e),[dx,dy]=MANP[p]||[0,0];
- manDrag={p,svg,x0:pt.x-dx,y0:pt.y-dy,sx:e.clientX,sy:e.clientY};manMoved=false;try{m.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
-document.addEventListener("pointermove",e=>{if(!manDrag)return;if(!manMoved&&Math.hypot(e.clientX-manDrag.sx,e.clientY-manDrag.sy)<5)return;manMoved=true;
- const pt=svgPt(manDrag.svg,e);placeMan(manDrag.p,Math.round(Math.max(-440,Math.min(160,pt.x-manDrag.x0))),Math.round(Math.max(0,Math.min(318,pt.y-manDrag.y0))))});
-const manEnd=()=>{if(!manDrag)return;manDrag=null;try{localStorage.setItem("rt-man",JSON.stringify(MANP))}catch(e){}};
-document.addEventListener("pointerup",manEnd);document.addEventListener("pointercancel",manEnd);
+/* on a phone a finger on the gauges scrolls the page, like everywhere else. Resting on them for a moment picks them up */
+FG.drag(".man",{hold:230,press:false,down(m,e){const p=m.id.slice(0,-3),pt=svgPt(m.ownerSVGElement,e),[dx,dy]=MANP[p]||[0,0];manMoved=false;m.style.filter="drop-shadow(0 5px 5px rgba(0,0,0,.45))";return {p,x0:pt.x-dx,y0:pt.y-dy,sx:e.clientX,sy:e.clientY}},
+ move(d,e,m){if(!manMoved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5)return;manMoved=true;const pt=svgPt(m.ownerSVGElement,e);placeMan(d.p,Math.round(Math.max(-440,Math.min(160,pt.x-d.x0))),Math.round(Math.max(0,Math.min(318,pt.y-d.y0))))},
+ up(d,e,m){m.style.filter="";setTimeout(()=>{manMoved=false},60);try{localStorage.setItem("rt-man",JSON.stringify(MANP))}catch(_){}}});
 document.addEventListener("click",e=>{if(manMoved){manMoved=false;e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener("dblclick",e=>{const m=e.target.closest&&e.target.closest(".man");if(m){const p=m.id.slice(0,-3);placeMan(p,0,0);try{localStorage.setItem("rt-man",JSON.stringify(MANP))}catch(_){}}});
 
@@ -2181,7 +2211,7 @@ ${zDrier(548,438,36,16,p+"drierFrost",-1)}
 <!-- gauges -->
 <g class="part" data-p="gauges" tabindex="0">
  ${hoseSvg(p,[425,300],[668,208],"M500 140 C470 200 430 250 425 300","M580 140 C584 188 668 158 668 206")}
- <g id="${p}man" class="man" style="cursor:grab;touch-action:none">
+ <g id="${p}man" class="man" style="cursor:grab">
  <rect class="hl" x="506" y="120" width="68" height="20" rx="4" fill="url(#zAlu)" stroke="#5f686d"/>
  <rect x="494" y="124" width="12" height="12" rx="3" fill="#2f6fd6" stroke="#111"/><rect x="574" y="124" width="12" height="12" rx="3" fill="#d23a26" stroke="#111"/>
  <path d="M485 112 V124 M595 112 V124" stroke="#5f686d" stroke-width="5"/>

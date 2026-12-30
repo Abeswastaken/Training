@@ -139,7 +139,7 @@ ${zScrew(cb.x+4,cb.y+4,2)}${zScrew(cb.x+cb.w-4,cb.y+4,2)}
 <!-- gauges -->
 <g class="part" data-p="gauges" tabindex="0">
  ${hoseSvg(p,hp?[528,332]:[452,364],[452,442],hp?"M500 140 C512 200 480 300 528 330":"M500 140 C490 175 446 165 446 205 V356 Q446 364 452 364","M580 140 C580 195 438 160 438 205 V418 Q438 428 448 428 Q452 428 452 436 V442")}
- <g id="${p}man" class="man" style="cursor:grab;touch-action:none">
+ <g id="${p}man" class="man" style="cursor:grab">
  <rect class="hl" x="506" y="120" width="68" height="20" rx="4" fill="url(#zAlu)" stroke="#5f686d"/>
  <rect x="494" y="124" width="12" height="12" rx="3" fill="#2f6fd6" stroke="#111"/><rect x="574" y="124" width="12" height="12" rx="3" fill="#d23a26" stroke="#111"/>
  <path d="M485 112 V124 M595 112 V124" stroke="#5f686d" stroke-width="5"/>

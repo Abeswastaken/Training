@@ -74,9 +74,8 @@ K.ctl=(...rows)=>({html:rows.map(r=>K.ctlRow(r,"lc")).join(""),rows,input(t,st){
  sync(el,st){rows.forEach(([k,,,,,f])=>{const o=el.querySelector("#lco_"+k),i=el.querySelector("#lc_"+k);if(o)o.textContent=K.neg(f?f(st[k]):st[k]);if(i)i.value=st[k]});el.querySelectorAll("[data-sev]").forEach(b=>b.setAttribute("aria-pressed",st[b.dataset.sev]===+b.dataset.v))}});
 /* a round grip to drag, with a bigger invisible target for fingers. The svg itself listens, so a redraw while dragging loses nothing. */
 K.handle=(x,y,key,o={})=>`<g data-drag="${key}" class="lsGrip"><circle cx="${x}" cy="${y}" r="${o.hit||22}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${o.r||9}" fill="${o.c||"var(--brass)"}" stroke="var(--paper)" stroke-width="2.4"/></g>`;
-K.dragger=(svg,fn,down)=>{let k=null;const at=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
- svg.addEventListener("pointerdown",e=>{const h=e.target.closest("[data-drag]");if(!h)return;k=h.dataset.drag;try{svg.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();if(down)down(k)});
- svg.addEventListener("pointermove",e=>{if(k)fn(at(e),k)});["pointerup","pointercancel"].forEach(t=>svg.addEventListener(t,()=>{k=null}))};
+K.dragger=(svg,fn,down)=>{const at=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+ FG.drag("[data-drag]",{press:false,gone:()=>!svg.isConnected,on:h=>svg.contains(h),down(h){const k=h.dataset.drag;if(down)down(k);return k},move(k,e){fn(at(e),k)}})};
 K.SEE=null;K.LOG=[];K.R=null;
 K.see=cfg=>({cfg,mount(el){const S={...cfg.init,...K.START};K.START=null;K.SEE=S;K.seeSet=o=>{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,cfg.init,o);upd()};
  el.innerHTML=`<div class="lsSee"><div class="lsView"><div class="drawing"><div class="scroller${cfg.tap?" lsTap":""}"><svg id="seeSvg" viewBox="${cfg.vb||"0 0 720 380"}" role="img" aria-label="Interactive drawing"></svg></div></div><div class="reads lsReads lsStrip" id="seeReads"></div></div>

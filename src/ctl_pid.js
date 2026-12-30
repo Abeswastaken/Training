@@ -91,7 +91,7 @@ man:["Put it in manual","for 30 minutes",x=>{const l=x.Rm.H.filter(r=>r[0]>=164)
 const TO={end:150,stepAt:30,doorAt:100},CLOCK=360;
 /* ---------- state ---------- */
 const TABS=[...STEPS.map((s,i)=>`${i+1}. ${s.n}`),"Read the trend","Free play"],TR=STEPS.length,FP=TR+1,KEY="ct-pid2";
-let tab=0,open=false,T={},play=false,speed=300,drag=null,last=0,dirty=true,done={};
+let tab=0,open=false,T={},play=false,speed=300,last=0,dirty=true,done={};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){tab=cl(s.tab|0,0,FP);done=s.done||{}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({tab,done}))}catch(e){}};
 const fresh=i=>i<TR?{i,c:{...M.DEF,...STEPS[i].c},q:null,g:0,said:{},m:12,marks:[],tries:0,R:null,ghost:null}:i===TR?{i,x:null,m:150,marks:[],n:0,wrong:0,bag:[]}:{i,c:{...M.DEF,mode:"pi",pb:8,ti:16},z:null,H:[],marks:[],m:0};
@@ -195,11 +195,9 @@ document.addEventListener("change",ev=>{if(!open)return;const t=ev.target;if(t.d
  if(t.dataset&&t.dataset.pflick!==undefined){const s=S();s.c.noise=t.checked;if(tab<TR){s.ghost=s.R.H;calc(true);s.tries++}settle()}});
 /* the line on the trend: press or drag anywhere on it */
 {const svg=$("pidG"),at=ev=>{const g=A.geo(G()),r=svg.getBoundingClientRect();return cl(g.T((ev.clientX-r.left)/r.width*g.w),g.t0,g.t1)};
- svg.addEventListener("pointerdown",ev=>{if(tab===FP||!open)return;drag={x:ev.clientX,m:at(ev)};play=false;try{svg.setPointerCapture(ev.pointerId)}catch(e){}S().m=drag.m;head()});
- svg.addEventListener("pointermove",ev=>{if(!drag)return;S().m=at(ev);head()});
- const up=ev=>{if(!drag)return;const s=S(),tap=ev&&abs(ev.clientX-drag.x)<8;drag=null;const g=tab<TR&&STEPS[tab].goals[s.g];
+ const up=(x,ev)=>{const s=S(),tap=ev&&abs(ev.clientX-x)<8;const g=tab<TR&&STEPS[tab].goals[s.g];
   if(g&&g.mark&&tap){const l=M.tops(s.R.H),t=l.length?l[near(l,s.m)]:null;if(t!=null&&abs(t-s.m)<=4){s.marks=s.marks.includes(t)?s.marks.filter(x=>x!==t):[...s.marks.slice(-1),t];s.m=t;paint()}}bar();goal()};
- svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",()=>up(null))}
+ FG.drag("#pidG",{dir:"x",on:()=>open&&tab!==FP,down(_,ev){play=false;return ev.clientX},move(_,ev){S().m=at(ev);head()},up})}
 function frame(now){if(!open)return;const dt=Math.min(.1,(now-last)/1000);last=now;const s=S();
  if(tab===FP&&play){let n=Math.round(dt*speed);while(n-->0){M.step(s.z,s.c);if(s.z.t%20===0)s.H.push(M.row(s.z))}if(s.H.length>220)s.H.splice(0,s.H.length-220);const r=M.row(s.z);if(!s.pt||now-s.pt>90){s.pt=now;const k=s.H.length;s.H.push(r);paint();s.H.length=k}}
  else if(dirty){dirty=false;paint()}

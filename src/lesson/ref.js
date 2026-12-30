@@ -69,7 +69,7 @@ RF.chart=(n,o={})=>{const x0=o.x??70,y0=o.y??20,w=o.w??600,hh=o.h??330,D=PHDATA[
   if(lbl)s+=K.lbl(X(c.h2)+8,Y(c.Pd)-8,lbl,{a:"start",fill:col,size:13})});
  s+=`</g>`;
  if(o.crit)s+=`<circle cx="${X(top[0])}" cy="${Y(top[1])}" r="5" fill="var(--ink)" stroke="var(--paper)" stroke-width="2"/>`;
- if(o.cyc&&o.points!==false){const c=o.cyc,pt=(h,P,nm,dx,dy,hd)=>(hd?`<circle cx="${X(h)}" cy="${Y(P)}" r="20" fill="transparent" data-ph="${hd}" style="cursor:grab;touch-action:none"/>`:"")+`<circle cx="${X(h)}" cy="${Y(P)}" r="${hd?9:6}" fill="${hd?"var(--brass)":"var(--ink)"}" stroke="var(--paper)" stroke-width="2" ${hd?`data-ph="${hd}" style="cursor:grab;touch-action:none"`:""}/>`+K.lbl(X(h)+dx,Y(P)+dy,nm,{size:14,halo:1});
+ if(o.cyc&&o.points!==false){const c=o.cyc,pt=(h,P,nm,dx,dy,hd)=>(hd?`<circle cx="${X(h)}" cy="${Y(P)}" r="20" fill="transparent" data-ph="${hd}" style="cursor:grab"/>`:"")+`<circle cx="${X(h)}" cy="${Y(P)}" r="${hd?9:6}" fill="${hd?"var(--brass)":"var(--ink)"}" stroke="var(--paper)" stroke-width="2" ${hd?`data-ph="${hd}" style="cursor:grab"`:""}/>`+K.lbl(X(h)+dx,Y(P)+dy,nm,{size:14,halo:1});
   s+=pt(c.h6,c.Ps,"6",-2,22)+pt(c.h7,c.Ps,"7",-10,22)+pt(c.h1,c.Ps,"1",6,22,o.handles&&"suc")+pt(c.h2,c.Pd,"2",14,-10,o.handles&&"dis")+pt(c.h3,c.Pd,"3",0,-12)+pt(c.h4,c.Pd,"4",0,-12)+pt(c.h5,c.Pd,"5",-14,-10,o.handles&&"liq")}
  s+=`<path d="M${x0} ${y0} V${y0+hh} H${x0+w}" stroke="var(--muted)" fill="none"/>`+K.txt(x0+w/2,y0+hh+40,"enthalpy, Btu/lb")+`<text transform="translate(${x0-48} ${y0+hh/2}) rotate(-90)" class="lsG">pressure, psia (log scale)</text>`;
  if(o.title)s+=K.lbl(x0,y0-8,o.title,{a:"start"});

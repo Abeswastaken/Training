@@ -65,16 +65,14 @@ function mountChart(el){
   if(id==="phPlay"){if(tm)return stop();SEV=0;$("phPlay").textContent="❚❚ Pause";tm=setInterval(()=>{SEV=Math.min(100,SEV+2);setFault(CH.fault);upd();if(SEV>=100)stop()},60)}});
  el.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&pick(e.target))e.preventDefault()});
  // drag the handles
- const svg=$("phSvg");let drag=null;
+ const svg=$("phSvg");
  const pos=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
- svg.addEventListener("pointerdown",e=>{const h=e.target.closest("[data-ph]");if(!h)return;stop();drag=h.dataset.ph;SEL={suc:1,dis:2,liq:5}[drag];svg.setPointerCapture(e.pointerId);e.preventDefault();upd()});
- svg.addEventListener("pointermove",e=>{if(!drag)return;const n=ST.n,G=RF.chart(n,{x:70,y:24,w:610,h:330,iso:false}),pt=pos(e),q=G.inv(pt.x,pt.y);const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+ FG.drag("[data-ph]",{press:false,gone:()=>!svg.isConnected,on:h=>svg.contains(h),down(h){stop();const k=h.dataset.ph;SEL={suc:1,dis:2,liq:5}[k];upd();return k},move(drag,e){const n=ST.n,G=RF.chart(n,{x:70,y:24,w:610,h:330,iso:false}),pt=pos(e),q=G.inv(pt.x,pt.y);const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   if(drag==="suc"){CH.Te=cl(Math.round(RF.Tsat(n,q.P,"Pd")),-30,55);const Ps=RF.at(n,CH.Te,"Pd");CH.sh=cl(Math.round(RF.TPh(n,Ps,Math.max(q.h,RF.at(n,CH.Te,"hg")))-CH.Te),0,40)}
   if(drag==="dis"||drag==="liq")CH.Tc=cl(Math.round(RF.Tsat(n,q.P,"Pd")),80,Math.floor(RF.Tmax(n)-4));
   if(drag==="dis"){const c2=RF.cycle(n,{...CH});CH.eff=cl(Math.round((c2.h2s-c2.h1)/Math.max(0.1,q.h-c2.h1)*100)/100,0.4,0.95)}
   if(drag==="liq")CH.sc=cl(Math.round(cycOf().Tcb-RF.Thf(n,q.h)),0,30);
-  custom();upd()});
- svg.addEventListener("pointerup",()=>drag=null);svg.addEventListener("pointercancel",()=>drag=null);
+  custom();upd()}});
  UPD.chart=upd;upd()}
 /* ---------- calculator tab: the class sheet ---------- */
 let CV={n:"R-134a",dp:190,llt:112,dlt:172,sp:35,slt:47};try{Object.assign(CV,JSON.parse(localStorage.getItem("ph-calc")||"{}"))}catch(e){}
