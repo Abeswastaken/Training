@@ -96,7 +96,7 @@ DO["broken wires"]=()=>{let n=0;const ST=PG.start;
    ok(says?v>=says*.85&&(!m||v<=says*1.15):v<=5,`${g} ${k} ${w}: ${v.toFixed(1)} V, but: ${t}`);act({k:"power",v:false});const W=mWire(B,a,b);act({k:"off",w:W.id,e:tkey(W.a.p,W.a.t)===jK(B,a)?"a":"b"});const o=readOn(B,"o",{a:"~"+W.id,b:jK(B,b)});ok(o.x===Infinity,`${g} ${k} ${w}: reads ${showR(o)}`)})}
   /* mended: what the customer has now */
   const B=callMend({g,s});B.tick(.02);for(let q=0;q<160;q++)B.tick(.25);const bad=B.msgs.filter(q=>q[1]);ok(!bad.length,`${g}, mended: ${bad.map(q=>strip(q[0])).join(" / ")}`);
-  B.parts.filter(p=>PG.moving.test(p.type)).forEach(p=>ok(!p.st.hum&&!p.st.burnt&&!p.st.belt,`${g}, mended: ${p.label} ${T[p.type].vis(p)}`));B.parts.filter(p=>p.type==="ol3").forEach(p=>ok(!p.st.trip,`${g}, mended: ${p.label} has tripped`))}return n+" wires"};
+  B.parts.filter(p=>PG.moving.test(p.type)).forEach(p=>ok(!p.st.hum&&!p.st.burnt&&!p.st.belt,`${g}, mended: ${p.label} ${T[p.type].vis(p)}`));B.parts.filter(p=>p.type==="ol3").forEach(p=>ok(!p.st.trip,`${g}, mended: ${p.label} has tripped`));if(X.mended)X.mended(B,g)}return n+" wires"};
 
 /* X.OWN: mistakes on a board of your own: [ready system or number of a solved job, what is wrong, wires that are missing, wires that are there instead,
    {settings, "-": parts that are gone, "+": parts that are there as well, f: anything else}, what the check has to say, …]

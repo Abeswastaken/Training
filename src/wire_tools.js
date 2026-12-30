@@ -70,6 +70,8 @@ const gaugeAt=C=>{const G=GROUPS[C.c.g],t=C.B.simT,l=C.gauge;if(G.see&&(!l.lengt
 /* two readings a learner would call the same */
 const sameR=(r,q)=>{if(MF[r.fn].same)return MF[r.fn].same(r,q);if((r.bad||"")!==(q.bad||""))return false;if(r.bad)return true;const a=r.x,b=q.x,big=v=>v>4e6;if(a===undefined||b===undefined)return a===b;if(big(a)||big(b))return big(a)===big(b);const [u,k]=MF[r.fn].near;return Math.abs(a-b)<=Math.max(u*(r.o.wrap||1),k*Math.max(a,b))};
 const showR=q=>q.bad==="live"?"live":q.bad==="par"||q.bad==="short"?"nothing the meter can read":`${q.n} ${q.u}`;
+/* do all wires lie from terminal to terminal the same way on two boards? */
+const sameWires=(X,Y)=>X.wires.length===Y.wires.length&&X.wires.every(w=>{const o=Y.wires.find(q=>q.id===w.id);return o&&["a","b"].every(e=>o[e].p===w[e].p&&o[e].t===w[e].t)});
 /* one version of a cause, held against everything the learner did, read and saw. Gives null when it all fits, or the sentence that rules it out */
 function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,now=C.B.simT,see=GROUPS[C.c.g].see,tg=[];let said=null,gi=0,did=0;
  /* the gauges: a pressure may be early or late against the twin's, the more so the longer nothing was done. So it counts as different when it lies outside of everything the twin showed around that time */
@@ -80,7 +82,7 @@ function twinRun(C,key,i){const B=callBoard(C.c,key,i),saw=new Map(),L=C.acts,no
   look=()=>{seeAll(B,saw);if(see){tg.push({t:B.simT,v:see(B)});gauge()}},
   to=t=>{while(B.simT<t-1e-6){B.tick(Math.min(B.simT-did<6?.4:1,t-B.simT));look()}};
  /* a wire on the wrong terminal is something you see. Causes with moves put one there, and those with straight can't be it when one sits wrong */
- const Q=CAUSES[C.c.s][key];if((Q.moves||Q.straight)&&B.wires.some(w=>{const o=C.B.wires.find(q=>q.id===w.id);return o&&(o.a.t!==w.a.t||o.b.t!==w.b.t)}))return Q.moves?"You can see on the board that every wire sits on its right terminal.":"You can see on the board that two wires have changed places. With that fault every wire would sit on its right terminal.";
+ const Q=CAUSES[C.c.s][key];if((Q.moves||Q.straight)&&!sameWires(B,C.B))return Q.straight?"You can see on the board that two wires have changed places. With that fault every wire would sit on its right terminal.":sameWires(callMend(C.c),C.B)?"You can see on the board that every wire sits on its right terminal.":"You can see on the board which wires sit wrong. With that fault it would be others.";
  B.tick(.01);look();
  for(let n=0;n<L.length&&!said;n++){const e=L[n];if(e.a){to(e.t);doTo(B,e.a);did=e.t;continue}
   /* a reading: the twin may be a second early or late, and more the longer nothing was done. But not across something that was done, nor in the moment after it */

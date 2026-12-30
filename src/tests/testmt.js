@@ -4,6 +4,9 @@ if(C.sideBySide(__filename,SECT))return;
 const fs=require("fs"),path=require("path"),S=path.join(__dirname,"..")+"/",X=C.load({
  files:["wire_sim","wire_parts","tph_parts","mot_drive","mot_keys","mot_parts","lad_sym","wire_lad","wire_tools","mot_meter","wire_mk","mot_sys","tph_kit","mot_jobs","mot_tasks","call_kit","mot_calls","wire_src","wire_cards","tph_cards","mot_cards","wire_check"],
  names:"envM,motW,megTxt,kpAt,kpRead,kpCalm,boardCheck:typeof motCheck==='undefined'?null:motCheck",cards:"mot_cards.js",types:[],sourced:/^(vfd|ddc|pot|tx|dmp|hstat|dob|x24)/,moving:/^m[39]$/,experts:"./mot_experts.js",calls:__dirname+"/mt_calls.txt",start:{}});
+/* a repaired system runs again: the motor turns the right way, the drive shows nothing, and the loop holds its setpoint or comes closer to it */
+X.mended=(B,g)=>{const {ok}=X,m=B.parts.find(p=>/^m[39]$/.test(p.type)),v=B.key("vf"),s=X.M.GROUPS[g].s;ok(m.st.w>(s==="tower"?.15:.6),`${g}, mended: the motor turns at ${m.st.w.toFixed(2)} of its speed`);
+ if(v&&!/dark/.test(X.M.T.vfd.vis(v)))ok(!v.st.flt&&!v.st.warn,`${g}, mended: ${X.M.T.vfd.vis(v)}`);if(s==="pump")ok(Math.abs(B.env.psi-12)<.5,`${g}, mended: ${B.env.psi.toFixed(1)} psi`);if(s==="tower")ok(Math.abs(B.env.water-80)<8,`${g}, mended: the water is at ${B.env.water.toFixed(0)}°F`)};
 const {M,item,DO,ok,strip,clean,log,A,V,ready,until,alone,txt,jK2}=X,{T,CARD,SYS,SL,mkBoard,mWire}=M;
 
 /* the usual mistakes on the build jobs (how to write them: content.js) */
