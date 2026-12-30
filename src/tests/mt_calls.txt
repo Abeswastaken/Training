@@ -5,8 +5,8 @@ fanA smF | d sm.1 sm.2 24
 fanA hsT | see hs popped_out | d hs.1 hs.2 24
 fanA hsF | d hs.1 hs.2 24
 fanA com | d vf.P24 vf.DG 24 | d vf.DI4 vf.DG 24 | d vf.DI4 vf.DCOM 0 | d vf.DCOM vf.DG 24
-fanA p24 | d vf.P24 vf.DG 0 | off | wait 400 | pull vf.P24 bc.C1 vf.P24 | keep | pull vf.P24 fz.1 vf.P24 | on | wait 5 | d vf.P24 vf.DG 0
-fanA cab24 | d vf.P24 vf.DG .4 | off | wait 400 | pull vf.P24 fz.1 vf.P24 | on | wait 5 | d vf.P24 vf.DG 24
+fanA p24 | d vf.P24 vf.DG 0 | off | do vf 1 | pull vf.P24 bc.C1 vf.P24 | keep | pull vf.P24 fz.1 vf.P24 | on | wait 5 | d vf.P24 vf.DG 0
+fanA cab24 | d vf.P24 vf.DG .4 | off | do vf 1 | pull vf.P24 fz.1 vf.P24 | on | wait 5 | d vf.P24 vf.DG 24
 fanB noCall | see bc start_light_is_off | pad vf Speed
 fanB bcF | see bc start_light_is_on | d bc.C1 bc.NO1 24
 fanB d1x | d vf.DI1 vf.DCOM 24 | key vf s2 down s2 | pad vf DI1_Start/stop_0
@@ -19,13 +19,13 @@ fanC chg | v vf.L1 vf.L2 480 | v vf.L2 vf.L3 480 | v vf.L3 vf.L1 480 | d vf.DP v
 fanD fu | v di.L1 di.L2 480 | v di.P1 di.T1 416
 fanD bl | v di.L1 di.P1 416
 fanD leg | v pa.L1 pa.L2 240 | v pa.L2 pa.L3 480
-fanD rx | v vf.L1 vf.L2 480 | v vf.L2 vf.L3 480 | v vf.L3 vf.L1 480 | off | wait 600 | t vf.L1 vf.DP OL | t vf.L2 vf.DP .46
-fanE gndM | pad vf 2330 | off | wait 600 | pull vf.T1 mo.T1 mo.T1 | keep | pull vf.T2 mo.T2 mo.T2 | keep | pull vf.T3 mo.T3 mo.T3 | o mo.T1 mo.SH 3
-fanE cabG | off | wait 600 | pull vf.T1 mo.T1 mo.T1 | keep | pull vf.T2 mo.T2 mo.T2 | keep | pull vf.T3 mo.T3 mo.T3 | o mo.T1 mo.SH OL | o ~2 vf.PE 1.5
-fanE gf | off | wait 600 | pull vf.T1 mo.T1 vf.T1 | keep | pull vf.T2 mo.T2 vf.T2 | keep | pull vf.T3 mo.T3 vf.T3 | on | wait 5 | key vf s2 | wait 3 | pad vf 2330
-fanE cabS | off | wait 600 | pull vf.T1 mo.T1 mo.T1 | keep | pull vf.T2 mo.T2 mo.T2 | keep | pull vf.T3 mo.T3 mo.T3 | o mo.T1 mo.T2 1.1 | o ~1 ~2 .1
-fanE outT | off | wait 600 | t vf.T2 vf.DM 0 | t vf.DM vf.T2 0
-fanE pp | off | wait 600 | pull vf.T1 mo.T1 mo.T1 | keep | pull vf.T2 mo.T2 mo.T2 | keep | pull vf.T3 mo.T3 mo.T3 | o mo.T1 mo.T2 .1 | o mo.T2 mo.T3 .9 | o mo.T3 mo.T1 .9
+fanD rx | v vf.L1 vf.L2 480 | v vf.L2 vf.L3 480 | v vf.L3 vf.L1 480 | off | do vf 1 | t vf.L1 vf.DP OL | t vf.L2 vf.DP .46
+fanE gndM | pad vf 2330 | off | do vf 1 | pull vf.T1 mo.T1 mo.T1 | keep | pull vf.T2 mo.T2 mo.T2 | keep | pull vf.T3 mo.T3 mo.T3 | o mo.T1 mo.SH 3
+fanE cabG | off | do vf 1 | pull vf.T1 mo.T1 mo.T1 | keep | pull vf.T2 mo.T2 mo.T2 | keep | pull vf.T3 mo.T3 mo.T3 | o mo.T1 mo.SH OL | o ~2 vf.PE 1.5
+fanE gf | off | do vf 1 | pull vf.T1 mo.T1 vf.T1 | keep | pull vf.T2 mo.T2 vf.T2 | keep | pull vf.T3 mo.T3 vf.T3 | on | wait 5 | key vf s2 | wait 3 | pad vf 2330
+fanE cabS | off | do vf 1 | pull vf.T1 mo.T1 mo.T1 | keep | pull vf.T2 mo.T2 mo.T2 | keep | pull vf.T3 mo.T3 mo.T3 | o mo.T1 mo.T2 1.1 | o ~1 ~2 .1
+fanE outT | off | do vf 1 | t vf.T2 vf.DM 0 | t vf.DM vf.T2 0
+fanE pp | off | do vf 1 | pull vf.T1 mo.T1 mo.T1 | keep | pull vf.T2 mo.T2 mo.T2 | keep | pull vf.T3 mo.T3 mo.T3 | o mo.T1 mo.T2 .1 | o mo.T2 mo.T3 .9 | o mo.T3 mo.T1 .9
 fanF mA | pad vf 7122 | key vf s1 s2 s2 s2 | pad vf Motor_nominal_current_6.7_A
 fanF mV | key vf s1 s2 s2 s2 | pad vf Motor_nominal_voltage_230_V
 fanF brg | key vf s2 | wait 45 | a vf.T1 mo.T1 16 | a vf.T2 mo.T2 16 | a vf.T3 mo.T3 16 | off | wait 90 | do mo 0
@@ -64,8 +64,8 @@ pumpD hiP | key vf s2 s2 down down down s2 | pad vf Maximum_frequency_25_Hz
 pumpD handP | see vf Hand | pad vf 20.0_Hz
 pumpD inv | key vf s2 s2 down down down down s2 | pad vf Output_rises_when_Feedback_above_setpoint
 pumpD volt | key vf s2 s2 down s2 | pad vf AI2_signal_0-10_V
-pumpE wo | pad vf 3381 | off | wait 600 | pull vf.T1 mo.T1 mo.T1 | keep | pull vf.T2 mo.T2 mo.T2 | keep | pull vf.T3 mo.T3 mo.T3 | o mo.T1 mo.T2 OL | o mo.T2 mo.T3 1.1 | o mo.T3 mo.T1 OL
-pumpE uo | pad vf 3381 | off | wait 600 | o vf.T1 vf.T2 1.1 | o vf.T2 vf.T3 1.1 | o vf.T3 vf.T1 1.1
+pumpE wo | pad vf 3381 | off | do vf 1 | pull vf.T1 mo.T1 mo.T1 | keep | pull vf.T2 mo.T2 mo.T2 | keep | pull vf.T3 mo.T3 mo.T3 | o mo.T1 mo.T2 OL | o mo.T2 mo.T3 1.1 | o mo.T3 mo.T1 OL
+pumpE uo | pad vf 3381 | off | do vf 1 | o vf.T1 vf.T2 1.1 | o vf.T2 vf.T3 1.1 | o vf.T3 vf.T1 1.1
 pumpE stuck | pad vf 7121 | off | wait 60 | do mo 0
 dampA trO | v tf.H1 tf.H2 480 | v tf.X1 tf.X2 0
 dampA r1bad | key vf s1 s2 down s2 | pad vf RO1_Damper_control_1 | v vf.R1C vf.R1B 26.5
@@ -73,8 +73,8 @@ dampA r1none | key vf s1 s2 down s2 | pad vf RO1_Not_used_0
 dampA dmDead | v dm.1 dm.2 26 | see dm closed
 dampA dmStuck | see dm stuck | v dm.1 dm.2 25
 dampA sf | see dm open | d dm.S1 dm.S2 24
-dampB sw | flip bc 0 | wait 60 | see dm closed | d vf.DI2 vf.DCOM 24 | off | wait 600 | pull dm.S2 vf.DI2 dm.S2 | o dm.S1 dm.S2 0
-dampB cabE | flip bc 0 | wait 60 | see dm closed | d vf.DI2 vf.DCOM 24 | off | wait 600 | pull dm.S2 vf.DI2 dm.S2 | o dm.S1 dm.S2 OL
+dampB sw | flip bc 0 | wait 60 | see dm closed | d vf.DI2 vf.DCOM 24 | off | do vf 1 | pull dm.S2 vf.DI2 dm.S2 | o dm.S1 dm.S2 0
+dampB cabE | flip bc 0 | wait 60 | see dm closed | d vf.DI2 vf.DCOM 24 | off | do vf 1 | pull dm.S2 vf.DI2 dm.S2 | o dm.S1 dm.S2 OL
 dampB d2none | key vf s2 down s2 | pad vf DI2_Not_used_1
 dampC slip | see dm blades_are_closed
 dampC back | see mo against | pad vf 48.0_Hz
@@ -100,8 +100,8 @@ towerC rangeT | m tx.M vf.AI2 12.5 | pad vf PID_feedback_80
 towerC handT | see vf Hand | pad vf 60.0_Hz
 towerC invC | key vf s2 s2 down down down down s2 | pad vf Output_rises_when_Feedback_below_setpoint
 bypA dsD | v ds.1 ds.2 126
-bypA c1O | v c1.A1 c1.A2 126 | off | wait 600 | pull ds.2 c1.A1 c1.A1 | o c1.A1 c1.A2 OL
-bypA c2O | v c2.A1 c2.A2 126 | off | wait 600 | pull c3.22 c2.A1 c2.A1 | o c2.A1 c2.A2 OL
+bypA c1O | v c1.A1 c1.A2 126 | off | pull ds.2 c1.A1 c1.A1 | o c1.A1 c1.A2 OL
+bypA c2O | v c2.A1 c2.A2 126 | off | do vf 1 | pull c3.22 c2.A1 c2.A1 | o c2.A1 c2.A2 OL
 bypA ncB | v c3.21 c3.22 126
 bypA noA | see c2 pulled_in | d c2.13 c2.14 24
 bypA dkD | see c1 pulled_in | v vf.L1 vf.L2 480 | v vf.L2 vf.L3 480 | v vf.L3 vf.L1 480 | d vf.P24 vf.DG 0
@@ -118,7 +118,7 @@ bypD fu2 | v fu.1 fu.3 480 | v fu.1 fu.2 480
 bypD trO | v tr.H1 tr.H4 480 | v tr.X1 tr.X2 0
 bypD smT | see sm red_light | v sm.1 sm.2 126
 bypD smF | v sm.1 sm.2 126
-bypD coilSh | v tr.X1 tr.X2 126 | v fc.1 fc.2 126 | off | wait 600 | pull ds.2 c1.A1 c1.A1 | o c1.A1 c1.A2 2.5
+bypD coilSh | v tr.X1 tr.X2 126 | v fc.1 fc.2 126 | off | pull ds.2 c1.A1 c1.A1 | o c1.A1 c1.A2 2.5
 nineA jOff | o mo.T4 mo.T7 OL | o mo.T5 mo.T8 0 | o mo.T6 mo.T9 0
 nineA fuse | o di.P1 di.T1 OL
 nineA coil | o mo.T1 mo.T4 OL

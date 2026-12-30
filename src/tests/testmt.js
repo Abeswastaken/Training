@@ -1,9 +1,9 @@
 /* Motors page, content, without a browser. The sections that it shares with the 3-phase page are in content.js, which also says how to run this file */
-const C=require("./content.js"),SECT=["build jobs","mistakes on the build jobs","meter exercises","service calls","broken wires"];
+const C=require("./content.js"),SECT=["part cards","build jobs","mistakes on the build jobs","meter exercises","service calls","broken wires","check of your own board","saved boards"];
 if(C.sideBySide(__filename,SECT))return;
 const fs=require("fs"),path=require("path"),S=path.join(__dirname,"..")+"/",X=C.load({
- files:["wire_sim","wire_parts","tph_parts","mot_drive","mot_keys","mot_parts","lad_sym","wire_lad","wire_tools","mot_meter","wire_mk","mot_sys","tph_kit","mot_jobs","mot_tasks","call_kit","mot_calls","wire_src","wire_cards","tph_cards","mot_cards","wire_check"],
- names:"envM,motW,megTxt,kpAt,kpRead,kpCalm,boardCheck:typeof motCheck==='undefined'?null:motCheck",cards:"mot_cards.js",types:[],sourced:/^(vfd|ddc|pot|tx|dmp|hstat|dob|x24)/,moving:/^m[39]$/,experts:"./mot_experts.js",calls:__dirname+"/mt_calls.txt",start:{}});
+ files:["wire_sim","wire_parts","tph_parts","mot_drive","mot_keys","mot_parts","lad_sym","wire_lad","wire_tools","mot_meter","wire_mk","mot_sys","tph_kit","mot_jobs","mot_tasks","call_kit","mot_calls","wire_src","wire_cards","tph_cards","mot_cards","wire_check","tph_check","mot_check"],
+ names:"envM,motW,megTxt,kpAt,kpRead,kpCalm,boardCheck:motCheck",cards:"mot_cards.js",types:[],sourced:/^(vfd|ddc|pot|tx|dmp|hstat|dob|x24)/,moving:/^m[39]$/,experts:"./mot_experts.js",calls:__dirname+"/mt_calls.txt",start:{}});
 /* a repaired system runs again: the motor turns the right way, the drive shows nothing, and the loop holds its setpoint or comes closer to it */
 X.mended=(B,g)=>{const {ok}=X,m=B.parts.find(p=>/^m[39]$/.test(p.type)),v=B.key("vf"),s=X.M.GROUPS[g].s;ok(m.st.w>(s==="tower"?.15:.6),`${g}, mended: the motor turns at ${m.st.w.toFixed(2)} of its speed`);
  if(v&&!/dark/.test(X.M.T.vfd.vis(v)))ok(!v.st.flt&&!v.st.warn,`${g}, mended: ${X.M.T.vfd.vis(v)}`);if(s==="pump")ok(Math.abs(B.env.psi-12)<.5,`${g}, mended: ${B.env.psi.toFixed(1)} psi`);if(s==="tower")ok(Math.abs(B.env.water-80)<8,`${g}, mended: the water is at ${B.env.water.toFixed(0)}°F`)};
@@ -100,4 +100,70 @@ X.MIS=[
 [14,"ok: the overload contact in front of the interlock","ds.4 c2.21,c3.A2 ol.95,ol.96 c1.A2","ds.4 ol.95,ol.96 c2.21,c3.A2 c1.A2"],
 ];
 
+/* mistakes on a board of your own (how to write them: content.js) */
+X.OWN=[
+["fan","L1 and L2 joined","","pa.L1 pa.L2",{},/L1 and L2 are joined by wire alone/],
+["fan","the line on T1, T2 and T3","di.T1 vf.L1,di.T2 vf.L2,di.T3 vf.L3,vf.T1 mo.T1,vf.T2 mo.T2,vf.T3 mo.T3","di.T1 vf.T1,di.T2 vf.T2,di.T3 vf.T3,vf.L1 mo.T1,vf.L2 mo.T2,vf.L3 mo.T3",{},/the line gets to T1, T2 and T3, its output\. That destroys it/],
+["fan","the motor on the line and on the drive","","di.T1 mo.T1,di.T2 mo.T2,di.T3 mo.T3",{},/the line gets to T1, T2 and T3, its output/],
+["fan","nothing on the line side","di.T1 vf.L1,di.T2 vf.L2,di.T3 vf.L3","",{},/nothing is on L1, L2 and L3, so it gets no power/],
+["fan","the input ends at an empty disconnect","pa.L1 di.L1,pa.L2 di.L2,pa.L3 di.L3","",{},/none of the wires on L1, L2 and L3 leads back to the panel/],
+["fan","one leg missing","di.T2 vf.L2","",{},/only L1 and L3 get power\. .*3130, Input phase loss/],
+["fan","two inputs on one leg","di.T2 vf.L2","di.T1 vf.L2",{},/two of its line terminals hang on the same leg/],
+["fan","no motor","vf.T1 mo.T1,vf.T2 mo.T2,vf.T3 mo.T3","",{},/no motor hangs on T1, T2 and T3/,/none of its wires leads to a drive|has no wires yet/],
+["fan","one motor lead missing","vf.T3 mo.T3","",{},/T3 has no way to the drive\. .*3381, Output phase loss/],
+["fan","the transformer on the output","","vf.T1 tr.H1,vf.T2 tr.H4,tr.H2 tr.H3",{"+":"tr cpt 60 700 Control transformer"},/Control transformer: it hangs on the output/],
+["fan","a motor lead on the bus","vf.T3 mo.T3","vf.DP mo.T3",{},/something is wired to UDC\+ or UDC-/],
+["fan","+24V on DGND","","vf.P24 vf.DG",{},/\+24V and DGND are joined by wire alone/],
+["fan","+10V on AGND","","vf.P10 vf.AG3",{},/\+10V and AGND are joined by wire alone/],
+["pump","+24V straight on AI2","","vf.P24 vf.AI2",{},/\+24V goes straight to AI2\. Without a transmitter/],
+["fan","a leg on DI1","","di.T1 vf.DI1",{},/a leg of the line is on one of its control terminals/],
+["fan","no disconnect","pa.L1 di.L1,pa.L2 di.L2,pa.L3 di.L3,di.T1 vf.L1,di.T2 vf.L2,di.T3 vf.L3","pa.L1 vf.L1,pa.L2 vf.L2,pa.L3 vf.L3",{"-":"di",pa:{amps:35}},/no disconnect between the panel and the drive/,"!its breaker has"],
+["fan","fuses far too big","","",{di:{amps:80}},/fuses have 80 A\. .* the code allows 25 A/],
+["fan","fuses too small","","",{di:{amps:10}},/fuses have only 10 A/],
+["fan","the drive is too small","","",{vf:{hp:5,mA:12.3}},/a drive for 5 hp gives 7\.6 A, and Fan motor takes 12\.3 A at full load\. It's too small/],
+["fan","motor data as it comes out of the box","","",{vf:{mA:14,mRpm:1750}},/set to 14 A, but the nameplate of Fan motor says 12\.3 A/],
+["fan","amps set too low","","",{vf:{mA:6.7}},/set to 6\.7 A, but the nameplate.*It trips on Motor overload although nothing is wrong/],
+["fan","volts set to 230","","",{vf:{mV:230}},/set to 230 V, but Fan motor needs 460 V at 60 Hz\. With too few volts/],
+["fan","50 Hz","","",{vf:{mHz:50}},/nominal frequency is set to 50 Hz/],
+["fan","rpm and hp of another motor","","",{vf:{mRpm:1150,mHp:5}},/takes Fan motor for another motor\. .*its speed to 1150 rpm in place of 1763 rpm and its power to 5 hp in place of 10 hp/],
+["fan","two motor wires swapped","vf.T1 mo.T1,vf.T2 mo.T2","vf.T1 mo.T2,vf.T2 mo.T1",{},/turns against its arrow\. Change any two of the three wires between the drive and the motor/],
+["fan","ok: two legs swapped on the line side","di.T1 vf.L1,di.T2 vf.L2","di.T1 vf.L2,di.T2 vf.L1",{},"nothing bad"],
+["fan","DCOM not joined to DGND","vf.DG vf.DCOM","",{},/in Auto: it gets no start command.*DCOM isn't joined to DGND/],
+["fan","no wire on DI4","hs.2 vf.DI4","",{},/It says Start interlock 1, and nothing is on DI4|says Start interlock 1, and nothing is on DI4/],
+["fan","DI4 bridged","hs.2 vf.DI4","vf.P24 vf.DI4",{},/Freezestat: only its|when it opens, the motor runs on\./],
+["fan","DI4 not used on the keypad","","",{vf:{d4:"none"}},/On the keypad DI4 is set to Not used/],
+["fan","the safeties in the start wire","bc.NO1 vf.DI1,vf.P24 fz.1,hs.2 vf.DI4","bc.NO1 fz.1,hs.2 vf.DI1,vf.P24 vf.DI4",{},/runs on in Hand on the keypad\. In the wire to DI1 it counts only in Auto/],
+["fan","a wire around the freezestat","","fz.1 fz.2",{},/Freezestat: a wire goes around it, so it can't stop anything/],
+["fan","the start contact bypassed","","vf.P24 vf.DI1",{},/with nothing calling it runs/],
+["fan","no speed signal","bc.AO vf.AI1","",{},/in Auto: the drive runs, but at 0\.0 Hz|in Auto: it runs, but at 0\.0 Hz/],
+["fan","+10V straight on AI1","bc.AO vf.AI1","vf.P10 vf.AI1",{},/\+10V goes straight to AI1/,/doesn't follow its speed signal/],
+["fan","the status on contact A","vf.R2B bc.CU","vf.R2A bc.CU",{},/UI1 doesn't hear of it/],
+["fan","the fan stops far too fast","","",{vf:{dec:2,ovc:"off"},bc:{pct:90}},/when it has to stop, it trips: 3210 DC link overvoltage/],
+["pump","sensor range too big","","",{vf:{full:50}},/sensor range is 50\.0 psi, but the label of .* says 0 to 30/],
+["pump","the PID works the wrong way","","",{vf:{inv:"above"}},/its PID works the wrong way round\. When the pressure is too low/],
+["tower","the PID works the wrong way","","",{vf:{inv:"below"}},/its PID works the wrong way round\. The warmer the water/],
+["pump","plus and minus of the transmitter swapped","vf.P24 tx.P,tx.M vf.AI2","vf.P24 tx.M,tx.P vf.AI2",{},/80A0 AI supervision/],
+["pump","a setpoint it can't reach","","",{vf:{sp:29}},/doesn't get to its setpoint/],
+["damp","the fan doesn't ask the damper","","",{vf:{d2:"none"}},/the fan starts while the damper is still shut/],
+["damp","the end switch bridged","","dm.S1 dm.S2",{},/the fan starts while the damper is still shut/],
+["damp","the actuator on the 24 V DC of the drive","tf.X1 vf.R1C,dm.2 tf.X2","vf.P24 vf.R1C,dm.2 vf.DG",{},/hangs on the 24 V DC of the drive/],
+["damp","the actuator without its way back","dm.2 tf.X2","",{},/Run permissive/,/Damper actuator: only its/],
+["damp","nothing on DI2","dm.S2 vf.DI2","",{},/says Run permissive, and nothing is on DI2/],
+["tower","the vibration switch in the start wire","ba.2 vf.DI1,vf.P24 vi.1,vi.2 vf.DI4","ba.2 vi.1,vi.2 vf.DI1,vf.P24 vf.DI4",{},/runs on in Hand on the keypad/],
+["byp","no interlocks","ds.2 c3.21,c3.22 c2.A1,ds.4 c2.21,c2.22 c3.A1","ds.2 c2.A1,ds.4 c3.A1",{c2:{mi:false},c3:{mi:false}},/Contactor M2 and Contactor M3: nothing keeps them apart/],
+["byp","M3 behind the drive goes past M2","vf.T1 c2.L1,vf.T2 c2.L2,vf.T3 c2.L3,c2.T1 mo.T1,c2.T2 mo.T2,c2.T3 mo.T3","vf.T1 mo.T1,vf.T2 mo.T2,vf.T3 mo.T3",{},/no contactor sits between the drive and the motor/],
+["byp","no overload relay in Bypass","c3.T1 ol.L1,c3.T2 ol.L2,c3.T3 ol.L3,ol.T1 mo.T1,ol.T2 mo.T2,ol.T3 mo.T3","c3.T1 mo.T1,c3.T2 mo.T2,c3.T3 mo.T3",{},/in Bypass it has no overload relay/],
+["byp","the dial of the overload relay too high","","",{ol:{dial:20}},/its dial says 20 A, and the nameplate of Fan motor says 12\.3 A/],
+["byp","the overload contact bypassed","","ol.95 ol.96",{},/a wire goes around 95 and 96/],
+["byp","two swapped on the way of the line","ol.T1 mo.T1,ol.T2 mo.T2","ol.T1 mo.T2,ol.T2 mo.T1",{},/in Bypass it turns against its arrow, and with the drive it doesn't/],
+["byp","two swapped on the way of the drive","c2.T1 mo.T1,c2.T2 mo.T2","c2.T1 mo.T2,c2.T2 mo.T1",{},/with the drive it turns against its arrow, and in Bypass it doesn't/],
+["byp","the smoke detector only in Drive","sm.2 ds.1,ds.1 ds.3","sm.2 ds.1,fc.2 ds.3",{},/Smoke detector: when it opens, the motor runs on in Bypass\. It has to sit in front of the switch/],
+["byp","the drive doesn't ask M2","vf.P24 c2.13,c2.14 vf.DI1","vf.P24 vf.DI1",{},/it starts even when Contactor M2 is open/],
+["byp","M1 without its way back","c1.A2 c2.A2","",{},/Contactor M1/],
+[6,"the red light on B","vf.R3A lr.1","vf.R3B lr.1",{},"nothing bad"],
+[6,"the green light without its way back","lg.2 br.N","",{},/only its .* has a wire/],
+["fan","an empty panel","pa.L1 di.L1,pa.L2 di.L2,pa.L3 di.L3","",{"-":"pa"},/There is no panel on the board/],
+];
+
 X.run(SECT);
+

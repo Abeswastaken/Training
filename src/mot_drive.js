@@ -55,7 +55,7 @@ function vfdStep(p,S,B){const s=p.st,dt=S.dt,A=VAMP[s.hp],k=t=>tkey(p.id,t);if(s
  /* the DC bus: the line charges it to its peaks, a little less under load. Without the line the control board lives on what is left, then a resistor empties the rest over minutes */
  const full=A*460*1.732*.8,ld=clampv(out/full,0,1.5),peak=(lost?1.4-.13*ld:1.414-.055*Math.min(1,ld*3))*top,cap=1.2e-4*s.hp,use=Math.max(0,out)*1.03+(s.pw?22:0);
  if(top>60&&!s.noch){const g=s.vdc<peak?1-Math.exp(-dt/.35):out<-.02*full?0:1-Math.exp(-dt/.25);s.vdc+=(peak-s.vdc)*g;if(Math.abs(peak-s.vdc)>6)B.slow=true}
- else if(s.vdc>.5){let u=s.vdc*s.vdc-2*use*dt/cap;/* the output stops at the undervoltage limit, what is left feeds only the control board */if(s.run&&out>0&&s.vdc>390)u=Math.max(u,390*390);s.vdc=Math.sqrt(Math.max(0,u))*Math.exp(-dt/110);if(s.pw)B.slow=true}
+ else if(s.vdc>.5){let u=s.vdc*s.vdc-2*use*dt/cap;/* the output stops at the undervoltage limit, what is left feeds only the control board */if(s.run&&out>0&&s.vdc>390)u=Math.max(u,390*390);s.vdc=Math.sqrt(Math.max(0,u))*Math.exp(-dt/(s.vdc>60?110:32));if(s.pw)B.slow=true}
  /* a motor that is pushed faster than its Hz sends power back: nowhere to go with it but into the bus */
  if(out<-.025*full&&s.run){s.vdc=Math.min(900,Math.sqrt(s.vdc*s.vdc-2*(out+.02*full)*Math.min(dt,.05)/(cap*2.2)))}
  const rs=v.reduce((a,x)=>a+x*x,0)/Math.max(18,(Math.max(0,out)*1.03+(s.pw?22:8))*1.12);if(Math.abs(rs-(s.gl||0))>.004*rs){s.gl=rs}

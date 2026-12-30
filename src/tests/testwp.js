@@ -5,8 +5,8 @@
    PAGE=tph: the same on the 3-Phase Motor Control page, whose diagram is a schematic with the power circuit on top. PAGE=mot: on the Motors + VFD page */
 const {chromium}=require('playwright'),fs=require('fs'),os=require('os'),path=require('path');
 /* what differs: the file, its storage keys, its ready systems */
-const PAGES={wire:{file:'fullwire.html',k:'wb',sy:['cond','ah','furn','hp','cool','frz','hard','boil','seal'],cc:'Contactor',size:'cont'},tph:{file:'fulltph.html',k:'tb3',sy:['dol','hoa','rev','seq','wyd','pws','rtu','heat','jog'],cc:'Contactor M',size:'cont3',ex:'tph_experts',calls:'tb_calls',dead:1},
- mot:{file:'fullmot.html',k:'mb',sy:['fan','pump','damp','tower','byp','nine'],ex:'mot_experts',calls:'mt_calls',dead:0}},PG=PAGES[process.env.PAGE||'wire'],/* the pages whose exercises and calls are solved from a list */LIST=!!PG.ex;
+const PAGES={wire:{file:'fullwire.html',k:'wb',sy:['cond','ah','furn','hp','cool','frz','hard','boil','seal'],cc:'Contactor',size:'cont'},tph:{file:'fulltph.html',k:'tb3',sy:['dol','hoa','rev','seq','wyd','pws','rtu','heat','jog'],cc:'Contactor M',size:'cont3',ex:'tph_experts',calls:'tb_calls',dead:1,some:['dolB pole','dolC sht','revA ncF','wydA weldS','pwsC leg3','rtuC stuck','heatA coilO','jogB seW','hoaD clog','seqA tdC']},
+ mot:{file:'fullmot.html',k:'mb',sy:['fan','pump','damp','tower','byp','nine'],ex:'mot_experts',calls:'mt_calls',dead:0,some:['fanA smT','fanB d1x','fanC rec','fanE cabG','fanF mA','fanI fins','pumpA txD','pumpB range','pumpC kpH','dampB sw','towerA txLo','towerC invC','bypB c3O','bypC revL','nineA coil','nineB cabS9']}},PG=PAGES[process.env.PAGE||'wire'],/* the pages whose exercises and calls are solved from a list */LIST=!!PG.ex;
 const only=process.argv[2],one=process.argv[3],url='file://'+process.cwd()+'/'+PG.file,fails=[],ok=(c,m)=>{if(!c)fails.push(m);return c};
 (async()=>{const b=await chromium.launch();
 const open=async(hash0,o={})=>{const hash=hash0,hs=hash.slice(0,14),ctx=await b.newContext({viewport:{width:o.w||1440,height:o.h||900},hasTouch:!!o.touch,acceptDownloads:true}),p=await ctx.newPage();
@@ -78,7 +78,7 @@ const hands=p=>{let loose=[],keep=false;const end=t=>loose[t.length>1?+t[1]-1:lo
  const onCard=async(k,sel)=>{const id=await p.evaluate(k=>__wr.B.key(k).id,k);await p.down(await p.xy(await p.spot({p:id})));if(!ok(await p.evaluate(id=>{const c=__wr.S.card;return !!(c&&c.p&&c.p.id===id)},id),k+': its card does not open'))return;await p.btn('#sheet '+sel)};
  return async s=>{const q=s.trim().split(/\s+/),op=q[0];
   /* these pages write their calls down in the seconds of the board, and pull one wire at a time unless they say keep */
-  if(LIST){if(op==='see')return;if(op==='keep'){keep=true;return}
+  if(LIST){/* somebody looks at it for a moment */if(op==='see')return p.waitForTimeout(1700);if(op==='keep'){keep=true;return}
    if(op==='wait'){const t=await p.evaluate(()=>__wr.B.simT);return p.until(t=>__wr.B.simT>=t,s,60000,t+ +q[1])}
    if(op==='until')return p.until(([k,t])=>{const o=__wr.B.key(k);return __wr.T[o.type].vis(o).includes(t)},s,90000,[q[1],q[2].replace(/_/g,' ')]);
    if(op==='hold'){await onCard(q[1],`[data-a="keepP"][data-v="${q[2]}"]`);ok(await p.evaluate(([k,v])=>__wr.B.key(k).st.keep===v,[q[1],q[2]]),s+': it does not stay pressed');return p.btn('#sheetX')}
@@ -88,7 +88,9 @@ const hands=p=>{let loose=[],keep=false;const end=t=>loose[t.length>1?+t[1]-1:lo
    if(op==='pull'&&loose.length&&!keep){const id=loose.pop();await p.evaluate(id=>{const q=document.querySelector('#sheetX');if(q&&q.offsetParent)q.click()},id);await p.down(await p.xy(await p.spot({w:id})));await p.btn('#sheet [data-a="wOn"]');await p.btn('#sheetX')}
    if(op==='pull')keep=false;
    /* keys of a keypad, one after the other */
-   if(op==='key'){await onCard(q[1],'[data-a="key"][data-v="'+q[2]+'"]');for(const k of q.slice(3))await p.btn(`#sheet [data-a="key"][data-v="${k}"]`);await p.waitForTimeout(150);return p.btn('#sheetX')}}
+   if(op==='key'){await onCard(q[1],'[data-a="key"][data-v="'+q[2]+'"]');for(const k of q.slice(3))await p.btn(`#sheet [data-a="key"][data-v="${k}"]`);await p.waitForTimeout(150);return p.btn('#sheetX')}
+   /* what the keypad shows. Its page is written down as a reading once its numbers stand still */
+   if(op==='pad'){const id=await p.evaluate(k=>__wr.B.key(k).id,q[1]);await p.down(await p.xy(await p.spot({p:id})));await p.until(([id,l])=>{const r=__wr.S.calls.reads.filter(r=>r.fn==='k'&&r.o.p===id).pop();return !!r&&l.every(t=>r.s.includes(t))},s+': the keypad does not show that',20000,[id,q.slice(2).map(t=>t.replace(/_/g,' '))]);return p.btn('#sheetX')}}
   if(op==='wait')await p.waitForTimeout(q[1]*1000);
   else if(op==='on'||op==='off'){const on=await p.evaluate(()=>/off/i.test(document.getElementById('power').textContent));if(on!==(op==='on'))await p.btn('#power')}
   else if(op==='pull'){const id=await wire(q[1],q[2]);await p.down(await p.xy(await p.spot({w:id})));const e=await p.evaluate(([id,k])=>{const w=__wr.B.wires.find(w=>w.id===id);return __wr.tkey(w.a.p,w.a.t)===__wr.jK(__wr.B,k)?'a':'b'},[id,q[3]]);await p.btn(`#sheet [data-a="wOff"][data-v="${e}"]`);ok(await p.evaluate(([id,e])=>__wr.B.wires.find(w=>w.id===id).off===e,[id,e]),`${s}: the wire stays on`);loose.push(id);await p.btn('#sheetX')}
@@ -128,7 +130,7 @@ else part('meter',async()=>{const p=await open('meter/1'),h=hands(p);
 
 const CLF=__dirname+'/'+(PG.calls||'wb_calls')+'.txt',CL=Object.fromEntries((fs.existsSync(CLF)?fs.readFileSync(CLF,'utf8'):'').trim().split('\n').map(l=>{const [h,...s]=l.split('|').map(x=>x.trim());return [h,s]}));
 /* a few calls from the customer's words to the repair. With a group as argument all of that complaint, ALL=1 every one */
-if(LIST)part('call',async()=>{const list=Object.keys(CL).filter(c=>process.env.ALL||(one?c.startsWith(one):['dolB pole','dolC sht','revA ncF','wydA weldS','pwsC leg3','rtuC stuck','heatA coilO','jogB seW','hoaD clog','seqA tdC'].includes(c)));let n=0,p=await open('calls');await p.evaluate(()=>{Math.random=()=>.001});
+if(LIST)part('call',async()=>{const list=Object.keys(CL).filter(c=>process.env.ALL||(one?c.startsWith(one):PG.some.includes(c)));let n=0,p=await open('calls');await p.evaluate(()=>{Math.random=()=>.001});
  for(const c of list){const [g,a]=c.split(' '),h=hands(p),sight=await p.evaluate(([g,a])=>{const c=__wr.CALLS.find(c=>c.g===g&&c.a===a);__wr.callOpen(c);return !!__wr.CAUSES[c.s][a].sight},[g,a]);
   if(!await p.until(([g,a])=>__wr.S.calls.c&&__wr.S.calls.c.g===g&&__wr.S.calls.c.a===a&&!__wr.S.calls.busy,`call ${c} does not open`,15000,[g,a]))continue;await p.waitForTimeout(300);
   if(!sight){await p.btn(`[data-a="ans"][data-v="${a}"]`);ok(await p.evaluate(()=>!__wr.S.calls.done),`call ${c}: the right cause counts without a reading`)}

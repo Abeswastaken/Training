@@ -3,7 +3,7 @@
  d  volts DC, + when the red lead is on the higher point       t  diode test, from the red lead to the black one       m  a clamp for signals, milliamps DC
  g  megohmmeter: 250, 500 or 1000 V DC for one or ten minutes. What is connected gets those volts too       k  what the keypad of a drive showed (mot_keys.js) */
 const two=o=>o.a&&o.b,noR=u=>({n:"---",u}),neg=s=>s.replace("-","−");
-const LIVE1="<b>There are volts here.</b> This test needs a dead circuit. On a drive that means DC too: its bus stays charged for minutes.";
+const LIVE1="<b>There are volts here.</b> This test needs a dead circuit. On a drive that means DC too: its bus stays charged for minutes. With the power off, the card of the drive has a button for the wait.";
 MF.v.read=(B,o)=>{const x=two(o)?B.volts(o.a,o.b):null;if(x==null)return noR("V");const z=B.hzAt(o.a,o.b),/* against ground every phase only knows two states: half the bus up, half the bus down */y=!z||!z.pk?x:[o.a,o.b].some(k=>B.between(k,null)<3)?x<3?x:z.vd/2:x*z.pk;return {n:num(y),u:"V",x:y}};
 /* on this page there is much that V AC doesn't see right */
 MF.v.mean=(r,a,b,B)=>{const d=B.dcV(b,a),z=B.hzAt(a,b);if(z&&z.pk&&r.x>3)return `The output of a drive is made of pulses. Without a filter the meter counts every one of them and shows too much. Set it to <b>V filter</b>.`;if(r.x<1&&d!=null&&Math.abs(d)>1)return "0 V AC, but there is <b>direct current</b> here. Set the meter to <b>V DC</b>."};
@@ -38,9 +38,9 @@ const kpSame=(x,y)=>x.length===y.length&&x.every((q,i)=>{const w=y[i];return q[0
 MF.k={u:"",m:"",read(B,o){const p=B.byId(o.p),q=kpRead(p,B,o.pg);return {n:"",u:"",x:0,l:q.l}},same:(r,q)=>kpSame(r.l,q.l),
  diff(r,q){const i=r.l.findIndex((x,n)=>!q.l[n]||!kpSame([x],[q.l[n]])),f=x=>x?x[0]&&x[1]?`${x[0]} ${x[1]}`:x[0]||x[1]:"nothing";return i<0?["fewer lines",f(q.l[r.l.length])]:[f(r.l[i]),f(q.l[i])]},
  bench(BN){const {H,S,ACT}=BN,{acted,live,cardTop}=H;let was=null;
-  const note=(p,force)=>{const m=H.at();if(!m.reads||!H.notes())return;const B=BN.B,pg=kpAt(p);if(!pg)return;/* a number that runs away under the eyes is no reading yet */if(!kpCalm(p))force=false;const q=kpRead(p,B,pg),k="k"+p.id+pg,last=[...m.reads].reverse().find(r=>r.k===k);if(last&&kpSame(last.l,q.l)&&(!force||m.reads[m.reads.length-1]===last)){was=null;return}
+  const note=(p,force)=>{const m=H.at();if(!m.reads||!H.notes())return;const B=BN.B,pg=kpAt(p);if(!pg)return;/* a number that runs away under the eyes is no reading yet */if(!kpCalm(p))force=false;const q=kpRead(p,B,pg),k="k"+p.id+pg,last=[...m.reads].reverse().find(r=>r.k===k);const near=last&&kpSame(last.l,q.l),more=near&&!force&&BN.doneSince(m,k);if(near&&!more&&(!force||m.reads[m.reads.length-1]===last)){was=null;return}
    if(!force){const j=k+JSON.stringify(q.l.map(x=>x[2]===undefined?x[1]:Math.round(x[2]*2)));if(was!==j){was=j;return}was=null}
-   const e={k,fn:"k",o:{p:p.id,pg},x:0,l:q.l,n:`${p.label||"Drive"}, ${low1st(q.t)}`,s:kpLine(q.l),t:B.simT,on:isOn(B),A:[],B:[],mv:m.t&&m.t.moved};m.reads.push(e);if(m.acts)m.acts.push({t:B.simT,r:e});H.noted(e)},
+   const e={k,fn:"k",o:{p:p.id,pg},x:0,l:q.l,n:`${p.label||"Drive"}, ${low1st(q.t)}`,s:kpLine(q.l),t:B.simT,on:isOn(B),A:[],B:[],mv:m.t&&m.t.moved};if(m.acts)m.acts.push({t:B.simT,r:e});if(more)return;m.reads.push(e);H.noted(e)},
    open=()=>S.card&&S.card.p&&S.card.p.type==="vfd"?S.card.p:null;
   H.acted=a=>{acted(a);const p=open();if(p){kpLive(BN,p);if(a.k==="key"||a.k==="flip")note(p,true)}};
   H.live=()=>{live();const p=open();if(p){kpLive(BN,p);note(p)}};

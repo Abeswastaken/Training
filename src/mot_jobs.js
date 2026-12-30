@@ -129,7 +129,7 @@ const JOBS=[
 
 {n:"Motor data",h:"Tell the drive what motor it has",
  ask:"This drive comes out of its box set for a 10 hp motor. The motor on the fan is a smaller one. Read its nameplate (its card shows it), switch the power on, and enter its data on the keypad: Menu, Primary settings, Motor nominal values. The volts and the Hz are right already.",
- parts:JMOT+"Fan motor\nba bas 850 340 Automation contact",st:{pa:{amps:40},di:{amps:20},mo:{hp:5,dr:"fan",top:true},ba:{in:false},vf:{mode:"auto",ref:"const",cf:60,d2:"none",d3:"none",d4:"none",acc:10,dec:10}},env:{kind:"vav"},zones:JMZ("Electrical room","Air handler"),given:JMIN+JMOUT+JMCOM+JM24,
+ parts:JMOT+"Fan motor\nba bas 850 340 Automation contact",st:{pa:{amps:40},di:{amps:15},mo:{hp:5,dr:"fan",top:true},ba:{in:false},vf:{mode:"auto",ref:"const",cf:60,d2:"none",d3:"none",d4:"none",acc:10,dec:10}},env:{kind:"vav"},zones:JMZ("Electrical room","Air handler"),given:JMIN+JMOUT+JMCOM+JM24,
  sol:[],solSet:{vf:{mA:6.7,mRpm:1755,mHp:5}},spot:[290,30,380,420],
  tests:[["What the keypad says now",B=>{const s=jVf(B),h=B.key("mo").st.hp,w=[["Motor nominal current",s.mA,ampsHp(h,460)," A",.05],["Motor nominal voltage",s.mV,460," V",.5],["Motor nominal frequency",s.mHz,60," Hz",.5],["Motor nominal speed",s.mRpm,HP3[h].w," rpm",1],["Motor nominal power",s.mHp,h," hp",.05]].filter(q=>Math.abs(q[1]-q[2])>q[4]);return w.length?[false,w.map(q=>`${q[0]} is ${q[1]}${q[3]}, the nameplate says ${q[2]}${q[3]}.`).join(" ")]:[true,`${s.mA} A, ${s.mV} V, ${s.mHz} Hz, ${s.mRpm} rpm, ${s.mHp} hp, as on the nameplate.`]}],
   ["Run it at 60 Hz",B=>{jSet(B,"ba",{in:true});jUp(B,null,16);const t=jDrv(B,{n:"The fan",hz:60});return t?[false,t]:[true,`${jRpm(B)}, ${jAmp(B)}.`]}],

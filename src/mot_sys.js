@@ -146,7 +146,7 @@ di.T2 mo.T2 or
 di.T3 mo.T3 ye
 mo.T4 mo.T7 bk
 mo.T5 mo.T8 bk
-mo.T6 mo.T9 bk`,{pa:{amps:40},di:{amps:25,on:false},mo:{hp:10,dr:"fan"}})}
+mo.T6 mo.T9 bk`,{pa:{amps:40},di:{amps:15,on:false},mo:{hp:10,dr:"fan"}})}
 };
 /* ---------- what the page says about a system while it runs ---------- */
 const vfS=B=>B.key("vf").st,volt1=v=>(Math.abs(v)<.05?0:v).toFixed(1)+" V",hz1=v=>v.toFixed(1)+" Hz",dcOf=(B,a,b)=>B.dcV(jK(B,a),jK(B,b));
