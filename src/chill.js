@@ -34,7 +34,7 @@ const CHN={"pt:s0":"before the strainer","pt:s1":"between strainer and condenser
 const CHP=["Ew","Lw","Te","Pe","Cw","Lc","Tc","Pc","Op","Ot","Am","Vn"];
 const ch1=x=>(Math.abs(x)<.05?0:x).toFixed(1).replace("-","\u2212"),ch2=(g,a,b)=>{const x=g(a),y=g(b);return x==null||y==null?null:[x,y]};
 
-const CHILL={id:"chill",p:"c_",name:"Chiller plant",view:"p",txvOnly:[],hidden:[],svcS:{},vsw:{ref:"a",vfd:0},sheet:HXS,sheetName:"Log sheet",ownIll:1,
+const CHILL={id:"chill",p:"c_",name:"Chiller plant",hide:k=>k==="view",view:"p",txvOnly:[],hidden:[],svcS:{},vsw:{ref:"a",vfd:0},sheet:HXS,sheetName:"Log sheet",ownIll:1,
  views:CHV,get art(){return CHV[this.view][1]},get svg(){return CHA[this.art](this.p,this.look())},get parts(){return CHPARTS[this.view]},allParts:null,get boardAt(){return CHA[this.art+"Bd"]},get at(){return {p:.05,c:.5,t:0}[this.view]},
  get legend(){const W=[CHA.grad,"Water, 36 to 106\u00b0F"],R=[`linear-gradient(90deg,${CHA.G.cl} 50%,${CHA.G.hl} 50%)`,"Refrigerant, cold and hot"],G=["#ffd34d","Gauge"],M=["#ff8a5c","Amp clamp"];return this.view==="c"?[W,R,G,M]:this.view==="p"?[W,G,M]:[W,["#5cc6d6","Conductivity meter"],["#b79bf0","Psychrometer"],M]},
  get tip(){return {p:"Tap a thermometer or the panel to write it down, a colored dot to put a tool there, a \u201clook inside\u201d button to open the machine.",c:"Tap the panel, a thermometer or a sight glass to write it down, a colored dot to put a tool there.",t:"Tap a thermometer or a water meter to write it down, a colored dot to put a tool there."}[this.view]},

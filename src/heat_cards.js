@@ -18,7 +18,7 @@ RILL["furnace:hx"]={s:()=>{const d="M22 196H232A23 23 0 0 0 232 150H92A23 23 0 0
  ${rArr("M108 196H220","#e0662a")}${rArr("M220 150H108","#e0662a")}${rArr("M108 104H220","#e0662a")}${rArr("M220 58H76","#e0662a")}
  <path d="M150 163l7 -6 -4 -5 8 -7" stroke="#14181b" stroke-width="2.600" fill="none"/><path d="M150 163l7 -6 -4 -5 8 -7" stroke="#ff5a3a" stroke-width=".9" fill="none"/>
  ${rArr("M134 240C136 224 146 214 151 172","#2f6fd6")}${rArr("M300 236V214","#2f6fd6")}${rArr("M322 236V214","#2f6fd6")}
- ${rL(120,58,90,28,6,18,"Flue gas inside")}${rL(311,214,316,190,336,184,"House air","end")}${rL(161,148,184,130,240,130,"Crack")}
+ ${rL(120,58,90,28,6,18,"Flue gas inside")}${RT(336,199,"House air","end")}${rL(161,148,184,130,240,130,"Crack")}
  ${RT(336,247,"Air blown in disturbs the flame","end")}`}};
 RILL["furnace:blower"]=RILL["oil:blower"]={s:RILL.blower.s.replace("Air out to the coil","Out to the heat exchanger")};
 /* in winter the heat goes the other way */

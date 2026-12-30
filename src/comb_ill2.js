@@ -53,7 +53,7 @@ drip:(()=>{const win="M144 154 H156 V198 H144 Z";
  ${rCylV(150,145,212,10,"iron",{top:false})}${rThrV(150,145,152,10)}${rCylV(150,208,226,14,"iron",{grain:true})}${rBandV(150,206,15,6,"iron")}
  ${rCut(win)}${rClip("rg_dcut",win,`<rect x="144" y="186" width="12" height="12" fill="#2f5d8a" opacity=".8"/>${[[147,184,2],[151,182,1.6],[154,185,1.8],[148,179,1.4],[152,176,1.2]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#8a6d4d"/>`).join("")}`)}
  ${zFA("M150 4 V114 H334",GASC)}${zFA("M150 128 V176","#a4835c")}
- ${rL(150,40,90,40,6,36,"Gas drops in from the branch")}${rL(178,110,230,80,232,76,"Tee: gas turns out the side")}
+ ${RT(6,36,"Gas drops in")}${rL(143,52,90,40,6,51,"from the branch")}${rL(178,110,230,80,232,76,"Tee: gas turns out the side")}
  ${rL(150,186,90,196,6,206,"Dirt and water drop")}${RT(6,219,"into the nipple")}
  ${rL(164,218,220,228,224,232,"Cap: remove to clean")}${rL(320,120,320,150,336,160,"To the appliance","end")}`})(),
 
@@ -71,7 +71,7 @@ furn:(()=>{const win="M104 122 H204 V174 H104 Z";
  ${rCut(win)}${rClip("rg_gcut",win,`<path d="M104 162 H122 V142 H140 V162 H160 V142 H178 V162 H204 V174 H104 Z" fill="url(#r_alF)"/>${[131,169].map(x=>`<rect x="${x-3}" y="122" width="6" height="18" fill="url(#r_chromeV)"/><rect x="${x-10}" y="137" width="20" height="6" rx="1.5" fill="#1a1a1a"/>${Array.from({length:3},(_,k)=>`<path d="M${x-5} ${126+k*4} l10 2" stroke="#9aa3a9" stroke-width="1.2"/>`).join("")}`).join("")}${zFA("M106 152 H131 V132 M169 132 V152 H202",GASC)}`)}
  <circle cx="97" cy="168" r="4.2" fill="url(#r_brassV)"/><path d="M94.5 168 h5" stroke="#4c3407" stroke-width="1.1"/><circle cx="224" cy="168" r="4.2" fill="url(#r_brassV)"/><path d="M221.5 168 h5" stroke="#4c3407" stroke-width="1.1"/>
  ${rL(134,30,80,30,6,34,"24 V wires")}${rL(206,92,262,70,336,66,"Gas knob: ON / OFF","end")}${rL(228,86,262,44,336,40,"Regulator cap: sets 3.5 in. w.c.","end")}
- ${rL(150,140,90,200,6,212,"Two valves in series")}${rL(97,168,60,232,6,240,"Inlet pressure tap")}${rL(224,168,270,226,336,238,"Outlet (manifold) tap","end")}`})(),
+ ${rL(150,140,90,200,6,240,"Two valves in series")}${rL(97,168,60,232,6,212,"Inlet pressure tap")}${rL(224,168,270,226,336,238,"Outlet (manifold) tap","end")}`})(),
 
 /* ---------- tank-type water heater, cutaway ---------- */
 wh:(()=>{const win="M118 76 L212 64 V190 L118 200 Z",tank="M126 80 L212 69 V184 L126 194 Z";
@@ -108,7 +108,7 @@ tank:(()=>{const win="M90 112 H190 V188 H90 Z";
  <g transform="translate(244 22) scale(.2)">${rSregArt(false)}</g>
  ${rCylV(282,64,240,4.5,"iron",{top:false})}
  ${rL(150,170,60,226,6,238,"Liquid propane (fill to 80%)")}${rL(120,120,60,104,6,100,"Vapor space")}
- ${rL(140,64,90,30,6,26,"Service valve + 1st stage: ~10 psi")}${rL(270,30,270,12,336,10,"2nd stage at the house: 11 in. w.c.","end")}`})(),
+ ${rL(140,64,90,30,6,32,"Service valve + 1st stage: ~10 psi")}${rL(284,42,270,12,336,14,"2nd stage at the house: 11 in. w.c.","end")}`})(),
 
 /* ---------- black iron main with tees and drops ---------- */
 main:(()=>{const tee=(x,y)=>`${rCylH(x-16,x+16,y,13,"iron",{grain:true})}${rBand(x-18,y,14,6,"iron")}${rBand(x+12,y,14,6,"iron")}${rCylV(x,y+8,y+24,13,"iron",{top:false,grain:true})}${rBandV(x,y+20,14,6,"iron")}`;
@@ -130,7 +130,7 @@ tl:(()=>`${rSh(176,236,70,6)}
  ${rCylV(140,190,206,4.2,"galv",{top:false})}${rCylV(176,190,206,6,"iron",{top:false})}${rCylV(212,190,206,4.2,"galv",{top:false})}
  ${rCylV(140,206,250,4.2,"cu",{top:false})}<rect x="130" y="214" width="20" height="5" rx="1.5" fill="url(#r_blueH)"/>${rCylV(212,206,250,4.2,"cu",{top:false})}<rect x="202" y="214" width="20" height="5" rx="1.5" fill="url(#r_redH)"/>
  ${rCylV(176,206,250,6,"iron",{top:false})}${rCockV(176,206,true)}
- ${rL(176,14,110,14,6,18,"Concentric vent: sealed combustion")}${rL(172,86,100,64,6,60,"Display / setpoint")}
+ ${rL(166,14,110,14,6,16,"Concentric vent:")}${RT(6,31,"sealed combustion")}${rL(148,84,100,64,6,64,"Display / setpoint")}
  ${rL(182,226,250,236,336,246,"¾ in. gas: up to 199,000 Btu/h","end")}${rL(136,216,80,232,6,246,"Service valves")}${rL(118,150,100,150,6,146,"Fires only when")}${RT(6,159,"water flows")}`)(),
 
 /* ---------- gas dryer and its connector ---------- */
@@ -170,7 +170,7 @@ mano:(()=>`${rSh(130,236,80,7)}
  ${rHose("M102 28 C102 0 250 -6 262 70",`#cfe3ea`,4.4)}
  ${rBox(236,110,90,56,24,"al",{r:4,grain:true})}${rCylH(326,340,138,8,"iron")}<circle cx="262" cy="82" r="5" fill="url(#r_brassV)"/>${rCylV(262,72,110,3,"brass",{top:false})}
  ${rL(102,34,60,20,6,16,"P1 port")}${rL(200,6,230,24,234,28,"Tubing to the outlet tap")}
- ${rL(150,96,210,200,336,214,"Reads manifold pressure","end")}${rL(133,142,112,230,6,240,"Zero it in open air first")}`)()
+ ${rL(156,96,210,200,336,190,"Reads manifold pressure","end")}${rL(158,140,112,230,336,238,"Zero it in open air first","end")}`)()
 });
 
 BURN.illL={
@@ -220,7 +220,7 @@ anal:(()=>`${rSh(130,240,80,6)}
  ${rCylV(100,18,32,5,"chrome",{ry:1.6})}${rHose("M100 18 C100 0 210 0 230 60 L232 100","#2a2f33",4.4)}
  ${rCylV(236,96,124,9,"cu",{ry:3})}<path d="M232 124 H240 L238 150 H234 Z" fill="url(#r_alV)"/>${rCylH(266,334,190,3,"chrome")}${rHose("M234 150 V176 Q234 190 248 190","#2a2f33",3.6)}${rBox(244,182,20,16,6,"black",{r:4})}
  ${rL(236,110,280,110,336,106,"Water trap","end")}${rL(240,190,280,220,336,232,"Probe in the test hole","end")}
- ${rL(130,90,60,30,6,26,"Reads O2, CO, temp")}${RT(6,246,"Sample before the draft hood")}`)(),
+ ${rL(92,58,60,30,6,14,"Reads O2, CO, temp")}${RT(6,246,"Sample before the draft hood")}`)(),
 cazm:(()=>`${rSh(130,236,80,7)}
  ${rBox(70,40,110,184,16,"yel",{r:14})}<rect x="82" y="52" width="86" height="160" rx="9" fill="url(#r_blackF)"/>
  ${rLcd(92,66,66,46,["-2.0","Pa"],18)}
@@ -234,7 +234,7 @@ coal:(()=>`${rSh(170,214,80,6)}${rBox(100,40,140,160,18,"white",{r:24})}
  ${Array.from({length:6},(_,k)=>`<rect x="${122+k*16}" y="56" width="8" height="30" rx="4" fill="#cfd4d6"/>`).join("")}
  ${rLcd(128,104,84,34,["0","PPM"],18)}
  <circle cx="170" cy="168" r="14" fill="url(#r_chromeV)"/><text x="170" y="171" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="7" font-weight="700" fill="#333">TEST</text><circle cx="208" cy="168" r="4" fill="#1e9a4a"/>
- ${rL(128,121,60,121,6,117,"Shows ppm, keeps the peak")}${rL(170,182,170,226,140,240,"Test button")}
+ ${RT(6,112,"Shows ppm,")}${rL(128,123,60,121,6,127,"keeps the peak")}${rL(170,182,170,226,140,240,"Test button")}
  ${rL(208,168,262,168,336,164,"Power light","end")}${rL(180,70,262,40,336,36,"UL 2034 sensor vents","end")}`)(),
 fans:(()=>`${rSh(170,214,120,6)}${rCylV(170,0,46,18,"al",{top:false})}${rBox(100,46,140,46,30,"chrome",{r:3})}
  <path d="M100 92 L62 160 H278 L240 92 Z" fill="url(#r_chromeV)"/><path d="M62 160 H278 V170 H62 Z" fill="url(#r_alH)"/>${Array.from({length:8},(_,k)=>`<rect x="${82+k*22}" y="162" width="18" height="6" fill="#333" opacity=".4"/>`).join("")}
